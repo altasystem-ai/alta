@@ -106,8 +106,11 @@ def sh(args, timeout=60, cwd=None):
 def yaml_load(path):
     if not os.path.exists("/usr/bin/ruby"):
         raise RuntimeError("reading %s needs /usr/bin/ruby (YAML)" % tilde(path))
+    # Psych 4+ (Ruby 3.1+, e.g. Linux) made load_file safe: it refuses dates (phase_since: 2026-11-25), symbols and
+    # aliases. unsafe_load_file is the Psych 3 load_file (macOS /usr/bin/ruby 2.6 has no unsafe_*), so both read alike.
     rc, out, err = sh(["/usr/bin/ruby", "-ryaml", "-rjson", "-e",
-                       "puts JSON.dump(YAML.load_file(ARGV[0]))", path])
+                       "f = ARGV[0]; puts JSON.dump(YAML.respond_to?(:unsafe_load_file) ? "
+                       "YAML.unsafe_load_file(f) : YAML.load_file(f))", path])
     if rc:
         raise RuntimeError("%s does not parse: %s" % (tilde(path), err.strip()[-200:]))
     return json.loads(out) if out.strip() else {}
