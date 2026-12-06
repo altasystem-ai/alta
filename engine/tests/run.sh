@@ -27,12 +27,14 @@ REAL_HOME=$HOME
 T=$(mktemp -d "${TMPDIR:-/tmp}/alta-engine-tests.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 fingerprint() {
-  { stat -f '%N %m %z' "$REAL_HOME/.openclaw/openclaw.json" 2>/dev/null
+  { stat -c '%n %Y %s' "$REAL_HOME/.openclaw/openclaw.json" 2>/dev/null || stat -f '%N %m %z' "$REAL_HOME/.openclaw/openclaw.json" 2>/dev/null
     ls -l "$REAL_HOME/Library/LaunchAgents" 2>/dev/null
     ls -lR "$REAL_HOME/.config/alta" 2>/dev/null; } | shasum | cut -c1-16
 }
 before=$(fingerprint)
 export HOME=$T/home; mkdir -p $HOME
+# The XDG folders follow the temporary HOME too: a CI runner sets XDG_CONFIG_HOME to the real ~/.config.
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 unset ALTA_OS_REPO ALTA_OWNER ALTA_SYSTEM_TOML ALTA_ENGINE ALTA_WORKFLOWS TELEGRAM_BOT_TOKEN
 for v in ${(k)parameters[(I)GIT_*]}; do unset $v; done
 export GIT_CEILING_DIRECTORIES=$T PYTHONDONTWRITEBYTECODE=1
