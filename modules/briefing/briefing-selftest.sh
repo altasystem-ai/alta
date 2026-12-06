@@ -10,7 +10,7 @@ REALHOME="$HOME"; TOOL="${0:A:h}"; ENGINE="${ALTA_ENGINE:-$(sed -nE 's/^engine[[
 # alta-hook comes from the Engine checkout ($ALTA_ENGINE, else `engine` in ~/.config/alta/system.toml)
 HOOKBIN="$ENGINE/scripts/run/alta-hook"
 [ -x "$HOOKBIN" ] || { echo "FAIL alta-hook not found at $HOOKBIN (set ALTA_ENGINE)"; exit 2; }
-T=$(mktemp -d -t briefing-selftest); T=${T:A}; if [ -n "${KEEP:-}" ]; then echo "kept $T"; else trap 'rm -rf "$T"' EXIT; fi
+T=$(mktemp -d "${TMPDIR:-/tmp}/briefing-selftest.XXXXXX"); T=${T:A}; if [ -n "${KEEP:-}" ]; then echo "kept $T"; else trap 'rm -rf "$T"' EXIT; fi
 H="$T/home"; C="$T/core"; mkdir -p "$H/.local/bin" "$C/overlays/briefing/hooks"
 print -r -- 'schema = 1
 owner = "fakeowner"

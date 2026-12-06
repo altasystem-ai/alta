@@ -253,7 +253,7 @@ fi
 # ---------- 1. Packages ----------
 # Linux: from Homebrew when it is already installed, else apt or dnf. lib/alta_platform.py picks the same manager later.
 linux_packages() {
-  local lb=/home/linuxbrew/.linuxbrew/bin/brew mgr="" f pkg
+  local lb="${ALTA_BREW:-/home/linuxbrew/.linuxbrew/bin/brew}" mgr="" f pkg   # ALTA_BREW: tests only, as on macOS
   [ -x "$lb" ] || lb="$HOME/.linuxbrew/bin/brew"
   if [ -x "$lb" ]; then BREW_BIN="$lb"; eval "$("$lb" shellenv)"; mgr=brew
   elif command -v apt-get >/dev/null 2>&1; then mgr=apt

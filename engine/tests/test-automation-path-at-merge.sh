@@ -10,7 +10,7 @@
 set -u
 SRC=${0:A:h:h}
 if [[ -e "$SRC/.alta-engine" && ! -e "$SRC/MANIFEST.yaml" ]]; then print "SKIP test-automation-path-at-merge: needs MANIFEST.yaml of the owner OS repo, not part of an Engine checkout"; exit 0; fi
-T=$(mktemp -d -t autopath-merge); T=${T:A}; trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/autopath-merge.XXXXXX"); T=${T:A}; trap 'rm -rf "$T"' EXIT
 pass=0; failn=0
 ok() { print "ok   $1"; pass=$((pass+1)); }
 ko() { print "FAIL $1"; failn=$((failn+1)); }

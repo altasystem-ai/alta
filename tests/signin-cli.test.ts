@@ -9,13 +9,13 @@ import { main } from "../tools/cli/src/main";
 import { SIGNIN_TEMPLATES, signinStep, toolsFor } from "../packages/sdk/src/signin";
 import { SIGNIN_FLOWS } from "../core/runs/signin";
 import { ROOT } from "./helpers/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { checkGame, checkKey, type Game } from "../core/quests/standard";
 import { codeProblem, findDeviceCode, findLink, isAllowedLink, plainText, signinArgsProblems, SIGNIN_TOOLS } from "../core/runs/signin";
 import { executorTableProblems } from "../core/runs/executors";
 import { explain } from "../packages/sdk/src/explain";
 import { ruleInfo } from "../packages/sdk/src/rules";
-import { calls, startServer, type Running } from "./helpers/server";
+import { calls, sandboxEnv, startServer, type Running } from "./helpers/server";
 
 const CLAUDE = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com"];
 const PATHS = ["/oauth/authorize", "/cai/oauth/authorize"];
@@ -268,6 +268,9 @@ describe("the server: link and code from the player's browser", () => {
 
 describe("a hosted world", () => {
   it("offers the link in the page only (no Terminal), and takes a code only over HTTPS", async () => {
+    // In-process, in the sandbox too: the programs are the fakes (a `claude` is there), never the ones of this machine.
+    for (const [k, v] of Object.entries(sandboxEnv())) vi.stubEnv(k, v);
+    vi.resetModules();
     const { createEngine } = await import("../server/runs/engine.mjs" as any);
     const host = { os: "linux", arch: "x64", mode: "hosted", has: [] };
     const e = createEngine({ caps: { setup: true }, host });
@@ -276,5 +279,6 @@ describe("a hosted world", () => {
     expect(p.card.terminalCommand).toBeUndefined();
     const t = await e.plan("signin.cli", { tool: "claude", flow: "tool-browser" });
     expect(t.card.blocked.en).toMatch(/no(ne)? here|there is none here/);
+    vi.unstubAllEnvs();
   });
 });

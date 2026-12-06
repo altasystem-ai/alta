@@ -7,7 +7,10 @@
 HK="${ALTA_HOOK:-${ALTA_ENGINE:+$ALTA_ENGINE/scripts/run/alta-hook}}"; HK="${HK:-$HOME/.local/bin/alta-hook}"
 TZV=$("$HK" param briefing timezone 2>/dev/null)
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
-D=$(tzdate +%Y-%m-%d); Y=$(tzdate -v-1d +%Y-%m-%d); H=$(tzdate +%H)
+# tzday N: the date N calendar days away in that zone (date's -v of BSD and -d of GNU differ: Python, the same everywhere)
+tzday() { set -- python3 -I -c 'import datetime as d, sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$1"
+          if [ -n "$TZV" ]; then TZ="$TZV" "$@"; else "$@"; fi; }
+D=$(tzdate +%Y-%m-%d); Y=$(tzday -1); H=$(tzdate +%H)
 S=~/.local/share/morning-briefing/watch-state; mkdir -p $S
 L=$("$HK" param briefing score_log 2>/dev/null); L=${~L}
 if [ -n "$L" ] && [ "$H" -ge 11 ] && ! grep -q "^$Y," "$L" 2>/dev/null && [ ! -f $S/$D.asked ]; then

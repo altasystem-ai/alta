@@ -7,7 +7,8 @@
 // `open -a Terminal <file>` (execFile, constant argv, never a shell string). The program path is the one the server
 // found (lib/bins.mjs) and must be a plain path. On Linux, or when `open` is missing, nothing opens: the result gives
 // the command, and the game shows it to copy. In the test sandbox (WORLD_SANDBOX=1) `open` is the fake one of
-// tests/fakes/bin, and a real program throws before running (lib/sandbox.mjs).
+// tests/fakes/bin, a real program throws before running, and WORLD_HOST_OS=macos lets a Linux machine follow the Mac
+// path with that fake (lib/sandbox.mjs).
 
 //
 // Is the window still going? The template writes the shell's pid in a file of that private folder before `exec`
@@ -22,6 +23,7 @@ import { mkdtemp, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bin, childEnv } from "../lib/bins.mjs";
+import { PLATFORM } from "../lib/sandbox.mjs";
 
 /** The windows this server opened: id → its pid file and when it opened. In memory only. */
 const WINDOWS = new Map();
@@ -74,7 +76,7 @@ export function script(path, args, banner, pidFile, { before = [], after = [] } 
  * Opens the command in a new Terminal window (macOS). Returns { ok, opened, command } where command is what the
  * player can type themselves when nothing opened.
  */
-export async function openInTerminal({ name, path: given, args, before, after, banner, os = process.platform, log }) {
+export async function openInTerminal({ name, path: given, args, before, after, banner, os = PLATFORM, log }) {
   const command = shown(name, args);
   // `path`: a program the server found itself (the engine's base script shipped with the game), else by its name.
   const path = given ?? programPath(name);

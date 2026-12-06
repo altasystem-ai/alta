@@ -5675,11 +5675,34 @@ SELFTEST_PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "
                   ("modules", ["--steps", "W,M2,M3"]))
 
 
+def plist_lint(path):
+    """True when the plist at path is well formed: plutil -lint where it exists (macOS), else plistlib parses it (the
+    same fallback render_plist uses on a host without plutil)."""
+    if os.path.exists("/usr/bin/plutil"):
+        return subprocess.run(["/usr/bin/plutil", "-lint", path], capture_output=True).returncode == 0
+    import plistlib
+    try:
+        with open(path, "rb") as f:
+            return isinstance(plistlib.load(f), dict)
+    except Exception:   # OSError, InvalidFileException, an XML parser error: not a well-formed plist
+        return False
+
+
 def selftest():
     """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write."""
     if tomllib is None:   # same refusal as run_main: every bs() child would fail on 3.9 and crash the asserts
         print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
         return 2
+    if P.NAME != "macos":
+        # Every fake here is a Mac's (launchctl, LaunchAgent plists in ~/Library, brew services, the Ollama stand-in that
+        # reads the fake launchd state): on any host the selftest and each run it starts go through lib/alta_platform.py's
+        # macOS implementation against them, never the host's own service manager (a Linux runner has no user bus). The
+        # Linux implementation has its own fakes: tests/test_platform_linux.py (section 11) and the Linux cases of
+        # tests/test_bootstrap_machine.py (section 10), both run below on the real host platform.
+        os.environ["ALTA_PLATFORM_OS"] = "macos"
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "selftest"])
     for v in list(os.environ):   # a git hook exports GIT_DIR & co.: never let them point git at the caller's repo
         if v.startswith("GIT_"):
             del os.environ[v]
@@ -5764,7 +5787,7 @@ def selftest():
     env = {"HOME": home, "PATH": bindir + os.pathsep + "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin",
            "BOOTSTRAP_FAKE_STATE": state, "ALTA_BOOTSTRAP_GLAB": os.path.join(bindir, "glab"),
            "ALTA_BOOTSTRAP_OPENCLAW": os.path.join(bindir, "openclaw"), "ALTA_BOOTSTRAP_GIT_BASE": "file://" + gitbase,
-           "ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(bindir, "launchctl"),
+           "ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(bindir, "launchctl"), "ALTA_PLATFORM_OS": "macos",
            "ALTA_BOOTSTRAP_OLLAMA": os.path.join(bindir, "ollama"), "ALTA_OLLAMA_WAIT": "2",
            "ALTA_OLLAMA_POLL": "0.1", "ALTA_OLLAMA_RETRY_SLEEP": "0.1", "ALTA_PULL_POLL": "0.05",
            "ALTA_BOOTSTRAP_DOCKER": os.path.join(bindir, "docker"), "ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(tmp, "no-Docker.app"),
@@ -5963,10 +5986,9 @@ def selftest():
       and open(lockp).read().startswith("pid ") and "pid 4242" not in open(lockp).read(), out[:300])
     t("X6: apply creates the workshop-skills dir in the system phase, before the owner phase stops", os.path.isdir(skills_dir))
     la_text = open(la_dst).read() if os.path.exists(la_dst) else ""
-    _lint = subprocess.run(["/usr/bin/plutil", "-lint", la_dst], capture_output=True) if la_text else None
     t("G1/X1: shared gbrain serve plist installed with this HOME's absolute paths, plutil -lint OK",
       la_text and f"<string>{home}/.bun/bin/gbrain</string>" in la_text and "~/" not in re.sub(r"<!--.*?-->", "", la_text, flags=re.S)
-      and (template_home() in (None, home) or f"{template_home()}/" not in la_text.replace(home, "")) and _lint.returncode == 0,
+      and (template_home() in (None, home) or f"{template_home()}/" not in la_text.replace(home, "")) and plist_lint(la_dst),
       la_text[:300])
     t("G1: the shared serve is loaded once (launchctl bootstrap gui/<uid>), its log dir created",
       loads(GBRAIN_MCP) == [["bootstrap", f"gui/{os.getuid()}", la_dst]]

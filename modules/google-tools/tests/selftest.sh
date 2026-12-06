@@ -6,6 +6,7 @@ ROOT=${0:A:h:h}
 T=$(mktemp -d "${TMPDIR:-/tmp}/alta-google-selftest.XXXXXX"); T=${T:A}
 trap 'rm -rf $T' EXIT
 pass=0; failn=0
+# File modes are checked with find -perm (POSIX): stat's options differ between BSD (macOS) and GNU (Linux).
 t() { local name=$1; shift; if "$@" >$T/out 2>&1; then pass=$((pass+1)); print "ok   $name"; else failn=$((failn+1)); print "FAIL $name"; sed 's/^/     /' $T/out; fi }
 not() { ! "$@"; }
 export HOME=$T/home XDG_CONFIG_HOME=$T/home/.config FAKE_GOG=$T/gog ALTA_GOG=$ROOT/tests/fake-gog
@@ -21,11 +22,11 @@ t "status before connect: missing, exit 3" zsh -c "$AG status --json | grep -q '
 t "connect needs an address" zsh -c "$AG connect --client $T/client.json; [[ \$? == 2 ]]"
 t "connect without any client: clear error" zsh -c "$AG connect --email owner@example.com 2>&1 | grep -q 'no Google OAuth client'"
 t "client URL must be https" zsh -c "ALTA_GOOGLE_CLIENT_URL=http://example.com/c $AG connect --email x@example.com 2>&1 | grep -q 'no Google OAuth client'"
-t "fresh Mac: client fetched once into config, mode 600, handed to gog" zsh -c "ALTA_GOOGLE_CLIENT_URL=file:$T/client.json $AG connect --email owner@example.com --json >/dev/null && [[ \$(stat -f %Lp $HOME/.config/alta/google/client.json) == 600 ]] && grep -q '\"credentials\", \"set\", \"-\"' $FAKE_GOG/log.jsonl"
+t "fresh Mac: client fetched once into config, mode 600, handed to gog" zsh -c "ALTA_GOOGLE_CLIENT_URL=file:$T/client.json $AG connect --email owner@example.com --json >/dev/null && [[ -n \$(find $HOME/.config/alta/google/client.json -prune -perm 600) ]] && grep -q '\"credentials\", \"set\", \"-\"' $FAKE_GOG/log.jsonl"
 t "connect: opens Google, reports the address" zsh -c "$AG connect --email owner@example.com --client $T/client.json --json > $T/c.out && head -1 $T/c.out | grep -q '\"open\".*accounts.google.com' && tail -1 $T/c.out | grep -q '\"email\": \"owner@example.com\"'"
 t "client handed to gog through stdin, not argv" zsh -c "grep -q '\"credentials\", \"set\", \"-\"' $FAKE_GOG/log.jsonl && ! grep -q GOCSPX $FAKE_GOG/log.jsonl"
 t "connect asks read-only scopes by default" zsh -c "grep '\"add\"' $FAKE_GOG/log.jsonl | grep -q '\"--readonly\"' && grep '\"add\"' $FAKE_GOG/log.jsonl | grep -q '\"gmail,calendar\"'"
-t "account.json mode 600, no secret in it" zsh -c "[[ \$(stat -f %Lp $HOME/.config/alta/google/account.json) == 600 ]] && ! grep -q GOCSPX $HOME/.config/alta/google/account.json"
+t "account.json mode 600, no secret in it" zsh -c "[[ -n \$(find $HOME/.config/alta/google/account.json -prune -perm 600) ]] && ! grep -q GOCSPX $HOME/.config/alta/google/account.json"
 t "status: ok, read services only" zsh -c "$AG status --json > $T/st.json && grep -q '\"state\": \"ok\"' $T/st.json && grep -q '\"gmail\": true' $T/st.json && grep -q '\"gmail_drafts\": false' $T/st.json"
 t "status --live: ok" zsh -c "$AG status --live --json | grep -q '\"state\": \"ok\"'"
 t "status --live: Gmail API disabled shows gmail false with a hint" zsh -c "touch $FAKE_GOG/gmail_off; $AG status --live --json > $T/st.json; rm -f $FAKE_GOG/gmail_off; grep -q '\"gmail\": false' $T/st.json && grep -q 'enable this API' $T/st.json && grep -q '\"calendar\": true' $T/st.json"
@@ -61,7 +62,7 @@ chmod +x $T/bin/claude
 print '#!/bin/sh\nexit 0' > $T/bin/openclaw; chmod +x $T/bin/openclaw   # never the real Gateway config
 inst() { FAKE_REG=$T/reg CODEX_HOME=$T/codex PATH=$T/bin:$PATH zsh $ROOT/scripts/install.sh --link-dir $T/lnk; }
 t "install: Claude Code add retried after a concurrent write" zsh -c "$(typeset -f inst); T=$T ROOT=$ROOT; rm -rf $T/reg; mkdir -p $T/reg; FAIL_ADDS=2 inst > $T/i && grep -q 'REGISTER Claude Code' $T/i && [[ -e $T/reg/added ]]"
-t "install: claude keeps crashing (kqueue): entry merged into ~/.claude.json, other keys kept" zsh -c "$(typeset -f inst); T=$T ROOT=$ROOT; rm -rf $T/reg; mkdir -p $T/reg; print '{\"keep\":1,\"mcpServers\":{\"x\":{}}}' > $HOME/.claude.json; chmod 600 $HOME/.claude.json; FAIL_ADDS=99 inst > $T/i && grep -q 'written to' $T/i && /usr/bin/python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); s=d[\"mcpServers\"]; assert d[\"keep\"]==1 and \"x\" in s and s[\"alta-google\"][\"command\"].endswith(\"/alta-google\") and s[\"alta-google\"][\"args\"]==[\"mcp\"]' $HOME/.claude.json && [[ \$(stat -f %Lp $HOME/.claude.json) == 600 ]]"
+t "install: claude keeps crashing (kqueue): entry merged into ~/.claude.json, other keys kept" zsh -c "$(typeset -f inst); T=$T ROOT=$ROOT; rm -rf $T/reg; mkdir -p $T/reg; print '{\"keep\":1,\"mcpServers\":{\"x\":{}}}' > $HOME/.claude.json; chmod 600 $HOME/.claude.json; FAIL_ADDS=99 inst > $T/i && grep -q 'written to' $T/i && /usr/bin/python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); s=d[\"mcpServers\"]; assert d[\"keep\"]==1 and \"x\" in s and s[\"alta-google\"][\"command\"].endswith(\"/alta-google\") and s[\"alta-google\"][\"args\"]==[\"mcp\"]' $HOME/.claude.json && [[ -n \$(find $HOME/.claude.json -prune -perm 600) ]]"
 t "install: entry in ~/.claude.json is kept on the next run" zsh -c "$(typeset -f inst); T=$T ROOT=$ROOT; rm -rf $T/reg; mkdir -p $T/reg; FAIL_ADDS=99 inst > $T/i && grep -q 'KEEP Claude Code mcp alta-google' $T/i"
 t "install: claude and the file both fail: says what went wrong, exit 1" zsh -c "$(typeset -f inst); T=$T ROOT=$ROOT; rm -rf $T/reg; mkdir -p $T/reg; print '[]' > $HOME/.claude.json; FAIL_ADDS=99 inst > $T/i; [[ \$? == 1 ]] && grep -q 'FAIL Claude Code registration: Error: config file changed while saving.*not a JSON object' $T/i; rm -f $HOME/.claude.json"
 t "install: claude gets stdin from /dev/null" zsh -c "grep -q 'mcp add -s user alta-google -- \$link mcp </dev/null' $ROOT/scripts/install.sh"

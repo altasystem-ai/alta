@@ -1,4 +1,4 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """alta-backup <verb> <connector|--all> | list | dump | nightly | tick | password-init | selftest | check : Alta backup module.
 
 Verbs (connector contract, one JSON object on stdout, exit 0 ok / 1 failed / 2 target unavailable / 3 misconfigured):
@@ -27,6 +27,8 @@ import datetime as dt, fcntl, glob, json, math, os, shutil, socket, subprocess, 
 HOME = os.path.expanduser("~")
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (the Engine floor): re-runs this script under one when started by an older one
+alta_python.require(__file__, "alta-backup")
 import alta_owner  # noqa: E402  owner OS repo + owner slug: env, then ~/.config/alta/system.toml, then this checkout
 REPO = alta_owner.code_root(__file__)   # this code: backup/ connectors, scope, restic-connector
 MOD = os.path.join(REPO, "backup")
@@ -652,9 +654,9 @@ def cmd_check():
         exe = os.path.join(c["_dir"], "connector")
         if os.path.exists(exe) and not os.access(exe, os.X_OK):
             problems.append(f"{n}: connector not executable")
-    kc = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", KC_SERVICE, "-a", KC_ACCOUNT], capture_output=True)
-    if kc.returncode:
-        warns.append("restic password not in Keychain yet (alta-backup password-init)")
+    import alta_platform  # the login keychain (macOS) or the Secret Service (Linux); attributes only
+    if not alta_platform.secret_exists(KC_SERVICE, KC_ACCOUNT):
+        warns.append("restic password not in the secret store yet (alta-backup password-init)")
     ls = os.path.join(STATE, "last-status.json")
     if os.path.isfile(ls):
         st = json.load(open(ls))

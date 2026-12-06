@@ -60,7 +60,10 @@ env = {"HOME": str(home), "PATH": str(shims) + ":/usr/bin:/bin:/opt/homebrew/bin
        "GIT_AUTHOR_NAME": "Proof Owner", "GIT_AUTHOR_EMAIL": "proof@example.invalid",
        "GIT_COMMITTER_NAME": "Proof Owner", "GIT_COMMITTER_EMAIL": "proof@example.invalid",
        "GIT_CEILING_DIRECTORIES": str(proof), "TMPDIR": str(proof),
-       "ALTA_BOOTSTRAP_RELOAD_TIMEOUT": "5", "ALTA_BOOTSTRAP_WB_WAIT": "5"}
+       "ALTA_BOOTSTRAP_RELOAD_TIMEOUT": "5", "ALTA_BOOTSTRAP_WB_WAIT": "5",
+       # the shims are a Mac's (launchctl, LaunchAgent plists, brew services): lib/alta_platform.py's macOS
+       # implementation against them on any host, never the host's own service manager
+       "ALTA_PLATFORM_OS": "macos"}
 for name in ("glab", "openclaw", "launchctl", "brew", "lsof", "ollama", "docker", "open"):
     env["ALTA_BOOTSTRAP_" + name.upper()] = str(shims / name)
 # never this Mac's Ollama: the selftest's /api/version stand-in, answering from this run's fake launchd state

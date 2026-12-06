@@ -6,7 +6,7 @@
 set -u
 ROOT=${0:A:h:h}; f=0
 say() { print -r -- "$1 $2"; [[ $1 == FAIL ]] && f=$((f+1)); return 0; }
-T=$(mktemp -d -t remarkable-wf-selftest); T=${T:A}; trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/remarkable-wf-selftest.XXXXXX"); T=${T:A}; trap 'rm -rf "$T"' EXIT
 H=$T/home; mkdir -p $H/.config/alta $H/skills $H/bin
 print -r -- '{"folders": {"inbox": "/Inbox"}, "default": "inbox"}' > $H/.config/alta/remarkable.json; chmod 600 $H/.config/alta/remarkable.json
 out=$(HOME=$H ALTA_DATA_COLLECTION= zsh $ROOT/scripts/install.sh --link-dir $H/bin --skills-dir $H/skills 2>&1); rc=$?
@@ -14,7 +14,7 @@ out=$(HOME=$H ALTA_DATA_COLLECTION= zsh $ROOT/scripts/install.sh --link-dir $H/b
 l=$H/bin/remarkable-night-writes.sh; [[ -L $l && ${l:A} == ${ROOT:A}/remarkable-night-writes.sh ]] && say OK "night-writes linked" || say FAIL "night-writes link"
 [[ -f $H/skills/remarkable/SKILL.md && -f $H/skills/remarkable-redraw/SKILL.md ]] && say OK "skills copied" || say FAIL "skills not copied"
 c=$H/.config/remarkable/config.json
-[[ -f $c && $(stat -f %Lp $c) == 600 ]] && say OK "config moved, mode 600" || say FAIL "config not moved or wrong mode"
+[[ -f $c && $(stat -c %a $c 2>/dev/null || stat -f %Lp $c) == 600 ]] && say OK "config moved, mode 600" || say FAIL "config not moved or wrong mode"
 dd=$(/usr/bin/python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["data_dir"])' $c 2>&1)
 [[ $dd == "~/alta_system/data_collection/remarkable" ]] && say OK "data_dir = $dd" || say FAIL "data_dir = $dd"
 [[ -f $H/.config/alta/remarkable.json ]] && say OK "old config kept" || say FAIL "old config gone"

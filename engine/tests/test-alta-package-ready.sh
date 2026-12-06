@@ -7,7 +7,7 @@
 set -u
 R="${0:A:h:h}"
 CHECK="$R/scripts/checks/alta-package-ready"
-T=$(mktemp -d -t alta-package-ready-test); KEEP=0; [[ "${1:-}" == --keep ]] && KEEP=1
+T=$(mktemp -d "${TMPDIR:-/tmp}/alta-package-ready-test.XXXXXX"); KEEP=0; [[ "${1:-}" == --keep ]] && KEEP=1
 trap '(( KEEP )) || rm -rf "$T"' EXIT
 # Run from a git hook (alta-os-check in pre-commit), GIT_DIR / GIT_INDEX_FILE point at the caller's repo: the fixture
 # git commands would commit into it. Drop every repo-locating variable first (tested below with a hostile GIT_DIR).

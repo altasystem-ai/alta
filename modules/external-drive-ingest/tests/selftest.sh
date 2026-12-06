@@ -18,28 +18,44 @@ test "$(find "$ALTA_MEDIA_LIBRARY" -type f | wc -l | tr -d ' ')" = 3
 test -f "$EXTERNAL_DRIVE_VOLUMES/Card/DCIM/photo.JPG"
 HOME="$TMP/home" "$ROOT/scripts/install.sh" --no-load
 HOME="$TMP/home" "$ROOT/scripts/check.sh" --no-load
-plutil -lint "$ROOT/../../engine/launchagents/ai.altasystem.external-drive-ingest.plist"
+# The template parses as a plist everywhere (alta-bootstrap adds plutil -lint where macOS has it).
+python3 -c 'import plistlib, sys; plistlib.load(open(sys.argv[1], "rb"))' "$ROOT/../../engine/launchagents/ai.altasystem.external-drive-ingest.plist"
 python3 "$ROOT/tests/mount_event.py"
-# Exercise normal installation through bootstrap, but with a fake launchctl only.
+# Exercise normal installation through bootstrap, but with fake service managers only: launchctl (macOS), systemctl
+# and loginctl (Linux, lib/alta_platform.py), so the host's own launchd or systemd is never touched.
 cat > "$TMP/launchctl" <<'STUB'
 #!/bin/sh
 case "$1" in
   print) test -f "$HOME/loaded" ;;
-  bootstrap) printf '%s\n' "$*" >> "$HOME/launchctl-calls"; touch "$HOME/loaded" ;;
+  bootstrap) printf '%s\n' "$*" >> "$HOME/service-calls"; touch "$HOME/loaded" ;;
   *) exit 99 ;;
 esac
 STUB
-chmod +x "$TMP/launchctl"
-export ALTA_BOOTSTRAP_LAUNCHCTL="$TMP/launchctl"
+cat > "$TMP/systemctl" <<'STUB'
+#!/bin/sh
+[ "$1" = --user ] || exit 99
+case "$2" in
+  is-active) test -f "$HOME/loaded" ;;
+  daemon-reload) ;;
+  enable) printf '%s\n' "$*" >> "$HOME/service-calls"; touch "$HOME/loaded" ;;
+  *) exit 99 ;;
+esac
+STUB
+printf '#!/bin/sh\necho Linger=yes\n' > "$TMP/loginctl"
+chmod +x "$TMP/launchctl" "$TMP/systemctl" "$TMP/loginctl"
+export ALTA_BOOTSTRAP_LAUNCHCTL="$TMP/launchctl" ALTA_PLATFORM_SYSTEMCTL="$TMP/systemctl" ALTA_PLATFORM_LOGINCTL="$TMP/loginctl"
+# Where this platform keeps the rendered plist (~/Library/LaunchAgents on macOS, ~/.config/alta/launchagents on Linux).
+PLIST="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import alta_platform as P; print(P.user_services_dir())' \
+  "$ROOT/../../engine/lib")/ai.altasystem.external-drive-ingest.plist"
 "$ROOT/scripts/install.sh"
 "$ROOT/scripts/install.sh"
 "$ROOT/scripts/check.sh"
-test "$(wc -l < "$HOME/launchctl-calls" | tr -d ' ')" = 1
+test "$(wc -l < "$HOME/service-calls" | tr -d ' ')" = 1
 # An owner's differing plist must survive installation and fail the check.
-printf '\n<!-- owner override -->\n' >> "$HOME/Library/LaunchAgents/ai.altasystem.external-drive-ingest.plist"
-cp "$HOME/Library/LaunchAgents/ai.altasystem.external-drive-ingest.plist" "$TMP/owner.plist"
+printf '\n<!-- owner override -->\n' >> "$PLIST"
+cp "$PLIST" "$TMP/owner.plist"
 if "$ROOT/scripts/install.sh" --no-load > "$TMP/drift-install.log" 2>&1; then exit 1; fi
 if "$ROOT/scripts/check.sh" --no-load > "$TMP/drift-check.log" 2>&1; then exit 1; fi
-cmp "$TMP/owner.plist" "$HOME/Library/LaunchAgents/ai.altasystem.external-drive-ingest.plist"
+cmp "$TMP/owner.plist" "$PLIST"
 echo 'PASS bootstrap installer: simulated load/check; idempotent registration; owner plist drift preserved and detected'
 echo 'PASS external-drive-ingest: photo/video/audio, multiple volumes, idempotence, symlink exclusion, source preservation, install/check'

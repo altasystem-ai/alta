@@ -34,6 +34,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
+          # This job publishes: no package cache, which another workflow's run could have written (cache poisoning).
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
       - name: Build (fails on a dead link or a stale generated page)
         run: npm run docs:build
