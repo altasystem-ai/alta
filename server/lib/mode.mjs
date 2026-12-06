@@ -12,10 +12,10 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { existsSync, statfsSync } from "node:fs";
-import { arch, availableParallelism, platform, release, totalmem } from "node:os";
+import { availableParallelism, release, totalmem } from "node:os";
 import { flag, PORT } from "./args.mjs";
 import { HOME } from "./paths.mjs";
-import { PLATFORM } from "./sandbox.mjs";
+import { ARCH, PLATFORM } from "./sandbox.mjs";
 
 export const HOSTED = flag("--hosted") || process.env.WORLD_MODE === "hosted";
 export const MODE = HOSTED ? "hosted" : "local";
@@ -89,7 +89,7 @@ const bytesOf = v => { const m = QTY.exec(String(v).trim()); return m ? Number(m
  * out (never refused on a guess). WORLD_HOST_MACHINE replaces what it names, the same way `?machine=` does on the demo
  * state: `memory:8Gi,disk:5Gi,cpu:2,gpu:0` (the control plane, the tests).
  */
-export function machineOf(env = process.env, home = HOME, read = { cpus: availableParallelism, totalmem, statfs: statfsSync, arm: arch() === "arm64", os: platform(), exists: existsSync }) {
+export function machineOf(env = process.env, home = HOME, read = { cpus: availableParallelism, totalmem, statfs: statfsSync, arm: ARCH === "arm64", os: PLATFORM, exists: existsSync }) {
   const m = {};
   try { const n = read.cpus(); if (n > 0) m.cpu = n; } catch { /* unknown */ }
   try { const n = read.totalmem(); if (n > 0) m.memory = n; } catch { /* unknown */ }
@@ -103,11 +103,11 @@ export function machineOf(env = process.env, home = HOME, read = { cpus: availab
   return m;
 }
 
-/** What this host offers (core/platform Host). WORLD_HOST_HAS replaces the list, WORLD_HOST_OS the system (tests). */
+/** What this host offers (core/platform Host). WORLD_HOST_HAS replaces the list, WORLD_HOST_OS and WORLD_HOST_ARCH the system (tests). */
 export function describeHost() {
   const os = PLATFORM === "darwin" ? "macos" : PLATFORM === "win32" ? "windows" : "linux";
   const dflt = HOSTED ? [] : os === "macos" ? ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] : ["gui", "audio", "terminal", "local-device", "sudo"];
   const has = process.env.WORLD_HOST_HAS !== undefined ? process.env.WORLD_HOST_HAS.split(",").filter(Boolean) : dflt;
   const tier = tierOf(), axis = axisOf(), arm = armOf(), item = itemOf();
-  return { os, arch: arch() === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
+  return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
 }

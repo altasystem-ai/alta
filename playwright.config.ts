@@ -16,8 +16,9 @@ const writeHome = (process.env.WORLD_E2E_WRITE_HOME ??= mkdtempSync(join(tmpdir(
 const UI_PORT = Number(process.env.ALTA_UI_PORT ?? 8796);
 const UI_BASE = `http://127.0.0.1:${UI_PORT}`;
 const FAKES = join(process.cwd(), "tests", "fakes");
-// The host is a Mac (WORLD_HOST_OS, read only in the sandbox) on any machine, so the Mac flows run on a Linux runner too.
-const sandbox = (home: string) => ({ WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_HOST_OS: "macos", WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
+// The host is an Apple silicon Mac (WORLD_HOST_OS, WORLD_HOST_ARCH, read only in the sandbox) on any machine, so the Mac
+// flows run on a Linux runner too; ~/.config is the test home's, even where XDG_CONFIG_HOME is set (a CI runner).
+const sandbox = (home: string) => ({ WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_HOST_OS: "macos", WORLD_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
 
 // The write server plays one more quest, the test bench of "Do it" (tests/fixtures/do-it/lab.quests.json), added to
 // the game it serves (WORLD_BRANCHES). Its programs: the fakes, except Codex (so "Install it first" has something to
