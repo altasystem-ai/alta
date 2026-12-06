@@ -4,7 +4,7 @@
 
 | Licence | Folders | Why |
 |---|---|---|
-| **Apache-2.0** | `docs/standards/` (format texts and JSON Schemas), `core/`, `packages/sdk/`, `packages/ui-core/`, `packages/ui/`, `tools/cli/`, `modules/local-tts/`, `modules/remarkable-tools/`, `examples/` (an example chart keeps the licence its `chart.json` declares) | anyone may implement the standard, embed the SDK and the UI kit, and redistribute the CLI; explicit patent grant. `core/` is bundled into the SDK and the CLI, so it must be Apache-2.0 too |
+| **Apache-2.0** | `docs/standards/` (format texts and JSON Schemas), `core/`, `packages/sdk/`, `packages/ui-core/`, `packages/ui/`, `tools/cli/`, `modules/local-tts/`, `modules/remarkable-tools/`, `runtimes/conformance/` (the conformance charts, added on 2026-12-06), `examples/` (an example chart keeps the licence its `chart.json` declares) | anyone may implement the standard, embed the SDK and the UI kit, and redistribute the CLI; explicit patent grant. `core/` is bundled into the SDK and the CLI, so it must be Apache-2.0 too |
 | **FSL-1.1-ALv2** (Functional Source License 1.1, Apache 2.0 Future License) | `engine/`, `modules/`, `agents/`, `server/`, `client/`, `content/`, `universes/`, `shell/`, and anything not listed above | free to use, modify and redistribute for any purpose but a competing use (offering it as a commercial product or service that substitutes for it); hosting the service as a product stays Alta's; each version becomes Apache-2.0 two years after it is made available |
 | private, not in the public snapshot | `cloud/`, `marketing/` | decision D2 |
 
