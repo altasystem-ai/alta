@@ -94,6 +94,16 @@ est lisible par quelqu'un d'autre que toi. La clé `.p8` est refusée si elle n'
 dépôt, ou si son nom ne correspond pas à `APPLE_API_KEY_ID`. Les mêmes variables dans l'environnement passent avant le
 fichier (utile pour une CI plus tard).
 
+### Trousseau de signature à part
+
+L'identité peut vivre dans un trousseau à elle, `~/.alta-signing/signing-2.keychain-db`, dont le mot de passe
+(aléatoire, jamais tapé par une personne) est dans `~/.alta-signing/keychain-2-pass` (600). `npm run dist` le
+déverrouille avant de signer, et `security set-key-partition-list -S apple-tool:,apple:,codesign:` a été passé sur la
+clé : codesign n'ouvre donc aucune fenêtre de mot de passe. Si le fichier ne déverrouille plus le trousseau, la
+construction s'arrête au lieu de demander. Pour le recréer : nouveau trousseau (`security create-keychain`), import de
+la clé et du certificat en `.p12` avec `-T /usr/bin/codesign`, `set-key-partition-list`, puis
+`security list-keychains -d user -s ~/Library/Keychains/login.keychain-db <trousseau>`.
+
 ## 3. Construire
 
 ```sh
