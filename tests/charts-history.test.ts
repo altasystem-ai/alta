@@ -3,7 +3,6 @@
 // proofs green, three history records; an agent file edited by hand stops the upgrade; a pinned release is skipped with
 // its reason; a lower version is refused outside a rollback; nothing is ever deleted (the archive holds what was
 // replaced). Then `alta chart inspect` reads the chart without installing it.
-import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, pinReasonProblem, releaseHistory, revisionRefusal, rollbackTarget, type ReleaseRecord } from "../core/charts/catalog";
 import { chartToQuests } from "../core/charts/quests";
 import { checkFragment } from "../core/quests/standard";
-import { sandboxEnv } from "./helpers/server";
+import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -56,13 +55,12 @@ describe("release history, pure", () => {
 });
 
 describe("history, rollback, pin, edited files, inspect: through the server and alta", () => {
-  const port = 20000 + Math.floor(Math.random() * 20000);
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
   const charts = join(work, "charts"), chart = join(charts, "video-editor");
   const env = sandboxEnv(undefined, { WORLD_CHARTS: charts });
   const home = env.WORLD_HOME;
-  const base = `http://127.0.0.1:${port}`;
-  const H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  // The port is the one the system picks: base and Origin are known once the server listens.
+  let base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "utf8");
   const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/charts/video-editor/release.json"), "utf8"));
@@ -76,7 +74,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const code = await main(argv, { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: work });
     return { code, out, err };
   };
-  let proc: any;
+  let srv: Running | undefined;
   const was: Record<string, string | undefined> = {};
 
   beforeAll(async () => {
@@ -89,14 +87,12 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     for (const k of ["WORLD_TOKEN", "WORLD_HOME", "WORLD_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
     process.env.WORLD_TOKEN = "test-token"; process.env.WORLD_HOME = home; process.env.WORLD_CHARTS = charts; delete process.env.ALTA_HOME;
-    proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install", "--allow-setup"], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "";
-    proc.stdout.on("data", (c: Buffer) => { out += c; }); proc.stderr.on("data", (c: Buffer) => { out += c; });
-    for (let i = 0; i < 160 && !/World server on/.test(out); i++) await new Promise(r => setTimeout(r, 50));
-    if (!/World server on/.test(out)) throw new Error(out);
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    base = srv.base;
+    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => {
-    proc?.kill();
+    srv?.stop();
     for (const [k, v] of Object.entries(was)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   });
 

@@ -8,8 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIT_STATUSES, LOCALITIES, LOCALITY_CHECKS, RISKS, TIERS } from "../core/charts/index-format";
 import { CAPABILITIES } from "../core/runs/executors";
 import { filesOf, installState, NO_FILTERS, pullCommand, queryOf, riskReasons, safeLink, targetVersion, type MarketVersion } from "../client/features/market/model";
-import { spawn } from "node:child_process";
-import { sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
+import { launchServer, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
 
 const FIXTURE = join(ROOT, "examples", "charts-repo");
 const en = JSON.parse(readFileSync(join(ROOT, "content/copy/en/market.json"), "utf8")) as Record<string, string>;
@@ -127,14 +126,8 @@ describe("market window: the server calls it makes", () => {
     return home;
   };
   /** A server out of demo mode (the demo leaves the charts' quests out), in a temporary home. */
-  async function live(args: string[], home: string): Promise<Running> {
-    const port = 20000 + Math.floor(Math.random() * 20000);
-    const proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), ...args], { env: { ...process.env, ...sandboxEnv(home) }, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "";
-    proc.stdout!.on("data", (c: Buffer) => { out += c; }); proc.stderr!.on("data", (c: Buffer) => { out += c; });
-    for (let i = 0; i < 160 && !/World server on/.test(out); i++) await new Promise(r => setTimeout(r, 50));
-    if (!/World server on/.test(out)) { proc.kill(); throw new Error(out); }
-    return { port, home, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+  function live(args: string[], home: string): Promise<Running> {
+    return launchServer(args, { env: sandboxEnv(home), home });
   }
   beforeAll(async () => {
     srv = await live(["--allow-install"], seed());

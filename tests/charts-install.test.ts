@@ -2,14 +2,13 @@
 // fakes: the catalog offers examples/chart-agent, admission writes the release record only, the game then holds the
 // install quest, each of its steps is planned and run like any quest step, and the chart's proofs turn green. Then
 // the remove quest undoes it, and the release goes to the archive.
-import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/charts/quests";
 import { checkFragment } from "../core/quests/standard";
-import { sandboxEnv } from "./helpers/server";
+import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -36,11 +35,9 @@ describe("chartToQuests", () => {
 });
 
 describe("the server installs a chart", () => {
-  const port = 20000 + Math.floor(Math.random() * 20000);
   const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
-  const base = `http://127.0.0.1:${port}`;
-  const H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
-  let proc: any;
+  // The port is the one the system picks: base and Origin are known once the server listens.
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   // "Check again" runs the checks at most once every 2 s.
   const game = async () => { await new Promise(r => setTimeout(r, 2100)); return (await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json()); };
@@ -61,13 +58,11 @@ describe("the server installs a chart", () => {
   }
 
   beforeAll(async () => {
-    proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install", "--allow-setup"], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "";
-    proc.stdout.on("data", (c: Buffer) => { out += c; }); proc.stderr.on("data", (c: Buffer) => { out += c; });
-    for (let i = 0; i < 160 && !/World server on/.test(out); i++) await new Promise(r => setTimeout(r, 50));
-    if (!/World server on/.test(out)) throw new Error(out);
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    base = srv.base;
+    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
-  afterAll(() => proc?.kill());
+  afterAll(() => srv?.stop());
 
   it("from zero to green, then removed", async () => {
     const list = (await (await fetch(`${base}/api/charts`, { headers: H })).json()).charts;

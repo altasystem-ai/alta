@@ -2,9 +2,9 @@
 // rmapi, gbrain, install-alta-os.sh): the executors setup.alta-*, workflow.install, connector.connect, prefs.set,
 // backup.*, tablet.pair, memory.import and the base; the checks account, backup and part; the need → field mapping;
 // the answers file (0600, never a secret, gone after); secrets on standard input only.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkGame, type Game } from "../core/quests/standard";
 import { explain } from "../packages/sdk/src/explain";
@@ -415,8 +415,14 @@ describe("memory.import and the base", () => {
     expect(pct.at(-1)).toBe(100);
     expect(pct).toEqual([...pct].sort((a, b) => a - b));
     expect(JSON.stringify(mine) + logs.join("\n") + JSON.stringify(r)).not.toContain("fake-mac-password");
-    // the pipe and its folder are gone
-    expect(readdirSync(tmpdir()).filter(f => f.startsWith("alta-askpass-")).filter(f => statSync(join(tmpdir(), f)).mtimeMs > Date.now() - 60000)).toEqual([]);
+    // this run's pipe and its folder are gone (only this run's: other test files serve their own pipes in the same
+    // temporary folder at the same time, so a listing of every alta-askpass-* there would see theirs)
+    const fifos = [...new Set(sudo.map(c => c.fifo))];
+    expect(fifos).toHaveLength(1);
+    expect(dirname(fifos[0])).toBe(join(tmpdir(), basename(dirname(fifos[0]))));
+    expect(basename(dirname(fifos[0]))).toMatch(/^alta-askpass-/);
+    expect(existsSync(fifos[0])).toBe(false);
+    expect(existsSync(dirname(fifos[0]))).toBe(false);
   });
   it("setup.brew, page way: a wrong password stops at the preflight, in words", async () => {
     process.env.FAKE_SUDO_PASSWORD = "the-real-one";
