@@ -228,7 +228,8 @@ jobs:
       - run: '"$RUNNER_TEMP/bin/actionlint" -color'
       # The charts repository template's workflows (registry/.github/workflows) are read here too: they never run in
       # this repository, only once registry/ is copied into its own.
-      - run: '"$RUNNER_TEMP/bin/actionlint" -color registry/.github/workflows/*.yml'
+      # With their own configuration (registry/.github/actionlint.yaml): the variables they read are the registry's.
+      - run: '"$RUNNER_TEMP/bin/actionlint" -color -config-file registry/.github/actionlint.yaml registry/.github/workflows/*.yml'
       - run: '"$RUNNER_TEMP/bin/zizmor" --offline --config .github/zizmor.yml .github/workflows registry/.github/workflows'
 
   deps:
