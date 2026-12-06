@@ -22,6 +22,8 @@ files:
   - dist/**/*
   - content/**/*
   - universes/**/*
+  # The runtimes' manifests and adapters: the server and core/runtimes/registry.gen.ts load them at start.
+  - runtimes/**/*
   # Alta OS, carried for a blank Mac (its repository is private): copied to ~/alta_system/alta-os on first start.
   - engine/**/*
   - modules/**/*
