@@ -25,17 +25,18 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`identity`](#identity) | the main agent has a name. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`module`](#module) | that module runs. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`automation`](#automation) | an automation matching the key exists (and is on or off, and ran recently, when asked). | le serveur du joueur, en lisant la machine | 0.1 |
-| [`config`](#config) | that OpenClaw setting is set (to this value, when asked). The value is never sent back. | le serveur du joueur, en lisant la machine | 0.1 |
+| [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`file`](#file) | that file exists under the player's home folder. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`skill`](#skill) | that OpenClaw skill is installed. | le serveur du joueur, en lisant la machine | 0.1 |
+| [`skill`](#skill) | that skill is installed on the runtime. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`agent`](#agent) | that agent is in OpenClaw's list of agents. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the game's own inbox, always passes. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
-| [`model`](#model) | OpenClaw's default model thinks with that mind. | le serveur du joueur, en lisant la machine | 0.2 |
+| [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`permission`](#permission) | the OpenClaw app of this Mac has that permission. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
@@ -69,7 +70,7 @@ Passe quand : that entity of the map is in one of these states.
 **Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.1
 
 ```json
-"check": { "type": "entity", "id": "openclaw", "state": ["running"] }
+"check": { "type": "entity", "id": "agent:daemon", "state": ["running"] }
 ```
 
 ## `world` {#world}
@@ -183,11 +184,11 @@ Passe quand : an automation matching the key exists (and is on or off, and ran r
 
 ## `config` {#config}
 
-Passe quand : that OpenClaw setting is set (to this value, when asked). The value is never sent back.
+Passe quand : that setting of the runtime is set (to this value, when asked). The value is never sent back.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `path` | an OpenClaw setting, e.g. `talk.provider` | oui |
+| `path` | a setting of the runtime, e.g. `talk.provider` | oui |
 | `equals` | the value it must have | non |
 
 **Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
@@ -212,7 +213,7 @@ Passe quand : that file exists under the player's home folder.
 
 ## `skill` {#skill}
 
-Passe quand : that OpenClaw skill is installed.
+Passe quand : that skill is installed on the runtime.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -241,7 +242,7 @@ Passe quand : a local service answers on that address (127.0.0.1 only), or the c
 
 ## `agent` {#agent}
 
-Passe quand : that agent is in OpenClaw's list of agents.
+Passe quand : that agent is in the runtime's list of agents.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -283,6 +284,21 @@ Passe quand : the provider the need is bound to answers its own proof (signed in
 "check": { "type": "need", "id": "mind" }
 ```
 
+## `runtime` {#runtime}
+
+Passe quand : that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`).
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `id` | a runtime of the registry, e.g. the id its chart names | oui |
+| `state` | `installed` (default) or `alive` | non |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "runtime", "id": "example", "state": "alive" }
+```
+
 ## `signin` {#signin}
 
 Passe quand : the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
@@ -299,7 +315,7 @@ Passe quand : the player is signed in to that tool on this machine (its own stat
 
 ## `model` {#model}
 
-Passe quand : OpenClaw's default model thinks with that mind.
+Passe quand : the runtime's default model thinks with that mind.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -327,7 +343,7 @@ Passe quand : the program is installed (and, for a known one, its version comman
 
 ## `permission` {#permission}
 
-Passe quand : the OpenClaw app of this Mac has that permission.
+Passe quand : the runtime's app on this Mac has that permission.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|

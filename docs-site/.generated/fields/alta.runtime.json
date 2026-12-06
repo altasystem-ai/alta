@@ -1,0 +1,520 @@
+{
+ "schema": "alta.runtime",
+ "title": "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "runtime",
+   "anchor": "runtime",
+   "description": "",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "runtime-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored."
+    },
+    {
+     "name": "schema",
+     "anchor": "runtime-schema",
+     "depth": 0,
+     "type": "\"alta.runtime/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.runtime/0.1`."
+    },
+    {
+     "name": "id",
+     "anchor": "runtime-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The adapter's id, also the runtime's word in charts (requires.runtime, needs.runtime.accept).",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "runtime-title",
+     "depth": 0,
+     "type": "text",
+     "required": true,
+     "description": "Its name, in English and French."
+    },
+    {
+     "name": "adapter",
+     "anchor": "runtime-adapter",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The version of the adapter's own code, semver."
+    },
+    {
+     "name": "runtime",
+     "anchor": "runtime-runtime",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The versions of the runtime program it speaks to, a range (>=, ^, ~)."
+    },
+    {
+     "name": "chart",
+     "anchor": "runtime-chart",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The chart that installs it: `runtime-<id>`.",
+     "bounds": "matches `^runtime-[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "hosts",
+     "anchor": "runtime-hosts",
+     "depth": 0,
+     "type": "support",
+     "ref": "support",
+     "required": true,
+     "description": "Where it runs: platforms, hosted."
+    },
+    {
+     "name": "local",
+     "anchor": "runtime-local",
+     "depth": 0,
+     "type": "boolean",
+     "required": true,
+     "description": "True: it runs on the machine and needs no online service of its own."
+    },
+    {
+     "name": "capabilities",
+     "anchor": "runtime-capabilities",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "Every capability of the closed list, with its level."
+    },
+    {
+     "name": "capabilities.agent.persistent",
+     "anchor": "runtime-capabilities-agent-persistent",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers agent.persistent: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.agent.files",
+     "anchor": "runtime-capabilities-agent-files",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers agent.files: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.skills",
+     "anchor": "runtime-capabilities-skills",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers skills: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.schedule",
+     "anchor": "runtime-capabilities-schedule",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers schedule: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.channel",
+     "anchor": "runtime-capabilities-channel",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers channel: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.browser",
+     "anchor": "runtime-capabilities-browser",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers browser: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.mcp",
+     "anchor": "runtime-capabilities-mcp",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers mcp: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.multi-agent",
+     "anchor": "runtime-capabilities-multi-agent",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers multi-agent: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.permissions.tools",
+     "anchor": "runtime-capabilities-permissions-tools",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers permissions.tools: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.exec.allowlist",
+     "anchor": "runtime-capabilities-exec-allowlist",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers exec.allowlist: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.mind.choice",
+     "anchor": "runtime-capabilities-mind-choice",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers mind.choice: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "capabilities.mind.local",
+     "anchor": "runtime-capabilities-mind-local",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers mind.local: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
+     "name": "provides",
+     "anchor": "runtime-provides",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The providers of the needs it can use."
+    },
+    {
+     "name": "provides.mind",
+     "anchor": "runtime-provides-mind",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The providers of a mind it can use."
+    },
+    {
+     "name": "provides.channel",
+     "anchor": "runtime-provides-channel",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The providers of a channel it can use."
+    },
+    {
+     "name": "provides.browser",
+     "anchor": "runtime-provides-browser",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The providers of a browser it can use."
+    },
+    {
+     "name": "repairs",
+     "anchor": "runtime-repairs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": true,
+     "description": "The repair kinds it carries out.",
+     "values": [
+      "service.restart",
+      "model.pull",
+      "runtime.recover",
+      "signin.refresh",
+      "channel.reconnect",
+      "automation.rerun",
+      "part.reapply",
+      "signin.again",
+      "channel.pair"
+     ]
+    },
+    {
+     "name": "tools",
+     "anchor": "runtime-tools",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "How it gives the Alta tools, by its own units."
+    },
+    {
+     "name": "tools.map",
+     "anchor": "runtime-tools-map",
+     "depth": 1,
+     "type": "map of string | string[]",
+     "required": true,
+     "description": "Each Alta tool it gives (alta-runtime §6), with its own unit or units; a tool left out: the runtime has none."
+    },
+    {
+     "name": "tools.always",
+     "anchor": "runtime-tools-always",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The inner tools it gives every agent and cannot take away.",
+     "values": [
+      "memory.use",
+      "todo.use",
+      "owner.ask",
+      "skills.read"
+     ]
+    },
+    {
+     "name": "tools.mcp",
+     "anchor": "runtime-tools-mcp",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "How it names an MCP tool, with {server} and {tool}, such as {server}__{tool}; absent, no MCP tool maps.",
+     "bounds": "matches `\\{server\\}.*\\{tool\\}|\\{tool\\}.*\\{server\\}`"
+    },
+    {
+     "name": "bin",
+     "anchor": "runtime-bin",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Folders where the runtime keeps the programs it installs (`~/` allowed)."
+    },
+    {
+     "name": "installHosts",
+     "anchor": "runtime-installhosts",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The hosts its installer reaches."
+    },
+    {
+     "name": "settings",
+     "anchor": "runtime-settings",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The runtime settings a step may change (`runtime.config-set`); never a credential."
+    },
+    {
+     "name": "extension",
+     "anchor": "runtime-extension",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The key of its private block in a chart; default `x-<id>`.",
+     "bounds": "matches `^x-[a-z][a-z0-9-]{1,31}$`"
+    }
+   ]
+  }
+ ]
+}

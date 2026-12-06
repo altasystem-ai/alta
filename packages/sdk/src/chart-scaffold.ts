@@ -29,7 +29,7 @@ function agentEntry(id: string, name: string) {
   return {
     id, name: L(name, name), files: ["SOUL.md", "AGENTS.md"],
     model: "need:mind",
-    permissions: { tools: { allow: ["read", "message"], deny: ["write", "edit", "exec", "browser"] } },
+    permissions: { tools: { allow: ["fs.read", "channel.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } },
   };
 }
 /** An agent or a team thinks with the player's own mind (a need): Claude, ChatGPT or a model on this machine. */
@@ -59,7 +59,7 @@ export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile
       chart = {
         ...head(id, "team"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"],
         locality: "local-first", needs: NEEDS,
-        agents: [agentEntry("writer", "Writer"), { ...agentEntry("editor", "Editor"), permissions: { tools: { allow: ["read", "sessions_send"], deny: ["write", "edit", "exec", "browser"] } } }],
+        agents: [agentEntry("writer", "Writer"), { ...agentEntry("editor", "Editor"), permissions: { tools: { allow: ["fs.read", "agent.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } } }],
         parts: [
           { id: "writer", do: "agent.create", args: { agent: "writer" }, requires: ["need:mind"], undo: "archive", proof: [{ type: "agent", id: "writer" }] },
           { id: "editor", do: "agent.create", args: { agent: "editor" }, requires: ["writer"], undo: "archive", proof: [{ type: "agent", id: "editor" }] },

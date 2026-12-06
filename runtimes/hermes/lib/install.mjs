@@ -1,0 +1,171 @@
+// `detect`, `runtime.install` and the check `runtime { id, state }` of the adapter hermes (alta-runtime §3, §8).
+// Seen on Hermes Agent v0.23.6 in a test VM (runtimes/hermes/README.md):
+//
+//   detect    read from the install, never a command that looks for updates (`hermes --version` asks git whether an
+//             update exists): the version is `displayVersion` of ~/.hermes/hermes-agent/install-stamp.json (written by
+//             the installer and by `hermes update`); healthy: ~/.hermes/gateway_state.json says `gateway_state:
+//             "running"` and its `pid` is a live process. No program is run, no network, no model call. One host
+//             gateway serves every profile (agent): it runs their cron jobs and their channels.
+//   install   nothing to do when detect says present, in range and healthy. Otherwise, after the plan card:
+//             1. the official installer, pinned: scripts/install.sh of tag v0.23.6, its sha256 checked, run with
+//                bash and a constant argv: --non-interactive --skip-computer-use (no setup wizard, no login, no
+//                model; the desktop-control driver left out). It clones Hermes into ~/.hermes/hermes-agent, gets uv and
+//                Python, and writes ~/.local/bin/hermes and a PATH line in the shell's rc files. 3 to 4 minutes.
+//             2. `hermes gateway install --start-now`: the launchd (macOS) or systemd --user (Linux) service.
+//             The installer takes minutes: `apply` answers at once with a job (server/lib/jobs.mjs) and goes on in
+//             the background; the job's file says how it ended. Only the gateway missing: done in the turn.
+//   check     `runtime { state: "installed" }`: present and in range; `{ state: "alive" }`: and the gateway runs.
+//
+// Undo: Hermes' own `hermes uninstall` (shown on the card); the game deletes nothing.
+
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { core } from "../../../server/lib/core.mjs";
+import { HOME } from "../../../server/lib/paths.mjs";
+import { assertSandbox, SANDBOX } from "../../../server/lib/sandbox.mjs";
+import { childEnv } from "../../../server/lib/bins.mjs";
+import { startJob } from "../../../server/lib/jobs.mjs";
+import { hermesHome, hm, program, say } from "./hm.mjs";
+
+const SV = await core("charts/semver.ts");
+export const INSTALLER = {
+  url: "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.23.6/scripts/install.sh",
+  sha256: "8d965a522cc93defb2690c3928591fb0a2a8b85e8ed727efe385cf868a89068a",
+  argv: ["--non-interactive", "--skip-computer-use"],
+};
+const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+const readJson = async f => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return null; } };
+const alivePid = pid => { if (!Number.isInteger(pid) || pid <= 1) return false; try { process.kill(pid, 0); return true; } catch (e) { return e?.code === "EPERM"; } };
+
+/** The version of the installed checkout, from its install stamp (no program run), or null. */
+export async function installedVersion() {
+  const st = await readJson(join(hermesHome(), "hermes-agent", "install-stamp.json"));
+  const v = String(st?.displayVersion ?? st?.baseVersion ?? "");
+  return SEMVER.test(v) ? v : null;
+}
+
+/** The host gateway runs: its state file says running and its pid is alive. Reads two files; runs nothing. */
+export async function gatewayState() {
+  const st = await readJson(join(hermesHome(), "gateway_state.json"));
+  const running = st?.gateway_state === "running" && alivePid(st?.pid);
+  return { known: !!st, running, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
+}
+
+/** What is on this machine: { present, version?, inRange?, healthy?, detail }. Never throws, never runs a program. */
+export async function detect(manifest) {
+  const p = program();
+  if (!p.includes("/")) return { present: false, detail: "hermes is not on this machine" };
+  const version = await installedVersion();
+  if (!version) return { present: false, detail: "Hermes' install says no version" };
+  let inRange = false;
+  try { inRange = SV.satisfies(version, String(manifest?.runtime ?? "*")); } catch {}
+  const healthy = (await gatewayState()).running;
+  return { present: true, version, inRange, healthy,
+    detail: `Hermes Agent ${version}${inRange ? "" : `, outside ${manifest?.runtime}`}${healthy ? ", its gateway runs" : ", its gateway does not run"}` };
+}
+
+export const ready = d => !!(d?.present && d.inRange && d.healthy);
+
+/** The installer to run: the fake one in the test sandbox (WORLD_HERMES_INSTALLER), else the pinned script, checked. */
+async function installer() {
+  if (SANDBOX) {
+    const f = process.env.WORLD_HERMES_INSTALLER;
+    if (!f) throw new Error("sandbox: no WORLD_HERMES_INSTALLER");
+    assertSandbox({ home: HOME, programs: [f] });
+    return { file: f, argv: INSTALLER.argv };
+  }
+  const r = await fetch(INSTALLER.url, { redirect: "error" });
+  if (!r.ok) throw new Error(`the installer did not download (${r.status})`);
+  const body = Buffer.from(await r.arrayBuffer());
+  if (createHash("sha256").update(body).digest("hex") !== INSTALLER.sha256) throw new Error("the installer is not the one this adapter was checked with");
+  const dir = await mkdtemp(join(tmpdir(), "alta-hermes-"));
+  const file = join(dir, "install.sh");
+  await writeFile(file, body, { mode: 0o700 });
+  return { file: "/bin/bash", argv: [file, ...INSTALLER.argv] };
+}
+
+function run(file, argv, { signal, log, timeout = 30 * 60000 } = {}) {
+  return new Promise(resolve => {
+    const child = execFile(file, argv, { env: childEnv({ NO_COLOR: "1", HOME }), timeout, maxBuffer: 32 * 1024 * 1024, signal, encoding: "utf8" },
+      (e, out, err) => resolve({ ok: !e, code: e ? (typeof e.code === "number" ? e.code : 1) : 0, out: String(out ?? ""), err: String(err ?? "").slice(-2000) }));
+    child.stdin?.end();
+    child.stdout?.on("data", d => String(d).split("\n").filter(l => /^\s*[✓→✗]/.test(l)).forEach(l => log?.(l.trim().slice(0, 200))));
+  });
+}
+
+export const make = (manifest, update) => {
+  const id = update ? "runtime.update" : "runtime.install";
+  return {
+    id,
+    validate(a) {
+      const p = Object.keys(a ?? {}).filter(k => k !== "runtime").map(k => `unknown argument ${k}`);
+      if (a?.runtime !== undefined && a.runtime !== manifest.id) p.push(`runtime: ${manifest.id}`);
+      return p;
+    },
+    async probe() { return { detect: await detect(manifest) }; },
+    async plan(a, probe) {
+      const d = probe?.detect ?? await detect(manifest);
+      const base = {
+        summary: "Install Hermes Agent",
+        title: say("Install Hermes Agent", "Installer Hermes Agent"),
+        command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v0.23.6, sha256 checked); hermes gateway install --start-now`,
+        writes: ["~/.hermes/", "~/.local/bin/hermes", "~/.zshrc, ~/.zprofile (a PATH line)", "the gateway's login service"],
+        progress: true,
+        undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; the game never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; le jeu n'efface jamais rien.") },
+      };
+      if (ready(d)) return { ...base, already: true, writes: [],
+        body: say(`Nothing to do: Hermes Agent ${d.version} is here and its gateway runs.`, `Rien à faire : Hermes Agent ${d.version} est là et sa gateway tourne.`) };
+      if (d.present && d.inRange) return { ...base, command: "hermes gateway install --start-now", writes: ["the gateway's login service"],
+        body: say(`Hermes Agent ${d.version} is here; its gateway is installed as a login service and started.`, `Hermes Agent ${d.version} est là ; sa gateway est installée comme service de session et démarrée.`) };
+      return { ...base,
+        body: d.present
+          ? say(`Hermes Agent ${d.version} is outside ${manifest.runtime}: its installer brings it to the version this adapter knows.`, `Hermes Agent ${d.version} est hors de ${manifest.runtime} : son installeur l'amène à la version que cet adaptateur connaît.`)
+          : say("Hermes Agent is not on this machine: its own installer puts it in ~/.hermes, with no account and no model, then its gateway starts.", "Hermes Agent n'est pas sur cette machine : son propre installeur le met dans ~/.hermes, sans compte ni modèle, puis sa gateway démarre.") };
+    },
+    async run(a, { log, host } = {}) {
+      const start = host?.jobs?.start ?? startJob;
+      if (update) return { ok: false, error: "not yet" };
+      const before = await detect(manifest);
+      if (ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }
+      const gateway = async () => {
+        const mid = await detect(manifest);
+        if (!mid.present || !mid.inRange) return { ok: false, error: mid.detail };
+        if (!mid.healthy) {
+          const g = await hm(["gateway", "install", "--start-now"], { timeout: 120000 });
+          if (!g.ok) return { ok: false, error: "hermes gateway install failed" };
+        }
+        for (let i = 0; i < 30; i++) { const d = await detect(manifest); if (ready(d)) return { ok: true, changed: true, version: d.version }; await new Promise(r => setTimeout(r, 1000)); }
+        return { ok: false, error: (await detect(manifest)).detail };
+      };
+      if (before.present && before.inRange) return gateway();
+      let it;
+      try { it = await installer(); } catch (e) { return { ok: false, error: String(e?.message ?? e) }; }
+      // Minutes of work: a job, so the run answers now and the page follows the job.
+      const job = start();
+      (async () => {
+        const r = await run(it.file, it.argv, { log });
+        if (!r.ok) return job.end(false, (r.err.trim().split("\n").pop() || "the installer did not finish").slice(0, 200));
+        const g = await gateway();
+        job.end(g.ok, g.error);
+      })().catch(e => job.end(false, String(e?.message ?? e)));
+      log?.("the installer runs in the background");
+      return { ok: true, changed: true, job: job.id };
+    },
+    async verify() { return { ok: ready(await detect(manifest)) }; },
+  };
+};
+
+/** The check `runtime { id, state }`: installed (present and in range) or alive (and its gateway runs). */
+export async function runtimeCheck(k, manifest, via = "") {
+  const state = k.state ?? "installed";
+  if (state !== "installed" && state !== "alive") return { status: "unverifiable", detail: `runtime: unknown state ${String(state)}` };
+  const d = await detect(manifest);
+  if (!d.present) return { status: "fail", detail: `Hermes Agent is not installed${via}` };
+  if (!d.inRange) return { status: "fail", detail: `Hermes Agent ${d.version} is outside ${manifest.runtime}${via}` };
+  if (state === "installed") return { status: "pass", detail: `Hermes Agent ${d.version} is installed${via}` };
+  return d.healthy ? { status: "pass", detail: `Hermes' gateway runs${via}` } : { status: "fail", detail: `Hermes' gateway does not run${via}` };
+}

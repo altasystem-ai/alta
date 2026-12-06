@@ -1,0 +1,123 @@
+{
+  "schema": "alta.runtime/0.1",
+  "id": "hermes",
+  "title": {
+    "en": "Hermes Agent",
+    "fr": "Hermes Agent"
+  },
+  "adapter": "0.2.0",
+  "runtime": ">=0.23.6 <0.24.0",
+  "chart": "runtime-hermes",
+  "hosts": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "local": true,
+  "capabilities": {
+    "agent.persistent": "native",
+    "agent.files": "assisted",
+    "skills": "assisted",
+    "schedule": "native",
+    "channel": "native",
+    "browser": "native",
+    "mcp": "native",
+    "multi-agent": "none",
+    "permissions.tools": "assisted",
+    "exec.allowlist": "none",
+    "mind.choice": "native",
+    "mind.local": "native"
+  },
+  "provides": {
+    "mind": [
+      "claude",
+      "codex",
+      "local"
+    ],
+    "channel": [
+      "telegram"
+    ],
+    "browser": [
+      "agent-chrome",
+      "vm-chromium"
+    ]
+  },
+  "repairs": [
+    "service.restart",
+    "runtime.recover",
+    "automation.rerun"
+  ],
+  "tools": {
+    "map": {
+      "fs.read": "file",
+      "fs.write": "file",
+      "fs.edit": "file",
+      "fs.patch": "file",
+      "shell.run": "terminal",
+      "shell.process": "terminal",
+      "shell.session": "terminal",
+      "code.run": "code_execution",
+      "web.browse": "browser",
+      "web.search": [
+        "web",
+        "search",
+        "x_search"
+      ],
+      "web.fetch": "web",
+      "agent.spawn": "delegation",
+      "board.list": "kanban",
+      "board.read": "kanban",
+      "board.create": "kanban",
+      "board.comment": "kanban",
+      "board.move": "kanban",
+      "board.block": "kanban",
+      "board.claim": "kanban",
+      "board.complete": "kanban",
+      "board.dispatch": "kanban",
+      "schedule.manage": "cronjob",
+      "skills.manage": "skills",
+      "computer.use": "computer_use",
+      "media.see": [
+        "vision",
+        "video"
+      ],
+      "media.make": [
+        "image_gen",
+        "video_gen"
+      ],
+      "speech.say": "tts",
+      "memory.use": [
+        "memory",
+        "session_search"
+      ],
+      "todo.use": "todo",
+      "owner.ask": "clarify",
+      "skills.read": "skills"
+    },
+    "mcp": "mcp__{server}__{tool}"
+  },
+  "installHosts": [
+    "raw.githubusercontent.com",
+    "github.com",
+    "api.github.com",
+    "objects.githubusercontent.com",
+    "*.githubusercontent.com",
+    "hermes-assets.nousresearch.com",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "registry.npmjs.org",
+    "nodejs.org",
+    "cdn.playwright.dev",
+    "ffmpeg.martin-riedl.de"
+  ],
+  "settings": [
+    "display.language",
+    "cron.catch_up_missed"
+  ]
+}

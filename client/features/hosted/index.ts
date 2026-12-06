@@ -2,8 +2,10 @@
 //   - the funnel: a quest done goes to the control plane through the game's own server ("first-quest", "quest");
 //   - a small pill with the time left of a free world, which opens the "Keep this world" panel: the paid plans (sizes,
 //     prices, what each runs), and a button per plan that opens the payment page (the provider's page: the card never
-//     reaches the game). Once paid, the control plane removes the end and moves the world to the bigger machine.
-import { registerPanel, type App, type Feature } from "../../app/registry";
+//     reaches the game). Once paid, the control plane removes the end and moves the world to the bigger machine;
+//   - the "Browser" tab: the agent's own browser, live, so the player signs in to their sites (mail, notes…) in it
+//     themselves. The session stays in their world; what they type goes to the site, never through the game.
+import { registerPanel, registerWindowTab, type App, type Feature } from "../../app/registry";
 import "./hosted.css";
 
 interface Lease { mode: string; tier?: "free" | "paid"; endsAt?: string | null; energy?: { left: number } | null }
@@ -28,6 +30,12 @@ export const feature: Feature = {
     });
 
     let lease: Lease | null = null, at = 0, paywallSent = false;
+    let browser: string | null | undefined;
+    registerWindowTab({
+      id: "browser", order: 680, key: "b", icon: "◫", slot: false, label: () => app.T("hosted.browser.tab"),
+      when: () => app.S.host?.mode === "hosted" && !!browser,
+      render(body) { if (browser) browserWindow(app, body, browser); },
+    });
     const pill = document.createElement("button");
     pill.className = "hosted-pill";
     pill.hidden = true;
@@ -52,6 +60,7 @@ export const feature: Feature = {
         at = Date.now();
         const was = lease?.tier;
         try { lease = await app.api.call("/api/host"); } catch { /* keep the last */ }
+        if (browser === undefined) { try { browser = (await app.api.call("/api/host/browser")).ui ?? null; } catch { /* next time */ } }
         // Just paid: the world moves to its new machine (a restart of a minute).
         if (was === "free" && lease?.tier === "paid") app.ui.toast(app.T("hosted.back.kept"));
       }
@@ -98,4 +107,41 @@ async function keepPanel(app: App, box: HTMLElement, lease: () => Lease | null, 
     list.append(card);
   }
   box.append(note);
+}
+
+/** Shortcuts to the sign-in pages players use most; any https address works too. */
+export const BROWSER_SITES: { id: string; url: string }[] = [
+  { id: "google", url: "https://accounts.google.com/" },
+  { id: "remarkable", url: "https://my.remarkable.com/" },
+  { id: "github", url: "https://github.com/login" },
+];
+/** The live view (noVNC, same origin): scaled to the window, reconnects by itself. */
+export const browserView = (ui: string) => `${ui}vnc.html?autoconnect=true&reconnect=true&resize=scale&show_dot=true&path=${encodeURIComponent(ui.replace(/^\//, "") + "websockify")}`;
+
+function browserWindow(app: App, body: HTMLElement, ui: string) {
+  const col = app.ui.el("div", "col wide hosted-browser");
+  body.append(col);
+  col.append(app.ui.el("h2", "", app.T("hosted.browser.title")), app.ui.el("p", "gloss", app.T("hosted.browser.gloss")));
+  const note = app.ui.el("p", "gloss hosted-note");
+  const open = async (url: string) => {
+    note.textContent = app.T("hosted.browser.opening");
+    try {
+      const r = await app.api.call("/api/host/browser/open", { method: "POST", body: JSON.stringify({ url }) });
+      note.textContent = r?.ok ? "" : app.T("hosted.browser.error", { why: r?.error ?? "?" });
+    } catch (e) { note.textContent = app.T("hosted.browser.error", { why: (e as Error).message }); }
+  };
+  const row = app.ui.el("div", "btns");
+  for (const s of BROWSER_SITES) row.append(app.ui.button(app.T(`hosted.browser.site.${s.id}`), "btn small", () => open(s.url)));
+  const form = app.ui.el("form", "hosted-browser-go") as HTMLFormElement;
+  const input = app.ui.el("input") as HTMLInputElement;
+  input.type = "url"; input.placeholder = "https://…"; input.autocomplete = "off"; input.setAttribute("aria-label", app.T("hosted.browser.address"));
+  form.append(input, app.ui.button(app.T("hosted.browser.go"), "btn small", () => form.requestSubmit()));
+  form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) open(input.value.trim()); };
+  row.append(form);
+  col.append(row, note);
+  const f = app.ui.el("iframe", "hosted-browser-view") as HTMLIFrameElement;
+  f.src = browserView(ui);
+  f.title = app.T("hosted.browser.title");
+  f.allow = "clipboard-read; clipboard-write";
+  col.append(f, app.ui.el("small", "gloss", app.T("hosted.browser.safe")));
 }

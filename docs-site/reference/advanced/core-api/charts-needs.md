@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind" or "a channel" instead of naming Claude or Telegram. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -17,7 +17,7 @@ Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart say
 ### `NEED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KINDS = ["mind", "channel"] as const
+const NEED_KINDS = ["mind", "channel", "browser"] as const
 ```
 
 ### `NeedKind` <Badge type="info" text="type" />
@@ -43,7 +43,15 @@ const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/
 ### `NEED_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional"] as const
+const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional", "sites"] as const
+```
+
+### `MAX_SITES` <Badge type="info" text="const" />
+
+A browser need lists at most this many sites (one sign-in step each).
+
+```ts
+const MAX_SITES = 8
 ```
 
 ### `Need` <Badge type="info" text="interface" />
@@ -60,6 +68,8 @@ interface Need {
   prefer?: string[];
   reuse?: "owner" | "ask";
   optional?: boolean;
+  /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
+  sites?: string[];
 }
 ```
 
@@ -87,10 +97,10 @@ const NEED_WHY: Readonly<Record<NeedKind, Text>>
 
 ### `NEED_DATA` <Badge type="info" text="const" />
 
-What leaves the machine through a provider of each kind (external.services `data`).
+What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites.
 
 ```ts
-const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages">>
+const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing">>
 ```
 
 ### `ProviderSignin` <Badge type="info" text="interface" />
@@ -124,6 +134,22 @@ interface Provider {
   resources?: Resources;
   /** Can it be bound in a hosted world? Default yes. */
   hosted?: boolean;
+  /** Only in a hosted world (the VM's own browser). */
+  hostedOnly?: boolean;
+  /** The systems it runs on (absent: any). */
+  os?: readonly string[];
+  /** What a machine of the owner must have (`gui`: a screen). */
+  has?: readonly string[];
+  /**
+   * Turned on by the owner only, never by default: out of the candidates unless the owner enabled it (a need that
+   * names it in `accept` still counts it for lint and the catalogue's worst case). Bound with no question only when it
+   * is the owner's own default; otherwise always asked. Its `consent` line is on every consent step that binds it.
+   */
+  optIn?: boolean;
+  /** What the owner agrees to when it is bound, said on the consent step (an opt-in provider). */
+  consent?: Text;
+  /** A browser: where its sign-in steps happen ("in your agent's browser"). */
+  signinWhere?: Text;
   /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
   phrase: Text;
 }
@@ -203,10 +229,11 @@ const mindOfModel = (model: unknown) => …
 
 ### `candidates` <Badge type="info" text="function" />
 
-The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player.
+The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. An
+opt-in provider (`owner-chrome`) is one only when the owner enabled it or the need names it in `accept`.
 
 ```ts
-function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">): Provider[]
+function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">, enabled: readonly string[] = []): Provider[]
 ```
 
 ### `World` <Badge type="info" text="interface" />
@@ -223,6 +250,8 @@ interface World {
   localOnly?: boolean;
   /** The player's own pick per need ("change", or the preset "customise"). */
   picked?: Readonly<Record<string, string>>;
+  /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
+  enabled?: readonly string[];
 }
 ```
 
@@ -247,6 +276,8 @@ interface Binding {
   optional: boolean;
   /** Why no provider fits (rule 2). */
   reason?: Text;
+  /** A browser: the sites where the agent must be signed in. */
+  sites?: string[];
 }
 ```
 
@@ -263,7 +294,15 @@ function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partia
 Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first.
 
 ```ts
-function fitting(n: NeedOf, host?: Host, localOnly = false): Provider[]
+function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
+```
+
+### `hostCarries` <Badge type="info" text="function" />
+
+Can this host carry this provider: hosted or not, its system, a screen, its resources.
+
+```ts
+function hostCarries(p: Provider, host: Host): boolean
 ```
 
 ### `bind` <Badge type="info" text="function" />
@@ -302,6 +341,40 @@ One line per need for the consent step: "This chart will think with your Claude 
 
 ```ts
 function bindingLines(title: Text, b: Record<string, Binding>): { en: string[]; fr: string[] }
+```
+
+### `sitesOf` <Badge type="info" text="const" />
+
+The sites of a browser need (the strings it lists), empty for another kind.
+
+```ts
+const sitesOf = (n: { kind?: NeedKind; sites?: unknown }): string[] => …
+```
+
+### `siteService` <Badge type="info" text="function" />
+
+The online service of one site a browser need signs in to (external.services shape): the browser is local, the site is not.
+
+```ts
+function siteService(needId: string, site: string, index: number, optional = false)
+```
+
+### `SiteSignin` <Badge type="info" text="interface" />
+
+A generated sign-in step of a browser need: one per site.
+
+```ts
+interface SiteSignin { id: string; need: string; provider: string; site: string; title: Text; hint: Text }
+```
+
+### `siteSignins` <Badge type="info" text="function" />
+
+"Sign in to mail.google.com in your agent's browser": one per site of a bound browser. The owner types their
+password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
+read-only check of a browser session exists in this version (the step says so).
+
+```ts
+function siteSignins(b: Binding): SiteSignin[]
 ```
 
 ### `needService` <Badge type="info" text="function" />

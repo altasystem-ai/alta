@@ -1,4 +1,5 @@
 FAIL morning-brief (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      error: parts[0].do: A part runs an executor that is not in the closed list. [chart.part-executor]
        detail: parts[0].do: shell.run is not in the closed list of executors (chart.part-executor)
        fix: Use an executor of the closed list in do.

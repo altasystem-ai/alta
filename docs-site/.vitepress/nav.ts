@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 // Paths are written without the language prefix; the French site puts /fr/ in front of each.
 // The site is a list of SECTIONS (at the bottom): each one is a tab of the top bar and a sidebar for its pages. A new
 // top-level section is one more entry there, nothing else.
-// Seven sections, in the order a person meets them: Get started, Agent Charts, Marketplace, Build worlds, UI components,
+// Eight sections, in the order a person meets them: Get started, Agent Charts, Runtimes, Marketplace, Build worlds, UI components,
 // Reference, Contribute. A page belongs to the section of its address (the sidebar is chosen by the longest prefix).
 import type { DefaultTheme } from "vitepress";
 
@@ -67,6 +67,7 @@ const CHARTS: Item[] = [
       { text: t("Package a quest pack", "Empaqueter un pack de quêtes"), link: "/charts/guides/quest-pack" },
       { text: t("A paid business agent, end to end", "Un agent métier payant, de bout en bout"), link: "/charts/guides/business-agent" },
       { text: t("Say what your chart needs online", "Dire ce que ton chart utilise en ligne"), link: "/charts/guides/declare-services" },
+      { text: t("Sign in to a site for your agent", "Connecter ton agent à un site"), link: "/charts/guides/browser-signin" },
       { text: t("Browse the catalog in the game", "Parcourir le catalogue dans le jeu"), link: "/charts/guides/catalog" },
       { text: t("Let the owner allow a repair", "Laisser la personne autoriser une réparation"), link: "/charts/guides/repairs" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
@@ -79,6 +80,25 @@ const CHARTS: Item[] = [
       { text: t("Every field of chart.json", "Chaque champ de chart.json"), link: "/reference/standards/chart" },
       { text: t("Errors of alta lint", "Erreurs de alta lint"), link: "/reference/errors" },
       { text: t("Specification", "Spécification"), link: "/reference/advanced/specs/alta-chart-0.1" },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------- Runtimes
+
+/** The program that keeps agents alive, behind its adapter (docs/standards/alta-runtime-0.1.md). */
+const RUNTIMES: Item[] = [
+  {
+    text: t("Runtimes", "Runtimes"), items: [
+      { text: t("What a runtime is", "Ce qu'est un runtime"), link: "/runtimes/" },
+      { text: t("Write your adapter", "Écrire ton adaptateur"), link: "/runtimes/write-an-adapter" },
+    ],
+  },
+  {
+    text: t("Reference", "Référence"), items: [
+      { text: t("alta.runtime/0.1", "alta.runtime/0.1"), link: "/runtimes/reference" },
+      { text: t("alta runtime", "alta runtime"), link: "/reference/cli/runtime" },
+      { text: t("Specification", "Spécification"), link: "/reference/advanced/specs/alta-runtime-0.1" },
     ],
   },
 ];
@@ -208,11 +228,11 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
 
 /** The specifications, in English, generated from docs/standards/. */
 const SPECS: [string, string][] = [["alta-game-0.3", "alta.game/0.3"], ["alta-game-0.2", "alta.game/0.2"], ["alta-onboarding-0.2", "alta.onboarding/0.2"], ["alta-cinematics-0.1", "alta.cinematics/0.1"],
-  ["alta-universe-0.1", "alta.universe/0.1"], ["alta-chart-0.1", "alta.chart/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["platform", "platform"], ["resources", "resources"], ["missions", "missions"],
+  ["alta-universe-0.1", "alta.universe/0.1"], ["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["platform", "platform"], ["resources", "resources"], ["missions", "missions"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"], ["client-extension-points", "client extension points"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["test-fakes", "test fakes"]];
 
-const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "new", "dev", "publish", "verify", "attest", "schemas"];
+const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "runtime", "new", "dev", "publish", "verify", "attest", "schemas"];
 const CLI_COMMANDS: Item[] = CLI_VERBS.map(v => ({ text: t(`alta ${v}`, `alta ${v}`), link: `/reference/cli/${v}` }));
 
 const REFERENCE: Item[] = [
@@ -291,6 +311,7 @@ export interface Section { id: string; text: L; link: string; match: string; pre
 export const SECTIONS: Section[] = [
   { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|start/|troubleshooting|changelog)", prefixes: ["/quickstart", "/start/", "/troubleshooting", "/changelog"], groups: START },
   { id: "charts", text: t("Agent Charts", "Agent Charts"), link: "/charts/", match: "^/(fr/)?charts/", prefixes: ["/charts/"], groups: CHARTS },
+  { id: "runtimes", text: t("Runtimes", "Runtimes"), link: "/runtimes/", match: "^/(fr/)?runtimes/", prefixes: ["/runtimes/"], groups: RUNTIMES },
   { id: "marketplace", text: t("Marketplace", "Marketplace"), link: "/marketplace/", match: "^/(fr/)?marketplace/", prefixes: ["/marketplace/"], groups: MARKETPLACE },
   { id: "worlds", text: t("Build worlds", "Créer des mondes"), link: "/guides/", match: "^/(fr/)?(guides|concepts|recipes)/", prefixes: ["/guides/", "/concepts/", "/recipes/"], groups: WORLDS },
   { id: "ui", text: t("UI components", "Composants UI"), link: "/ui/", match: "^/(fr/)?ui/", prefixes: ["/ui/"], groups: UI },

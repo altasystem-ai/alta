@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.runtime.schema.json",
+  "title": "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "description": "A note for people; ignored."
+    },
+    "schema": {
+      "const": "alta.runtime/0.1",
+      "description": "The standard: `alta.runtime/0.1`."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "The adapter's id, also the runtime's word in charts (requires.runtime, needs.runtime.accept)."
+    },
+    "title": {
+      "$ref": "#/$defs/textRequired",
+      "description": "Its name, in English and French."
+    },
+    "adapter": {
+      "type": "string",
+      "description": "The version of the adapter's own code, semver."
+    },
+    "runtime": {
+      "type": "string",
+      "description": "The versions of the runtime program it speaks to, a range (>=, ^, ~)."
+    },
+    "chart": {
+      "type": "string",
+      "pattern": "^runtime-[a-z][a-z0-9-]{1,31}$",
+      "description": "The chart that installs it: `runtime-<id>`."
+    },
+    "hosts": {
+      "$ref": "#/$defs/support",
+      "description": "Where it runs: platforms, hosted."
+    },
+    "local": {
+      "type": "boolean",
+      "description": "True: it runs on the machine and needs no online service of its own."
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "agent.persistent": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers agent.persistent: native, assisted or none."
+        },
+        "agent.files": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers agent.files: native, assisted or none."
+        },
+        "skills": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers skills: native, assisted or none."
+        },
+        "schedule": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers schedule: native, assisted or none."
+        },
+        "channel": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers channel: native, assisted or none."
+        },
+        "browser": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers browser: native, assisted or none."
+        },
+        "mcp": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers mcp: native, assisted or none."
+        },
+        "multi-agent": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers multi-agent: native, assisted or none."
+        },
+        "permissions.tools": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers permissions.tools: native, assisted or none."
+        },
+        "exec.allowlist": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers exec.allowlist: native, assisted or none."
+        },
+        "mind.choice": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers mind.choice: native, assisted or none."
+        },
+        "mind.local": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers mind.local: native, assisted or none."
+        }
+      },
+      "required": [
+        "agent.persistent",
+        "agent.files",
+        "skills",
+        "schedule",
+        "channel",
+        "browser",
+        "mcp",
+        "multi-agent",
+        "permissions.tools",
+        "exec.allowlist",
+        "mind.choice",
+        "mind.local"
+      ],
+      "additionalProperties": false,
+      "description": "Every capability of the closed list, with its level."
+    },
+    "provides": {
+      "type": "object",
+      "properties": {
+        "mind": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The providers of a mind it can use."
+        },
+        "channel": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The providers of a channel it can use."
+        },
+        "browser": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The providers of a browser it can use."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The providers of the needs it can use."
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "service.restart",
+          "model.pull",
+          "runtime.recover",
+          "signin.refresh",
+          "channel.reconnect",
+          "automation.rerun",
+          "part.reapply",
+          "signin.again",
+          "channel.pair"
+        ]
+      },
+      "description": "The repair kinds it carries out."
+    },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "object",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fs.read",
+                  "fs.write",
+                  "fs.edit",
+                  "fs.patch",
+                  "shell.run",
+                  "shell.process",
+                  "shell.session",
+                  "code.run",
+                  "web.browse",
+                  "web.search",
+                  "web.fetch",
+                  "channel.send",
+                  "agent.start",
+                  "agent.send",
+                  "agent.spawn",
+                  "agent.wait",
+                  "board.list",
+                  "board.read",
+                  "board.create",
+                  "board.comment",
+                  "board.move",
+                  "board.block",
+                  "board.claim",
+                  "board.complete",
+                  "board.dispatch",
+                  "schedule.manage",
+                  "skills.manage",
+                  "runtime.admin",
+                  "devices.use",
+                  "canvas.draw",
+                  "secrets.use",
+                  "computer.use",
+                  "media.see",
+                  "media.make",
+                  "speech.say",
+                  "memory.use",
+                  "todo.use",
+                  "owner.ask",
+                  "skills.read"
+                ]
+              },
+              {
+                "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+              }
+            ]
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]*$"
+                },
+                "minItems": 1
+              }
+            ]
+          },
+          "description": "Each Alta tool it gives (alta-runtime §6), with its own unit or units; a tool left out: the runtime has none."
+        },
+        "always": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "memory.use",
+              "todo.use",
+              "owner.ask",
+              "skills.read"
+            ]
+          },
+          "description": "The inner tools it gives every agent and cannot take away."
+        },
+        "mcp": {
+          "type": "string",
+          "pattern": "\\{server\\}.*\\{tool\\}|\\{tool\\}.*\\{server\\}",
+          "description": "How it names an MCP tool, with {server} and {tool}, such as {server}__{tool}; absent, no MCP tool maps."
+        }
+      },
+      "required": [
+        "map"
+      ],
+      "additionalProperties": false,
+      "description": "How it gives the Alta tools, by its own units."
+    },
+    "bin": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(~/|/)"
+      },
+      "description": "Folders where the runtime keeps the programs it installs (`~/` allowed)."
+    },
+    "installHosts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(\\*\\.)?[a-z0-9.-]+$"
+      },
+      "description": "The hosts its installer reaches."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The runtime settings a step may change (`runtime.config-set`); never a credential."
+    },
+    "extension": {
+      "type": "string",
+      "pattern": "^x-[a-z][a-z0-9-]{1,31}$",
+      "description": "The key of its private block in a chart; default `x-<id>`."
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "adapter",
+    "runtime",
+    "chart",
+    "hosts",
+    "local",
+    "capabilities",
+    "provides",
+    "repairs",
+    "tools"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    }
+  }
+}

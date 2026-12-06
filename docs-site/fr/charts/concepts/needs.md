@@ -1,12 +1,12 @@
 ---
 title: Besoins
 type: concept
-description: "Un chart dit qu'il a besoin d'un esprit ou d'un canal au lieu de nommer Claude ou Telegram. Le propriétaire lie chaque sorte une fois, chaque chart le reprend, et les connexions, services et réparations viennent avec le fournisseur."
+description: "Un chart dit qu'il a besoin d'un esprit, d'un canal ou d'un navigateur au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, chaque chart le reprend, et les connexions, services et réparations viennent avec le fournisseur."
 ---
 
 # Besoins
 
-Un chart dit ce dont il a **besoin**, un esprit pour penser, un canal pour écrire à son propriétaire, au lieu de nommer Claude ou Telegram. Le propriétaire lie chaque sorte une fois, quand il prépare son monde, et chaque chart qu'il installe reprend ce choix. L'agent ne nomme jamais son fournisseur : il pense avec `"need:mind"`, et le jeu fait le lien.
+Un chart dit ce dont il a **besoin**, un esprit pour penser, un canal pour écrire à son propriétaire, un navigateur connecté à quelques sites, au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, quand il prépare son monde, et chaque chart qu'il installe reprend ce choix. L'agent ne nomme jamais son fournisseur : il pense avec `"need:mind"`, et le jeu fait le lien.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json : needs]
@@ -37,9 +37,10 @@ Une cinquantaine de lignes en moins, et un propriétaire dont le monde pense ave
 
 ## Écrire un besoin
 
-- **La sorte vient du nom.** `mind` et `channel` sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. N'écris `"kind"` que pour un nom à toi : `"notify": { "kind": "channel" }`.
+- **La sorte vient du nom.** `mind`, `channel` et `browser` sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. N'écris `"kind"` que pour un nom à toi : `"notify": { "kind": "channel" }`.
 - **`{}` (ou `true`) est large** : n'importe quel fournisseur de cette sorte, et le choix du propriétaire est repris.
-- **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`.
+- **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire).
+- **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté. Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter ton agent à un site](/fr/charts/guides/browser-signin)).
 - **Épinglé** : `model` met un esprit sur un seul modèle, comme `"anthropic/claude-sonnet-4-6"`.
 - `why` est facultatif : le jeu a une phrase pour chaque sorte. `prefer` ordonne les fournisseurs quand le propriétaire doit choisir. `optional: true` quand le chart marche sans. `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
 
@@ -68,6 +69,11 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `local` | esprit | oui ; il faut 16 Go de mémoire | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
 | `world` | canal | oui : la boîte du jeu | aucun |
+| `agent-chrome` | navigateur | oui, sur un Mac : un profil Chrome à l'agent, à part de celui du propriétaire | un par site, celui du propriétaire |
+| `vm-chromium` | navigateur | oui, dans un monde hébergé : le navigateur du serveur, où l'on se connecte par une vue en direct | un par site, celui du propriétaire |
+| `owner-chrome` | navigateur | oui, sur un Mac : le propre Chrome du propriétaire, par une extension | un par site, celui du propriétaire |
+
+Le jeu choisit le navigateur selon la machine. `owner-chrome` touche chaque site où le propriétaire est connecté : il n'existe que si le propriétaire l'a activé pour son monde, il n'est jamais pris sans question sauf s'il est son choix par défaut, et l'étape d'accord dit à chaque fois ce qu'il touche. Les sites d'un navigateur sont en ligne quel que soit le navigateur qui les ouvre : un chart avec un besoin de navigateur n'est jamais local.
 
 Chaque fournisseur apporte ses connexions, son service en ligne et sa preuve. Ses réparations (se reconnecter, rebrancher) sont portées une fois pour tout le monde par Alta OS : ton chart n'en répète aucune.
 
@@ -75,7 +81,7 @@ Chaque fournisseur apporte ses connexions, son service en ligne et sa preuve. Se
 
 Pour chaque besoin, la première règle qui s'applique :
 
-1. Seulement les fournisseurs qui conviennent : la bonne sorte, dans `accept`, avec les `features`, que cette machine peut faire tourner, et seulement les locaux si le propriétaire a choisi « 100 % local ».
+1. Seulement les fournisseurs qui conviennent : la bonne sorte, dans `accept`, avec les `features`, que cette machine peut faire tourner, le propre Chrome du propriétaire seulement s'il l'a activé, et seulement les locaux si le propriétaire a choisi « 100 % local ».
 2. Aucun ne convient : le chart est grisé avec la raison (« Demande un esprit avec vision ; aucun ne peut. »), jamais caché.
 3. Un seul convient : il est pris ; le propriétaire le connecte s'il le faut.
 4. Le choix du propriétaire convient : il est pris, sans question.
@@ -90,6 +96,10 @@ La reprise n'est jamais silencieuse. La première étape de chaque installation 
 ```
 
 « changer » choisit un autre fournisseur. Depuis un terminal, `alta install <chart> --bind mind=local` fait pareil, et `--local-only` garde chaque besoin sur la machine.
+
+## Le runtime
+
+Les sortes `agent` et `team` ont aussi besoin d'un **runtime**, le programme qui garde leurs agents en vie. Tu ne le nommes jamais : le runtime du joueur est réutilisé comme son esprit, et l'étape d'accord le dit en une ligne (« My Agent tournera sur OpenClaw »). Écrit, `needs.runtime` ne fait que restreindre le choix : `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. Ce que ton chart demande au runtime est calculé depuis ce qu'il nomme : voir [Runtimes](/fr/runtimes/).
 
 ## Localité et risque
 

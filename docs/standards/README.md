@@ -14,6 +14,7 @@ new schema version, agreed by every lot that uses it.
 | [alta-cinematics-0.1](alta-cinematics-0.1.md) | `alta.cinematics/0.1` | `core/cinematics/cinematics.ts` |
 | [alta-universe-0.1](alta-universe-0.1.md) | `alta.universe/0.1`, `alta.art/0.1` | `core/universe/pack.ts` |
 | [alta-chart-0.1](alta-chart-0.1.md) | `alta.chart/0.1` (Agent Charts), `alta.catalog/0.2`, `alta.license/0.2` | `core/charts/` |
+| [alta-runtime-0.1](alta-runtime-0.1.md) | `alta.runtime/0.1`: the manifest of a runtime adapter, its eleven verbs, required capabilities, degradation, the runtime chart | `core/runtimes/`, `server/runtimes/`, `runtimes/<id>/` |
 | [alta-index-0.1](alta-index-0.1.md) | `alta.index/0.1` (a chart repository's index), `alta.repos/0.1` (the repositories a machine reads) | `core/charts/index-format.ts`, `core/charts/repos.ts` |
 | [alta-attestation-0.1](alta-attestation-0.1.md) | `alta.attestation/0.1`: DSSE envelopes and in-toto statements that say who signed which files of a chart, the index signature, the computed risk level | `core/charts/attest.ts`, `core/charts/risk.ts`, `tools/cli/src/{attest,verify}.ts` |
 | [platform](platform.md) | `Support`, `Host`, `PerOS` | `core/platform/platform.ts` |

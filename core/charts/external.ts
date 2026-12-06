@@ -5,14 +5,16 @@
 // Lint cannot see everything (a skill's text may send an agent anywhere). From the closed lists it computes a floor
 // (`localityFloor`): what the chart names that reaches the network. A chart may not say it is more local than its
 // floor, and every network use lint can see must be covered by a declared service. Nothing here enforces anything at
-// run time: OpenClaw's own sandbox and tool policy are the boundary. Pure: no disk, no network.
+// run time: the runtime's own sandbox and tool policy are the boundary. Pure: no disk, no network.
 
 import type { Text } from "../quests/standard";
 import { EXECUTORS, type ExecutorInfo } from "../runs/executors";
 import { signinTool, signinWay, splitHosts } from "../runs/signin";
 import { repairKind } from "./repairs";
 import { holds, needKey, refOf, whenProblems, withDefaults, type Value, type When } from "./values";
-import { candidates, isNeedRef, needRefOf, needService, needsOf, provider } from "./needs";
+import { RUNTIMES } from "../runtimes/registry";
+import { netTools } from "../runtimes/tools";
+import { candidates, isNeedRef, needRefOf, needService, needsOf, provider, siteService, sitesOf } from "./needs";
 
 export type Locality = "local" | "local-first" | "cloud";
 /** From the most local to the least. */
@@ -25,7 +27,7 @@ export const SERVICE_PHASES: readonly ServicePhase[] = ["install", "run"];
 export type ServiceAccount = "none" | "free" | "paid";
 export const SERVICE_ACCOUNTS: readonly ServiceAccount[] = ["none", "free", "paid"];
 /** What leaves the machine at run time (closed). Named apart from the data chart kinds of chart.ts. */
-export const EXTERNAL_DATA_KINDS = ["none", "prompts", "files", "messages", "contacts", "calendar", "audio", "images", "location", "identifiers", "usage"] as const;
+export const EXTERNAL_DATA_KINDS = ["none", "prompts", "files", "messages", "contacts", "calendar", "audio", "images", "location", "identifiers", "usage", "browsing"] as const;
 export type ExternalDataKind = (typeof EXTERNAL_DATA_KINDS)[number];
 
 export interface ExternalService {
@@ -66,11 +68,6 @@ export const CHANNEL_HOSTS: Readonly<Record<string, readonly string[]>> = {
   telegram: ["api.telegram.org"],
   whatsapp: ["web.whatsapp.com", "*.whatsapp.net"],
 };
-/**
- * OpenClaw tools that reach the network: the agent chooses where, so no service can cover them and a chart that
- * allows one cannot be `local`. `message` sends through the Gateway's chat channels.
- */
-export const NET_TOOLS: readonly string[] = ["browser", "web_search", "web_fetch", "message"];
 
 type NetRow = { net: ExecutorInfo["net"] | null; hosts?: readonly string[] };
 /**
@@ -102,7 +99,10 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
   "tablet.pair": [{ arg: "device", values: { ipad: { net: null } } }],
   "channel.connect": [{ arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram }, whatsapp: { net: "run", hosts: CHANNEL_HOSTS.whatsapp } } }],
   "channel.reconnect": [{ arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram }, whatsapp: { net: "run", hosts: CHANNEL_HOSTS.whatsapp } } }],
-  "openclaw.read": [{ arg: "what", values: { memory: { net: null } } }],
+  "runtime.read": [{ arg: "what", values: { memory: { net: null } } }],
+  // A runtime's installer reaches its own hosts (its manifest's installHosts), not those of every runtime.
+  ...Object.fromEntries((["runtime.install", "runtime.update"] as const).map(id => [id, [{ arg: "runtime",
+    values: Object.fromEntries(RUNTIMES.filter(m => m.installHosts?.length).map(m => [m.id, { net: "install" as const, hosts: m.installHosts }])) }]])),
   "setup.alta-apply": [
     { arg: "model", values: { claude: { net: "run", hosts: ["claude.ai", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } },
     { arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram } } },
@@ -129,6 +129,7 @@ export const DATA_WORDS: Readonly<Record<ExternalDataKind, Text>> = {
   location: { en: "your location", fr: "ta position" },
   identifiers: { en: "who you are (an account, an address)", fr: "qui tu es (un compte, une adresse)" },
   usage: { en: "how you use it", fr: "comment tu t'en sers" },
+  browsing: { en: "what your agent does on the site, as you", fr: "ce que ton agent fait sur le site, en ton nom" },
 };
 
 // ---------------------------------------------------------------- hosts
@@ -257,6 +258,9 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
     if (!n) continue;
     out.push({ field: `signins.${id}`, why: `the sign-in ${id} (${s.use}) reaches the network`, phase: "run", hosts: n.hosts, level: s.optional ? "local-first" : "cloud", covered: true, signin: id });
   }
+  // Tools that reach the network (the Alta tools of the column Net, alta-runtime §6): the agent chooses where, so no service
+  // can cover them and a chart that allows one cannot be `local`.
+  const net = netTools();
   (Array.isArray(c.agents) ? c.agents : []).forEach((a, i) => {
     if (!holds(a?.when, chosen)) return;
     const m = isObj(a?.model) ? a.model : {};
@@ -270,13 +274,16 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
     const ch = isObj(a?.channel) ? a.channel.kind : undefined;
     if (typeof ch === "string" && ch !== "none") out.push({ field: `agents[${i}].channel.kind`, why: `the agent talks on ${ch}`, phase: "run", hosts: CHANNEL_HOSTS[ch], level: "cloud", covered: true });
     const allow = a?.permissions?.tools?.allow;
-    for (const t of Array.isArray(allow) ? allow : []) if (NET_TOOLS.includes(t)) out.push({ field: `agents[${i}].permissions.tools.allow`, why: `the tool ${t} reaches the network wherever the agent chooses`, phase: "run", level: "local-first", covered: false });
+    for (const t of Array.isArray(allow) ? allow : []) if (net.includes(t)) out.push({ field: `agents[${i}].permissions.tools.allow`, why: `the tool ${t} reaches the network wherever the agent chooses`, phase: "run", level: "local-first", covered: false });
   });
   // Needs: the provider each is bound to ("need:<id>" in the chosen values). Unbound, a need counts only when every
   // provider it may take is online. Its service is generated from the provider's row: never declared by the chart.
   for (const n of Object.values(needsOf(c))) {
     const bound = provider(chosen[needKey(n.id)]);
     const level = n.optional ? "local-first" as const : "cloud" as const;
+    // A browser runs on the host, but the sites it signs in to are online, whichever browser is bound.
+    const sites = sitesOf(n);
+    if (sites.length) out.push({ field: `needs.${n.id}.sites`, why: `the browser ${n.id} signs in to ${sites.join(", ")}, online`, phase: "run", hosts: sites, level, covered: false });
     if (bound) {
       if (!bound.local) out.push({ field: `needs.${n.id}`, why: `the ${n.kind} ${n.id} is bound to ${bound.id}, online`, phase: "run", hosts: bound.service?.hosts, level, covered: false });
     } else {
@@ -284,7 +291,7 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
       if (cands.length && cands.every(p => !p.local)) out.push({ field: `needs.${n.id}`, why: `the ${n.kind} ${n.id} can only be bound to an online provider (${cands.map(p => p.id).join(", ")})`, phase: "run", level, covered: false });
     }
   }
-  if (c.package?.type === "openclaw-skill") out.push({ field: "package.type", why: "an OpenClaw skill is downloaded at install", phase: "install", level: "local", covered: true });
+  if (c.package?.type === "skill") out.push({ field: "package.type", why: "a skill is downloaded at install", phase: "install", level: "local", covered: true });
   return out;
 }
 
@@ -309,6 +316,8 @@ export function needServices(c: ChartLike, chosen: Record<string, unknown>): (Ex
     const p = provider(chosen[needKey(n.id)]);
     const sv = p && needService(n.id, p, n.optional);
     if (sv) out.push(sv as ExternalService & { need: string });
+    // The sites of a browser need: one service each, whichever browser (they are the same sites).
+    if (p) sitesOf(n).forEach((site, i) => out.push(siteService(n.id, site, i, n.optional) as ExternalService & { need: string }));
   }
   return out;
 }

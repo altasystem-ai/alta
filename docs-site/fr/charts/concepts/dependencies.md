@@ -17,6 +17,7 @@ description: "Les charts sur lesquels un chart s'appuie, avec des plages de vers
 - **Une version à la fois.** Une machine garde une seule release d'un chart. `alta upgrade` en fait une nouvelle révision ; la précédente est archivée.
 - **Pas de boucle.** `alta lint --repo` refuse un chart qui se demande lui-même à travers d'autres.
 - **Les dépendances optionnelles** (`"optional": true`) sont proposées, jamais imposées.
+- **La version du runtime** est `requires.runtime` : une plage par runtime avec lequel le chart marche, comme `"requires": { "runtime": { "openclaw": ">=2026.11.0" } }`. Un runtime hors de sa plage n'est jamais candidat ([comment le runtime est choisi](/fr/runtimes/#how-the-runtime-is-chosen)).
 
 ## Un seul propriétaire par service
 

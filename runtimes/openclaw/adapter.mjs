@@ -1,0 +1,190 @@
+// The adapter openclaw (docs/standards/alta-runtime-0.1.md §2.2, §3): the eleven verbs, called in the server's process
+// through the dispatcher (server/runtimes/index.mjs), with JSON in and JSON out.
+//
+// Each writing verb is executor-shaped underneath: the files of exec/ are the executors OpenClaw has always had (their
+// cards, texts, argv, undo and archive unchanged), and a verb picks the one its input asks for:
+//
+//   verb              step (input.step.do)                       file
+//   runtime.install   runtime.install                            exec/runtime-install.mjs
+//   runtime.update    runtime.update                             exec/runtime-install.mjs
+//   agent.render      agent.create                               exec/agent-chart.mjs
+//                     skill.install (skills only, agent main)    exec/skill-install.mjs
+//                     setup.daemon-name (agent main, name)       exec/daemon-name.mjs
+//   agent.remove      agent.archive                              exec/agent-chart.mjs
+//   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
+//   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
+//                     setup.claude-signin | .openai-signin       exec/mind-signin.mjs (kind "mind")
+//   repair            runtime.recover                            exec/recover.mjs
+//   send              agent.message                              exec/agent-message.mjs
+//   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
+//   read              runtime.read                               exec/read.mjs
+//   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
+//   check             { type, … }                                checks/*.mjs
+//
+// `config.set` and `read` are the bind-free helpers of §4. A verb called without `step` reads its abstract fields
+// (§3) and picks the same file. agent.create gets agent.render's RenderInput itself (the server resolved the chart);
+// the others get their step's arguments, as before. Modes: validate, probe, plan, apply, undo, check (server/runtimes/index.mjs).
+
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import agentChart, { locate, workspace } from "./exec/agent-chart.mjs";
+import agentMessage from "./exec/agent-message.mjs";
+import automationRun from "./exec/automation-run.mjs";
+import toggle from "./exec/automation-toggle.mjs";
+import channelConnect, { botToken } from "./exec/channel-connect.mjs";
+import channelPair from "./exec/channel-pair.mjs";
+import configSet from "./exec/config-set.mjs";
+import daemonName from "./exec/daemon-name.mjs";
+import mindSignin, { MINDS } from "./exec/mind-signin.mjs";
+import read from "./exec/read.mjs";
+import recover from "./exec/recover.mjs";
+import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
+import skillInstall from "./exec/skill-install.mjs";
+import agentCheck from "./checks/agent.mjs";
+import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
+import configCheck from "./checks/config.mjs";
+import identityCheck, { configNamed, identityName } from "./checks/identity.mjs";
+import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
+import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
+import skillCheck, { skillLister } from "./checks/skill.mjs";
+import * as identityMd from "./lib/identity-md.mjs";
+import { controlUi, program } from "./lib/oc.mjs";
+import { manifest } from "./lib/manifest.mjs";
+import { transcriber } from "./lib/transcribe.mjs";
+
+export { manifest };
+
+const install = makeInstall(manifest, false);
+const update = makeInstall(manifest, true);
+
+/** The executor a step names, among those of this adapter. */
+const EXECUTORS = {
+  "runtime.install": install, "runtime.update": update,
+  "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
+  "skill.install": skillInstall, "setup.daemon-name": daemonName,
+  "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
+  "channel.connect": channelConnect, "channel.pair-approve": channelPair,
+  "setup.claude-signin": mindSignin.byId["setup.claude-signin"], "setup.openai-signin": mindSignin.byId["setup.openai-signin"],
+  "runtime.recover": recover, "agent.message": agentMessage,
+  "runtime.config-set": configSet, "runtime.read": read,
+};
+
+/** JSON with its object keys sorted, at every depth: one text for one value. */
+const canonical = v => (Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`
+    : JSON.stringify(v));
+/** sha256 of the plan card and the probed state it was drawn from (alta-runtime §3, `planIntegrity`). */
+export const planIntegrity = (card, probe) => createHash("sha256").update(canonical({ card, probe: probe ?? null })).digest("hex");
+
+const fail = msg => { throw Object.assign(new Error(msg), { code: "RuntimeLacksVerb" }); };
+
+/** The executors that take the verb's whole input (agent.render's RenderInput), not only the step's arguments. */
+const WHOLE = new Set(["agent.create"]);
+/** The fields of an input that are the dispatcher's envelope, not the verb's own. */
+const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
+
+/**
+ * A verb over the executors: `pick(input)` → [executor id, its arguments] from the abstract fields, used when the
+ * input names no step. `steps`: the executor ids this verb accepts. An executor of WHOLE gets the input itself (its
+ * envelope aside) in every mode but `validate`, which checks the step's arguments.
+ */
+function verb(steps, pick) {
+  const of = i => {
+    const [id, picked] = i?.step ? [i.step.do, i.step.args ?? {}] : (pick(i ?? {}) ?? []);
+    if (!steps.includes(id) || !EXECUTORS[id]) fail(`openclaw: ${String(id)} is not a step of this verb`);
+    const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
+    return { ex: EXECUTORS[id], args: whole ?? picked, checked: picked };
+  };
+  return {
+    validate: i => { const { ex, checked } = of(i); return ex.validate(checked) ?? []; },
+    probe: async (i, ctx = {}) => { const { ex, args } = of(i); return ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null; },
+    plan: async (i, ctx = {}) => {
+      const { ex, args } = of(i);
+      const probe = Object.hasOwn(i, "probe") ? i.probe : ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null;
+      const card = await ex.plan(args, probe, ctx.env);
+      return { ...card, planIntegrity: planIntegrity(card, probe) };
+    },
+    apply: async (i, ctx = {}) => {
+      const { ex, args } = of(i);
+      // Optional for now: an apply that names the plan it agreed to runs only while a fresh plan is the same.
+      if (typeof i.planIntegrity === "string") {
+        const probe = ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null;
+        if (planIntegrity(await ex.plan(args, probe, ctx.env), probe) !== i.planIntegrity) return { ok: false, error: "the state changed since the plan; plan again" };
+      }
+      return ex.run(args, ctx);
+    },
+    undo: (i, ctx = {}) => {
+      const { ex, args } = of(i);
+      if (typeof ex.undo !== "function") return { ok: false, error: "nothing to undo" };
+      return ex.undo(args, { ...ctx, result: i.result, state: i.kept });
+    },
+    check: async i => { const { ex, args } = of(i); return typeof ex.verify === "function" ? ex.verify(args) : { ok: false, error: "no proof here" }; },
+  };
+}
+
+/** The read-only checks OpenClaw answers (alta-runtime §4): { type, … } → { status, detail }. */
+const CHECKS = { agent: agentCheck, channel: channelCheck, config: configCheck, identity: identityCheck, model: modelCheck, permission: permissionCheck, skill: skillCheck };
+const defaultSkills = skillLister(program);
+
+async function check(i, ctx = {}) {
+  const { via = "", ...k } = i ?? {};
+  // `env.openclaw`: the program a test names (else the one found here); `env.skills`: the server's cached list.
+  const env = { ...(ctx.env ?? {}), openclaw: ctx.env?.openclaw ?? program() };
+  if (typeof env.skills !== "function") env.skills = defaultSkills;
+  if (k.type === "runtime") {
+    if (k.id !== undefined && k.id !== manifest.id) return { status: "unverifiable", detail: `runtime: ${String(k.id)} is not this runtime${via}` };
+    return runtimeCheck(k, manifest, via);
+  }
+  const fn = CHECKS[k.type];
+  if (!fn) return { status: "unverifiable", detail: `the runtime ${manifest.id} does not answer the check ${String(k.type)}${via}` };
+  return fn(k, env, via);
+}
+
+const verbs = {
+  describe: () => manifest,
+  detect: () => detect(manifest),
+  "runtime.install": verb(["runtime.install"], () => ["runtime.install", { runtime: manifest.id }]),
+  "runtime.update": verb(["runtime.update"], () => ["runtime.update", { runtime: manifest.id }]),
+  // RenderInput (§3): with `files`, an agent of a chart; `skills` alone, skills to install (a hub reference each);
+  // the Daemon (`main`) and a name alone, its name.
+  "agent.render": verb(["agent.create", "skill.install", "setup.daemon-name"], i =>
+    Array.isArray(i.files) || i.error !== undefined ? ["agent.create", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]
+      : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ref: i.skills[0]?.id }]
+        : i.agent === "main" && typeof i.name === "string" ? ["setup.daemon-name", { name: i.name }] : null),
+  "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]),
+  // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
+  "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
+    [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
+  bind: verb(["channel.connect", "channel.pair-approve", "setup.claude-signin", "setup.openai-signin"], i =>
+    i.kind === "mind" ? (MINDS[i.provider] ? [MINDS[i.provider], {}] : null)
+      : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
+  repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
+  send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text }]),
+  "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
+  read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
+  locate: i => locate(i),
+  check,
+};
+
+/** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */
+const helpers = {
+  /** Where an agent's text files live (the verb `locate` says it for the server). */
+  workspace,
+  /** Is OpenClaw's program here (detect's `present`, read without running it): the dispatcher's choice of a default. */
+  installed: () => { try { return existsSync(program()); } catch { return false; } },
+  /** The runtime's own app on this Mac, for app.open { app: "runtime" }. */
+  app: { name: "OpenClaw", bundle: "OpenClaw.app", id: "ai.openclaw.mac" },
+  /** The Daemon's name shown in the game, read from the runtime's files. */
+  identityName, configNamed, identityMd,
+  lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,
+  forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
+  program,
+  /** Transcription of a recording by the runtime (voice.hear): argv, command, providers(), transcribe(), leaves(). */
+  transcriber,
+  /** The command the player can run to turn one automation off (shown as an undo). */
+  automationOff: "openclaw cron disable <automation>",
+  /** The address of the runtime's own web page on the loopback (the game links to it), or null. */
+  controlUi,
+};
+
+export default { manifest, verbs, helpers };

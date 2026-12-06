@@ -2,7 +2,7 @@
 //
 //   send({agent, text, quest?, step?, key?, target?})   the owner clicked "Send" under the shown text: that click is the
 //                         agreement, so the plan and the run of the executor agent.message happen at once (like
-//                         /api/ask). The text goes to `openclaw agent` on stdin, never in argv (server/exec/).
+//                         /api/ask). The text goes to the runtime (verb `send`) on stdin, never in argv (server/exec/).
 //   list(), get(id), archive(id)
 //
 // Rules (decision P15): one mission at a time per agent (409), three agents out at most (409); the 50 latest answers

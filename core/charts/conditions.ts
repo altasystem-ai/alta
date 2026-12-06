@@ -13,6 +13,7 @@ export const CONDITION_REASONS = [
   "OsNotListed", "ArchNotListed", "HostedNo", "NeedsMissing", "ResourcesShort", "RequiresMissing", "PartFirst", "SigninFirst",
   "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost", "ProofFails",
   "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "NeedUnmet",
+  "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded",
 ] as const;
 export type ConditionReason = (typeof CONDITION_REASONS)[number];
 

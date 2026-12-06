@@ -23,7 +23,7 @@ import { type Chart, type ChartPart, partOrder } from "./chart";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
-import { bind, bindingLines, needsOf, type Binding, type World } from "./needs";
+import { bind, bindingLines, needsOf, siteSignins, type Binding, type World } from "./needs";
 import { bindingIds, expandChart, withBindings } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, resolveRefs, withDefaults } from "./values";
@@ -39,7 +39,7 @@ export const GAME_RENDERING = [
   { chart: "requires", game: "talent tree", how: "a check step per chart required: the tree shows what unlocks what" },
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
-  { chart: "need", game: "a line on the consent step, then sign-in steps", how: "which provider each need is bound to (\"will think with your Claude subscription · change\"), then the provider's sign-ins when it is not connected yet" },
+  { chart: "need", game: "a line on the consent step, then sign-in steps", how: "which provider each need is bound to (\"will think with your Claude subscription · change\"), then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser" },
 ] as const;
 
 type T2 = { en: string; fr: string };
@@ -175,11 +175,12 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
   const asks: string[] = [];
   if (c.agents?.length) asks.push(`${c.agents.length} agent(s): ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
   const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen));
-  if (signins.length) asks.push(`${signins.length} sign-in(s)`);
+  const sites = Object.values(bindings).flatMap(siteSignins);
+  if (signins.length + sites.length) asks.push(`${signins.length + sites.length} sign-in(s)`);
   if (c.services?.length) asks.push(`${c.services.length} service(s)`);
   const fr: string[] = [];
   if (c.agents?.length) fr.push(`${c.agents.length} agent(s) : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
-  if (signins.length) fr.push(`${signins.length} connexion(s)`);
+  if (signins.length + sites.length) fr.push(`${signins.length + sites.length} connexion(s)`);
   if (c.services?.length) fr.push(`${c.services.length} service(s)`);
   const net = networkLines(c, chosen);
   const risk = riskLines(riskOf(chart, {}, bindingIds(bindings)));
@@ -211,6 +212,10 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
       run: { do: s.use, args: { ...given, ...asked.args } }, check: s.proof,
     } as Step);
   }
+
+  // 3b. The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
+  // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
+  for (const s of sites) steps.push({ id: `signin-${s.id}`, kind: "manual", human: "external", title: s.title, hint: s.hint } as Step);
 
   // 4. Parts, `requires` first.
   for (const p of partOrder(c, chosen)) {

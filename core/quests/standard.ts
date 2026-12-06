@@ -52,11 +52,12 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied).
 // Agent Charts: agent {id}, chart {id, version?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
+// Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 
 /** Why a step stays with the player (0.3, required on a manual step). */
 export const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const;
 export type HumanReason = (typeof HUMAN_REASONS)[number];
-/** Permissions of the OpenClaw app on this Mac a `permission` check reads. */
+/** Permissions of the runtime's app on this Mac a `permission` check reads. */
 export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const;
 /** Accounts an `account` check reads, and the scopes it can ask for. */
 export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar"] };
@@ -81,9 +82,9 @@ export const CHECK_TYPE_IDS = [
   "answer", "entity", "world", "mission", "seen", "item", "host",
   "identity", "module", "automation", "config", "file", "skill", "service", "task", "signin", "model",
   "bin", "permission", "channel", "account", "backup", "part", "probe", "script",
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in OpenClaw's list; a chart is installed; a need
-  // of a chart is met (its bound provider's own proof).
-  "agent", "chart", "need",
+  // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in the runtime's list; a chart is installed; a
+  // need of a chart is met (its bound provider's own proof); a runtime is installed or alive (alta-runtime §4).
+  "agent", "chart", "need", "runtime",
 ] as const;
 
 /** A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake"). */
@@ -761,6 +762,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
+  if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
   if (c.type === "automation" && c.ranWithinHours !== undefined && !(typeof c.ranWithinHours === "number" && c.ranWithinHours > 0 && c.ranWithinHours <= 24 * 366)) p.push(`${at}: automation check takes ranWithinHours (hours, more than 0)`);

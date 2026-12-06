@@ -12,10 +12,10 @@ type: "index"
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| [`alta chart`](/fr/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, or pins a release at its version |
+| [`alta chart`](/fr/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version |
 | [`alta lint`](/fr/reference/cli/lint) | validates every chart and content file (a chart folder, a .json with a "schema", a universe folder); exit 1 on a problem |
 | [`alta package`](/fr/reference/cli/package) | lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256) |
-| [`alta template`](/fr/reference/cli/template) | what installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only) |
+| [`alta template`](/fr/reference/cli/template) | what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan) |
 | [`alta install`](/fr/reference/cli/install) | installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs |
 | [`alta upgrade`](/fr/reference/cli/upgrade) | a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand |
 | [`alta rollback`](/fr/reference/cli/rollback) | goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes |
@@ -27,6 +27,7 @@ type: "index"
 | [`alta verify`](/fr/reference/cli/verify) | recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified |
 | [`alta attest`](/fr/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
 | [`alta repairs`](/fr/reference/cli/repairs) | the repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it |
+| [`alta runtime`](/fr/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
 | [`alta new`](/fr/reference/cli/new) | creates content from a skeleton; genres: chart, quest-pack, onboarding, cinematics, universe, mission, signin (`alta new chart` is `alta chart new`) |
 | [`alta dev`](/fr/reference/cli/dev) | plays the game in demo with this content, in a temporary copy, read only |
 | [`alta publish`](/fr/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |

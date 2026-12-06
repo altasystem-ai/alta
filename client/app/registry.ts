@@ -53,7 +53,11 @@ export interface WindowTab {
   slot?: boolean;
   render(body: HTMLElement, arg?: unknown): void;
   badge?(): string | null;
+  /** Shown only while this is true (for example a hosted world only); always shown when absent. */
+  when?(): boolean;
 }
+/** The feature tabs shown now. */
+export const shownTabs = (): WindowTab[] => r.tabs.filter(t => !t.when || t.when());
 export interface EntityAction { label: string; primary?: boolean; run(): void }
 export interface StepCtx { view: QuestView; step: StepView; locked: boolean; refresh(): void }
 export interface SourceCtx { world: WorldState; save: Save; now: number; server: Record<string, unknown> }

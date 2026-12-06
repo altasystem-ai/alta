@@ -1,4 +1,5 @@
 FAIL morning-brief (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      error: agents[0].channel.kind: Something the chart names reaches the network (a part, a repair, a model, a channel, a skill download) and no service covers its phase and hosts. [external.undeclared]
        detail: agents[0].channel.kind: the agent talks on telegram: declare a service in phase run with api.telegram.org in external.services (external.undeclared)
        fix: Add a service to external.services with the phase and the hosts the message lists (and the same when, if it depends on a value).

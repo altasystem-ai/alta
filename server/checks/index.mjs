@@ -22,20 +22,24 @@ export const TABLE = {
   task: "task.mjs",         // Q2
   item: "item.mjs",         // S1 (the core also resolves it when the client knows the installed items)
   bin: "bin.mjs",           // a program is found (lib/bins.mjs); to come
-  model: "model.mjs",       // OpenClaw's default model thinks with a mind (claude, codex, local)
+  model: "model.mjs",       // the runtime's default model thinks with a mind (claude, codex, local)
   signin: "signin.mjs",     // the player is signed in to a mind's own command line tool (claude, codex)
   // alta.game/0.3, declared here once, each file to come (an absent file answers "not in this version"):
-  permission: "permission.mjs", // a permission of the OpenClaw app on this Mac (`openclaw nodes status --json`)
-  channel: "channel.mjs",       // a chat channel has an account (`openclaw channels list --json`), or no pairing waits
+  permission: "permission.mjs", // a permission of the runtime's app on this Mac
+  channel: "channel.mjs",       // a chat channel has an account, or no pairing waits
   account: "account.mjs",       // an account is connected, with a scope (`alta-google status --json`)
   backup: "backup.mjs",         // a recent backup exists, and its restore test passed (`alta-backup status --all`)
   host: "host.mjs",             // the world runs in this mode (the core answers it when it knows the host)
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   // Agent Charts (docs/standards/alta-chart-0.1.md §19):
-  agent: "agent.mjs",           // an agent is in OpenClaw's list (`openclaw agents list --json`)
+  agent: "agent.mjs",           // an agent is in the runtime's list
   chart: "chart.mjs",           // a chart is installed (its release record), at a version in a range
   need: "need.mjs",             // a need of an installed chart is met: its bound provider answers its own proof
+  // alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §4): the runtime is installed, or alive.
+  runtime: "runtime.mjs",
 };
+// The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
+// identity, model, permission, skill, runtime.
 export const CORE_TYPES = new Set(["answer", "entity", "world", "mission", "seen"]);
 
 const loaded = new Map();
@@ -47,7 +51,7 @@ async function checker(type) {
   return fn;
 }
 
-/** One check. `env`: { home, openclaw, map, bridges, skills(): Promise<Set|null> } */
+/** One check. `env`: { home, map, bridges, skills?(): Promise<Set|null>, chart? } (a runtime check goes to its adapter). */
 export async function runCheck(c, env) {
   const bridged = c.type === "script" ? env.bridges?.script?.[c.name] : null;
   if (c.type === "script" && !bridged) return { status: "unverifiable", detail: `no check script "${c.name}" yet` };

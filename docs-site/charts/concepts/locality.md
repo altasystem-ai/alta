@@ -60,13 +60,13 @@ Lint cannot read everything: a skill's text may tell an agent to open any web pa
 | an agent's model from a provider that is not local | `cloud`; a service must cover it |
 | a need whose providers are all online | `cloud` (`local-first` if optional); its service is generated |
 | an agent's channel (Telegram, Slack…) | `cloud`; a service must cover its hosts |
-| a tool that reaches the network wherever the agent chooses (`browser`, `web_search`, `web_fetch`, `message`) | at least `local-first`: the chart cannot be `local` |
+| a tool that reaches the network wherever the agent chooses (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) | at least `local-first`: the chart cannot be `local` |
 
 Every network use lint can see must be covered by a service with the same phase and the same hosts (<ErrorRef id="external.undeclared" />), and a chart cannot say it is more local than the floor (<ErrorRef id="chart.locality-floor" />).
 
 ## What is not checked
 
-Nothing enforces `locality` while the chart runs. It is a declaration checked against what the chart names, not a firewall: what an agent reaches at run time is bounded by its permissions and by OpenClaw's own sandbox. A repository may test more: a chart that says `local` can be installed against fake programs with the network off, and its proofs must hold ([How charts are reviewed](/marketplace/review)).
+Nothing enforces `locality` while the chart runs. It is a declaration checked against what the chart names, not a firewall: what an agent reaches at run time is bounded by its permissions and by the sandbox of the [runtime](/runtimes/) it runs on. A repository may test more: a chart that says `local` can be installed against fake programs with the network off, and its proofs must hold ([How charts are reviewed](/marketplace/review)).
 
 ## Where people see it
 

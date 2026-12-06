@@ -5,6 +5,6 @@ Morning Brief demande : 1 agent(s) : Helper. Chaque changement montre sa propre 
 
 Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
 - Il installe des programmes sur ta machine.
-- Un agent peut aller sur le réseau où il veut (message).
+- Un agent peut aller sur le réseau où il veut (channel.send).
 
 Marche sans réseau. Quelques extras passent par des services en ligne.

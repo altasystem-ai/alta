@@ -5,9 +5,11 @@
 import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES } from "../../../core/charts/chart";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
 import { VALUE_KINDS } from "../../../core/charts/values";
-import { NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
+import { MAX_SITES, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
+import { RUNTIME_ID } from "../../../core/runtimes/runtime";
+import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
 import { AGENT_ROLES } from "../../../core/worldmodel/types";
 import { OSES } from "../../../core/platform/platform";
 
@@ -17,6 +19,8 @@ const d = (description: string, s: Schema): Schema => ({ ...s, description });
 const obj = (properties: Record<string, Schema>, required: string[] = [], extra: Schema = {}): Schema => ({ type: "object", properties: { $comment: d("A note for people; ignored and never shown.", { type: "string" }), ...properties }, ...(required.length ? { required } : {}), additionalProperties: false, ...extra });
 const arr = (items: Schema, extra: Schema = {}): Schema => ({ type: "array", items, ...extra });
 const str = (extra: Schema = {}): Schema => ({ type: "string", ...extra });
+/** An Alta tool (alta-runtime §6): one of the table, or an MCP tool `mcp.<server>.<tool>`. */
+const ALTA_TOOL: Schema = { type: "string", anyOf: [{ enum: [...TOOL_IDS] }, { pattern: MCP_TOOL.source }] };
 const text = (what: string) => d(`${what}, in English and French: { "en": …, "fr": … }.`, ref("text2"));
 
 const ID = "^[a-z][a-z0-9-]{1,40}$", PART = "^[a-z][a-z0-9-]{0,31}$", KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
@@ -57,15 +61,16 @@ export const CHART_DEFS: Record<string, Schema> = {
       is: d(`The providers for which it holds (${PROVIDER_IDS.join(", ")}).`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     }, ["need", "is"]),
   ] }),
-  need: d("Something the chart needs (a mind, a channel), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
-    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
+  need: d("Something the chart needs (a mind, a channel, a browser), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
+    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
     why: text("Why it needs it, shown on the consent screen (absent: the default sentence of its kind)"),
     accept: d(`The providers allowed (absent: all of its kind): ${PROVIDER_IDS.join(", ")}.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     model: d("An exact model, provider/model (a mind only); excludes accept.", str({ pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$" })),
-    features: d(`What the provider must offer: a mind ${NEED_FEATURES.mind.join(", ")}; a channel ${NEED_FEATURES.channel.join(", ")}.`, arr({ enum: [...new Set([...NEED_FEATURES.mind, ...NEED_FEATURES.channel])] })),
+    features: d(`What the provider must offer: a mind ${NEED_FEATURES.mind.join(", ")}; a channel ${NEED_FEATURES.channel.join(", ")}; a browser ${NEED_FEATURES.browser.join(", ")}.`, arr({ enum: [...new Set([...NEED_FEATURES.mind, ...NEED_FEATURES.channel, ...NEED_FEATURES.browser])] })),
     prefer: d("The recommendation order when the player must choose.", arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     reuse: d("`ask`: always ask the player. Absent: reuse the player's own choice.", { enum: ["owner", "ask"] }),
     optional: d("True: the chart works without it.", { type: "boolean" }),
+    sites: d(`A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to ${MAX_SITES}, no wildcard). Each one is a sign-in step and an online service.`, arr(str({ pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_SITES, uniqueItems: true })),
   })] }),
   chartSource: d("Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.", obj({
     git: d("The repository, an `https://` address without credentials.", str({ pattern: "^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$" })),
@@ -105,7 +110,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     fallbacks: d("Models tried when the first one fails, provider/model.", arr(str())),
     channel: d("Where it talks to the owner: \"need:<id>\" (a channel need), or pinned.", { anyOf: [str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" }), obj({ kind: d("`telegram`, `whatsapp` or `none`.", { enum: ["telegram", "whatsapp", "none"] }), session: d("The session it uses on that channel.", str()) }, ["kind"])] }),
     permissions: d("What it may do: tools allowed and denied (deny wins), programs, channels.", obj({
-      tools: d("Tools it may and may not use.", obj({ allow: d("Allowed tools.", arr(str())), deny: d("Denied tools; deny always wins.", arr(str())) }, ["allow", "deny"])),
+      tools: d("Tools it may and may not use: Alta tools (alta-runtime §6), the same for every runtime.", obj({ allow: d("Allowed tools: the agent gets these and nothing else.", arr(ALTA_TOOL)), deny: d("Denied tools; deny always wins.", arr(ALTA_TOOL)) }, ["allow", "deny"])),
       exec: d("Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only).", obj({ mode: d("`deny` or `allowlist`.", { enum: ["deny", "allowlist"] }), allow: d("The programs, each a file of the agent's folder.", arr(obj({ bin: d("The program's path in the agent's folder.", str()) }, ["bin"]))) }, ["mode"])),
       channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp).", arr({ anyOf: [{ enum: ["telegram", "whatsapp"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
     }, ["tools"])),
@@ -118,11 +123,12 @@ export const CHART_DEFS: Record<string, Schema> = {
     key: d("Its key, unique on the machine.", str({ pattern: KEY })),
     title: text("Its name"),
     agent: d("The agent it wakes: an agent of the chart, or main.", str()),
-    schedule: d("When: { cron, tz }, { daily: \"HH:MM\" }, { every: \"1h\" } or { trigger } (Alta's charts only).", { type: "object", properties: { cron: d("Five cron fields.", str()), tz: d("`owner`, or an IANA time zone.", str()), daily: d("HH:MM, or a value reference.", str()), every: d("A duration of 5m or more.", str({ pattern: DURATION })), trigger: d("The file `automations/<key>.trigger.js`.", str()) }, minProperties: 1 }),
+    schedule: d("When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it.", { type: "object", properties: { cron: d("Five cron fields.", str()), tz: d("`owner`, or an IANA time zone.", str()), daily: d("HH:MM, or a value reference.", str()), every: d("A duration of 5m or more.", str({ pattern: DURATION })) }, additionalProperties: false, minProperties: 1 }),
     message: d("The message file: automations/<key>.message.md.", str()),
     spends: d("`none`, or `model`: a run may cost a model call.", { enum: ["none", "model"] }),
+    optional: d("True: installed without it on a runtime that cannot schedule.", { const: true }),
     when: d("Only when a value is one of a list.", ref("when")),
-  }, ["key", "title", "agent", "schedule", "message", "spends"])),
+  }, ["key", "title", "agent", "message", "spends"], { patternProperties: { "^x-[a-z][a-z0-9-]{1,31}$": d("What only that runtime does (`x-<runtime id>`): `trigger`, a file the runtime runs (Alta's charts only).", obj({ trigger: d("The file `automations/<key>.trigger.js`.", str()) })) } })),
   service: d("A service the chart owns (one owner per service).", obj({
     id: d("The service id.", str({ pattern: "^[a-z][a-z0-9-]{1,31}$" })),
     label: d("The launchd label or the systemd unit, or one per system.", { anyOf: [str(), { type: "object", propertyNames: { enum: [...OSES] }, additionalProperties: str() }] }),
@@ -192,12 +198,18 @@ export const CHART_ROOT: Schema = {
     support: d("Where it runs: systems, hosted, needs.", ref("support")),
     resources: d("What it needs of the machine, like Kubernetes requests.", ref("resources")),
     requires: d("What must be there first.", obj({
-      alta: d("The Alta OS version range.", str()), openclaw: d("The OpenClaw version range.", str()),
+      alta: d("The Alta OS version range.", str()),
+      runtime: d("The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`).", { type: "object", propertyNames: { pattern: RUNTIME_ID.source }, additionalProperties: str() }),
       charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
       skills: d("Quest skills of the game the player must have.", arr(str())),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
-    needs: d("What it needs (a mind, a channel), by id; the kind comes from the id (`mind`, `channel`, `<kind>-<name>`).", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("need") }),
+    needs: d("What it needs (a mind, a channel, a browser), by id; the kind comes from the id (`mind`, `channel`, `browser`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the world's runtime is reused).", obj({
+      accept: d("The runtimes allowed, by id (`alta runtime list`).", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
+      prefer: d("The order when the world has no runtime yet, by id.", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
+      why: text("Why it needs these runtimes"),
+      reuse: d("`ask`: the player confirms the runtime of the world.", { const: "ask" }),
+    })) }, additionalProperties: ref("need") }),
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
     agents: d("The agents it creates.", arr(ref("agent"))),
@@ -207,7 +219,8 @@ export const CHART_ROOT: Schema = {
     uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
     models: d("Local models it pulls (the targets of its model.pull repairs).", arr(str())),
     hooks: d("The points where the owner plugs their own commands or text, by id.", { type: "object", additionalProperties: ref("hook") }),
-    package: d("Where its files come from: `chart` (default), alta-module (Alta's own scripts), openclaw-skill, or data.", { type: "object", properties: { type: d("The package type.", { enum: ["chart", "alta-module", "openclaw-skill", "data"] }) }, required: ["type"] }),
+    package: d("Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data.", { type: "object", properties: { type: d("The package type.", { enum: ["chart", "alta-module", "skill", "data"] }) }, required: ["type"] }),
+    runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
     proofs: d("How it is proven: installed, ready, alive.", obj({
       installed: d("The checks that say its files and programs are there.", arr(ref("check"))),

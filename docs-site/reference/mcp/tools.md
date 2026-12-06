@@ -40,7 +40,7 @@ No argument.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 10) | no |  |
+| `name` | string (one of 11) | no |  |
 
 ## `docs` {#docs}
 
@@ -48,7 +48,7 @@ No argument.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 283) | no |  |
+| `name` | string (one of 289) | no |  |
 
 ## `executors` {#executors}
 

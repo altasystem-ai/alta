@@ -1,16 +1,15 @@
 // What the game reads: the system map (or the demo state), and the game itself: branches (alta.game/0.1 or 0.2; the
 // client upgrades in memory), the quest fragments of content/quests/*.json, results of the read-only checks
 // (cached 20 s), quests proven by the machine, the Daemon's name, what the server may do (caps), the host it runs on,
-// and where OpenClaw's Control UI is.
+// and where the runtime's Control UI is.
 
-import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DEMO } from "./lib/args.mjs";
 import { ALLOW_ASK, CAPS } from "./lib/caps.mjs";
 import { describeHost, MODE } from "./lib/mode.mjs";
-import { childEnv, openclaw } from "./lib/bins.mjs";
+import { helpers } from "./runtimes/index.mjs";
 import { BRANCHES_LIVE, BRANCHES_SNAPSHOT, BRIDGES, DEMO_MAP, HOME, MAP, QUESTS_DIR } from "./lib/paths.mjs";
 import { CORE_TYPES, identityName, lastModel, provenQuests, runCheck, skillLister } from "./checks/index.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
@@ -19,21 +18,15 @@ import { forget as forgetNodes } from "./checks/permission.mjs";
 import { sources } from "./sources.mjs";
 import { chartFragments, installed } from "./lib/releases.mjs";
 
-// OpenClaw's own Control UI (served by its gateway). The game only links to it: the UI refuses to be framed
-// (X-Frame-Options: DENY), and its sign-in stays its own; no gateway token ever passes through the game.
+// The runtime's own Control UI (served by the runtime on the loopback; its adapter says where). The game only links to
+// it: the UI refuses to be framed (X-Frame-Options: DENY), and its sign-in stays its own; no token passes through the game.
 // Hosted mode (one VM per customer): a same-origin reverse proxy serves the Control UI, and then it can be framed.
-// WORLD_CONTROL_UI sets its address (for example "/openclaw"), WORLD_CONTROL_UI_EMBED=1 shows it inside the game.
+// WORLD_CONTROL_UI sets its address (a path of that proxy), WORLD_CONTROL_UI_EMBED=1 shows it inside the game.
 let controlUi = process.env.WORLD_CONTROL_UI ?? null;
 const CONTROL_UI_EMBED = process.env.WORLD_CONTROL_UI_EMBED === "1";
 export async function findControlUi() {
   if (DEMO || controlUi) return;
-  let port = 18789;
-  try {
-    const out = await new Promise(r => execFile(openclaw(), ["config", "get", "gateway.port"], { timeout: 8000, env: childEnv() }, (e, so) => r(e ? "" : String(so))));
-    const n = Number(out.trim().replace(/^"|"$/g, ""));
-    if (Number.isInteger(n) && n > 0 && n < 65536) port = n;
-  } catch {}
-  controlUi = `http://127.0.0.1:${port}`;
+  try { controlUi = (await helpers().controlUi?.()) ?? null; } catch { controlUi = null; }
 }
 
 export async function world() {
@@ -76,11 +69,11 @@ export function mergeFragments(g, list) {
   return { ...g, branches };
 }
 
-const skills = skillLister(openclaw);
+const skills = skillLister();
 let checkCache = { at: 0, key: "", value: null };
 let freshAt = 0;
 /**
- * "Check again": the next game() runs every check now (at most once every 2 s), and OpenClaw is asked again (the
+ * "Check again": the next game() runs every check now (at most once every 2 s), and the runtime is asked again (the
  * answers its checks share within a round are dropped: a proof right after a run must not read the state before it).
  */
 export function freshen() { if (Date.now() - freshAt > 2000) { freshAt = Date.now(); checkCache.at = 0; forgetModels(); forgetChannels(); forgetNodes(); } }
@@ -96,7 +89,7 @@ export async function game() {
   const frags = await fragments();
   if (frags.list.length) g = mergeFragments(g, frags.list);
   // The installed Agent Charts: each becomes its install (and, when asked, remove) quest (docs/standards/alta-chart-0.1.md §15).
-  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(), have: installed() };
+  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(describeHost()), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   const bridges = await readJson(BRIDGES);
   const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid))]);
@@ -106,7 +99,7 @@ export async function game() {
       const k = JSON.stringify(Object.keys(st.check).sort().reduce((o, x) => ({ ...o, [x]: st.check[x] }), {}));
       seen.set(k, st.check);
     }
-    const env = { home: HOME, openclaw: openclaw(), map: w.map, bridges, skills };
+    const env = { home: HOME, map: w.map, bridges, skills };
     const entries = await Promise.all([...seen].map(async ([k, c]) => [k, await runCheck(c, env)]));
     checkCache = { at: Date.now(), key, value: Object.fromEntries(entries) };
   }

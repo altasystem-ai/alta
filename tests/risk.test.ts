@@ -24,17 +24,19 @@ describe("riskOf: one rule at a time", () => {
   });
   const cases: [RiskRuleId, never, "high" | "medium"][] = [
     ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }), "high"],
-    ["risk.tools-floor", agentWith({ tools: { allow: ["terminal"], deny: [] } }), "high"],
-    ["risk.setup", base({ capabilities: ["setup"], parts: [{ id: "cfg", do: "openclaw.config-set", proof: [] }] }), "high"],
+    ["risk.tools-floor", agentWith({ tools: { allow: ["shell.session"], deny: [] } }), "high"],
+    ["risk.setup", base({ capabilities: ["setup"], parts: [{ id: "cfg", do: "runtime.config-set", proof: [] }] }), "high"],
     ["risk.repair-grant", base({ capabilities: ["setup"], repairs: [{ id: "restart", kind: "service.restart", args: { id: "x" } }] }), "high"],
     ["risk.cloud-model", base({
       locality: "cloud", automations: [{ key: "daily", title: { en: "D", fr: "D" }, agent: "a", schedule: { daily: "08:00" }, message: "go", spends: "model" }],
       external: { services: [{ id: "llm", name: "LLM", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["prompts", "files"] }] },
     }), "high"],
+    // A browser need that may take the extension driving the owner's own Chrome (no site: no other reason).
+    ["risk.owner-browser", base({ needs: { browser: { accept: ["owner-chrome"] } } }), "high"],
     ["risk.install", base({ capabilities: ["install"] }), "medium"],
     ["risk.signin", base({ capabilities: ["setup"], signins: { gh: { use: "signin.cli", args: { tool: "gh" }, proof: { type: "signin", tool: "gh" }, why: { en: "w", fr: "w" } } } }), "medium"],
     ["risk.channel", agentWith({}, { channel: { kind: "telegram" } }), "medium"],
-    ["risk.net-tool", agentWith({ tools: { allow: ["web_fetch"], deny: [] } }), "medium"],
+    ["risk.net-tool", agentWith({ tools: { allow: ["web.fetch"], deny: [] } }), "medium"],
     ["risk.run-service", base({ external: { services: [{ id: "api", name: "API", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["none"] }] } }), "medium"],
   ];
   for (const [rule, chart, level] of cases) {
@@ -73,7 +75,7 @@ describe("riskOf: one rule at a time", () => {
   });
 
   it("several reasons: the highest level wins, every reason is kept in order", () => {
-    const r = riskOf(agentWith({ tools: { allow: ["web_search", "computer"], deny: [] } }));
+    const r = riskOf(agentWith({ tools: { allow: ["web.search", "computer.use"], deny: [] } }));
     expect(r.level).toBe("high");
     expect(r.reasons.map(x => x.rule)).toEqual(["risk.tools-floor", "risk.net-tool"]);
     expect(r.reasons[0].en).toContain("computer");
@@ -84,8 +86,8 @@ describe("riskOf: one rule at a time", () => {
   });
 
   it("tables can be given (a test or a future build)", () => {
-    expect(rules(agentWith({ tools: { allow: ["web_fetch"], deny: [] } }) as never)).toEqual(["risk.net-tool"]);
-    expect(riskOf(agentWith({ tools: { allow: ["web_fetch"], deny: [] } }), { netTools: [] }).level).toBe("low");
+    expect(rules(agentWith({ tools: { allow: ["web.fetch"], deny: [] } }) as never)).toEqual(["risk.net-tool"]);
+    expect(riskOf(agentWith({ tools: { allow: ["web.fetch"], deny: [] } }), { netTools: [] }).level).toBe("low");
   });
 });
 
@@ -115,7 +117,7 @@ describe("the consent step shows the level and its reasons", () => {
     const consent = chartToQuests(c).quests[0].steps[0] as unknown as { id: string; hint: { en: string; fr: string } };
     expect(consent.id).toBe("consent");
     // The consent step shows the risk of the providers bound (with no choice of the owner: Claude, Telegram).
-    const r = riskOf(c, {}, { mind: "claude", channel: "telegram" });
+    const r = riskOf(c, {}, { mind: "claude", channel: "telegram", browser: "agent-chrome" });
     expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs you to sign in (Claude, ChatGPT, Telegram).");
     expect(consent.hint.en).toContain(RISK_WORDS.high.en);
     expect(consent.hint.fr).toContain(RISK_WORDS.high.fr);

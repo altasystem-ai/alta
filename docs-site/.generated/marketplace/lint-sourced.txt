@@ -1,2 +1,3 @@
 ok   morning-brief (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
 1 checked, 0 errors, 0 warnings

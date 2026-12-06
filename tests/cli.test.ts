@@ -32,7 +32,7 @@ async function alta(argv: string[], cwd = ROOT) {
 
 describe("verbs", () => {
   it("the author verbs, and nothing that writes to the machine", () => {
-    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "new", "dev", "publish", "schemas", "telemetry", "help", "version"]);
+    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "new", "dev", "publish", "schemas", "telemetry", "help", "version"]);
     expect(ALIASES).toEqual({ check: "lint", pack: "package" });
     expect(Object.keys(RESERVED_VERBS).sort()).toEqual(["mcp"]);
     for (const v of [...Object.keys(RESERVED_VERBS), ...Object.keys(ALIASES)]) expect((VERBS as readonly string[]).includes(v)).toBe(false);
@@ -64,7 +64,7 @@ describe("verbs", () => {
     const mb = join(ROOT, "examples/chart-agent/morning-brief");
     const q = await alta(["template", mb]);
     expect(q.code, q.err).toBe(EXIT.ok);
-    expect(q.out).toMatch(/^morning-brief 0\.3\.0 \(agent\) on local: installable/);
+    expect(q.out).toMatch(/^morning-brief 0\.4\.0 \(agent\) on local: installable/);
     expect(q.out).toMatch(/parts:\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
@@ -418,7 +418,7 @@ describe("alta.game/0.3 for authors", () => {
   it("alta help --json: every command with its examples and page, the standards it reads, the MCP", async () => {
     const h = JSON.parse((await alta(["help", "--json"])).out);
     expect(h.schema).toBe("alta.help/1");
-    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "new", "dev", "publish", "schemas", "telemetry", "mcp"]);
+    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "new", "dev", "publish", "schemas", "telemetry", "mcp"]);
     for (const c of h.commands) {
       expect(c.examples.length, c.verb).toBeGreaterThan(0);
       expect(c.docs, c.verb).toMatch(/^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);

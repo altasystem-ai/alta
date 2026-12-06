@@ -1,5 +1,5 @@
-// The OpenClaw executors and checks (docs/DO-IT.md §3, lot "OpenClaw"): openclaw.config-set, channel.connect,
-// channel.pair-approve, skill.install, automation.enable/disable, automation.run, setup.daemon-name, openclaw.read, and
+// The OpenClaw executors and checks (docs/DO-IT.md §3, lot "OpenClaw"): runtime.config-set, channel.connect,
+// channel.pair-approve, skill.install, automation.enable/disable, automation.run, setup.daemon-name, runtime.read, and
 // the channel and permission checks. Everything runs in a temporary home with the fake openclaw of tests/fakes: for each
 // executor `plan` only reads (seen in calls.jsonl), `run` launches the exact argv, and the proof passes afterwards.
 // A secret reaches an executor through the run context (`ctx.secret(id)`, a Buffer given once), as the engine gives it.
@@ -17,7 +17,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const channelCheck = await import("../server/checks/channel.mjs" as any);
 const permissionCheck = await import("../server/checks/permission.mjs" as any);
 const { default: connect, botToken } = await import("../server/exec/channel-connect.mjs" as any);
-const { default: configSet } = await import("../server/exec/openclaw-config.mjs" as any);
+const { default: configSet } = await import("../server/exec/runtime-config-set.mjs" as any);
 const { default: daemonName } = await import("../server/exec/setup-daemon-name.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
 const lib = await import("../server/lib/identity-md.mjs" as any);
@@ -58,15 +58,15 @@ afterEach(() => { for (const k of ["FAKE_OPENCLAW_SECRETS_ECHO", "FAKE_OPENCLAW_
 describe("the executors of this file are present and validate", () => {
   it("the engine lists them as present", () => {
     const present = new Set(engine().list().filter((e: any) => e.present).map((e: any) => e.id));
-    for (const id of ["openclaw.config-set", "channel.connect", "channel.pair-approve", "skill.install", "automation.enable", "automation.disable", "automation.run", "setup.daemon-name", "openclaw.read"])
+    for (const id of ["runtime.config-set", "channel.connect", "channel.pair-approve", "skill.install", "automation.enable", "automation.disable", "automation.run", "setup.daemon-name", "runtime.read"])
       expect(present.has(id), id).toBe(true);
   });
   it("bad arguments are refused before any program runs", async () => {
     const n = calls(home).length;
     for (const [id, args] of [
-      ["openclaw.config-set", { path: "gateway.auth.token", value: "x" }],
-      ["openclaw.config-set", { path: "talk.provider", value: "Not A Provider!" }],
-      ["openclaw.config-set", { path: "update.checkOnStart", value: "yes" }],
+      ["runtime.config-set", { path: "gateway.auth.token", value: "x" }],
+      ["runtime.config-set", { path: "talk.provider", value: "Not A Provider!" }],
+      ["runtime.config-set", { path: "update.checkOnStart", value: "yes" }],
       ["channel.connect", { channel: "telegram", token: "123456:abcdefghijklmnopqrstuvwxyzABCDEF" }],
       ["channel.connect", { channel: "signal" }],
       ["channel.pair-approve", { channel: "telegram", code: "--notify" }],
@@ -75,17 +75,17 @@ describe("the executors of this file are present and validate", () => {
       ["automation.enable", { key: "Brief Now" }],
       ["setup.daemon-name", { name: "-x" }],
       ["setup.daemon-name", { name: "a\nb" }],
-      ["openclaw.read", { what: "sessions" }],
+      ["runtime.read", { what: "sessions" }],
     ] as [string, any][]) expect(await status(engine().plan(id, args)), `${id} ${JSON.stringify(args)}`).toBe(400);
     expect(calls(home).length).toBe(n);
   });
 });
 
-describe("openclaw.config-set", () => {
+describe("runtime.config-set", () => {
   it("plans with a dry run, sets the value, the config check passes, and undo puts the value before back", async () => {
     process.env.FAKE_OPENCLAW_CONFIG = JSON.stringify({ "talk.speechLocale": "fr-FR" });
     try {
-      const { p, r, ran } = await planAndRun("openclaw.config-set", { path: "talk.speechLocale", value: "en-US" });
+      const { p, r, ran } = await planAndRun("runtime.config-set", { path: "talk.speechLocale", value: "en-US" });
       expect(p.card).toMatchObject({ command: 'openclaw config set talk.speechLocale "en-US" --strict-json', dryRun: { ok: true }, undo: { how: "auto" } });
       expect(p.card.body.en).toMatch(/now "fr-FR"/);
       expect(r.state).toBe("ok");
@@ -98,7 +98,7 @@ describe("openclaw.config-set", () => {
     } finally { delete process.env.FAKE_OPENCLAW_CONFIG; }
   });
   it("a boolean is written as JSON; an unset path is unset again on undo", async () => {
-    const { r, ran } = await planAndRun("openclaw.config-set", { path: "update.checkOnStart", value: "false" });
+    const { r, ran } = await planAndRun("runtime.config-set", { path: "update.checkOnStart", value: "false" });
     expect(ran.at(-1)).toEqual(["config", "set", "update.checkOnStart", "false", "--strict-json"]);
     expect(await check({ type: "config", path: "update.checkOnStart", equals: false })).toBe("pass");
     const n = calls(home).length;
@@ -378,15 +378,15 @@ describe("the Daemon's name in IDENTITY.md and OpenClaw's config (server/lib/ide
   });
 });
 
-describe("openclaw.read", () => {
+describe("runtime.read", () => {
   it("update: the channel and whether an update waits, read only", async () => {
-    const { p, r, ran } = await planAndRun("openclaw.read", { what: "update" });
+    const { p, r, ran } = await planAndRun("runtime.read", { what: "update" });
     expect(p.card).toMatchObject({ command: "openclaw update status --json", writes: [] });
     expect(r.result).toEqual({ ok: true, what: "update", channel: "stable", available: false, latest: null });
     expect(ran).toEqual([["update", "status", "--json"]]);
   });
   it("memory: three notes of the main agent, file names only", async () => {
-    const { r, ran } = await planAndRun("openclaw.read", { what: "memory" });
+    const { r, ran } = await planAndRun("runtime.read", { what: "memory" });
     expect(ran).toEqual([["memory", "search", "--agent", "main", "--json", "--max-results", "3", "what matters to me"]]);
     expect(r.result.notes).toHaveLength(3);
     expect(r.result.notes[0]).toEqual({ file: "2026-12-01.md", snippet: "Prefers short morning briefs, in French." });

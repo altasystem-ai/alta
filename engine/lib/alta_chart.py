@@ -14,10 +14,18 @@ standard library only), and gives its callers the shapes they work with:
                             values), hooks, platforms (from its support and scripts), and the rest of package.module
   core_agents(agents_dir)   [ids] of the core agents
   agent(agents_dir, id)     one core agent as the engine renders it: the chart's fields plus the agent's engine block,
+                            its Alta tools translated to the default runtime's own names (its manifest's tools.map),
                             the derived fields (owner, workspace, template, model primary) as render marks, and its exec
                             approvals (agents/<id>/exec-approvals.json), and the automations the chart declares for it
   agent_automations(agents_dir, id)  those declared automations, each with the engine's key (alta:agent-<id>:<file>)
+  trigger(automation)       the trigger file of an automation (its private block x-openclaw.trigger), or None
+  requires_runtime(chart)   {runtime id: Range} of requires.runtime (the former requires.openclaw is not read)
+  runtime_charts(root)      {id: (folder, chart)} of the charts of kind runtime (runtimes/<id>/runtime-<id>/)
   platforms(chart, scripts=None)   the platforms table (os, arch, needs, per-OS notes and scripts) of a chart
+
+Runtimes (docs/standards/alta-runtime-0.1.md): what only OpenClaw does is in the chart's block "x-openclaw" (today the
+trigger file of an automation, in place of the former schedule.trigger, which is not read any more); the manifests of
+the runtimes are read by lib/alta_runtime.py.
 
 Value ids are written with dashes in a chart (`journal-folder`); the engine's params keep their underscore names
 (`journal_folder`): the two are the same name.
@@ -27,6 +35,7 @@ import os
 
 CHART = "chart.json"
 SCHEMA = "alta.chart/0.1"
+RUNTIMES = "runtimes"
 
 
 class ChartError(ValueError):
@@ -64,6 +73,34 @@ def charts(modules_dir):
 
 def _en(t):
     return t.get("en") if isinstance(t, dict) else t
+
+
+def trigger(a):
+    """The trigger file of an automation: its x-openclaw.trigger (alta-runtime §7), or None. Only that runtime reads it."""
+    x = a.get("x-openclaw") if isinstance(a, dict) else None
+    t = x.get("trigger") if isinstance(x, dict) else None
+    return t if isinstance(t, str) and t else None
+
+
+def requires_runtime(c):
+    """{runtime id: Range} the chart works with, from requires.runtime (alta-chart §7). The former requires.openclaw is
+    not read: the spec is alpha and every chart was moved."""
+    rt = (c.get("requires") or {}).get("runtime") or {}
+    return {k: v for k, v in rt.items() if isinstance(v, str)} if isinstance(rt, dict) else {}
+
+
+def runtime_charts(root):
+    """{id: (folder, chart)} of the charts of kind runtime of an Alta OS checkout: runtimes/<id>/runtime-<id>/."""
+    out = {}
+    d = os.path.join(root, RUNTIMES)
+    for rid in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        f = os.path.join(d, rid, "runtime-" + rid)
+        if rid.startswith(".") or not os.path.isdir(f):
+            continue
+        c = load(f)
+        if c and c.get("kind") == "runtime":
+            out[c["id"]] = (f, c)
+    return out
 
 
 def _module_block(c):
@@ -145,6 +182,12 @@ def module(folder):
     if c.get("hooks"):
         d["hooks"] = {k: _hook(h) for k, h in c["hooks"].items()}
     d["platforms"] = platforms(c, scripts)
+    rr = requires_runtime(c)
+    if rr:
+        d["requires_runtime"] = rr
+    pk = c.get("package") or {}
+    if pk.get("type") == "skill":   # a skill of the runtime's registry: the bound runtime installs it, never a script
+        d["skill"] = {k: pk[k] for k in ("ref", "version", "sha256") if k in pk}
     # What the chart needs of the network (docs/standards/alta-chart-0.1.md §8): passed through, never enforced here.
     for k in ("locality", "external"):
         if k in c:
@@ -161,6 +204,9 @@ def index(modules_dir):
             first = next(iter(_scripts(c).values()), {})
             pkgs[cid] = {"path": os.path.basename(folder), "tag": f"v{c.get('version')}",
                          "install": first.get("install"), "check": first.get("check")}
+            if (c.get("package") or {}).get("type") == "skill":
+                pkgs[cid]["type"] = "skill"
+                pkgs[cid]["ref"] = c["package"].get("ref")
             continue
         reqs = [r["id"] for r in (c.get("requires") or {}).get("charts") or [] if r.get("id") != "alta-os" and not r.get("optional")]
         wfs[cid] = {"summary": _en(c.get("summary")), "version": c.get("version"), "requires": reqs,
@@ -195,8 +241,8 @@ def core_agents(agents_dir):
 def agent_automations(agents_dir, aid):
     """The automations the chart declares for one core agent (its `automations[]` entries with `agent: <aid>`), each
     as the engine knows it: {key: "alta:agent-<aid>:<file>" (the declarationKey of alta-bootstrap step 6), chart_key,
-    title (English), template: "<aid>/automation/<file>.json" (relative to agents_dir), schedule, spends}. The chart key
-    is "<aid>-<file>". Read next to the engine block's wake list (`wake.automations`, by title), never instead of it."""
+    title (English), template: "<aid>/automation/<file>.json" (relative to agents_dir), schedule ({} when it has none),
+    trigger (its x-openclaw.trigger file, or None), optional, spends}. The chart key is "<aid>-<file>". Read next to the engine block's wake list (`wake.automations`, by title), never instead of it."""
     c = team(agents_dir)
     out = []
     for a in (c or {}).get("automations") or []:
@@ -206,7 +252,7 @@ def agent_automations(agents_dir, aid):
         slug = k[len(aid) + 1:]
         out.append({"key": f"alta:agent-{aid}:{slug}", "chart_key": k, "title": _en(a.get("title")),
                     "template": f"{aid}/automation/{slug}.json", "schedule": dict(a.get("schedule") or {}),
-                    "spends": a.get("spends")})
+                    "trigger": trigger(a), "optional": bool(a.get("optional")), "spends": a.get("spends")})
     return out
 
 
@@ -226,6 +272,17 @@ def _channel(aid, ch):
     return ch or {"kind": "none"}
 
 
+def _native_tools(agents_dir, tools):
+    """An agent's Alta tools (alta-runtime §6) as the runtime's own names {allow, deny}: the engine installs the core
+    agents on the default runtime, so its manifest's map translates them (lib/alta_runtime.native_lists). The manifest is
+    the checkout's (next to agents/), else the engine's own repo's, else the copy the engine keeps (an Engine checkout
+    copied alone)."""
+    import alta_runtime
+    here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))   # engine/
+    m = alta_runtime.default_tools(os.path.dirname(os.path.abspath(agents_dir)), os.path.dirname(here), here)
+    return alta_runtime.native_lists({"allow": list(tools.get("allow") or []), "deny": list(tools.get("deny") or [])}, m)
+
+
 def agent(agents_dir, aid):
     """A core agent as the engine renders it (render marks such as {{owner_slug}} left for the caller), or None."""
     c = team(agents_dir)
@@ -234,7 +291,7 @@ def agent(agents_dir, aid):
         return None
     eng = dict(a.get("engine") or {})
     perm = a.get("permissions") or {}
-    tools = {"allow": list((perm.get("tools") or {}).get("allow") or []), "deny": list((perm.get("tools") or {}).get("deny") or [])}
+    tools = _native_tools(agents_dir, perm.get("tools") or {})
     ex = os.path.join(agents_dir, aid, "exec-approvals.json")
     if os.path.isfile(ex):
         with open(ex, encoding="utf-8") as f:

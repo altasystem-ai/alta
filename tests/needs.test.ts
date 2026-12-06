@@ -12,6 +12,7 @@ import { riskOf } from "../core/charts/risk";
 import { chartToQuests, installability } from "../core/charts/quests";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkFragment } from "../core/quests/standard";
+import { needsListOf } from "../core/charts/index-format";
 
 const ROOT = join(import.meta.dirname, "..");
 const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
@@ -25,7 +26,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world", "agent-chrome", "vm-chromium", "owner-chrome"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -171,7 +172,7 @@ describe("a chart from lint to quests", () => {
     const c = brief() as Chart;
     expect(errors(c)).toEqual([]);
     const b = bind(c, {});
-    expect(bindingIds(b)).toEqual({ mind: "claude", channel: "telegram" });
+    expect(bindingIds(b)).toEqual({ mind: "claude", channel: "telegram", browser: "agent-chrome" });
     const x = expandChart(c, b);
     expect(Object.keys(x.signins ?? {})).toEqual(["need-claude", "need-telegram", "need-telegram-pair"]);
     expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["signin:need-claude", "signin:need-telegram-pair"]);
@@ -181,7 +182,7 @@ describe("a chart from lint to quests", () => {
     const f = chartToQuests(c);
     expect(checkFragment(f, game0)).toEqual([]);
     const steps = f.quests[0].steps as any[];
-    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "part-agent", "part-schedule", "ready-1", "ready-2"]);
+    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "signin-need-browser-site-1", "part-agent", "part-schedule", "ready-1", "ready-2"]);
     expect(steps[0].hint.en).toContain("- Morning brief will think with your Claude subscription · change");
     expect(steps[0].hint.fr).toContain("- Point du matin pensera avec ton abonnement Claude · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
@@ -196,5 +197,102 @@ describe("a chart from lint to quests", () => {
     const r = installability(brief(), REF_HOSTS.local, { localOnly: true });
     expect(r).toMatchObject({ ok: false, reason: "NeedUnmet" });
     expect((r as { detail: string }).detail).toMatch(/channel/);
+  });
+});
+
+describe("the browser: a third kind of need, its sites, and the owner's own Chrome only when turned on", () => {
+  const mac: Host = REF_HOSTS.local;
+  const hosted: Host = REF_HOSTS["hosted-free"];
+  const linux: Host = { ...REF_HOSTS.local, os: "linux" } as Host;
+  const inbox = (need: object = {}) => ({ needs: { browser: { sites: ["mail.google.com", "my.remarkable.com"], ...need } } });
+
+  it("the host picks the browser: the agent's own Chrome on a Mac, the server's Chromium hosted, none on a Linux machine", () => {
+    expect(bind(inbox(), {}, mac).browser).toMatchObject({ status: "bound", provider: "agent-chrome", rule: 3, candidates: ["agent-chrome"], sites: ["mail.google.com", "my.remarkable.com"] });
+    expect(bind(inbox(), {}, hosted).browser).toMatchObject({ status: "bound", provider: "vm-chromium", rule: 3 });
+    expect(bind(inbox(), {}, linux).browser).toMatchObject({ status: "unmet", rule: 2 });
+    expect(bind(inbox(), {}, linux).browser.reason!.en).toBe("Asks for a browser this machine cannot run.");
+    expect(bind(inbox({ optional: true }), {}, linux).browser.status).toBe("skip");
+    // A Mac with no screen (a server) has no window for a browser of its own.
+    expect(bind(inbox(), {}, { ...mac, has: [] } as Host).browser.status).toBe("unmet");
+    // "100% local": the browser runs here, but its sites are online.
+    expect(bind(inbox(), { localOnly: true }, mac).browser.reason!.en).toBe("Asks for a browser signed in to online sites; you chose 100% local.");
+    expect(bind(inbox({ optional: true }), { localOnly: true }, mac).browser.status).toBe("skip");
+    expect(bind({ needs: { browser: {} } }, { localOnly: true }, mac).browser).toMatchObject({ status: "bound", provider: "agent-chrome" });
+  });
+  it("owner-chrome is never a candidate until the owner turns it on, and is never bound without a question unless it is their default", () => {
+    expect(bind(inbox(), {}, mac).browser.candidates).not.toContain("owner-chrome");
+    const named = bind(inbox({ accept: ["owner-chrome"] }), {}, mac).browser;
+    expect(named).toMatchObject({ status: "unmet", rule: 2 });
+    expect(named.reason).toEqual({ en: "Asks for a browser that drives your own Chrome; you have not turned it on.", fr: "Demande un navigateur qui pilote ton propre Chrome ; tu ne l'as pas activé." });
+    // Turned on, not their default: a candidate, asked (the agent's own Chrome first); alone, still asked.
+    expect(bind(inbox(), { enabled: ["owner-chrome"] }, mac).browser).toMatchObject({ status: "choose", provider: "agent-chrome", rule: 6, candidates: ["agent-chrome", "owner-chrome"] });
+    expect(bind(inbox({ accept: ["owner-chrome"] }), { enabled: ["owner-chrome"] }, mac).browser).toMatchObject({ status: "choose", provider: "owner-chrome", rule: 3 });
+    // Their own default: bound by rule 4, and the consent step says what it reaches.
+    const own = bind(inbox(), { owner: { browser: "owner-chrome" } }, mac);
+    expect(own.browser).toMatchObject({ status: "bound", provider: "owner-chrome", rule: 4 });
+    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, own).en).toEqual([
+      "- Inbox will use your own Chrome, signed in to mail.google.com and my.remarkable.com · change",
+      "  It drives your own Chrome: it can see and use every site you are signed in to, and your history.",
+    ]);
+    // Never hosted.
+    expect(bind(inbox(), { owner: { browser: "owner-chrome" } }, hosted).browser.provider).toBe("vm-chromium");
+    expect(ownerFromAnswers({ browser: "owner-chrome" })).toEqual({ browser: "owner-chrome" });
+    expect(ownerFromAnswers({ browser: "telegram" })).toEqual({});
+  });
+  it("the consent words, in English and French", () => {
+    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, bind(inbox({ sites: ["mail.google.com"] }), {}, mac))).toEqual({
+      en: ["- Inbox will use its own browser, signed in to mail.google.com"],
+      fr: ["- Courrier utilisera son propre navigateur, connecté à mail.google.com"],
+    });
+    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, bind(inbox(), {}, hosted)).fr).toEqual(["- Courrier utilisera son propre navigateur sur ton serveur, connecté à mail.google.com et my.remarkable.com"]);
+  });
+  it("lint: chart.need-sites, the features of a browser, sites only on a browser", () => {
+    const withBrowser = (b: unknown) => { const c = brief(); c.needs.browser = b; return c; };
+    const noSites = withBrowser({ optional: true });
+    expect(errors(noSites)).toEqual([]);
+    expect(warnings(noSites)).toContain("chart.need-sites");
+    for (const bad of [["https://mail.google.com"], ["*.google.com"], ["Mail.Google.com"], ["10.0.0.1"], ["mail.google.com/inbox"], ["mail.google.com", "mail.google.com"], [], Array.from({ length: 9 }, (_, i) => `s${i}.example.com`)])
+      expect(errors(withBrowser({ sites: bad, optional: true })), JSON.stringify(bad)).toContain("chart.need-sites");
+    expect(errors(withBrowser({ sites: ["mail.google.com"], features: ["downloads", "headful"], optional: true }))).toEqual([]);
+    expect(errors(withBrowser({ sites: ["mail.google.com"], features: ["push"], optional: true }))).toContain("chart.need-feature");
+    const onMind = brief(); onMind.needs.mind = { sites: ["mail.google.com"] };
+    expect(errors(onMind)).toContain("chart.need-sites");
+    expect(errors(withBrowser({ sites: ["mail.google.com"], accept: ["telegram"], optional: true }))).toContain("chart.need-accept");
+  });
+  it("expand and quests: one manual sign-in step per site, after the chart's own sign-ins, in a valid fragment", () => {
+    const c = { ...brief(), needs: { ...brief().needs, browser: { sites: ["mail.google.com", "my.remarkable.com"] } } } as Chart;
+    expect(errors(c)).toEqual([]);
+    const f = chartToQuests(c, { host: mac, world: { owner: { mind: "claude", channel: "telegram" } } });
+    expect(checkFragment(f, game0)).toEqual([]);
+    const steps = f.quests[0].steps as any[];
+    const sites = steps.filter(s => s.id.startsWith("signin-need-browser-site-"));
+    expect(sites.map(s => s.id)).toEqual(["signin-need-browser-site-1", "signin-need-browser-site-2"]);
+    expect(sites[0]).toMatchObject({ kind: "manual", human: "external", title: { en: "Sign in to mail.google.com in your agent's browser (a Chrome profile of its own, apart from yours)" } });
+    expect(sites[0].run).toBeUndefined();
+    expect(sites[0].hint.en).toContain("the game cannot see the session");
+    expect(sites[0].hint.fr).toContain("le jeu ne voit pas la session");
+    expect(steps[0].hint.en).toContain("- Morning brief will use its own browser, signed in to mail.google.com and my.remarkable.com");
+    expect(steps[0].hint.en).toContain("2 sign-in(s)");
+    // The part's "need:browser" is met by the order of the steps: nothing is left in its requires.
+    const x = expandChart({ ...c, parts: [{ ...c.parts![0], requires: ["need:browser"] }] } as Chart, bind(c, {}, mac));
+    expect(x.parts![0].requires).toEqual([]);
+    // Hosted: the same sites, in the live view of the server's browser.
+    const h = chartToQuests(c, { host: hosted }).quests[0].steps as any[];
+    expect(h.find(s => s.id === "signin-need-browser-site-1").title.en).toMatch(/shown live in a game window/);
+  });
+  it("the sites are online services with data browsing, whichever browser: never local", () => {
+    const c = { ...load("examples/chart-agent/video-editor"), needs: { mind: {}, browser: { sites: ["mail.google.com"] } } };
+    expect(localityOf(c, { "need:mind": "local", "need:browser": "agent-chrome" })).toBe("cloud");
+    expect(localityRange(c).best).toBe("cloud");
+    const opt = { ...c, needs: { mind: {}, browser: { sites: ["mail.google.com"], optional: true } } };
+    expect(localityOf(opt, { "need:mind": "local", "need:browser": "agent-chrome" })).toBe("local-first");
+    const r = riskOf(c, {}, { mind: "local", browser: "agent-chrome" });
+    expect(r.reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs you to sign in (mail.google.com).");
+    expect(r.reasons.find(x => x.rule === "risk.run-service")!.en).toContain("mail.google.com");
+    expect(r.reasons.map(x => x.rule)).not.toContain("risk.owner-browser");
+    expect(riskOf(c, {}, { mind: "local", browser: "owner-chrome" }).reasons.find(x => x.rule === "risk.owner-browser")!.fr).toBe("Un agent peut piloter ton propre Chrome, avec chaque site où tu es connecté (browser).");
+    // The catalogue's worst case counts the owner's Chrome only when the chart names it.
+    expect(riskOf(c).reasons.map(x => x.rule)).not.toContain("risk.owner-browser");
+    expect(needsListOf(c).find(n => n.id === "browser")).toEqual({ id: "browser", kind: "browser", providers: ["agent-chrome", "vm-chromium"], local: false, sites: ["mail.google.com"] });
   });
 });

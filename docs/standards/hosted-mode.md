@@ -34,6 +34,8 @@ which adds the VM's own secret; in local mode they send nothing):
 | `POST /api/host/events` | `{ type: quest \| first-reply \| heard \| paywall, value?, detail? }`: the funnel, no content |
 | `GET /api/host/plans` | the paid plans a free world can become (sizes, monthly prices, what each runs) |
 | `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this world. The card is typed there only, never in the game; the world becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
+| `GET /api/host/browser` | `{ ui }`: where the agent's own browser is shown live (`/browser/`, same origin, served by the VM's front), or `null` (local mode, or no browser) |
+| `POST /api/host/browser/open` | `{ url }`: opens an `https` page in that browser, in front. No credentials in the address, no local or private host. The player signs in on the site themselves, in the live view: what they type goes to the site, never through the game or its server, and the session stays in the world's volume (`/data/browser`). OpenClaw attaches to the same browser (`browser.cdpUrl`, `attachOnly`), so the agent works with the sites the player signed in to. |
 
 The checkout route needs no capability: it moves no money, it only opens the provider's page (`pay` stays for
 executors that would pay from the game).

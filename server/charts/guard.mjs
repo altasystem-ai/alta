@@ -24,7 +24,6 @@ import { HOME, MAP } from "../lib/paths.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
-import { openclaw } from "../lib/bins.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { readGrants, repairDigest, setPaused } from "./grants.mjs";
@@ -107,7 +106,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   st.incidents = st.incidents.filter(i => i.at > day);
   const grants = readGrants();
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
-  const env = { home: HOME, openclaw: openclaw(), map: readJson(MAP), bridges: null, skills: async () => null };
+  const env = { home: HOME, map: readJson(MAP), bridges: null, skills: async () => null };
   const out = [];
   let pausedNow = !!grants.paused;
   for (const id of Object.keys(installed())) {
@@ -119,7 +118,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, proof: proof.id, status: "not-due" }); continue; }
-      const res = check ? await check(proof.check) : await runCheck(proof.check, env);
+      const res = check ? await check(proof.check) : await runCheck(proof.check, { ...env, chart: id });
       ps.lastAt = now;
       const passed = res.status === "pass";
       const before = ps.incident;

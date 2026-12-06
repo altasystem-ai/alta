@@ -1,0 +1,42 @@
+| Alta tool | Kind | OpenClaw | Hermes Agent |
+|---|---|---|---|
+| `fs.read` |  | `read` | `file` |
+| `fs.write` |  | `write` | `file` |
+| `fs.edit` |  | `edit` | `file` |
+| `fs.patch` |  | `apply_patch` | `file` |
+| `shell.run` |  | `exec` | `terminal` |
+| `shell.process` |  | `process` | `terminal` |
+| `shell.session` | floor | `terminal` | `terminal` |
+| `code.run` |  | – | `code_execution` |
+| `web.browse` | net | `browser` | `browser` |
+| `web.search` | net | `web_search` | `web`, `search`, `x_search` |
+| `web.fetch` | net | `web_fetch` | `web` |
+| `channel.send` | net | `message` | – |
+| `agent.start` | multi | `sessions_create` | – |
+| `agent.send` | multi | `sessions_send` | – |
+| `agent.spawn` | floor, multi | `sessions_spawn` | `delegation` |
+| `agent.wait` | multi | `agents_wait` | – |
+| `board.list` |  | `workboard_list` | `kanban` |
+| `board.read` |  | `workboard_read` | `kanban` |
+| `board.create` |  | `workboard_create` | `kanban` |
+| `board.comment` |  | `workboard_comment` | `kanban` |
+| `board.move` |  | `workboard_move` | `kanban` |
+| `board.block` |  | `workboard_block` | `kanban` |
+| `board.claim` |  | `workboard_claim` | `kanban` |
+| `board.complete` |  | `workboard_complete` | `kanban` |
+| `board.dispatch` |  | `workboard_dispatch` | `kanban` |
+| `schedule.manage` |  | `automations` | `cronjob` |
+| `skills.manage` |  | `skill_workshop` | `skills` |
+| `runtime.admin` | floor | `gateway`, `openclaw` | – |
+| `devices.use` |  | `nodes` | – |
+| `canvas.draw` |  | `canvas` | – |
+| `secrets.use` | floor | `secrets` | – |
+| `computer.use` | floor | `computer` | `computer_use` |
+| `media.see` |  | – | `vision`, `video` |
+| `media.make` | net | – | `image_gen`, `video_gen` |
+| `speech.say` |  | – | `tts` |
+| `memory.use` | inner | – | `memory`, `session_search` |
+| `todo.use` | inner | – | `todo` |
+| `owner.ask` | inner | – | `clarify` |
+| `skills.read` | inner | – | `skills` |
+| `mcp.<server>.<tool>` |  | `{server}__{tool}` | `mcp__{server}__{tool}` |

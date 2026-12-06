@@ -445,7 +445,7 @@
        "run": {
         "do": "app.open",
         "args": {
-         "app": "openclaw"
+         "app": "runtime"
         }
        },
        "provenBy": "allow-the-microphone"
@@ -1566,7 +1566,7 @@
        "ask": null,
        "human": "judge",
        "run": {
-        "do": "openclaw.read",
+        "do": "runtime.read",
         "args": {
          "what": "memory"
         }
@@ -1646,7 +1646,7 @@
        "hint": null,
        "ask": null,
        "run": {
-        "do": "openclaw.read",
+        "do": "runtime.read",
         "args": {
          "what": "update"
         }

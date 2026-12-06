@@ -6,7 +6,7 @@ import { T } from "../app/i18n";
 import { persist } from "../app/save";
 import { closeWindow, openWindow } from "../ui/window";
 import { applyUniverse } from "./switch";
-import { registry } from "../app/registry";
+import { registry, shownTabs } from "../app/registry";
 import { bus } from "../app/bus";
 
 const SLOTS = [
@@ -24,7 +24,7 @@ export function renderActionBar() {
   const ab = $("actionbar");
   ab.replaceChildren();
   // Tabs registered by features with `slot: true` sit before the universe and language slots.
-  const extra = registry.tabs.filter(t => t.slot).map(t => ({ id: t.id, key: t.key?.toUpperCase() ?? "", ic: t.icon, label: t.label }));
+  const extra = shownTabs().filter(t => t.slot).map(t => ({ id: t.id, key: t.key?.toUpperCase() ?? "", ic: t.icon, label: t.label }));
   const slots = [...SLOTS.slice(0, 5), ...extra, ...SLOTS.slice(5)];
   for (const s of slots) {
     const b = el("button", "slot" + (S.win?.tab === s.id ? " on" : ""));
@@ -38,7 +38,7 @@ export function renderActionBar() {
 }
 
 export function slot(id: string) {
-  if (id === "quests" || id === "character" || id === "skills" || id === "openclaw" || registry.tabs.some(t => t.id === id)) S.win?.tab === id ? closeWindow() : openWindow({ tab: id as WinTab });
+  if (id === "quests" || id === "character" || id === "skills" || id === "openclaw" || shownTabs().some(t => t.id === id)) S.win?.tab === id ? closeWindow() : openWindow({ tab: id as WinTab });
   else if (id === "map") { S.minimapHidden = !S.minimapHidden; $("minimapBox").hidden = S.minimapHidden; }
   else if (id === "universe") applyUniverse(universes[(universes.indexOf(S.U) + 1) % universes.length], true);
   else if (id === "lang") { S.lang = S.lang === "fr" ? "en" : "fr"; S.save.lang = S.lang; persist(); applyUniverse(S.U, false); bus.emit("lang", { lang: S.lang }); }

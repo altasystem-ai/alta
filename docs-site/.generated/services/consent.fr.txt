@@ -7,7 +7,7 @@ Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
 - Il installe des programmes sur ta machine.
 - Il te demande de te connecter (Claude, Telegram).
 - Un agent écrit sur une messagerie (Telegram).
-- Un agent peut aller sur le réseau où il veut (message).
+- Un agent peut aller sur le réseau où il veut (channel.send).
 - Il parle à des services en ligne quand il tourne (Claude, Telegram).
 
 A besoin de services en ligne pour marcher.

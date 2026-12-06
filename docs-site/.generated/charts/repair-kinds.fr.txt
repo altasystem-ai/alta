@@ -2,7 +2,7 @@
 | --- | --- | --- | --- |
 | `service.restart` | [`service.restart`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
 | `model.pull` | [`model.pull`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
-| `gateway.recover` | [`gateway.recover`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
+| `runtime.recover` | [`runtime.recover`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
 | `signin.refresh` | [`signin.refresh`](/fr/reference/standards/executors) | pas encore : toujours demandée | 6 |
 | `channel.reconnect` | [`channel.reconnect`](/fr/reference/standards/executors) | pas encore : toujours demandée | 6 |
 | `automation.rerun` | [`automation.run`](/fr/reference/standards/executors) | jamais : toujours demandée | 1 |

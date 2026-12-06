@@ -336,7 +336,7 @@ A sign-in step is proven by a `signin` check of the same tool, never by the run 
 
 ### `check.model` {#check-model}
 
-A `model` check must name the mind OpenClaw should think with.
+A `model` check must name the mind the runtime should think with.
 
 **Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
 
@@ -408,7 +408,7 @@ A `bin` check must name a program.
 
 ### `check.permission` {#check-permission}
 
-A `permission` check must name a permission of the OpenClaw app.
+A `permission` check must name a permission of the runtime's app.
 
 **Fix:** Write `"name"`: microphone, speech, accessibility, screen, notifications, camera or location.
 
@@ -1028,7 +1028,7 @@ A key the object does not have (a typo is never ignored).
 
 The chart id is malformed, reserved, or differs from the folder name.
 
-**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with alta-, core-, openclaw-, claude- or official- are kept for official charts.
+**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts.
 
 ### `chart.version` {#chart-version}
 
@@ -1304,19 +1304,25 @@ A value's default looks like a secret.
 
 A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it.
+**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world.
+**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world; a browser agent-chrome, vm-chromium, owner-chrome.
 
 ### `chart.need-feature` {#chart-need-feature}
 
 `features` names something no provider of that kind can offer.
 
-**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons.
+**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful.
+
+### `chart.need-sites` {#chart-need-sites}
+
+A browser need's `sites` are not host names (a wildcard, a scheme, a path, an address), are more than 8, repeat one, or `sites` is on a need that is not a browser; a warning when a browser need lists no site.
+
+**Fix:** Write `"sites": ["mail.google.com"]`: the host names where the agent must be signed in, one per site, in lower case.
 
 ### `chart.need-pin` {#chart-need-pin}
 
@@ -1384,11 +1390,17 @@ Charts require each other, or a chart requires itself.
 
 **Fix:** List exactly the capabilities the message gives.
 
+### `chart.tool` {#chart-tool}
+
+`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).
+
+**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write.
+
 ### `chart.tools-floor` {#chart-tools-floor}
 
 A community agent is allowed a tool of the floor list.
 
-**Fix:** Remove secrets, gateway, openclaw, sessions_spawn, terminal and computer from `allow`.
+**Fix:** Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`, `computer.use`) from `allow`.
 
 ### `chart.exec-alta` {#chart-exec-alta}
 
@@ -1434,7 +1446,7 @@ An automation asks to be created on.
 
 ### `chart.trigger-alta` {#chart-trigger-alta}
 
-A trigger file outside Alta's own charts.
+A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.
 
 **Fix:** Use a `cron`, `daily` or `every` schedule.
 
@@ -1568,7 +1580,7 @@ No reference machine the chart supports can meet its resources.
 
 Unknown repair kind, or a malformed repair.
 
-**Fix:** Use a kind of the closed list: service.restart, model.pull, gateway.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
 
 ### `repair.target` {#repair-target}
 
@@ -1911,3 +1923,75 @@ No trusted key verifies the signature.
 The signature was made by a key its publisher revoked.
 
 **Fix:** Ask the publisher for a version signed with their current key; do not install it meanwhile.
+
+### `chart.runtime` {#chart-runtime}
+
+`runtime` on a kind other than `runtime`, missing on a runtime chart, or a runtime id that is not in the registry.
+
+**Fix:** Name a runtime of the registry (`alta runtime list`); only a runtime chart writes `runtime`, other charts write `needs.runtime`.
+
+### `chart.need-runtime` {#chart-need-runtime}
+
+`needs.runtime` has a key other than accept, prefer, why and reuse, or the chart has no agent.
+
+**Fix:** Write `"needs": { "runtime": { "accept": ["<id>"] } }` on a chart with agents only.
+
+### `chart.runtime-extension` {#chart-runtime-extension}
+
+An `x-<id>` block of an unknown runtime, or an automation only that block starts, not optional, in a chart that accepts other runtimes.
+
+**Fix:** Add `"optional": true`, give it a `schedule`, or accept only that runtime in `needs.runtime.accept`.
+
+### `runtime.schema` {#runtime-schema}
+
+A runtime manifest must say `alta.runtime/0.1`, with a title in English and French and `local` true or false.
+
+**Fix:** Write `"schema": "alta.runtime/0.1"` and the fields of the manifest.
+
+### `runtime.id` {#runtime-id}
+
+The manifest id is malformed, or `chart` is not `runtime-<id>`.
+
+**Fix:** Use 2 to 32 lower-case letters, digits and dashes, and `"chart": "runtime-<id>"`.
+
+### `runtime.version` {#runtime-version}
+
+`adapter` is not semver, or `runtime` is not a version range.
+
+**Fix:** Write `"adapter": "0.1.0"` and a range such as `">=1.2.0"`.
+
+### `runtime.hosts` {#runtime-hosts}
+
+`hosts` is not a support block: platforms, hosted.
+
+**Fix:** Write `{ "platforms": [{ "os": "macos" }], "hosted": "no" }`.
+
+### `runtime.capabilities` {#runtime-capabilities}
+
+A capability is missing or unknown, or its level is not native, assisted or none.
+
+**Fix:** List every capability of the closed list with native, assisted or none; none when the runtime cannot enforce it.
+
+### `runtime.provides` {#runtime-provides}
+
+A provider that is not of its kind.
+
+**Fix:** Name providers of the needs table under mind, channel and browser.
+
+### `runtime.repairs` {#runtime-repairs}
+
+A repair kind that is not in the closed list.
+
+**Fix:** Use the repair kinds of the chart standard.
+
+### `runtime.tools` {#runtime-tools}
+
+`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.
+
+**Fix:** Map each Alta tool to the runtime's own unit or units (`"fs.read": "read_file"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`.
+
+### `runtime.unknown-key` {#runtime-unknown-key}
+
+A key the manifest does not have.
+
+**Fix:** Remove it, or check its spelling.

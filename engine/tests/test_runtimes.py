@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""The engine's reader of runtimes (lib/alta_runtime.py) and the chart shapes of alta-runtime-0.1 (lib/alta_chart.py).
+
+1. A fixture checkout (temp dir): runtimes() and runtime() read runtimes/*/runtime.json; bound() of a release; the tools
+   floor, net and multi lists are columns of the Alta tools (TOOLS), never a manifest's; native_lists() gives the
+   runtime's own units; check_manifest() refuses a wrong schema, id, chart, a missing or unknown capability, a wrong
+   level, a map key that is not an Alta tool, an `always` tool that is not inner, an mcp name without {tool}, an
+   unknown key; a broken manifest raises ManifestError.
+2. Charts: an automation's trigger is read from x-openclaw.trigger (never from schedule.trigger), with its `optional`;
+   requires.runtime (never the former requires.openclaw); a package of type skill; runtime_charts() finds kind runtime.
+3. The repo: when runtimes/ exists, every manifest passes, and the chart runtime-openclaw is of kind runtime.
+Temp dirs only, offline. Usage: python3 engine/tests/test_runtimes.py [ROOT]
+"""
+import copy
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+ENGINE = os.path.dirname(HERE)
+ROOT = os.path.realpath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(ENGINE)
+sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_chart  # noqa: E402
+import alta_runtime as R  # noqa: E402
+
+passed, failed = [], []
+
+
+def t(name, cond, detail=""):
+    (passed if cond else failed).append(name)
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond or not detail else "\n  " + str(detail)[-1500:]))
+
+
+def wjson(p, d):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(d, f)
+
+
+def manifest(rid="openclaw"):
+    return {"schema": R.SCHEMA, "id": rid, "title": {"en": rid, "fr": rid}, "adapter": "0.1.0", "runtime": ">=2026.11.0",
+            "chart": f"runtime-{rid}", "hosts": {"platforms": ["macos", "linux"], "hosted": "ok"}, "local": True,
+            "capabilities": {c: "native" for c in R.CAPABILITIES},
+            "provides": {"mind": ["claude"], "channel": ["telegram"], "browser": []}, "repairs": ["runtime.recover"],
+            "tools": {"map": {"fs.read": "read", "shell.run": "exec", "web.fetch": "web_fetch", "agent.send": "sessions_send",
+                              "runtime.admin": ["gateway", "openclaw"], "secrets.use": "secrets"}, "mcp": "{server}__{tool}"},
+            "bin": ["~/.openclaw/bin"],
+            "settings": ["talk.provider"]}
+
+
+tmp = tempfile.mkdtemp(prefix="alta-runtimes-")
+try:
+    # ---- 1. the reader
+    root = os.path.join(tmp, "repo")
+    wjson(os.path.join(root, "runtimes", "openclaw", "runtime.json"), manifest())
+    wjson(os.path.join(root, "runtimes", "other", "runtime.json"), manifest("other"))
+    os.makedirs(os.path.join(root, "runtimes", "no-manifest"))
+    rts = R.runtimes(root)
+    t("runtimes(): every runtimes/*/runtime.json, by id", sorted(rts) == ["openclaw", "other"], sorted(rts))
+    t("runtime(): one manifest by id", (R.runtime(root, "openclaw") or {}).get("chart") == "runtime-openclaw")
+    t("runtime(): None for an unknown or malformed id", R.runtime(root, "nope") is None and R.runtime(root, "../x") is None)
+    t("runtimes(): {} without a runtimes folder", R.runtimes(os.path.join(tmp, "empty")) == {})
+    t("tools_floor(): the column Floor of the Alta tools",
+      R.tools_floor() == ["shell.session", "agent.spawn", "runtime.admin", "secrets.use", "computer.use"], R.tools_floor())
+    t("tools_net() / tools_multi(): the columns Net and Multi",
+      R.tools_net() == ["web.browse", "web.search", "web.fetch", "channel.send", "media.make"]
+      and R.tools_multi() == ["agent.start", "agent.send", "agent.spawn", "agent.wait"])
+    t("is_alta_tool(): the table and mcp.<server>.<tool>, never a runtime's own name",
+      R.is_alta_tool("fs.read") and R.is_alta_tool("mcp.gbrain.recall") and not R.is_alta_tool("read") and not R.is_alta_tool("mcp.x"))
+    nl = R.native_lists({"allow": ["fs.read", "runtime.admin", "mcp.gbrain.recall", "code.run"], "deny": ["shell.run", "fs.read"]}, manifest())
+    t("native_lists(): the units on in the order of allow, a tool in both denied, units of deny",
+      nl == {"allow": ["gateway", "openclaw", "gbrain__recall"], "deny": ["exec", "read"]}, nl)
+    t("chart_dir(): runtimes/<id>/runtime-<id>",
+      R.chart_dir(root, "openclaw") == os.path.join(root, "runtimes", "openclaw", "runtime-openclaw"))
+
+    t("bound(): the release's runtime.id", R.bound({"runtime": {"id": "other", "version": "1.0.0", "adapter": "0.1.0"}}) == "other")
+    t("bound(): openclaw when the release names none", R.bound({}) == "openclaw" and R.bound(None) == "openclaw"
+      and R.bound({"runtime": "x"}) == "openclaw" and R.bound({"runtime": {"id": "../x"}}) == "openclaw")
+
+    t("check_manifest(): a good manifest has no problem", R.check_manifest(manifest()) == [], R.check_manifest(manifest()))
+
+    def ids(mut):
+        m = copy.deepcopy(manifest())
+        mut(m)
+        return sorted({p["id"] for p in R.check_manifest(m)})
+
+    t("check_manifest(): wrong schema", ids(lambda m: m.__setitem__("schema", "alta.runtime/9")) == ["runtime.schema"])
+    t("check_manifest(): malformed id", ids(lambda m: m.__setitem__("id", "Open Claw")) == ["runtime.id"])
+    t("check_manifest(): chart is not runtime-<id>", ids(lambda m: m.__setitem__("chart", "openclaw")) == ["runtime.id"])
+    t("check_manifest(): a capability missing", ids(lambda m: m["capabilities"].pop("schedule")) == ["runtime.capabilities"])
+    t("check_manifest(): an unknown capability", ids(lambda m: m["capabilities"].__setitem__("teleport", "native")) == ["runtime.capabilities"])
+    t("check_manifest(): a level that is not native, assisted or none",
+      ids(lambda m: m["capabilities"].__setitem__("mcp", "partial")) == ["runtime.capabilities"])
+    t("check_manifest(): a map key that is not an Alta tool", ids(lambda m: m["tools"]["map"].__setitem__("read", "read")) == ["runtime.tools"])
+    t("check_manifest(): a unit that is not a word", ids(lambda m: m["tools"]["map"].__setitem__("fs.read", "Read File")) == ["runtime.tools"])
+    t("check_manifest(): always names a tool that is not inner", ids(lambda m: m["tools"].__setitem__("always", ["fs.read"])) == ["runtime.tools"])
+    t("check_manifest(): mcp without {tool}", ids(lambda m: m["tools"].__setitem__("mcp", "{server}")) == ["runtime.tools"])
+    t("check_manifest(): the former tools.names is an unknown key", ids(lambda m: m["tools"].__setitem__("names", [])) == ["runtime.unknown-key"])
+    t("check_manifest(): an unknown key", ids(lambda m: m.__setitem__("plugins", [])) == ["runtime.unknown-key"])
+    t("check_manifest(): not an object", [p["id"] for p in R.check_manifest([])] == ["runtime.schema"])
+
+    bad = os.path.join(tmp, "bad")
+    wjson(os.path.join(bad, "runtimes", "x1", "runtime.json"), manifest("x1") | {"schema": "nope"})
+    try:
+        R.runtimes(bad)
+        t("a manifest breaking a rule raises ManifestError", False)
+    except R.ManifestError as e:
+        t("a manifest breaking a rule raises ManifestError", "runtime.schema" in str(e), e)
+    os.makedirs(os.path.join(bad, "runtimes", "x2"))
+    shutil.rmtree(os.path.join(bad, "runtimes", "x1"))
+    with open(os.path.join(bad, "runtimes", "x2", "runtime.json"), "w") as f:
+        f.write("{not json")
+    try:
+        R.runtimes(bad)
+        t("a manifest that is not JSON raises ManifestError", False)
+    except R.ManifestError:
+        t("a manifest that is not JSON raises ManifestError", True)
+    wjson(os.path.join(bad, "runtimes", "x2", "runtime.json"), manifest("x3"))
+    try:
+        R.runtimes(bad)
+        t("a manifest whose id is not its folder's name raises ManifestError", False)
+    except R.ManifestError:
+        t("a manifest whose id is not its folder's name raises ManifestError", True)
+
+    # ---- 2. the chart shapes
+    ag = os.path.join(tmp, "agents")
+    team = {"schema": alta_chart.SCHEMA, "id": alta_chart.TEAM, "kind": "team",
+            "agents": [{"id": "guardian", "name": {"en": "Guardian"}}],
+            "automations": [
+                {"key": "guardian-daily", "title": {"en": "Guardian · daily"}, "agent": "guardian",
+                 "schedule": {"daily": "07:00"}, "message": "automations/guardian-daily.message.md", "spends": "model"},
+                {"key": "guardian-over-budget", "title": {"en": "Guardian · over budget"}, "agent": "guardian",
+                 "optional": True, "spends": "model", "message": "automations/guardian-over-budget.message.md",
+                 "x-openclaw": {"trigger": "automations/guardian-over-budget.trigger.js"}},
+                {"key": "guardian-old", "title": {"en": "Guardian · old shape"}, "agent": "guardian", "spends": "none",
+                 "schedule": {"trigger": "automations/guardian-old.trigger.js"}}]}
+    wjson(os.path.join(ag, "chart.json"), team)
+    autos = {a["chart_key"]: a for a in alta_chart.agent_automations(ag, "guardian")}
+    t("agent_automations(): a scheduled automation has no trigger",
+      autos["guardian-daily"]["schedule"] == {"daily": "07:00"} and autos["guardian-daily"]["trigger"] is None
+      and autos["guardian-daily"]["optional"] is False, autos["guardian-daily"])
+    ob = autos["guardian-over-budget"]
+    t("agent_automations(): the trigger is read from x-openclaw.trigger, with optional",
+      ob["trigger"] == "automations/guardian-over-budget.trigger.js" and ob["optional"] is True and ob["schedule"] == {}
+      and ob["key"] == "alta:agent-guardian:over-budget", ob)
+    t("agent_automations(): schedule.trigger is not read any more", autos["guardian-old"]["trigger"] is None)
+    t("trigger(): None on anything without the block", alta_chart.trigger({}) is None and alta_chart.trigger(None) is None
+      and alta_chart.trigger({"x-openclaw": {"trigger": ""}}) is None and alta_chart.trigger({"x-other": {"trigger": "a"}}) is None)
+    t("agent(): carries the trigger in its automations",
+      [a["trigger"] for a in alta_chart.agent(ag, "guardian")["automations"]]
+      == [None, "automations/guardian-over-budget.trigger.js", None])
+
+    t("requires_runtime(): requires.runtime", alta_chart.requires_runtime({"requires": {"runtime": {"openclaw": ">=2026.11.0"}}})
+      == {"openclaw": ">=2026.11.0"})
+    t("requires_runtime(): the former requires.openclaw is not read",
+      alta_chart.requires_runtime({"requires": {"openclaw": ">=2026.10.0"}}) == {})
+    t("requires_runtime(): every runtime of requires.runtime",
+      alta_chart.requires_runtime({"requires": {"openclaw": ">=1.0.0", "runtime": {"openclaw": ">=2.0.0", "other": "^1.0.0"}}})
+      == {"openclaw": ">=2.0.0", "other": "^1.0.0"})
+    t("requires_runtime(): {} without requires", alta_chart.requires_runtime({}) == {})
+
+    mods = os.path.join(tmp, "modules")
+    base = {"schema": alta_chart.SCHEMA, "version": "1.0.0", "summary": {"en": "s"},
+            "support": {"platforms": [{"os": "macos"}]}}
+    wjson(os.path.join(mods, "a-skill", "chart.json"), dict(base, id="a-skill", kind="package",
+          package={"type": "skill", "ref": "@alta/a-skill", "version": "1.0.0", "sha256": "0" * 64}))
+    wjson(os.path.join(mods, "wf", "chart.json"), dict(base, id="wf", kind="module",
+          requires={"runtime": {"openclaw": ">=2026.11.0"}}, package={"type": "alta-module", "module": {"packages": {"a-skill": {}}}}))
+    m = alta_chart.module(os.path.join(mods, "a-skill"))
+    t("module(): a package of type skill carries its pinned ref",
+      m["skill"] == {"ref": "@alta/a-skill", "version": "1.0.0", "sha256": "0" * 64} and m["kind"] == "package", m)
+    idx = alta_chart.index(mods)
+    t("index(): a skill package is marked as such", idx["packages"]["a-skill"].get("type") == "skill"
+      and idx["packages"]["a-skill"].get("ref") == "@alta/a-skill", idx["packages"])
+    t("module(): requires.runtime passed through", alta_chart.module(os.path.join(mods, "wf"))["requires_runtime"]
+      == {"openclaw": ">=2026.11.0"})
+
+    wjson(os.path.join(root, "runtimes", "openclaw", "runtime-openclaw", "chart.json"),
+          {"schema": alta_chart.SCHEMA, "id": "runtime-openclaw", "kind": "runtime", "runtime": "openclaw"})
+    wjson(os.path.join(root, "runtimes", "other", "runtime-other", "chart.json"),
+          {"schema": alta_chart.SCHEMA, "id": "runtime-other", "kind": "module"})
+    rc = alta_chart.runtime_charts(root)
+    t("runtime_charts(): only the charts of kind runtime", sorted(rc) == ["runtime-openclaw"], sorted(rc))
+
+    # ---- 3. the repo
+    if os.path.isdir(os.path.join(ROOT, "runtimes")):
+        try:
+            real = R.runtimes(ROOT)
+            t("repo: every runtimes/*/runtime.json passes", True)
+        except R.ManifestError as e:
+            real = {}
+            t("repo: every runtimes/*/runtime.json passes", False, e)
+        for rid in real:
+            t(f"repo: {rid}: its chart is of kind runtime and names it",
+              (alta_chart.runtime_charts(ROOT).get(f"runtime-{rid}") or (None, {}))[1].get("runtime") == rid)
+        if real:
+            t("repo: every manifest maps only Alta tools", all(R.is_alta_tool(k) for m in real.values() for k in m["tools"]["map"]))
+        c = alta_chart.load(R.chart_dir(ROOT, "openclaw"))
+        if c:
+            t("repo: runtime-openclaw is kind runtime, origin alta, runtime openclaw",
+              c.get("kind") == "runtime" and c.get("origin") == "alta" and c.get("runtime") == "openclaw")
+        team = alta_chart.team(os.path.join(ROOT, "agents")) or {}
+        gp = os.path.join(ROOT, "tests", "fixtures", "runtimes", "openclaw-tools-golden.json")
+        if os.path.isfile(gp):
+            with open(gp, encoding="utf-8") as f:
+                golden = json.load(f)["charts"].get("agents/chart.json") or {}
+            for i, a in enumerate(team.get("agents") or []):
+                got = alta_chart.agent(os.path.join(ROOT, "agents"), a["id"])["tools"]
+                got = {"allow": got["allow"], "deny": got["deny"]}
+                t(f"repo: {a['id']}: its Alta tools give OpenClaw exactly the lists it had before", got == golden.get(f"agents[{i}]"), got)
+            with tempfile.TemporaryDirectory() as alone:   # agents/ copied away from runtimes/
+                shutil.copytree(os.path.join(ROOT, "agents"), os.path.join(alone, "agents"))
+                for i, a in enumerate(team.get("agents") or []):
+                    got = alta_chart.agent(os.path.join(alone, "agents"), a["id"])["tools"]
+                    t(f"agents/ elsewhere: {a['id']}: the same lists",
+                      {"allow": got["allow"], "deny": got["deny"]} == golden.get(f"agents[{i}]"), got)
+        if os.path.isdir(os.path.join(ROOT, "runtimes", R.DEFAULT)):
+            t("DEFAULT_TOOLS is the default runtime's manifest tools block", R.DEFAULT_TOOLS == R.runtime(ROOT, R.DEFAULT)["tools"])
+            t("default_tools(): no manifest under the roots gives the engine's copy",
+              R.default_tools(os.path.join(tmp, "nowhere")) == {"id": R.DEFAULT, "tools": R.DEFAULT_TOOLS})
+        olds = [a["key"] for a in team.get("automations") or [] if "trigger" in (a.get("schedule") or {})]
+        t("repo: no automation of agents/chart.json keeps schedule.trigger", not olds, olds)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+print(f"{len(passed)} passed, {len(failed)} failed")
+sys.exit(1 if failed else 0)

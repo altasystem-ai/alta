@@ -1,50 +1,14 @@
-// Executors setup.claude-signin and setup.openai-signin: point OpenClaw at the mind the player signed in to, with
-// OpenClaw's own command, in a Terminal window on their Mac (OpenClaw asks its questions in a terminal):
-//
-//   setup.claude-signin   openclaw models auth login --provider anthropic --method cli --set-default
-//                         (Anthropic models run through the local Claude Code sign-in; OpenClaw keeps no token)
-//   setup.openai-signin   openclaw models auth login --provider openai --set-default
-//                         (Codex sign-in with the ChatGPT account, saved by OpenClaw in its own auth profile)
-//
-// Both commands are OpenClaw's documented ones (docs/gateway/cli-backends.md, docs/providers/openai/authentication.md
-// of OpenClaw 2026.12). They change OpenClaw's default model: capability `setup`, plan card, agreement. The proof is
-// the `model` check, read only (`openclaw models status --json`).
+// Executors setup.claude-signin and setup.openai-signin: point the runtime at the mind the player signed in to, through
+// the bound runtime's verb `bind { kind: "mind", provider: "claude"|"codex" }` (alta-runtime §4). The adapter opens a
+// Terminal window with the runtime's own command (it asks its questions there); the card, the argv and the texts are
+// the adapter's. Capability `setup`, plan card, agreement. Proof: the `model` check, read only.
 
-import { openInTerminal, programPath, shown } from "./terminal.mjs";
+import { routed } from "../runtimes/route.mjs";
 
-export const COMMANDS = {
-  "setup.claude-signin": { args: ["models", "auth", "login", "--provider", "anthropic", "--method", "cli", "--set-default"], label: "Claude" },
-  "setup.openai-signin": { args: ["models", "auth", "login", "--provider", "openai", "--set-default"], label: "ChatGPT (Codex)" },
-};
-
-const make = id => ({
-  id,
-  validate(a) { return Object.keys(a ?? {}).length ? ["no argument expected"] : []; },
-  probe() { return { installed: !!programPath("openclaw") }; },
-  plan(a, probe) {
-    const c = COMMANDS[id], command = shown("openclaw", c.args);
-    return {
-      summary: `Open a Terminal window that runs ${command}`,
-      title: { en: `Connect OpenClaw to ${c.label}`, fr: `Brancher OpenClaw sur ${c.label}` },
-      body: {
-        en: `A Terminal window opens and runs ${command}. OpenClaw then uses ${c.label} as its default model. You answer OpenClaw's questions in that window.`,
-        fr: `Une fenêtre Terminal s'ouvre et lance ${command}. OpenClaw prend ensuite ${c.label} comme modèle par défaut. Tu réponds aux questions d'OpenClaw dans cette fenêtre.`,
-      },
-      command,
-      writes: ["OpenClaw's default model and its sign-in for this provider"],
-      reversible: true,
-      ...(probe?.installed ? {} : { blocked: { en: "OpenClaw is not installed on this machine.", fr: "OpenClaw n'est pas installé sur cette machine." } }),
-    };
-  },
-  async run(a, { log }) {
-    // OpenClaw refuses --set-default while its Gateway runs ("cannot be represented by models.authLogin ... stop the
-    // Gateway ... and rerun this command offline", alta-run5 2026-12-05): stop it first, start it again after.
-    return openInTerminal({ name: "openclaw", args: COMMANDS[id].args, before: [["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: connect OpenClaw to ${COMMANDS[id].label}. Close this window when it is done.`, log });
-  },
-});
+const MINDS = { "setup.claude-signin": "claude", "setup.openai-signin": "codex" };
 
 // One file, two executors: the engine takes the one asked for from `byId`.
 export default {
-  ids: Object.keys(COMMANDS),
-  byId: Object.fromEntries(Object.keys(COMMANDS).map(id => [id, make(id)])),
+  ids: Object.keys(MINDS),
+  byId: Object.fromEntries(Object.entries(MINDS).map(([id, provider]) => [id, routed(id, "bind", () => ({ kind: "mind", provider }))])),
 };

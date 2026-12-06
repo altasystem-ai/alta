@@ -282,7 +282,8 @@
       "script",
       "agent",
       "chart",
-      "need"
+      "need",
+      "runtime"
      ]
     },
     {
@@ -676,7 +677,7 @@
       "llm.signin",
       "signin.cli",
       "pkg.install",
-      "openclaw.config-set",
+      "runtime.config-set",
       "mac.open-pane",
       "app.open",
       "channel.connect",
@@ -698,8 +699,10 @@
       "model.pull",
       "signin.refresh",
       "channel.reconnect",
-      "gateway.recover",
-      "openclaw.read"
+      "runtime.recover",
+      "runtime.install",
+      "runtime.update",
+      "runtime.read"
      ]
     },
     {

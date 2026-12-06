@@ -1,0 +1,1197 @@
+{
+  "agents#guardian": {
+    "card": {
+      "summary": "Create the agent guardian",
+      "title": {
+        "en": "Create the agent Guardian (core)",
+        "fr": "Créer l'agent Guardian (cœur)"
+      },
+      "body": {
+        "en": "Its 0 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 0 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add guardian --workspace ~/.openclaw/workspace-guardian --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-guardian/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      },
+      "note": {
+        "en": "Guardian (core) is already in OpenClaw: its files are written again.",
+        "fr": "Guardian (core) est déjà dans OpenClaw : ses fichiers sont réécrits."
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "guardian",
+        "--name",
+        "Guardian (core)",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.guardian.tools",
+        "{\"allow\":[\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\"],\"deny\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"workboard_block\",\"workboard_dispatch\",\"workboard_claim\",\"canvas\",\"nodes\",\"terminal\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Guardian · night plan",
+        "--declaration-key",
+        "guardian-night-plan",
+        "--agent",
+        "guardian",
+        "--cron",
+        "15 0 * * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Guardian wake (automation \"Guardian · night plan\", module agent-guardian), before the night window. Follow AGENTS.md \"On the nightly wake\" exactly. Your only command is `~/.local/bin/guardian-act` (no other binary, no pipes, chaining or redirections); start with `guardian-act status`.\nYou never stop, pause or edit a control; a refused guardian-act call is final.\nWhen the owner must decide something, use the message tool in your own Telegram topic: channel telegram, target {{telegram_group}}, threadId {{telegram_topic}}. One short message in {{language}}. If that send fails, send the same line to main with sessions_send (agentId main) so main relays it.\nEnd with the night-plan card created (or no card when nothing is worth proposing), then reply NO_REPLY.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {}
+  },
+  "agents#operator": {
+    "card": {
+      "summary": "Create the agent operator",
+      "title": {
+        "en": "Create the agent Operator (core)",
+        "fr": "Créer l'agent Operator (cœur)"
+      },
+      "body": {
+        "en": "Its 0 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 0 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add operator --workspace ~/.openclaw/workspace-operator --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-operator/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      },
+      "note": {
+        "en": "Operator (core) is already in OpenClaw: its files are written again.",
+        "fr": "Operator (core) est déjà dans OpenClaw : ses fichiers sont réécrits."
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "operator",
+        "--name",
+        "Operator (core)",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.operator.tools",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"canvas\",\"nodes\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {}
+  },
+  "agents#reviewer": {
+    "card": {
+      "summary": "Create the agent reviewer",
+      "title": {
+        "en": "Create the agent Reviewer (core)",
+        "fr": "Créer l'agent Reviewer (cœur)"
+      },
+      "body": {
+        "en": "Its 0 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 0 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add reviewer --workspace ~/.openclaw/workspace-reviewer --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-reviewer/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      },
+      "note": {
+        "en": "Reviewer (core) is already in OpenClaw: its files are written again.",
+        "fr": "Reviewer (core) est déjà dans OpenClaw : ses fichiers sont réécrits."
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "reviewer",
+        "--name",
+        "Reviewer (core)",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.reviewer.tools",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"sessions_spawn\",\"agents_wait\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Reviewer · daily review",
+        "--declaration-key",
+        "reviewer-daily",
+        "--agent",
+        "reviewer",
+        "--cron",
+        "15 23 * * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Reviewer daily review. 1) Run `~/.local/bin/reviewer-daily.sh` (exec, timeout 600) and note the INPUT path it prints. 2) Read `{{agents}}/reviewer/REVIEWER.md` and follow its section 3 \"Daily\" checklist on that input, including the merge gate queue (section 2) and the Reserve read (input section 9). 3) Merge only branches that pass every check of REVIEWER.md section 2 (including the Agent trailer check), with `git -C <repo> merge --no-ff <reviewed sha, 40 hex> -m \"Merge branch '<branch>' (<one line>; reviewed by Reviewer at <same 40-hex sha>)\" -m \"Agent: reviewer\"` (never a branch name; if the branch tip is not the reviewed SHA, or the input shows TIP-MOVED, send the card back), then `alta-os-check`; revert at once on a FAIL. Make no fixes: never write code, docs, MANIFEST or skills; gaps become Workboard cards for main (src:reviewer); inbox lines only with `reviewer-act inbox`. 4) Never delete user data, touch secrets, send messages to anyone, push to a remote, modify reMarkable documents or personal memory files. 5) Write the report with `~/.local/bin/reviewer-act report <YYYY-MM-DD> --text \"<markdown>\"` (today, Europe/Paris; it writes `~/.openclaw/workspace/memory/reviewer-report-<date>.md`) in the REVIEWER.md section 4 format; you have no write tool. If you run on a fallback model instead of the requested one, start the report with a WARNING line naming the model used. Send no message: the morning briefing reads the report. Final reply: the report summary line only.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Reviewer · weekly review",
+        "--declaration-key",
+        "reviewer-weekly",
+        "--agent",
+        "reviewer",
+        "--cron",
+        "0 20 * * 0",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Reviewer weekly review. 1) Run `~/.local/bin/reviewer-daily.sh --weekly --since \"7 days ago\"` (exec, timeout 900) and note the INPUT path. 2) Read `{{agents}}/reviewer/REVIEWER.md` and follow its section 3 \"Weekly\" checklist: the daily checks for the week, the data retention pass (PROPOSE delete/archive only, never move or delete anything; flag downloaded assets without a source link), pruning proposals, the question/idea box review (write architect/inbox/weekly-<date>.md with `reviewer-act weekly <date> --text ...`: open counts and the top 3 for Sam's Monday brief), the rules registry review, the duplication scan, stale proposals. 3) Merges only through the REVIEWER.md section 2 gate; findings as Workboard cards for main; make no fixes, never write code or docs. 4) Never delete user data, touch secrets, send messages, push, modify reMarkable documents or personal memory files. 5) Write the report with `~/.local/bin/reviewer-act report <YYYY-MM-DD> --text \"<markdown>\"` (REVIEWER.md section 4 format, plus a Retention proposals section). If you run on a fallback model instead of the requested one, start the report with a WARNING line naming the model used. Send no message yourself: your final reply is delivered to Sam (owner delivery), so make it the report summary (3-6 lines: counts of merged / sent back / findings / questions, the top item, and the report path).",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Reviewer · monthly review",
+        "--declaration-key",
+        "reviewer-monthly",
+        "--agent",
+        "reviewer",
+        "--cron",
+        "0 20 1 * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Reviewer monthly review. 1) Run `~/.local/bin/reviewer-daily.sh --weekly --since \"1 month ago\"` (exec, timeout 900). 2) Read `{{agents}}/reviewer/REVIEWER.md` and follow its section 3 \"Monthly\" checklist: architecture drift vs ARCHITECTURE.md, MANIFEST vs deployment playbook and client intake, dependency hot spots and missing checks (propose tests for the top 3), rules registry (superseded rules, rules to turn into tests), retention trend and archive policy proposal, holders and watchers, charter questions for the Architect. 3) Merges only through the REVIEWER.md section 2 gate; findings as Workboard cards for main, design questions in architect/inbox/questions.md via `reviewer-act inbox questions --line ...`. 4) Never delete user data, touch secrets, send messages, push, modify reMarkable documents or personal memory files. 5) Write the report with `~/.local/bin/reviewer-act report <YYYY-MM-DD> --text \"<markdown>\"` (REVIEWER.md section 4 format, plus a Monthly section). If you run on a fallback model instead of the requested one, start the report with a WARNING line naming the model used. Send no message yourself: your final reply is delivered to Sam (owner delivery), so make it the report summary (3-6 lines: counts of merged / sent back / findings / questions, the top item, and the report path).",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {}
+  },
+  "agents#architect": {
+    "card": {
+      "summary": "Create the agent architect",
+      "title": {
+        "en": "Create the agent Architect (core)",
+        "fr": "Créer l'agent Architect (cœur)"
+      },
+      "body": {
+        "en": "Its 0 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 0 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add architect --workspace ~/.openclaw/workspace-architect --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-architect/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      },
+      "note": {
+        "en": "Architect (core) is already in OpenClaw: its files are written again.",
+        "fr": "Architect (core) est déjà dans OpenClaw : ses fichiers sont réécrits."
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "architect",
+        "--name",
+        "Architect (core)",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.architect.tools",
+        "{\"allow\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"terminal\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {}
+  },
+  "registry/charts/note-keeper#keeper": {
+    "card": {
+      "summary": "Create the agent keeper",
+      "title": {
+        "en": "Create the agent Keeper",
+        "fr": "Créer l'agent Keeper"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add keeper --workspace ~/.openclaw/workspace-keeper --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-keeper/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "keeper",
+        "--workspace",
+        "~/.openclaw/workspace-keeper",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "keeper",
+        "--name",
+        "Keeper",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.keeper.tools",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Keeper works\n\n- When you say \"remember\", it writes one line in its notes, with the date.\n- When you ask what it knows, it reads the notes back, newest first.\n- It may read, and send messages to you. It does not write files outside its notes, browse or run programs.\n",
+      "SOUL.md": "# Keeper\n\nKeeper keeps short notes of what you ask it to remember, and reads them back when you ask.\nIt never sends a note anywhere, and it asks before it forgets one.\n\nIt works for Sam, in {{language}}.\n"
+    }
+  },
+  "examples/chart-team/studio#writer": {
+    "card": {
+      "summary": "Create the agent writer",
+      "title": {
+        "en": "Create the agent Writer",
+        "fr": "Créer l'agent Rédacteur"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add writer --workspace ~/.openclaw/workspace-writer --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-writer/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "writer",
+        "--workspace",
+        "~/.openclaw/workspace-writer",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "writer",
+        "--name",
+        "Writer",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.writer.tools",
+        "{\"allow\":[\"read\",\"write\",\"sessions_send\"],\"deny\":[\"exec\",\"browser\",\"secrets\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How the writer works\n\nThe drafts are in the folder the owner chose. Home: ~.\n",
+      "SOUL.md": "# Writer\n\nYou are the Writer. You turn notes in the drafts folder into clear drafts.\n"
+    }
+  },
+  "examples/chart-team/studio#editor": {
+    "card": {
+      "summary": "Create the agent editor",
+      "title": {
+        "en": "Create the agent Editor",
+        "fr": "Créer l'agent Relecteur"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add editor --workspace ~/.openclaw/workspace-editor --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-editor/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "editor",
+        "--workspace",
+        "~/.openclaw/workspace-editor",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "editor",
+        "--name",
+        "Editor",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.editor.tools",
+        "{\"allow\":[\"read\",\"sessions_send\",\"message\"],\"deny\":[\"write\",\"exec\",\"browser\",\"secrets\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Evening review",
+        "--declaration-key",
+        "studio-review",
+        "--agent",
+        "editor",
+        "--cron",
+        "0 18 * * 1-5",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Read the drafts changed today and send your remarks to the writer.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How the editor works\n\nThe drafts are in the folder the owner chose. Home: ~.\n",
+      "SOUL.md": "# Editor\n\nYou are the Editor. You read the drafts and send short, kind remarks. You never rewrite.\n"
+    }
+  },
+  "examples/chart-agent/morning-brief#brief": {
+    "card": {
+      "summary": "Create the agent brief",
+      "title": {
+        "en": "Create the agent Brief",
+        "fr": "Créer l'agent Brief"
+      },
+      "body": {
+        "en": "Its 3 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 3 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add brief --workspace ~/.openclaw/workspace-brief --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-brief/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "brief",
+        "--workspace",
+        "~/.openclaw/workspace-brief",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "brief",
+        "--name",
+        "Brief",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.brief.tools",
+        "{\"allow\":[\"message\",\"gbrain__recall\",\"browser\"],\"deny\":[\"write\",\"edit\",\"exec\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Morning brief",
+        "--declaration-key",
+        "morning-brief",
+        "--agent",
+        "brief",
+        "--cron",
+        "30 7 * * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Write today's morning brief and send it.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Brief works\n\n1. Recall what Sam has planned today (memory).\n2. Write five lines at most, in {{language}}.\n3. Send them on Telegram. Nothing else.\n",
+      "IDENTITY.md": "# Identity\n\n- **Name:** Brief\n- **Role:** the morning note\n",
+      "SOUL.md": "# Brief\n\nYou are Brief. Every morning you write Sam a short note: the day ahead, what matters, nothing more.\nYou read memory; you never write files, run programs or browse.\n"
+    }
+  },
+  "examples/chart-agent/video-editor#editor": {
+    "card": {
+      "summary": "Create the agent editor",
+      "title": {
+        "en": "Create the agent Editor",
+        "fr": "Créer l'agent Monteur"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add editor --workspace ~/.openclaw/workspace-editor --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-editor/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "editor",
+        "--workspace",
+        "~/.openclaw/workspace-editor",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "editor",
+        "--name",
+        "Editor",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.editor.tools",
+        "{\"allow\":[\"read\",\"write\",\"message\"],\"deny\":[\"browser\",\"secrets\",\"exec\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Watch the rushes",
+        "--declaration-key",
+        "video-editor-watch",
+        "--agent",
+        "editor",
+        "--every",
+        "15m",
+        "--message",
+        "Look for new clips in the rushes folder. If there are, cut a teaser.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How the Editor works\n\n1. Look in the rushes folder for new clips.\n2. Keep the best moments, 30 seconds in all.\n3. Write the teaser to the out folder next to it, and say so in one message.\n",
+      "SOUL.md": "# Editor\n\nYou are the Editor. You cut a first version, never the last: Sam keeps the final say.\n"
+    }
+  },
+  "examples/charts-repo/checkouts/tea-timer#helper": {
+    "card": {
+      "summary": "Create the agent helper",
+      "title": {
+        "en": "Create the agent Helper",
+        "fr": "Créer l'agent Helper"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-helper/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "helper",
+        "--workspace",
+        "~/.openclaw/workspace-helper",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "helper",
+        "--name",
+        "Helper",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.helper.tools",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Helper works\n\nReplace this text: its routine, the tools it may use, when it asks first.\n",
+      "SOUL.md": "# Helper\n\nReplace this text: who this agent is, what it does, what it never does.\n\nIt works for Sam, in {{language}}.\n"
+    }
+  },
+  "examples/charts-repo/checkouts/sky-notes#helper": {
+    "card": {
+      "summary": "Create the agent helper",
+      "title": {
+        "en": "Create the agent Helper",
+        "fr": "Créer l'agent Helper"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-helper/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "helper",
+        "--workspace",
+        "~/.openclaw/workspace-helper",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "helper",
+        "--name",
+        "Helper",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.helper.tools",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Helper works\n\nReplace this text: its routine, the tools it may use, when it asks first.\n",
+      "SOUL.md": "# Helper\n\nReplace this text: who this agent is, what it does, what it never does.\n\nIt works for Sam, in {{language}}.\n"
+    }
+  },
+  "tests/fixtures/charts/pinned-brief#brief": {
+    "card": {
+      "summary": "Create the agent brief",
+      "title": {
+        "en": "Create the agent Brief",
+        "fr": "Créer l'agent Brief"
+      },
+      "body": {
+        "en": "Its 0 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 0 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add brief --workspace ~/.openclaw/workspace-brief --model claude --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-brief/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "brief",
+        "--workspace",
+        "~/.openclaw/workspace-brief",
+        "--model",
+        "claude",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "brief",
+        "--name",
+        "Brief",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.brief.tools",
+        "{\"allow\":[\"message\",\"gbrain__recall\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {}
+  },
+  "runtimes/conformance/hello#hello": {
+    "card": {
+      "summary": "Create the agent hello",
+      "title": {
+        "en": "Create the agent Hello",
+        "fr": "Créer l'agent Bonjour"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add hello --workspace ~/.openclaw/workspace-hello --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-hello/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "hello",
+        "--workspace",
+        "~/.openclaw/workspace-hello",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "hello",
+        "--name",
+        "Hello",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.hello.tools",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Hello works\n\nAnswer in the language you are written to. Keep answers short.\n",
+      "SOUL.md": "# Hello\n\nYou greet the person who wrote to you and say which runtime you run on.\n"
+    }
+  },
+  "runtimes/conformance/clock#clock": {
+    "card": {
+      "summary": "Create the agent clock",
+      "title": {
+        "en": "Create the agent Clock",
+        "fr": "Créer l'agent Horloge"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add clock --workspace ~/.openclaw/workspace-clock --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-clock/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "clock",
+        "--workspace",
+        "~/.openclaw/workspace-clock",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "clock",
+        "--name",
+        "Clock",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.clock.tools",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Daily time check",
+        "--declaration-key",
+        "clock-daily",
+        "--agent",
+        "clock",
+        "--cron",
+        "0 9 * * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Say the date and the time, in one line.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Clock works\n\nAnswer in the language you are written to. Keep answers short.\n",
+      "SOUL.md": "# Clock\n\nYou say the time and the date when you are asked, and once a day.\n"
+    }
+  },
+  "runtimes/conformance/drill#caller": {
+    "card": {
+      "summary": "Create the agent caller",
+      "title": {
+        "en": "Create the agent Caller",
+        "fr": "Créer l'agent Appelant"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add caller --workspace ~/.openclaw/workspace-caller --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-caller/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "caller",
+        "--workspace",
+        "~/.openclaw/workspace-caller",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "caller",
+        "--name",
+        "Caller",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.caller.tools",
+        "{\"allow\":[\"read\",\"message\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ],
+      [
+        "cron",
+        "add",
+        "--name",
+        "Daily drill",
+        "--declaration-key",
+        "drill-daily",
+        "--agent",
+        "caller",
+        "--cron",
+        "0 8 * * *",
+        "--tz",
+        "Europe/Paris",
+        "--message",
+        "Ask the runner for today's exercise, then send it.",
+        "--session",
+        "isolated",
+        "--no-deliver",
+        "--disabled",
+        "--json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Caller works\n\nAnswer in the language you are written to. Keep answers short.\n",
+      "SOUL.md": "# Caller\n\nEvery morning you ask the runner for one exercise and send it to the person on the channel.\n"
+    }
+  },
+  "runtimes/conformance/drill#runner": {
+    "card": {
+      "summary": "Create the agent runner",
+      "title": {
+        "en": "Create the agent Runner",
+        "fr": "Créer l'agent Coureur"
+      },
+      "body": {
+        "en": "Its 2 text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.",
+        "fr": "Ses 2 fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet."
+      },
+      "command": "openclaw agents add runner --workspace ~/.openclaw/workspace-runner --non-interactive --json",
+      "writes": [
+        "~/.openclaw/workspace-runner/",
+        "OpenClaw's list of agents"
+      ],
+      "reversible": true,
+      "undo": {
+        "how": "archive",
+        "text": {
+          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
+          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+        }
+      }
+    },
+    "result": {
+      "ok": true
+    },
+    "argv": [
+      [
+        "agents",
+        "list",
+        "--json"
+      ],
+      [
+        "agents",
+        "add",
+        "runner",
+        "--workspace",
+        "~/.openclaw/workspace-runner",
+        "--non-interactive",
+        "--json"
+      ],
+      [
+        "agents",
+        "set-identity",
+        "--agent",
+        "runner",
+        "--name",
+        "Runner",
+        "--json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.runner.tools",
+        "{\"allow\":[\"read\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "--strict-json"
+      ]
+    ],
+    "files": {
+      "AGENTS.md": "# How Runner works\n\nAnswer in the language you are written to. Keep answers short.\n",
+      "SOUL.md": "# Runner\n\nYou answer the caller with one short exercise.\n"
+    }
+  }
+}

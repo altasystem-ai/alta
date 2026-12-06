@@ -1,7 +1,7 @@
 # alta.chart/0.1: the Agent Chart
 
 Code: `core/charts/` (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `quests.ts` (how the game renders a chart),
-`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
+`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services)), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
 (admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
 
 An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
@@ -75,6 +75,7 @@ Chart {
   parts
   proofs
   repairs?
+  runtime?
   spawn?, branch?, universe?, scene?
   review?
 }
@@ -105,7 +106,8 @@ Chart {
 | `source` | `{ git, ref?, commit, sha256 }` | community: yes | https, full 40-hex commit, 64-hex digest of the chart tree (`chart.source`, `chart.community-source`) |
 | `support` | `Support` of [platform](platform.md) | yes | `support.*` rules, unchanged |
 | `resources` | `Resources` of [resources](resources.md) | no | section 6 |
-| `needs` | `{ <id>: Need \| true }` | no | a mind, a channel: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`) |
+| `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
+| `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 
 ### Marketplace metadata
 
@@ -130,6 +132,7 @@ installing. All are optional; a chart without them stays valid.
 | `package` | a standalone tool a module uses (a command, an MCP server) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
 | `system` | a layer of Alta OS itself (the chart `alta-os` and its six parts) | origin `alta` | |
+| `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `quest-pack` | quests only | `branch` | anything that writes outside the game's folder |
 | `universe` | a universe | `universe` | same |
 | `cosmetic` | art only | | same |
@@ -196,7 +199,7 @@ executor is missing.
 
 ## 4a. Needs
 
-A chart says what it **needs** ("a mind", "a channel") instead of naming Claude or Telegram. The player binds each kind
+A chart says what it **needs** ("a mind", "a channel", "a browser") instead of naming Claude, Telegram or Chrome. The player binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: `core/charts/needs.ts` (the table
 and `bind`, pure) and `core/charts/bindings.ts` (what a binding adds to the chart, pure).
@@ -204,7 +207,7 @@ and `bind`, pure) and `core/charts/bindings.ts` (what a binding adds to the char
 ```
 needs: { <id>: Need | true }        id: ^[a-z][a-z0-9-]{0,31}$, the same shape as a value id
 Need {
-  kind?: "mind" | "channel"         only for a free id: the kind comes from the id
+  kind?: "mind" | "channel" | "browser"   only for a free id: the kind comes from the id
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
@@ -212,10 +215,11 @@ Need {
   prefer?: string[]                 the recommendation order when the player must choose
   reuse?: "ask"                     ask each time, even when the player has a default ("owner" is the default)
   optional?: true                   the chart works without it
+  sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
 
-**The kind comes from the id.** `mind` and `channel` are their own kind; `mind-deep` or `channel-alerts`
+**The kind comes from the id.** `mind`, `channel` and `browser` are their own kind; `mind-deep` or `channel-alerts`
 (`<kind>-<anything>`) take the kind of their prefix. `kind` is written only for a free id (`"notify": { "kind":
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
@@ -226,8 +230,40 @@ model, such as `"anthropic/claude-sonnet-4-6"`). Defaults stay out of the chart:
 `"optional": false` (`chart.need-default`, a warning).
 
 Features (closed, `NEED_FEATURES`): a mind `tools`, `vision`, `long-context`, `json`; a channel `push`, `reply`,
-`files`, `voice`, `buttons`. Default `why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour
-penser. »; a channel "It needs a way to write to you." / « Il a besoin d'un moyen de t'écrire. »
+`files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen). Default
+`why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a way
+to write to you." / « Il a besoin d'un moyen de t'écrire. »; a browser "It needs a browser where it is signed in to
+your sites." / « Il a besoin d'un navigateur connecté à tes sites. »
+
+### A browser and its sites
+
+```json
+"needs": { "browser": { "sites": ["mail.google.com", "my.remarkable.com"] } }
+```
+
+`sites` is a field of the need, not a feature: the host names where the agent must be signed in, 1 to 8, lower case,
+no scheme, port, path, address or wildcard, no repeat (`chart.need-sites`, an error). A browser need without `sites`
+is valid but warned (`chart.need-sites`, a warning): a browser signed in nowhere rarely helps, and the consent step
+could not say where it goes. `sites` on a mind or a channel is an error. The engine picks the browser for the host;
+the sites stay the same whichever browser is bound:
+
+- **Each site is one sign-in step**, generated after the chart's own sign-ins: "Sign in to mail.google.com in your
+  agent's browser (a Chrome profile of its own, apart from yours)" / « Connecte-toi à mail.google.com dans le
+  navigateur de ton agent (un profil Chrome à lui, à part du tien) ». The owner types their password into the real
+  site, in the bound browser; nothing passes through the game, the server or Alta. The step is `manual` with
+  `human: "external"`.
+- **Its proof is the owner's word, in this version.** A read-only check that the browser's profile holds a session
+  cookie for the host, without reading any cookie's value, is the intended proof: it would open the profile's cookie
+  store read-only and look at the host column only. No such check exists yet (the agent's profile is not created by
+  any executor of this build, and the extension of `owner-chrome` exposes no store), so the step is done when the
+  owner says so, and the step says the game cannot see the session. A `need` proof of a browser need is met once
+  bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
+- **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
+  `run`, an account, data `browsing` ("what your agent does on the site, as you"). The browser runs on the host, but
+  a browser need with sites is never local: `cloud`, or `local-first` when the need is optional (§8). With "100%
+  local", it has no candidate (unmet, or left out when optional): "Asks for a browser signed in to online sites; you
+  chose 100% local."
+- A new version that adds a site is a widening (§8): the consent again.
 
 ### References
 
@@ -261,23 +297,43 @@ from a chart.
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 6 GB of disk | none | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `world` | channel | yes | reply, files, buttons | none: the game's own inbox | none | none (always met) | none |
+| `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
+| `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
+| `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
 
-The row order is the engine's recommendation order. A pinned `model` names its provider by its prefix (`anthropic/…`
+- `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
+  once per site in that profile. The default on a Mac.
+- `vm-chromium`: the Chromium of the owner's server. Signing in happens in a live view of that browser shown in a
+  game window: the owner types into the real site, nothing is recorded or kept, nothing goes to Alta's control plane
+  (`docs/oss/BROWSER-LIVE-SIGNIN.md`). The only browser of a hosted world.
+- `owner-chrome`: the extension that drives the owner's own Chrome. It reaches every site the owner is signed in to
+  and their history, so it is **opt-in** (`optIn`): never a candidate until the owner turned it on (`World.enabled`,
+  or their default `browser` is `owner-chrome`), never bound by rule 4 unless it is the owner's own default, never
+  bound by rule 3 without a question, and its consent line is on every consent step that binds it: "It drives your
+  own Chrome: it can see and use every site you are signed in to, and your history." / « Il pilote ton propre Chrome
+  : il peut voir et utiliser chaque site où tu es connecté, et ton historique. » It raises the risk
+  (`risk.owner-browser`, high, §8).
+
+The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
+`hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
 is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `local`).
 
 ### Binding: `bind(chart, world, machine)`
 
 Pure (`core/charts/needs.ts`). `world` is what the player has: their default per kind (`owner`, from the engine's
 answers `default_model` and `channel`), the providers already connected (from the release records), the preset
-"100% local" (`localOnly`) and their own pick per need (`picked`, the "change" of the consent step). For each need, the
+"100% local" (`localOnly`), their own pick per need (`picked`, the "change" of the consent step) and the opt-in
+providers they turned on (`enabled`; their default of a kind counts). For each need, the
 first rule that applies:
 
 1. **Candidates**: providers of the kind, inside `accept`, with every `features`, the one of a pinned `model`, that this
-   machine can carry (resources, hosted) and, with "100% local", local ones only. The player's own pick, when it is a
+   machine can carry (resources, hosted, system, screen), opt-in ones only when turned on, and, with "100% local",
+   local ones only. The player's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead.
-3. **One candidate** (pinned): bound when connected, else a connection step.
+3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
+   owner's default is asked instead (`choose`).
 4. **The player's choice**: the player's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
    bound, no question.
 5. **Another candidate already connected**: proposed, preselected, one question.
@@ -287,7 +343,9 @@ Guardrails:
 
 - **Reuse is never invisible.** The consent step always says the binding, one line per need: "Morning brief will think
   with your Claude subscription · change" / « Point du matin pensera avec ton abonnement Claude · changer ». "change"
-  is there when the need has more than one candidate.
+  is there when the need has more than one candidate. A browser: "Inbox helper will use its own browser, signed in to
+  mail.google.com and my.remarkable.com" / « Assistant courrier utilisera son propre navigateur, connecté à
+  mail.google.com et my.remarkable.com ».
 - A need bound by rule 4 follows the player's default.
 - A new version that adds a need, widens `accept` or pins another provider is a widening (§8): the consent again,
   never a repair or a background update.
@@ -300,10 +358,12 @@ Guardrails:
 before the install plan is drawn. The chart on disk never holds it.
 
 - **Sign-ins**: the provider's sign-ins (`need-claude`; `need-telegram` then `need-telegram-pair`) when it is not
-  connected yet. A part's `"need:<id>"` requirement becomes the last of them.
+  connected yet. A part's `"need:<id>"` requirement becomes the last of them. A browser has none in its row: its
+  sign-ins are one step per site (`siteSignins`, rendered by the game after the chart's own sign-ins), and a part's
+  `"need:browser"` requirement is met by their order.
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
   kind (`prompts` for a mind, `messages` for a channel), phase `run`, `required: false` when the need is optional. A
-  local provider adds none.
+  local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`world`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per world** by the chart `alta-os` (it needs a mind and
@@ -344,10 +404,32 @@ no sign-in; one who chose Claude sees "will think with your Claude subscription 
 
 ### Reserved
 
-Two more kinds of interface are planned after launch and have no field yet: an agent that drives a live interface
+The cloud's live sign-in window of `vm-chromium` is designed (`docs/oss/BROWSER-LIVE-SIGNIN.md`), not built. Two more
+kinds of interface are planned after launch and have no field yet: an agent that drives a live interface
 (AG-UI) and an agent that sends interface parts to draw (A2UI). The names stay free for them; a chart that uses them
 today is refused (`chart.need-kind`, `chart.unknown-key`).
 
+
+## 4b. The runtime
+
+A chart never names the program that runs its agents. The kinds `agent` and `team` need a **runtime**: `needs.runtime`
+is implicit for them, and the player's runtime is reused like their mind. Written, it narrows the choice:
+`"needs": { "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }` (only `accept`, `prefer`, `why`,
+`reuse`; `chart.need-runtime`). The runtime's adapter turns the chart's agents, automations, channel and browser into
+its own commands. Everything about runtimes, adapters, their capabilities and how a runtime is chosen is on its own
+page: [alta-runtime-0.1](alta-runtime-0.1.md).
+
+- **Capabilities are computed**, never declared: `requiredCapabilities(chart)` reads what the chart names (automations
+  need `schedule`, two agents `multi-agent`, a channel need `channel`, a browser need `browser`, an exec allowlist
+  `exec.allowlist`…), like the locality floor (alta-runtime §5.2).
+- **Degradation is computed**: a capability the bound runtime lacks either removes an optional part (reason
+  `RuntimeDegraded`) or blocks the chart (`RuntimeLacks`), never widens a permission (alta-runtime §5.3).
+- **Locality** crosses the chart, the runtime's `local` and the providers bound (alta-runtime §5.4), per target.
+- A chart never says which machine it runs on: a release is installed on a **target**, today always `local`
+  (alta-runtime §3.1).
+- The consent step says the runtime in one line: "Morning brief will run on OpenClaw" / « Point du matin tournera sur
+  OpenClaw ».
+- `alta lint` prints the runtimes of the registry a chart runs on ("runs on: openclaw").
 
 ## 5. Sign-ins
 
@@ -427,11 +509,14 @@ Rules:
 ```
 requires: {
   alta?: Range                         the Alta OS version
-  openclaw?: Range
+  runtime?: { <runtime id>: Range }    the versions of a runtime this chart works with, when that runtime is bound
   charts?: [ { id, version: Range, optional?: boolean } ]
   skills?: string[]                    skills the player has earned in the game (quest-pack charts), as in alta.game
 }
 ```
+
+`requires.runtime` constrains a runtime only when it is the one bound: it does not choose it (that is `needs.runtime`,
+section 4b). A runtime id that is not in the registry is `chart.runtime`.
 
 `Range`: one comparator or several separated by a space, all of which must hold. Comparators: `>=`, `>`, `<=`, `<`,
 `=`, and the shorthands `^1.2.3` (same major) and `~1.2.3` (same minor). No `||`, no `*`, no `x` (`chart.range`).
@@ -460,7 +545,7 @@ one of them shows the chart as `Blocked`, reason `CapabilityOff`.
 
 ```
 permissions: {
-  tools: { allow: string[], deny: string[] }       deny always wins
+  tools: { allow: AltaTool[], deny: AltaTool[] }   allow is the whole list; deny always wins
   exec?: { mode: "deny" | "allowlist", allow?: [ { bin: string } ] }
   channels?: string[]                               channels it may write to: a channel kind, or "need:<id>"
 }
@@ -469,8 +554,14 @@ permissions: {
 - `exec.mode` defaults to `deny`. `allowlist` is only for origin `alta`; each `bin` is a file of the chart's own
   `agents/<id>/` folder, resolved by the engine, with `ask: off` and `askFallback: deny` (the approvals floor of
   `agents/EXEC-APPROVALS-FLOOR.md`). A community chart never allowlists a program (`chart.exec-alta`).
-- The tools `secrets`, `gateway`, `openclaw`, `sessions_spawn`, `terminal`, `computer` can never be in `allow` of a
-  community chart (`chart.tools-floor`).
+- Tools are **Alta tools** (alta-runtime §6, `TOOLS` in `core/runtimes/tools.ts`): one vocabulary for every runtime,
+  such as `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `board.list`, and
+  `mcp.<server>.<tool>` for a tool of an MCP server. A chart never names a runtime's own tool: a name that is not an
+  Alta tool is an error (`chart.tool`), whose message names the Alta tool to write when the name is a runtime's own
+  (`read` → `fs.read`, `exec` → `shell.run`, `gbrain__recall` → `mcp.gbrain.recall`). Each runtime's adapter turns
+  them into its own units (its manifest's `tools.map`); what a runtime cannot give alone is left out, never widened.
+- The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
+  `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair kind is a **widening**
   (so is a new online service, below, and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`).
@@ -490,14 +581,15 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | Rule | Level | When |
 |---|---|---|
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
-| `risk.tools-floor` | high | an agent allows a tool of the floor (`secrets`, `gateway`, `openclaw`, `sessions_spawn`, `terminal`, `computer`; origin `alta` only) |
+| `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of a kind the owner may allow to run without being asked (§13: `service.restart`, `model.pull`, `gateway.recover`) |
+| `risk.repair-grant` | high | a repair of a kind the owner may allow to run without being asked (§13: `service.restart`, `model.pull`, `runtime.recover`) |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
+| `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
-| `risk.signin` | medium | a sign-in that is not `optional` |
+| `risk.signin` | medium | a sign-in that is not `optional`, a provider's sign-in, or a site of a browser need |
 | `risk.channel` | medium | an agent with a `channel` other than `none`, `permissions.channels`, or a channel sign-in |
-| `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (`browser`, `web_search`, `web_fetch`, `message`) |
+| `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) |
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A data chart (`quest-pack`, `universe`,
@@ -564,7 +656,7 @@ external?: {
 }
 
 DataKind (closed): "none" | "prompts" | "files" | "messages" | "contacts" | "calendar" | "audio" | "images"
-                 | "location" | "identifiers" | "usage"
+                 | "location" | "identifiers" | "usage" | "browsing"
 ```
 
 The three levels describe **run time**. Installing may still download something: that is a service with
@@ -605,9 +697,10 @@ covered by a service with the same phase and hosts (`external.undeclared`, `exte
 | a sign-in whose tool or executor has hosts | the sign-in table (`core/runs/signin.ts`), the executor | `cloud` if required, `local-first` if optional | yes, phase `run` |
 | an agent's model, or a value that picks it, whose provider is not local | `LOCAL_PROVIDERS` (`ollama`) and `MODEL_WORDS` (`claude`, `codex`, `local`) | `cloud`; a fallback model: `local-first` | yes, phase `run` |
 | a need, all of whose candidates are remote | `PROVIDERS` (section 4a) | `cloud`; optional: `local-first` | no: its service is generated |
+| a browser need's `sites` | the need itself (section 4a) | `cloud`; optional: `local-first`, whichever browser | no: a service per site is generated |
 | an agent's `channel.kind` other than `none` | `CHANNEL_HOSTS` | `cloud` | yes, phase `run` |
-| a tool of `permissions.tools.allow` that reaches the network | `NET_TOOLS`: `browser`, `web_search`, `web_fetch`, `message` | at least `local-first` | no: the agent chooses the hosts, so the chart cannot be `local` |
-| `package.type: "openclaw-skill"` | | none | yes, phase `install` |
+| a tool of `permissions.tools.allow` that reaches the network | the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make` | at least `local-first` | no: the agent chooses the hosts, so the chart cannot be `local` |
+| `package.type: "skill"` with a `ref` | | none | yes, phase `install` |
 
 A model named by an engine decision (`{ "decision": … }`) is not known to lint: the author declares it. A use whose
 hosts the code does not know is covered by any service of the same phase.
@@ -621,7 +714,7 @@ runs `automation.run` (a rerun) with that mind: the executor's own network use i
 |---|---|
 | writing (`alta lint`) and admission (the server runs the same `checkChart`) | the rules below, against what the chart names |
 | a release on a machine | `localityOf(chart, values)`, from the owner's values and the bindings of its needs |
-| run time | **nothing enforces it.** OpenClaw's own sandbox and tool policy are the boundary. `locality` is a declaration checked against what the chart names, not a firewall. An `alive` proof may not use the network (`chart.alive-cost`), so a change in what a chart reaches at run time is not observed. |
+| run time | **nothing enforces it.** The runtime's own sandbox and tool policy are the boundary. `locality` is a declaration checked against what the chart names, not a firewall. An `alive` proof may not use the network (`chart.alive-cost`), so a change in what a chart reaches at run time is not observed. |
 
 #### Widening
 
@@ -671,11 +764,12 @@ skills: [ { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha25
 
 automations: [ {
   key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main"
-  schedule: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
-          | { trigger: "automations/<key>.trigger.js" }
+  schedule?: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
   message: "automations/<key>.message.md"
   spends: "none" | "model"              "model": a run may cost a model call
+  optional?: true                       installed without it on a runtime that cannot schedule (alta-runtime §5.3)
   when?: When
+  x-<runtime>?: { … }                   what only that runtime does (alta-runtime §7); today x-openclaw.trigger
 } ]
 
 services: [ {
@@ -701,7 +795,9 @@ Rules:
   files**, never in `chart.json`, never with logic (`chart.render-name`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`).
-- A `trigger` file is code OpenClaw runs: only for origin `alta` (`chart.trigger-alta`).
+- `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
+  `optional` or the chart accepts only that runtime (`chart.runtime-extension`). `x-openclaw.trigger` is a file the
+  runtime runs as code: only for origin `alta` (`chart.trigger-alta`).
 - **One owner per service.** A chart that lists a service **owns** it. Two installed charts may not own the same
   `id`, the same label or the same port; a chart that only needs it writes `uses` (`service.owner`). The registry is
   `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, since }`). A part whose executor would start a
@@ -722,7 +818,7 @@ Where the chart's files come from when they are not in the chart folder.
 package:
   | { type: "chart" }                                                  everything is in the folder (default)
   | { type: "alta-module", scripts: PerOS<{ install, check, checkArgs?, selftest? }> }
-  | { type: "openclaw-skill", slug, version, sha256 }
+  | { type: "skill", ref: "@owner/name", version, sha256 }             a skill from the runtime's skill registry
   | { type: "data" }
 ```
 
@@ -732,6 +828,7 @@ package:
   archives instead of deleting; check is read only and offline.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
+- `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).
 - A data chart has `{ "type": "data" }`.
 
 ## 11. Parts
@@ -844,7 +941,7 @@ come from the provider's row (section 4a) and are carried once per world by the 
 | `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`) | `service.restart { id }` | yes |
 | `model.pull` | downloads again a local model this chart declared, when it is missing or damaged | `model.pull { model }` | yes; needs the free disk of the chart's `resources` |
 | `signin.refresh` | asks the tool to renew its session with what it already holds; no secret typed, same account, same scopes | `signin.refresh { tool }` | not yet: always asked |
-| `gateway.recover` | the dead-lock recovery of the Gateway (`pulse.py gateway-recover`, with all its checks) | `gateway.recover` | yes; chart `alta-os` only |
+| `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | yes; a runtime chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | **never**: always asked |
 | `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | not yet: always asked |
 | `part.reapply` | applies one part again when its check says drift | the part's executor | **never**: always a plan card |
@@ -989,7 +1086,10 @@ Reasons (closed, each with English and French words in `content/copy`, rule `con
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
 `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the player's preset; the reason sentence of
-`bind` says which).
+`bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
+`RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
+`RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
+of its proofs).
 
 Mapping (`toCondition`, `core/charts/conditions.ts`):
 
@@ -1012,9 +1112,9 @@ Mapping (`toCondition`, `core/charts/conditions.ts`):
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
 `~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings? }`, mode 600, never a secret. `bindings`
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime? }`, mode 600, never a secret. `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the world's connected
-providers. It is the current
+providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
 revision; `revision` starts at 1 and grows with each upgrade or rollback; the previous record goes to the archive.
 
 ### Release history
@@ -1036,7 +1136,7 @@ A new revision is refused, before anything is written, when:
 |---|---|---|
 | `Pinned` | the release is pinned (`alta chart pin <chart> --reason …`): no upgrade and no rollback, even asked, with its reason | `alta chart unpin <chart>` |
 | `Downgrade` | the chart's version is lower than the installed one, outside a rollback | `alta rollback <chart> [revision]` |
-| `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in `~/.openclaw/workspace-<agent>/`), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
+| `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
 
 The same version again is allowed (new values, or the files written again). When the agent files differ between the
 installed revision and the new one, that agent's `agent.create` part runs again even though its proof holds.
@@ -1050,7 +1150,7 @@ the game, a dashboard, a phone):
 |---|---|
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for", with the "Repairs I allow" boxes |
-| each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with your Claude subscription · change", "Morning brief will write to you on Telegram"; an unmet need greys the chart with its reason |
+| each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with your Claude subscription · change", "Morning brief will write to you on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
 | each value | asked once, at install (`--values`, or the renderer's form), kept in the release |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
@@ -1190,6 +1290,7 @@ object accepts.
 | `chart.need-unreachable` | no provider has all the need asks for; (warning) no reference machine the chart supports can carry one |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
+| `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
 | `chart.value-from` | `from` names an unknown key |
@@ -1198,8 +1299,12 @@ object accepts.
 | `chart.ref-kind` | the value's kind does not fit the argument |
 | `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have |
 | `chart.range` | a version range that is not in the grammar |
+| `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
+| `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
+| `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
 | `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
+| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |
 | `chart.signin-use` | `use` is not a connection executor |
@@ -1208,7 +1313,7 @@ object accepts.
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
-| `chart.trigger-alta` | a trigger file outside origin `alta` |
+| `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
 | `chart.hook` | a hook point with an unknown kind or without `doc` |
 | `chart.scripts-alta` | `alta-module` scripts outside origin `alta` |
@@ -1245,15 +1350,19 @@ Added in code with the standard, each documented on its own page, with a fake in
 
 | List | Addition |
 |---|---|
-| executors | `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }`, `gateway.recover` |
+| executors | `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }`, `service { id }` (by the registry, next to `service { url }`), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `world`), in `core/charts/needs.ts` (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `world`, `agent-chrome`, `vm-chromium`, `owner-chrome`), in `core/charts/needs.ts` (section 4a) |
 | checks | `need { id, chart? }`: the proof of the provider bound to a need |
 | condition reasons | `NeedUnmet` |
+| kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1.md)) |
+| executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
+| checks | `runtime { id, state? }` |
+| condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
 
 ## 20. Command line
 
@@ -1264,7 +1373,9 @@ alta chart new <dir> [--kind agent|team|module|skill|quest-pack|universe]
 alta lint [path…]                         the same rules as the server (alias: check)
 alta package <dir> [--public]             the archive, and the tree digest for `source` and the catalog (alias: pack);
                                           --public: for a public repository, refused for a personal chart
-alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--renderer game]
+alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--renderer game] [--runtime ID]
+alta chart plan <dir> […the options of template]   the same plan, by its other name
+alta runtime list | new <id> | test <id>   the runtimes (alta-runtime §10)
 alta chart inspect <id|dir> [--files] [--file PATH] [--versions] [--json]   read a chart without installing it
 alta install <chart> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--yes]
 alta upgrade <chart> [--values FILE] [--yes] [--replace-edited]
@@ -1327,7 +1438,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
       "model": "need:mind",
       "channel": "need:channel",
       "permissions": {
-        "tools": { "allow": ["message", "gbrain__recall"], "deny": ["write", "edit", "exec", "browser"] },
+        "tools": { "allow": ["channel.send", "mcp.gbrain.recall"], "deny": ["fs.write", "fs.edit", "shell.run", "web.browse"] },
         "channels": ["need:channel"]
       },
       "wake": ["morning-brief"]
@@ -1459,12 +1570,12 @@ that already thinks with a local model and has Telegram paired, there is no sign
     {
       "id": "writer", "name": { "en": "Writer", "fr": "Rédacteur" }, "role": "operator",
       "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-      "permissions": { "tools": { "allow": ["read", "write", "sessions_send"], "deny": ["exec", "browser", "secrets"] } }
+      "permissions": { "tools": { "allow": ["fs.read", "fs.write", "agent.send"], "deny": ["shell.run", "web.browse", "secrets.use"] } }
     },
     {
       "id": "editor", "name": { "en": "Editor", "fr": "Relecteur" }, "role": "reviewer",
       "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-      "permissions": { "tools": { "allow": ["read", "sessions_send", "message"], "deny": ["write", "exec", "browser", "secrets"] } },
+      "permissions": { "tools": { "allow": ["fs.read", "agent.send", "channel.send"], "deny": ["fs.write", "shell.run", "web.browse", "secrets.use"] } },
       "wake": ["studio-review"]
     }
   ],
@@ -1497,13 +1608,11 @@ that already thinks with a local model and has Telegram paired, there is no sign
     "alive": [
       { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"] },
       { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"] },
-      { "id": "gateway", "check": { "type": "service", "id": "gateway" }, "every": "5m", "repair": ["recover-gateway"] }
     ]
   },
   "repairs": [
     { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true },
-    { "id": "pull-embeddings", "kind": "model.pull", "args": { "model": "qwen3-embedding:0.6b" }, "suggest": true },
-    { "id": "recover-gateway", "kind": "gateway.recover", "suggest": true }
+    { "id": "pull-embeddings", "kind": "model.pull", "args": { "model": "qwen3-embedding:0.6b" }, "suggest": true }
   ]
 }
 ```

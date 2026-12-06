@@ -22,8 +22,8 @@
         "id": "github",
         "name": "GitHub",
         "purpose": {
-          "en": "Downloads Alta OS, OpenClaw and their tools.",
-          "fr": "Télécharge Alta OS, OpenClaw et leurs outils."
+          "en": "Downloads Alta OS and its tools.",
+          "fr": "Télécharge Alta OS et ses outils."
         },
         "hosts": [
           "github.com",
@@ -60,21 +60,6 @@
         },
         "hosts": [
           "swscan.apple.com"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "npm",
-        "name": "npm",
-        "purpose": {
-          "en": "Installs OpenClaw and its updates.",
-          "fr": "Installe OpenClaw et ses mises à jour."
-        },
-        "hosts": [
-          "registry.npmjs.org",
-          "openclaw.ai"
         ],
         "phase": [
           "install"
@@ -139,6 +124,14 @@
         "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
       }
     }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "runtime-openclaw",
+        "version": ">=0.1.0"
+      }
+    ]
   },
   "capabilities": [
     "install",
@@ -340,11 +333,6 @@
       "args": {
         "model": "qwen3-embedding:0.6b"
       },
-      "suggest": true
-    },
-    {
-      "id": "recover-gateway",
-      "kind": "gateway.recover",
       "suggest": true
     }
   ]

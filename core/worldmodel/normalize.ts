@@ -68,7 +68,7 @@ export function normalize(map: Json, opts: { demo?: boolean; extra?: Entity[] } 
     state: fromAutos ? (mine.some(a => automationState(a) === "error") ? "degraded" : "running")
       : dws ? (dws.present === true ? "running" : dProv === "mock" ? "unknown" : "incomplete") : "unknown",
     prov: fromAutos ? "measured" : dProv,
-    src: fromAutos ? { cmd: "openclaw automations list", key: "agent main" } : src(d?.src),
+    src: fromAutos ? { cmd: "runtime automations list", key: "agent main" } : src(d?.src),
     notes: d && dws && dws.present !== true && dProv !== "mock" ? [`workspace missing: ${dws.path ?? "?"}`] : [],
     measuredAt: mine[0]?.measured_at ?? d?.measured_at ?? null,
   });

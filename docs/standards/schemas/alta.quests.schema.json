@@ -276,7 +276,8 @@
                     "script",
                     "agent",
                     "chart",
-                    "need"
+                    "need",
+                    "runtime"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -888,7 +889,7 @@
                         "llm.signin",
                         "signin.cli",
                         "pkg.install",
-                        "openclaw.config-set",
+                        "runtime.config-set",
                         "mac.open-pane",
                         "app.open",
                         "channel.connect",
@@ -910,8 +911,10 @@
                         "model.pull",
                         "signin.refresh",
                         "channel.reconnect",
-                        "gateway.recover",
-                        "openclaw.read"
+                        "runtime.recover",
+                        "runtime.install",
+                        "runtime.update",
+                        "runtime.read"
                       ],
                       "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
                       "examples": [
@@ -962,7 +965,7 @@
                                 "llm.signin",
                                 "signin.cli",
                                 "pkg.install",
-                                "openclaw.config-set",
+                                "runtime.config-set",
                                 "mac.open-pane",
                                 "app.open",
                                 "channel.connect",
@@ -984,8 +987,10 @@
                                 "model.pull",
                                 "signin.refresh",
                                 "channel.reconnect",
-                                "gateway.recover",
-                                "openclaw.read"
+                                "runtime.recover",
+                                "runtime.install",
+                                "runtime.update",
+                                "runtime.read"
                               ],
                               "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
                               "examples": [
@@ -1034,7 +1039,7 @@
                                 "llm.signin",
                                 "signin.cli",
                                 "pkg.install",
-                                "openclaw.config-set",
+                                "runtime.config-set",
                                 "mac.open-pane",
                                 "app.open",
                                 "channel.connect",
@@ -1056,8 +1061,10 @@
                                 "model.pull",
                                 "signin.refresh",
                                 "channel.reconnect",
-                                "gateway.recover",
-                                "openclaw.read"
+                                "runtime.recover",
+                                "runtime.install",
+                                "runtime.update",
+                                "runtime.read"
                               ],
                               "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
                               "examples": [
@@ -1106,7 +1113,7 @@
                                 "llm.signin",
                                 "signin.cli",
                                 "pkg.install",
-                                "openclaw.config-set",
+                                "runtime.config-set",
                                 "mac.open-pane",
                                 "app.open",
                                 "channel.connect",
@@ -1128,8 +1135,10 @@
                                 "model.pull",
                                 "signin.refresh",
                                 "channel.reconnect",
-                                "gateway.recover",
-                                "openclaw.read"
+                                "runtime.recover",
+                                "runtime.install",
+                                "runtime.update",
+                                "runtime.read"
                               ],
                               "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
                               "examples": [

@@ -1,13 +1,13 @@
-// Test executor (tests/runs.test.ts) under the id openclaw.config-set, with undo "auto": it sets a key of a JSON file
+// Test executor (tests/runs.test.ts) under the id runtime.config-set, with undo "auto": it sets a key of a JSON file
 // of the test's temporary folder (env.stateFile), keeps the old value for the undo, and the undo puts it back.
-// Nothing here touches OpenClaw.
+// Nothing here touches a runtime.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const read = f => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {});
 
 export default {
-  id: "openclaw.config-set",
+  id: "runtime.config-set",
   validate(a) { return a.value === "refuse-me" ? ["value refused by the executor"] : []; },
   probe(a, env) { writeFileSync(env.stateFile + ".probed", "1"); return { installed: true }; },
   plan(a) { return { summary: `Set ${a.path}`, writes: [`${a.path} in the test file`] }; },

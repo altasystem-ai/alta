@@ -11,5 +11,16 @@
   "hosted.panel.opening": "Opening the payment page…",
   "hosted.panel.none": "Keeping a world opens soon.",
   "hosted.panel.error": "The payment page did not open: {why}",
-  "hosted.back.kept": "Thank you. Your world is being moved to its new machine: it comes back in a minute."
+  "hosted.back.kept": "Thank you. Your world is being moved to its new machine: it comes back in a minute.",
+  "hosted.browser.tab": "Browser",
+  "hosted.browser.title": "Your agent's browser",
+  "hosted.browser.gloss": "This is the browser your agent uses, live. Sign in to your sites here yourself, once: your agent then works with them, and the session stays in your world.",
+  "hosted.browser.site.google": "Google (Gmail, Calendar)",
+  "hosted.browser.site.remarkable": "reMarkable",
+  "hosted.browser.site.github": "GitHub",
+  "hosted.browser.address": "Address to open",
+  "hosted.browser.go": "Open",
+  "hosted.browser.opening": "Opening…",
+  "hosted.browser.error": "Could not open it: {why}",
+  "hosted.browser.safe": "What you type here goes straight to the site. It never passes through the game, and nobody else sees it."
 }

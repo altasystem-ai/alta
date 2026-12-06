@@ -32,5 +32,8 @@
  "condition.reason.JobFailed": "Le travail en arrière-plan s'est arrêté.",
  "condition.reason.EngineSilent": "Le moteur d'installation n'a pas répondu.",
  "condition.reason.Draft": "Un brouillon : pas encore proposé.",
- "condition.reason.NeedUnmet": "Aucun esprit ni canal que tu peux utiliser ne convient à ce qu'il demande."
+ "condition.reason.NeedUnmet": "Aucun esprit ni canal que tu peux utiliser ne convient à ce qu'il demande.",
+ "condition.reason.RuntimeMissing": "Aucun moteur capable de le faire tourner n'est installé ou disponible ici.",
+ "condition.reason.RuntimeLacks": "Le moteur de ce monde ne sait pas faire une chose dont il a besoin.",
+ "condition.reason.RuntimeDegraded": "Installé sans une partie que le moteur ne sait pas porter."
 }

@@ -18,7 +18,7 @@ Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed li
 
 ```ts
 type RepairKind =
-  | "service.restart" | "model.pull" | "signin.refresh" | "gateway.recover" | "automation.rerun" | "channel.reconnect"
+  | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
   | "part.reapply" | "signin.again" | "channel.pair";
 ```
 
@@ -47,7 +47,7 @@ interface RepairKindInfo {
 
 ### `REPAIR_KINDS` <Badge type="info" text="const" />
 
-The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and gateway.recover can
+The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
 be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
 automation.rerun is always asked (a run may cost a model call).
 

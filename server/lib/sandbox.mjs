@@ -1,6 +1,6 @@
 // Test sandbox. When WORLD_SANDBOX=1 (every test server and test helper sets it), the server refuses to start on the
 // real home folder or to run any program that is not one of the fakes of tests/fakes/. No test reads the developer's
-// home or calls the real `openclaw`.
+// home or calls a real program (the runtime's included).
 
 import { realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";

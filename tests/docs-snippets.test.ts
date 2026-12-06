@@ -22,6 +22,8 @@ import { segments } from "../docs-site/scripts/lib.mjs";
 import { COMMANDS as MARKET, generate as replayMarket } from "../docs-site/scripts/gen-marketplace.mjs";
 // @ts-ignore
 import { COMMANDS as SERVICES, generate as replayServices } from "../docs-site/scripts/gen-services.mjs";
+import { COMMANDS as BROWSER, generate as replayBrowser } from "../docs-site/scripts/gen-browser.mjs";
+import { COMMANDS as RUNTIME_PAGES, generate as replayRuntimes } from "../docs-site/scripts/gen-runtimes.mjs";
 
 const ROOT = join(__dirname, "..");
 const SITE = join(ROOT, "docs-site");
@@ -163,12 +165,28 @@ describe("the marketplace and locality guides, replayed", () => {
     it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(list));
   for (const p of ["charts/guides/declare-services.md", "fr/charts/guides/declare-services.md"])
     it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(SERVICES));
+  for (const p of ["charts/guides/browser-signin.md", "fr/charts/guides/browser-signin.md"])
+    it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(BROWSER));
 
   it("every output the marketplace pages print is what the commands print", async () => {
     for (const [f, want] of Object.entries(await replayMarket() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
   }, 300_000);
   it("every output of the guide on online services is what the commands print", () => {
     for (const [f, want] of Object.entries(replayServices() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
+  }, 120_000);
+  it("every output of the guide on signing an agent in to a site is what the commands print", () => {
+    for (const [f, want] of Object.entries(replayBrowser() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
+  }, 120_000);
+});
+
+describe("the runtimes pages, replayed", () => {
+  // The concept page and the adapter guide print the commands gen-runtimes.mjs runs, in order, in both languages, and
+  // every output they show is what the real alta prints (a temporary folder and home, no adapter code run).
+  const pages: Record<string, string> = { concept: "runtimes/index.md", guide: "runtimes/write-an-adapter.md" };
+  for (const [name, list] of Object.entries(RUNTIME_PAGES as Record<string, string[]>)) for (const p of [pages[name], `fr/${pages[name]}`])
+    it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(list));
+  it("every output of the runtimes pages is what the commands print", () => {
+    for (const [f, want] of Object.entries(replayRuntimes() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
   }, 120_000);
 });
 

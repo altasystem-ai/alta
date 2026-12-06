@@ -115,7 +115,7 @@ const ATTESTATION_TYPES = ["publish", "review", "provenance"] as const
 ### `IndexNeed` <Badge type="info" text="interface" />
 
 ```ts
-interface IndexNeed { id: string; kind: "mind" | "channel"; providers: string[]; local: boolean; optional?: boolean }
+interface IndexNeed { id: string; kind: NeedKind; providers: string[]; local: boolean; optional?: boolean; sites?: string[] }
 ```
 
 ### `IndexService` <Badge type="info" text="interface" />

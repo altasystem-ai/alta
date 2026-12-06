@@ -26,7 +26,7 @@ An `alive` proof is read on a period. This one checks every hour that the mornin
 
 The kind comes from a [closed list](/charts/concepts/repairs#the-kinds); its arguments name only what the chart declares, never a value or a secret. `alta lint` checks both.
 
-This kind, `automation.rerun`, is always asked: a run may cost a model call. A restart of a service the chart owns (`service.restart`), pulling a model (`model.pull`) and recovering the gateway (`gateway.recover`) may be allowed in advance.
+This kind, `automation.rerun`, is always asked: a run may cost a model call. A restart of a service the chart owns (`service.restart`), pulling a model (`model.pull`) and recovering the runtime (`runtime.recover`, done by the adapter of the [runtime](/runtimes/) the chart runs on) may be allowed in advance.
 
 ## 3. What the owner sees
 

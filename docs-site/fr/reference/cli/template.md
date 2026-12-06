@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta template: what installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only)."
+description: "alta template: what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan)."
 ---
 
 
 # `alta template`
 
-What installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only).
+What installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan).
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ What installing the chart does on a machine: its values, the charts it requires,
 <div class="alta-usage">
 
 ```text
-alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--renderer game] [--json]
+alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--renderer game] [--json]
 ```
 
 </div>
@@ -47,6 +47,7 @@ alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only
 | `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's "change". Absent: the player's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--host` | *string* | *Défaut: local* | The machine, one of local, hosted-free, hosted-paid. |
+| `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order). |
 | `--renderer` | *string* |  | game: the same as the game renders it (quests, steps, achievements). |
 | `--json` | *flag* |  | Print the result (alta.template/1) as JSON. |
 
@@ -81,13 +82,16 @@ alta template my-agent
 
 ```text [Sortie]
 my-agent 0.1.0 (agent) on local: installable
+runtime: My Agent will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, permissions.tools
+  result: ok
 needs:
   My Agent will think with your Claude subscription · change
 risk:
   Risk: medium. Read why below before you agree.
   - It installs programs on your machine.
   - It needs you to sign in (Claude).
-  - An agent may reach the network where it chooses (message).
+  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
@@ -112,13 +116,16 @@ alta template my-agent --host hosted-free
 
 ```text [Sortie]
 my-agent 0.1.0 (agent) on hosted-free: installable
+runtime: My Agent will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, permissions.tools
+  result: ok
 needs:
   My Agent will think with your Claude subscription · change
 risk:
   Risk: medium. Read why below before you agree.
   - It installs programs on your machine.
   - It needs you to sign in (Claude).
-  - An agent may reach the network where it chooses (message).
+  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
@@ -174,6 +181,44 @@ alta template my-agent --json
   },
   "installable": {
     "ok": true
+  },
+  "runtime": {
+    "required": [
+      {
+        "cap": "agent.persistent",
+        "optional": false,
+        "sources": [
+          {
+            "at": "agents[0]",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "cap": "agent.files",
+        "optional": false,
+        "sources": [
+          {
+            "at": "agents[0].files",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "cap": "permissions.tools",
+        "optional": false,
+        "sources": [
+          {
+            "at": "agents[0]",
+            "optional": false
+          }
+        ]
+      }
+    ],
+    "id": "openclaw",
+    "state": "ok",
+    "leftOut": [],
+    "reasons": []
   }
 }
 ```

@@ -19,6 +19,9 @@ paths:
   - core/charts/repairs.ts
   # The server side of every executor, and the server's secrets, sandbox and capability gates.
   - server/exec/**
+  # The adapters of the runtimes: the code that runs the runtime's own commands for every executor routed to it.
+  - runtimes/*/adapter.mjs
+  - runtimes/*/exec/**
   - server/lib/secrets.mjs
   - server/lib/sandbox.mjs
   - server/lib/caps.mjs

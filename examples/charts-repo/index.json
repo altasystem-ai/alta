@@ -1,6 +1,6 @@
 {
   "schema": "alta.index/0.1",
-  "generatedAt": "2026-12-06T03:19:23Z",
+  "generatedAt": "2026-12-06T07:30:17Z",
   "repo": {
     "id": "example",
     "title": {
@@ -37,7 +37,7 @@
       "versions": [
         {
           "version": "1.0.0",
-          "created": "2026-12-06T03:19:23Z",
+          "created": "2026-12-06T07:30:17Z",
           "digest": "fed38a31d93945ec285794bb4d346a70015f8dc5204cb9213829e58ee0be45f2",
           "source": {
             "git": "https://git.example.org/alta/charts",
@@ -87,8 +87,8 @@
       "versions": [
         {
           "version": "0.1.0",
-          "created": "2026-12-06T03:19:23Z",
-          "digest": "f74392a9d849e5f89ed992850d4bca37b112fb23105050e01263d0b4350fca0c",
+          "created": "2026-12-06T07:30:17Z",
+          "digest": "8d284bf24f95acd6d088142d20d161e1c8a1bb6b3a08283df0d9fcdc5352340d",
           "source": {
             "git": "https://git.example.org/quiet-lab/sky-notes",
             "commit": "1111111111111111111111111111111111111111",
@@ -160,8 +160,8 @@
       "versions": [
         {
           "version": "0.1.0",
-          "created": "2026-12-06T03:19:23Z",
-          "digest": "f76f225f7ab7124852f36614a952666202d5e2153e3dd4f79a8221239c0e755a",
+          "created": "2026-12-06T07:30:17Z",
+          "digest": "3ab3b94928dc1e208749cc6f4a224d666ae825da88e7885352443789a1b3c886",
           "source": {
             "git": "https://git.example.org/quiet-lab/tea-timer",
             "commit": "2222222222222222222222222222222222222222"

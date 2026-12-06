@@ -1,0 +1,28 @@
+{
+  "$comment": "The conformance charts of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11), read by `alta runtime test <id>`. `capabilities`: what requiredCapabilities must compute for each chart (required or optional). The state expected on a runtime follows from them: blocked when a required one is none, degraded when an optional one is none, else ok (assisted counts as offered). `cases`: fixed results, on a runtime of the registry or on that runtime's manifest with some capabilities set to none.",
+  "charts": {
+    "hello": {
+      "capabilities": { "agent.persistent": "required", "agent.files": "required", "permissions.tools": "required" },
+      "cases": [
+        { "runtime": "openclaw", "state": "ok" },
+        { "lacks": ["schedule"], "state": "ok" },
+        { "lacks": ["agent.files"], "state": "blocked" }
+      ]
+    },
+    "clock": {
+      "capabilities": { "agent.persistent": "required", "agent.files": "required", "schedule": "optional", "permissions.tools": "required" },
+      "cases": [
+        { "runtime": "openclaw", "state": "ok" },
+        { "lacks": ["schedule"], "state": "degraded", "leftOut": ["automations[0]"] }
+      ]
+    },
+    "drill": {
+      "capabilities": { "agent.persistent": "required", "agent.files": "required", "schedule": "required", "channel": "required", "multi-agent": "required", "permissions.tools": "required" },
+      "cases": [
+        { "runtime": "openclaw", "state": "ok" },
+        { "lacks": ["schedule"], "state": "blocked" },
+        { "lacks": ["multi-agent"], "state": "blocked" }
+      ]
+    }
+  }
+}

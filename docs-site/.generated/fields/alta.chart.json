@@ -220,7 +220,10 @@
       "codex",
       "local",
       "telegram",
-      "world"
+      "world",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome"
      ]
     },
     {
@@ -237,7 +240,7 @@
   {
    "object": "need",
    "anchor": "need",
-   "description": "Something the chart needs (a mind, a channel), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.",
+   "description": "Something the chart needs (a mind, a channel, a browser), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.",
    "fields": [
     {
      "name": "$comment",
@@ -253,10 +256,11 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "The kind (mind, channel). Only when the id does not say it: \"mind\", \"channel\" and \"<kind>-<name>\" do.",
+     "description": "The kind (mind, channel, browser). Only when the id does not say it: \"mind\", \"channel\", \"browser\" and \"<kind>-<name>\" do.",
      "values": [
       "mind",
-      "channel"
+      "channel",
+      "browser"
      ]
     },
     {
@@ -274,13 +278,16 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome.",
      "values": [
       "claude",
       "codex",
       "local",
       "telegram",
-      "world"
+      "world",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome"
      ],
      "bounds": "at least 1 items"
     },
@@ -299,7 +306,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons.",
+     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful.",
      "values": [
       "tools",
       "vision",
@@ -309,7 +316,10 @@
       "reply",
       "files",
       "voice",
-      "buttons"
+      "buttons",
+      "downloads",
+      "uploads",
+      "headful"
      ]
     },
     {
@@ -324,7 +334,10 @@
       "codex",
       "local",
       "telegram",
-      "world"
+      "world",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome"
      ],
      "bounds": "at least 1 items"
     },
@@ -347,6 +360,15 @@
      "type": "boolean",
      "required": false,
      "description": "True: the chart works without it."
+    },
+    {
+     "name": "sites",
+     "anchor": "need-sites",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service.",
+     "bounds": "1 to 8 items"
     }
    ]
   },
@@ -773,7 +795,7 @@
      "depth": 1,
      "type": "object",
      "required": true,
-     "description": "Tools it may and may not use."
+     "description": "Tools it may and may not use: Alta tools (alta-runtime §6), the same for every runtime."
     },
     {
      "name": "permissions.tools.$comment",
@@ -787,15 +809,15 @@
      "name": "permissions.tools.allow",
      "anchor": "agent-permissions-tools-allow",
      "depth": 2,
-     "type": "string[]",
+     "type": "enum | object[]",
      "required": true,
-     "description": "Allowed tools."
+     "description": "Allowed tools: the agent gets these and nothing else."
     },
     {
      "name": "permissions.tools.deny",
      "anchor": "agent-permissions-tools-deny",
      "depth": 2,
-     "type": "string[]",
+     "type": "enum | object[]",
      "required": true,
      "description": "Denied tools; deny always wins."
     },
@@ -938,8 +960,8 @@
      "anchor": "automation-schedule",
      "depth": 0,
      "type": "object",
-     "required": true,
-     "description": "When: { cron, tz }, { daily: \"HH:MM\" }, { every: \"1h\" } or { trigger } (Alta's charts only)."
+     "required": false,
+     "description": "When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it."
     },
     {
      "name": "schedule.cron",
@@ -975,14 +997,6 @@
      "bounds": "matches `^\\d{1,4}(s|m|h|d)$`"
     },
     {
-     "name": "schedule.trigger",
-     "anchor": "automation-schedule-trigger",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "The file `automations/<key>.trigger.js`."
-    },
-    {
      "name": "message",
      "anchor": "automation-message",
      "depth": 0,
@@ -1001,6 +1015,14 @@
       "none",
       "model"
      ]
+    },
+    {
+     "name": "optional",
+     "anchor": "automation-optional",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "True: installed without it on a runtime that cannot schedule."
     },
     {
      "name": "when",
@@ -1233,7 +1255,7 @@
       "llm.signin",
       "signin.cli",
       "pkg.install",
-      "openclaw.config-set",
+      "runtime.config-set",
       "mac.open-pane",
       "app.open",
       "channel.connect",
@@ -1255,8 +1277,10 @@
       "model.pull",
       "signin.refresh",
       "channel.reconnect",
-      "gateway.recover",
-      "openclaw.read"
+      "runtime.recover",
+      "runtime.install",
+      "runtime.update",
+      "runtime.read"
      ]
     },
     {
@@ -1414,11 +1438,11 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "Its kind: service.restart, model.pull, gateway.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "description": "Its kind: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
      "values": [
       "service.restart",
       "model.pull",
-      "gateway.recover",
+      "runtime.recover",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",
@@ -1499,7 +1523,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "What it installs: agent, team, module, package, skill, system, quest-pack, universe, cosmetic.",
+     "description": "What it installs: agent, team, module, package, skill, system, runtime, quest-pack, universe, cosmetic.",
      "values": [
       "agent",
       "team",
@@ -1507,6 +1531,7 @@
       "package",
       "skill",
       "system",
+      "runtime",
       "quest-pack",
       "universe",
       "cosmetic"
@@ -1760,7 +1785,7 @@
      "depth": 2,
      "type": "enum[]",
      "required": false,
-     "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage.",
+     "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage, browsing.",
      "values": [
       "none",
       "prompts",
@@ -1772,7 +1797,8 @@
       "images",
       "location",
       "identifiers",
-      "usage"
+      "usage",
+      "browsing"
      ]
     },
     {
@@ -1926,12 +1952,12 @@
      "description": "The Alta OS version range."
     },
     {
-     "name": "requires.openclaw",
-     "anchor": "chart-requires-openclaw",
+     "name": "requires.runtime",
+     "anchor": "chart-requires-runtime",
      "depth": 1,
-     "type": "string",
+     "type": "map of string",
      "required": false,
-     "description": "The OpenClaw version range."
+     "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
     },
     {
      "name": "requires.charts",
@@ -2002,7 +2028,62 @@
      "type": "map of need",
      "ref": "need",
      "required": false,
-     "description": "What it needs (a mind, a channel), by id; the kind comes from the id (`mind`, `channel`, `<kind>-<name>`)."
+     "description": "What it needs (a mind, a channel, a browser), by id; the kind comes from the id (`mind`, `channel`, `browser`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+    },
+    {
+     "name": "needs.runtime",
+     "anchor": "chart-needs-runtime",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The runtimes it may run on (absent: any; the world's runtime is reused)."
+    },
+    {
+     "name": "needs.runtime.$comment",
+     "anchor": "chart-needs-runtime-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown.",
+     "when": "when `reuse` is `ask`"
+    },
+    {
+     "name": "needs.runtime.accept",
+     "anchor": "chart-needs-runtime-accept",
+     "depth": 2,
+     "type": "string[]",
+     "required": false,
+     "description": "The runtimes allowed, by id (`alta runtime list`).",
+     "bounds": "at least 1 items",
+     "when": "when `reuse` is `ask`"
+    },
+    {
+     "name": "needs.runtime.prefer",
+     "anchor": "chart-needs-runtime-prefer",
+     "depth": 2,
+     "type": "string[]",
+     "required": false,
+     "description": "The order when the world has no runtime yet, by id.",
+     "bounds": "at least 1 items",
+     "when": "when `reuse` is `ask`"
+    },
+    {
+     "name": "needs.runtime.why",
+     "anchor": "chart-needs-runtime-why",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Why it needs these runtimes, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `reuse` is `ask`"
+    },
+    {
+     "name": "needs.runtime.reuse",
+     "anchor": "chart-needs-runtime-reuse",
+     "depth": 2,
+     "type": "\"ask\"",
+     "required": false,
+     "description": "`ask`: the player confirms the runtime of the world."
     },
     {
      "name": "values",
@@ -2088,7 +2169,7 @@
      "depth": 0,
      "type": "object",
      "required": false,
-     "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), openclaw-skill, or data."
+     "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
     },
     {
      "name": "package.type",
@@ -2100,9 +2181,18 @@
      "values": [
       "chart",
       "alta-module",
-      "openclaw-skill",
+      "skill",
       "data"
      ]
+    },
+    {
+     "name": "runtime",
+     "anchor": "chart-runtime",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {
      "name": "parts",

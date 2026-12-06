@@ -23,6 +23,7 @@
 /modules/                           @altasystem-ai/maintainers
 /packages/                          @altasystem-ai/maintainers
 /registry/                          @altasystem-ai/maintainers
+/runtimes/                          @altasystem-ai/maintainers
 /rfcs/                              @altasystem-ai/maintainers
 /scripts/                           @altasystem-ai/maintainers
 /server/                            @altasystem-ai/maintainers
@@ -42,6 +43,8 @@
 /core/charts/chart.ts               @altasystem-ai/maintainers
 /core/charts/repairs.ts             @altasystem-ai/maintainers
 /server/exec/**                     @altasystem-ai/maintainers
+/runtimes/*/adapter.mjs             @altasystem-ai/maintainers
+/runtimes/*/exec/**                 @altasystem-ai/maintainers
 /server/lib/secrets.mjs             @altasystem-ai/maintainers
 /server/lib/sandbox.mjs             @altasystem-ai/maintainers
 /server/lib/caps.mjs                @altasystem-ai/maintainers

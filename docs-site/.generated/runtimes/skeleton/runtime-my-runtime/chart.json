@@ -1,0 +1,78 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "runtime-my-runtime",
+  "version": "0.1.0",
+  "kind": "runtime",
+  "runtime": "my-runtime",
+  "title": {
+    "en": "My Runtime",
+    "fr": "My Runtime"
+  },
+  "summary": {
+    "en": "The runtime your agents run on: My Runtime, installed on this machine and kept alive.",
+    "fr": "Le runtime sur lequel tournent tes agents : My Runtime, installé sur cette machine et maintenu en vie."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "parts": [
+    {
+      "id": "runtime",
+      "title": {
+        "en": "My Runtime",
+        "fr": "My Runtime"
+      },
+      "do": "runtime.install",
+      "args": {
+        "runtime": "my-runtime"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "runtime",
+          "id": "my-runtime"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "runtime",
+        "id": "my-runtime"
+      }
+    ],
+    "ready": [
+      {
+        "type": "runtime",
+        "id": "my-runtime"
+      }
+    ],
+    "alive": [
+      {
+        "id": "runtime-alive",
+        "check": {
+          "type": "runtime",
+          "id": "my-runtime",
+          "state": "alive"
+        },
+        "every": "5m"
+      }
+    ]
+  }
+}

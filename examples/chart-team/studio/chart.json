@@ -79,14 +79,14 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "write",
-            "sessions_send"
+            "fs.read",
+            "fs.write",
+            "agent.send"
           ],
           "deny": [
-            "exec",
-            "browser",
-            "secrets"
+            "shell.run",
+            "web.browse",
+            "secrets.use"
           ]
         }
       }
@@ -106,15 +106,15 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "sessions_send",
-            "message"
+            "fs.read",
+            "agent.send",
+            "channel.send"
           ],
           "deny": [
-            "write",
-            "exec",
-            "browser",
-            "secrets"
+            "fs.write",
+            "shell.run",
+            "web.browse",
+            "secrets.use"
           ]
         }
       },

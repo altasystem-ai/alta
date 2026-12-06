@@ -25,9 +25,9 @@ describe("the executor table (core and server)", () => {
   it("declares every executor of the plan once", () => {
     const ids = CORE.map(e => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ["pkg.install", "openclaw.config-set", "mac.open-pane", "app.open", "channel.connect", "channel.pair-approve", "connector.connect",
+    for (const id of ["pkg.install", "runtime.config-set", "mac.open-pane", "app.open", "channel.connect", "channel.pair-approve", "connector.connect",
       "automation.run", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "voice.hear", "voice.make", "voice.say",
-      "memory.import", "openclaw.read", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "workflow.install", "automation.enable",
+      "memory.import", "runtime.read", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "workflow.install", "automation.enable",
       "automation.disable", "skill.install", "setup.daemon-name", "setup.other-signin", "setup.brew", "setup.base", "setup.alta-os", "setup.machine"]) expect(ids, id).toContain(id);
   });
   it("is coherent: card none only without writes, capture only with audio, page exactly with a secret argument", () => {

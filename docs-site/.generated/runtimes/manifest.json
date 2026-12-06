@@ -1,0 +1,43 @@
+{
+  "schema": "alta.runtime/0.1",
+  "id": "openclaw",
+  "title": { "en": "OpenClaw", "fr": "OpenClaw" },
+  "adapter": "0.1.0",
+  "runtime": ">=2026.11.0",
+  "chart": "runtime-openclaw",
+  "hosts": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
+  "local": true,
+  "capabilities": {
+    "agent.persistent": "native",
+    "agent.files": "native",
+    "skills": "native",
+    "schedule": "native",
+    "channel": "native",
+    "browser": "native",
+    "mcp": "native",
+    "multi-agent": "native",
+    "permissions.tools": "native",
+    "exec.allowlist": "native",
+    "mind.choice": "native",
+    "mind.local": "native"
+  },
+  "provides": { "mind": ["claude", "codex", "local"], "channel": ["telegram", "world"], "browser": ["agent-chrome", "vm-chromium", "owner-chrome"] },
+  "repairs": ["service.restart", "runtime.recover", "channel.reconnect", "signin.refresh", "automation.rerun"],
+  "tools": {
+    "map": {
+      "fs.read": "read", "fs.write": "write", "fs.edit": "edit", "fs.patch": "apply_patch",
+      "shell.run": "exec", "shell.process": "process", "shell.session": "terminal",
+      "web.browse": "browser", "web.search": "web_search", "web.fetch": "web_fetch", "channel.send": "message",
+      "agent.start": "sessions_create", "agent.send": "sessions_send", "agent.spawn": "sessions_spawn", "agent.wait": "agents_wait",
+      "board.list": "workboard_list", "board.read": "workboard_read", "board.create": "workboard_create", "board.comment": "workboard_comment",
+      "board.move": "workboard_move", "board.block": "workboard_block", "board.claim": "workboard_claim", "board.complete": "workboard_complete",
+      "board.dispatch": "workboard_dispatch",
+      "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
+      "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer"
+    },
+    "mcp": "{server}__{tool}"
+  },
+  "bin": ["~/.openclaw/bin"],
+  "installHosts": ["openclaw.ai", "registry.npmjs.org"],
+  "settings": ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"]
+}

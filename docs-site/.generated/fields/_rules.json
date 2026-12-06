@@ -302,7 +302,7 @@
  {
   "id": "check.model",
   "standard": "quests",
-  "summary": "A `model` check must name the mind OpenClaw should think with.",
+  "summary": "A `model` check must name the mind the runtime should think with.",
   "anchor": "check-model"
  },
  {
@@ -374,7 +374,7 @@
  {
   "id": "check.permission",
   "standard": "quests",
-  "summary": "A `permission` check must name a permission of the OpenClaw app.",
+  "summary": "A `permission` check must name a permission of the runtime's app.",
   "anchor": "check-permission"
  },
  {
@@ -1260,6 +1260,12 @@
   "anchor": "chart-need-feature"
  },
  {
+  "id": "chart.need-sites",
+  "standard": "chart",
+  "summary": "A browser need's `sites` are not host names (a wildcard, a scheme, a path, an address), are more than 8, repeat one, or `sites` is on a need that is not a browser; a warning when a browser need lists no site.",
+  "anchor": "chart-need-sites"
+ },
+ {
   "id": "chart.need-pin",
   "standard": "chart",
   "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.",
@@ -1326,6 +1332,12 @@
   "anchor": "chart-capabilities"
  },
  {
+  "id": "chart.tool",
+  "standard": "chart",
+  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).",
+  "anchor": "chart-tool"
+ },
+ {
   "id": "chart.tools-floor",
   "standard": "chart",
   "summary": "A community agent is allowed a tool of the floor list.",
@@ -1376,7 +1388,7 @@
  {
   "id": "chart.trigger-alta",
   "standard": "chart",
-  "summary": "A trigger file outside Alta's own charts.",
+  "summary": "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.",
   "anchor": "chart-trigger-alta"
  },
  {
@@ -1852,5 +1864,77 @@
   "standard": "chart",
   "summary": "The signature was made by a key its publisher revoked.",
   "anchor": "attest-revoked"
+ },
+ {
+  "id": "chart.runtime",
+  "standard": "chart",
+  "summary": "`runtime` on a kind other than `runtime`, missing on a runtime chart, or a runtime id that is not in the registry.",
+  "anchor": "chart-runtime"
+ },
+ {
+  "id": "chart.need-runtime",
+  "standard": "chart",
+  "summary": "`needs.runtime` has a key other than accept, prefer, why and reuse, or the chart has no agent.",
+  "anchor": "chart-need-runtime"
+ },
+ {
+  "id": "chart.runtime-extension",
+  "standard": "chart",
+  "summary": "An `x-<id>` block of an unknown runtime, or an automation only that block starts, not optional, in a chart that accepts other runtimes.",
+  "anchor": "chart-runtime-extension"
+ },
+ {
+  "id": "runtime.schema",
+  "standard": "chart",
+  "summary": "A runtime manifest must say `alta.runtime/0.1`, with a title in English and French and `local` true or false.",
+  "anchor": "runtime-schema"
+ },
+ {
+  "id": "runtime.id",
+  "standard": "chart",
+  "summary": "The manifest id is malformed, or `chart` is not `runtime-<id>`.",
+  "anchor": "runtime-id"
+ },
+ {
+  "id": "runtime.version",
+  "standard": "chart",
+  "summary": "`adapter` is not semver, or `runtime` is not a version range.",
+  "anchor": "runtime-version"
+ },
+ {
+  "id": "runtime.hosts",
+  "standard": "chart",
+  "summary": "`hosts` is not a support block: platforms, hosted.",
+  "anchor": "runtime-hosts"
+ },
+ {
+  "id": "runtime.capabilities",
+  "standard": "chart",
+  "summary": "A capability is missing or unknown, or its level is not native, assisted or none.",
+  "anchor": "runtime-capabilities"
+ },
+ {
+  "id": "runtime.provides",
+  "standard": "chart",
+  "summary": "A provider that is not of its kind.",
+  "anchor": "runtime-provides"
+ },
+ {
+  "id": "runtime.repairs",
+  "standard": "chart",
+  "summary": "A repair kind that is not in the closed list.",
+  "anchor": "runtime-repairs"
+ },
+ {
+  "id": "runtime.tools",
+  "standard": "chart",
+  "summary": "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.",
+  "anchor": "runtime-tools"
+ },
+ {
+  "id": "runtime.unknown-key",
+  "standard": "chart",
+  "summary": "A key the manifest does not have.",
+  "anchor": "runtime-unknown-key"
  }
 ]

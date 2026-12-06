@@ -10,8 +10,13 @@ import {
 } from "../../../packages/sdk/src/index";
 import { readChartFolder } from "../../../packages/sdk/src/node";
 import { jsonFiles, neutralWords, readJson, real, repoGame, repoRoot, universeNames } from "./repo";
+import { runsOn } from "./runtime";
 
-export interface FileReport { path: string; kind?: Kind; ok: boolean; problems: Problem[]; warnings: Problem[] }
+export interface FileReport {
+  path: string; kind?: Kind; ok: boolean; problems: Problem[]; warnings: Problem[];
+  /** A chart: the runtimes of the registry it runs on, in one line ("runs on: <id>", or "runs on: none — <why>"). */
+  runsOn?: string;
+}
 export interface CheckReport { schema: "alta.check/1"; ok: boolean; files: FileReport[]; skipped: string[] }
 export interface CheckOptions { game?: string; cwd?: string; strict?: boolean; privacyKeywords?: readonly RegExp[] }
 
@@ -151,7 +156,11 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     const folder = folders.get(d.path);
     // A pack folder: each problem says which file it is in.
     if (folder?.pack) for (const p of [...problems, ...warnings]) Object.assign(p, packFileOf(p.field));
-    files.push({ path: show(folder || d.kind === "chart" ? dirname(d.path) : d.path), kind: d.kind, ok: !problems.length && !(opts.strict && warnings.length), problems, warnings });
+    // A chart: the runtimes it runs on (alta-runtime §10), from the registry's manifests.
+    let on: string | undefined;
+    // Quest packs and universes live in the game, not on a runtime.
+    if (d.kind === "chart" && d.doc && typeof d.doc === "object" && !["quest-pack", "universe"].includes(d.doc.kind)) { try { on = runsOn(d.doc).line; } catch { on = undefined; } }
+    files.push({ path: show(folder || d.kind === "chart" ? dirname(d.path) : d.path), kind: d.kind, ok: !problems.length && !(opts.strict && warnings.length), problems, warnings, ...(on ? { runsOn: on } : {}) });
   }
   return { schema: "alta.check/1", ok: files.every(f => f.ok), files, skipped };
 }
@@ -161,6 +170,7 @@ export function formatCheck(r: CheckReport): string {
   const lines: string[] = [];
   for (const f of r.files) {
     lines.push(`${f.ok ? "ok  " : "FAIL"} ${f.path}${f.kind ? ` (${f.kind})` : ""}`);
+    if (f.runsOn) lines.push(`     ${f.runsOn}`);
     for (const p of [...f.problems, ...f.warnings]) {
       // A known rule is said in its own words, with how to fix it and its page; the validator's raw message stays in
       // --json. An unknown one keeps the raw line and its standard.

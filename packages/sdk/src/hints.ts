@@ -111,7 +111,7 @@ export function problemContext(p: Problem, doc: unknown): ProblemContext {
       break;
     }
     case "step.run-card":
-      out.hint = "helpers that change nothing: mac.open-pane, app.open, voice.say, openclaw.read";
+      out.hint = "helpers that change nothing: mac.open-pane, app.open, voice.say, runtime.read";
       break;
     case "step.proven-by": {
       const steps: Doc[] = Array.isArray(quest?.steps) ? quest.steps : [];

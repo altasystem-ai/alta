@@ -29,7 +29,7 @@ describe("executor table", () => {
   });
   it("the executors present in this build include those of every lot merged so far", () => {
     const present = engine().list().filter((e: any) => e.present).map((e: any) => e.id);
-    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "setup.claude-signin", "setup.openai-signin", "setup.daemon-name", "llm.signin", "openclaw.config-set", "channel.connect", "channel.pair-approve", "automation.run", "openclaw.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "gateway.recover"]));
+    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "setup.claude-signin", "setup.openai-signin", "setup.daemon-name", "llm.signin", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "runtime.recover"]));
   });
   it("support is decided from the table", () => {
     const am = EXECUTORS.find((e: any) => e.id === "agent.message");
@@ -107,14 +107,14 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
   const locale = {
     id: "set-locale", kind: "action", title: { en: "Locale", fr: "Langue" },
     inputs: [{ id: "locale", kind: "text", label: { en: "Locale", fr: "Langue" }, max: 20 }, { id: "token", kind: "secret", label: { en: "Token", fr: "Jeton" }, required: false }],
-    run: { do: "openclaw.config-set", args: { path: "talk.speechLocale", value: { input: "locale" } } },
+    run: { do: "runtime.config-set", args: { path: "talk.speechLocale", value: { input: "locale" } } },
   };
 
   it("a step's inputs become the arguments through the core's resolveArgs; undo auto puts the old value back", async () => {
     writeFileSync(stateFile, JSON.stringify({ "talk.speechLocale": "en-US" }));
     const e = fx();
     const p = await e.planStep(locale, { locale: "fr-FR-unique-7731" }, {});
-    expect(p).toMatchObject({ executor: "openclaw.config-set", secretIds: [], saves: {}, card: { summary: "Set talk.speechLocale", undo: { how: "auto", text: { en: expect.any(String), fr: expect.any(String) } } } });
+    expect(p).toMatchObject({ executor: "runtime.config-set", secretIds: [], saves: {}, card: { summary: "Set talk.speechLocale", undo: { how: "auto", text: { en: expect.any(String), fr: expect.any(String) } } } });
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r).toMatchObject({ state: "ok", undo: { how: "auto", available: true } });
     expect(cfg()["talk.speechLocale"]).toBe("fr-FR-unique-7731");
@@ -127,7 +127,7 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     await expect(e.undo(r.id)).rejects.toMatchObject({ status: 409, body: { error: "already undone" } });
     // A key that was not there is removed again.
     writeFileSync(stateFile, "{}");
-    const r2 = await e.run((await e.plan("openclaw.config-set", { path: "talk.provider", value: "system" })).planId, { agree: true, wait: true });
+    const r2 = await e.run((await e.plan("runtime.config-set", { path: "talk.provider", value: "system" })).planId, { agree: true, wait: true });
     expect(cfg()).toEqual({ "talk.provider": "system" });
     const u2 = await e.undo(r2.id);
     await until(e, u2.id, x => x.state !== "running");
@@ -137,7 +137,7 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     writeFileSync(stateFile, JSON.stringify({ "talk.provider": "old" }));
     let fail = true;
     const e = fx({ failUndo: () => fail });
-    const r = await e.run((await e.plan("openclaw.config-set", { path: "talk.provider", value: "new" })).planId, { agree: true, wait: true });
+    const r = await e.run((await e.plan("runtime.config-set", { path: "talk.provider", value: "new" })).planId, { agree: true, wait: true });
     const u = await e.undo(r.id, { wait: true });
     expect((await until(e, u.id, x => x.state !== "running")).state).toBe("failed");
     expect(e.get(r.id).undo.available).toBe(true);
@@ -180,7 +180,7 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     const r = await e.direct("mac.open-pane", { pane: "microphone" });
     expect(r).toMatchObject({ state: "ok", result: { ok: true, opened: "microphone" } });
     expect(readFileSync(openedFile, "utf8")).toBe("microphone\n");
-    await expect(e.direct("openclaw.config-set", { path: "talk.provider", value: "x" })).rejects.toMatchObject({ status: 409 });
+    await expect(e.direct("runtime.config-set", { path: "talk.provider", value: "x" })).rejects.toMatchObject({ status: 409 });
     await expect(e.direct("pkg.install", { pkg: "ffmpeg" })).rejects.toMatchObject({ status: 409 });
     await expect(e.direct("mac.open-pane", { pane: "desktop" })).rejects.toMatchObject({ status: 400 });
     // From a step too, and still the capability and support rules.
@@ -198,20 +198,20 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
   it("validate runs before any probe, and an executor without validate is refused", async () => {
     const e = fx();
     writeFileSync(stateFile + ".probed", "0");
-    await expect(e.plan("openclaw.config-set", { path: "talk.provider", value: "refuse-me" })).rejects.toMatchObject({ status: 400, body: { problems: ["value refused by the executor"] } });
-    await expect(e.plan("openclaw.config-set", { path: "gateway.auth.token", value: "x" })).rejects.toMatchObject({ status: 400, body: { problems: [expect.stringMatching(/path must be one of/)] } });
-    await expect(e.plan("openclaw.config-set", { path: "talk.provider" })).rejects.toMatchObject({ status: 400, body: { problems: ["value is required"] } });
+    await expect(e.plan("runtime.config-set", { path: "talk.provider", value: "refuse-me" })).rejects.toMatchObject({ status: 400, body: { problems: ["value refused by the executor"] } });
+    await expect(e.plan("runtime.config-set", { path: "gateway.auth.token", value: "x" })).rejects.toMatchObject({ status: 400, body: { problems: [expect.stringMatching(/path must be one of/)] } });
+    await expect(e.plan("runtime.config-set", { path: "talk.provider" })).rejects.toMatchObject({ status: 400, body: { problems: ["value is required"] } });
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("0"); // no probe ran
-    await e.plan("openclaw.config-set", { path: "talk.provider", value: "ok" });
+    await e.plan("runtime.config-set", { path: "talk.provider", value: "ok" });
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("1");
     await expect(e.plan("item.data", {})).rejects.toMatchObject({ status: 500, body: { error: "executor without validate, plan or run" } });
   });
   it("secrets: never in args nor in a plan; the agreement takes none for an executor without a secret argument", async () => {
     const e = fx();
     await expect(e.plan("channel.connect", { channel: "telegram", token: "123:abc" })).rejects.toMatchObject({ status: 400, body: { error: "secret-in-args" } });
-    await expect(e.plan("openclaw.config-set", { path: "talk.provider", value: "sk-abcdef123" })).rejects.toMatchObject({ status: 400, body: { error: "secret-in-args" } });
+    await expect(e.plan("runtime.config-set", { path: "talk.provider", value: "sk-abcdef123" })).rejects.toMatchObject({ status: 400, body: { error: "secret-in-args" } });
     await expect(e.planStep(locale, { locale: "fr-FR", token: "S3CR3T-value" }, {})).rejects.toMatchObject({ status: 400, body: { error: "secret-in-args" } });
-    await expect(e.plan("openclaw.config-set", { path: "talk.provider", value: { input: "locale" } })).rejects.toMatchObject({ status: 400, body: { problems: ["value: a reference must be resolved before the plan"] } });
+    await expect(e.plan("runtime.config-set", { path: "talk.provider", value: { input: "locale" } })).rejects.toMatchObject({ status: 400, body: { problems: ["value: a reference must be resolved before the plan"] } });
     const p = await e.planStep(locale, { locale: "fr-FR" }, {});
     await expect(e.run(p.planId, { agree: true, secrets: { token: "S3CR3T-value" } })).rejects.toMatchObject({ status: 400, body: { error: "bad secrets" } });
     expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok"); // the plan was not spent
@@ -220,9 +220,9 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     const e = fx();
     await expect(e.planStep(locale, {}, {})).rejects.toMatchObject({ status: 400, body: { error: "bad inputs", problems: ["locale is required", "value is required"] } });
     await expect(e.planStep(locale, { locale: "x".repeat(21) }, {})).rejects.toMatchObject({ status: 400, body: { problems: [expect.stringMatching(/longer than 20/)] } });
-    const fromAnswer = { ...locale, inputs: [], run: { do: "openclaw.config-set", args: { path: "talk.speechLocale", value: { answer: "answers.voice.locale" } } } };
+    const fromAnswer = { ...locale, inputs: [], run: { do: "runtime.config-set", args: { path: "talk.speechLocale", value: { answer: "answers.voice.locale" } } } };
     await expect(e.planStep(fromAnswer, {}, {})).rejects.toMatchObject({ status: 400, body: { problems: ["value: no answer yet", "value is required"] } });
-    expect((await e.planStep(fromAnswer, {}, { "voice.locale": "de-DE" })).executor).toBe("openclaw.config-set");
+    expect((await e.planStep(fromAnswer, {}, { "voice.locale": "de-DE" })).executor).toBe("runtime.config-set");
     await expect(e.planStep({ id: "x", run: { linux: { do: "app.open", args: { app: "alta" } } } }, {}, {})).rejects.toMatchObject({ status: 409 });
     await expect(fx({ caps: { ...allCaps, setup: false } }).planStep(locale, { locale: "fr-FR" }, {})).rejects.toMatchObject({ status: 403 });
   });
@@ -257,8 +257,8 @@ describe("the runs routes", () => {
     expect(await post("/api/runs/direct", { executor: "llm.signin", args: { mind: "claude" } })).toMatchObject({ status: 409 });
     expect(await post("/api/runs/direct", { executor: "agent.message", args: { agent: "main", text: "hi" } })).toMatchObject({ status: 409 });
     // A one-click executor: "not in this version" until its file lands, then one click (the fake openclaw of this sandbox).
-    const oneClick = await post("/api/runs/direct", { executor: "openclaw.read", args: { what: "update" } });
-    if (existsSync(new URL("../server/exec/openclaw-read.mjs", import.meta.url))) expect(oneClick.body).toMatchObject({ executor: "openclaw.read" });
+    const oneClick = await post("/api/runs/direct", { executor: "runtime.read", args: { what: "update" } });
+    if (existsSync(new URL("../server/exec/runtime-read.mjs", import.meta.url))) expect(oneClick.body).toMatchObject({ executor: "runtime.read" });
     else expect(oneClick).toMatchObject({ status: 404, body: { error: "not in this version" } });
     expect(await post("/api/runs/undo", { id: "nope" })).toMatchObject({ status: 404 });
     expect(await post("/api/runs/cancel", { id: "nope" })).toMatchObject({ status: 404 });
@@ -266,7 +266,7 @@ describe("the runs routes", () => {
   it("lists each executor with its card, undo and progress", async () => {
     const l = await (await fetch(`${s.base}/api/runs`, { headers: H(s) })).json();
     expect(l.executors.find((x: any) => x.id === "pkg.install")).toMatchObject({ card: "plan", undo: "command", progress: true });
-    expect(l.executors.find((x: any) => x.id === "openclaw.read")).toMatchObject({ card: "none", writes: false });
+    expect(l.executors.find((x: any) => x.id === "runtime.read")).toMatchObject({ card: "none", writes: false });
   });
 });
 

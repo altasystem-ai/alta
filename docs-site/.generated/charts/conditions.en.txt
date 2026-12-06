@@ -37,3 +37,6 @@
 | `EngineSilent` | The install engine did not answer. |
 | `Draft` | A draft: not offered yet. |
 | `NeedUnmet` | No mind or channel you can use fits what it asks. |
+| `RuntimeMissing` | No runtime that can run it is installed or available here. |
+| `RuntimeLacks` | The runtime of this world cannot do something it needs. |
+| `RuntimeDegraded` | Installed without a part the runtime cannot carry. |

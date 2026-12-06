@@ -24,8 +24,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Runs as an OpenClaw agent with launchd jobs. Tested on macOS (Apple silicon) only; lib/alta_platform.py has a Linux (systemd --user) path tested against fakes, never on a real host.",
-        "fr": "Tourne comme un agent OpenClaw avec des tâches launchd. Testé sur macOS (Apple silicon) seulement ; lib/alta_platform.py a un chemin Linux (systemd --user) testé avec des imitations, jamais sur une vraie machine."
+        "en": "Runs as agents of the runtime, with launchd jobs. Tested on macOS (Apple silicon) only; lib/alta_platform.py has a Linux (systemd --user) path tested against fakes, never on a real host.",
+        "fr": "Tourne comme des agents du moteur, avec des tâches launchd. Testé sur macOS (Apple silicon) seulement ; lib/alta_platform.py a un chemin Linux (systemd --user) testé avec des imitations, jamais sur une vraie machine."
       }
     }
   },
@@ -62,39 +62,38 @@
       "permissions": {
         "tools": {
           "allow": [
-            "exec",
-            "sessions_send",
-            "message",
-            "workboard_list",
-            "workboard_read",
-            "workboard_create",
-            "workboard_comment"
+            "shell.run",
+            "agent.send",
+            "channel.send",
+            "board.list",
+            "board.read",
+            "board.create",
+            "board.comment"
           ],
           "deny": [
-            "read",
-            "write",
-            "edit",
-            "apply_patch",
-            "process",
-            "browser",
-            "computer",
-            "automations",
-            "gateway",
-            "openclaw",
-            "secrets",
-            "sessions_spawn",
-            "sessions_create",
-            "skill_workshop",
-            "gbrain__remember",
-            "gbrain__forget",
-            "workboard_complete",
-            "workboard_move",
-            "workboard_block",
-            "workboard_dispatch",
-            "workboard_claim",
-            "canvas",
-            "nodes",
-            "terminal"
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "fs.patch",
+            "shell.process",
+            "web.browse",
+            "computer.use",
+            "schedule.manage",
+            "runtime.admin",
+            "secrets.use",
+            "agent.spawn",
+            "agent.start",
+            "skills.manage",
+            "mcp.gbrain.remember",
+            "mcp.gbrain.forget",
+            "board.complete",
+            "board.move",
+            "board.block",
+            "board.dispatch",
+            "board.claim",
+            "canvas.draw",
+            "devices.use",
+            "shell.session"
           ]
         },
         "exec": {
@@ -184,36 +183,35 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "exec",
-            "sessions_send",
-            "message",
-            "workboard_list",
-            "workboard_read",
-            "workboard_create",
-            "workboard_comment",
-            "workboard_block"
+            "fs.read",
+            "shell.run",
+            "agent.send",
+            "channel.send",
+            "board.list",
+            "board.read",
+            "board.create",
+            "board.comment",
+            "board.block"
           ],
           "deny": [
-            "write",
-            "edit",
-            "apply_patch",
-            "process",
-            "browser",
-            "computer",
-            "automations",
-            "gateway",
-            "openclaw",
-            "secrets",
-            "sessions_spawn",
-            "sessions_create",
-            "skill_workshop",
-            "gbrain__remember",
-            "gbrain__forget",
-            "workboard_complete",
-            "workboard_move",
-            "canvas",
-            "nodes"
+            "fs.write",
+            "fs.edit",
+            "fs.patch",
+            "shell.process",
+            "web.browse",
+            "computer.use",
+            "schedule.manage",
+            "runtime.admin",
+            "secrets.use",
+            "agent.spawn",
+            "agent.start",
+            "skills.manage",
+            "mcp.gbrain.remember",
+            "mcp.gbrain.forget",
+            "board.complete",
+            "board.move",
+            "canvas.draw",
+            "devices.use"
           ]
         },
         "exec": {
@@ -303,37 +301,36 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "exec",
-            "sessions_send",
-            "message",
-            "sessions_spawn",
-            "agents_wait",
-            "workboard_list",
-            "workboard_read",
-            "workboard_create",
-            "workboard_comment",
-            "workboard_block",
-            "workboard_move"
+            "fs.read",
+            "shell.run",
+            "agent.send",
+            "channel.send",
+            "agent.spawn",
+            "agent.wait",
+            "board.list",
+            "board.read",
+            "board.create",
+            "board.comment",
+            "board.block",
+            "board.move"
           ],
           "deny": [
-            "write",
-            "edit",
-            "apply_patch",
-            "process",
-            "browser",
-            "computer",
-            "automations",
-            "gateway",
-            "openclaw",
-            "secrets",
-            "sessions_create",
-            "skill_workshop",
-            "gbrain__remember",
-            "gbrain__forget",
-            "workboard_complete",
-            "canvas",
-            "nodes"
+            "fs.write",
+            "fs.edit",
+            "fs.patch",
+            "shell.process",
+            "web.browse",
+            "computer.use",
+            "schedule.manage",
+            "runtime.admin",
+            "secrets.use",
+            "agent.start",
+            "skills.manage",
+            "mcp.gbrain.remember",
+            "mcp.gbrain.forget",
+            "board.complete",
+            "canvas.draw",
+            "devices.use"
           ]
         },
         "exec": {
@@ -445,37 +442,36 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "write",
-            "edit",
-            "apply_patch",
-            "exec",
-            "sessions_send",
-            "message",
-            "workboard_list",
-            "workboard_read",
-            "workboard_create",
-            "workboard_comment",
-            "workboard_block",
-            "workboard_move"
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "fs.patch",
+            "shell.run",
+            "agent.send",
+            "channel.send",
+            "board.list",
+            "board.read",
+            "board.create",
+            "board.comment",
+            "board.block",
+            "board.move"
           ],
           "deny": [
-            "process",
-            "browser",
-            "computer",
-            "automations",
-            "gateway",
-            "openclaw",
-            "secrets",
-            "sessions_spawn",
-            "sessions_create",
-            "skill_workshop",
-            "gbrain__remember",
-            "gbrain__forget",
-            "workboard_complete",
-            "canvas",
-            "nodes",
-            "terminal"
+            "shell.process",
+            "web.browse",
+            "computer.use",
+            "schedule.manage",
+            "runtime.admin",
+            "secrets.use",
+            "agent.spawn",
+            "agent.start",
+            "skills.manage",
+            "mcp.gbrain.remember",
+            "mcp.gbrain.forget",
+            "board.complete",
+            "canvas.draw",
+            "devices.use",
+            "shell.session"
           ]
         },
         "exec": {
@@ -561,11 +557,10 @@
         "fr": "Guardian · Operator au-delà de son budget"
       },
       "agent": "guardian",
-      "schedule": {
-        "trigger": "automations/guardian-over-budget.trigger.js"
-      },
       "message": "automations/guardian-over-budget.message.md",
-      "spends": "model"
+      "spends": "model",
+      "optional": true,
+      "x-openclaw": { "trigger": "automations/guardian-over-budget.trigger.js" }
     },
     {
       "key": "operator-pulse-anomaly",
@@ -574,11 +569,10 @@
         "fr": "Operator · anomalie du pouls"
       },
       "agent": "operator",
-      "schedule": {
-        "trigger": "automations/operator-pulse-anomaly.trigger.js"
-      },
       "message": "automations/operator-pulse-anomaly.message.md",
-      "spends": "model"
+      "spends": "model",
+      "optional": true,
+      "x-openclaw": { "trigger": "automations/operator-pulse-anomaly.trigger.js" }
     },
     {
       "key": "operator-disk-cleanup",
@@ -587,11 +581,10 @@
         "fr": "Operator · ménage du disque"
       },
       "agent": "operator",
-      "schedule": {
-        "trigger": "automations/operator-disk-cleanup.trigger.js"
-      },
       "message": "automations/operator-disk-cleanup.message.md",
-      "spends": "model"
+      "spends": "model",
+      "optional": true,
+      "x-openclaw": { "trigger": "automations/operator-disk-cleanup.trigger.js" }
     },
     {
       "key": "reviewer-daily",

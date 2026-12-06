@@ -1,0 +1,154 @@
+// The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's
+// `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one
+// (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The
+// validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure.
+//
+// runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps
+// the two in step).
+
+/** One Alta tool and its columns in §6. */
+export interface AltaTool {
+  id: string;
+  /** A community chart never allows it (alta-chart §8). */
+  floor?: true;
+  /** It reaches the network where the agent chooses. */
+  net?: true;
+  /** It reaches another agent (`multi-agent`). */
+  multi?: true;
+  /** It acts only on the agent itself: only an inner tool may be in a manifest's `always`. */
+  inner?: true;
+}
+
+const BOARD_VERBS = ["list", "read", "create", "comment", "move", "block", "claim", "complete", "dispatch"] as const;
+
+/** The Alta tools, in the order of §6 (MCP tools, `mcp.<server>.<tool>`, are not listed: see `isAltaTool`). */
+export const TOOLS: readonly AltaTool[] = [
+  { id: "fs.read" }, { id: "fs.write" }, { id: "fs.edit" }, { id: "fs.patch" },
+  { id: "shell.run" }, { id: "shell.process" }, { id: "shell.session", floor: true },
+  { id: "code.run" },
+  { id: "web.browse", net: true }, { id: "web.search", net: true }, { id: "web.fetch", net: true },
+  { id: "channel.send", net: true },
+  { id: "agent.start", multi: true }, { id: "agent.send", multi: true }, { id: "agent.spawn", floor: true, multi: true }, { id: "agent.wait", multi: true },
+  ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
+  { id: "schedule.manage" }, { id: "skills.manage" },
+  { id: "runtime.admin", floor: true },
+  { id: "devices.use" }, { id: "canvas.draw" },
+  { id: "secrets.use", floor: true }, { id: "computer.use", floor: true },
+  { id: "media.see" }, { id: "media.make", net: true }, { id: "speech.say" },
+  { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
+];
+
+/** An MCP tool: `mcp.<server>.<tool>`. */
+export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/;
+/** A unit of a runtime: the smallest thing it switches on or off for one agent. */
+export const UNIT = /^[a-z][a-z0-9_.-]*$/;
+
+const BY_ID = new Map(TOOLS.map(t => [t.id, t]));
+export const TOOL_IDS: readonly string[] = TOOLS.map(t => t.id);
+
+/** Is it an Alta tool (of the table, or an MCP tool)? */
+export const isAltaTool = (id: unknown): id is string => typeof id === "string" && (BY_ID.has(id) || MCP_TOOL.test(id));
+/** An inner tool: one a manifest may give every agent (`always`). */
+export const isInnerTool = (id: unknown): boolean => typeof id === "string" && BY_ID.get(id)?.inner === true;
+/** The tools a community chart may never allow. */
+export const toolsFloor = (): string[] => TOOLS.filter(t => t.floor).map(t => t.id);
+/** The tools that reach the network where the agent chooses. */
+export const netTools = (): string[] => TOOLS.filter(t => t.net).map(t => t.id);
+/** The tools that reach another agent. */
+export const multiTools = (): string[] => TOOLS.filter(t => t.multi).map(t => t.id);
+
+/**
+ * The Alta tool to write in place of a name that is not one: a runtime's own unit that gives exactly one Alta tool
+ * (by the manifests' maps), or an MCP tool written the way a runtime names it. Undefined when none fits.
+ */
+export function altaToolFor(name: string, manifests: readonly { tools?: Partial<ToolsBlock> | unknown }[]): string | undefined {
+  for (const m of manifests) {
+    const block = (m?.tools ?? {}) as Partial<ToolsBlock>;
+    const map = block.map && typeof block.map === "object" ? block.map : {};
+    const hits = Object.entries(map).filter(([, us]) => list(us).includes(name)).map(([t]) => t);
+    if (hits.length === 1) return hits[0];
+  }
+  for (const m of manifests) {
+    const tpl = ((m?.tools ?? {}) as Partial<ToolsBlock>).mcp;
+    if (typeof tpl !== "string" || !tpl.includes("{server}") || !tpl.includes("{tool}")) continue;
+    const word = "([a-z0-9][a-z0-9_-]*?)";
+    const parts = tpl.split(/(\{server\}|\{tool\})/);
+    const order = parts.filter(p => p === "{server}" || p === "{tool}");
+    const re = new RegExp("^" + parts.map(p => (p === "{server}" || p === "{tool}" ? word : p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("") + "$");
+    const x = re.exec(name);
+    if (!x) continue;
+    const server = x[order.indexOf("{server}") + 1], tool = x[order.indexOf("{tool}") + 1];
+    const id = `mcp.${server}.${tool}`;
+    if (MCP_TOOL.test(id)) return id;
+  }
+  return undefined;
+}
+
+/** How a manifest gives the Alta tools (alta-runtime §2). */
+export interface ToolsBlock {
+  map: Record<string, string | string[]>;
+  always?: string[];
+  mcp?: string;
+}
+export interface ToolLists { allow?: readonly string[]; deny?: readonly string[] }
+export interface Translation {
+  /** The units switched on for the agent. */
+  on: string[];
+  /** Every other unit of the manifest. */
+  off: string[];
+  /** Allowed tools the agent is installed without (a unit off, or none on this runtime). */
+  narrowed: string[];
+  /** Denied tools the runtime gives anyway (in `always`): the chart is refused on this runtime. */
+  unenforceable: string[];
+}
+
+const list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : typeof x === "string" ? [x] : []);
+const uniq = (xs: readonly string[]) => [...new Set(xs)];
+
+/** The units a manifest gives an Alta tool ([] when it has none). */
+export function unitsOf(tool: string, manifest: { tools?: Partial<ToolsBlock> | unknown }): string[] {
+  const t = (manifest?.tools ?? {}) as Partial<ToolsBlock>;
+  const map = t.map && typeof t.map === "object" ? t.map : {};
+  if (Object.prototype.hasOwnProperty.call(map, tool)) return uniq(list(map[tool]));
+  const m = MCP_TOOL.exec(tool);
+  if (m && typeof t.mcp === "string") return [t.mcp.split("{server}").join(m[1]).split("{tool}").join(m[2])];
+  return [];
+}
+
+/**
+ * The chart's lists of one agent, on one runtime (alta-runtime §6, rules 1 to 4): the units on and off, the allowed
+ * tools narrowed, the denied tools the runtime cannot take away. `on` follows the order of `allow`; `off` the order
+ * of the manifest, then the MCP units the lists name.
+ */
+export function translateTools(tools: ToolLists, manifest: { tools?: Partial<ToolsBlock> | unknown }): Translation {
+  const deny = uniq(list(tools?.deny));
+  const allow = uniq(list(tools?.allow)).filter(t => !deny.includes(t));
+  const block = (manifest?.tools ?? {}) as Partial<ToolsBlock>;
+  const map = block.map && typeof block.map === "object" ? block.map : {};
+  const always = list(block.always);
+  // Every unit, with the Alta tools that map to it.
+  const tools4: Map<string, string[]> = new Map();
+  const add = (unit: string, tool: string) => { const xs = tools4.get(unit) ?? []; if (!xs.includes(tool)) xs.push(tool); tools4.set(unit, xs); };
+  for (const [tool, units] of Object.entries(map)) for (const u of list(units)) add(u, tool);
+  for (const t of [...allow, ...deny]) if (MCP_TOOL.test(t) && !Object.prototype.hasOwnProperty.call(map, t)) for (const u of unitsOf(t, manifest)) add(u, t);
+  const isOn = (u: string) => (tools4.get(u) ?? []).every(t => allow.includes(t));
+  const on = uniq(allow.flatMap(t => unitsOf(t, manifest)).filter(isOn));
+  const off = [...tools4.keys()].filter(u => !on.includes(u));
+  const narrowed = allow.filter(t => {
+    if (always.includes(t)) return false;
+    const us = unitsOf(t, manifest);
+    return !us.length || us.some(u => !on.includes(u));
+  });
+  const unenforceable = deny.filter(t => always.includes(t));
+  return { on, off, narrowed, unenforceable };
+}
+
+/**
+ * The runtime's own allow and deny lists for one agent: allow, the units on (in the order of `allow`); deny, the
+ * units of the denied tools (in the order of `deny`). For a map of one unit per tool, the chart's lists unit for unit.
+ */
+export function nativeLists(tools: ToolLists, manifest: { tools?: Partial<ToolsBlock> | unknown }): { allow: string[]; deny: string[] } {
+  const { on } = translateTools(tools, manifest);
+  const deny = uniq(uniq(list(tools?.deny)).flatMap(t => unitsOf(t, manifest)));
+  return { allow: on, deny };
+}

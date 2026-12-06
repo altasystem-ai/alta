@@ -56,7 +56,10 @@ describe("automations: the chart declares every engine template, and only those"
     expect(a.title.en).toBe(t.displayName);
     expect(t.enabled).toBe(false);
     if (t.trigger) {
-      expect(a.schedule).toEqual({ trigger: `automations/${a.key}.trigger.js` });
+      // A trigger automation exists only on the runtime that runs the file (alta-runtime §7): optional, no schedule.
+      expect(a["x-openclaw"]).toEqual({ trigger: `automations/${a.key}.trigger.js` });
+      expect(a.optional).toBe(true);
+      expect(a.schedule).toBeUndefined();
       expect(t.trigger.script).toBe(`@${slug}.trigger.js`);
     } else {
       expect(t.schedule.kind).toBe("cron");

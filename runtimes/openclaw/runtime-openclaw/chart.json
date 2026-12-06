@@ -1,0 +1,83 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "runtime-openclaw",
+  "version": "0.1.0",
+  "kind": "runtime",
+  "runtime": "openclaw",
+  "title": {
+    "en": "OpenClaw",
+    "fr": "OpenClaw"
+  },
+  "summary": {
+    "en": "The runtime your agents run on: OpenClaw and its Gateway, installed on this machine and kept alive.",
+    "fr": "Le runtime sur lequel tournent tes agents : OpenClaw et sa Gateway, installés sur cette machine et maintenus en vie."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "openclaw",
+        "name": "OpenClaw",
+        "purpose": {
+          "en": "Downloads OpenClaw, its app and its updates.",
+          "fr": "Télécharge OpenClaw, son app et ses mises à jour."
+        },
+        "homepage": "https://openclaw.ai",
+        "hosts": ["openclaw.ai", "github.com", "api.github.com", "*.githubusercontent.com"],
+        "phase": ["install"]
+      },
+      {
+        "id": "npm",
+        "name": "npm",
+        "purpose": {
+          "en": "Installs the OpenClaw command and its updates.",
+          "fr": "Installe la commande OpenClaw et ses mises à jour."
+        },
+        "hosts": ["registry.npmjs.org"],
+        "phase": ["install"]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [{ "os": "macos" }, { "os": "linux" }],
+    "notes": {
+      "linux": {
+        "en": "On Linux there is no OpenClaw app: the command and its Gateway service (systemd --user) do the work. Tested against fakes only.",
+        "fr": "Sur Linux il n'y a pas d'app OpenClaw : la commande et son service Gateway (systemd --user) font le travail. Testé seulement avec des imitations."
+      }
+    }
+  },
+  "capabilities": ["install", "setup"],
+  "parts": [
+    {
+      "id": "runtime",
+      "title": {
+        "en": "OpenClaw and its Gateway",
+        "fr": "OpenClaw et sa Gateway"
+      },
+      "do": "runtime.install",
+      "args": { "runtime": "openclaw" },
+      "undo": "command",
+      "proof": [{ "type": "runtime", "id": "openclaw" }]
+    }
+  ],
+  "proofs": {
+    "installed": [{ "type": "runtime", "id": "openclaw" }],
+    "ready": [{ "type": "runtime", "id": "openclaw" }],
+    "alive": [
+      {
+        "id": "runtime-alive",
+        "check": { "type": "runtime", "id": "openclaw", "state": "alive" },
+        "every": "5m",
+        "repair": ["recover-runtime"]
+      }
+    ]
+  },
+  "repairs": [
+    { "id": "recover-runtime", "kind": "runtime.recover", "suggest": true }
+  ]
+}

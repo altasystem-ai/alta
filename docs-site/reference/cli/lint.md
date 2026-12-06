@@ -77,6 +77,7 @@ alta lint my-agent
 
 ```text [Output]
 ok   my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
        fix: Replace them with the commit git prints and the digest alta package prints.
        docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
@@ -91,6 +92,7 @@ alta lint my-agent --strict
 
 ```text [Output · exit 1]
 FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
        fix: Replace them with the commit git prints and the digest alta package prints.
        docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
@@ -125,7 +127,8 @@ alta lint my-agent --json
           "guide": "https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1",
           "docs": "https://docs.altasystem.ai/reference/errors#chart-source-placeholder"
         }
-      ]
+      ],
+      "runsOn": "runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])"
     }
   ],
   "skipped": []
