@@ -50,7 +50,7 @@ Aucun argument.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 289) | non |  |
+| `name` | string (one of 290) | non |  |
 
 ## `executors` {#executors}
 
