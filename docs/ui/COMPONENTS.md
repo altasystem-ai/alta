@@ -148,6 +148,8 @@ for", with a list to read and an explicit approval.
 
 **States.** `idle | ready | invalid | agreeing | agreed | declined | refused | disabled`. `invalid`: a required
 field or secret is missing (the button says what). `refused`: the server said no (409 busy, capability off).
+While its plan is still being read (`disabled`, the run flow `planning`), a `note` (`role="status"`) says so and the
+action is `aria-busy`: never a silent greyed button.
 
 **Events.** `alta-agree` *(c)* `{ planId, executor, way? }` (before sending), `alta-agreed` `{ runId }`,
 `alta-decline`, `alta-refused` `{ code }`.

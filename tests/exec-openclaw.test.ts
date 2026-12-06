@@ -344,6 +344,37 @@ describe("setup.daemon-name", () => {
       expect(readFileSync(md, "utf8")).toContain("- **Name:** Nova Prime");
     } finally { rmSync(md, { force: true }); }
   });
+
+  it("OpenClaw failing: its own error line is in the run's result and shown as why it stopped, not only \"name not set\"", async () => {
+    const { failReasons } = await import("../core/runs/card");
+    process.env.FAKE_OPENCLAW_FAIL = "agents";
+    try {
+      const log: string[] = [];
+      const r = await daemonName.run({ name: "Nova" }, { log: (m: string) => log.push(m) });
+      expect(r).toEqual({ ok: false, error: "fake openclaw: agents fails (FAKE_OPENCLAW_FAIL)" });
+      expect(failReasons({ log: log.map(msg => ({ msg })), result: r }).reasons).toEqual(["Fake openclaw: agents fails (FAKE_OPENCLAW_FAIL)"]);
+    } finally { delete process.env.FAKE_OPENCLAW_FAIL; }
+  });
+
+  it("the error line of a program is the one that says what went wrong, not Node's own noise", async () => {
+    const { errorLine } = await import("../runtimes/openclaw/lib/oc.mjs" as any);
+    // OpenClaw started by a Node too old for it (a world image with Ubuntu's Node 18).
+    const node18 = [
+      "(node:4242) ExperimentalWarning: Importing JSON modules is an experimental feature and might change at any time",
+      "(Use `node --trace-warnings ...` to show where the warning was created)",
+      "node:internal/modules/esm/resolve:853",
+      "  throw new ERR_UNKNOWN_BUILTIN_MODULE(specifier);",
+      "        ^",
+      "",
+      "Error: node:sqlite is unavailable",
+      "    at file:///usr/lib/node_modules/openclaw/dist/index.js:12:9",
+      "",
+      "Node.js v18.19.1",
+    ].join("\n");
+    expect(errorLine(node18)).toBe("Error: node:sqlite is unavailable");
+    expect(errorLine("gateway not reachable on 127.0.0.1:18789\n")).toBe("gateway not reachable on 127.0.0.1:18789");
+    expect(errorLine("")).toBe("");
+  });
 });
 
 describe("the Daemon's name in IDENTITY.md and OpenClaw's config (server/lib/identity-md.mjs)", () => {

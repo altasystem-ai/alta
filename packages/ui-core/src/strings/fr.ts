@@ -37,6 +37,7 @@ export const fr: Record<StringKey, string> = {
   "agree.verb.signin": "Se connecter",
   "agree.verb.turnOn": "Activer",
   "agree.verb.open": "Ouvrir",
+  "agree.preparing": "Préparation… le bouton s'active dans un instant.",
   "agree.agreeing": "Ça démarre…",
   "agree.agreed": "Lancé",
   "agree.fill": "Remplis d'abord {field}",
