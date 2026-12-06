@@ -25,10 +25,9 @@
 import { lstatSync, readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, relative, resolve, sep, basename, extname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { core } from "../../server/lib/core.mjs";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
-const N = await core("charts/needs.ts");
+import * as N from "./needs.mjs";   // generated from core/charts/needs.ts (scripts/registry-needs.mjs)
 
 export const RULES = {
   "file-type":             { level: "error",  says: "a file of a type a chart may not hold (text: .md .txt .json; images: .png .webp .jpg .jpeg)" },
