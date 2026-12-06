@@ -41,4 +41,5 @@ If you know Helm, you already know most of this. A chart plus the owner's values
 <NextSteps :items="[
   { title: 'Your first chart in 5 minutes', text: 'Create, lint, package, install.', link: '/charts/quickstart', kind: 'guide' },
   { title: 'Anatomy of a chart', text: 'Every section, on one page.', link: '/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'If you know Kubernetes', text: 'The whole system in Kubernetes words, and where the comparison stops.', link: '/start/kubernetes', kind: 'concept' },
 ]" />

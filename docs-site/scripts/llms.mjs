@@ -59,7 +59,7 @@ export function cleanPage(md, rel) {
   return { title: data.title ?? rel, description: data.description ?? "", type: data.type ?? "", md: out + "\n" };
 }
 
-const SECTIONS = [["Get started", /^(index|quickstart|start\/|troubleshooting|changelog)/], ["Agent Charts", /^charts\//], ["Runtimes", /^runtimes\//], ["Marketplace", /^marketplace\//], ["Build worlds", /^(guides|concepts|recipes)\//], ["UI components", /^ui\//], ["Reference", /^reference\/(?!advanced\/)/], ["Contribute", /^contribute\//]];
+const SECTIONS = [["Get started", /^(index|quickstart|start\/|troubleshooting|changelog)/], ["Agent Charts", /^charts\//], ["Registry", /^marketplace\//], ["Runtimes", /^runtimes\//], ["Build worlds", /^(guides|concepts|recipes)\//], ["UI components", /^ui\//], ["Reference", /^reference\/(?!advanced\/)/], ["Contribute", /^contribute\//]];
 
 /** Writes the .md of every page into `outDir`, and the indexes. `pages` are the site's source paths (`guides/x.md`). */
 export function writeLlms(outDir, pages) {

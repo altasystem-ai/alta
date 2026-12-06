@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 // Paths are written without the language prefix; the French site puts /fr/ in front of each.
 // The site is a list of SECTIONS (at the bottom): each one is a tab of the top bar and a sidebar for its pages. A new
 // top-level section is one more entry there, nothing else.
-// Eight sections, in the order a person meets them: Get started, Agent Charts, Runtimes, Marketplace, Build worlds, UI components,
-// Reference, Contribute. A page belongs to the section of its address (the sidebar is chosen by the longest prefix).
+// Eight sections. A developer comes for one of three paths, and the first three tabs after Get started are those paths, in
+// order: write a chart (Agent Charts), publish and sell it (Registry), plug in a runtime (Runtimes). Then Build worlds,
+// UI components, Reference, Contribute. A page belongs to the section of its address (the sidebar is chosen by the longest prefix).
 import type { DefaultTheme } from "vitepress";
 
 export type Lang = "en" | "fr";
@@ -24,6 +25,14 @@ const START: Item[] = [
       { text: t("Install the CLI", "Installer la CLI"), link: "/start/install" },
       { text: t("Use with your agent", "Avec ton agent"), link: "/start/agents" },
       { text: t("How Alta works", "Comment marche Alta"), link: "/start/how-it-works" },
+    ],
+  },
+  {
+    text: t("Three paths", "Trois chemins"), items: [
+      { text: t("Write a chart", "Écrire un chart"), link: "/charts/" },
+      { text: t("Publish and sell in the registry", "Publier et vendre dans le registre"), link: "/marketplace/publish" },
+      { text: t("Plug in a runtime", "Brancher un runtime"), link: "/runtimes/" },
+      { text: t("If you know Kubernetes", "Si tu connais Kubernetes"), link: "/start/kubernetes" },
     ],
   },
   {
@@ -92,6 +101,7 @@ const RUNTIMES: Item[] = [
     text: t("Runtimes", "Runtimes"), items: [
       { text: t("What a runtime is", "Ce qu'est un runtime"), link: "/runtimes/" },
       { text: t("Write your adapter", "Écrire ton adaptateur"), link: "/runtimes/write-an-adapter" },
+      { text: t("Test it: alta runtime test", "Le tester : alta runtime test"), link: "/runtimes/write-an-adapter#test" },
     ],
   },
   {
@@ -105,30 +115,31 @@ const RUNTIMES: Item[] = [
 
 // ---------------------------------------------------------------- Marketplace
 
-/** Where charts come from that are not on the machine: repositories, their index, review and badges. */
+/** The registry: publish (and later sell) a chart in a charts repository, and where charts come from that are not on the machine. */
 const MARKETPLACE: Item[] = [
   {
-    text: t("Marketplace", "Marketplace"), items: [
+    text: t("Registry", "Registre"), items: [
       { text: t("How the marketplace works", "Comment marche la marketplace"), link: "/marketplace/" },
-      { text: t("Find and install a chart", "Trouver et installer un chart"), link: "/marketplace/find-and-install" },
-      { text: t("Add a repository", "Ajouter un dépôt"), link: "/marketplace/add-a-repository" },
     ],
   },
   {
-    text: t("Publish", "Publier"), items: [
+    text: t("Publish and sell", "Publier et vendre"), items: [
       { text: t("Publish a chart", "Publier un chart"), link: "/marketplace/publish" },
       { text: t("How charts are reviewed", "Comment les charts sont relus"), link: "/marketplace/review" },
+      { text: t("Badges", "Badges"), link: "/marketplace/badges" },
       { text: t("Run a charts repository", "Tenir un dépôt de charts"), link: "/marketplace/run-a-repository" },
     ],
   },
   {
-    text: t("Trust", "Confiance"), items: [
-      { text: t("Badges", "Badges"), link: "/marketplace/badges" },
+    text: t("Install", "Installer"), items: [
+      { text: t("Find and install a chart", "Trouver et installer un chart"), link: "/marketplace/find-and-install" },
+      { text: t("Add a repository", "Ajouter un dépôt"), link: "/marketplace/add-a-repository" },
       { text: t("Report a chart", "Signaler un chart"), link: "/marketplace/report" },
     ],
   },
   {
     text: t("Reference", "Référence"), items: [
+      { text: t("alta publish", "alta publish"), link: "/reference/cli/publish" },
       { text: t("alta search", "alta search"), link: "/reference/cli/search" },
       { text: t("alta pull", "alta pull"), link: "/reference/cli/pull" },
       { text: t("alta repo", "alta repo"), link: "/reference/cli/repo" },
@@ -311,8 +322,8 @@ export interface Section { id: string; text: L; link: string; match: string; pre
 export const SECTIONS: Section[] = [
   { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|start/|troubleshooting|changelog)", prefixes: ["/quickstart", "/start/", "/troubleshooting", "/changelog"], groups: START },
   { id: "charts", text: t("Agent Charts", "Agent Charts"), link: "/charts/", match: "^/(fr/)?charts/", prefixes: ["/charts/"], groups: CHARTS },
+  { id: "marketplace", text: t("Registry", "Registre"), link: "/marketplace/", match: "^/(fr/)?marketplace/", prefixes: ["/marketplace/"], groups: MARKETPLACE },
   { id: "runtimes", text: t("Runtimes", "Runtimes"), link: "/runtimes/", match: "^/(fr/)?runtimes/", prefixes: ["/runtimes/"], groups: RUNTIMES },
-  { id: "marketplace", text: t("Marketplace", "Marketplace"), link: "/marketplace/", match: "^/(fr/)?marketplace/", prefixes: ["/marketplace/"], groups: MARKETPLACE },
   { id: "worlds", text: t("Build worlds", "Créer des mondes"), link: "/guides/", match: "^/(fr/)?(guides|concepts|recipes)/", prefixes: ["/guides/", "/concepts/", "/recipes/"], groups: WORLDS },
   { id: "ui", text: t("UI components", "Composants UI"), link: "/ui/", match: "^/(fr/)?ui/", prefixes: ["/ui/"], groups: UI },
   { id: "reference", text: t("Reference", "Référence"), link: "/reference/", match: "^/(fr/)?reference/", prefixes: ["/reference/"], groups: REFERENCE },

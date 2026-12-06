@@ -41,4 +41,5 @@ Si tu connais Helm, tu connais déjà l'essentiel. Un chart plus les valeurs du 
 <NextSteps :items="[
   { title: 'Ton premier chart en 5 minutes', text: 'Créer, vérifier, empaqueter, installer.', link: '/fr/charts/quickstart', kind: 'guide' },
   { title: 'Anatomie d’un chart', text: 'Chaque section, sur une page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'Si tu connais Kubernetes', text: 'Tout le système dans les mots de Kubernetes, et où la comparaison s’arrête.', link: '/fr/start/kubernetes', kind: 'concept' },
 ]" />
