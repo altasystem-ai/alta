@@ -1,0 +1,16 @@
+{
+  "_note": "Script checks of the Alta Quest Standard that have no check script yet, bridged to a read-only check this game can run. A script check missing here answers 'cannot be checked yet' and never passes by itself.",
+  "script": {
+    "mail-allow-gmail-read": { "type": "module", "id": "google" },
+    "mail-allow-calendar": { "type": "module", "id": "google" },
+    "brief-get-a-test": { "type": "module", "id": "briefing" },
+    "voice-local-transcription-ready": { "type": "config", "path": "tools.media.models" },
+    "backup-first-encrypted-backup": { "type": "automation", "key": "backup", "enabled": true }
+  },
+  "quests": {
+    "core.get": "alta-installed",
+    "core.install": "alta-installed",
+    "core.launch": "alta-installed",
+    "core.team": "core-agents-present"
+  }
+}

@@ -1,0 +1,15 @@
+/* The recorder of a plan card (client/quests/capture.ts): record, a level meter, a clock, stop. Only CSS variables. */
+.capture { align-self: stretch; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.capture.recording { border-style: solid; border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+.capCtl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.capTime { font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--panelInk); }
+.capDot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); animation: capPulse 1s ease-in-out infinite; }
+@keyframes capPulse { 50% { opacity: .35; } }
+.capMeter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 25%, transparent); overflow: hidden; }
+.capMeter > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .08s linear; }
+.capRead { margin: 0; padding: 6px 10px; border-left: 3px solid var(--accent); font: italic 14px/1.45 var(--body); color: var(--panelInk); }
+.capNote, .capHeard { margin: 0; font-size: 13px; line-height: 1.45; }
+.capNote.good, .capHeard.good { color: var(--good, var(--accent)); }
+.capNote.bad, .capHeard.bad { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .capDot { animation: none; } .capMeter > i { transition: none; } }

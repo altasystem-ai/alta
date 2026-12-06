@@ -1,0 +1,20 @@
+{
+  "name": "@altasystem/cli",
+  "version": "0.3.0",
+  "description": "alta: package an agent once; anyone installs it, with a yes (chart new, lint, package, install, status, repairs).",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Cervantes Technology (Alta System)",
+  "homepage": "https://docs.altasystem.ai/reference/cli/",
+  "repository": { "type": "git", "url": "git+https://github.com/altasystem-ai/alta.git", "directory": "tools/cli" },
+  "bugs": { "url": "https://github.com/altasystem-ai/alta/issues" },
+  "keywords": ["alta", "alta-os", "agent-chart", "agents", "cli", "package-manager", "openclaw"],
+  "type": "module",
+  "sideEffects": false,
+  "bin": { "alta": "./bin/alta.mjs" },
+  "exports": { "./package.json": "./package.json" },
+  "files": ["bin", "dist/alta.js", "README.md", "LICENSE", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node build.mjs", "prepack": "node build.mjs" },
+  "publishConfig": { "access": "public", "provenance": true }
+}

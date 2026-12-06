@@ -1,0 +1,19 @@
+#toasts { position: fixed; top: 30%; left: 50%; transform: translateX(-50%); z-index: 50; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.toast { font: 700 24px var(--display); color: var(--accent); text-shadow: 0 2px 12px rgba(0,0,0,.8); animation: rise 2.6s ease forwards; text-align: center; }
+@keyframes rise { 0% { opacity: 0; transform: translateY(20px); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+#intro { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); z-index: 55; }
+.introBox { max-width: 560px; text-align: center; padding: 30px; }
+.introBox h1 { font-family: var(--display); font-size: 44px; margin: 0 0 18px; }
+.introBox p { font-size: 18px; line-height: 1.6; opacity: 0; animation: fadein 1s ease forwards; }
+@keyframes fadein { to { opacity: 1; } }
+.introBox button { margin-top: 20px; font: 700 16px var(--body); padding: 12px 26px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+@media (max-width: 1100px) { #party { width: 190px; } #right { width: 250px; } #panel { right: 14px; } #topbar { min-width: 320px; } }
+/* macOS's password dialog is open (client/quests/sysdialog.ts): on top of everything but the cutscene, never hidden. */
+#sysWait { position: fixed; z-index: 64; top: 14px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 24px));
+  display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: var(--panel); color: var(--panelInk);
+  border: 1.5px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.5), var(--q-glow); font: 15px/1.45 var(--body); }
+#sysWait .sysWaitText { flex: 1; }
+#sysWait .sysWaitText p { margin: 0; }
+#sysWait .sysWaitText p.help { margin-top: 4px; font-size: 13px; opacity: .8; }
+#sysWait .sysWaitShow { flex: none; }
+@media (max-width: 720px) { #sysWait { flex-wrap: wrap; } #sysWait .sysWaitShow { width: 100%; } }

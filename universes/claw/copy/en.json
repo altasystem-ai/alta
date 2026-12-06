@@ -1,0 +1,13 @@
+{
+ "ui.title": "Alta World",
+ "intro": [
+  "Every mind is an ocean.",
+  "Yours has a reef, and in its den lives a claw.",
+  "Everything here is real: each coral, each jellyfish, each buoy is part of your system."
+ ],
+ "giver.daemon": "The den glows softly. Your claw's memory hums: the day's traces in the sand, what matters turning to pearl.",
+ "giver.architect": "The leafy seadragon sways like kelp. \"Tell me what to grow, and I will draw the plan.\"",
+ "giver.operator": "Snap! The pistol shrimp spins around. \"The day starts early. Let's get it ready.\"",
+ "giver.reviewer": "The hermit crab taps a shell twice. \"Nothing moves in before I've checked it.\"",
+ "giver.guardian": "The old tortoise opens one eye. \"The deep keeps what you trust it with. Let's make sure it does.\""
+}

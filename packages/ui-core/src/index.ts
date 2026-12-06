@@ -1,0 +1,34 @@
+// @altasystem/ui-core: the headless half of the Alta UI library. Pure state machines of the flows the chart standard
+// needs (plan → agreement → run → proof, sign-in, choice, values, step chain, rail sizes), the client of the owner's
+// server, the words in English and French. The machines need no DOM; nothing here draws.
+export { CHART_SCHEMA, CONDITION_STATES, CONDITION_WORDS, REASONS, WORST_FIRST, conditionWord, textOf, worst } from "./model";
+export type { ConditionState, ConditionView, ConditionWord, GrantView, Reason, RepairView, Text, UnlockItem, ValueKind, ValueSpec } from "./model";
+export { patch, run, trace } from "./machine";
+export type { FxContext, Machine, Perform, Store } from "./machine";
+export { EASE, MOTION, duration, motionOff } from "./motion";
+export type { MotionToken } from "./motion";
+export { LANGS, baseLang, configureStrings, en, fill, fr, hasKey, t } from "./strings/index";
+export type { HostT, StringKey, StringTables, Strings } from "./strings/index";
+
+export { AltaError, SECRETS_COMING, clientOver, createAltaClient } from "./client";
+export type { AltaClient, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
+export {
+  AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
+  createRunStore, failLines, planCardState, progressState, proofState, runEffects, runMachine,
+} from "./flows/run";
+export type { AgreementState, PlanCardState, ProgressState, ProofResult, ProofState, RunE, RunInput, RunPhase, RunS, RunStoreOptions, RunX } from "./flows/run";
+export { FIELD_STATES, VALUES_STATES, fieldProblem, fieldState, fieldsOf, formProblems, formState, planValues, sayProblem, shownField, startValues } from "./flows/values";
+export type { FieldSpec, FieldState, Problem, Value, Values, ValuesState } from "./flows/values";
+export { CHOICE_GROUP_STATES, CHOICE_STATES, GATE_STATES, OFF_REASONS, choiceRows, gate, groupState, pickable } from "./flows/choice";
+export type { ChoiceGroupState, ChoiceRow, ChoiceState, GateState, OffReason } from "./flows/choice";
+export { SIGNIN_BLOCKS, SIGNIN_FLOWS, SIGNIN_STATES, SIGNIN_WAITS, createSigninStore, derive as signinDerive, hostCan, kindsOf, minutesLeft, minutesOf, shownLink, signinMachine, spell } from "./flows/signin";
+export type { SigninBlock, SigninE, SigninFlow, SigninInput, SigninS, SigninState, SigninStoreOptions, SigninStores, SigninWait, SigninX } from "./flows/signin";
+export { CHAIN_STATES, STEP_KINDS, STEP_STATES, applies, chainMachine, chainSteps, currentOf, kindOf, stepState } from "./flows/chain";
+export type { ChainE, ChainQuest, ChainS, ChainState, ChainStep, QuestStepLike, StepKind, StepState } from "./flows/chain";
+export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
+export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
+// A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
+export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
+
+/** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
+export const VERSION = "0.1.0";

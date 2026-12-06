@@ -1,0 +1,55 @@
+/* The scene player (player.ts): its own backdrop, letterbox bars, cards, lines with a portrait, effects, reveals,
+   the replay menu. Colours come from the active world through CSS variables. */
+#cut .cineBack { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#cut > #cutStage { position: relative; z-index: 1; }
+#cut > #cutSkip { z-index: 3; }
+#cut.cineWorld { background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, .6)); }
+#cut.cineShots:not(.cineWorld) { background: #000; }
+#cut.cineOut { animation: cineFade .7s ease forwards; }
+@keyframes cineFade { to { opacity: 0; } }
+#cut > #cutStage.cineStage { position: fixed; inset: 0; width: auto; }
+.cineBar { position: absolute; left: 0; right: 0; height: 7vh; background: #000; transition: height 1s ease; z-index: 2; }
+.cineBar.top { top: 0; } .cineBar.bottom { bottom: 0; }
+.cineTall .cineBar { height: 13vh; }
+.cineLayer { position: absolute; inset: 0; overflow: hidden; }
+.cinePage { width: min(1280px, 96vw); height: min(720px, 86vh); border: 0; border-radius: 12px; background: #000; }
+
+.cineCard { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #f6f3ec; padding: 0 6vw; animation: cineInOut var(--d, 3s) ease both; text-shadow: 0 2px 18px rgba(0, 0, 0, .6); }
+.cineCard h1 { font: 300 clamp(30px, 4.6vw, 58px)/1.15 var(--display, serif); letter-spacing: .02em; margin: 0 0 18px; }
+.cineCard p { font: 300 clamp(18px, 2.1vw, 26px)/1.5 var(--body, sans-serif); max-width: 780px; margin: 0; color: #ebe6dc; }
+.cineCard h1 + p { color: var(--accent, #f0cf8a); }
+@keyframes cineInOut { 0% { opacity: 0; transform: translateY(10px) scale(.985); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
+
+.cineLine { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(13vh + 26px); width: min(820px, 88vw); box-sizing: border-box;
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-items: center; background: rgba(5, 6, 10, .74);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 16px; padding: 16px 22px; animation: cineInOut var(--d, 3s) ease both; }
+.cinePortrait { grid-row: span 2; width: 48px; height: 48px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fff 0, currentColor 42%, transparent 72%); box-shadow: 0 0 24px currentColor; }
+.cineLine b { color: #fff; font: 600 13px var(--body, sans-serif); letter-spacing: .08em; text-transform: uppercase; }
+.cineLine p { margin: 0; font: 400 19px/1.45 var(--body, sans-serif); color: #efebe2; }
+.cineLine > p:only-child { grid-column: 1 / -1; text-align: center; font-style: italic; }
+
+.cineFlash { position: absolute; inset: 0; background: #fff; animation: cineFlash var(--d, .8s) ease-out both; pointer-events: none; }
+@keyframes cineFlash { 0% { opacity: .85; } 100% { opacity: 0; } }
+.cineRings, .cineReveal { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
+.cineRings i, .cineReveal i { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  border: 2px solid var(--accent, #f0cf8a); box-shadow: 0 0 18px var(--accent, #f0cf8a); animation: cineRing 1.6s ease-out infinite both; }
+.cineRings i:nth-child(2), .cineReveal i:nth-child(2) { animation-delay: .35s; }
+.cineRings i:nth-child(3) { animation-delay: .7s; }
+@keyframes cineRing { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(7); opacity: 0; } }
+.cineReveal b { position: absolute; left: 0; top: 60px; transform: translateX(-50%); white-space: nowrap; color: #fff;
+  font: 600 16px var(--body, sans-serif); letter-spacing: .05em; text-shadow: 0 2px 12px #000; animation: cineOpacity var(--d, 3s) ease both; }
+@keyframes cineOpacity { 0% { opacity: 0; } 14% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
+
+/* While a scene plays, the interface steps back. */
+body.cine .hud, body.cine #help, body.cine #guide, body.cine #panel, body.cine #window, body.cine #toasts, body.cine #intro { opacity: 0; pointer-events: none; transition: opacity .4s; }
+
+/* The replay menu (a tab of the big window). */
+.cineMenu { display: grid; gap: 18px; padding: 4px 20px 20px; }
+.cineMenu h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.cineRow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.cineRow .what { flex: 1; display: grid; gap: 2px; }
+.cineRow .what small { color: var(--muted); }
+.cineRow .new { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+.cineDetail { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }

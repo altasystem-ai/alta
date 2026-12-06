@@ -1,0 +1,3 @@
+error: quests.json › quests[0].steps[0].human: core.my-pack.hello/wave: a manual step says why only the player can do it (human) [step.manual-reason] (see https://docs.altasystem.ai/reference/errors#step-manual-reason)
+fix: Add `"human"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`.
+docs: https://docs.altasystem.ai/reference/errors#step-manual-reason

@@ -1,0 +1,111 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "local-tts",
+  "version": "0.2.0",
+  "kind": "package",
+  "title": {
+    "en": "Local speech",
+    "fr": "Synthèse vocale locale"
+  },
+  "summary": {
+    "en": "Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.",
+    "fr": "Transforme un long texte en un fichier audio (Opus, MP3 ou WAV) avec un serveur de synthèse vocale local."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos",
+        "arch": [
+          "arm64"
+        ]
+      }
+    ],
+    "needs": [
+      "audio"
+    ],
+    "notes": {
+      "macos": {
+        "en": "The default local TTS server runs on MLX (mlx-audio): Apple silicon Macs only; needs ffmpeg and jq (Homebrew).",
+        "fr": "Le serveur de synthèse local par défaut tourne sur MLX (mlx-audio) : Mac Apple silicon seulement ; il faut ffmpeg et jq (Homebrew)."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "files": {
+        "command": "tts-synth.sh",
+        "config_example": "config/config.json.example"
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "bash",
+            "how": "macOS built-in"
+          },
+          {
+            "name": "ffmpeg",
+            "how": "brew install ffmpeg (ffprobe comes with it)"
+          },
+          {
+            "name": "jq",
+            "how": "brew install jq"
+          },
+          {
+            "name": "curl",
+            "how": "macOS built-in"
+          },
+          {
+            "name": "bc",
+            "how": "macOS built-in"
+          }
+        ],
+        "services": [
+          {
+            "name": "local TTS server",
+            "how": "an OpenAI-compatible /v1/audio/speech server, e.g. mlx-audio serving Qwen3-TTS on 127.0.0.1:8791"
+          }
+        ],
+        "config": [
+          {
+            "name": "~/.config/local-tts/config.json",
+            "how": "optional voice block {baseUrl, model, extraBody{ref_audio, ref_text, lang_code}}; LOCAL_TTS_CONFIG / LOCAL_TTS_CONFIG_KEY read it from another JSON file"
+          }
+        ],
+        "accounts": []
+      },
+      "description": "Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server."
+    }
+  },
+  "parts": [],
+  "proofs": {
+    "ready": [],
+    "installed": [
+      {
+        "type": "bin",
+        "name": "tts-synth.sh"
+      }
+    ]
+  }
+}

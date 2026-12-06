@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""alta-platforms-check [ROOT] [--json]: validate the [platforms] table of every module and core agent of an Alta OS
+repo, from their charts (ROOT/modules/*/chart.json, the core agents of ROOT/agents/chart.json; default ROOT: the repo
+holding this engine). The table is the chart's support.platforms plus its scripts for each system.
+
+A chart without a platform, or with an invalid table, is a FAIL (rules: lib/alta_platforms.py, engine/STEPS.md).
+Read-only, offline. Exit 0 = every manifest valid, 1 = at least one FAIL, 2 = usage. --json prints one object:
+{"ok": bool, "manifests": [{"path", "kind", "id", "platforms", "errors"}]}.
+"""
+import glob
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+ENGINE = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_owner  # noqa: E402
+import alta_platforms  # noqa: E402
+import alta_chart  # noqa: E402
+
+
+def check(root):
+    rows = []
+    for m in alta_chart.manifests(root):
+        if m["data"] is None:
+            rows.append({"path": m["chart"], "kind": m["kind"], "id": None, "platforms": None, "errors": [m["error"]]})
+            continue
+        errs = alta_platforms.validate(m["data"], m["folder"], m["kind"])
+        rows.append({"path": m["path"], "kind": m["kind"], "id": m["id"],
+                     "platforms": alta_platforms.summary(m["data"]), "errors": errs})
+    return rows
+
+
+def main(argv):
+    as_json = "--json" in argv
+    args = [a for a in argv if a != "--json"]
+    if len(args) > 1 or any(a.startswith("-") for a in args):
+        print(__doc__, file=sys.stderr)
+        return 2
+    root = os.path.realpath(args[0]) if args else alta_owner.alta_root(ENGINE)
+    rows = check(root)
+    if not rows:
+        print("FAIL no module chart (modules/*/chart.json) nor core agent (agents/chart.json) under %s" % root, file=sys.stderr)
+        return 1
+    bad = [r for r in rows if r["errors"]]
+    if as_json:
+        print(json.dumps({"ok": not bad, "manifests": rows}, ensure_ascii=False))
+    else:
+        for r in rows:
+            if r["errors"]:
+                for e in r["errors"]:
+                    print("FAIL %s: %s" % (r["path"], e))
+            else:
+                pl = r["platforms"]
+                print("OK   %s: %s%s" % (r["path"], ", ".join(pl["os"]),
+                                         (" (" + "/".join(pl["arch"]) + ")") if pl.get("arch") else ""))
+        print("== %d manifests, %d FAIL" % (len(rows), len(bad)))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

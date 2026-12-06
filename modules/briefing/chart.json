@@ -1,0 +1,440 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "briefing",
+  "version": "0.2.0",
+  "kind": "module",
+  "title": {
+    "en": "Briefs",
+    "fr": "Points du jour"
+  },
+  "summary": {
+    "en": "Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.",
+    "fr": "Les points A5 du matin et du soir et le podcast du matin, envoyés sur la tablette, annotations suivies."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Reads today's mail and events for the brief.",
+          "fr": "Lit le courrier et les événements du jour pour le brief."
+        },
+        "homepage": "https://myaccount.google.com/permissions",
+        "hosts": [
+          "accounts.google.com",
+          "*.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "calendar",
+          "identifiers"
+        ],
+        "required": false
+      },
+      {
+        "id": "remarkable-cloud",
+        "name": "reMarkable",
+        "purpose": {
+          "en": "Delivers the brief to your reMarkable (or to your iPad, through iCloud).",
+          "fr": "Livre le brief sur ta reMarkable (ou sur ton iPad, par iCloud)."
+        },
+        "homepage": "https://my.remarkable.com",
+        "hosts": [
+          "my.remarkable.com",
+          "*.cloud.remarkable.com",
+          "*.cloud.remarkable.engineering"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "files",
+          "identifiers"
+        ],
+        "required": false
+      },
+      {
+        "id": "weather",
+        "name": "wttr.in",
+        "purpose": {
+          "en": "The day's weather for where you are.",
+          "fr": "La météo du jour là où tu es."
+        },
+        "hosts": [
+          "wttr.in"
+        ],
+        "phase": [
+          "run"
+        ],
+        "required": false,
+        "data": [
+          "location"
+        ]
+      },
+      {
+        "id": "news",
+        "name": "News feeds",
+        "purpose": {
+          "en": "A few AI news headlines (public RSS feeds).",
+          "fr": "Quelques titres d'actualité IA (flux RSS publics)."
+        },
+        "hosts": [
+          "techcrunch.com",
+          "www.theverge.com",
+          "hnrss.org",
+          "simonwillison.net",
+          "www.technologyreview.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "required": false,
+        "data": [
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Renders with Google Chrome headless (/Applications/Google Chrome.app) and delivers to a reMarkable or an iPad. Tested on macOS (Apple silicon) only. Linux: not tried (Chrome path and tablet delivery to port).",
+        "fr": "Rendu avec Google Chrome sans fenêtre (/Applications/Google Chrome.app), envoi vers une reMarkable ou un iPad. Testé sur macOS (Apple silicon) seulement. Linux : pas essayé (chemin de Chrome et envoi vers la tablette à porter)."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "sunrise",
+        "version": ">=0.1.0 <0.2.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {},
+    "channel": {
+      "optional": true
+    }
+  },
+  "values": {
+    "timezone": {
+      "kind": "text",
+      "label": {
+        "en": "Your time zone",
+        "fr": "Ton fuseau horaire"
+      },
+      "from": "owner.timezone",
+      "default": "",
+      "required": false,
+      "pattern": "^$|^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$"
+    },
+    "language": {
+      "kind": "text",
+      "label": {
+        "en": "The language of the briefs",
+        "fr": "La langue des points"
+      },
+      "from": "owner.language",
+      "default": "English",
+      "pattern": "^[A-Za-z][A-Za-z -]{1,30}$"
+    },
+    "journal-folder": {
+      "kind": "text",
+      "label": {
+        "en": "The tablet folder of the briefs",
+        "fr": "Le dossier des points sur la tablette"
+      },
+      "default": "/Alta",
+      "pattern": "^/[^\\n\"]{0,80}$"
+    },
+    "syncthing-folders": {
+      "kind": "text",
+      "label": {
+        "en": "Syncthing folders to report on",
+        "fr": "Les dossiers Syncthing à suivre"
+      },
+      "default": "",
+      "required": false,
+      "pattern": "^[a-z0-9 -]*$"
+    },
+    "delivery-target": {
+      "kind": "text",
+      "label": {
+        "en": "Where the briefs go",
+        "fr": "Où partent les points"
+      },
+      "default": "remarkable",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+    },
+    "score-log": {
+      "kind": "text",
+      "label": {
+        "en": "Your evening scores file",
+        "fr": "Ton fichier de notes du soir"
+      },
+      "default": "",
+      "required": false,
+      "pattern": "^[A-Za-z0-9_./~ -]*$"
+    },
+    "weather-lang": {
+      "kind": "text",
+      "label": {
+        "en": "The weather's language",
+        "fr": "La langue de la météo"
+      },
+      "default": "en",
+      "pattern": "^[a-z]{2}(-[a-z]{2})?$"
+    },
+    "podcast-listener": {
+      "kind": "text",
+      "label": {
+        "en": "Who the podcast speaks to",
+        "fr": "À qui parle le podcast"
+      },
+      "default": "owner",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,30}$"
+    },
+    "tts-respell": {
+      "kind": "text",
+      "label": {
+        "en": "Words the voice says another way",
+        "fr": "Les mots que la voix dit autrement"
+      },
+      "default": "",
+      "required": false,
+      "pattern": "^([^\\s=]+=[^\\s=]+( [^\\s=]+=[^\\s=]+)*)?$"
+    },
+    "git-repos": {
+      "kind": "text",
+      "label": {
+        "en": "Code folders to report on",
+        "fr": "Les dossiers de code à suivre"
+      },
+      "default": "~/.openclaw/workspace",
+      "pattern": "^[A-Za-z0-9_./~ -]*$"
+    }
+  },
+  "skills": [
+    {
+      "slug": "morning-briefing",
+      "path": "skills/morning-briefing"
+    },
+    {
+      "slug": "bedtime-briefing",
+      "path": "skills/bedtime-briefing"
+    }
+  ],
+  "hooks": {
+    "title": {
+      "kind": "value",
+      "contract": 1,
+      "args": [
+        "{kind}",
+        "{date}"
+      ],
+      "pattern": "^[^/\\n]{1,80}$",
+      "default": "{owner_display} {kind} {date}",
+      "timeoutS": 10,
+      "doc": "Journal document title for the day's brief; used by both skills and by the annotation pull."
+    },
+    "evening-trend": {
+      "kind": "section",
+      "contract": 1,
+      "args": [
+        "{date}"
+      ],
+      "heading": "Evening check, last 7 days",
+      "maxLines": 15,
+      "timeoutS": 20,
+      "doc": "Bedtime collect: the owner's evening self-scores over the last 7 days."
+    },
+    "evening-log": {
+      "kind": "record",
+      "contract": 1,
+      "args": [
+        "{date}",
+        "{fields}"
+      ],
+      "timeoutS": 20,
+      "doc": "Bedtime skill, after reading the annotated Check du soir: key=value fields (day passion energy mood pain stress nutrition routine source note)."
+    },
+    "passion-status": {
+      "kind": "section",
+      "contract": 1,
+      "args": [
+        "{date}"
+      ],
+      "heading": "Passion check, last 7 days",
+      "maxLines": 6,
+      "timeoutS": 20,
+      "doc": "Morning collect: the owner's 7-day passion status; a line ALERT asks the skill for its meeting action."
+    },
+    "passion-log": {
+      "kind": "record",
+      "contract": 1,
+      "args": [
+        "{date}",
+        "{fields}"
+      ],
+      "timeoutS": 20,
+      "doc": "Morning skill (Check #1) and bedtime skill: key=value fields (day passion source note), or alert=done after the alert meeting. Prints OK, then the STATUS line, and ALERT when the meeting is due."
+    },
+    "evening-routine": {
+      "kind": "section",
+      "contract": 1,
+      "args": [],
+      "heading": "Evening shutdown sequence",
+      "maxLines": 15,
+      "timeoutS": 10,
+      "doc": "Bedtime collect: the steps of the owner's evening routine, one per line, printed as tick boxes in the Check du soir."
+    }
+  },
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "files": {
+        "collect_morning": "briefing-collect.sh",
+        "collect_bedtime": "bedtime-collect.sh",
+        "render": "briefing-render.sh",
+        "annotation_watch": "briefing-annot-watch.sh",
+        "news": "ai-news.py",
+        "selftest": "briefing-selftest.sh",
+        "compose": "brief-compose.py",
+        "compose_config": "briefs.default.toml",
+        "podcast": "podcast-episode.py"
+      },
+      "packages": {
+        "remarkable-tools": {
+          "version": ">=0.2, <0.3",
+          "via": "~/.local/bin/rm-pull-annotations.py, rm-deliver (default delivery target)"
+        }
+      },
+      "workflows": {
+        "sunrise": {
+          "version": ">=0.1, <0.2",
+          "via": "~/.local/bin/sunrise.py (bedtime brief: location and sunrise)"
+        }
+      },
+      "requires": {
+        "devices": [
+          {
+            "name": "remarkable",
+            "how": "paired rmapi (package remarkable); or param delivery_target = ipad (workflow ipad)"
+          }
+        ],
+        "accounts": [
+          {
+            "name": "google-calendar",
+            "how": "claude connector"
+          },
+          {
+            "name": "gmail",
+            "how": "claude connector"
+          }
+        ],
+        "bins": [
+          {
+            "name": "rmapi",
+            "how": "~/.local/bin/rmapi, paired (package remarkable README)"
+          },
+          {
+            "name": "claude",
+            "how": "Claude Code CLI with the calendar and mail connectors"
+          },
+          {
+            "name": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "how": "Google Chrome (headless PDF render)"
+          }
+        ],
+        "engine": [
+          "alta-hook"
+        ]
+      },
+      "optional": {
+        "packages": {
+          "health-watch": {
+            "bin": "health-receiver.py"
+          },
+          "plaud-pull": {
+            "bin": "plaud"
+          }
+        },
+        "workflows": {
+          "people-digest": {
+            "bin": "people-digest.py"
+          }
+        }
+      },
+      "placeholders": {
+        "kind": {
+          "pattern": "^(morning|bedtime)$"
+        },
+        "date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "default": "today"
+        },
+        "fields": {
+          "pattern": "^[a-z_]+=[^\\n]{0,500}$",
+          "variadic": true
+        }
+      },
+      "description": "Morning and bedtime A5 briefs and the morning podcast: collect inputs, render to PDF with headless Chrome, deliver to the tablet, watch for annotations."
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "briefing"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "briefing"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "briefing"
+      }
+    ]
+  }
+}

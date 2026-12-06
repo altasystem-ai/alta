@@ -1,0 +1,12 @@
+| Dans le chart | Dans le jeu | Comment |
+| --- | --- | --- |
+| installation (release) | quête | `<branche>.<chart>.install` : ton oui, puis les charts requis, les connexions, les parties et les preuves, dans l'ordre |
+| désinstallation | quête | `<branche>.<chart>.remove` : le retour arrière de chaque partie, dans l'ordre inverse |
+| retour à une révision | quête | `<branche>.<chart>.rollback` : l'accord du propriétaire, puis les parties et les preuves de la révision retrouvée |
+| partie | étape de quête | une étape d'action : la carte de plan de son exécuteur, puis ton oui |
+| connexion | étape de quête | une étape d'action qui demande le secret ou le code à son étape, jamais comme une valeur |
+| preuve | succès | une étape de vérification qui passe au vert quand la preuve tient |
+| requires | arbre de talents | une étape de vérification par chart requis : l'arbre montre ce qui débloque quoi |
+| capacité | compétence | ce que le chart permet aux agents de faire, montré comme une compétence une fois ses preuves tenues |
+| localité, services | une ligne et une liste à l'étape d'accord | à quel point il a besoin du réseau, puis chaque service en ligne qui s'applique : pourquoi, compte ou non, ce qui sort de la machine |
+| besoin | une ligne à l'étape d'accord, puis des étapes de connexion | à quel fournisseur chaque besoin est lié (« pensera avec ton abonnement Claude · changer »), puis les connexions du fournisseur s'il n'est pas encore connecté |

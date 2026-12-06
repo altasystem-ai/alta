@@ -1,0 +1,37 @@
+// channel { id, state? }: a chat channel of OpenClaw has an account. Read only, OpenClaw 2026.12.2:
+//   configured (default)  `openclaw channels list --json` → `chat.<id>.accounts` is not empty (shape read on the
+//                         owner's Mac; the command reads the local inventory, without contacting the Gateway)
+//   paired                configured, and `openclaw pairing list <id> --json` → `requests` is empty (no sender waits)
+// `channels list` runs once for every channel check of a round (cached 5 s). The result never carries an account id, a
+// sender or a code. Note: OpenClaw says `pairing list` may prune expired requests while it lists (docs/cli/pairing.md).
+
+import { run } from "./run.mjs";
+
+const ID = /^[a-z][a-z0-9-]{0,31}$/;
+let memo = { at: 0, p: null };
+async function inventory(openclaw) {
+  if (memo.p && Date.now() - memo.at < 5000) return memo.p;
+  memo = { at: Date.now(), p: run(openclaw, ["channels", "list", "--json"], 20000).then(r => { try { return r.ok ? JSON.parse(r.out) : null; } catch { return null; } }) };
+  return memo.p;
+}
+/** Tests reset the cache between two states of the fake. */
+export const forget = () => { memo = { at: 0, p: null }; };
+
+export default async function channel(k, env, via = "") {
+  const id = String(k.id ?? "");
+  if (!ID.test(id)) return { status: "unverifiable", detail: "channel check needs a channel id" };
+  const state = k.state ?? "configured";
+  if (state !== "configured" && state !== "paired") return { status: "unverifiable", detail: `channel: unknown state ${String(state)}` };
+  const j = await inventory(env.openclaw);
+  if (!j || typeof j.chat !== "object") return { status: "unverifiable", detail: `openclaw channels list did not answer${via}` };
+  const n = Array.isArray(j.chat[id]?.accounts) ? j.chat[id].accounts.length : 0;
+  if (!n) return { status: "fail", detail: `${id} has no account in OpenClaw yet${via}` };
+  if (state === "configured") return { status: "pass", detail: `${id} is connected to OpenClaw${via}` };
+  const p = await run(env.openclaw, ["pairing", "list", id, "--json"], 20000);
+  let requests = null;
+  try { requests = p.ok ? JSON.parse(p.out).requests : null; } catch {}
+  if (!Array.isArray(requests)) return { status: "unverifiable", detail: `openclaw pairing list did not answer${via}` };
+  return requests.length
+    ? { status: "fail", detail: `${id}: a pairing request still waits for approval${via}` }
+    : { status: "pass", detail: `${id} is connected and no pairing request waits${via}` };
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "my-chart",
+  "version": "0.1.0",
+  "kind": "quest-pack",
+  "title": {
+    "en": "My first chart",
+    "fr": "Ma première chart"
+  },
+  "summary": {
+    "en": "One quest that adds to the core branch: the smallest chart that passes alta lint.",
+    "fr": "Une quête qui s'ajoute à la branche core : la plus petite chart qui passe alta lint."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      },
+      {
+        "os": "windows"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [],
+  "package": {
+    "type": "data"
+  },
+  "parts": [
+    {
+      "id": "add",
+      "do": "item.data",
+      "proof": []
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "chart",
+        "id": "my-chart"
+      }
+    ]
+  },
+  "branch": {
+    "schema": "alta.quests/0.3",
+    "branch": "core",
+    "quests": [
+      {
+        "id": "my-chart-welcome",
+        "uid": "core.my-chart.welcome",
+        "act": 1,
+        "giver": "daemon",
+        "main": false,
+        "title": {
+          "en": "My first chart: first steps",
+          "fr": "Ma première chart : premiers pas"
+        },
+        "summary": {
+          "en": "Read what this chart adds, then say it is done.",
+          "fr": "Lis ce que cette chart ajoute, puis dis que c'est fait."
+        },
+        "reward": {
+          "xp": 30
+        },
+        "steps": [
+          {
+            "id": "read",
+            "kind": "manual",
+            "human": "judge",
+            "title": {
+              "en": "Read what this pack is about",
+              "fr": "Lire de quoi parle ce pack"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

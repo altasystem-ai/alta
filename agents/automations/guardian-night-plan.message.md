@@ -1,0 +1,1 @@
+../guardian/automation/night-plan.message.md

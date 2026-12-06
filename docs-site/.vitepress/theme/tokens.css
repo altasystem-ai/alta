@@ -1,0 +1,148 @@
+/* Alta OS docs: design tokens, light (default) and dark.
+   The brand of Alta: pure black in dark mode, a soft light-blue accent, Hanken Grotesk (bundled with the site, theme/index.ts;
+   the system sans while it loads). The structure and the calm come from the great API docs: white paper, hairlines, soft shadows, and a
+   code panel that is dark in both modes. No glow. */
+:root {
+  --alta-blue: #8ec8ff;
+  --alta-blue-deep: #0a64c8;
+
+  /* light: paper */
+  --alta-bg: #ffffff;
+  --alta-bg2: #f6f7f9;
+  --alta-panel: #ffffff;
+  --alta-ink: #0f1419;
+  --alta-soft: #3c4350;
+  --alta-muted: #5c6370;
+  --alta-link: #0a64c8;
+  --alta-accent: #0a64c8;
+  --alta-accent-soft: #0a64c812;
+  --alta-accent-line: #0a64c840;
+  --alta-hair: #0f141912;
+  --alta-hair2: #0f14191f;
+  --alta-code-inline-bg: #eef1f5;
+  --alta-code-inline-ink: #1f2430;
+  --alta-shadow-sm: 0 1px 2px #0f14190d;
+  --alta-shadow: 0 1px 2px #0f14190a, 0 6px 20px -6px #0f14191f;
+  --alta-shadow-lg: 0 2px 4px #0f14190a, 0 24px 48px -16px #0f141938;
+
+  /* the code panel: dark in both modes */
+  --alta-code-bg: #0c0e12;
+  --alta-code-head: #14171d;
+  --alta-code-line: #ffffff14;
+  --alta-code-ink: #e6e9ef;
+  --alta-code-muted: #8b93a1;
+  --alta-code-prompt: #8ec8ff;
+  --alta-code-ok: #8fd69a;
+  --alta-step: #0a64c8;
+
+  /* callouts */
+  --alta-note: #0a64c8; --alta-note-bg: #0a64c80d;
+  --alta-tip: #1d7a3e; --alta-tip-bg: #1d7a3e0d;
+  --alta-warn: #b3261e; --alta-warn-bg: #b3261e0b;
+  --alta-soon: #8a5a00; --alta-soon-bg: #c88a120f;
+
+  --vp-font-family-base: 'Hanken Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --vp-font-family-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+  --vp-c-bg: var(--alta-bg);
+  --vp-c-bg-alt: var(--alta-bg2);
+  --vp-c-bg-elv: var(--alta-panel);
+  --vp-c-bg-soft: var(--alta-bg2);
+  --vp-c-text-1: var(--alta-ink);
+  --vp-c-text-2: var(--alta-soft);
+  --vp-c-text-3: var(--alta-muted);
+  --vp-c-divider: var(--alta-hair);
+  --vp-c-border: var(--alta-hair2);
+  --vp-c-gutter: var(--alta-hair);
+  --vp-c-brand-1: var(--alta-link);
+  --vp-c-brand-2: #0852a6;
+  --vp-c-brand-3: #0a64c8;
+  --vp-c-brand-soft: var(--alta-accent-soft);
+  --vp-code-color: var(--alta-code-inline-ink);
+  --vp-code-bg: var(--alta-code-inline-bg);
+  --vp-code-block-bg: var(--alta-code-bg);
+  --vp-code-block-color: var(--alta-code-ink);
+  --vp-code-block-divider-color: var(--alta-code-line);
+  --vp-code-copy-code-bg: #ffffff0d;
+  --vp-code-copy-code-hover-bg: #ffffff1a;
+  --vp-code-copy-code-border-color: transparent;
+  --vp-code-copy-code-hover-border-color: #ffffff26;
+  --vp-code-copy-code-active-text: var(--alta-code-muted);
+  --vp-code-line-highlight-color: #8ec8ff14;
+  --vp-code-font-size: 13.5px;
+  --vp-code-line-height: 1.7;
+  --vp-c-tip-1: var(--alta-tip); --vp-c-tip-soft: var(--alta-tip-bg);
+  --vp-c-warning-1: var(--alta-soon); --vp-c-warning-soft: var(--alta-soon-bg);
+  --vp-c-danger-1: var(--alta-warn); --vp-c-danger-soft: var(--alta-warn-bg);
+  --vp-c-note-1: var(--alta-note); --vp-c-note-soft: var(--alta-note-bg);
+  --vp-button-brand-bg: var(--alta-ink);
+  --vp-button-brand-text: #fff;
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-bg: #000;
+  --vp-button-brand-hover-text: #fff;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-active-bg: #000;
+  --vp-button-brand-active-text: #fff;
+  --vp-button-alt-bg: transparent;
+  --vp-button-alt-border: var(--alta-hair2);
+  --vp-button-alt-text: var(--alta-ink);
+  --vp-button-alt-hover-bg: var(--alta-bg2);
+  --vp-button-alt-hover-border: var(--alta-hair2);
+  --vp-button-alt-hover-text: var(--alta-ink);
+  --vp-nav-bg-color: #ffffffe6;
+  --vp-nav-height: 60px;
+  --vp-sidebar-bg-color: var(--alta-bg);
+  --vp-sidebar-width: 280px;
+  --vp-local-nav-bg-color: var(--alta-bg);
+  --vp-badge-tip-text: var(--alta-tip); --vp-badge-tip-bg: var(--alta-tip-bg); --vp-badge-tip-border: transparent;
+  --vp-badge-warning-text: var(--alta-soon); --vp-badge-warning-bg: var(--alta-soon-bg); --vp-badge-warning-border: transparent;
+  --vp-badge-danger-text: var(--alta-warn); --vp-badge-danger-bg: var(--alta-warn-bg); --vp-badge-danger-border: transparent;
+  --vp-badge-info-text: var(--alta-soft); --vp-badge-info-bg: var(--alta-bg2); --vp-badge-info-border: transparent;
+  --vp-home-hero-name-color: var(--alta-ink);
+  --docsearch-primary-color: var(--alta-link);
+  --vp-local-search-highlight-bg: var(--alta-accent-soft);
+  --vp-local-search-highlight-text: var(--alta-link);
+}
+
+.dark {
+  /* dark: pure black, as Alta */
+  --alta-bg: #000000;
+  --alta-bg2: #0b0c0e;
+  --alta-panel: #0e0f12;
+  --alta-ink: #f3f4f6;
+  --alta-soft: #c6cad2;
+  --alta-muted: #959ba6;
+  --alta-link: #8ec8ff;
+  --alta-accent: #8ec8ff;
+  --alta-accent-soft: #8ec8ff14;
+  --alta-accent-line: #8ec8ff4d;
+  --alta-hair: #ffffff14;
+  --alta-hair2: #ffffff21;
+  --alta-code-inline-bg: #16181d;
+  --alta-code-inline-ink: #e6e9ef;
+  --alta-shadow-sm: none;
+  --alta-shadow: 0 0 0 1px #ffffff08;
+  --alta-shadow-lg: 0 24px 64px -24px #000000;
+
+  --alta-code-bg: #0b0c0f;
+  --alta-code-head: #111317;
+  --alta-code-line: #ffffff12;
+  --alta-step: #8ec8ff;
+
+  --alta-note: #8ec8ff; --alta-note-bg: #8ec8ff0d;
+  --alta-tip: #8fd69a; --alta-tip-bg: #8fd69a0d;
+  --alta-warn: #ff9b85; --alta-warn-bg: #ff9b850d;
+  --alta-soon: #f0cf8a; --alta-soon-bg: #f0cf8a0d;
+
+  --vp-c-brand-1: var(--alta-link);
+  --vp-c-brand-2: #b5dbff;
+  --vp-c-brand-3: #8ec8ff;
+  --vp-c-brand-soft: var(--alta-accent-soft);
+  --vp-button-brand-bg: var(--alta-ink);
+  --vp-button-brand-text: #000;
+  --vp-button-brand-hover-bg: #fff;
+  --vp-button-brand-hover-text: #000;
+  --vp-button-brand-active-bg: #fff;
+  --vp-button-brand-active-text: #000;
+  --vp-nav-bg-color: #000000d9;
+  --vp-home-hero-name-color: var(--alta-ink);
+}

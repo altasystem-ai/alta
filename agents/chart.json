@@ -1,0 +1,718 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "core-agents",
+  "version": "0.5.0",
+  "kind": "team",
+  "title": {
+    "en": "The core agents",
+    "fr": "Les agents du cœur"
+  },
+  "summary": {
+    "en": "Guardian, Operator, Reviewer and Architect: the four agents that keep Alta OS running, reviewed and improving.",
+    "fr": "Guardian, Operator, Reviewer et Architect : les quatre agents qui font tourner Alta OS, le relisent et l'améliorent."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local-first",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Runs as an OpenClaw agent with launchd jobs. Tested on macOS (Apple silicon) only; lib/alta_platform.py has a Linux (systemd --user) path tested against fakes, never on a real host.",
+        "fr": "Tourne comme un agent OpenClaw avec des tâches launchd. Testé sur macOS (Apple silicon) seulement ; lib/alta_platform.py a un chemin Linux (systemd --user) testé avec des imitations, jamais sur une vraie machine."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [],
+  "needs": {
+    "mind": {},
+    "channel": {}
+  },
+  "agents": [
+    {
+      "id": "guardian",
+      "name": {
+        "en": "Guardian (core)",
+        "fr": "Guardian (cœur)"
+      },
+      "emoji": "🛡️",
+      "domain": "guardian",
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "fallbacks": [],
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "exec",
+            "sessions_send",
+            "message",
+            "workboard_list",
+            "workboard_read",
+            "workboard_create",
+            "workboard_comment"
+          ],
+          "deny": [
+            "read",
+            "write",
+            "edit",
+            "apply_patch",
+            "process",
+            "browser",
+            "computer",
+            "automations",
+            "gateway",
+            "openclaw",
+            "secrets",
+            "sessions_spawn",
+            "sessions_create",
+            "skill_workshop",
+            "gbrain__remember",
+            "gbrain__forget",
+            "workboard_complete",
+            "workboard_move",
+            "workboard_block",
+            "workboard_dispatch",
+            "workboard_claim",
+            "canvas",
+            "nodes",
+            "terminal"
+          ]
+        },
+        "exec": {
+          "mode": "allowlist",
+          "allow": [
+            {
+              "bin": "guardian-act"
+            }
+          ]
+        }
+      },
+      "wake": [
+        "guardian-night-plan",
+        "guardian-over-budget"
+      ],
+      "watch": {
+        "function": "reserve",
+        "controller": "status.json freshness",
+        "mother": "reviewer",
+        "watches": [
+          "run",
+          "build"
+        ]
+      },
+      "instance": [
+        "memory/*"
+      ],
+      "engine": {
+        "wake": {
+          "automations": [
+            "Guardian · night plan",
+            "Guardian · operator over budget"
+          ],
+          "night_plan": "15 0 * * * (owner time zone)",
+          "on_budget": "trigger on status.json escalation.budget.over (pulse.py), 6 h dedupe"
+        },
+        "hooks": {
+          "charter-addendum": {
+            "when": "render",
+            "kind": "addendum",
+            "target": "AGENTS.md",
+            "maxLines": 80,
+            "contract": 1,
+            "doc": "Owner-specific rules appended to the agent's AGENTS.md (never replaces template text)."
+          },
+          "extra-tools": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.allow",
+            "contract": 1,
+            "doc": "Extra tools allowed for this agent."
+          },
+          "extra-exec": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.exec.allow",
+            "contract": 1,
+            "doc": "Extra exec allowlist entries (owner hook commands in core)."
+          },
+          "extra-automations": {
+            "when": "render",
+            "kind": "extend",
+            "field": "automations",
+            "contract": 1,
+            "doc": "Owner automations run by this agent (created disabled, never overwritten)."
+          }
+        }
+      }
+    },
+    {
+      "id": "operator",
+      "name": {
+        "en": "Operator (core)",
+        "fr": "Operator (cœur)"
+      },
+      "emoji": "🔥",
+      "domain": "operator",
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md",
+        "runbooks"
+      ],
+      "model": "need:mind",
+      "fallbacks": [],
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "sessions_send",
+            "message",
+            "workboard_list",
+            "workboard_read",
+            "workboard_create",
+            "workboard_comment",
+            "workboard_block"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "process",
+            "browser",
+            "computer",
+            "automations",
+            "gateway",
+            "openclaw",
+            "secrets",
+            "sessions_spawn",
+            "sessions_create",
+            "skill_workshop",
+            "gbrain__remember",
+            "gbrain__forget",
+            "workboard_complete",
+            "workboard_move",
+            "canvas",
+            "nodes"
+          ]
+        },
+        "exec": {
+          "mode": "allowlist",
+          "allow": [
+            {
+              "bin": "operator-act"
+            }
+          ]
+        }
+      },
+      "wake": [
+        "operator-pulse-anomaly",
+        "operator-disk-cleanup"
+      ],
+      "watch": {
+        "function": "run",
+        "controller": "pulse.py",
+        "mother": "main",
+        "watches": [
+          "audit",
+          "state"
+        ]
+      },
+      "instance": [
+        "memory/*",
+        "incidents/*"
+      ],
+      "engine": {
+        "wake": {
+          "automations": [
+            "Operator · pulse anomaly",
+            "Operator · disk cleanup"
+          ],
+          "dedupe_hours": 6,
+          "max_attempts_24h": 3
+        },
+        "hooks": {
+          "charter-addendum": {
+            "when": "render",
+            "kind": "addendum",
+            "target": "AGENTS.md",
+            "maxLines": 80,
+            "contract": 1,
+            "doc": "Owner-specific rules appended to the agent's AGENTS.md (never replaces template text)."
+          },
+          "extra-tools": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.allow",
+            "contract": 1,
+            "doc": "Extra tools allowed for this agent."
+          },
+          "extra-exec": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.exec.allow",
+            "contract": 1,
+            "doc": "Extra exec allowlist entries (owner hook commands in core)."
+          },
+          "extra-automations": {
+            "when": "render",
+            "kind": "extend",
+            "field": "automations",
+            "contract": 1,
+            "doc": "Owner automations run by this agent (created disabled, never overwritten)."
+          }
+        }
+      }
+    },
+    {
+      "id": "reviewer",
+      "name": {
+        "en": "Reviewer (core)",
+        "fr": "Reviewer (cœur)"
+      },
+      "emoji": "⚖️",
+      "domain": "reviewer",
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "fallbacks": [],
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "sessions_send",
+            "message",
+            "sessions_spawn",
+            "agents_wait",
+            "workboard_list",
+            "workboard_read",
+            "workboard_create",
+            "workboard_comment",
+            "workboard_block",
+            "workboard_move"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "process",
+            "browser",
+            "computer",
+            "automations",
+            "gateway",
+            "openclaw",
+            "secrets",
+            "sessions_create",
+            "skill_workshop",
+            "gbrain__remember",
+            "gbrain__forget",
+            "workboard_complete",
+            "canvas",
+            "nodes"
+          ]
+        },
+        "exec": {
+          "mode": "allowlist",
+          "allow": [
+            {
+              "bin": "reviewer-act"
+            },
+            {
+              "bin": "reviewer-daily.sh"
+            }
+          ]
+        }
+      },
+      "wake": [
+        "reviewer-daily",
+        "reviewer-weekly",
+        "reviewer-monthly"
+      ],
+      "watch": {
+        "function": "audit",
+        "controller": "operator",
+        "mother": "reviewer-report-<date>.md",
+        "watches": [
+          "build",
+          "reserve"
+        ]
+      },
+      "instance": [
+        "memory/*"
+      ],
+      "engine": {
+        "wake": {
+          "automations": [
+            "Reviewer · daily review",
+            "Reviewer · weekly review",
+            "Reviewer · monthly review"
+          ],
+          "on_card": "status review, or a 'REVIEW branch' line in inbox/questions.md (merge gate)"
+        },
+        "hooks": {
+          "charter-addendum": {
+            "when": "render",
+            "kind": "addendum",
+            "target": "AGENTS.md",
+            "maxLines": 80,
+            "contract": 1,
+            "doc": "Owner-specific rules appended to the agent's AGENTS.md (never replaces template text)."
+          },
+          "extra-tools": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.allow",
+            "contract": 1,
+            "doc": "Extra tools allowed for this agent."
+          },
+          "extra-exec": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.exec.allow",
+            "contract": 1,
+            "doc": "Extra exec allowlist entries (owner hook commands in core)."
+          },
+          "extra-automations": {
+            "when": "render",
+            "kind": "extend",
+            "field": "automations",
+            "contract": 1,
+            "doc": "Owner automations run by this agent (created disabled, never overwritten)."
+          },
+          "pre-merge-checks": {
+            "when": "run",
+            "kind": "record",
+            "args": [
+              "{branch}",
+              "{sha}"
+            ],
+            "timeoutS": 120,
+            "contract": 1,
+            "doc": "Owner checks before a merge: OK/STATUS/ALERT/FAIL lines; a FAIL line stops the merge."
+          }
+        },
+        "placeholders": {
+          "branch": {
+            "pattern": "^(build|maint|fix|docs|chore|dissolve|arch|mirror|fleet)/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$"
+          },
+          "sha": {
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        }
+      }
+    },
+    {
+      "id": "architect",
+      "name": {
+        "en": "Architect (core)",
+        "fr": "Architect (cœur)"
+      },
+      "emoji": "🏛️",
+      "domain": "architect",
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "fallbacks": [],
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "sessions_send",
+            "message",
+            "workboard_list",
+            "workboard_read",
+            "workboard_create",
+            "workboard_comment",
+            "workboard_block",
+            "workboard_move"
+          ],
+          "deny": [
+            "process",
+            "browser",
+            "computer",
+            "automations",
+            "gateway",
+            "openclaw",
+            "secrets",
+            "sessions_spawn",
+            "sessions_create",
+            "skill_workshop",
+            "gbrain__remember",
+            "gbrain__forget",
+            "workboard_complete",
+            "canvas",
+            "nodes",
+            "terminal"
+          ]
+        },
+        "exec": {
+          "mode": "allowlist"
+        }
+      },
+      "watch": {
+        "function": "build",
+        "controller": "reviewer",
+        "mother": "pulse.py + task dispatcher",
+        "watches": []
+      },
+      "instance": [
+        "memory/*",
+        "visuals/*",
+        "out/*"
+      ],
+      "engine": {
+        "wake": {
+          "automations": [
+            "alta:improve:daily",
+            "alta:improve:weekly",
+            "alta:improve:monthly"
+          ],
+          "on_consult": "sessions_send from main or the Reviewer; a question line in architect/inbox/questions.md"
+        },
+        "hooks": {
+          "charter-addendum": {
+            "when": "render",
+            "kind": "addendum",
+            "target": "AGENTS.md",
+            "maxLines": 80,
+            "contract": 1,
+            "doc": "Owner-specific rules appended to the agent's AGENTS.md (never replaces template text)."
+          },
+          "extra-tools": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.allow",
+            "contract": 1,
+            "doc": "Extra tools allowed for this agent."
+          },
+          "extra-exec": {
+            "when": "render",
+            "kind": "extend",
+            "field": "tools.exec.allow",
+            "contract": 1,
+            "doc": "Extra exec allowlist entries (owner hook commands in core)."
+          },
+          "extra-automations": {
+            "when": "render",
+            "kind": "extend",
+            "field": "automations",
+            "contract": 1,
+            "doc": "Owner automations run by this agent (created disabled, never overwritten)."
+          }
+        },
+        "records": {
+          "dir": "records"
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "guardian-night-plan",
+      "title": {
+        "en": "Guardian · night plan",
+        "fr": "Guardian · plan de nuit"
+      },
+      "agent": "guardian",
+      "schedule": {
+        "cron": "15 0 * * *",
+        "tz": "owner"
+      },
+      "message": "automations/guardian-night-plan.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "guardian-over-budget",
+      "title": {
+        "en": "Guardian · operator over budget",
+        "fr": "Guardian · Operator au-delà de son budget"
+      },
+      "agent": "guardian",
+      "schedule": {
+        "trigger": "automations/guardian-over-budget.trigger.js"
+      },
+      "message": "automations/guardian-over-budget.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "operator-pulse-anomaly",
+      "title": {
+        "en": "Operator · pulse anomaly",
+        "fr": "Operator · anomalie du pouls"
+      },
+      "agent": "operator",
+      "schedule": {
+        "trigger": "automations/operator-pulse-anomaly.trigger.js"
+      },
+      "message": "automations/operator-pulse-anomaly.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "operator-disk-cleanup",
+      "title": {
+        "en": "Operator · disk cleanup",
+        "fr": "Operator · ménage du disque"
+      },
+      "agent": "operator",
+      "schedule": {
+        "trigger": "automations/operator-disk-cleanup.trigger.js"
+      },
+      "message": "automations/operator-disk-cleanup.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "reviewer-daily",
+      "title": {
+        "en": "Reviewer · daily review",
+        "fr": "Reviewer · relecture du jour"
+      },
+      "agent": "reviewer",
+      "schedule": {
+        "cron": "15 23 * * *",
+        "tz": "owner"
+      },
+      "message": "automations/reviewer-daily.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "reviewer-weekly",
+      "title": {
+        "en": "Reviewer · weekly review",
+        "fr": "Reviewer · relecture de la semaine"
+      },
+      "agent": "reviewer",
+      "schedule": {
+        "cron": "0 20 * * 0",
+        "tz": "owner"
+      },
+      "message": "automations/reviewer-weekly.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "reviewer-monthly",
+      "title": {
+        "en": "Reviewer · monthly review",
+        "fr": "Reviewer · relecture du mois"
+      },
+      "agent": "reviewer",
+      "schedule": {
+        "cron": "0 20 1 * *",
+        "tz": "owner"
+      },
+      "message": "automations/reviewer-monthly.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [],
+  "proofs": {
+    "installed": [
+      {
+        "type": "part",
+        "id": "agents"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "guardian"
+      },
+      {
+        "type": "agent",
+        "id": "operator"
+      },
+      {
+        "type": "agent",
+        "id": "reviewer"
+      },
+      {
+        "type": "agent",
+        "id": "architect"
+      }
+    ],
+    "alive": [
+      {
+        "id": "guardian-present",
+        "check": {
+          "type": "agent",
+          "id": "guardian"
+        },
+        "every": "1h"
+      },
+      {
+        "id": "operator-present",
+        "check": {
+          "type": "agent",
+          "id": "operator"
+        },
+        "every": "1h"
+      },
+      {
+        "id": "reviewer-present",
+        "check": {
+          "type": "agent",
+          "id": "reviewer"
+        },
+        "every": "1h"
+      },
+      {
+        "id": "architect-present",
+        "check": {
+          "type": "agent",
+          "id": "architect"
+        },
+        "every": "1h"
+      },
+      {
+        "id": "night-plan-ran",
+        "check": {
+          "type": "automation",
+          "key": "guardian · night plan",
+          "ranWithinHours": 26
+        },
+        "every": "6h"
+      },
+      {
+        "id": "daily-review-ran",
+        "check": {
+          "type": "automation",
+          "key": "reviewer · daily review",
+          "ranWithinHours": 26
+        },
+        "every": "6h"
+      }
+    ]
+  }
+}

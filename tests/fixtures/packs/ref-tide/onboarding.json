@@ -1,0 +1,315 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hello",
+      "kind": "say",
+      "say": [
+        {
+          "en": "Welcome to Nulysri. You made it.",
+          "fr": "Bienvenue à Nulysri. Tu es arrivé·e."
+        },
+        {
+          "en": "This reef is your system: everything here is real.",
+          "fr": "Ce monde est ton système : tout ici est réel."
+        },
+        {
+          "en": "I'll guide you, one quest after another.",
+          "fr": "Je vais te guider, une quête après l'autre."
+        }
+      ]
+    },
+    {
+      "id": "get",
+      "kind": "quest",
+      "quest": "core.get",
+      "auto": "app-open",
+      "say": {
+        "fr": "Commençons par ce que tu as déjà fait sans le savoir. Tu as ramené Alta chez toi. La preuve : tu me lis.",
+        "en": "Let's start with what you already did without knowing. You brought Alta home. The proof: you're reading me."
+      }
+    },
+    {
+      "id": "install",
+      "kind": "quest",
+      "quest": "core.install",
+      "auto": "app-open",
+      "say": {
+        "fr": "Tu lui as donné une pièce.",
+        "en": "You gave it a room."
+      }
+    },
+    {
+      "id": "launch",
+      "kind": "quest",
+      "quest": "core.launch",
+      "auto": "app-open",
+      "say": {
+        "fr": "Et tu as allumé la lumière. Me voilà.",
+        "en": "And you turned on the light. Here I am."
+      }
+    },
+    {
+      "id": "arrive",
+      "kind": "quest",
+      "quest": "core.arrive",
+      "auto": "hosted",
+      "say": {
+        "fr": "Ce monde vient de s'allumer pour toi. La preuve : tu me lis.",
+        "en": "This world just lit up for you. The proof: you're reading me."
+      }
+    },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": {
+        "fr": "Maintenant, réveille-moi vraiment. J'ai besoin d'un nom, et de savoir comment penser.",
+        "en": "Now wake me up for real. I need a name, and to know how to think."
+      },
+      "steps": {
+        "film": {
+          "say": {
+            "fr": "D'abord le film, pour comprendre qui je suis. Tu peux le passer.",
+            "en": "First the film, to understand who I am. You can skip it."
+          }
+        },
+        "name": {
+          "say": {
+            "fr": "Comment veux-tu m'appeler ?",
+            "en": "What do you want to call me?"
+          },
+          "sayDone": {
+            "fr": "{name}. C'est mon nom, je le garde.",
+            "en": "{name}. That's my name, I'll keep it."
+          },
+          "input": {
+            "saves": "answers.wake.name",
+            "placeholder": {
+              "fr": "Un prénom",
+              "en": "A name"
+            },
+            "ask": {
+              "fr": "Je t'appelle {value}. Mets ce nom dans ton IDENTITY.md (champ Name) et dis-moi quand c'est fait.",
+              "en": "I'm calling you {value}. Put this name in your IDENTITY.md (Name field) and tell me when it's done."
+            }
+          }
+        },
+        "mind": {
+          "say": {
+            "fr": "Mon esprit, c'est le modèle qui pense pour moi. Le plus simple : ton abonnement Claude ou ChatGPT, si tu en as un.",
+            "en": "My mind is the model that thinks for me. The simplest: your Claude or ChatGPT subscription, if you have one."
+          }
+        },
+        "signin-claude": {
+          "say": {
+            "fr": "Connecte-toi à Claude avec ton propre compte. Aucune clé ne passe par ici.",
+            "en": "Sign in to Claude with your own account. No key passes through here."
+          }
+        },
+        "connect-claude": {
+          "say": {
+            "fr": "Dernière chose : dis à OpenClaw de penser avec Claude. Une fenêtre, une commande, et c'est branché.",
+            "en": "Last thing: tell OpenClaw to think with Claude. One window, one command, and it's connected."
+          }
+        },
+        "signin-codex": {
+          "say": {
+            "fr": "Connecte-toi à ChatGPT avec ton propre compte. Aucune clé ne passe par ici.",
+            "en": "Sign in to ChatGPT with your own account. No key passes through here."
+          }
+        },
+        "connect-codex": {
+          "say": {
+            "fr": "Dernière chose : dis à OpenClaw de penser avec ChatGPT. Une fenêtre, une commande, et c'est branché.",
+            "en": "Last thing: tell OpenClaw to think with ChatGPT. One window, one command, and it's connected."
+          }
+        },
+        "local-model": {
+          "say": {
+            "fr": "Dernière chose : choisis un modèle local dans OpenClaw. Tout reste chez toi.",
+            "en": "Last thing: pick a local model in OpenClaw. Everything stays with you."
+          }
+        }
+      },
+      "done": {
+        "en": "I'm awake. Nulysri breathes again.",
+        "fr": "Je suis réveillé. Nulysri respire à nouveau."
+      }
+    },
+    {
+      "id": "team",
+      "kind": "tour",
+      "quest": "core.team",
+      "say": {
+        "fr": "Tu me parles surtout à moi. Mais quatre forces travaillent en coulisse. Viens les voir.",
+        "en": "You mostly talk to me. But four forces work in the background. Come and meet them."
+      },
+      "stops": [
+        {
+          "walk": "agent:architect",
+          "tick": "architect-builds-what",
+          "say": {
+            "fr": "L'Architect. Le bois : il construit ce qu'Alta ne sait pas encore faire.",
+            "en": "The Architect. Wood: it builds what Alta can't do yet."
+          }
+        },
+        {
+          "walk": "agent:operator",
+          "tick": "operator-runs-your",
+          "say": {
+            "fr": "L'Operator. Le feu : il fait tourner ta journée, tes mails, ton brief du matin.",
+            "en": "The Operator. Fire: it runs your day, your mail, your morning brief."
+          }
+        },
+        {
+          "walk": "agent:reviewer",
+          "tick": "reviewer-checks-every",
+          "say": {
+            "fr": "Le Reviewer. Le métal : rien ne part sans qu'il ait vérifié.",
+            "en": "The Reviewer. Metal: nothing goes out before it checks."
+          }
+        },
+        {
+          "walk": "agent:guardian",
+          "tick": "guardian-secrets-and",
+          "say": {
+            "fr": "Le Guardian. L'eau : tes secrets, tes sauvegardes, tes budgets.",
+            "en": "The Guardian. Water: your secrets, your backups, your budgets."
+          }
+        }
+      ],
+      "done": {
+        "fr": "Voilà ton équipe.",
+        "en": "That's your team."
+      }
+    },
+    {
+      "id": "next",
+      "kind": "say",
+      "host": "local",
+      "track": "core.voice",
+      "say": [
+        {
+          "en": "The prologue is over. Nulysri is yours now.",
+          "fr": "Le prologue est fini. Nulysri est à toi maintenant."
+        },
+        {
+          "en": "Your next quest is at the top right. Click on everything: I'm here.",
+          "fr": "Ta prochaine quête est en haut à droite. Clique sur tout : je suis là."
+        }
+      ]
+    },
+    {
+      "id": "next-hosted",
+      "kind": "say",
+      "host": "hosted",
+      "track": "core.mail",
+      "say": [
+        {
+          "fr": "Le prologue est fini. À partir d'ici, ce monde est à toi.",
+          "en": "The prologue is over. From here on, this world is yours."
+        },
+        {
+          "fr": "Ta prochaine quête est en haut à droite. Les points d'exclamation au-dessus de nous disent qui a quelque chose pour toi.",
+          "en": "Your next quest is at the top right. Exclamation marks above us show who has something for you."
+        },
+        {
+          "fr": "Clique sur tout. Je suis là.",
+          "en": "Click on everything. I'm here."
+        }
+      ]
+    }
+  ],
+  "cutscenes": {
+    "core.wake": {
+      "title": {
+        "fr": "Ce qu'est un Daemon",
+        "en": "What a Daemon is"
+      },
+      "recap": [
+        {
+          "fr": "Ton Daemon est celui à qui tu parles : un seul interlocuteur pour tout ton système.",
+          "en": "Your Daemon is the one you talk to: a single voice for your whole system."
+        },
+        {
+          "fr": "Son esprit, c'est le modèle d'IA derrière lui : ton abonnement Claude ou ChatGPT, ou un modèle local.",
+          "en": "Its mind is the AI model behind it: your Claude or ChatGPT subscription, or a local model."
+        },
+        {
+          "fr": "Sa mémoire reste dans ton système. Changer d'esprit ne lui fait rien oublier.",
+          "en": "Its memory stays in your system. Changing its mind makes it forget nothing."
+        }
+      ]
+    },
+    "core.team": {
+      "title": {
+        "fr": "Les quatre forces",
+        "en": "The four forces"
+      },
+      "recap": [
+        {
+          "fr": "Tu parles au Daemon. Lui délègue à quatre agents spécialisés, qui travaillent en coulisse.",
+          "en": "You talk to the Daemon. It hands work to four specialised agents, working in the background."
+        },
+        {
+          "fr": "Architect construit, Operator fait tourner ta journée, Reviewer vérifie, Guardian protège.",
+          "en": "The Architect builds, the Operator runs your day, the Reviewer checks, the Guardian protects."
+        },
+        {
+          "fr": "Chaque automatisation appartient à l'un d'eux : c'est ce que tu vois tourner autour d'eux.",
+          "en": "Every automation belongs to one of them: that's what you see circling them."
+        }
+      ]
+    },
+    "core.voice": {
+      "title": {
+        "fr": "Parler plutôt qu'écrire",
+        "en": "Talking instead of typing"
+      },
+      "recap": [
+        {
+          "fr": "Tes messages vocaux sont transcrits ici, sur ta machine : rien ne part.",
+          "en": "Your voice messages are transcribed here, on your machine: nothing leaves."
+        },
+        {
+          "fr": "Le mode Talk te répond à voix haute, comme quelqu'un dans la pièce.",
+          "en": "Talk mode answers out loud, like someone in the room."
+        }
+      ]
+    },
+    "core.mail": {
+      "title": {
+        "fr": "Ta boîte aux lettres",
+        "en": "Your mailbox"
+      },
+      "recap": [
+        {
+          "fr": "L'Operator lit tes mails et ton agenda, en lecture seule tant que tu ne dis pas autre chose.",
+          "en": "The Operator reads your mail and calendar, read-only until you say otherwise."
+        },
+        {
+          "fr": "C'est ce qui nourrit ton brief du matin.",
+          "en": "That's what feeds your morning brief."
+        }
+      ]
+    },
+    "core.backup": {
+      "title": {
+        "fr": "Le coffre",
+        "en": "The vault"
+      },
+      "recap": [
+        {
+          "fr": "Le Guardian chiffre une sauvegarde de ta mémoire et de ta configuration, hors de ta machine.",
+          "en": "The Guardian encrypts a backup of your memory and settings, off your machine."
+        },
+        {
+          "fr": "Si ton ordinateur tombe, ton Daemon revient avec tout ce qu'il savait.",
+          "en": "If your computer dies, your Daemon comes back with everything it knew."
+        }
+      ]
+    }
+  }
+}

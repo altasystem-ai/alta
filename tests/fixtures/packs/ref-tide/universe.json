@@ -1,0 +1,29 @@
+{
+  "id": "nulysri",
+  "order": 50,
+  "name": "Nulysri",
+  "tagline": "Every mind is a reef.",
+  "version": "0.1.0",
+  "languages": [
+    "en",
+    "fr"
+  ],
+  "fonts": {
+    "display": "rounded",
+    "body": "grotesk"
+  },
+  "distinctive": [
+    "nulysri",
+    "nuoonmar",
+    "marquo",
+    "mernuquo",
+    "samarva",
+    "salonu"
+  ],
+  "generated": {
+    "by": "offline",
+    "at": "2026-12-04T21:01:46.181Z",
+    "forge": "0.1.0",
+    "promptSha256": "35c1612a280fe8a660ee8c4ae40830411fc588a7bf1615d898eba7734b7bf42b"
+  }
+}

@@ -1,0 +1,392 @@
+// The run flow: plan → the owner's agreement → the run followed live → its proof. Ported from the behaviour of
+// the game's first quest card (its step runs and their phases), written as a pure machine. Plan card, agreement, run progress
+// and proof badge draw one store of this machine, so the four always agree (docs/ui/COMPONENTS.md, "How the pieces
+// sit in the rail").
+//
+// Transition table (state + event → state [effects]). Events that do not apply leave the state as it is.
+//
+//   idle | declined | plan-error | unavailable  + plan         → planning [plan]
+//   planning      + planned (card)       → blocked | missing | already | planned   (by the card)
+//   planning      + plan-failed          → unavailable (404, 403 capability) | plan-error (problems, other)
+//   planned | already | blocked + values → stale (an executor's own target takes them as arguments)
+//   stale         + plan                 → planning [plan]
+//   missing       + install-first        → planning (the missing program's own card) [plan]
+//   planned | already | missing + decline → declined
+//   planned | already + agree            → agreeing [agree]
+//   agreeing      + agreed (view)        → see "view"
+//   agreeing      + agree-failed         → planned + secretsComing (400 "secrets are not in this version")
+//                                          | planning + note expired [plan] (410, 409 missing / plan already used)
+//                                          | refused (409 busy, 403, other)
+//   refused       + plan                 → planning [plan]
+//   running | waiting + view (running)   → running | waiting (a Terminal window, a system dialog) [poll]
+//   running | waiting | stopping + view (ok)        → proving [prove] (install-first: planning the step again [plan])
+//                                                    | running + job [poll 3 s] while the job goes
+//   running | waiting | stopping + view (failed)    → failed        (cancelled → cancelled)
+//   running | waiting + job-lost         → lost [prove]   (the server forgot the run at a restart)
+//   running | waiting + dialog on|off    → waiting | running
+//   running | waiting + stop             → stopping [cancel]
+//   proving | lost + proof pass          → done
+//   proving | lost + proof fail          → same [prove later]; after 40 tries the proof is "late"
+//   proving + view (a Terminal window)   → same, wait "window" while its program runs [poll]; once it stopped, two
+//                                          proofs that fail make the proof "late" (the window is never said open)
+//   proving | lost + recheck             → same [prove]
+//   done | proving + undo (when the run can be undone) → undoing [undo]
+//   undoing       + view ok → undone, failed → done + note
+//   failed | cancelled | undone + retry  → planning [plan]
+//
+// A run is never green by itself: `done` comes only from a proof (or from the owner's word when `proof: "word"`).
+// No state, event or effect of this machine holds a secret: the agreement's secret fields travel as handles in the
+// `agree` effect and are read only by the client (packages/ui-core/src/secret.ts).
+import type { PlanCard } from "../../../../core/runs/card";
+import { failReasons, knownActivity, reportLine } from "../../../../core/runs/card";
+import type { AltaClient, Plan, RunView, Target } from "../client";
+import { AltaError, SECRETS_COMING } from "../client";
+import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
+import type { StringKey } from "../strings/en";
+
+export const RUN_STATES = [
+  "idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "plan-error",
+  "agreeing", "refused", "declined",
+  "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone",
+] as const;
+export type RunPhase = (typeof RUN_STATES)[number];
+export type ProofResult = "pass" | "fail" | "unverifiable";
+export type ProofState = "unread" | "checking" | "pass" | "fail" | "unverifiable" | "word" | "late";
+export type Wait = "window" | "dialog";
+export type Refusal = "busy" | "capability" | "other";
+
+export interface RunS {
+  state: RunPhase;
+  /** The step's own target; `values` change with the form. */
+  target: Target;
+  /** Which plan is in front: the step's own, or the missing program's ("Install it first"). */
+  active: "main" | "install";
+  plan?: Plan;
+  /** The step's own plan, kept while the missing program's card is in front. */
+  mainPlan?: Plan;
+  run?: RunView;
+  undoRun?: RunView;
+  wait?: Wait;
+  job?: boolean;
+  refusal?: Refusal;
+  /** The server's error word of a plan that failed, and the problems it listed (never a value). */
+  error?: string;
+  problems?: string[];
+  /** A line to say under the card: what just happened. */
+  note?: StringKey;
+  /** This server does not take secrets typed in the page: the tool's own login is offered. */
+  secretsComing?: boolean;
+  proof: ProofState;
+  proofTries: number;
+  /** The highest percentage seen while this run goes (a progress bar never goes back). */
+  percent?: number;
+  /** "word": the step is proven by the owner's word (no check): done when the run ends well. */
+  proofMode: "machine" | "word";
+}
+
+export type RunE =
+  | { type: "plan" }
+  | { type: "values"; values: Record<string, unknown> }
+  | { type: "planned"; plan: Plan }
+  | { type: "plan-failed"; status: number; code: string; problems?: string[] }
+  | { type: "install-first" }
+  | { type: "decline" }
+  | { type: "agree"; way?: string; secretsFrom?: Record<string, object> }
+  | { type: "agreed"; run: RunView }
+  | { type: "agree-failed"; status: number; code: string }
+  | { type: "view"; run: RunView }
+  | { type: "job-lost" }
+  | { type: "dialog"; on: boolean }
+  | { type: "stop" }
+  | { type: "proof"; result: ProofResult }
+  | { type: "recheck" }
+  | { type: "undo" }
+  | { type: "retry" };
+
+export type RunX =
+  | { type: "plan"; target: Target }
+  | { type: "agree"; planId: string; executor: string; way?: string; secretsFrom?: Record<string, object> }
+  | { type: "poll"; id: string; afterMs: number; dialogs: boolean }
+  | { type: "cancel"; id: string }
+  | { type: "undo"; id: string }
+  | { type: "prove"; target: Target; afterMs: number };
+
+export interface RunInput { target: Target; proof?: "machine" | "word"; /** Plan at once (the current step). */ auto?: boolean }
+
+/** How often a run, a job and a proof are read again. */
+export const POLL = { run: 1000, job: 3000, proof: 3000, proofTries: 40 } as const;
+
+const AGREEABLE: readonly RunPhase[] = ["planned", "already"];
+const GOING: readonly RunPhase[] = ["running", "waiting", "stopping"];
+
+/** The state a plan card puts the flow in. */
+function byCard(card: PlanCard | undefined): RunPhase {
+  // A program to install first is said in `blocked` too (for older pages): "Install it first" comes before it.
+  const m = card?.missing;
+  if (m && !Array.isArray(m) && m.executor) return "missing";
+  if (card?.blocked) return "blocked";
+  if (card?.already) return "already";
+  return "planned";
+}
+
+const fresh = (s: RunS): RunS => ({ ...s, run: undefined, undoRun: undefined, wait: undefined, job: undefined, refusal: undefined, error: undefined, problems: undefined, percent: undefined, proof: s.proofMode === "word" ? "word" : "unread", proofTries: 0 });
+
+/** The run's target for a plan: the step's own, or the missing program's. */
+function planTarget(s: RunS): Target {
+  const m = s.mainPlan?.card.missing;
+  return s.active === "install" && m && !Array.isArray(m) && m.executor ? { executor: m.executor, args: m.args ?? {} } : s.target;
+}
+
+/** A run view arrived: its state decides. */
+function onView(s: RunS, r: RunView): { s: RunS; fx?: RunX[] } {
+  const percent = typeof r.progress?.percent === "number" ? Math.max(s.percent ?? 0, Math.min(100, r.progress.percent)) : s.percent;
+  if (r.state === "running") {
+    const wait: Wait | undefined = r.result?.window && r.result.windowOpen !== false ? "window" : s.wait === "dialog" ? "dialog" : undefined;
+    const state: RunPhase = s.state === "stopping" ? "stopping" : wait ? "waiting" : "running";
+    return { s: patch(s, { state, run: r, percent, wait }), fx: [{ type: "poll", id: r.id, afterMs: POLL.run, dialogs: true }] };
+  }
+  if (r.state === "cancelled") return { s: patch(s, { state: "cancelled", run: r, wait: undefined }) };
+  if (r.state === "failed" || r.result?.ok === false) return { s: patch(s, { state: "failed", run: r, wait: undefined, job: false }) };
+  // ok: the missing program is there now; the step's own card is planned again.
+  if (s.active === "install") {
+    const back = patch(fresh(s), { state: "planning", active: "main", plan: s.mainPlan, mainPlan: undefined, note: "plan.missingDone" });
+    return { s: back, fx: [{ type: "plan", target: s.target }] };
+  }
+  // Work left going (an install of up to an hour): followed every 3 s; the proof is read when it ends.
+  if (r.result?.job && r.result.running) return { s: patch(s, { state: "running", run: r, percent, job: true, wait: undefined }), fx: [{ type: "poll", id: r.id, afterMs: POLL.job, dialogs: true }] };
+  if (s.proofMode === "word") return { s: patch(s, { state: "done", run: r, percent: 100, job: false, wait: undefined, proof: "word" }) };
+  // A Terminal window the run opened: its program goes on there; the proof is read while the window is watched.
+  const open = windowOpen(r);
+  const fx: RunX[] = [{ type: "prove", target: s.target, afterMs: 0 }];
+  if (open) fx.push({ type: "poll", id: r.id, afterMs: POLL.job, dialogs: false });
+  return { s: patch(s, { state: "proving", run: r, percent: percent === undefined ? undefined : 100, job: false, wait: open ? "window" : undefined, proof: "checking", proofTries: 0 }), fx };
+}
+/** Whether the run opened a Terminal window whose program still runs. */
+const windowOpen = (r: RunView | undefined) => !!r?.result?.window && r.result.windowOpen !== false;
+/** Whether the run opened a Terminal window whose program stopped. */
+export const windowGone = (s: Pick<RunS, "run">) => !!s.run?.result?.window && s.run.result.windowOpen === false;
+
+export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
+  states: RUN_STATES,
+  initial: i => ({ state: "idle", target: i.target, active: "main", proof: i.proof === "word" ? "word" : "unread", proofTries: 0, proofMode: i.proof ?? "machine" }),
+  reduce(s, e) {
+    switch (e.type) {
+      case "plan":
+        if (!["idle", "declined", "plan-error", "unavailable", "stale", "refused", "planned", "already", "blocked"].includes(s.state)) return { s };
+        return { s: patch(fresh(s), { state: "planning", note: undefined }), fx: [{ type: "plan", target: planTarget(s) }] };
+      case "values": {
+        // A step's values; for an executor named directly, its arguments (a sign-in that changes its kind).
+        const target: Target = "quest" in s.target ? { ...s.target, values: e.values } : { ...s.target, args: { ...(s.target.args ?? {}), ...e.values } };
+        const state: RunPhase = AGREEABLE.includes(s.state) || s.state === "blocked" ? "stale" : s.state;
+        return { s: patch(s, { target, state }) };
+      }
+      case "planned":
+        if (s.state !== "planning") return { s };
+        return { s: patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined }) };
+      case "plan-failed": {
+        if (s.state !== "planning") return { s };
+        if (e.status === 404 || e.status === 403 || /not in this version|capability/i.test(e.code)) return { s: patch(s, { state: "unavailable", error: e.code }) };
+        return { s: patch(s, { state: "plan-error", error: e.code, problems: e.problems }) };
+      }
+      case "install-first":
+        if (s.state !== "missing") return { s };
+        return { s: patch(fresh(s), { state: "planning", active: "install", mainPlan: s.plan, plan: undefined }), fx: [{ type: "plan", target: planTarget({ ...s, active: "install", mainPlan: s.plan }) }] };
+      case "decline":
+        if (![...AGREEABLE, "missing", "stale", "blocked", "refused"].includes(s.state)) return { s };
+        // Declining the missing program's card goes back to the step's own.
+        if (s.active === "install") return { s: patch(s, { state: "missing", active: "main", plan: s.mainPlan, mainPlan: undefined }) };
+        return { s: patch(s, { state: "declined" }) };
+      case "agree": {
+        if (!AGREEABLE.includes(s.state) || !s.plan) return { s };
+        const secretsFrom = s.secretsComing || e.way ? undefined : e.secretsFrom;
+        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
+      }
+      case "agreed":
+        if (s.state !== "agreeing") return { s };
+        return onView(patch(s, { state: "running", percent: undefined }), e.run);
+      case "agree-failed": {
+        if (s.state !== "agreeing") return { s };
+        if (e.status === 400 && e.code === SECRETS_COMING) return { s: patch(s, { state: "planned", secretsComing: true }) };
+        if (e.status === 410 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
+          return { s: patch(fresh(s), { state: "planning", note: "agree.refused.expired" }), fx: [{ type: "plan", target: planTarget(s) }] };
+        }
+        const refusal: Refusal = e.status === 409 ? "busy" : e.status === 403 ? "capability" : "other";
+        return { s: patch(s, { state: "refused", refusal, error: e.code }) };
+      }
+      case "view":
+        // The window of a run being proven: watched until its program stops.
+        if (s.state === "proving" && e.run.id === s.run?.id && s.run?.result?.window) {
+          const open = windowOpen(e.run);
+          return { s: patch(s, { run: e.run, wait: open ? "window" : undefined }), fx: open ? [{ type: "poll", id: e.run.id, afterMs: POLL.job, dialogs: false }] : [] };
+        }
+        if (!GOING.includes(s.state) && s.state !== "undoing") return { s };
+        if (s.state === "undoing") {
+          if (e.run.state === "running") return { s: patch(s, { undoRun: e.run }), fx: [{ type: "poll", id: e.run.id, afterMs: POLL.run, dialogs: false }] };
+          const ok = e.run.state === "ok" && e.run.result?.ok !== false;
+          return { s: patch(s, { state: ok ? "undone" : "done", undoRun: e.run, note: ok ? undefined : "run.undoFailed" }) };
+        }
+        if (e.run.id !== s.run?.id && s.run) return { s };
+        return onView(s, e.run);
+      case "job-lost":
+        if (!GOING.includes(s.state)) return { s };
+        return { s: patch(s, { state: "lost", job: false, wait: undefined, proof: "checking", proofTries: 0 }), fx: [{ type: "prove", target: s.target, afterMs: 0 }] };
+      case "dialog":
+        if (s.state === "running" && e.on) return { s: patch(s, { state: "waiting", wait: "dialog" }) };
+        if (s.state === "waiting" && s.wait === "dialog" && !e.on) return { s: patch(s, { state: "running", wait: undefined }) };
+        return { s };
+      case "stop":
+        if (!["running", "waiting"].includes(s.state) || !s.run) return { s };
+        return { s: patch(s, { state: "stopping" }), fx: [{ type: "cancel", id: s.run.id }] };
+      case "proof": {
+        if (s.state !== "proving" && s.state !== "lost") return { s };
+        if (e.result === "pass") return { s: patch(s, { state: "done", proof: "pass" }) };
+        if (e.result === "unverifiable") return { s: patch(s, { proof: "unverifiable" }) };
+        const tries = s.proofTries + 1;
+        if (tries >= POLL.proofTries || (windowGone(s) && tries >= 2)) return { s: patch(s, { proof: "late", proofTries: tries }) };
+        return { s: patch(s, { proof: "checking", proofTries: tries }), fx: [{ type: "prove", target: s.target, afterMs: POLL.proof }] };
+      }
+      case "recheck":
+        if (s.state !== "proving" && s.state !== "lost") return { s };
+        return { s: patch(s, { proof: "checking", proofTries: 0 }), fx: [{ type: "prove", target: s.target, afterMs: 0 }] };
+      case "undo":
+        if ((s.state !== "done" && s.state !== "proving") || !s.run || !canUndo(s)) return { s };
+        return { s: patch(s, { state: "undoing", note: undefined }), fx: [{ type: "undo", id: s.run.id }] };
+      case "retry":
+        // Also a window that stopped with nothing proven: opened again, from a new plan and agreement.
+        if (!["failed", "cancelled", "undone", "lost"].includes(s.state) && !(s.state === "proving" && s.proof === "late" && windowGone(s))) return { s };
+        return { s: patch(fresh(s), { state: "planning", active: "main", plan: s.mainPlan ?? s.plan, mainPlan: undefined, note: undefined }), fx: [{ type: "plan", target: s.target }] };
+    }
+    return { s };
+  },
+};
+
+/** Whether the finished run can be undone in one click. */
+export const canUndo = (s: RunS) => !!s.run?.undo?.available && (s.run.undo.how === "auto" || s.plan?.card.undo?.how === "auto");
+
+// ------------------------------------------------------------------------------------------ views of one store
+// Each component of the step reads its own word of the closed list from the same state.
+
+export const PLAN_CARD_STATES = ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "error"] as const;
+export type PlanCardState = (typeof PLAN_CARD_STATES)[number];
+export function planCardState(s: RunS): PlanCardState {
+  switch (s.state) {
+    case "idle": case "declined": return s.plan ? "planned" : "idle";
+    case "planning": return "planning";
+    case "stale": case "blocked": case "already": case "missing": case "unavailable": return s.state;
+    case "plan-error": return "error";
+    default: return s.plan ? "planned" : "idle";
+  }
+}
+
+export const AGREEMENT_STATES = ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"] as const;
+export type AgreementState = (typeof AGREEMENT_STATES)[number];
+/** `invalid`: the page says a field is missing (the flow does not know the form). */
+export function agreementState(s: RunS, invalid = false): AgreementState {
+  switch (s.state) {
+    case "planned": case "already": return invalid ? "invalid" : "ready";
+    case "agreeing": return "agreeing";
+    case "declined": return "declined";
+    case "refused": return "refused";
+    case "running": case "waiting": case "stopping": case "proving": case "done": case "failed": case "cancelled": case "lost": case "undoing": case "undone": return "agreed";
+    case "idle": return "idle";
+    default: return "disabled";
+  }
+}
+
+export const PROGRESS_STATES = ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"] as const;
+export type ProgressState = (typeof PROGRESS_STATES)[number];
+export function progressState(s: RunS): ProgressState {
+  switch (s.state) {
+    case "agreeing": return "starting";
+    case "running": case "waiting": case "stopping": case "proving": case "done": case "failed": case "cancelled": case "lost": case "undoing": case "undone": return s.state;
+    default: return "idle";
+  }
+}
+
+export const PROOF_STATES = ["unread", "checking", "pass", "fail", "unverifiable", "word", "late"] as const;
+export const proofState = (s: RunS): ProofState => s.proof;
+
+/**
+ * What a run going is doing, when its line is a known one (a model downloading, a download): the key of a phrase in
+ * the reader's language and the program's own percentage. Null for any other line (said by `activity`).
+ */
+export function activityPhrase(r: RunView | undefined): { key: StringKey; vars?: { n: number } } | null {
+  const a = knownActivity(r?.progress?.label || r?.log?.at(-1)?.msg || "");
+  if (!a) return null;
+  return a.pct !== undefined ? { key: `run.doing.${a.key}.pct` as StringKey, vars: { n: a.pct } } : { key: `run.doing.${a.key}` as StringKey };
+}
+
+/** The activity sentence of a run going: its own label, else its last log line in words (codes stripped). */
+export function activity(r: RunView | undefined): string {
+  if (!r) return "";
+  // An executor's label may be a program's own line ("OK    H2 power    pmset …"): said in words too.
+  const last = r.progress?.label || r.log?.at(-1)?.msg;
+  return last ? reportLine(last).text : "";
+}
+/** The FAIL lines of a run that stopped, in the program's own words (English). */
+export const failLines = (r: RunView | undefined) => failReasons(r as never).reasons;
+
+// ------------------------------------------------------------------------------------------ the store
+
+export interface RunStoreOptions extends RunInput {
+  client: AltaClient;
+  /** Whether the step's proof passes now; else `client.prove`, else the run stays at "proving". */
+  prove?: (t: Target) => Promise<ProofResult>;
+  /** Timers (a test gives its own clock). */
+  setTimeout?: (fn: () => void, ms: number) => unknown;
+  clearTimeout?: (h: unknown) => void;
+}
+
+/** The effect runner of the run flow over a client: the only code that talks to the server for it. */
+export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
+  const set = o.setTimeout ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
+  const clear = o.clearTimeout ?? (h => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>));
+  const prove = o.prove ?? o.client.prove?.bind(o.client);
+  let ticks = 0;
+  const later = (ms: number, fn: () => void, ctx: { onStop(f: () => void): void; stopped: boolean }) => {
+    if (ms <= 0) { fn(); return; }
+    const h = set(() => { if (!ctx.stopped) fn(); }, ms);
+    ctx.onStop(() => clear(h));
+  };
+  const err = (e: unknown) => (e instanceof AltaError ? e : new AltaError(0, "network"));
+  return (fx, ctx) => {
+    switch (fx.type) {
+      case "plan":
+        o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
+        return;
+      case "agree":
+        o.client.agree(fx.planId, { executor: fx.executor, way: fx.way, secretsFrom: fx.secretsFrom })
+          .then(run => ctx.send({ type: "agreed", run }), e => { const x = err(e); ctx.send({ type: "agree-failed", status: x.status, code: x.code }); });
+        return;
+      case "poll":
+        later(fx.afterMs, () => {
+          o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), e => {
+            const x = err(e);
+            // The server forgot the run (a restart): the proof decides. Anything else: asked again at the next tick.
+            if (x.status === 404) ctx.send({ type: "job-lost" });
+            else later(fx.afterMs || POLL.run, () => o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), () => ctx.send({ type: "job-lost" })), ctx);
+          });
+          // A system dialog the run waits on (GET /api/runs/waiting), read every third tick.
+          if (fx.dialogs && ++ticks % 3 === 0) o.client.waiting().then(w => ctx.send({ type: "dialog", on: !!w?.waiting }), () => {});
+        }, ctx);
+        return;
+      case "cancel":
+        o.client.cancel(fx.id).then(() => o.client.run(fx.id)).then(run => ctx.send({ type: "view", run }), () => {});
+        return;
+      case "undo":
+        o.client.undo(fx.id).then(run => ctx.send({ type: "view", run }), () => ctx.send({ type: "view", run: { id: fx.id, executor: "", state: "failed" } }));
+        return;
+      case "prove":
+        if (!prove) return;
+        later(fx.afterMs, () => { prove(fx.target).then(result => ctx.send({ type: "proof", result }), () => ctx.send({ type: "proof", result: "fail" })); }, ctx);
+        return;
+    }
+  };
+}
+
+/** A run flow over a client: plans at once when `auto`. */
+export function createRunStore(o: RunStoreOptions): Store<RunS, RunE> {
+  const store = start(runMachine, o, runEffects(o));
+  if (o.auto) store.send({ type: "plan" });
+  return store;
+}

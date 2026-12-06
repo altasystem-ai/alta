@@ -1,0 +1,14 @@
+{
+  "bg": "#06222b",
+  "bg2": "#0b3340",
+  "ink": "#e6f4ef",
+  "muted": "#8fb3ad",
+  "accent": "#3fd0a8",
+  "ok": "#7fe08a",
+  "warn": "#f2c14e",
+  "bad": "#ef6f5e",
+  "mock": "#5a7d86",
+  "panel": "#0f3a47",
+  "panelInk": "#dff1ec",
+  "line": "#2a5a66"
+}

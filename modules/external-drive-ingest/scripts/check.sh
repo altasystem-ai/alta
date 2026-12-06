@@ -1,0 +1,74 @@
+#!/bin/zsh
+# scripts/check.sh [--link-dir DIR]   (workflow external-drive-ingest, alta-system/workflows)
+# Read-only, offline. Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
+#   - chart.json present; every command executable and syntax clean (zsh -n / bash -n / Python compile in memory)
+#   - each ~/.local/bin/<command> is a symlink resolving to this clone's copy.
+#     From a linked worktree, a link to the runtime checkout's copy is OK too (R-051).
+#   - the tool's requirements (tool_checks below)
+set -uo pipefail
+ROOT=${0:A:h:h}
+# From a linked git worktree the links stay on the runtime checkout (the main worktree): its copy is accepted too.
+_common=$(env -u GIT_DIR -u GIT_WORK_TREE git -C $ROOT rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+RT=""; [[ $_common == */.git && ${_common:h:A} != ${ROOT:h:A} ]] && RT=${_common:h:A}
+# The other Alta checkout's copy is accepted too: a workflow installed from the Engine checkout while this copy is the OS
+# repo's, or the reverse (ALTA_WORKFLOWS / ALTA_ENGINE / ALTA_OS_REPO, else ~/.config/alta/system.toml workflows / engine / os_repo).
+ALT=()
+for _v in ${ALTA_WORKFLOWS:-} ${ALTA_ENGINE:-} ${ALTA_OS_REPO:-} ${(f)"$(sed -nE 's/^(workflows|engine|os_repo)[[:space:]]*=[[:space:]]*"([^"]+)".*/\2/p' ${ALTA_SYSTEM_TOML:-$HOME/.config/alta/system.toml} 2>/dev/null)"}; do
+  [[ -n $_v ]] && ALT+=(${${_v/#\~/$HOME}:A})
+done
+MODULE=external-drive-ingest
+CMDS=(external-drive-ingest.sh external-drive-auto.sh)
+LINKDIR=$HOME/.local/bin
+NOLOAD=()
+while (( $# )); do
+  case $1 in
+    --link-dir) shift; LINKDIR=${1:?--link-dir needs a path} ;;
+    --no-load) NOLOAD=(--no-load) ;;
+    *) print -u2 "unknown argument: $1"; exit 2 ;;
+  esac
+  shift
+done
+fails=0
+ok() { print "OK $*"; }
+warn() { print "WARN $*"; }
+fail() { print "FAIL $*"; fails=$((fails+1)); }
+have() { command -v $1 >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/$1 ]]; }
+
+[[ -f $ROOT/chart.json ]] && ok "chart.json" || fail "chart.json missing at $ROOT"
+for CMD in $CMDS; do
+  src=$ROOT/$CMD
+  if [[ ! -x $src ]]; then fail "$src missing or not executable"; continue; fi
+  case $(head -1 $src) in
+    *python*) /usr/bin/python3 -I -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' $src 2>/dev/null \
+                && ok "$CMD executable, syntax clean" || fail "$CMD: Python compile failed" ;;
+    *bash*)   bash -n $src 2>/dev/null && ok "$CMD executable, syntax clean" || fail "$CMD: bash -n failed" ;;
+    *)        zsh -n $src 2>/dev/null && ok "$CMD executable, syntax clean" || fail "$CMD: zsh -n failed" ;;
+  esac
+  link=$LINKDIR/$CMD
+  if [[ -L $link ]]; then
+    if [[ ! -e $link ]]; then
+      fail "$link is a dangling link ($(readlink $link)); run scripts/install.sh"
+    elif [[ ${link:A} == ${src:A} ]]; then
+      ok "$link -> $src"
+    elif [[ -n $RT && ${link:A} == $RT/$MODULE/$CMD ]]; then
+      ok "$link -> ${link:A} (runtime checkout; this is a linked worktree)"
+    elif [[ ${link:A} == */$MODULE/$CMD ]] && (( ${ALT[(Ie)${link:A:h:h}]} )); then
+      ok "$link -> ${link:A} (Engine or OS repo checkout)"
+    else
+      fail "$link resolves to ${link:A}, not to $src"
+    fi
+  elif [[ -e $link ]]; then
+    fail "$link is a regular file, not a link to $src (scripts/install.sh archives it and links)"
+  else
+    fail "$link missing (scripts/install.sh)"
+  fi
+done
+
+tool_checks() {
+  have python3 && ok "python3" || fail "python3 missing"
+}
+tool_checks
+python3 "$ROOT/../../engine/scripts/install/alta-bootstrap" workflow-launchagent check $NOLOAD \
+  && ok "mount LaunchAgent" || fail "mount LaunchAgent"
+print "END fail=$fails"
+(( fails == 0 ))

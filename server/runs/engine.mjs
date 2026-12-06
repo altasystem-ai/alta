@@ -1,0 +1,429 @@
+// The one run engine (PLAN-V2 §1.2 point 8): plan (read only) → agreement → run. Setup, store and quest actions all
+// register executors here (server/runs/registry.mjs, files in server/exec/).
+//
+//   plan(id, args)        capability, then support (409 before any probe), then the arguments (plain values only;
+//                         a secret argument or a value that looks like a credential: 400 secret-in-args; the table's
+//                         rules, core/runs/inputs.ts paramProblems; then the executor's own validate, which every
+//                         executor must have), probe, plan card; returns a planId valid 5 minutes, for these
+//                         arguments only, usable once. The card gains `undo` and, when the program is not installed,
+//                         `missing` (what installs it, from the table's `installs`).
+//   planStep(step, …)     the same from a quest step: the step's inputs and answers become the arguments through the
+//                         core's own resolveArgs (core/runs/inputs.ts), on this host's system.
+//   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); one run at a
+//                         time; a structured journal (no argument values: an instruction to an agent may be private);
+//                         cancel through an AbortSignal; live `progress` for an executor that declares it.
+//   undo(runId)           for an executor with `undo: "auto"`: runs its `undo` with what its run kept in memory.
+//   direct(id, args)      one click, no card: only an executor with `card: "none"` that writes nothing, or one whose
+//                         caller shows what will be sent and takes the click as the agreement (/api/ask).
+//
+// An executor file: export default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
+// … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }, where ctx is { signal,
+// log(msg, data?), progress(percent, label?), keep(state), state, env, secret(name), capture }. `keep` holds what
+// the undo needs, in memory only (never in the journal, never shown to the page); the undo gets it back as
+// `ctx.state`. Argv is constant, never a shell.
+//
+// Secrets typed in the page (server/lib/secrets.mjs): the agreement's `secrets` ({ <input id or argument>: text }),
+// only for an executor whose `secret.via` has "page" and only for its arguments of kind `secret` (else 400 `bad
+// secrets`, the plan not spent). In memory only: the run reads each once as a Buffer, `ctx.secret(argument)`, and
+// gives it to its program on standard input; never in the plan, its fingerprint, the run record, the journal or a
+// response. The run's log, result and error are scrubbed (the value becomes •••), and every Buffer is zeroed when the
+// run ends. In a hosted world, only when the world's public origin is HTTPS (`env.https`).
+//
+// Recordings (executors with `capture: "audio"`): attach(planId, capture) joins what the page recorded (a checked WAV
+// file, server/lib/audio.mjs) to a plan before its agreement. The run gets it as `ctx.capture` ({ file, bytes,
+// seconds }); an executor whose `needsCapture(args)` says so does not start without one (409). The file is deleted
+// when the run ends (ok, failed or cancelled), when another recording replaces it, and when the plan expires.
+// A result's `once` field (what was heard) is shown in the first view of the finished run, then forgotten.
+
+import { randomBytes, createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { appendFile, mkdir } from "node:fs/promises";
+import * as nodeModule from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { EXECUTORS, executorInfo, unsupported } from "./registry.mjs";
+import { discard } from "../lib/audio.mjs";
+import { SecretHolder, takeSecrets } from "../lib/secrets.mjs";
+import { windowOpen } from "../exec/terminal.mjs";
+import { jobState } from "../lib/jobs.mjs";
+import { count, RUN_EVENTS } from "../lib/telemetry.mjs";
+
+// The core's TypeScript is read by Node itself (type stripping). Its relative imports name no extension (the bundler's
+// rule): this hook adds `.ts` for them, and only for a module of core/ that imports another one.
+const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
+const CORE_URL = pathToFileURL(CORE).href;
+if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHook) {
+  globalThis.__worldCoreHook = true;
+  nodeModule.registerHooks({
+    resolve(spec, ctx, next) {
+      if (spec.startsWith(".") && !/\.[cm]?[jt]s$/.test(spec) && ctx.parentURL?.startsWith(CORE_URL) && ctx.parentURL.endsWith(".ts")) {
+        try { return next(spec + ".ts", ctx); } catch {}
+      }
+      return next(spec, ctx);
+    },
+  });
+}
+const { paramProblems, resolveArgs, looksSecret, isInputRef, isAnswerRef } = await import(pathToFileURL(join(CORE, "runs", "inputs.ts")).href);
+const { pick } = await import(pathToFileURL(join(CORE, "platform", "platform.ts")).href);
+
+const EXEC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
+export const PLAN_TTL_MS = 5 * 60 * 1000;
+const KEEP_RUNS = 50;
+/** Executors whose caller shows the player exactly what goes out and takes their click as the agreement. */
+const SHOWN_BY_CALLER = new Set(["agent.message"]);
+
+const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+const digest = (id, args) => createHash("sha256").update(JSON.stringify([id, args ?? {}])).digest("hex");
+const plain = v => v !== null && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+const isSecretSpec = s => !!s && !Array.isArray(s) && typeof s === "object" && s.kind === "secret";
+
+/** What the card says about undoing, from the table (and the executor's own command when it gives one). */
+function undoOf(info, card) {
+  const how = info.undo ?? "none";
+  const command = how === "command" && typeof card?.undo?.command === "string" ? card.undo.command : undefined;
+  const text = {
+    auto: { en: "The game can undo this: an Undo button appears once it is done.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
+    archive: { en: "The game can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
+    command: command
+      ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lance : ${command}` }
+      : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." },
+    none: info.writes
+      ? { en: "This cannot be undone by the game.", fr: "Le jeu ne peut pas l'annuler." }
+      : { en: "Nothing to undo: this changes nothing.", fr: "Rien à annuler : ça ne change rien." },
+  }[how];
+  return { how, ...(command ? { command } : {}), text };
+}
+
+/** What installs the missing program (the table's `installs`), as the card's "Install it first". */
+function missingOf(info, args) {
+  const i = info.installs;
+  if (!i) return { text: { en: "A program this needs is not installed on this machine.", fr: "Un programme dont ça a besoin n'est pas installé sur cette machine." } };
+  if (i.workflow) return { workflow: i.workflow, executor: "workflow.install", args: { id: i.workflow },
+    text: { en: `The ${i.workflow} workflow is not installed yet. Install it first, then come back.`, fr: `Le module ${i.workflow} n'est pas encore installé. Installe-le d'abord, puis reviens.` } };
+  const pkg = i.pkg ?? args?.[i.pkgArg];
+  // An argument value that no package of pkg.install installs (a sign-in tool such as gh): said in words only.
+  const known = executorInfo("pkg.install")?.args?.pkg ?? [];
+  if (!known.includes(pkg)) return { text: { en: `${pkg} is not installed on this machine. Install it first, then come back.`, fr: `${pkg} n'est pas installé sur cette machine. Installe-le d'abord, puis reviens.` } };
+  return { pkg, executor: "pkg.install", args: { pkg },
+    text: { en: `${pkg} is not installed on this machine. Install it first, then come back.`, fr: `${pkg} n'est pas installé sur cette machine. Installe-le d'abord, puis reviens.` } };
+}
+
+/** An engine with its own state (one per server; tests make their own). `env`: { caps, host, now?, journal?, execDir? }. */
+export function createEngine(env) {
+  const now = () => (env.now ? env.now() : Date.now());
+  const iso = () => new Date(now()).toISOString();
+  const execDir = env.execDir ?? EXEC_DIR;
+  const plans = new Map();
+  const runs = new Map();
+  let current = null;
+  const cache = new Map();
+
+  async function load(info) {
+    if (cache.has(info.id)) return cache.get(info.id);
+    const file = join(execDir, info.file);
+    const ex = existsSync(file) ? (await import(pathToFileURL(file).href)).default : null;
+    // One file may carry several executors (automation.enable and .disable): it lists them in `ids`, and may give each
+    // its own object in `byId`.
+    const one = !ex ? null : ex.id === info.id ? ex : ex.ids?.includes(info.id) ? (ex.byId?.[info.id] ?? ex) : null;
+    cache.set(info.id, one);
+    return one;
+  }
+
+  async function journal(entry) {
+    if (!env.journal) return;
+    try { await mkdir(dirname(env.journal), { recursive: true, mode: 0o700 }); await appendFile(env.journal, JSON.stringify(entry) + "\n", { mode: 0o600 }); } catch {}
+  }
+
+  /** The executors of this build and whether they are active here. */
+  function list() {
+    return EXECUTORS.map(i => ({ id: i.id, cap: i.cap, writes: i.writes, card: i.card ?? "plan", undo: i.undo ?? "none", progress: !!i.progress,
+      present: existsSync(join(execDir, i.file)), capOn: !i.cap || !!env.caps[i.cap], unsupported: unsupported(i, env.host) }));
+  }
+
+  /**
+   * Capability, support, no secret in the arguments (when given), then presence: the first three before any file is
+   * read or program probed.
+   */
+  async function admit(id, args) {
+    const info = executorInfo(id);
+    if (!info) throw err(404, "unknown executor");
+    if (info.cap && !env.caps[info.cap]) throw err(403, `${info.cap} is turned off; it needs the owner's go-ahead (start with --allow-${info.cap})`, { cap: info.cap });
+    const u = unsupported(info, env.host);
+    if (u) throw err(409, "unsupported", u);
+    if (args !== undefined) noSecret(info, args);
+    const ex = await load(info);
+    if (!ex) throw err(404, "not in this version", { executor: id });
+    if (typeof ex.validate !== "function" || typeof ex.plan !== "function" || typeof ex.run !== "function") throw err(500, "executor without validate, plan or run", { executor: id });
+    return { info, ex };
+  }
+
+  /** An object of arguments that names no secret argument and holds nothing that looks like a credential. */
+  function noSecret(info, args) {
+    if (!plain(args)) throw err(400, "bad arguments", { problems: ["args must be an object of plain values"] });
+    const spec = info.args ?? {};
+    // A message to the player's own agent is free text the player wrote: it may say "password" or quote a key on
+    // purpose, and it goes to their agent only. The credential look-alike guard is for the arguments of executors.
+    const freeText = info.id === "agent.message";
+    const secret = Object.entries(args).filter(([k, v]) => isSecretSpec(spec[k]) || (!freeText && looksSecret(v))).map(([k]) => k);
+    if (secret.length) throw err(400, "secret-in-args", { problems: secret.map(k => `${k}: a secret never travels in args`) });
+  }
+
+  /** The arguments, after noSecret: plain values; the table's rules; the executor's own rules. */
+  function checkArgs(info, ex, args) {
+    const refs = Object.entries(args).filter(([, v]) => v !== null && typeof v === "object").map(([k, v]) =>
+      isInputRef(v) || isAnswerRef(v) ? `${k}: a reference must be resolved before the plan` : `${k} must be text, a number or true/false`);
+    if (refs.length) throw err(400, "bad arguments", { problems: refs });
+    // The table's rules and the executor's own can say the same thing: said once.
+    const problems = [...new Set([...paramProblems(info.id, args), ...(ex.validate(args) ?? [])])];
+    if (problems.length) throw err(400, "bad arguments", { problems });
+  }
+
+  /** Forgets expired plans, and deletes the recordings they hold. */
+  function sweep() {
+    for (const [k, p] of plans) if (now() > p.expiresAt) { plans.delete(k); void discard(p.capture); }
+  }
+
+  /**
+   * Joins a recording (a file already checked and written by the capture route) to a plan that records, before its
+   * agreement. A second recording replaces the first, whose file is deleted. On a refusal the file is deleted too.
+   */
+  async function attach(planId, capture) {
+    sweep();
+    const p = plans.get(String(planId));
+    try {
+      if (!p) throw err(404, "unknown plan");
+      if (p.used) throw err(409, "plan already used");
+      const info = executorInfo(p.id);
+      if (info.capture !== "audio") throw err(409, "this action records nothing", { executor: p.id });
+      if (info.cap && !env.caps[info.cap]) throw err(403, `${info.cap} is turned off; it needs the owner's go-ahead (start with --allow-${info.cap})`, { cap: info.cap });
+      const u = unsupported(info, env.host);
+      if (u) throw err(409, "unsupported", u);
+    } catch (e) { await discard(capture); throw e; }
+    const old = p.capture;
+    p.capture = capture;
+    if (old && old.file !== capture?.file) await discard(old);
+    return { planId: String(planId), executor: p.id, recorded: { seconds: capture.seconds, bytes: capture.bytes } };
+  }
+
+  async function plan(id, args = {}, extra = {}, { secretInputs = null } = {}) {
+    sweep();
+    const { info, ex } = await admit(id, args);
+    checkArgs(info, ex, args);
+    const probe = ex.probe ? await ex.probe(args, env) : null;
+    const card = { ...(await ex.plan(args, probe, env)) };
+    card.undo = undoOf(info, card);
+    if (info.progress) card.progress = true;
+    // A missing prerequisite: said by the probe (`missing: true`), or `installed: false` from an executor whose table row
+    // names what installs its program. For an executor without `installs` (pkg.install, app.open), `installed` is about
+    // its own target and stays on the card for the executor to read.
+    const missing = probe && (probe.missing === true || (probe.installed === false && info.installs)) ? missingOf(info, args) : null;
+    if (missing) card.missing = missing;
+    const planId = randomBytes(18).toString("base64url");
+    const expiresAt = now() + PLAN_TTL_MS;
+    // `secretInputs`: which input of the step feeds each secret argument (a plan from a step); never a value.
+    plans.set(planId, { id, args, digest: digest(id, args), expiresAt, used: false, missing: !!missing, secretInputs,
+      ways: Array.isArray(card.ways) ? card.ways.filter(w => typeof w === "string") : [] });
+    return { planId, executor: id, card, expiresAt: new Date(expiresAt).toISOString(), ...extra };
+  }
+
+  /**
+   * The plan of a quest step (alta.game/0.3): `values` are what the player typed in the step's form (by input id),
+   * `answers` the save's answers. A secret input's value never comes here: it goes with the agreement.
+   */
+  async function planStep(step, values = {}, answers = {}) {
+    if (!plain(values)) throw err(400, "bad inputs", { problems: ["values must be an object"] });
+    const spec = pick(step?.run ?? null, env.host.os);
+    if (!spec?.do) throw err(409, "unsupported", { reason: "os", detail: `this step has nothing to run on ${env.host.os}` });
+    const secretInputs = new Set((step.inputs ?? []).filter(i => i?.kind === "secret").map(i => i.id));
+    const sent = Object.keys(values).filter(k => secretInputs.has(k) && values[k] !== undefined && values[k] !== null && values[k] !== "");
+    if (sent.length) throw err(400, "secret-in-args", { problems: sent.map(k => `${k}: a secret goes with the agreement, never in a plan`) });
+    await admit(spec.do); // capability and support first, as for any plan
+    const r = resolveArgs(step, env.host.os, values, answers);
+    if (r.problems.length) throw err(400, "bad inputs", { problems: r.problems });
+    return plan(spec.do, r.args, { secretIds: r.secretIds, saves: r.saves }, { secretInputs: r.secretParams ?? {} });
+  }
+
+  /** Undone, or being undone (an undo that failed or was cancelled may be tried again). */
+  const undone = r => {
+    const u = r.undo?.by ? runs.get(r.undo.by) : null;
+    return !!r.undo?.by && !(u && (u.state === "failed" || u.state === "cancelled"));
+  };
+  // `once`: what a run gives the page a single time (what was heard); handed over in the first view after the run ends.
+  const onceOf = r => {
+    if (r.state === "running" || !r.once) return {};
+    const o = r.once; r.once = null;
+    return o;
+  };
+  // A run that left a job going (`job`, an id, ../lib/jobs.mjs): `running` while it goes; once it ended badly, the
+  // run reads as failed with the job's own words, so the page shows the normal failure card.
+  const jobOf = r => {
+    const j = r.state === "ok" && r.result?.job ? jobState(r.result.job) : undefined;
+    if (!j) return { state: r.state, extra: {} };
+    if (j.running) return { state: r.state, extra: { running: true } };
+    if (j.lost) return { state: r.state, extra: { running: false, lost: true } };
+    return j.ok ? { state: r.state, extra: { running: false } } : { state: "failed", extra: { running: false, ok: false, error: j.error ?? "the install stopped" } };
+  };
+  const view = r => r && viewOf(r, jobOf(r));
+  const viewOf = (r, job) => ({
+    id: r.id, executor: r.executor, state: job.state, startedAt: r.startedAt, endedAt: r.endedAt, log: r.log,
+    // A run that opened a Terminal window (`window`, an id): whether its program still runs, read at each view.
+    result: r.result && { ...r.result, ...onceOf(r), ...(r.result.window ? { windowOpen: windowOpen(r.result.window) } : {}), ...job.extra },
+    ...(r.progress ? { progress: r.progress } : {}),
+    // What a run going shows the player besides its log (a sign-in link, a device code, whether it waits for a
+    // code): never in the log or the journal, and gone once the run ended.
+    ...(r.live && r.state === "running" ? { live: r.live } : {}),
+    ...(r.undoOf ? { undoOf: r.undoOf } : {}),
+    ...(r.undo ? { undo: { how: r.undo.how, available: (r.undo.how === "auto" || r.undo.how === "archive") && r.state === "ok" && !!r.undo.can && !undone(r), ...(r.undo.by ? { by: r.undo.by } : {}) } } : {}),
+  });
+
+  /** Starts a run record and its work; `work(ctx)` returns the result. */
+  async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way } = {}) {
+    if (current) { secrets.zero(); throw err(409, "a run is already going", { run: current.id }); }
+    const ac = new AbortController();
+    // `args` and `kept` stay in memory for the undo: never in the view or the journal.
+    const r = { id: randomBytes(12).toString("base64url"), executor: info.id, state: "running", startedAt: iso(), log: [], ac, args,
+      ...(of ? { undoOf: of } : { undo: { how: info.undo ?? "none", can: typeof ex.undo === "function" } }) };
+    runs.set(r.id, r);
+    // The holder stays reachable for what the player types while the run goes (input()): scrubbed and zeroed with the rest.
+    Object.defineProperty(r, "secrets", { value: secrets, enumerable: false });
+    current = r;
+    const ctx = {
+      signal: ac.signal, env,
+      log: (msg, data) => { r.log.push({ at: iso(), msg: secrets.scrub(String(msg)).slice(0, 300), ...(data ? { data: secrets.scrub(data) } : {}) }); },
+      progress: (percent, label) => {
+        const p = Math.max(0, Math.min(100, Math.round(Number(percent))));
+        if (!Number.isFinite(p)) return;
+        r.progress = { percent: p, at: iso(), ...(typeof label === "string" && label ? { label: secrets.scrub(label).slice(0, 120) } : {}) };
+      },
+      // What the undo needs (an old value): in memory only, never in the journal or the view.
+      keep: state => { r.kept = state; },
+      // The secret of an argument, once, as a Buffer the executor zeroes after use (null when none was given).
+      secret: name => secrets.get(name),
+      // What the page shows while the run goes (a plain object of short texts): replaced whole at each call, scrubbed.
+      live: state => { r.live = state && typeof state === "object" ? secrets.scrub(state) : undefined; },
+      // An executor whose row says `asks` takes what the player types while it runs: `fn(buffer)` gets a Buffer it
+      // zeroes after use, and answers { ok } or { ok: false, error }. One handler at a time.
+      onInput: fn => { r.onInput = typeof fn === "function" ? fn : null; },
+      way,
+    };
+    await journal({ at: r.startedAt, run: r.id, executor: r.executor, event: of ? "undo-start" : "start" });
+    const done = (async () => {
+      try {
+        r.result = secrets.scrub(await work(ctx));
+        if (r.result && typeof r.result === "object" && r.result.once && typeof r.result.once === "object") {
+          const { once, ...rest } = r.result;
+          r.once = once; r.result = rest;
+        }
+        r.state = ac.signal.aborted ? "cancelled" : r.result?.ok === false ? "failed" : "ok";
+      } catch (e) {
+        r.state = ac.signal.aborted ? "cancelled" : "failed";
+        r.result = { ok: false, error: secrets.scrub(String(e?.message ?? e)).slice(0, 300) };
+      } finally {
+        secrets.zero();
+        r.onInput = null; r.live = undefined;
+        r.endedAt = iso();
+        if (r.state === "ok" && info.progress && r.progress) r.progress = { ...r.progress, percent: 100 };
+        if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
+        current = null;
+        await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });
+        for (const k of [...runs.keys()].slice(0, Math.max(0, runs.size - KEEP_RUNS))) runs.delete(k);
+      }
+    })();
+    if (wait) await done;
+    return { r, done };
+  }
+
+  /** Starts the run of a plan. `wait`: resolve with the finished run (used by /api/ask). */
+  async function run(planId, { agree, executor, wait = false, secrets, way } = {}) {
+    const p = plans.get(String(planId));
+    if (!p) throw err(404, "unknown plan");
+    if (p.used) throw err(409, "plan already used");
+    if (now() > p.expiresAt) { plans.delete(planId); throw err(410, "plan expired"); }
+    if (executor !== undefined && executor !== p.id) throw err(409, "plan of another executor");
+    if (agree !== true) throw err(400, "the agreement is required");
+    if (digest(p.id, p.args) !== p.digest) throw err(409, "plan changed");
+    if (p.missing) throw err(409, "missing", { problems: ["a program this needs is not installed: install it first, then plan again"] });
+    if (current) throw err(409, "a run is already going", { run: current.id });
+    // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
+    if (way !== undefined && way !== null && !(typeof way === "string" && (p.ways ?? []).includes(way))) throw err(400, "bad way", { problems: ["way must be one the card offers"] });
+    const info = executorInfo(p.id), ex = await load(info);
+    if (!p.capture && typeof ex.needsCapture === "function" && ex.needsCapture(p.args)) throw err(409, "nothing recorded", { problems: ["record first, then agree"] });
+    // The secrets last: checked, then held as Buffers from here to the end of the run (zeroed by start()).
+    if (secrets !== undefined && secrets !== null && env.host.mode === "hosted" && env.https !== true) {
+      throw err(400, "bad secrets", { problems: ["a secret is only taken over HTTPS"] });
+    }
+    const held = takeSecrets(info, secrets, p.secretInputs);
+    p.used = true;
+    const capture = p.capture ?? null;
+    p.capture = null;
+    // The recording lives as long as its run: deleted when it ends, whatever the end.
+    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined });
+    return view(r);
+  }
+
+  /**
+   * What the player types while a run goes (an executor whose row says `asks: "code"`): the code a sign-in page
+   * showed. A secret (AGENTS.md §2): one line of text, 4096 bytes at most, over HTTPS in a hosted world; held as a
+   * Buffer, scrubbed from everything the run shows, handed once to the run, zeroed when the run ends. Never in the
+   * journal, the log or a response. The text is dropped from the request body as soon as its Buffer exists.
+   */
+  async function input(id, body) {
+    const drop = () => { if (body && typeof body === "object") body.code = null; };
+    const r = runs.get(String(id ?? ""));
+    if (!r) { drop(); throw err(404, "unknown run"); }
+    const info = executorInfo(r.executor);
+    if (!info?.asks) { drop(); throw err(409, "this action asks nothing"); }
+    if (r.state !== "running" || !r.onInput) { drop(); throw err(409, "not waiting for a code"); }
+    if (env.host.mode === "hosted" && env.https !== true) { drop(); throw err(400, "bad secrets", { problems: ["a secret is only taken over HTTPS"] }); }
+    const v = body?.code;
+    const n = typeof v === "string" ? Buffer.byteLength(v, "utf8") : 0;
+    // One line: a line break would hand the program a second answer.
+    if (typeof v !== "string" || !v.trim() || n > 4096 || /[\u0000-\u001f\u007f]/.test(v)) { drop(); throw err(400, "bad secrets", { problems: ["code: one line of text, 4096 bytes at most"] }); }
+    const buf = Buffer.from(v.trim(), "utf8");
+    drop();
+    r.secrets.add("code", buf);
+    const res = await r.onInput(Buffer.from(buf));
+    r.log.push({ at: iso(), msg: res?.ok === false ? "the code was not handed over" : "code handed to the program" });
+    return { ...view(r), accepted: res?.ok !== false, ...(res?.ok === false && res.error ? { error: r.secrets.scrub(String(res.error)).slice(0, 200) } : {}) };
+  }
+
+  /** Undoes a finished run of an executor with `undo: "auto"`, with what its run kept. */
+  async function undo(id, { wait = false } = {}) {
+    const r = runs.get(String(id));
+    if (!r || r.undoOf) throw err(404, "unknown run");
+    const info = executorInfo(r.executor);
+    if ((info.undo !== "auto" && info.undo !== "archive") || !r.undo?.can) throw err(409, "this run cannot be undone by the game", { undo: info.undo ?? "none" });
+    if (r.state !== "ok") throw err(409, "only a run that finished can be undone");
+    if (undone(r)) throw err(409, "already undone", { by: r.undo.by });
+    const { ex } = await admit(r.executor); // capability and support again
+    const { r: u } = await start(info, ex, r.args, ctx => ex.undo(r.args, { ...ctx, state: r.kept, result: r.result }), { wait, undoOf: r.id });
+    r.undo.by = u.id;
+    return view(u);
+  }
+
+  const get = id => view(runs.get(String(id)) ?? null);
+  function cancel(id) {
+    const r = runs.get(String(id));
+    if (!r) throw err(404, "unknown run");
+    if (r.state === "running") { r.ac.abort(); r.log.push({ at: iso(), msg: "cancel asked" }); }
+    return view(r);
+  }
+
+  /**
+   * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, the game says what it
+   * opened), or one whose caller shows what goes out and takes the click as the agreement (POST /api/ask: the owner
+   * clicked "Send" under the shown text). The page's one click passes `click: true`: card "none" only.
+   */
+  async function direct(id, args, { step, values, answers, click = false } = {}) {
+    const info = executorInfo(step ? pick(step.run ?? null, env.host.os)?.do : id);
+    // `click`: the page's own one click (POST /api/runs/direct), only ever for an executor with card "none".
+    const shown = !click && SHOWN_BY_CALLER.has(info?.id);
+    if (info && !shown && !(info.card === "none" && info.writes === false)) {
+      throw err(409, "this action needs its plan card and the player's agreement", { executor: info.id });
+    }
+    const { planId } = step ? await planStep(step, values, answers) : await plan(id, args);
+    return run(planId, { agree: true, wait: true });
+  }
+
+  return { plan, planStep, attach, run, input, undo, get, cancel, list, direct };
+}

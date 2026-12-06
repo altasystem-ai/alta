@@ -1,0 +1,335 @@
+{
+ "schema": "alta.map/1",
+ "generated_at": "2026-12-04T09:00:00+01:00",
+ "_note": "Demo fixture: Maya, an invented owner. Every element is prov=example. Not anyone's machine.",
+ "owners": [
+  {
+   "slug": "maya",
+   "kind": "person",
+   "prov": "example"
+  }
+ ],
+ "peers": [],
+ "catalogue": [
+  {
+   "id": "google",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "briefing",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "remarkable",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "rhythms",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "sunrise",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "ipad",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  },
+  {
+   "id": "external-drive-ingest",
+   "kind": "workflow",
+   "prov": "example",
+   "src": {
+    "file": "examples/catalogue.json"
+   }
+  }
+ ],
+ "installs": [
+  {
+   "owner": "maya",
+   "module": "google",
+   "state": "running",
+   "prov": "example",
+   "check": {
+    "check": "ok",
+    "measured_at": null
+   },
+   "missing": [],
+   "src": {
+    "file": "examples/maya/MANIFEST.yaml",
+    "key": "modules.google"
+   }
+  },
+  {
+   "owner": "maya",
+   "module": "briefing",
+   "state": "incomplete",
+   "prov": "example",
+   "check": {
+    "check": "fail",
+    "measured_at": null,
+    "detail": "no tablet linked"
+   },
+   "missing": [],
+   "src": {
+    "file": "examples/maya/MANIFEST.yaml",
+    "key": "modules.briefing"
+   }
+  },
+  {
+   "owner": "maya",
+   "module": "rhythms",
+   "state": "running",
+   "prov": "example",
+   "check": {
+    "check": "ok",
+    "measured_at": null
+   },
+   "missing": [],
+   "src": {
+    "file": "examples/maya/MANIFEST.yaml",
+    "key": "modules.rhythms"
+   }
+  },
+  {
+   "owner": "maya",
+   "module": "sunrise",
+   "state": "running",
+   "prov": "example",
+   "check": {
+    "check": "ok",
+    "measured_at": null
+   },
+   "missing": [],
+   "src": {
+    "file": "examples/maya/MANIFEST.yaml",
+    "key": "modules.sunrise"
+   }
+  }
+ ],
+ "core_agents": [
+  {
+   "id": "architect",
+   "element": "Wood",
+   "prov": "example",
+   "src": {
+    "file": "examples/maya/agents/architect.toml"
+   },
+   "workspace": {
+    "present": true,
+    "path": "~/.openclaw/workspace-architect",
+    "measured_at": null
+   }
+  },
+  {
+   "id": "operator",
+   "element": "Fire",
+   "prov": "example",
+   "src": {
+    "file": "examples/maya/agents/operator.toml"
+   },
+   "workspace": {
+    "present": true,
+    "path": "~/.openclaw/workspace-operator",
+    "measured_at": null
+   }
+  },
+  {
+   "id": "reviewer",
+   "element": "Metal",
+   "prov": "example",
+   "src": {
+    "file": "examples/maya/agents/reviewer.toml"
+   },
+   "workspace": {
+    "present": false,
+    "path": "~/.openclaw/workspace-reviewer",
+    "measured_at": null
+   }
+  },
+  {
+   "id": "guardian",
+   "element": "Water",
+   "prov": "example",
+   "src": {
+    "file": "examples/maya/agents/guardian.toml"
+   },
+   "workspace": {
+    "present": true,
+    "path": "~/.openclaw/workspace-guardian",
+    "measured_at": null
+   }
+  }
+ ],
+ "automations": [
+  {
+   "id": "demo-1",
+   "kind": "automation",
+   "name": "Daemon \u00b7 night consolidation",
+   "agent": "main",
+   "enabled": true,
+   "period_s": 86400,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-1"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-2",
+   "kind": "automation",
+   "name": "Daemon \u00b7 rhythm",
+   "agent": "main",
+   "enabled": true,
+   "period_s": 6171,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-2"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-3",
+   "kind": "automation",
+   "name": "Operator \u00b7 pulse anomaly",
+   "agent": "operator",
+   "enabled": true,
+   "period_s": 300,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-3"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-4",
+   "kind": "automation",
+   "name": "Operator \u00b7 inbox triage",
+   "agent": "operator",
+   "enabled": true,
+   "period_s": 1800,
+   "state": "error",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-4"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-5",
+   "kind": "automation",
+   "name": "Guardian \u00b7 night plan",
+   "agent": "guardian",
+   "enabled": true,
+   "period_s": 86400,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-5"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-6",
+   "kind": "automation",
+   "name": "Architect \u00b7 improve weekly",
+   "agent": "architect",
+   "enabled": true,
+   "period_s": 604800,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-6"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-7",
+   "kind": "automation",
+   "name": "Reviewer \u00b7 daily review",
+   "agent": "reviewer",
+   "enabled": false,
+   "period_s": 86400,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-7"
+   },
+   "orphan": null
+  },
+  {
+   "id": "demo-8",
+   "kind": "automation",
+   "name": "pulse",
+   "agent": null,
+   "enabled": true,
+   "period_s": 3600,
+   "state": "ok",
+   "prov": "example",
+   "src": {
+    "cmd": "examples/maya/automations.json",
+    "key": "demo-8"
+   },
+   "orphan": null
+  }
+ ],
+ "control": {
+  "pairs": [
+   {
+    "who": "Reviewer over Architect",
+    "state": "ok",
+    "pressure": {
+     "over": false
+    },
+    "stagnation": {
+     "over": false
+    }
+   },
+   {
+    "who": "Operator over Reviewer",
+    "state": "cheng",
+    "pressure": {
+     "over": true
+    },
+    "stagnation": {
+     "over": false
+    }
+   }
+  ]
+ },
+ "counts": {}
+}

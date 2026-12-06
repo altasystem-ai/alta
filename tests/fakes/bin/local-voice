@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// A fake local-voice (modules/local-voice/local-voice) for the tests. Same commands, same files, nothing spoken: the
+// voice lives in the test home ($WORLD_HOME/.local/share/alta/voice/, or $LOCAL_VOICE_DATA/voice), the old one is
+// archived in $WORLD_HOME/.local/share/archive/<date>/voice/ as the real tool does, never deleted.
+//   local-voice status                         "voice: …", one "model <name>: ok|not installed" line per model
+//   local-voice preset <name> [--lang xx]      voice.json + reference.wav (a short silent WAV)
+//   local-voice design "<words>" [--lang xx]
+//   local-voice clone <recording> [--lang xx]  the recording must exist
+//   local-voice sentence [--lang xx]           the sentence to read
+//   local-voice say "<text>" <out.wav> [--lang xx]   a short silent WAV at <out.wav>
+// FAKE_LOCAL_VOICE_MODELS: comma list of the models that are installed (default "custom,base,design").
+// FAKE_LOCAL_VOICE_FAIL / _DELAY_MS as for every fake (../lib/fake.mjs).
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const raw = process.argv.slice(2);
+logCall("local-voice", raw);
+const args = [];
+let lang = "en";
+for (let i = 0; i < raw.length; i++) { if (raw[i] === "--lang") lang = raw[++i]; else args.push(raw[i]); }
+const [cmd = "status", ...rest] = args;
+await sleep(delayOf("local-voice", cmd));
+if (fails("local-voice", cmd)) { process.stderr.write(`local-voice: ${cmd} fails\n`); process.exit(1); }
+
+const home = process.env.WORLD_HOME;
+if (!home) { process.stderr.write("local-voice (fake): WORLD_HOME is not set\n"); process.exit(1); }
+const data = process.env.LOCAL_VOICE_DATA ?? join(home, ".local/share/alta");
+const voice = join(data, "voice");
+const models = (process.env.FAKE_LOCAL_VOICE_MODELS ?? "custom,base,design").split(",").filter(Boolean);
+const SENTENCE = { en: "Hello. I am your Daemon. From now on, this is the voice I speak to you with.", fr: "Bonjour. Je suis ton Daemon. À partir de maintenant, c'est avec cette voix que je te parle." };
+const die = m => { process.stderr.write(`local-voice: ${m}\n`); process.exit(1); };
+
+/** A valid WAV of `ms` milliseconds of silence, 16 kHz mono 16 bits. */
+function wav(ms = 200) {
+  const n = Math.round(16000 * ms / 1000) * 2, b = Buffer.alloc(44 + n);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVE", 8); b.write("fmt ", 12); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write("data", 36); b.writeUInt32LE(n, 40);
+  return b;
+}
+function save(mode, detail, ref) {
+  mkdirSync(voice, { recursive: true });
+  if (existsSync(join(voice, "reference.wav"))) {
+    const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, "");
+    const arch = join(home, ".local/share/archive", new Date().toISOString().slice(0, 10), "voice");
+    mkdirSync(arch, { recursive: true });
+    renameSync(join(voice, "reference.wav"), join(arch, `reference.${stamp}.wav`));
+    if (existsSync(join(voice, "voice.json"))) copyFileSync(join(voice, "voice.json"), join(arch, `voice.${stamp}.json`));
+  }
+  writeFileSync(join(voice, "reference.wav"), ref);
+  writeFileSync(join(voice, "voice.json"), JSON.stringify({ schema: 1, mode, detail, ref_audio: join(voice, "reference.wav"), ref_text: SENTENCE[lang] ?? SENTENCE.en, lang, made: new Date().toISOString() }, null, 2));
+  process.stdout.write(`OK voice saved (${mode}${detail ? ": " + detail : ""}, ${lang}): ${join(voice, "voice.json")}\n`);
+}
+const need = m => { if (!models.includes(m)) die(`the ${m} model is not installed: run the workflow's scripts/install.sh`); };
+
+switch (cmd) {
+  case "sentence": process.stdout.write((SENTENCE[lang] ?? SENTENCE.en) + "\n"); break;
+  case "status": {
+    const v = existsSync(join(voice, "voice.json")) ? JSON.parse(readFileSync(join(voice, "voice.json"), "utf8")) : null;
+    process.stdout.write(v ? `voice: ${v.mode} ${v.detail} ${v.lang} ${v.made}\n` : "voice: none yet (local-voice preset ryan)\n");
+    for (const m of ["custom", "base", "design"]) process.stdout.write(`model ${m}: ${models.includes(m) ? "ok" : "not installed (fake)"}\n`);
+    process.stdout.write("server: not answering\n");
+    break;
+  }
+  case "preset": if (!rest[0]) die("which preset?"); need("custom"); need("base"); save("preset", rest[0], wav()); break;
+  case "design": if (!rest[0]) die("describe the voice"); need("design"); need("base"); save("design", rest[0], wav()); break;
+  case "clone": if (!rest[0] || !existsSync(rest[0])) die("give the recording"); need("base"); save("clone", rest[0].split("/").pop(), readFileSync(rest[0])); break;
+  case "say":
+    if (rest.length !== 2) die('usage: local-voice say "<text>" <out.wav>');
+    if (!existsSync(join(voice, "voice.json"))) die("no voice yet");
+    writeFileSync(rest[1], wav(400)); process.stdout.write(`OK ${rest[1]}\n`); break;
+  default: die(`unknown command ${cmd}`);
+}

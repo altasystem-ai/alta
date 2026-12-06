@@ -1,0 +1,14 @@
+/* Generated quests (lot Q2): the Tasks tab. Colours come from the universe's skin (CSS variables). */
+.gen-tasks { max-width: 720px; }
+.gen-add { display: flex; gap: 8px; margin: 6px 0 10px; }
+.gen-input { flex: 1; font: 13px/1.4 var(--body); color: var(--panelInk); background: color-mix(in srgb, var(--panel) 80%, #000); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.gen-input:focus { outline: none; border-color: var(--accent); }
+.gen-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.gen-task { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.gen-task.done .gen-title { color: var(--muted); text-decoration: line-through; }
+.gen-box { width: 22px; height: 22px; flex: none; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--panelInk); font-size: 13px; cursor: pointer; padding: 0; }
+.gen-box.on { background: color-mix(in srgb, var(--ok) 30%, transparent); border-color: var(--ok); }
+.gen-box.ro { cursor: default; opacity: .8; }
+.gen-title { flex: 1; text-align: left; background: none; border: 0; color: var(--panelInk); font: 13px/1.4 var(--body); padding: 0; cursor: pointer; }
+span.gen-title { cursor: default; }
+.gen-remove { flex: none; }

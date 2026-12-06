@@ -1,0 +1,115 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "morning-brief",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Morning Brief",
+    "fr": "Morning Brief"
+  },
+  "summary": {
+    "en": "Replace this summary: what the owner gets, in one sentence.",
+    "fr": "Remplace ce résumé : ce que tu obtiens, en une phrase."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "personal",
+  "source": {
+    "git": "https://example.invalid/you/morning-brief",
+    "commit": "0000000000000000000000000000000000000000",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local-first",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "helper",
+      "name": {
+        "en": "Helper",
+        "fr": "Helper"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "message"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "exec",
+            "browser"
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "helper"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "helper"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "helper"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "helper"
+        },
+        "every": "1h"
+      }
+    ]
+  }
+}

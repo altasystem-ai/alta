@@ -1,0 +1,216 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "studio",
+  "version": "0.1.0",
+  "kind": "team",
+  "title": {
+    "en": "Studio",
+    "fr": "Studio"
+  },
+  "summary": {
+    "en": "A writer and an editor who work on your drafts.",
+    "fr": "Un rédacteur et un relecteur pour tes brouillons."
+  },
+  "author": "Alta",
+  "license": "LicenseRef-Proprietary",
+  "price": "paid",
+  "origin": "alta",
+  "locality": "local-first",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos",
+        "arch": [
+          "arm64"
+        ]
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "resources": {
+    "cpu": 2,
+    "memory": "4Gi",
+    "disk": "2Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": "^0.1.0"
+      },
+      {
+        "id": "google",
+        "version": ">=0.2.1",
+        "optional": true
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {}
+  },
+  "values": {
+    "folder": {
+      "kind": "path",
+      "label": {
+        "en": "Where are your drafts?",
+        "fr": "Où sont tes brouillons ?"
+      }
+    }
+  },
+  "agents": [
+    {
+      "id": "writer",
+      "name": {
+        "en": "Writer",
+        "fr": "Rédacteur"
+      },
+      "role": "operator",
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "write",
+            "sessions_send"
+          ],
+          "deny": [
+            "exec",
+            "browser",
+            "secrets"
+          ]
+        }
+      }
+    },
+    {
+      "id": "editor",
+      "name": {
+        "en": "Editor",
+        "fr": "Relecteur"
+      },
+      "role": "reviewer",
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "sessions_send",
+            "message"
+          ],
+          "deny": [
+            "write",
+            "exec",
+            "browser",
+            "secrets"
+          ]
+        }
+      },
+      "wake": [
+        "studio-review"
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "key": "studio-review",
+      "title": {
+        "en": "Evening review",
+        "fr": "Relecture du soir"
+      },
+      "agent": "editor",
+      "schedule": {
+        "cron": "0 18 * * 1-5",
+        "tz": "owner"
+      },
+      "message": "automations/studio-review.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "writer",
+      "do": "agent.create",
+      "args": {
+        "agent": "writer"
+      },
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "writer"
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "do": "agent.create",
+      "args": {
+        "agent": "editor"
+      },
+      "requires": [
+        "writer"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "editor"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "do": "automation.enable",
+      "args": {
+        "key": "studio-review"
+      },
+      "requires": [
+        "editor"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "studio-review",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "writer"
+      },
+      {
+        "type": "agent",
+        "id": "editor"
+      }
+    ],
+    "alive": [
+      {
+        "id": "reviewed",
+        "check": {
+          "type": "automation",
+          "key": "studio-review",
+          "ranWithinHours": 80
+        },
+        "every": "6h"
+      }
+    ]
+  }
+}

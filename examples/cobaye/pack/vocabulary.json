@@ -1,0 +1,27 @@
+{
+  "kinds": {
+    "core": { "label": "Heart Reef", "gloss": "the living rock at the centre of the mere" },
+    "agent": { "label": "Dweller", "gloss": "a creature that tends the reef" },
+    "module": { "label": "Frondhall", "gloss": "a hall grown from kelp, where work is done" },
+    "automation": { "label": "Tidewhorl", "gloss": "a current that turns on its own" },
+    "peer": { "label": "Far Reef", "gloss": "another reef across the dark water" },
+    "proposed": { "label": "Seed Spore", "gloss": "a frondhall that could grow here" },
+    "automation-orphan": { "label": "Lost Current", "gloss": "a current with no hall to feed" },
+    "device": { "label": "Shelf Stone", "gloss": "a device resting on the shelf" },
+    "account": { "label": "Tide Mark", "gloss": "an account carved into the shelf" },
+    "interface": { "label": "Bubble Window", "gloss": "a window through which you see the reef" },
+    "market": { "label": "Drift Bazaar", "gloss": "where new things float in" }
+  },
+  "roles": {
+    "daemon": { "label": "Old Siltwhelk", "creature": "whelk", "gloss": "sleeps in the heart reef and never leaves" },
+    "architect": { "label": "Urchinwright", "creature": "urchin", "gloss": "shapes new frondhalls" },
+    "operator": { "label": "Current Eel", "creature": "eel", "gloss": "keeps the tidewhorls flowing" },
+    "reviewer": { "label": "Lantern Ray", "creature": "ray", "gloss": "looks twice at everything with its brinelamp" },
+    "guardian": { "label": "Shell Warden", "creature": "crab", "gloss": "holds the reef's gates" }
+  },
+  "avatar": { "label": "Diver", "gloss": "you, swimming through your own reef" },
+  "level": { "label": "Depth" },
+  "xp": { "label": "Pearls" },
+  "edge": { "label": "The Shelf", "gloss": "where the reef meets the open sea, your devices and accounts" },
+  "world": { "label": "The Mere" }
+}

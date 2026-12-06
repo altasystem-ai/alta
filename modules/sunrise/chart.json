@@ -1,0 +1,127 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "sunrise",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Sunrise",
+    "fr": "Lever du soleil"
+  },
+  "summary": {
+    "en": "Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).",
+    "fr": "Lever et coucher du soleil pour le prochain réveil, là où tu es (point du soir, préparation du réveil)."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python), never run there.",
+        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard), jamais lancé là."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "values": {
+    "node": {
+      "kind": "text",
+      "label": {
+        "en": "The phone that shares its place",
+        "fr": "Le téléphone qui partage sa position"
+      },
+      "default": "",
+      "required": false,
+      "pattern": "^$|^[0-9A-Za-z_.:-]{1,128}$"
+    }
+  },
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "workflows": {},
+      "packages": {},
+      "requires": {
+        "bins": [
+          {
+            "name": "python3",
+            "how": "macOS (Xcode command line tools), 3.9+; stdlib only"
+          }
+        ],
+        "optional": [
+          {
+            "name": "openclaw",
+            "how": "OpenClaw CLI with a paired phone node that shares its location (else the cached place only)"
+          },
+          {
+            "name": "alta-hook",
+            "how": "Engine helper that reads the owner's param `node` (else SUNRISE_NODE, else no phone)"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.local/share/bedtime-briefing/location.json",
+            "how": "cached place {name, lat, lon, tz}; written on each phone fix (override: SUNRISE_LOCATION)"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "sunrise"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "sunrise"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "sunrise"
+      }
+    ],
+    "installed": [
+      {
+        "type": "bin",
+        "name": "sunrise.py"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+# gitleaks configuration: the default rules, plus the test values that look like secrets on purpose.
+# Used by the "secrets" lane of .github/workflows/ci.yml and locally: gitleaks dir . --config .gitleaks.toml
+#
+# Each exception is the exact fake value (anchored), with the file it lives in and its reason. Never allow a whole
+# folder or a whole rule: a real secret next to a fake one must still be found. Note: gitleaks skips a whole file
+# when a global allow-list names its path, whatever "condition" says, so these entries name values, not paths.
+
+title = "alta gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "tests/signing.test.ts: a fake App Store Connect key id and issuer that only feed the validator."
+regexes = ['''^KEY1234567$''', '''00000000-1111-4222-8333-444444444444''']
+
+[[allowlists]]
+description = "tests/mcp-author.test.ts: a fake API key the redactor must hide."
+regexes = ['''^abcdefgh12345678$''']
+
+[[allowlists]]
+description = "tests/ui-secret.test.ts: a marker string that must never appear in the page or the logs."
+regexes = ['''S3CR3T-7f1d9a-marker''']
+
+[[allowlists]]
+description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
+paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']

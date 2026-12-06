@@ -1,0 +1,163 @@
+// AltaClient: the client of the owner's server, over the routes that exist (docs/ui/DESIGN.md §8). The token goes in
+// the `X-World-Token` header as client/app/api.ts does; `fetch` is a constructor argument (the test seam), never a
+// global. The library adds no route: anything it shows is something the server already answers.
+//
+// Secrets: `agree()` and `sendInput()` take secret *fields* (handles), never strings. The value is taken from the
+// field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
+// is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
+// built from the status and the server's `error` word only, never from the request.
+import type { PlanCard, SigninLive } from "../../../core/runs/card";
+import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
+
+export type Method = "GET" | "POST";
+/** One request and its answer, as the library needs it. A test gives its own. */
+export type Transport = (path: string, init: { method: Method; body?: string; headers: Record<string, string> }) => Promise<{ status: number; json: unknown }>;
+
+/** A plan as POST /api/runs/plan answers it. */
+export interface Plan { planId: string; executor: string; card: PlanCard; secretIds?: string[]; saves?: Record<string, string> }
+
+export type RunState = "running" | "ok" | "failed" | "cancelled";
+/** A run as GET /api/runs/:id answers it (server/runs/engine.mjs). */
+export interface RunView {
+  id: string; executor: string; state: RunState;
+  log?: { at: string; msg: string }[];
+  progress?: { percent: number; label?: string };
+  live?: SigninLive;
+  result?: {
+    ok?: boolean; opened?: boolean; running?: boolean; command?: string; signedIn?: boolean; way?: string;
+    job?: string; window?: string; windowOpen?: boolean; error?: string; said?: unknown; pass?: boolean;
+    fails?: { kind?: string; where?: string; text?: string }[];
+    steps?: { kind?: string; where?: string; text?: string }[];
+    needs?: { key?: string; question?: string; text?: unknown }[];
+  };
+  undo?: { how: string; available: boolean; by?: string };
+}
+export interface ExecutorRow { id: string; on?: boolean; [k: string]: unknown }
+
+/** What a plan is asked for: a quest step (the server resolves its arguments) or an executor with its arguments. */
+export type Target = { quest: string; step: string; values?: Record<string, unknown> } | { executor: string; args?: Record<string, unknown> };
+
+export class AltaError extends Error {
+  readonly status: number;
+  /** The server's `error` word, or a word of the client: `network`, `secret-origin`, `secret-missing`. */
+  readonly code: string;
+  readonly problems?: string[];
+  constructor(status: number, code: string, problems?: string[]) {
+    super(`${status ? status + " " : ""}${code}`);
+    this.name = "AltaError";
+    this.status = status; this.code = code;
+    if (problems) this.problems = problems;
+  }
+}
+
+/** The server's answer to a secret sent to a version that does not take secrets typed in the page. */
+export const SECRETS_COMING = "secrets are not in this version";
+
+export interface ClientOptions {
+  /** Default "": the page's own origin. */
+  baseUrl?: string;
+  token?: string | (() => string);
+  fetch?: typeof fetch;
+  /** The page's address (default: `location.href`). A secret is sent only to this origin. */
+  pageUrl?: string;
+}
+
+export interface AltaClient {
+  executors(): Promise<ExecutorRow[]>;
+  plan(t: Target): Promise<Plan>;
+  agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object> }): Promise<RunView>;
+  direct(t: Target): Promise<RunView>;
+  run(id: string): Promise<RunView>;
+  sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
+  cancel(id: string): Promise<unknown>;
+  undo(id: string): Promise<RunView>;
+  waiting(): Promise<{ waiting: unknown; app?: boolean }>;
+  showWaiting(): Promise<{ shown: boolean }>;
+  game(fresh?: boolean): Promise<unknown>;
+  save(): Promise<unknown>;
+  storeSave(save: unknown): Promise<unknown>;
+  world(): Promise<unknown>;
+  /**
+   * Optional: whether a step's proof passes now. The game plugs its own (it evaluates the quest); the fake client
+   * answers from its scenario. Without it, a run that ends well stays at "proving" until the page says.
+   */
+  prove?(t: Target): Promise<"pass" | "fail" | "unverifiable">;
+}
+
+const enc = encodeURIComponent;
+
+export function createAltaClient(o: ClientOptions = {}): AltaClient {
+  const base = (o.baseUrl ?? "").replace(/\/$/, "");
+  const doFetch = o.fetch ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
+  const page = () => o.pageUrl ?? (typeof location !== "undefined" ? location.href : undefined);
+  const token = () => (typeof o.token === "function" ? o.token() : o.token) ?? "";
+  const transport: Transport = async (path, init) => {
+    if (!doFetch) throw new AltaError(0, "network");
+    let r: Response;
+    try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin" }); }
+    catch { throw new AltaError(0, "network"); }
+    return { status: r.status, json: await r.json().catch(() => ({})) };
+  };
+  return clientOver(transport, { token, page, base });
+}
+
+/** The client over any transport (the fake client uses it too, so both build the same requests). */
+export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
+  const headers = () => {
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    const tk = o.token?.();
+    if (tk) h["X-World-Token"] = tk;
+    return h;
+  };
+  async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown };
+    if (r.status < 200 || r.status >= 300) {
+      const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
+      const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
+      throw new AltaError(r.status, code, problems);
+    }
+    return r.json as T;
+  }
+  /** Refuses before anything is taken from a field: another origin, or an unsafe transport. */
+  function guard(path: string) {
+    if (!safeSecretTarget((o.base ?? "") + path, o.page?.())) throw new AltaError(0, "secret-origin");
+  }
+  return {
+    executors: () => call<{ executors: ExecutorRow[] }>("GET", "/api/runs").then(r => r.executors ?? []),
+    plan: t => call<Plan>("POST", "/api/runs/plan", t),
+    async agree(planId, a) {
+      const handles = Object.entries(a.secretsFrom ?? {});
+      let secrets: Record<string, string> | undefined;
+      if (handles.length) {
+        guard("/api/runs/run");
+        secrets = {};
+        // Taken (and the fields cleared) all at once, before the request is awaited.
+        for (const [name, h] of handles) {
+          const v = isSecretHandle(h) ? takeSecret(h) : undefined;
+          if (v !== undefined) secrets[name] = v;
+        }
+        if (!Object.keys(secrets).length) throw new AltaError(0, "secret-missing");
+      }
+      const body = { planId, agree: true, executor: a.executor, ...(secrets ? { secrets } : {}), ...(a.way ? { way: a.way } : {}) };
+      secrets = undefined;
+      return call<RunView>("POST", "/api/runs/run", body);
+    },
+    direct: t => call<RunView>("POST", "/api/runs/direct", t),
+    run: id => call<RunView>("GET", `/api/runs/${enc(id)}`),
+    async sendInput(id, a) {
+      guard("/api/runs/input");
+      const code = isSecretHandle(a.codeFrom) ? takeSecret(a.codeFrom) : undefined;
+      if (!code) throw new AltaError(0, "secret-missing");
+      return call("POST", "/api/runs/input", { id, code });
+    },
+    cancel: id => call("POST", "/api/runs/cancel", { id }),
+    undo: id => call<RunView>("POST", "/api/runs/undo", { id }),
+    waiting: () => call("GET", "/api/runs/waiting"),
+    showWaiting: () => call("POST", "/api/runs/waiting/show", {}),
+    game: (fresh = false) => call("GET", fresh ? "/api/game?fresh=1" : "/api/game"),
+    save: () => call("GET", "/api/save"),
+    storeSave: save => call("POST", "/api/save", save),
+    world: () => call("GET", "/api/world"),
+  };
+}

@@ -1,0 +1,43 @@
+name: Standard change
+description: Propose a change to a standard (a chart, quest, universe, mission or index format).
+labels: ["spec-change", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Standards change through an RFC (rfcs/README.md). This issue is where the idea is discussed first; once a
+        maintainer agrees it is worth writing up, the RFC is a pull request under rfcs/.
+  - type: input
+    id: standard
+    attributes:
+      label: Which standard
+      description: The page in docs/standards/ and its schema string.
+      placeholder: docs/standards/alta-chart-0.1.md (alta.chart/0.1)
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What cannot be expressed today
+      description: A concrete pack, chart or quest that needs it, and why the existing fields are not enough.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The change
+      description: Fields, values, validation rules. Is it additive (a minor version) or breaking (a major)?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety
+      description: Does it touch what runs on a machine, consent, secrets or a closed list? How does it stay safe?
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Conformance examples
+      description: One valid example and one invalid example the validator should reject.

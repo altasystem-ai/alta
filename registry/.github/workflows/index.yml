@@ -1,0 +1,76 @@
+# Builds, signs and serves the index (alta.index/0.1) from the main branch, on Cloudflare Pages (project
+# "alta-charts", https://charts.altasystem.ai). The only workflow with secrets: the signing key and the two Cloudflare
+# secrets, kept in the environment "index-signing", which only the main branch may use. No pull request starts
+# it. It stays off until a moderator sets the repository variable CHARTS_INDEX_ENABLED to true.
+name: index
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index
+  cancel-in-progress: false
+
+env:
+  ALTA_CLI_VERSION: "0.3.0"
+
+jobs:
+  build:
+    name: build and sign the index
+    if: ${{ vars.CHARTS_INDEX_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: index-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install the alta command line (pinned, no install scripts)
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/alta" "@altasystem/cli@$ALTA_CLI_VERSION"
+      - name: Fetch every pointer at its commit
+        run: node tools/checkout-sources.mjs --repo . --out checkouts
+      - name: Audit every version a moderator has not decided (review waits for a moderator, as pending)
+        run: node tools/audit-text.mjs --moderation . --checkouts checkouts --out moderation.json
+      - name: The index served now, so that older versions stay listed
+        env:
+          INDEX_URL: ${{ vars.CHARTS_INDEX_URL }}
+        run: |
+          if [ -n "$INDEX_URL" ] && curl -fsSL --proto '=https' --max-time 30 "$INDEX_URL" -o "$RUNNER_TEMP/previous.json"; then
+            echo "PREVIOUS=--previous $RUNNER_TEMP/previous.json" >> "$GITHUB_ENV"
+          else
+            echo "no index served yet"
+          fi
+      - name: Build the index and the archives
+        env:
+          ARCHIVES_URL: ${{ vars.CHARTS_ARCHIVES_URL }}
+        run: |
+          test -n "$ARCHIVES_URL" || { echo "CHARTS_ARCHIVES_URL is not set"; exit 1; }
+          # shellcheck disable=SC2086
+          "$RUNNER_TEMP/alta/node_modules/.bin/alta" repo index . --checkouts checkouts --commit "$GITHUB_SHA" \
+            --archives "$ARCHIVES_URL" --out site/index.json $PREVIOUS
+      - name: Sign the index (the key goes to a private temporary file, removed after)
+        env:
+          SIGNING_KEY: ${{ secrets.CHARTS_INDEX_SIGNING_KEY }}
+          KEY_ID: ${{ vars.CHARTS_INDEX_KEY_ID }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/index-key.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          node tools/sign-index.mjs site/index.json --key-file "$key" --keyid "$KEY_ID"
+      - name: Publish to Cloudflare Pages (project alta-charts, https://charts.altasystem.ai)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name alta-charts --branch main

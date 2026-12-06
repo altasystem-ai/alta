@@ -1,0 +1,22 @@
+morning-brief 0.1.0 (agent) on http://127.0.0.1:8790: installable
+needs:
+  Morning Brief will think with your Claude subscription · change
+risk:
+  Risk: medium. Read why below before you agree.
+  - It installs programs on your machine.
+  - It needs you to sign in (Claude).
+  - An agent may reach the network where it chooses (message).
+  - It talks to online services while it runs (Claude).
+network:
+  Needs online services to work.
+  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+sign-ins:
+  need-claude          signin.cli
+parts:
+  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+proofs:
+  agent helper
+repairs (none allowed until you say so):
+  need-claude-again    signin.again       (always asked)
+
+Nothing changed. Run it again with --yes to install: each part runs as planned above, nothing else.

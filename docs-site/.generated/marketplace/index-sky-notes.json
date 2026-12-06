@@ -1,0 +1,78 @@
+{
+  "publisher": "quiet-lab",
+  "kind": "agent",
+  "title": {
+    "en": "Sky notes",
+    "fr": "Notes du ciel"
+  },
+  "summary": {
+    "en": "An agent that keeps short notes of what you ask it to remember.",
+    "fr": "Un agent qui garde de courtes notes de ce que tu lui demandes de retenir."
+  },
+  "versions": [
+    {
+      "version": "0.1.0",
+      "created": "2026-12-05T00:00:00Z",
+      "digest": "f74392a9d849e5f89ed992850d4bca37b112fb23105050e01263d0b4350fca0c",
+      "archive": {
+        "url": "https://charts.example.org/archives/sky-notes-0.1.0.alta.tar",
+        "sha256": "a63c952c063e9bd69a8f9fd7b4f6ba5ae10d7cec5640c877a295637dd76c71c3",
+        "size": 7168
+      },
+      "source": {
+        "git": "https://git.example.org/quiet-lab/sky-notes",
+        "commit": "1111111111111111111111111111111111111111",
+        "ref": "v0.1.0"
+      },
+      "license": "MIT",
+      "price": "free",
+      "locality": "cloud",
+      "localityCheck": "linted",
+      "services": [],
+      "needs": [
+        {
+          "id": "mind",
+          "kind": "mind",
+          "providers": [
+            "claude",
+            "codex",
+            "local"
+          ],
+          "local": true
+        }
+      ],
+      "capabilities": [
+        "install"
+      ],
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ],
+        "hosted": "ok"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0 <1.0.0"
+          }
+        ]
+      },
+      "audit": {
+        "status": "pass",
+        "at": "2026-12-05T00:00:00Z",
+        "by": "example review"
+      },
+      "localityRange": {
+        "best": "local-first",
+        "worst": "cloud"
+      },
+      "risk": "medium"
+    }
+  ]
+}

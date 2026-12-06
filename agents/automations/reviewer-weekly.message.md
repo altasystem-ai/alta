@@ -1,0 +1,1 @@
+../reviewer/automation/weekly.message.md

@@ -1,0 +1,233 @@
+// The run flow of the UI library (packages/ui-core/src/flows/run.ts): the transition table row by row, every state
+// reachable and left, the views each component reads, and each scenario of the fake client played end to end.
+import { describe, expect, it } from "vitest";
+import { trace } from "../packages/ui-core/src/machine";
+import {
+  RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine,
+  type RunE, type RunPhase, type RunS,
+} from "../packages/ui-core/src/flows/run";
+import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
+import type { Plan, RunView } from "../packages/ui-core/src/client";
+import { manualClock } from "./helpers/ui-clock";
+
+const target = { quest: "core.wake", step: "base", values: {} };
+const S0 = runMachine.initial({ target });
+const plan = (card = BASE_CARD): Plan => ({ planId: "p1", executor: "setup.base", card });
+const at = (state: RunPhase, more: Partial<RunS> = {}): RunS => ({ ...S0, state, plan: plan(), ...more });
+const v = (state: RunView["state"], more: Partial<RunView> = {}): RunView => ({ id: "r1", executor: "setup.base", state, ...more });
+const step = (s: RunS, e: RunE) => runMachine.reduce(s, e);
+
+describe("run flow: the transition table", () => {
+  const rows: [string, RunS, RunE, RunPhase, string[]][] = [
+    ["plan from idle", S0, { type: "plan" }, "planning", ["plan"]],
+    ["a plain card", at("planning", { plan: undefined }), { type: "planned", plan: plan() }, "planned", []],
+    ["a blocked card", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, blocked: "no disk" }) }, "blocked", []],
+    ["a program missing", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, missing: { executor: "pkg.install", args: { pkg: "codex" } } }) }, "missing", []],
+    ["the Alta install's own `missing` list is not a program", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, missing: ["mind"] as never }) }, "planned", []],
+    ["already done", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, already: true }) }, "already", []],
+    ["not in this version", at("planning"), { type: "plan-failed", status: 404, code: "not in this version" }, "unavailable", []],
+    ["capability off", at("planning"), { type: "plan-failed", status: 403, code: "capability setup is off" }, "unavailable", []],
+    ["problems with the values", at("planning"), { type: "plan-failed", status: 400, code: "bad values", problems: ["name is required"] }, "plan-error", []],
+    ["a value changed", at("planned"), { type: "values", values: { name: "x" } }, "stale", []],
+    ["stale is planned again", at("stale"), { type: "plan" }, "planning", ["plan"]],
+    ["stale cannot be agreed", at("stale"), { type: "agree" }, "stale", []],
+    ["install first", at("missing", { plan: plan({ ...BASE_CARD, missing: { executor: "pkg.install", args: { pkg: "codex" } } }) }), { type: "install-first" }, "planning", ["plan"]],
+    ["not now", at("planned"), { type: "decline" }, "declined", []],
+    ["agree", at("planned"), { type: "agree" }, "agreeing", ["agree"]],
+    ["agree when already done (it checks)", at("already"), { type: "agree" }, "agreeing", ["agree"]],
+    ["blocked cannot be agreed", at("blocked"), { type: "agree" }, "blocked", []],
+    ["agreed, running", at("agreeing"), { type: "agreed", run: v("running") }, "running", ["poll"]],
+    ["agreed, a Terminal window", at("agreeing"), { type: "agreed", run: v("running", { result: { window: "w", windowOpen: true } }) }, "waiting", ["poll"]],
+    ["agreed and done at once", at("agreeing"), { type: "agreed", run: v("ok", { result: { ok: true } }) }, "proving", ["prove"]],
+    ["older server: secrets are not in this version", at("agreeing"), { type: "agree-failed", status: 400, code: "secrets are not in this version" }, "planned", []],
+    ["the plan expired", at("agreeing"), { type: "agree-failed", status: 410, code: "plan expired" }, "planning", ["plan"]],
+    ["the plan was used", at("agreeing"), { type: "agree-failed", status: 409, code: "plan already used" }, "planning", ["plan"]],
+    ["busy", at("agreeing"), { type: "agree-failed", status: 409, code: "an action is already going" }, "refused", []],
+    ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "capability off" }, "refused", []],
+    ["blocked, planned again (the machine changed)", at("blocked"), { type: "plan" }, "planning", ["plan"]],
+    ["unavailable, asked again", at("unavailable"), { type: "plan" }, "planning", ["plan"]],
+    ["a plan that failed, asked again", at("plan-error"), { type: "plan" }, "planning", ["plan"]],
+    ["already done, planned again", at("already"), { type: "plan" }, "planning", ["plan"]],
+    ["refused, planned again", at("refused"), { type: "plan" }, "planning", ["plan"]],
+    ["running goes on", at("running", { run: v("running") }), { type: "view", run: v("running", { progress: { percent: 40 } }) }, "running", ["poll"]],
+    ["running ends well", at("running", { run: v("running") }), { type: "view", run: v("ok", { result: { ok: true } }) }, "proving", ["prove"]],
+    ["ok but result.ok false is a failure", at("running", { run: v("running") }), { type: "view", run: v("ok", { result: { ok: false } }) }, "failed", []],
+    ["running fails", at("running", { run: v("running") }), { type: "view", run: v("failed") }, "failed", []],
+    ["a job goes on after the answer", at("running", { run: v("running") }), { type: "view", run: v("ok", { result: { ok: true, job: "j", running: true } }) }, "running", ["poll"]],
+    ["the job ends", at("running", { run: v("ok"), job: true }), { type: "view", run: v("ok", { result: { ok: true, job: "j", running: false } }) }, "proving", ["prove"]],
+    ["the job is lost at a restart", at("running", { run: v("running"), job: true }), { type: "job-lost" }, "lost", ["prove"]],
+    ["a system dialog", at("running", { run: v("running") }), { type: "dialog", on: true }, "waiting", []],
+    ["the dialog is gone", at("waiting", { run: v("running"), wait: "dialog" }), { type: "dialog", on: false }, "running", []],
+    ["stop", at("running", { run: v("running") }), { type: "stop" }, "stopping", ["cancel"]],
+    ["stopped", at("stopping", { run: v("running") }), { type: "view", run: v("cancelled") }, "cancelled", []],
+    ["proof passes", at("proving", { run: v("ok") }), { type: "proof", result: "pass" }, "done", []],
+    ["proof not yet", at("proving", { run: v("ok") }), { type: "proof", result: "fail" }, "proving", ["prove"]],
+    ["lost, the proof passes", at("lost", { run: v("ok") }), { type: "proof", result: "pass" }, "done", []],
+    ["check again", at("proving", { run: v("ok"), proof: "late" }), { type: "recheck" }, "proving", ["prove"]],
+    ["undo", at("done", { run: v("ok", { undo: { how: "auto", available: true } }) }), { type: "undo" }, "undoing", ["undo"]],
+    ["no undo when it cannot be undone", at("done", { run: v("ok", { undo: { how: "none", available: false } }) }), { type: "undo" }, "done", []],
+    ["undone", at("undoing", { run: v("ok") }), { type: "view", run: v("ok", { id: "u1", result: { ok: true } }) }, "undone", []],
+    ["undo failed", at("undoing", { run: v("ok") }), { type: "view", run: v("failed", { id: "u1" }) }, "done", []],
+    ["try again after a failure", at("failed", { run: v("failed") }), { type: "retry" }, "planning", ["plan"]],
+    ["try again after a cancel", at("cancelled", { run: v("cancelled") }), { type: "retry" }, "planning", ["plan"]],
+    ["start again after undone", at("undone", { run: v("ok") }), { type: "retry" }, "planning", ["plan"]],
+    // A run that ended by opening a Terminal window: proven while its program runs there, the window watched.
+    ["ended in a Terminal window still open", at("running", { run: v("running") }), { type: "view", run: v("ok", { result: { ok: true, window: "w", windowOpen: true } }) }, "proving", ["prove", "poll"]],
+    ["the window watched goes on", at("proving", { run: v("ok", { result: { ok: true, window: "w", windowOpen: true } }), wait: "window" }), { type: "view", run: v("ok", { result: { ok: true, window: "w", windowOpen: true } }) }, "proving", ["poll"]],
+    ["the window stopped: no more watching", at("proving", { run: v("ok", { result: { ok: true, window: "w", windowOpen: true } }), wait: "window" }), { type: "view", run: v("ok", { result: { ok: true, window: "w", windowOpen: false } }) }, "proving", []],
+    ["the window stopped, two proofs fail: late at once", at("proving", { run: v("ok", { result: { ok: true, window: "w", windowOpen: false } }), proofTries: 1 }), { type: "proof", result: "fail" }, "proving", []],
+    ["a stopped window opened again", at("proving", { run: v("ok", { result: { ok: true, window: "w", windowOpen: false } }), proof: "late" }), { type: "retry" }, "planning", ["plan"]],
+    ["a view of another run is ignored", at("running", { run: v("running") }), { type: "view", run: v("ok", { id: "other" }) }, "running", []],
+    ["a late answer to a plan is ignored", at("planned"), { type: "planned", plan: plan({ ...BASE_CARD, blocked: "x" }) }, "planned", []],
+  ];
+  for (const [name, from, e, to, fx] of rows) {
+    it(name, () => {
+      const r = step(from, e);
+      expect(r.s.state).toBe(to);
+      expect((r.fx ?? []).map(x => x.type)).toEqual(fx);
+    });
+  }
+  it("every state of the closed list is reached by a row and left by a row", () => {
+    const reached = new Set<string>(["idle", ...rows.map(r => r[3])]);
+    const left = new Set(rows.filter(r => r[3] !== r[1].state).map(r => r[1].state));
+    expect(RUN_STATES.filter(s => !reached.has(s))).toEqual([]);
+    // done, undone and declined are left by retry/undo/plan; every other state is left by some row.
+    expect(RUN_STATES.filter(s => !left.has(s) && !["declined"].includes(s))).toEqual([]);
+    expect(step(at("declined"), { type: "plan" }).s.state).toBe("planning");
+  });
+  it("a progress bar never goes back; a secret field travels only as a handle in the agree effect", () => {
+    const s1 = step(at("running", { run: v("running") }), { type: "view", run: v("running", { progress: { percent: 60 } }) }).s;
+    const s2 = step(s1, { type: "view", run: v("running", { progress: { percent: 30 } }) }).s;
+    expect(s2.percent).toBe(60);
+    const handle = {};
+    const r = step(at("planned"), { type: "agree", secretsFrom: { token: handle } });
+    expect(r.fx?.[0]).toMatchObject({ type: "agree", planId: "p1", secretsFrom: { token: handle } });
+    expect(JSON.stringify(r.s)).not.toContain("secretsFrom");
+    // Another way (a Terminal window) never sends what was typed.
+    expect(step(at("planned"), { type: "agree", way: "terminal", secretsFrom: { token: handle } }).fx?.[0]).not.toHaveProperty("secretsFrom");
+  });
+  it("the proof is late after 40 tries, and says so", () => {
+    let s = at("proving", { run: v("ok") });
+    for (let i = 0; i < 40; i++) s = step(s, { type: "proof", result: "fail" }).s;
+    expect([s.state, s.proof]).toEqual(["proving", "late"]);
+  });
+  it("each component reads its own word from the same state", () => {
+    const words = (s: RunS) => [planCardState(s), agreementState(s), progressState(s), s.proof];
+    expect(words(S0)).toEqual(["idle", "idle", "idle", "unread"]);
+    expect(words(at("planned"))).toEqual(["planned", "ready", "idle", "unread"]);
+    expect(agreementState(at("planned"), true)).toBe("invalid");
+    expect(words(at("agreeing"))).toEqual(["planned", "agreeing", "starting", "unread"]);
+    expect(words(at("proving", { proof: "checking" }))).toEqual(["planned", "agreed", "proving", "checking"]);
+    expect(words(at("plan-error"))).toEqual(["error", "disabled", "idle", "unread"]);
+    expect(trace(runMachine, S0, [{ type: "plan" }]).at(-1)!.s.state).toBe("planning");
+  });
+});
+
+/** Plays a scenario until the flow rests (or the clock has run long enough). */
+async function play(name: string, events: (s: RunS) => RunE | null, o: { proof?: "word"; ms?: number } = {}) {
+  const clock = manualClock();
+  const client = createFakeClient(name, { page: "http://127.0.0.1/" });
+  const store = createRunStore({ client, target, auto: true, proof: o.proof, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
+  const seen: string[] = [store.get().state];
+  store.subscribe(s => { if (seen.at(-1) !== s.state) seen.push(s.state); });
+  for (let i = 0; i < 200; i++) {
+    await clock.advance(1000);
+    const e = events(store.get());
+    if (e) store.send(e);
+    if (["done", "failed", "cancelled", "blocked", "unavailable", "refused", "undone"].includes(store.get().state) && !events(store.get())) break;
+    if ((o.ms ?? 60000) < i * 1000) break;
+  }
+  store.stop();
+  return { seen, s: store.get(), client, clock };
+}
+const agreeWhenReady = (s: RunS): RunE | null => (s.state === "planned" || s.state === "already" ? { type: "agree" } : null);
+
+describe("run flow: the fake client's scenarios end to end", () => {
+  it("plan → agree → running 0 → 40 → 80 % → ok → proof pass", async () => {
+    const r = await play("ok", agreeWhenReady);
+    expect(r.seen).toEqual(["planning", "planned", "agreeing", "running", "proving", "done"]);
+    expect(r.s.proof).toBe("pass");
+    expect(r.client.requests.filter(q => q.method === "GET" && q.path.startsWith("/api/runs/run-")).length).toBe(3);
+  });
+  it("blocked, already done, an older server", async () => {
+    expect((await play("blocked", () => null)).s.state).toBe("blocked");
+    expect((await play("already", agreeWhenReady)).seen).toEqual(["planning", "already", "agreeing", "proving", "done"]);
+    expect((await play("old-server", () => null)).s.state).toBe("unavailable");
+  });
+  it("a program missing: its own card first, then the step's card again, then done", async () => {
+    const r = await play("missing", s => (s.state === "missing" ? { type: "install-first" } : agreeWhenReady(s)));
+    expect(r.seen).toEqual(["planning", "missing", "planning", "planned", "agreeing", "running", "planning", "planned", "agreeing", "running", "proving", "done"]);
+    const plans = r.client.requests.filter(q => q.path === "/api/runs/plan").map(q => q.body);
+    expect(plans[1]).toEqual({ executor: "pkg.install", args: { pkg: "codex" } });
+    expect(plans[2]).toEqual(target);
+  });
+  it("a failure keeps its FAIL lines; try again plans again", async () => {
+    const r = await play("fail", agreeWhenReady);
+    expect(r.s.state).toBe("failed");
+    expect(failLines(r.s.run)).toEqual(["Homebrew could not install node: the download stopped. Check the network, then run this command again.", "Node is missing: OpenClaw cannot start without it."]);
+    expect(runMachine.reduce(r.s, { type: "retry" }).s.state).toBe("planning");
+  });
+  it("cancel", async () => {
+    const r = await play("cancel", s => (s.state === "planned" ? { type: "agree" } : s.state === "running" && (s.percent ?? 0) >= 30 ? { type: "stop" } : null));
+    expect(r.seen.slice(-2)).toEqual(["stopping", "cancelled"]);
+    expect(r.client.requests.some(q => q.path === "/api/runs/cancel")).toBe(true);
+  });
+  it("undo", async () => {
+    const r = await play("undo", s => (s.state === "done" && s.run?.undo?.available ? { type: "undo" } : agreeWhenReady(s)));
+    expect(r.seen.slice(-3)).toEqual(["done", "undoing", "undone"]);
+  });
+  it("a job: running → done in the background → proven; failed; lost at a restart", async () => {
+    const job = await play("job", agreeWhenReady);
+    expect(job.seen).toEqual(["planning", "planned", "agreeing", "running", "proving", "done"]);
+    const failed = await play("job-failed", agreeWhenReady);
+    expect(failed.s.state).toBe("failed");
+    expect(failLines(failed.s.run)).toEqual(["Only 12 GB free on the disk, 20 GB needed."]);
+    const lost = await play("job-lost", agreeWhenReady);
+    expect(lost.seen.slice(-2)).toEqual(["lost", "done"]);
+  });
+  it("a Terminal window, a system dialog", async () => {
+    const w = await play("window", agreeWhenReady);
+    expect(w.seen).toContain("waiting");
+    expect(w.s.state).toBe("done");
+    const d = await play("dialog", agreeWhenReady);
+    expect(d.seen.filter(x => x === "waiting").length).toBeGreaterThanOrEqual(1);
+    expect(d.s.state).toBe("done");
+  });
+  it("older server for secrets, busy, an expired plan, a late proof, the owner's word", async () => {
+    const old = await play("secrets-old", s => (s.state === "planned" && !s.secretsComing ? { type: "agree" } : null), { ms: 5000 });
+    expect([old.s.state, old.s.secretsComing]).toEqual(["planned", true]);
+    expect((await play("busy", s => (s.state === "planned" ? { type: "agree" } : null), { ms: 5000 })).s.refusal).toBe("busy");
+    const exp = await play("expired", agreeWhenReady);
+    expect(exp.seen).toEqual(["planning", "planned", "agreeing", "planning", "planned", "agreeing", "running", "proving", "done"]);
+    const late = await play("proof-late", agreeWhenReady, { ms: 200000 });
+    expect([late.s.state, late.s.proof]).toEqual(["proving", "late"]);
+    const word = await play("ok", agreeWhenReady, { proof: "word" });
+    expect([word.s.state, word.s.proof]).toEqual(["done", "word"]);
+  });
+  it("stop() ends every timer", async () => {
+    const clock = manualClock();
+    const store = createRunStore({ client: createFakeClient("cancel"), target, auto: true, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
+    await clock.advance(10);
+    store.send({ type: "agree" });
+    await clock.advance(10);
+    expect(clock.pending).toBeGreaterThan(0);
+    store.stop();
+    expect(clock.pending).toBe(0);
+  });
+});
+
+describe("the activity sentence", () => {
+  it("says an engine line in words, whether it is the log's last line or the executor's label", () => {
+    const raw = "OK    H2 power         pmset -c sleep 0";
+    expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView)).toBe("Pmset -c sleep 0");
+    expect(activity({ state: "running", log: [], progress: { percent: 10, label: raw } } as unknown as RunView)).toBe("Pmset -c sleep 0");
+    expect(activity({ state: "running", log: [], progress: { percent: 10, label: "Downloading the model" } } as unknown as RunView)).toBe("Downloading the model");
+  });
+  it("a known activity is a phrase of the reader's language, with the program's own percentage", () => {
+    const at = (msg: string) => activityPhrase({ state: "running", log: [{ msg }] } as unknown as RunView);
+    expect(at("downloading the local model qwen3:4b: 45%")).toEqual({ key: "run.doing.model.pct", vars: { n: 45 } });
+    expect(at("waiting for qwen3:4b to finish downloading")).toEqual({ key: "run.doing.model" });
+    expect(at("==> Downloading https://example.com/x")).toBeNull();
+    expect(at("Installing Node")).toBeNull();
+  });
+});

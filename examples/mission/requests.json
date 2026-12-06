@@ -1,0 +1,13 @@
+[
+  {
+    "agent": "operator",
+    "text": "Read today's mail and tell me the three that matter most, one line each.",
+    "quest": "core.first-errand",
+    "step": "errand",
+    "target": "module:google"
+  },
+  {
+    "agent": "daemon",
+    "text": "What did I ask you yesterday?"
+  }
+]

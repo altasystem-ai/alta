@@ -1,0 +1,12 @@
+{
+  "schema": "alta.axes/0.1",
+  "axes": [
+    { "id": "default", "universe": "space", "onboarding": "default", "trailer": "trailer", "track": "core.wake" },
+    { "id": "play", "universe": "ember", "onboarding": "play", "trailer": "trailer", "track": "core.wake" },
+    { "id": "agent", "universe": "space", "onboarding": "agent", "trailer": "trailer-short", "track": "core.wake", "hud": { "timer": "to-first-reply" } },
+    { "id": "fleet", "universe": "space", "onboarding": "fleet", "overlay": "team", "trailer": "trailer-team", "track": "core.team" },
+    { "id": "open", "universe": "claw", "onboarding": "open", "overlay": "dual", "trailer": "trailer-sober", "track": "core.wake" },
+    { "id": "store", "universe": "space", "onboarding": "store", "trailer": "trailer-short", "track": "item.first", "focus": "item" },
+    { "id": "cockpit", "universe": "space", "onboarding": "cockpit", "trailer": "trailer-logs", "track": "repair.first" }
+  ]
+}

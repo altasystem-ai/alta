@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "palette.bg": "red"
+ },
+ "reason": "palette.bg must be #rrggbb"
+}

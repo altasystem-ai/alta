@@ -1,0 +1,78 @@
+// The run engine over HTTP: plan (read only), run (agreement), state with live progress, cancel, undo, and the one
+// click of an executor that writes nothing. The capability is the executor's, checked by the engine; an unsupported
+// executor answers 409 before any probe.
+//
+// A plan is asked either with the executor and its plain arguments ({ executor, args }), or from a quest step of this
+// server's game ({ quest, step, values }): the server then finds the step itself and turns the typed values and the
+// save's answers into arguments with the core's resolveArgs. Secrets never go in a plan: they come with the agreement
+// (`secrets`, server/lib/secrets.mjs), behind the same token, Host and Origin checks as every route, and are never
+// in a response. The body of an agreement is 16 KB at most.
+
+import { readBody, send } from "../http.mjs";
+import { game } from "../game.mjs";
+import { readSave } from "../save.mjs";
+import { engine } from "../runs/index.mjs";
+import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
+
+const reply = async (res, fn) => {
+  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+};
+const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
+
+/** The step `step` of the quest `quest` in this server's game (never a step sent by the page). */
+async function findStep(quest, step) {
+  if (typeof quest !== "string" || !ID.test(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
+  const { game: g } = await game();
+  for (const b of g?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === quest) {
+    const s = (q.steps ?? []).find(x => x.id === step);
+    if (s) return s;
+  }
+  throw fail(404, "unknown step");
+}
+
+/** What a plan or a one click asks: { executor, args } or { quest, step, values }. */
+async function target(b) {
+  if (b?.secrets !== undefined) throw fail(400, "secret-in-args", { problems: ["a secret goes with the agreement, never in a plan"] });
+  if (b?.quest !== undefined || b?.step !== undefined) {
+    const step = await findStep(b.quest, b.step);
+    return { step, values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+  }
+  return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
+}
+
+export default [
+  { method: "GET", path: "/api/runs", handler: (req, res) => send(res, 200, { executors: engine.list() }) },
+  {
+    method: "POST", path: "/api/runs/plan", handler: (req, res) => reply(res, async () => {
+      const t = await target(await readBody(req, 32 * 1024));
+      return t.step ? engine.planStep(t.step, t.values, t.answers) : engine.plan(t.executor, t.args);
+    }),
+  },
+  {
+    method: "POST", path: "/api/runs/run", handler: (req, res) => reply(res, async () => {
+      const b = await readBody(req, 16 * 1024);
+      return engine.run(b?.planId, { agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way });
+    }),
+  },
+  {
+    method: "POST", path: "/api/runs/direct", handler: (req, res) => reply(res, async () => {
+      const t = await target(await readBody(req, 32 * 1024));
+      return t.step ? engine.direct(null, null, { ...t, click: true }) : engine.direct(t.executor, t.args, { click: true });
+    }),
+  },
+  // What the player types while a run goes (the code a sign-in page shows): a secret, never in a URL or a response.
+  {
+    method: "POST", path: "/api/runs/input", handler: (req, res) => reply(res, async () => {
+      const b = await readBody(req, 8 * 1024);
+      return engine.input(b?.id, b);
+    }),
+  },
+  { method: "POST", path: "/api/runs/cancel", handler: (req, res) => reply(res, async () => { const b = await readBody(req, 4 * 1024); return engine.cancel(b?.id ?? b?.run); }) },
+  { method: "POST", path: "/api/runs/undo", handler: (req, res) => reply(res, async () => { const b = await readBody(req, 4 * 1024); return engine.undo(b?.id); }) },
+  // A system window waits for the player (macOS's password dialog of a background install, ../lib/sysdialog.mjs):
+  // what and since when, and whether the Mac app can step aside to show it. Never what is typed there.
+  { method: "GET", path: "/api/runs/waiting", handler: (req, res) => send(res, 200, { waiting: waiting(), app: hasShell() }) },
+  { method: "POST", path: "/api/runs/waiting/show", handler: (req, res) => send(res, 200, { shown: showDialog() }) },
+  { method: "GET", path: "/api/runs/:id", handler: (req, res, url, p) => { const r = engine.get(p.id); return r ? send(res, 200, r) : send(res, 404, { error: "unknown run" }); } },
+];

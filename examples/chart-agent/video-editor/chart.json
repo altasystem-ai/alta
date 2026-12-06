@@ -1,0 +1,334 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "video-editor",
+  "version": "0.2.0",
+  "kind": "agent",
+  "title": {
+    "en": "Video editor",
+    "fr": "Monteur vidéo"
+  },
+  "summary": {
+    "en": "Drop your rushes in a folder; get a cut teaser back.",
+    "fr": "Dépose tes rushes dans un dossier ; récupère un teaser monté."
+  },
+  "why": {
+    "en": "The first cut is the slowest part of editing. Let an agent do it, you keep the final say.",
+    "fr": "Le premier montage est le plus long. Laisse un agent le faire, tu gardes le dernier mot."
+  },
+  "author": "Alta",
+  "license": "LicenseRef-Proprietary",
+  "price": "paid",
+  "origin": "alta",
+  "locality": "local-first",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos",
+        "arch": [
+          "arm64"
+        ],
+        "min": "14"
+      },
+      {
+        "os": "linux",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      }
+    ],
+    "hosted": "limited",
+    "notes": {
+      "linux": {
+        "en": "In a hosted world, rushes are uploaded to the world first.",
+        "fr": "Dans un monde hébergé, les rushes sont d'abord envoyés dans le monde."
+      }
+    }
+  },
+  "resources": {
+    "cpu": 2,
+    "memory": "4Gi",
+    "disk": "10Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {}
+  },
+  "values": {
+    "rushes": {
+      "kind": "path",
+      "label": {
+        "en": "Where do you drop your rushes?",
+        "fr": "Où déposes-tu tes rushes ?"
+      },
+      "default": "~/Movies/Alta/inbox"
+    }
+  },
+  "agents": [
+    {
+      "id": "editor",
+      "name": {
+        "en": "Editor",
+        "fr": "Monteur"
+      },
+      "role": "operator",
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "write",
+            "message"
+          ],
+          "deny": [
+            "browser",
+            "secrets",
+            "exec"
+          ]
+        }
+      },
+      "wake": [
+        "video-editor-watch"
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "key": "video-editor-watch",
+      "title": {
+        "en": "Watch the rushes",
+        "fr": "Surveiller les rushes"
+      },
+      "agent": "editor",
+      "schedule": {
+        "every": "15m"
+      },
+      "message": "automations/video-editor-watch.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "editor"
+      },
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "editor"
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "do": "automation.enable",
+      "args": {
+        "key": "video-editor-watch"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "video-editor-watch",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "editor"
+      }
+    ],
+    "ready": [
+      {
+        "type": "automation",
+        "key": "video-editor-watch",
+        "enabled": true
+      }
+    ],
+    "alive": [
+      {
+        "id": "watching",
+        "check": {
+          "type": "automation",
+          "key": "video-editor-watch",
+          "ranWithinHours": 2
+        },
+        "every": "1h"
+      }
+    ]
+  },
+  "spawn": {
+    "entity": {
+      "id": "module:video-editor",
+      "kind": "module",
+      "name": "video-editor",
+      "role": "operator"
+    }
+  },
+  "branch": {
+    "schema": "alta.quests/0.2",
+    "branch": "core",
+    "quests": [
+      {
+        "id": "video-editor-first-cut",
+        "uid": "core.video-editor.first-cut",
+        "act": 1,
+        "giver": "operator",
+        "main": true,
+        "title": {
+          "en": "Your first cut",
+          "fr": "Ton premier montage"
+        },
+        "summary": {
+          "en": "Drop three clips, send the editor, get a 30-second teaser back.",
+          "fr": "Dépose trois clips, envoie le monteur, récupère un teaser de 30 secondes."
+        },
+        "requires": [
+          "core.wake"
+        ],
+        "reward": {
+          "xp": 80
+        },
+        "steps": [
+          {
+            "id": "drop-mac",
+            "kind": "check",
+            "title": {
+              "en": "Drop at least one clip in the rushes folder",
+              "fr": "Dépose au moins un clip dans le dossier de rushes"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Movies/Alta/inbox"
+            },
+            "os": [
+              "macos"
+            ]
+          },
+          {
+            "id": "drop-linux",
+            "kind": "check",
+            "title": {
+              "en": "Drop at least one clip in the rushes folder",
+              "fr": "Dépose au moins un clip dans le dossier de rushes"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Videos/Alta/inbox"
+            },
+            "os": [
+              "linux"
+            ]
+          },
+          {
+            "id": "cut",
+            "kind": "mission",
+            "title": {
+              "en": "Send the editor to cut a teaser",
+              "fr": "Envoie le monteur faire un teaser"
+            },
+            "mission": {
+              "agent": "operator",
+              "brief": {
+                "en": "Cut a 30-second teaser from the clips in my rushes folder. Keep the best moments.",
+                "fr": "Monte un teaser de 30 secondes à partir des clips de mon dossier de rushes. Garde les meilleurs moments."
+              },
+              "target": "module:video-editor"
+            }
+          },
+          {
+            "id": "result-mac",
+            "kind": "check",
+            "title": {
+              "en": "Watch your teaser",
+              "fr": "Regarde ton teaser"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Movies/Alta/out/teaser.mp4"
+            },
+            "os": [
+              "macos"
+            ]
+          },
+          {
+            "id": "result-linux",
+            "kind": "check",
+            "title": {
+              "en": "Watch your teaser",
+              "fr": "Regarde ton teaser"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Videos/Alta/out/teaser.mp4"
+            },
+            "os": [
+              "linux"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scene": {
+    "title": {
+      "en": "A video editor joins",
+      "fr": "Un monteur vidéo arrive"
+    },
+    "recap": [
+      {
+        "en": "The video editor is installed and watches your rushes folder.",
+        "fr": "Le monteur vidéo est installé et surveille ton dossier de rushes."
+      },
+      {
+        "en": "Next: your first cut.",
+        "fr": "Ensuite : ton premier montage."
+      }
+    ],
+    "shots": [
+      {
+        "kind": "pan",
+        "dur": 2,
+        "to": "edge"
+      },
+      {
+        "kind": "reveal",
+        "dur": 3,
+        "entity": "module:video-editor"
+      },
+      {
+        "kind": "line",
+        "dur": 3,
+        "who": "operator",
+        "text": {
+          "en": "Send me your rushes.",
+          "fr": "Envoie-moi tes rushes."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+../reviewer/automation/daily.message.md

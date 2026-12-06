@@ -1,0 +1,23 @@
+{
+  "cine.tab": "Scenes",
+  "cine.title": "Replay",
+  "cine.gloss": "Every scene of this world: its trailer, the start and the end of its quests. A scene plays by itself once; here it plays again whenever you like.",
+  "cine.none": "This world has no scenes yet.",
+  "cine.world": "This world",
+  "cine.quests": "Quests",
+  "cine.types": "By kind of quest",
+  "cine.trailer": "Trailer",
+  "cine.intro": "Intro",
+  "cine.outro": "Ending",
+  "cine.typeOf": "Every {type} quest",
+  "cine.type.campaign": "campaign",
+  "cine.type.daily": "daily",
+  "cine.type.repeatable": "repeatable",
+  "cine.type.instant": "instant",
+  "cine.type.repair": "repair",
+  "cine.type.system": "system",
+  "cine.type.personal": "personal",
+  "cine.play": "Play",
+  "cine.new": "not seen yet",
+  "cine.length": "{s} s"
+}

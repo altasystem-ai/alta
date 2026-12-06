@@ -1,0 +1,28 @@
+[
+  {
+    "id": "m-0001",
+    "agent": "operator",
+    "state": "failed",
+    "quest": "core.first-errand",
+    "step": "errand",
+    "key": "core.first-errand/errand",
+    "target": "module:google",
+    "sentAt": "2026-12-05T08:00:00Z",
+    "backAt": "2026-12-05T08:10:00Z",
+    "durationMs": 600000,
+    "error": "timeout"
+  },
+  {
+    "id": "m-0002",
+    "agent": "operator",
+    "state": "ok",
+    "quest": "core.first-errand",
+    "step": "errand",
+    "key": "core.first-errand/errand",
+    "target": "module:google",
+    "sentAt": "2026-12-05T08:15:00Z",
+    "backAt": "2026-12-05T08:15:42Z",
+    "durationMs": 42000,
+    "reply": "1. The bank asks for a signature. 2. The school trip moved to Friday. 3. Your flight is confirmed."
+  }
+]

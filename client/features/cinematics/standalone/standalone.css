@@ -1,0 +1,13 @@
+/* The standalone player's page: a chooser, then the same stage as in the game. */
+:root { --bg: #05060a; --bg2: #1a1d26; --ink: #f3f1ec; --muted: #9a968e; --accent: #f0cf8a; --panel: #0b0c10; --panelInk: #f3f1ec; --line: #3a3b40;
+  --display: -apple-system, system-ui, sans-serif; --body: -apple-system, system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); }
+#pick { max-width: 640px; margin: 12vh auto 0; padding: 0 24px; display: grid; gap: 14px; }
+#pick h1 { font: 300 40px var(--display); margin: 0; }
+#pick .note { color: var(--muted); margin: 0; }
+#pick .row { display: flex; gap: 10px; flex-wrap: wrap; }
+#pick select { font: 14px var(--body); padding: 8px 10px; border-radius: 10px; background: var(--panel); color: var(--panelInk); border: 1px solid var(--line); }
+#pick select#scene { flex: 1; min-width: 220px; }
+.btn { font: 600 14px var(--body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--panelInk); cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.problems { white-space: pre-wrap; color: #ff8a5c; font-size: 13px; }

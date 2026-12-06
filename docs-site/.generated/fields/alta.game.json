@@ -1,0 +1,1534 @@
+{
+ "schema": "alta.game",
+ "title": "alta.game/0.3 (reads 0.2 and 0.1): branches, acts, quests, steps",
+ "description": "A whole game file: its branches, each with acts, skills and quests.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "step",
+   "anchor": "step",
+   "description": "A step of a quest: something the player does, chooses, or the game does and proves.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "step-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The step's id, unique in its quest: lowercase letters, digits and dashes. The progress is saved under `<quest uid>/<step id>`.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{0,79}$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "step-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "What the step is: `action` (the game does it), `check` (proven by the machine), `choice`, `manual` (the player does it), `command`, `link` or `mission`. See the closed lists.",
+     "values": [
+      "manual",
+      "choice",
+      "check",
+      "action",
+      "command",
+      "link",
+      "mission"
+     ]
+    },
+    {
+     "name": "title",
+     "anchor": "step-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The step's title, as the player reads it in the quest."
+    },
+    {
+     "name": "hint",
+     "anchor": "step-hint",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "One line under the title: what to do, or why."
+    },
+    {
+     "name": "ask",
+     "anchor": "step-ask",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The question a `choice` step asks."
+    },
+    {
+     "name": "os",
+     "anchor": "step-os",
+     "depth": 0,
+     "type": "enum[]",
+     "nullable": true,
+     "required": false,
+     "description": "The systems the step is shown on. Absent: all. Use it for a step that differs from one system to another.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "arch",
+     "anchor": "step-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "nullable": true,
+     "required": false,
+     "description": "The processors the step is shown on (`arm64`, `x64`). Absent: all.",
+     "values": [
+      "arm64",
+      "x64"
+     ]
+    },
+    {
+     "name": "optional",
+     "anchor": "step-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "An optional step does not block the quest: it is done when the required steps are.",
+     "default": false
+    },
+    {
+     "name": "check",
+     "anchor": "step-check",
+     "depth": 0,
+     "type": "object",
+     "nullable": true,
+     "required": false,
+     "description": "The proof: a read-only check that completes the step when it passes. Its `type` comes from the closed list of check types."
+    },
+    {
+     "name": "check.type",
+     "anchor": "step-check-type",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…).",
+     "values": [
+      "answer",
+      "entity",
+      "world",
+      "mission",
+      "seen",
+      "item",
+      "host",
+      "identity",
+      "module",
+      "automation",
+      "config",
+      "file",
+      "skill",
+      "service",
+      "task",
+      "signin",
+      "model",
+      "bin",
+      "permission",
+      "channel",
+      "account",
+      "backup",
+      "part",
+      "probe",
+      "script",
+      "agent",
+      "chart",
+      "need"
+     ]
+    },
+    {
+     "name": "check.tool",
+     "anchor": "step-check-tool",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, practice), read only by the tool's own status command.",
+     "values": [
+      "claude",
+      "codex",
+      "gh",
+      "practice"
+     ],
+     "when": "when `type` is `signin`"
+    },
+    {
+     "name": "check.mind",
+     "anchor": "step-check-mind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local).",
+     "values": [
+      "claude",
+      "codex",
+      "local"
+     ],
+     "when": "when `type` is `signin` or `model`"
+    },
+    {
+     "name": "check.key",
+     "anchor": "step-check-key",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "What was seen: a scene id, or `trailer` for the trailer of any world.",
+     "bounds": "matches `^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$`",
+     "when": "when `type` is `seen`"
+    },
+    {
+     "name": "check.name",
+     "anchor": "step-check-name",
+     "depth": 1,
+     "type": "string | enum",
+     "required": true,
+     "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
+     "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`",
+     "when": "when `type` is `bin` or `permission`",
+     "values": [
+      "microphone",
+      "speech",
+      "accessibility",
+      "screen",
+      "notifications",
+      "camera",
+      "location"
+     ]
+    },
+    {
+     "name": "check.id",
+     "anchor": "step-check-id",
+     "depth": 1,
+     "type": "string | enum",
+     "required": true,
+     "description": "The chat channel, e.g. `telegram` or `whatsapp`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `type` is `channel` or `part`",
+     "values": [
+      "machine",
+      "mind",
+      "memory",
+      "agents",
+      "map",
+      "modules"
+     ]
+    },
+    {
+     "name": "check.state",
+     "anchor": "step-check-state",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "What the channel must have: `configured` (it has an account, the default) or `paired` (no pairing request waits).",
+     "values": [
+      "configured",
+      "paired"
+     ],
+     "default": "configured",
+     "when": "when `type` is `channel`"
+    },
+    {
+     "name": "check.service",
+     "anchor": "step-check-service",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The account's service, e.g. `google`.",
+     "values": [
+      "google"
+     ],
+     "when": "when `type` is `account`"
+    },
+    {
+     "name": "check.scope",
+     "anchor": "step-check-scope",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "What the account must allow, e.g. `gmail` or `calendar`.",
+     "values": [
+      "gmail",
+      "calendar"
+     ],
+     "when": "when `type` is `account`"
+    },
+    {
+     "name": "check.maxAgeHours",
+     "anchor": "step-check-maxagehours",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "How recent the last backup must be, in hours (at most a year).",
+     "bounds": "more than 0 to 8784",
+     "when": "when `type` is `backup`"
+    },
+    {
+     "name": "check.restoreTested",
+     "anchor": "step-check-restoretested",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a restore of the backup must also have been tested.",
+     "when": "when `type` is `backup`"
+    },
+    {
+     "name": "check.mode",
+     "anchor": "step-check-mode",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Where the world runs: `local` (the player's machine) or `hosted`.",
+     "values": [
+      "local",
+      "hosted"
+     ],
+     "when": "when `type` is `host`"
+    },
+    {
+     "name": "choices",
+     "anchor": "step-choices",
+     "depth": 0,
+     "type": "object[]",
+     "nullable": true,
+     "required": false,
+     "description": "The options of a `choice` step. The answer is kept under `saves`."
+    },
+    {
+     "name": "choices.id",
+     "anchor": "step-choices-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The option's id: the value saved when the player picks it."
+    },
+    {
+     "name": "choices.label",
+     "anchor": "step-choices-label",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The option as the player reads it."
+    },
+    {
+     "name": "choices.hint",
+     "anchor": "step-choices-hint",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "One sentence under the label: what this option promises."
+    },
+    {
+     "name": "choices.recommended",
+     "anchor": "step-choices-recommended",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "Shows a \"Recommended\" tag. One option at most, never one that can be greyed."
+    },
+    {
+     "name": "choices.host",
+     "anchor": "step-choices-host",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "Shows the option only on this host: local, hosted, hosted-free or hosted-paid.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
+     "name": "choices.off",
+     "anchor": "step-choices-off",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Shows the option greyed on this host, with its reason: it cannot be picked there."
+    },
+    {
+     "name": "choices.off.host",
+     "anchor": "step-choices-off-host",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The host where the option is greyed.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
+     "name": "choices.off.why",
+     "anchor": "step-choices-off-why",
+     "depth": 2,
+     "type": "text",
+     "required": true,
+     "description": "The reason the player reads under the greyed option."
+    },
+    {
+     "name": "choices.resources",
+     "anchor": "step-choices-resources",
+     "depth": 1,
+     "type": "resources",
+     "ref": "resources",
+     "required": false,
+     "description": "What the option needs of the machine (any of cpu, memory, disk, gpu, arch): greyed where the machine has less, with a line that names what is missing. A resource the game did not measure is never refused."
+    },
+    {
+     "name": "saves",
+     "anchor": "step-saves",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "required": false,
+     "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`)."
+    },
+    {
+     "name": "cmd",
+     "anchor": "step-cmd",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "perOs": true,
+     "required": false,
+     "description": "A command the player copies and runs themselves (`command` step), or one per system."
+    },
+    {
+     "name": "open",
+     "anchor": "step-open",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "perOs": true,
+     "required": false,
+     "description": "An `https://` page the step opens (`link` step), or one per system."
+    },
+    {
+     "name": "when",
+     "anchor": "step-when",
+     "depth": 0,
+     "type": "object",
+     "nullable": true,
+     "required": false,
+     "description": "Show the step only when an earlier answer has a value."
+    },
+    {
+     "name": "when.answer",
+     "anchor": "step-when-answer",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The answer to read, `answers.<key>`."
+    },
+    {
+     "name": "when.equals",
+     "anchor": "step-when-equals",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The value it must have."
+    },
+    {
+     "name": "agent",
+     "anchor": "step-agent",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "required": false,
+     "description": "The agent who speaks on this step, by role. Default: the quest's giver."
+    },
+    {
+     "name": "mission",
+     "anchor": "step-mission",
+     "depth": 0,
+     "type": "object",
+     "nullable": true,
+     "required": false,
+     "description": "What a `mission` step sends to an agent, and to whom. Required on a `mission` step, absent elsewhere."
+    },
+    {
+     "name": "mission.agent",
+     "anchor": "step-mission-agent",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ],
+     "default": "daemon"
+    },
+    {
+     "name": "mission.brief",
+     "anchor": "step-mission-brief",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "The instructions the agent receives, in each language (up to 4000 characters)."
+    },
+    {
+     "name": "mission.editable",
+     "anchor": "step-mission-editable",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: the player can edit the brief before sending it."
+    },
+    {
+     "name": "mission.target",
+     "anchor": "step-mission-target",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The entity the mission is about, by id."
+    },
+    {
+     "name": "run",
+     "anchor": "step-run",
+     "depth": 0,
+     "type": "object",
+     "nullable": true,
+     "perOs": true,
+     "required": false,
+     "description": "What the game does on the player's machine, after the player agrees on the plan card: an executor of the closed list and its arguments, or one per system."
+    },
+    {
+     "name": "run.do",
+     "anchor": "step-run-do",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+     "values": [
+      "agent.message",
+      "item.data",
+      "workflow.install",
+      "automation.enable",
+      "automation.disable",
+      "skill.install",
+      "setup.base",
+      "setup.brew",
+      "setup.alta-os",
+      "setup.machine",
+      "setup.claude-signin",
+      "setup.openai-signin",
+      "setup.other-signin",
+      "setup.daemon-name",
+      "setup.alta-plan",
+      "setup.alta-apply",
+      "setup.alta-check",
+      "llm.signin",
+      "signin.cli",
+      "pkg.install",
+      "openclaw.config-set",
+      "mac.open-pane",
+      "app.open",
+      "channel.connect",
+      "channel.pair-approve",
+      "connector.connect",
+      "automation.run",
+      "prefs.set",
+      "backup.init",
+      "backup.run",
+      "backup.restore-test",
+      "tablet.pair",
+      "voice.hear",
+      "voice.make",
+      "voice.say",
+      "memory.import",
+      "agent.create",
+      "agent.archive",
+      "service.restart",
+      "model.pull",
+      "signin.refresh",
+      "channel.reconnect",
+      "gateway.recover",
+      "openclaw.read"
+     ]
+    },
+    {
+     "name": "run.args",
+     "anchor": "step-run-args",
+     "depth": 1,
+     "type": "map of argValue",
+     "ref": "argValue",
+     "required": false,
+     "description": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`."
+    },
+    {
+     "name": "inputs",
+     "anchor": "step-inputs",
+     "depth": 0,
+     "type": "input[]",
+     "ref": "input",
+     "nullable": true,
+     "required": false,
+     "description": "The form of the plan card: what the step asks the player before it runs."
+    },
+    {
+     "name": "resources",
+     "anchor": "step-resources",
+     "depth": 0,
+     "type": "resources",
+     "ref": "resources",
+     "nullable": true,
+     "required": false,
+     "description": "What the step needs of the machine (any of cpu, memory, disk, gpu, arch), with what its executor needs: where the machine has less, the step says what is missing instead of its \"Do it\"."
+    },
+    {
+     "name": "human",
+     "anchor": "step-human",
+     "depth": 0,
+     "type": "enum",
+     "nullable": true,
+     "required": false,
+     "description": "Why a `manual` step stays with the player: `speak`, `approve`, `device`, `external`, `judge` or `before`. Required on manual steps since `alta.quests/0.3`.",
+     "values": [
+      "speak",
+      "approve",
+      "device",
+      "external",
+      "judge",
+      "before"
+     ]
+    },
+    {
+     "name": "provenBy",
+     "anchor": "step-provenby",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "required": false,
+     "description": "The id of a step of the same quest whose check also proves this one, for a step that has no proof of its own.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{0,79}$`"
+    }
+   ]
+  },
+  {
+   "object": "argValue",
+   "anchor": "argvalue",
+   "description": "An argument of an executor: a literal, the value of an input of the step (`{ \"input\": \"<id>\" }`), or an answer already given (`{ \"answer\": \"answers.<key>\" }`).",
+   "fields": [
+    {
+     "name": "input",
+     "anchor": "argvalue-input",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The id of an input of this step.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "answer",
+     "anchor": "argvalue-answer",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "An answer saved by an earlier step, `answers.<key>`.",
+     "bounds": "matches `^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$`"
+    }
+   ]
+  },
+  {
+   "object": "input",
+   "anchor": "input",
+   "description": "A field of the plan card. The game checks its value in the page and again on the player's machine, with the same rules as `alta lint`.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "input-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The input's id, unique in its step; `run.args` reads it with `{ \"input\": \"<id>\" }`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "input-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "What the field takes: `text`, `choice`, `email`, `path`, `number`, `boolean` or `secret`.",
+     "values": [
+      "text",
+      "choice",
+      "email",
+      "path",
+      "number",
+      "boolean",
+      "secret"
+     ]
+    },
+    {
+     "name": "label",
+     "anchor": "input-label",
+     "depth": 0,
+     "type": "text",
+     "required": true,
+     "description": "The field's label, in each language."
+    },
+    {
+     "name": "hint",
+     "anchor": "input-hint",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "One line under the field."
+    },
+    {
+     "name": "required",
+     "anchor": "input-required",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "`false`: the player may leave it empty. Default: required.",
+     "default": true
+    },
+    {
+     "name": "default",
+     "anchor": "input-default",
+     "depth": 0,
+     "type": "string | number | boolean",
+     "required": false,
+     "description": "The value the field starts with. Never on a secret."
+    },
+    {
+     "name": "from",
+     "anchor": "input-from",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Prefill the field from an earlier answer, `answers.<key>`. Never on a secret.",
+     "bounds": "matches `^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$`"
+    },
+    {
+     "name": "saves",
+     "anchor": "input-saves",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Keep the value as an answer, `answers.<key>`, for a later step. Never on a secret.",
+     "bounds": "matches `^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$`"
+    },
+    {
+     "name": "choices",
+     "anchor": "input-choices",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The options of a `choice` field.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "choices.id",
+     "anchor": "input-choices-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The option's id: the value the field takes."
+    },
+    {
+     "name": "choices.label",
+     "anchor": "input-choices-label",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The option as the player reads it."
+    },
+    {
+     "name": "max",
+     "anchor": "input-max",
+     "depth": 0,
+     "type": "number",
+     "required": false,
+     "description": "The largest number (`number`), or the most characters (`text`: 200 by default, at most 2000)."
+    },
+    {
+     "name": "min",
+     "anchor": "input-min",
+     "depth": 0,
+     "type": "number",
+     "required": false,
+     "description": "The smallest number (`number`)."
+    },
+    {
+     "name": "pattern",
+     "anchor": "input-pattern",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A regular expression a `text` value must match, anchored with `^` and `$`.",
+     "bounds": "at most 200 characters, matches `^\\^.*\\$$`"
+    },
+    {
+     "name": "must",
+     "anchor": "input-must",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "For a `path`: it must `exist`, or be a `dir` or a `file`.",
+     "values": [
+      "exist",
+      "dir",
+      "file"
+     ]
+    },
+    {
+     "name": "not",
+     "anchor": "input-not",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "For a `text`: values the field refuses although they fit (names kept for something else), compared without case, and the sentence it says then."
+    },
+    {
+     "name": "not.values",
+     "anchor": "input-not-values",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The refused values, 1 to 64.",
+     "bounds": "1 to 64 items"
+    },
+    {
+     "name": "not.why",
+     "anchor": "input-not-why",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "What the field says when one of them is typed, in each language: why, and what to type instead."
+    }
+   ]
+  },
+  {
+   "object": "quest",
+   "anchor": "quest",
+   "description": "A quest: its steps, its reward, and when it can be played.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "quest-id",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The quest's short id, unique in its branch."
+    },
+    {
+     "name": "uid",
+     "anchor": "quest-uid",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The quest's unique id, `<branch>.<id>`, e.g. `core.first-steps`. Progress and links use it."
+    },
+    {
+     "name": "act",
+     "anchor": "quest-act",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "The act it belongs to, by number."
+    },
+    {
+     "name": "giver",
+     "anchor": "quest-giver",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The agent who gives the quest, by role (daemon, architect, operator, reviewer, guardian)."
+    },
+    {
+     "name": "main",
+     "anchor": "quest-main",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: a quest of the main story."
+    },
+    {
+     "name": "title",
+     "anchor": "quest-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The quest's title."
+    },
+    {
+     "name": "summary",
+     "anchor": "quest-summary",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "One or two sentences: what the player gets from it."
+    },
+    {
+     "name": "quote",
+     "anchor": "quest-quote",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "A line the giver says when offering it."
+    },
+    {
+     "name": "why",
+     "anchor": "quest-why",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "Why it matters, shown in the quest's details."
+    },
+    {
+     "name": "ask",
+     "anchor": "quest-ask",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The question the giver asks when offering the quest."
+    },
+    {
+     "name": "requires",
+     "anchor": "quest-requires",
+     "depth": 0,
+     "type": "string[]",
+     "nullable": true,
+     "required": false,
+     "description": "The uids of the quests that must be done first."
+    },
+    {
+     "name": "level",
+     "anchor": "quest-level",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "The level the player must have reached."
+    },
+    {
+     "name": "reward",
+     "anchor": "quest-reward",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "What the player wins when the quest is done."
+    },
+    {
+     "name": "reward.xp",
+     "anchor": "quest-reward-xp",
+     "depth": 1,
+     "type": "number",
+     "required": true,
+     "description": "The experience it gives. Capped by type: instant 10 to 30, repeatable 30, personal 5.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "reward.skills",
+     "anchor": "quest-reward-skills",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The skills it unlocks, by id."
+    },
+    {
+     "name": "steps",
+     "anchor": "quest-steps",
+     "depth": 0,
+     "type": "step[]",
+     "ref": "step",
+     "required": true,
+     "description": "The steps, in the order the player sees them."
+    },
+    {
+     "name": "type",
+     "anchor": "quest-type",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "When it can be played: `campaign` (once, the default), `daily`, `repeatable`, `instant`, `repair`, `system` or `personal`.",
+     "values": [
+      "campaign",
+      "daily",
+      "repeatable",
+      "instant",
+      "repair",
+      "system",
+      "personal"
+     ],
+     "default": "campaign"
+    },
+    {
+     "name": "reset",
+     "anchor": "quest-reset",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "When a `daily` quest comes back. Required on daily quests, absent elsewhere."
+    },
+    {
+     "name": "reset.every",
+     "anchor": "quest-reset-every",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`day` or `week`.",
+     "values": [
+      "day",
+      "week"
+     ]
+    },
+    {
+     "name": "reset.at",
+     "anchor": "quest-reset-at",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The local time it comes back, `HH:MM` (default 04:00).",
+     "bounds": "matches `^\\d{2}:\\d{2}$`",
+     "default": "04:00"
+    },
+    {
+     "name": "reset.weekday",
+     "anchor": "quest-reset-weekday",
+     "depth": 1,
+     "type": "integer",
+     "required": false,
+     "description": "For a weekly reset: the day, 1 (Monday) to 7 (Sunday).",
+     "bounds": "1 to 7"
+    },
+    {
+     "name": "repeat",
+     "anchor": "quest-repeat",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The rhythm of a `repeatable` quest. Only on repeatable quests."
+    },
+    {
+     "name": "repeat.cooldownS",
+     "anchor": "quest-repeat-cooldowns",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "Seconds to wait between two rounds.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "repeat.max",
+     "anchor": "quest-repeat-max",
+     "depth": 1,
+     "type": "integer",
+     "required": false,
+     "description": "How many rounds at most.",
+     "bounds": "at least 1"
+    },
+    {
+     "name": "origin",
+     "anchor": "quest-origin",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What a `repair` or `personal` quest was born from. Required on those."
+    },
+    {
+     "name": "origin.kind",
+     "anchor": "quest-origin-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`item`, `entity`, `probe` or `task`.",
+     "values": [
+      "item",
+      "entity",
+      "probe",
+      "task"
+     ]
+    },
+    {
+     "name": "origin.ref",
+     "anchor": "quest-origin-ref",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id."
+    },
+    {
+     "name": "origin.since",
+     "anchor": "quest-origin-since",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When it started, as an ISO date."
+    },
+    {
+     "name": "target",
+     "anchor": "quest-target",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The entity the quest is about, by id."
+    },
+    {
+     "name": "expires",
+     "anchor": "quest-expires",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "When the quest leaves the game, as an ISO date."
+    },
+    {
+     "name": "support",
+     "anchor": "quest-support",
+     "depth": 0,
+     "type": "support",
+     "ref": "support",
+     "required": false,
+     "description": "Where the quest can be played. Absent: as its branch says."
+    }
+   ]
+  },
+  {
+   "object": "act",
+   "anchor": "act",
+   "description": "An act of the story: a chapter that groups quests.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "act-id",
+     "depth": 0,
+     "type": "integer",
+     "required": true,
+     "description": "The act's number."
+    },
+    {
+     "name": "title",
+     "anchor": "act-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The act's title."
+    },
+    {
+     "name": "sub",
+     "anchor": "act-sub",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "A subtitle."
+    },
+    {
+     "name": "level",
+     "anchor": "act-level",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "The level the player must have reached to open it."
+    },
+    {
+     "name": "optional",
+     "anchor": "act-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: the act does not block the story when its quests cannot be played here.",
+     "default": false
+    }
+   ]
+  },
+  {
+   "object": "skill",
+   "anchor": "skill",
+   "description": "A skill the player unlocks with quests.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "skill-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The skill's id."
+    },
+    {
+     "name": "title",
+     "anchor": "skill-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The skill's name."
+    },
+    {
+     "name": "desc",
+     "anchor": "skill-desc",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "What it lets the player do."
+    },
+    {
+     "name": "agent",
+     "anchor": "skill-agent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The agent it belongs to, by role."
+    },
+    {
+     "name": "after",
+     "anchor": "skill-after",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The id of the skill that comes before it."
+    }
+   ]
+  },
+  {
+   "object": "branch",
+   "anchor": "branch",
+   "description": "A branch of the game: a story with its acts, skills and quests.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "branch-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The branch's id; quest uids start with it. Ids that start with `_` are reserved for the game."
+    },
+    {
+     "name": "version",
+     "anchor": "branch-version",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The branch's version."
+    },
+    {
+     "name": "title",
+     "anchor": "branch-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The branch's title."
+    },
+    {
+     "name": "summary",
+     "anchor": "branch-summary",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "What the branch is about."
+    },
+    {
+     "name": "why",
+     "anchor": "branch-why",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "Why a player would take it."
+    },
+    {
+     "name": "acts",
+     "anchor": "branch-acts",
+     "depth": 0,
+     "type": "act[]",
+     "ref": "act",
+     "required": false,
+     "description": "Its acts."
+    },
+    {
+     "name": "skills",
+     "anchor": "branch-skills",
+     "depth": 0,
+     "type": "skill[]",
+     "ref": "skill",
+     "required": false,
+     "description": "Its skills."
+    },
+    {
+     "name": "quests",
+     "anchor": "branch-quests",
+     "depth": 0,
+     "type": "quest[]",
+     "ref": "quest",
+     "required": false,
+     "description": "Its quests."
+    },
+    {
+     "name": "item",
+     "anchor": "branch-item",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The chart that brought it, by id."
+    },
+    {
+     "name": "generated",
+     "anchor": "branch-generated",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: made by the game, not written in a file."
+    },
+    {
+     "name": "support",
+     "anchor": "branch-support",
+     "depth": 0,
+     "type": "support",
+     "ref": "support",
+     "required": false,
+     "description": "Where the branch can be played; a quest may narrow it."
+    }
+   ]
+  },
+  {
+   "object": "fragment",
+   "anchor": "fragment",
+   "description": "A quest pack: quests (and acts and skills) added to a branch of the game.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "fragment-schema",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The standard: `alta.quests/0.3` (or `alta.quests/0.2`, still read).",
+     "values": [
+      "alta.quests/0.2",
+      "alta.quests/0.3"
+     ]
+    },
+    {
+     "name": "branch",
+     "anchor": "fragment-branch",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The branch the quests join, e.g. `core`."
+    },
+    {
+     "name": "acts",
+     "anchor": "fragment-acts",
+     "depth": 0,
+     "type": "act[]",
+     "ref": "act",
+     "required": false,
+     "description": "Acts added to the branch."
+    },
+    {
+     "name": "skills",
+     "anchor": "fragment-skills",
+     "depth": 0,
+     "type": "skill[]",
+     "ref": "skill",
+     "required": false,
+     "description": "Skills added to the branch."
+    },
+    {
+     "name": "quests",
+     "anchor": "fragment-quests",
+     "depth": 0,
+     "type": "quest[]",
+     "ref": "quest",
+     "required": true,
+     "description": "The quests added."
+    }
+   ]
+  },
+  {
+   "object": "game",
+   "anchor": "game",
+   "description": "A whole game file: its branches, each with acts, skills and quests.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "game-schema",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The standard: `alta.game/0.3` (0.2 and 0.1 are still read).",
+     "values": [
+      "alta.game/0.1",
+      "alta.game/0.2",
+      "alta.game/0.3"
+     ]
+    },
+    {
+     "name": "langs",
+     "anchor": "game-langs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The languages of the texts: `en`, `fr`.",
+     "values": [
+      "en",
+      "fr"
+     ]
+    },
+    {
+     "name": "branches",
+     "anchor": "game-branches",
+     "depth": 0,
+     "type": "branch[]",
+     "ref": "branch",
+     "required": true,
+     "description": "The branches of the game."
+    }
+   ]
+  }
+ ]
+}

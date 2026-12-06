@@ -1,0 +1,23 @@
+{
+ "input.title": "What I need",
+ "input.pathPlaceholder": "~/Documents/…",
+ "input.emailPlaceholder": "name@example.com",
+ "input.secretComing": "Typing this here is coming in a next version. For now, use the tool's own sign-in.",
+ "input.err.required": "I need this.",
+ "input.err.tooLong": "Too long: {n} characters at most.",
+ "input.err.tooShort": "Too short: at least {n} characters.",
+ "input.err.control": "There is a character here that cannot be used.",
+ "input.err.form": "This does not have the expected form.",
+ "input.err.kept": "This one is kept for something else. Pick another one.",
+ "input.err.email": "This is not an e-mail address (like name@example.com).",
+ "input.err.pathRoot": "A folder of yours starts with ~/ (or /Volumes/ for a disk).",
+ "input.err.pathUp": "No .. in the path: give the folder itself.",
+ "input.err.path": "This path is not found on the machine.",
+ "input.err.number": "I need a number.",
+ "input.err.min": "At least {n}.",
+ "input.err.max": "At most {n}.",
+ "input.err.choice": "Pick one.",
+ "input.err.boolean": "Yes or no.",
+ "input.err.secretish": "This looks like a password or a key: it does not go here.",
+ "input.err.other": "This is not accepted."
+}

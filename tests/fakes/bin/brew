@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// A fake Homebrew for the tests. Every call is logged (calls.jsonl), like the other fakes; nothing real is installed.
+// State lives in the test home ($WORLD_HOME/.fake-brew/): `installed.json` and a `bin/` folder of symlinks to this
+// very file. A test adds $WORLD_HOME/.fake-brew/bin to WORLD_BIN_PATH, so a package "installed" here is found by the
+// server like a real one, and runs as a generic fake program (below: called under another name).
+//
+//   brew --version
+//   brew info --json=v2 [--formula|--cask] <name>   the shape of the real answer, fields read by the game only
+//   brew install [--formula|--cask] <name>          progress lines as the real one prints them, then the symlinks
+//   brew uninstall [--formula|--cask] <name>
+//   brew list --versions <name>                     exit 1 when not installed
+// FAKE_BREW_FAIL=install (or all) makes a command fail; FAKE_BREW_DELAY_MS / FAKE_BREW_INSTALL_DELAY_MS slow it down.
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { main } from "./fake-bin.mjs";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const me = basename(process.argv[1] ?? "brew");
+if (me !== "brew") { await main(me); process.exit(0); }
+
+// The packages the fake knows: token → kind, the programs it puts on the PATH, its version (as `brew info` said on
+// macOS 27 with Homebrew 7.0.19, December 2026).
+const KNOWN = {
+  "claude-code": { kind: "cask", bins: ["claude"], version: "2.1.332" },
+  codex: { kind: "cask", bins: ["codex"], version: "0.174.0" },
+  ollama: { kind: "formula", bins: ["ollama"], version: "0.40.21" },
+  "whisper.cpp": { kind: "formula", bins: ["whisper-cli"], version: "1.9.6" },
+  "openclaw/tap/gogcli": { kind: "formula", bins: ["gog"], version: "0.48.2" },
+  ffmpeg: { kind: "formula", bins: ["ffmpeg"], version: "9.1" },
+  restic: { kind: "formula", bins: ["restic"], version: "0.20.0" },
+  "openclaw/tap/wacli": { kind: "formula", bins: ["wacli"], version: "0.26.1" },
+};
+
+const argv = process.argv.slice(2);
+logCall("brew", argv);
+const cmd = argv[0] ?? "";
+await sleep(delayOf("brew", cmd));
+if (fails("brew", cmd)) { process.stderr.write(`Error: fake brew ${cmd} failed\n`); process.exit(1); }
+
+const home = process.env.WORLD_HOME;
+const dir = home ? join(home, ".fake-brew") : null;
+const stateFile = dir && join(dir, "installed.json");
+const state = () => (stateFile && existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {});
+const save = s => { mkdirSync(join(dir, "bin"), { recursive: true }); writeFileSync(stateFile, JSON.stringify(s)); };
+const rest = argv.slice(1).filter(a => !a.startsWith("--"));
+const token = rest[0];
+const wantKind = argv.includes("--cask") ? "cask" : argv.includes("--formula") ? "formula" : null;
+const pkg = token && Object.hasOwn(KNOWN, token) && (!wantKind || KNOWN[token].kind === wantKind) ? KNOWN[token] : null;
+const out = s => process.stdout.write(s + "\n");
+
+if (argv.includes("--version") && argv.length === 1) { out("Homebrew 7.0.19-fake"); process.exit(0); }
+
+if (cmd === "info") {
+  if (!pkg) { process.stderr.write(`Error: No available formula or cask with the name "${token}".\n`); process.exit(1); }
+  const installed = !!state()[token];
+  const formulae = pkg.kind === "formula" ? [{ name: pkg.name ?? basename(token), full_name: token, desc: "fake", versions: { stable: pkg.version }, installed: installed ? [{ version: pkg.version }] : [] }] : [];
+  const casks = pkg.kind === "cask" ? [{ token, full_token: token, desc: "fake", version: pkg.version, installed: installed ? pkg.version : null }] : [];
+  out(JSON.stringify({ formulae, casks }));
+  process.exit(0);
+}
+
+if (cmd === "install") {
+  if (!pkg) { process.stderr.write(`Error: No available formula or cask with the name "${token}".\n`); process.exit(1); }
+  const step = Number(process.env.FAKE_BREW_STEP_MS ?? 30);
+  for (const line of [`==> Fetching downloads for: ${token}`, `==> Downloading ${token} ${pkg.version}`, `==> Pouring ${token}--${pkg.version}`,
+    pkg.kind === "cask" ? `==> Linking Binary '${pkg.bins[0]}'` : `==> Installing ${token}`, `==> Summary`, `🍺  ${token} ${pkg.version} was successfully installed!`]) {
+    out(line);
+    await sleep(step);
+  }
+  if (dir) {
+    const s = state(); s[token] = pkg.version; save(s);
+    const self = fileURLToPath(import.meta.url);
+    for (const b of pkg.bins) { const p = join(dir, "bin", b); if (!existsSync(p)) symlinkSync(self, p); }
+  }
+  process.exit(0);
+}
+
+if (cmd === "uninstall") {
+  const s = state();
+  if (!pkg || !s[token]) { process.stderr.write(`Error: No such keg: ${token}\n`); process.exit(1); }
+  delete s[token]; save(s);
+  for (const b of pkg.bins) rmSync(join(dir, "bin", b), { force: true });
+  out(`Uninstalling ${token}... (fake)`);
+  process.exit(0);
+}
+
+if (cmd === "list") { const v = token && state()[token]; if (v) out(`${token} ${v}`); process.exit(v ? 0 : 1); }
+process.exit(0);

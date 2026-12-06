@@ -1,0 +1,392 @@
+{
+  "schema": "alta.universe/0.1",
+  "manifest": {
+    "id": "fx-glyph",
+    "order": 50,
+    "name": "FxGlyph",
+    "tagline": "Replace this tagline.",
+    "version": "0.1.0",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "fonts": {
+      "display": "rounded",
+      "body": "grotesk"
+    },
+    "distinctive": [
+      "velmorn",
+      "quessith",
+      "dravalune",
+      "skorrin"
+    ]
+  },
+  "vocabulary": {
+    "kinds": {
+      "core": {
+        "label": "Heart",
+        "gloss": "the one you talk to"
+      },
+      "agent": {
+        "label": "Keeper",
+        "gloss": "one of the four around the heart"
+      },
+      "module": {
+        "label": "Tower",
+        "gloss": "a capability"
+      },
+      "proposed": {
+        "label": "Sketch",
+        "gloss": "a capability not validated yet"
+      },
+      "automation": {
+        "label": "Lantern",
+        "gloss": "a job that runs by itself"
+      },
+      "automation-orphan": {
+        "label": "Stray lantern",
+        "gloss": "a job nobody owns"
+      },
+      "device": {
+        "label": "Stone",
+        "gloss": "a device linked to the system"
+      },
+      "account": {
+        "label": "Gate",
+        "gloss": "an online account"
+      },
+      "interface": {
+        "label": "Bell",
+        "gloss": "a way to talk to the system"
+      },
+      "market": {
+        "label": "Fair",
+        "gloss": "the shared library and shop"
+      },
+      "peer": {
+        "label": "Neighbour",
+        "gloss": "another owner's system"
+      }
+    },
+    "roles": {
+      "daemon": {
+        "label": "Heart",
+        "creature": "spark"
+      },
+      "architect": {
+        "label": "Builder",
+        "creature": "owl"
+      },
+      "operator": {
+        "label": "Runner",
+        "creature": "fox"
+      },
+      "reviewer": {
+        "label": "Judge",
+        "creature": "heron"
+      },
+      "guardian": {
+        "label": "Warden",
+        "creature": "bear"
+      }
+    },
+    "avatar": {
+      "label": "Wanderer"
+    },
+    "level": {
+      "label": "Rank"
+    },
+    "xp": {
+      "label": "Renown points"
+    },
+    "edge": {
+      "label": "The far shore"
+    },
+    "world": {
+      "label": "FxGlyph"
+    }
+  },
+  "palette": {
+    "bg": "#0b1020",
+    "bg2": "#141a33",
+    "ink": "#e8ecff",
+    "muted": "#8a93b8",
+    "accent": "#7aa2ff",
+    "ok": "#5fd38a",
+    "warn": "#f2c14e",
+    "bad": "#ef6b6b",
+    "mock": "#6b7280",
+    "panel": "#10162c",
+    "panelInk": "#dfe5ff",
+    "line": "#2a3360"
+  },
+  "copy": {
+    "en": {
+      "tagline": "Replace this tagline."
+    },
+    "fr": {
+      "tagline": "Remplace cette accroche."
+    }
+  },
+  "art": {
+    "schema": "alta.art/0.1",
+    "ground": {
+      "style": "gradient",
+      "colors": [
+        "bg",
+        "bg2"
+      ],
+      "particles": {
+        "shape": "dot",
+        "count": 200,
+        "drift": [
+          1,
+          -1
+        ],
+        "twinkle": true
+      }
+    },
+    "core": {
+      "shape": "orb",
+      "size": 28,
+      "fill": "accent",
+      "glow": 0.4,
+      "layers": [
+        {
+          "shape": "ring",
+          "size": 28,
+          "fill": "ink",
+          "glow": 0.4
+        }
+      ]
+    },
+    "avatar": {
+      "shape": "drop",
+      "size": 500,
+      "fill": "ink",
+      "glow": 0.4
+    },
+    "agents": {
+      "architect": {
+        "shape": "leaf",
+        "size": 28,
+        "fill": "ok",
+        "glow": 0.4
+      },
+      "operator": {
+        "shape": "flame",
+        "size": 28,
+        "fill": "warn",
+        "glow": 0.4
+      },
+      "reviewer": {
+        "shape": "crystal",
+        "size": 28,
+        "fill": "muted",
+        "glow": 0.4
+      },
+      "guardian": {
+        "shape": "shell",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      }
+    },
+    "kinds": {
+      "module": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "proposed": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "automation": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "automation-orphan": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "device": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "account": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "interface": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "market": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      },
+      "peer": {
+        "shape": "poly",
+        "size": 28,
+        "fill": "accent",
+        "glow": 0.4
+      }
+    },
+    "links": {
+      "flow": {
+        "style": "line",
+        "width": 1,
+        "color": "line"
+      },
+      "cycle": {
+        "style": "dash",
+        "width": 1,
+        "color": "muted"
+      },
+      "control": {
+        "style": "wave",
+        "width": 2,
+        "color": "accent"
+      }
+    }
+  },
+  "onboarding": {
+    "schema": "alta.onboarding/0.2",
+    "narrator": "daemon",
+    "beats": [
+      {
+        "id": "hello",
+        "kind": "say",
+        "say": [
+          {
+            "en": "Hello. Replace these lines with your guide's voice.",
+            "fr": "Bonjour. Remplace ces lignes par la voix de ton guide."
+          },
+          {
+            "en": "Each beat is one moment of the tutorial.",
+            "fr": "Chaque temps est un moment du tutoriel."
+          }
+        ]
+      },
+      {
+        "id": "get",
+        "kind": "quest",
+        "quest": "core.get",
+        "auto": "app-open",
+        "say": {
+          "en": "You brought it home: the proof is that you read me.",
+          "fr": "Tu l'as ramené chez toi : la preuve, tu me lis."
+        },
+        "done": {
+          "en": "Done.",
+          "fr": "Fait."
+        }
+      },
+      {
+        "id": "end",
+        "kind": "say",
+        "say": {
+          "en": "Now, on your own.",
+          "fr": "À toi de jouer."
+        },
+        "track": "core.install"
+      }
+    ]
+  },
+  "cinematics": {
+    "schema": "alta.cinematics/0.1",
+    "trailer": "trailer",
+    "quests": {
+      "core.get": {
+        "outro": "arrived"
+      }
+    },
+    "types": {
+      "daily": "round"
+    },
+    "scenes": {
+      "trailer": {
+        "title": {
+          "en": "A world wakes",
+          "fr": "Un monde s'éveille"
+        },
+        "recap": [
+          {
+            "en": "Replace this recap: what the trailer says, read when skipped.",
+            "fr": "Remplace ce résumé : ce que dit la bande-annonce, lu si on la passe."
+          }
+        ],
+        "shots": [
+          {
+            "kind": "fx",
+            "dur": 1,
+            "name": "letterbox"
+          },
+          {
+            "kind": "card",
+            "dur": 3,
+            "title": {
+              "en": "Once, a machine",
+              "fr": "Il était une machine"
+            }
+          },
+          {
+            "kind": "pan",
+            "dur": 4,
+            "to": "centre",
+            "zoom": 1.2
+          },
+          {
+            "kind": "line",
+            "dur": 4,
+            "who": "guardian",
+            "text": {
+              "en": "I keep watch.",
+              "fr": "Je veille."
+            }
+          }
+        ]
+      },
+      "arrived": {
+        "title": {
+          "en": "Arrived",
+          "fr": "Arrivé"
+        },
+        "recap": [
+          {
+            "en": "It runs on your machine now.",
+            "fr": "Il tourne sur ta machine maintenant."
+          }
+        ]
+      },
+      "round": {
+        "title": {
+          "en": "Round done",
+          "fr": "Ronde faite"
+        },
+        "recap": [
+          {
+            "en": "Back tomorrow.",
+            "fr": "À demain."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+/* The page "Create a world" (lot W). Colours come from the active universe (CSS variables of the skin). */
+.fwrap { max-width: 980px; }
+.fform { margin: 8px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.flabel { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 8px 0 4px; }
+.ftext { width: 100%; min-height: 84px; resize: vertical; font: 14px/1.45 var(--body); color: var(--panelInk); background: color-mix(in srgb, var(--panel) 80%, #000); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.faxes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.faxis { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.fconsent { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); font-size: 13px; }
+.fconsent p { margin: 0 0 6px; }
+.fquote { margin: 6px 0 8px; padding: 6px 10px; border-left: 3px solid var(--accent); white-space: pre-wrap; color: var(--panelInk); background: color-mix(in srgb, var(--ink) 5%, transparent); max-height: 120px; overflow: auto; }
+.fagree { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.fform .ctl { margin-top: 10px; }
+.fwhy { color: var(--warn) !important; }
+.fproblems { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bad); font-size: 13px; }
+.fproblems ul { margin: 6px 0 0 18px; padding: 0; }
+.fpreview { margin: 10px 0 16px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); }
+.fhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fhead h3 { margin: 0; }
+.fhead .ctl { display: flex; gap: 8px; }
+.fcanvas { display: block; width: 100%; max-width: 760px; aspect-ratio: 2 / 1; border-radius: 10px; margin: 8px 0; background: #000; }
+.ffacts { display: grid; grid-template-columns: 1.2fr .8fr 1.4fr; gap: 14px; font-size: 13px; }
+.fwords { list-style: none; margin: 0; padding: 0; }
+.fwords li { padding: 1px 0; }
+.fswatches { display: grid; grid-template-columns: repeat(6, 22px); gap: 5px; }
+.fswatch { width: 22px; height: 22px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.fline { margin: 0 0 4px; font-style: italic; }
+.flist { display: flex; flex-direction: column; gap: 6px; }
+.fitem { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.fitem.archived { opacity: .6; }
+.fitem .ctl { display: flex; gap: 6px; }
+.fstate { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.fstate.active { background: var(--ok); color: var(--panel); border-color: var(--ok); }
+.fstate.draft { border-style: dashed; }

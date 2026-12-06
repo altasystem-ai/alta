@@ -1,0 +1,39 @@
+| State | What the owner reads |
+| --- | --- |
+| `Unknown` | Not read yet |
+| `Unsupported` | Not for this machine |
+| `Blocked` | Waiting for something else first |
+| `NeedsInput` | Needs your answer |
+| `Planned` | Ready to do, waits for your yes |
+| `Running` | Running |
+| `Ready` | Ready |
+| `Drifted` | Was working, not any more |
+| `Repairing` | Fixing itself |
+| `Failed` | Failed |
+
+| Reason | What the owner reads |
+| --- | --- |
+| `OsNotListed` | This system is not listed by its author. |
+| `ArchNotListed` | This processor is not listed by its author. |
+| `HostedNo` | It does not run in a hosted world. |
+| `NeedsMissing` | This machine lacks something it needs (a screen, a terminal…). |
+| `ResourcesShort` | This machine is too small for it. |
+| `RequiresMissing` | Another chart must be installed first. |
+| `PartFirst` | Another part must be done first. |
+| `SigninFirst` | A sign-in must be done first. |
+| `CapabilityOff` | This server was started without the right to do it. |
+| `ServiceOwned` | Another chart owns this service. |
+| `ValueMissing` | A choice is missing. |
+| `SigninMissing` | A sign-in is missing. |
+| `AnswerMissing` | An answer is missing. |
+| `Busy` | Something else is being installed: it waits its turn. |
+| `JobLost` | The server restarted while it ran: checked again. |
+| `ProofFails` | Its check does not pass any more. |
+| `RepairGaveUp` | The repair was tried and did not work: it asks you now. |
+| `RepairFlapping` | It keeps breaking: repairs stopped, it asks you. |
+| `RepairsPaused` | Repairs are paused on this machine. |
+| `ApplyFailed` | It did not install. |
+| `JobFailed` | The work in the background stopped. |
+| `EngineSilent` | The install engine did not answer. |
+| `Draft` | A draft: not offered yet. |
+| `NeedUnmet` | No mind or channel you can use fits what it asks. |

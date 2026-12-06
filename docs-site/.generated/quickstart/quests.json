@@ -1,0 +1,159 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "my-first-pack-welcome",
+      "uid": "core.my-first-pack.welcome",
+      "act": 1,
+      "giver": "daemon",
+      "main": false,
+      "title": {
+        "en": "My First Pack: first steps",
+        "fr": "My First Pack : premiers pas"
+      },
+      "summary": {
+        "en": "Replace this text: what the player learns here.",
+        "fr": "Remplace ce texte : ce que le joueur apprend ici."
+      },
+      "reward": {
+        "xp": 40
+      },
+      "steps": [
+        {
+          "id": "read",
+          "kind": "manual",
+          "human": "judge",
+          "title": {
+            "en": "Read what this pack is about",
+            "fr": "Lire de quoi parle ce pack"
+          }
+        },
+        {
+          "id": "pick",
+          "kind": "choice",
+          "title": {
+            "en": "Pick a pace",
+            "fr": "Choisir un rythme"
+          },
+          "saves": "my-first-pack.pace",
+          "choices": [
+            {
+              "id": "calm",
+              "label": {
+                "en": "Calm",
+                "fr": "Calme"
+              }
+            },
+            {
+              "id": "busy",
+              "label": {
+                "en": "Busy",
+                "fr": "Soutenu"
+              }
+            }
+          ]
+        },
+        {
+          "id": "name",
+          "kind": "action",
+          "optional": true,
+          "title": {
+            "en": "Give your helper a name",
+            "fr": "Donne un nom à ton assistant"
+          },
+          "inputs": [
+            {
+              "id": "name",
+              "kind": "text",
+              "max": 40,
+              "label": {
+                "en": "Its name",
+                "fr": "Son nom"
+              },
+              "saves": "answers.my-first-pack.name"
+            }
+          ],
+          "run": {
+            "do": "setup.daemon-name",
+            "args": {
+              "name": {
+                "input": "name"
+              }
+            }
+          },
+          "check": {
+            "type": "identity"
+          }
+        }
+      ]
+    },
+    {
+      "id": "my-first-pack-round",
+      "uid": "core.my-first-pack.round",
+      "act": 1,
+      "giver": "operator",
+      "type": "repeatable",
+      "repeat": {
+        "cooldownS": 3600
+      },
+      "requires": [
+        "core.my-first-pack.welcome"
+      ],
+      "title": {
+        "en": "A round",
+        "fr": "Une ronde"
+      },
+      "summary": {
+        "en": "Proven by the machine: at least one automation runs.",
+        "fr": "Prouvée par la machine : au moins une automatisation tourne."
+      },
+      "reward": {
+        "xp": 20
+      },
+      "steps": [
+        {
+          "id": "look",
+          "kind": "check",
+          "title": {
+            "en": "One automation runs",
+            "fr": "Une automatisation tourne"
+          },
+          "check": {
+            "type": "world",
+            "kind": "automation",
+            "state": [
+              "running"
+            ],
+            "min": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "my-first-pack-instant",
+      "uid": "core.my-first-pack.instant",
+      "act": 1,
+      "giver": "daemon",
+      "type": "instant",
+      "title": {
+        "en": "A quick one",
+        "fr": "Une rapide"
+      },
+      "reward": {
+        "xp": 15
+      },
+      "steps": [
+        {
+          "id": "done",
+          "kind": "manual",
+          "human": "judge",
+          "title": {
+            "en": "Say it is done",
+            "fr": "Dire que c'est fait"
+          }
+        }
+      ]
+    }
+  ]
+}

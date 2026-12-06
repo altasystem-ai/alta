@@ -1,0 +1,57 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "skills": [
+    { "id": "core.tidy", "title": { "en": "Tidy machine", "fr": "Machine rangée" }, "agent": "guardian" }
+  ],
+  "quests": [
+    {
+      "id": "tidy-downloads",
+      "uid": "core.tidy-downloads",
+      "act": 2,
+      "giver": "guardian",
+      "title": { "en": "Tidy the downloads", "fr": "Range les téléchargements" },
+      "summary": { "en": "Choose a rule for old downloads and let it run each week.", "fr": "Choisis une règle pour les vieux téléchargements et laisse-la tourner chaque semaine." },
+      "requires": ["core.backup"],
+      "reward": { "xp": 50, "skills": ["core.tidy"] },
+      "support": {
+        "platforms": [{ "os": "macos", "min": "14" }, { "os": "linux" }],
+        "hosted": "limited",
+        "notes": { "linux": { "en": "In a hosted world there is no downloads folder to tidy.", "fr": "Dans un monde hébergé, il n'y a pas de dossier de téléchargements à ranger." } }
+      },
+      "steps": [
+        {
+          "id": "rule",
+          "kind": "choice",
+          "title": { "en": "What happens to downloads older than 30 days?", "fr": "Que deviennent les téléchargements de plus de 30 jours ?" },
+          "choices": [
+            { "id": "archive", "label": { "en": "Move them to an archive folder", "fr": "Les ranger dans un dossier d'archives" } },
+            { "id": "ask", "label": { "en": "Ask me each week", "fr": "Me demander chaque semaine" } }
+          ],
+          "saves": "answers.tidy.rule"
+        },
+        {
+          "id": "archive-folder",
+          "kind": "check",
+          "title": { "en": "The archive folder exists", "fr": "Le dossier d'archives existe" },
+          "when": { "answer": "answers.tidy.rule", "equals": "archive" },
+          "check": { "type": "file", "path": "~/Downloads/Archive" }
+        },
+        {
+          "id": "read-more",
+          "kind": "link",
+          "title": { "en": "Read how the rule works", "fr": "Lis comment marche la règle" },
+          "open": { "macos": "https://docs.example.org/tidy/macos", "linux": "https://docs.example.org/tidy/linux" },
+          "optional": true
+        },
+        {
+          "id": "weekly",
+          "kind": "action",
+          "title": { "en": "Turn on the weekly tidy", "fr": "Active le rangement hebdomadaire" },
+          "run": { "macos": { "do": "automation.enable", "args": { "key": "tidy-downloads" } }, "linux": { "do": "automation.enable", "args": { "key": "tidy-downloads" } } },
+          "check": { "type": "automation", "key": "tidy-downloads", "enabled": true }
+        }
+      ]
+    }
+  ]
+}

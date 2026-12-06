@@ -1,0 +1,57 @@
+name: Bug
+description: Something does not work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not paste secrets, tokens or personal data: redact them.
+        A security problem goes through a private advisory instead (SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest sequence that shows the problem. Commands as you typed them.
+      placeholder: |
+        1. ./play.sh --demo
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - The game (client or local server)
+        - Charts, packs and the standards
+        - The alta CLI or the SDK
+        - The UI kit
+        - The engine and its agents
+        - The desktop app
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: "alta version, the app's version, or the commit you built from."
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: macOS 26.1, Apple silicon, Node 26
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      description: Paste the relevant part, redacted.
+      render: text

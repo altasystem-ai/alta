@@ -1,0 +1,62 @@
+# Code owners. A review from an owner of every touched path is required once the "require review from code owners"
+# rule is on (docs/oss/github-rulesets.proposed.json). Later lines win over earlier ones for the same file.
+#
+# @altasystem-ai/maintainers is a placeholder team: the owner creates it (or replaces it with people) before the
+# repository opens. Security-sensitive paths (.github/security-paths.yml) are listed again at the end, so that a
+# narrower line added above can never take them away from the maintainers. Two approvals for those paths are
+# enforced by the "security-approvals" check, not by this file.
+
+# Everything, by default.
+*                                   @altasystem-ai/maintainers
+
+# Top-level folders, one line each, so a later split between teams is a one-line change.
+/agents/                            @altasystem-ai/maintainers
+/build/                             @altasystem-ai/maintainers
+/client/                            @altasystem-ai/maintainers
+/content/                           @altasystem-ai/maintainers
+/core/                              @altasystem-ai/maintainers
+/docs/                              @altasystem-ai/maintainers
+/docs-site/                         @altasystem-ai/maintainers
+/engine/                            @altasystem-ai/maintainers
+/examples/                          @altasystem-ai/maintainers
+/LICENSES/                          @altasystem-ai/maintainers
+/modules/                           @altasystem-ai/maintainers
+/packages/                          @altasystem-ai/maintainers
+/registry/                          @altasystem-ai/maintainers
+/rfcs/                              @altasystem-ai/maintainers
+/scripts/                           @altasystem-ai/maintainers
+/server/                            @altasystem-ai/maintainers
+/service/                           @altasystem-ai/maintainers
+/shell/                             @altasystem-ai/maintainers
+/skills/                            @altasystem-ai/maintainers
+/tests/                             @altasystem-ai/maintainers
+/tools/                             @altasystem-ai/maintainers
+/universes/                         @altasystem-ai/maintainers
+/.changeset/                        @altasystem-ai/maintainers
+
+# Security-sensitive paths (same list as .github/security-paths.yml).
+/core/runs/executors.ts             @altasystem-ai/maintainers
+/core/runs/signin.ts                @altasystem-ai/maintainers
+/server/checks/signin.mjs           @altasystem-ai/maintainers
+/packages/sdk/src/signin.ts         @altasystem-ai/maintainers
+/core/charts/chart.ts               @altasystem-ai/maintainers
+/core/charts/repairs.ts             @altasystem-ai/maintainers
+/server/exec/**                     @altasystem-ai/maintainers
+/server/lib/secrets.mjs             @altasystem-ai/maintainers
+/server/lib/sandbox.mjs             @altasystem-ai/maintainers
+/server/lib/caps.mjs                @altasystem-ai/maintainers
+/server/http.mjs                    @altasystem-ai/maintainers
+/packages/ui/src/elements/secret-field.ts @altasystem-ai/maintainers
+/packages/ui-core/src/secret.ts     @altasystem-ai/maintainers
+/server/routes/runs.mjs             @altasystem-ai/maintainers
+/server/runs/engine.mjs             @altasystem-ai/maintainers
+/server/charts/grants.mjs           @altasystem-ai/maintainers
+/agents/**/exec-approvals.json      @altasystem-ai/maintainers
+/agents/EXEC-APPROVALS-FLOOR.md     @altasystem-ai/maintainers
+/engine/scripts/install/**          @altasystem-ai/maintainers
+/engine/hooks/**                    @altasystem-ai/maintainers
+/.github/**                         @altasystem-ai/maintainers
+/scripts/ci/**                      @altasystem-ai/maintainers
+/.gitleaks.toml                     @altasystem-ai/maintainers
+/package-lock.json                  @altasystem-ai/maintainers
+/tests/fakes/**                     @altasystem-ai/maintainers

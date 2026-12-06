@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.onboarding.schema.json",
+  "title": "alta.onboarding/0.2 (reads 0.1): the guide",
+  "$ref": "#/$defs/onboarding",
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "beat": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The beat's id, unique in the file; the player's place in the guide is saved under it."
+        },
+        "kind": {
+          "enum": [
+            "say",
+            "quest",
+            "tour"
+          ],
+          "description": "`say` (lines), `quest` (the guide follows a quest) or `tour` (it walks the map)."
+        },
+        "say": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          ],
+          "description": "What the narrator says: one text, or several in turn."
+        },
+        "quest": {
+          "type": "string",
+          "description": "The quest the beat follows, by uid. Required on a `quest` beat."
+        },
+        "auto": {
+          "enum": [
+            "app-open",
+            "hosted"
+          ],
+          "description": "A proof the game gives by itself: `app-open` (the app is open) or `hosted` (the world runs hosted)."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "say": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says on this step."
+              },
+              "sayDone": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says once it is done."
+              },
+              "input": {
+                "type": "object",
+                "properties": {
+                  "saves": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9.\\-_]{0,79}$",
+                    "description": "Where the answer is kept."
+                  },
+                  "placeholder": {
+                    "$ref": "#/$defs/text",
+                    "description": "The grey text in the empty field."
+                  },
+                  "ask": {
+                    "$ref": "#/$defs/text",
+                    "description": "The question above the field."
+                  }
+                },
+                "required": [
+                  "saves"
+                ],
+                "description": "A field the guide shows on this step; the answer is kept."
+              },
+              "setup": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.\\-]{0,63}$",
+                "description": "The id of a setup plan the step shows."
+              },
+              "cutscene": {
+                "type": "string",
+                "description": "A scene to play on this step, by id (from the cinematics)."
+              }
+            }
+          },
+          "description": "What the guide says and does on each step of its quest, by step id."
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "walk": {
+                "type": "string",
+                "description": "Where the avatar walks, by entity id."
+              },
+              "say": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says there."
+              },
+              "tick": {
+                "type": "string",
+                "description": "A step of the beat's quest this stop completes, by step id."
+              }
+            },
+            "required": [
+              "walk"
+            ]
+          },
+          "description": "The stops of a `tour` beat, at least one."
+        },
+        "done": {
+          "$ref": "#/$defs/text",
+          "description": "What the narrator says when the beat is over."
+        },
+        "track": {
+          "type": "string",
+          "description": "The quest the journal tracks after this beat, by uid."
+        },
+        "wait": {
+          "enum": [
+            "done",
+            "started"
+          ],
+          "description": "`done`: wait for the quest to be done; `started`: go on once it is started."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "quest"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "quest"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "tour"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "stops"
+            ],
+            "properties": {
+              "stops": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "description": "A beat of the guide: a line, a quest to play, or a tour of the map."
+    },
+    "onboarding": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "enum": [
+            "alta.onboarding/0.1",
+            "alta.onboarding/0.2"
+          ],
+          "description": "The standard: `alta.onboarding/0.2` (0.1 is still read)."
+        },
+        "narrator": {
+          "type": "string",
+          "description": "Who speaks, by agent role."
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/beat"
+          },
+          "minItems": 1,
+          "description": "The beats, in order, at least one."
+        },
+        "cutscenes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/textRequired",
+                "description": "The scene's title."
+              },
+              "recap": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/textRequired"
+                },
+                "minItems": 1,
+                "description": "The scene in a few lines, shown when it is skipped."
+              },
+              "video": {
+                "type": "string",
+                "pattern": "^(/|https://)",
+                "description": "A video to play: a path served by the game (`/…`) or an `https://` address."
+              }
+            },
+            "required": [
+              "title",
+              "recap"
+            ]
+          },
+          "description": "Short scenes the guide plays, by id."
+        }
+      },
+      "required": [
+        "schema",
+        "beats"
+      ],
+      "description": "The guide: the beats a new player goes through, over the first quests."
+    }
+  },
+  "description": "The guide: the beats a new player goes through, over the first quests."
+}

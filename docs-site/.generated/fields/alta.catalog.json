@@ -1,0 +1,340 @@
+{
+ "schema": "alta.catalog",
+ "title": "alta.catalog/0.2: the catalog of charts the game reads",
+ "description": "The list of charts a catalog offers, read by the game.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "catalog",
+   "anchor": "catalog",
+   "description": "The list of charts a catalog offers, read by the game.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "catalog-schema",
+     "depth": 0,
+     "type": "\"alta.catalog/0.2\"",
+     "required": true,
+     "description": "The standard: `alta.catalog/0.2`."
+    },
+    {
+     "name": "generatedAt",
+     "anchor": "catalog-generatedat",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When it was made, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$`"
+    },
+    {
+     "name": "signature",
+     "anchor": "catalog-signature",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its signature. Required on a catalog read from the network."
+    },
+    {
+     "name": "charts",
+     "anchor": "catalog-charts",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The charts."
+    },
+    {
+     "name": "charts.id",
+     "anchor": "catalog-charts-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The chart's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "charts.version",
+     "anchor": "catalog-charts-version",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its version.",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`"
+    },
+    {
+     "name": "charts.kind",
+     "anchor": "catalog-charts-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Its kind.",
+     "values": [
+      "agent",
+      "team",
+      "module",
+      "package",
+      "skill",
+      "system",
+      "quest-pack",
+      "universe",
+      "cosmetic"
+     ]
+    },
+    {
+     "name": "charts.price",
+     "anchor": "catalog-charts-price",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`free` or `paid`.",
+     "values": [
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "name": "charts.amount",
+     "anchor": "catalog-charts-amount",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "The price of a paid chart.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "charts.currency",
+     "anchor": "catalog-charts-currency",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its currency, three capital letters, e.g. `EUR`.",
+     "bounds": "matches `^[A-Z]{3}$`"
+    },
+    {
+     "name": "charts.sha256",
+     "anchor": "catalog-charts-sha256",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The digest of the chart folder (`alta package`).",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    },
+    {
+     "name": "charts.path",
+     "anchor": "catalog-charts-path",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Where the chart folder is, relative to the catalog.",
+     "bounds": "matches `^[a-z0-9][a-z0-9/._-]*$`"
+    },
+    {
+     "name": "charts.default",
+     "anchor": "catalog-charts-default",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: added to every new world. Never on a community chart."
+    },
+    {
+     "name": "charts.origin",
+     "anchor": "catalog-charts-origin",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`alta` or `community`.",
+     "values": [
+      "alta",
+      "community"
+     ]
+    },
+    {
+     "name": "charts.source",
+     "anchor": "catalog-charts-source",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Where a community chart comes from: its git repository, pinned on a full commit, with the digest of the chart folder."
+    },
+    {
+     "name": "charts.source.git",
+     "anchor": "catalog-charts-source-git",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The repository, an `https://` address without credentials.",
+     "bounds": "matches `^https://[a-zA-Z0-9.-]+(:d+)?/S+$`"
+    },
+    {
+     "name": "charts.source.ref",
+     "anchor": "catalog-charts-source-ref",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The tag or branch it was taken from.",
+     "bounds": "matches `^[A-Za-z0-9._/-]{1,100}$`"
+    },
+    {
+     "name": "charts.source.commit",
+     "anchor": "catalog-charts-source-commit",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The full commit (40 hexadecimal characters).",
+     "bounds": "matches `^[0-9a-f]{40}$`"
+    },
+    {
+     "name": "charts.source.sha256",
+     "anchor": "catalog-charts-source-sha256",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The digest of the chart folder at that commit.",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    }
+   ]
+  }
+ ]
+}

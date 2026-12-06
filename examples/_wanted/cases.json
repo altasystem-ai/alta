@@ -1,0 +1,32 @@
+{
+  "about": "What the standards cannot say yet (DX0 pass 1). Each case names the file of the wanted form, the validator it is run against, what happens today, and its gap id. tests/examples.test.ts checks that each case still behaves as written: when a contract change lands, the case fails and moves out of _wanted.",
+  "expectations": {
+    "refused": "today's validator refuses the wanted form; `match` lists messages that must be among its problems",
+    "accepted-should-refuse": "today's validator accepts a file that is wrong: the mistake goes unnoticed",
+    "ignored": "today's validator accepts the file, but the fields at `paths` mean nothing to the game; `names` must not appear in `absentFrom`",
+    "no-validator": "the schema has no validator in core/ yet (`module` does not exist)"
+  },
+  "cases": [
+    { "file": "axes/play.name-wanderer.onboarding.json", "validator": "onboarding", "expect": "ignored", "paths": [["beats", 1, "input"], ["beats", 1, "sayDone"]], "gap": "G11" },
+    { "file": "axes/fleet.pick-hire.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["first-hire: unknown kind pick"], "gap": "G03" },
+    { "file": "axes/fleet.vocabulary.team.json", "validator": "none", "expect": "no-validator", "schema": "alta.overlay/0.1", "module": "core/universe/overlay.ts", "gap": "G05" },
+    { "file": "axes/open.show-checks.onboarding.json", "validator": "onboarding", "expect": "ignored", "paths": [["chooseUniverse"], ["beats", 1, "showCheck"], ["beats", 1, "steps", "name", "showCheck"]], "names": ["chooseUniverse", "showCheck"], "absentFrom": "core/onboarding/onboarding.ts", "gap": "G03" },
+    { "file": "axes/open.vocabulary.dual.json", "validator": "none", "expect": "no-validator", "schema": "alta.overlay/0.1", "module": "core/universe/overlay.ts", "gap": "G05" },
+    { "file": "axes/store.item-first.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["install: unknown quest item.install", "first: unknown quest item.first", "first: unknown quest to track item.first"], "gap": "G04" },
+    { "file": "axes/cockpit.scan.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["scan: unknown kind scan", "fix: unknown quest to track repair.first"], "gap": "G03" },
+    { "file": "axes/axes.json", "validator": "none", "expect": "no-validator", "schema": "alta.axes/0.1", "module": "core/axes/axes.ts", "gap": "G02" },
+    { "file": "quests.loose-references.fragment.json", "validator": "fragment", "expect": "accepted-should-refuse", "gap": "G07" },
+    { "file": "quests.per-os-check.fragment.json", "validator": "fragment", "expect": "refused", "match": ["core.rushes/drop: a check needs a type"], "gap": "G10" },
+    { "file": "quests.new-branch.fragment.json", "validator": "fragment", "expect": "refused", "match": ["unknown branch garden"], "gap": "G18" },
+    { "file": "quests.repair-template.fragment.json", "validator": "fragment", "expect": "refused", "match": ["core.automation-down/restart: run.args of automation.enable: key does not have the expected form"], "gap": "G32" },
+    { "file": "quests.windows-mission.game.json", "validator": "game", "expect": "accepted-should-refuse", "gap": "G21" },
+    { "file": "quests.v01-with-v02-fields.game.json", "validator": "game", "expect": "accepted-should-refuse", "gap": "G22" },
+    { "file": "quests.no-uid.fragment.json", "validator": "fragment", "expect": "refused", "exact": true, "match": ["undefined: uid must start with the branch id core."], "gap": "G19" },
+    { "file": "onboarding.loose-steps.json", "validator": "onboarding", "expect": "accepted-should-refuse", "gap": "G23" },
+    { "file": "mission.store-agent.request.json", "validator": "mission-request", "expect": "refused", "match": ["unknown agent"], "gap": "G09" },
+    { "derive": { "from": "universe", "drop": "onboarding" }, "validator": "pack", "expect": "refused", "match": ["onboarding: schema must be alta.onboarding/0.1 or 0.2", "onboarding: beats missing"], "gap": "G14" },
+    { "derive": { "from": "universe", "manifestFrom": "universes/ember/universe.json" }, "validator": "pack", "expect": "refused", "match": ["manifest.fonts: display and body are one of grotesk, serif, mono, rounded (no downloaded font)"], "gap": "G15" },
+    { "derive": { "from": "universe", "set": { "path": ["copy", "en", "ui.title"], "value": "Loomhollow, also on HTTP servers" } }, "validator": "pack", "expect": "refused", "match": ["copy.en.ui.title: no address, markup or url() in a pack"], "gap": "G29" },
+    { "derive": { "from": "universe", "set": { "path": ["copy"], "value": { "en": {}, "fr": {} } } }, "validator": "pack", "expect": "accepted-should-refuse", "gap": "G17" }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "people-digest",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "People digest",
+    "fr": "Nouvelles de tes proches"
+  },
+  "summary": {
+    "en": "Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.",
+    "fr": "Un résumé privé quotidien de tes proches, à partir de l'historique WhatsApp en lecture seule, pour le point du jour."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python; needs wacli and its synced store), never run there.",
+        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard ; il faut wacli et sa base synchronisée), jamais lancé là."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "privacy": "private-output",
+      "workflows": {},
+      "packages": {},
+      "requires": {
+        "bins": [
+          {
+            "name": "/usr/bin/python3",
+            "how": "macOS Command Line Tools (Python 3.9+, standard library only)"
+          },
+          {
+            "name": "~/.local/bin/wacli",
+            "how": "WhatsApp CLI with a synced local store; called only with WACLI_READONLY=1 and --read-only (override the path with WACLI_BIN)"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.openclaw/workspace/memory/network-watchlist.md",
+            "how": "optional: copy templates/people-watchlist.template.md; without it the digest uses the most active two-way contacts"
+          },
+          {
+            "name": "~/.config/alta/people-digest.json",
+            "how": "optional owner config (paths, dear_names); scripts/install.sh --config <owner file> links it"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "people-digest"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "people-digest"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "people-digest"
+      }
+    ]
+  }
+}

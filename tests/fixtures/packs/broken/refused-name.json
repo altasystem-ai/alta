@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "copy.en.tagline": "A world like Hyrule, only better"
+ },
+ "reason": "refused name: hyrule"
+}

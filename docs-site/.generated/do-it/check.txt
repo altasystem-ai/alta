@@ -1,0 +1,3 @@
+ok   my-pack/do-it.json (quests)
+ok   my-pack/quests.json (quests)
+2 checked, 0 errors, 0 warnings

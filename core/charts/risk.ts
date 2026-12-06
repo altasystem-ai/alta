@@ -1,0 +1,130 @@
+// The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): computed from what the chart names,
+// never declared by its author. Deterministic, because `capabilities` must already equal the capabilities of the
+// executors the chart names (chart.capabilities) and the permissions are closed lists. Every reason is returned: the
+// consent step and `alta verify` show them. Conservative: a `when` is ignored (what a chart may do with some values,
+// it may do). Pure: no disk, no network.
+
+import type { Chart, ChartKind } from "./chart";
+import { DATA_KINDS, SIGNIN_EXECUTORS, TOOLS_FLOOR } from "./chart";
+import { localityOf, localityRange, NET_TOOLS } from "./external";
+import { candidates, needService, needsOf, provider, type Provider } from "./needs";
+import { grantable } from "./repairs";
+import { EXECUTORS } from "../runs/executors";
+
+export type RiskLevel = "low" | "medium" | "high";
+export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
+
+/** The rules, in the order they are checked. Ids are stable: the docs and the tests name them. */
+export const RISK_RULES = [
+  { id: "risk.exec", level: "high" },
+  { id: "risk.tools-floor", level: "high" },
+  { id: "risk.setup", level: "high" },
+  { id: "risk.repair-grant", level: "high" },
+  { id: "risk.cloud-model", level: "high" },
+  { id: "risk.install", level: "medium" },
+  { id: "risk.signin", level: "medium" },
+  { id: "risk.channel", level: "medium" },
+  { id: "risk.net-tool", level: "medium" },
+  { id: "risk.run-service", level: "medium" },
+] as const satisfies readonly { id: string; level: RiskLevel }[];
+export type RiskRuleId = (typeof RISK_RULES)[number]["id"];
+
+export interface RiskReason { rule: RiskRuleId; level: RiskLevel; en: string; fr: string }
+export interface Risk { level: RiskLevel; reasons: RiskReason[] }
+
+/** The tables the rules read (the defaults are the closed lists of this build; a test may give others). */
+export interface RiskTables {
+  toolsFloor?: readonly string[];
+  netTools?: readonly string[];
+  /** Is a repair kind one the owner may allow to run without being asked? */
+  grantable?: (kind: unknown) => boolean;
+  /** The capability of an executor id (default: the closed list, core/runs/executors.ts). */
+  capOf?: (executor: unknown) => string | null | undefined;
+}
+
+/** What a chart may send out beyond the prompts of a model call. */
+const BEYOND_PROMPTS = (d: unknown) => typeof d === "string" && d !== "none" && d !== "prompts";
+const CHANNEL_EXECUTORS: readonly string[] = SIGNIN_EXECUTORS.filter(e => e.startsWith("channel."));
+type Loose = Partial<Chart> & { external?: { services?: { phase?: unknown; data?: unknown }[] } };
+
+/**
+ * The risk level of a chart and every reason for it. `bindings` (need id → provider): the real case after binding,
+ * for the consent step; absent, the worst case among each need's providers, for the catalogue.
+ */
+export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>): Risk {
+  const c = chart as Loose;
+  if ((DATA_KINDS as readonly string[]).includes(c.kind as ChartKind)) return { level: "low", reasons: [] };
+  const floor = tables.toolsFloor ?? TOOLS_FLOOR;
+  const net = tables.netTools ?? NET_TOOLS;
+  const canGrant = tables.grantable ?? grantable;
+  const agents = Array.isArray(c.agents) ? c.agents : [];
+  const caps = Array.isArray(c.capabilities) ? (c.capabilities as string[]) : [];
+  // The providers each need goes with: the bound one, else every one it may take (the worst case).
+  const needProviders = Object.values(needsOf(c)).map(n => ({ n, ps: (bindings ? [provider(bindings[n.id])].filter((p): p is Provider => !!p) : candidates(n)) }));
+  const needSvc = needProviders.flatMap(({ n, ps }) => ps.map(p => needService(n.id, p, n.optional)).filter(x => !!x).slice(0, 1)) as unknown as { id?: unknown; phase?: unknown; data?: unknown; need?: unknown; name?: unknown }[];
+  const services = [...(Array.isArray(c.external?.services) ? c.external!.services! : []), ...needSvc];
+  const runServices = services.filter(s => Array.isArray(s?.phase) && (s.phase as unknown[]).includes("run"));
+  const allowed = (a: (typeof agents)[number]) => (Array.isArray(a?.permissions?.tools?.allow) ? a.permissions.tools.allow : []);
+  const reasons: RiskReason[] = [];
+  const say = (rule: RiskRuleId, en: string, fr: string) => reasons.push({ rule, level: RISK_RULES.find(r => r.id === rule)!.level, en, fr });
+  // A need's provider and a generated service are named as the player knows them (Claude, Telegram), never by an id.
+  const providerName = (p: Provider) => p.service?.name ?? p.id;
+  const serviceName = (s: { id?: unknown; need?: unknown; name?: unknown }) => (s.need !== undefined && typeof s.name === "string" ? s.name : String(s.id));
+  const list = (xs: string[]) => [...new Set(xs)].join(", ");
+
+  const exec = agents.filter(a => a?.permissions?.exec?.mode === "allowlist").map(a => a.id);
+  if (exec.length) say("risk.exec", `An agent may run programs of its own folder (${list(exec)}).`, `Un agent peut lancer des programmes de son propre dossier (${list(exec)}).`);
+  const strong = agents.flatMap(a => allowed(a).filter(t => floor.includes(t)));
+  if (strong.length) say("risk.tools-floor", `An agent may use tools that reach the whole machine (${list(strong)}).`, `Un agent peut utiliser des outils qui touchent toute la machine (${list(strong)}).`);
+  // Every sign-in needs the capability setup too: a sign-in alone is risk.signin (medium). risk.setup is a part that
+  // changes the machine's settings, or a setup no sign-in and no repair explains.
+  const capOf = tables.capOf ?? ((ex: unknown) => EXECUTORS.find(e => e.id === ex)?.cap ?? undefined);
+  const setupParts = (Array.isArray(c.parts) ? c.parts : []).filter(p => capOf(p?.do) === "setup").map(p => p.id);
+  const needSignins = needProviders.filter(({ n, ps }) => !n.optional && ps.some(p => p.signins.length)).flatMap(({ ps }) => ps.filter(p => p.signins.length).map(providerName));
+  const explained = Object.keys(c.signins ?? {}).length > 0 || (Array.isArray(c.repairs) && c.repairs.length > 0) || needProviders.some(({ ps }) => ps.some(p => p.signins.length));
+  if (setupParts.length) say("risk.setup", `It changes the settings of your machine (${list(setupParts)}).`, `Il change les réglages de ta machine (${list(setupParts)}).`);
+  else if (caps.includes("setup") && !explained) say("risk.setup", "It changes the settings of your machine.", "Il change les réglages de ta machine.");
+  const granted = (Array.isArray(c.repairs) ? c.repairs : []).filter(r => canGrant(r?.kind)).map(r => r.id);
+  if (granted.length) say("risk.repair-grant", `A repair may run without asking you, if you allow it (${list(granted)}).`, `Une réparation peut tourner sans te demander, si tu l'autorises (${list(granted)}).`);
+  const spends = (Array.isArray(c.automations) ? c.automations : []).filter(a => a?.spends === "model").map(a => a.key);
+  if (spends.length) {
+    let cloud = c.locality === "cloud";
+    if (!cloud) {
+      try { cloud = bindings ? localityOf(c as never, Object.fromEntries(Object.entries(bindings).map(([k, v]) => [`need:${k}`, v]))) === "cloud" : localityRange(c as never).worst === "cloud"; }
+      catch { cloud = false; }
+    }
+    const data = [...new Set(runServices.flatMap(s => (Array.isArray(s.data) ? (s.data as unknown[]) : []).filter(BEYOND_PROMPTS) as string[]))];
+    if (cloud && data.length) say("risk.cloud-model", `Automations call an online model on their own (${list(spends)}), and more than prompts leaves your machine (${data.join(", ")}).`,
+      `Des automatismes appellent un modèle en ligne tout seuls (${list(spends)}), et plus que des requêtes sort de ta machine (${data.join(", ")}).`);
+  }
+
+  if (caps.includes("install")) say("risk.install", "It installs programs on your machine.", "Il installe des programmes sur ta machine.");
+  const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
+  if (signins.length) say("risk.signin", `It needs you to sign in (${list(signins)}).`, `Il te demande de te connecter (${list(signins)}).`);
+  const channels = [
+    ...agents.map(a => ({ a, k: typeof a?.channel === "object" ? a.channel?.kind : undefined })).filter(x => x.k && x.k !== "none").map(x => `${x.a.id}: ${x.k}`),
+    ...agents.flatMap(a => (Array.isArray(a?.permissions?.channels) ? a.permissions.channels : []).filter(ch => !String(ch).startsWith("need:")).map(ch => `${a.id}: ${ch}`)),
+    ...Object.entries(c.signins ?? {}).filter(([, s]) => CHANNEL_EXECUTORS.includes(s?.use as string)).map(([id]) => id),
+    ...needProviders.filter(({ n, ps }) => n.kind === "channel" && ps.some(p => !p.local)).flatMap(({ ps }) => ps.filter(p => !p.local).map(providerName)),
+  ];
+  if (channels.length) say("risk.channel", `An agent writes on a messaging channel (${list(channels)}).`, `Un agent écrit sur une messagerie (${list(channels)}).`);
+  const netTools = agents.flatMap(a => allowed(a).filter(t => net.includes(t)));
+  if (netTools.length) say("risk.net-tool", `An agent may reach the network where it chooses (${list(netTools)}).`, `Un agent peut aller sur le réseau où il veut (${list(netTools)}).`);
+  if (runServices.length) say("risk.run-service", `It talks to online services while it runs (${list(runServices.map(serviceName))}).`,
+    `Il parle à des services en ligne quand il tourne (${list(runServices.map(serviceName))}).`);
+
+  const level: RiskLevel = reasons.some(r => r.level === "high") ? "high" : reasons.length ? "medium" : "low";
+  return { level, reasons };
+}
+
+/** The level in plain words, for the consent step. */
+export const RISK_WORDS: Readonly<Record<RiskLevel, { en: string; fr: string }>> = {
+  low: { en: "Risk: low. It asks for nothing beyond its own files.", fr: "Risque : faible. Il ne demande rien d'autre que ses propres fichiers." },
+  medium: { en: "Risk: medium. Read why below before you agree.", fr: "Risque : moyen. Lis pourquoi ci-dessous avant d'accepter." },
+  high: { en: "Risk: high. It can change your machine or act on its own. Read why below.", fr: "Risque : élevé. Il peut changer ta machine ou agir seul. Lis pourquoi ci-dessous." },
+};
+
+/** The lines of the consent step: the level, then one line per reason. */
+export function riskLines(r: Risk): { en: string[]; fr: string[] } {
+  return { en: [RISK_WORDS[r.level].en, ...r.reasons.map(x => `- ${x.en}`)], fr: [RISK_WORDS[r.level].fr, ...r.reasons.map(x => `- ${x.fr}`)] };
+}

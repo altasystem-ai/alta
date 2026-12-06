@@ -1,0 +1,155 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "google-tools",
+  "version": "0.2.1",
+  "kind": "package",
+  "title": {
+    "en": "Google tools",
+    "fr": "Outils Google"
+  },
+  "summary": {
+    "en": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send.",
+    "fr": "Gmail et Google Agenda en MCP pour tout agent, par gog : lire les mails et les événements, jamais envoyer."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "homebrew",
+        "name": "Homebrew",
+        "purpose": {
+          "en": "Installs the Google command line tool (gog).",
+          "fr": "Installe l'outil en ligne de commande Google (gog)."
+        },
+        "hosts": [
+          "formulae.brew.sh",
+          "ghcr.io",
+          "github.com",
+          "*.githubusercontent.com"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "alta-google-client",
+        "name": "Alta",
+        "purpose": {
+          "en": "Gives the Google sign-in its app identity, once, on a new Mac (you can bring your own instead).",
+          "fr": "Donne à la connexion Google son identité d'app, une fois, sur un nouveau Mac (tu peux apporter la tienne)."
+        },
+        "hosts": [
+          "os.altasystem.ai"
+        ],
+        "phase": [
+          "run"
+        ],
+        "data": [
+          "identifiers"
+        ]
+      },
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Reads your Gmail and Google Calendar for the agents (read only by default).",
+          "fr": "Lit ton Gmail et ton Google Agenda pour les agents (lecture seule par défaut)."
+        },
+        "homepage": "https://myaccount.google.com/permissions",
+        "hosts": [
+          "accounts.google.com",
+          "*.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "calendar",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "needs": [
+      "keychain"
+    ],
+    "notes": {
+      "macos": {
+        "en": "gog (Homebrew tap openclaw/tap) keeps the Google refresh token in the macOS Keychain. Tested on macOS (Apple silicon) only.",
+        "fr": "gog (Homebrew, tap openclaw/tap) garde le jeton Google dans le trousseau macOS. Testé sur macOS (Apple silicon) seulement."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "files": {
+        "command": "alta-google",
+        "client_example": "config/client.json.example"
+      },
+      "provides": {
+        "mcp": "alta-google mcp"
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "python3",
+            "how": "macOS built-in (/usr/bin/python3)"
+          },
+          {
+            "name": "gog",
+            "how": "brew install openclaw/tap/gogcli (install.sh does it)"
+          }
+        ],
+        "accounts": [
+          {
+            "name": "Google",
+            "how": "alta-google connect --email <address> (the onboarding's Operator step runs it)"
+          }
+        ]
+      },
+      "config": {
+        "dir": "~/.config/alta/google"
+      },
+      "description": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send."
+    }
+  },
+  "parts": [],
+  "proofs": {
+    "ready": [],
+    "installed": [
+      {
+        "type": "bin",
+        "name": "alta-google"
+      }
+    ]
+  }
+}

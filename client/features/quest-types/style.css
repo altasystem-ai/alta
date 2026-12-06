@@ -1,0 +1,53 @@
+/* Lot Q1: quest types. Colours are a second cue only; the glyph and the word carry the type. They mix with the
+   universe's ink, so each palette keeps them readable. */
+:root {
+  --qt-campaign: var(--accent);
+  --qt-daily: color-mix(in srgb, #f2b84b 80%, var(--ink));
+  --qt-repeatable: color-mix(in srgb, #5cc8e8 80%, var(--ink));
+  --qt-instant: color-mix(in srgb, #c39af5 80%, var(--ink));
+  --qt-repair: var(--bad);
+  --qt-system: color-mix(in srgb, #9fb3c8 80%, var(--ink));
+  --qt-personal: color-mix(in srgb, #7fd69a 80%, var(--ink));
+}
+.qt-campaign { --qt: var(--qt-campaign); }
+.qt-daily { --qt: var(--qt-daily); }
+.qt-repeatable { --qt: var(--qt-repeatable); }
+.qt-instant { --qt: var(--qt-instant); }
+.qt-repair { --qt: var(--qt-repair); }
+.qt-system { --qt: var(--qt-system); }
+.qt-personal { --qt: var(--qt-personal); }
+
+.qt-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1; padding: 2px 7px 2px 5px; border-radius: 10px;
+  color: var(--qt); border: 1px solid currentColor; background: color-mix(in srgb, var(--qt) 12%, transparent); white-space: nowrap; font-weight: 600; }
+.qt-pill .qt-glyph { font-size: 12px; width: 12px; text-align: center; }
+/* Each type also has its own border, so two pills differ even in greyscale. */
+.qt-pill.qt-daily { border-style: dashed; }
+.qt-pill.qt-repeatable { border-style: dotted; border-width: 2px; }
+.qt-pill.qt-repair { border-width: 2px; }
+.qt-pill.qt-system { border-radius: 3px; }
+.qt-pill.qt-personal { border-style: double; border-width: 3px; }
+.tq .qt-pill { padding: 1px 4px; margin-right: 6px; border-radius: 6px; }
+.tq b { align-items: center; }
+.tq b > .qt-pill + * { flex: 1; }
+
+.qcard.qt { border-left: 3px solid var(--qt); }
+.qt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 11px; color: var(--muted); }
+.qt-row.qt-detail { margin: 2px 0 10px; font-size: 12px; }
+.qt-row .qt-turnin { margin-left: auto; }
+.qt-state { color: var(--panelInk); }
+.qt-redo-mark { color: var(--warn); font-weight: 700; font-size: 11px; }
+.qt-redo-mark::before { content: "↩ "; }
+.tq .qt-redo-mark { margin-left: 6px; }
+.qt-time { color: var(--muted); }
+.qt-time::before { content: "· "; }
+.qt-section-note { display: block; margin: -2px 0 4px; font-size: 11px; }
+.actHead[data-section^="qt-"] { color: var(--qt-section, var(--accent)); }
+.actHead[data-section="qt-daily"] { --qt-section: var(--qt-daily); }
+.actHead[data-section="qt-repeatable"] { --qt-section: var(--qt-repeatable); }
+.actHead[data-section="qt-repair"] { --qt-section: var(--qt-repair); }
+.actHead[data-section="qt-system"] { --qt-section: var(--qt-system); }
+.actHead[data-section="qt-personal"] { --qt-section: var(--qt-personal); }
+.actHead.qt-campaign-head { margin-top: 20px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.qt-group { margin: 6px 0 0; font-size: 10px; }
+.qt-group .qt-pill { font-size: 10px; padding: 1px 6px 1px 4px; }
+.qt-group:first-of-type { margin-top: 2px; }

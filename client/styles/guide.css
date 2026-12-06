@@ -1,0 +1,70 @@
+/* The guided onboarding's card (client/guide/guide.ts, ONBOARDING-V2 §5): the narrator's bubble and the buttons; the
+   quest of a beat is played in the quest panel (client/styles/rail.css). A bottom card on a wide screen, a bottom sheet
+   on a phone. */
+/* While the guide plays, the HUD behind is gone (not dimmed): only the level bar stays, and not on a phone. */
+body.guiding .hud:not(#topbar) { pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+body.guiding #help { display: none; }
+#guide { position: fixed; inset: 0; z-index: 35; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 35%, transparent 30%, color-mix(in srgb, var(--bg) 72%, transparent) 82%); }
+.gCard { pointer-events: auto; position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(820px, calc(100vw - 32px));
+  max-height: calc(100dvh - 120px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--panel) 95%, transparent); color: var(--panelInk);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: var(--q-radius); padding: 18px 22px 16px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.6), 0 0 0 1px color-mix(in srgb, var(--panelInk) 4%, transparent) inset; backdrop-filter: blur(16px); animation: gIn .45s ease; }
+@keyframes gIn { from { opacity: 0; transform: translate(-50%, 18px); } }
+
+/* A: the narrator and its line stay at the top of the card while the steps scroll under them */
+.gHead { position: sticky; top: -18px; z-index: 3; margin: -18px -22px 0; padding: 18px 22px 2px; background: color-mix(in srgb, var(--panel) 98%, transparent); }
+.gTop { display: flex; align-items: center; gap: 10px; }
+.gTop .portrait { width: 30px; height: 30px; }
+.gTop b { font: 500 14px var(--body); letter-spacing: .01em; }
+.gTop small { margin-left: auto; font: 500 11.5px var(--body); color: var(--muted); padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-variant-numeric: tabular-nums; }
+
+/* B: what the narrator says, in a bubble tied to its orb */
+.gBubble { position: relative; margin: 12px 0 4px; padding: 13px 18px; border-radius: 4px var(--q-bubble-radius) var(--q-bubble-radius) var(--q-bubble-radius);
+  background: color-mix(in srgb, var(--panelInk) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.gBubble::before { content: ""; position: absolute; left: 10px; top: -7px; width: 12px; height: 12px; background: inherit; border-left: inherit; border-top: inherit; transform: rotate(45deg); border-radius: 2px 0 0 0; }
+#gSay { margin: 0; font: 400 18px/1.5 var(--body); min-height: 27px; color: var(--panelInk); }
+.gOffline { margin: 8px 0 0; padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--panelInk); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+
+/* C: the quest is in the quest panel; the card keeps nothing of it */
+#gQuest:empty { display: none; }
+
+/* I: actions */
+#gBtns { justify-content: flex-end; align-items: center; gap: 14px; margin-top: 16px; }
+#gBtns .btn.primary { min-height: 40px; padding: 9px 22px; font-size: 14px; }
+#gBtns .btn.primary.ready:not(:disabled) { box-shadow: var(--q-glow); animation: ready .9s ease-out 1; }
+@keyframes ready { 40% { transform: scale(1.04); } }
+#gBtns .linkBtn { border: 0; background: none; color: var(--muted); padding: 6px 4px; }
+#gBtns .linkBtn:hover { color: var(--panelInk); }
+
+/* Clicks never select the card's chrome (the narrator's name, the counter, buttons): only what a player may want to
+   copy stays selectable: the narrator's line and replies, commands, and the fields. */
+#guide .gCard { -webkit-user-select: none; user-select: none; }
+#guide :is(#gSay, .rBubble, pre, code, .cmd, input, textarea) { -webkit-user-select: text; user-select: text; }
+#guide :is(button, .btn) { -webkit-user-select: none; user-select: none; }
+
+/* keyboard: the focus ring is always visible */
+#guide :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- a phone: a bottom sheet (§5.3) */
+@media (max-width: 719px) {
+  .gCard { left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-height: calc(100dvh - 16px); border-radius: var(--q-radius) var(--q-radius) 0 0;
+    padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); border-bottom: 0; animation: gUp .4s ease; }
+  @keyframes gUp { from { transform: translateY(40px); opacity: 0; } }
+  #gSay { font-size: 16px; }
+  .gBubble { padding: 11px 14px; }
+  .gHead { top: -14px; margin: -14px -16px 0; padding: 14px 16px 2px; }
+
+  /* The whole screen is the guide's: nothing of the HUD shows around the sheet. */
+  body.guiding #topbar { visibility: hidden; opacity: 0; }
+
+  #gBtns { position: sticky; bottom: calc(-12px - env(safe-area-inset-bottom)); z-index: 2; margin: 12px -16px 0; padding: 10px 16px; background: color-mix(in srgb, var(--panel) 97%, transparent); }
+  #gBtns .btn.primary { flex: 1; min-height: 48px; }
+  .det > summary, .linkBtn { min-height: 44px; }
+  .det > summary { padding: 10px 4px 10px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gCard, #gBtns .btn.primary.ready { animation: none !important; }
+}

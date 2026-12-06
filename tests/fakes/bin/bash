@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// A fake bash for the tests, only for the fake installer the fake curl writes (pkg.install claude). It refuses any
+// other script, so nothing that wants a real bash runs this one by mistake. Like Anthropic's installer, it puts the
+// launcher in ~/.local/bin/claude (here a link to the fake claude) and a version under ~/.local/share/claude/versions,
+// in the test home ($HOME, which the game sets to its own home; it must be $WORLD_HOME).
+//   FAKE_BASH_FAIL=all   the installer stops (exit 1) with the line the real one prints on a checksum mismatch
+//   FAKE_BASH_DELAY_MS   slows it down
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("bash", argv);
+let text = "";
+try { text = readFileSync(argv[0] ?? "", "utf8"); } catch {}
+if (argv.length !== 1 || !text.includes("FAKE CLAUDE CODE INSTALLER")) { process.stderr.write("fake bash: only runs the fake Claude Code installer\n"); process.exit(2); }
+const home = process.env.HOME;
+if (!home || home !== process.env.WORLD_HOME) { process.stderr.write("fake bash: HOME is not the test home\n"); process.exit(3); }
+const out = s => process.stdout.write(s + "\n");
+out("Setting up Claude Code...");
+await sleep(delayOf("bash", ""));
+if (fails("bash", "")) { process.stderr.write("Checksum verification failed\n"); process.exit(1); }
+const v = "2.1.332", bin = join(home, ".local/bin"), versions = join(home, ".local/share/claude/versions");
+mkdirSync(bin, { recursive: true }); mkdirSync(versions, { recursive: true });
+writeFileSync(join(versions, v), "fake\n");
+const link = join(bin, "claude");
+rmSync(link, { force: true });
+symlinkSync(join(dirname(fileURLToPath(import.meta.url)), "claude"), link);
+out("");
+out("✔ Claude Code successfully installed!");
+out(`  Version: ${v}`);
+out("  Location: ~/.local/bin/claude");
+out("");
+out("Installation complete!");

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Entitlements of the Mac app when it is signed with a Developer ID (hardened runtime on): the app and its Electron
+  helpers. Used by scripts/dist-mac.mjs only; the ad hoc build (no certificate) has no hardened runtime. docs/SIGNING.md.
+
+  - allow-jit, allow-unsigned-executable-memory: V8 (Electron's windows, and the game's server, which is the same
+    Electron binary run as Node with ELECTRON_RUN_AS_NODE).
+  - device.audio-input: a quest card records the player's voice (getUserMedia in the game's page). Without it the
+    hardened runtime refuses the microphone, whatever the player answers.
+  - automation.apple-events: Alta OS scripts started by the server send Apple Events with osascript
+    (`tell application id … to quit`); macOS asks the player once (NSAppleEventsUsageDescription).
+  - No disable-library-validation: the app loads no native code that is not signed with the same team (no .node
+    addon, no bundled binary). Python, bash and the tools the game runs are separate programs with their own
+    signatures. Add it only if a native addon from another team is ever bundled.
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+  </dict>
+</plist>

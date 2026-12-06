@@ -1,0 +1,351 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "alta-os",
+  "version": "0.5.0",
+  "kind": "system",
+  "title": {
+    "en": "Alta OS",
+    "fr": "Alta OS"
+  },
+  "summary": {
+    "en": "The base of Alta: the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.",
+    "fr": "La base d'Alta : la machine, l'esprit, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "github",
+        "name": "GitHub",
+        "purpose": {
+          "en": "Downloads Alta OS, OpenClaw and their tools.",
+          "fr": "Télécharge Alta OS, OpenClaw et leurs outils."
+        },
+        "hosts": [
+          "github.com",
+          "api.github.com",
+          "raw.githubusercontent.com",
+          "*.githubusercontent.com",
+          "ghcr.io"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "homebrew",
+        "name": "Homebrew",
+        "purpose": {
+          "en": "Installs the programs Alta OS uses.",
+          "fr": "Installe les programmes dont Alta OS se sert."
+        },
+        "hosts": [
+          "brew.sh",
+          "formulae.brew.sh"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "apple",
+        "name": "Apple",
+        "purpose": {
+          "en": "Installs Apple's command line tools.",
+          "fr": "Installe les outils en ligne de commande d'Apple."
+        },
+        "hosts": [
+          "swscan.apple.com"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "npm",
+        "name": "npm",
+        "purpose": {
+          "en": "Installs OpenClaw and its updates.",
+          "fr": "Installe OpenClaw et ses mises à jour."
+        },
+        "hosts": [
+          "registry.npmjs.org",
+          "openclaw.ai"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "runtimes",
+        "name": "Bun and uv",
+        "purpose": {
+          "en": "Install the runtimes some tools need.",
+          "fr": "Installent les environnements dont certains outils ont besoin."
+        },
+        "hosts": [
+          "bun.sh",
+          "astral.sh"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "ollama",
+        "name": "Ollama",
+        "purpose": {
+          "en": "Downloads the local models (memory search, and the mind when you pick one on this machine).",
+          "fr": "Télécharge les modèles locaux (la recherche dans la mémoire, et l'esprit quand tu en choisis un sur cette machine)."
+        },
+        "hosts": [
+          "ollama.com",
+          "registry.ollama.ai"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "huggingface",
+        "name": "Hugging Face",
+        "purpose": {
+          "en": "Downloads the speech-to-text model once.",
+          "fr": "Télécharge le modèle de transcription une fois."
+        },
+        "hosts": [
+          "huggingface.co",
+          "*.huggingface.co"
+        ],
+        "phase": [
+          "install"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against fakes only, never on a real Linux host.",
+        "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
+      }
+    }
+  },
+  "capabilities": [
+    "install",
+    "setup"
+  ],
+  "needs": {
+    "mind": {},
+    "channel": {}
+  },
+  "services": [
+    {
+      "id": "ollama",
+      "label": {
+        "macos": "ai.altasystem.ollama"
+      },
+      "port": 11434
+    }
+  ],
+  "models": [
+    "qwen3-embedding:0.6b"
+  ],
+  "parts": [
+    {
+      "id": "machine",
+      "title": {
+        "en": "The machine",
+        "fr": "La machine"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "machine"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "machine"
+        }
+      ]
+    },
+    {
+      "id": "mind",
+      "title": {
+        "en": "The mind (LLM)",
+        "fr": "L'esprit (le modèle)"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "mind",
+        "model": "need:mind"
+      },
+      "requires": [
+        "machine"
+      ],
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "mind"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": {
+        "en": "The memory",
+        "fr": "La mémoire"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "memory"
+      },
+      "requires": [
+        "machine",
+        "mind"
+      ],
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "memory"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": {
+        "en": "The agents",
+        "fr": "Les agents"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "agents",
+        "channel": "need:channel"
+      },
+      "requires": [
+        "mind",
+        "memory"
+      ],
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "agents"
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "title": {
+        "en": "The map",
+        "fr": "La carte"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "map"
+      },
+      "requires": [
+        "agents"
+      ],
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "map"
+        }
+      ]
+    },
+    {
+      "id": "modules",
+      "title": {
+        "en": "The modules",
+        "fr": "Les modules"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "modules"
+      },
+      "requires": [
+        "agents"
+      ],
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "modules"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "part",
+        "id": "memory"
+      },
+      {
+        "type": "part",
+        "id": "agents"
+      }
+    ],
+    "alive": [
+      {
+        "id": "ollama-up",
+        "check": {
+          "type": "service",
+          "id": "ollama"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-ollama"
+        ]
+      },
+      {
+        "id": "embeddings-model",
+        "check": {
+          "type": "model",
+          "mind": "local"
+        },
+        "every": "1h",
+        "repair": [
+          "pull-embeddings"
+        ]
+      }
+    ]
+  },
+  "repairs": [
+    {
+      "id": "restart-ollama",
+      "kind": "service.restart",
+      "args": {
+        "id": "ollama"
+      },
+      "suggest": true
+    },
+    {
+      "id": "pull-embeddings",
+      "kind": "model.pull",
+      "args": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "suggest": true
+    },
+    {
+      "id": "recover-gateway",
+      "kind": "gateway.recover",
+      "suggest": true
+    }
+  ]
+}

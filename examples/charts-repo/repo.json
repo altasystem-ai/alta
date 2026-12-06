@@ -1,0 +1,11 @@
+{
+  "id": "example",
+  "title": {
+    "en": "Example charts",
+    "fr": "Charts d'exemple"
+  },
+  "url": "https://charts.example.org/index.json",
+  "tier": "community",
+  "report": "https://charts.example.org/report",
+  "git": "https://git.example.org/alta/charts"
+}

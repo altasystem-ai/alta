@@ -1,0 +1,49 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "my-sign-in-signin",
+      "uid": "core.my-sign-in.signin",
+      "act": 1,
+      "giver": "daemon",
+      "title": {
+        "en": "Sign in to Claude",
+        "fr": "Connecte-toi à Claude"
+      },
+      "summary": {
+        "en": "Sign in to Claude from your own browser. Replace this text: why the player needs it.",
+        "fr": "Connecte-toi à Claude depuis ton propre navigateur. Remplace ce texte : pourquoi le joueur en a besoin."
+      },
+      "reward": {
+        "xp": 30
+      },
+      "steps": [
+        {
+          "id": "sign-in",
+          "kind": "action",
+          "title": {
+            "en": "Sign in to Claude",
+            "fr": "Connecte-toi à Claude"
+          },
+          "hint": {
+            "en": "In a Terminal window and the browser of this Mac",
+            "fr": "Dans une fenêtre Terminal et le navigateur de ce Mac"
+          },
+          "host": "local",
+          "run": {
+            "do": "signin.cli",
+            "args": {
+              "tool": "claude",
+              "flow": "tool-browser"
+            }
+          },
+          "check": {
+            "type": "signin",
+            "tool": "claude"
+          }
+        }
+      ]
+    }
+  ]
+}

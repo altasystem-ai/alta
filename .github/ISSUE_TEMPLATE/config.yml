@@ -1,0 +1,9 @@
+# Issue forms only. A security problem never goes in a public issue: use a private advisory (SECURITY.md).
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/altasystem-ai/alta/security/advisories/new
+    about: Vulnerabilities go through a private advisory, never a public issue. See SECURITY.md.
+  - name: Publish a chart in the marketplace
+    url: https://github.com/altasystem-ai/alta/blob/main/CONTRIBUTING.md
+    about: Charts for the marketplace go to the charts repository, not here. CONTRIBUTING.md explains where.

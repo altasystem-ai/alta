@@ -1,0 +1,22 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "minimal-errand",
+      "uid": "core.minimal-errand",
+      "act": 2,
+      "giver": "operator",
+      "title": { "en": "A first errand", "fr": "Une première course" },
+      "reward": { "xp": 30 },
+      "steps": [
+        {
+          "id": "send",
+          "kind": "mission",
+          "title": { "en": "Send the operator", "fr": "Envoie l'opérateur" },
+          "mission": { "agent": "operator", "brief": { "en": "List my three oldest unread emails.", "fr": "Liste mes trois plus vieux mails non lus." } }
+        }
+      ]
+    }
+  ]
+}

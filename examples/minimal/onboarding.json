@@ -1,0 +1,11 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hello",
+      "kind": "say",
+      "say": { "en": "Welcome. This world is your machine.", "fr": "Bienvenue. Ce monde, c'est ta machine." }
+    }
+  ]
+}

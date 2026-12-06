@@ -1,0 +1,383 @@
+{
+  "$comment": "The morning brief written before needs: a mind value, Claude and Telegram sign-ins and services by hand. Still valid (warned chart.need-instead); the rules of sign-ins and services are tested on it.",
+  "schema": "alta.chart/0.1",
+  "id": "morning-brief",
+  "version": "0.3.0",
+  "kind": "agent",
+  "title": {
+    "en": "Morning brief",
+    "fr": "Point du matin"
+  },
+  "summary": {
+    "en": "An agent that writes to you every morning.",
+    "fr": "Un agent qui t'écrit chaque matin."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "publisher": {
+    "id": "example-author",
+    "name": "Example Author",
+    "url": "https://example.com"
+  },
+  "homepage": "https://example.com/morning-brief",
+  "keywords": [
+    "morning",
+    "brief",
+    "telegram"
+  ],
+  "categories": [
+    "assistant"
+  ],
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/morning-brief",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "purpose": {
+          "en": "The agent thinks with your Claude subscription: what you ask it goes to Claude.",
+          "fr": "L'agent pense avec ton abonnement Claude : ce que tu lui demandes part chez Claude."
+        },
+        "hosts": [
+          "claude.ai",
+          "api.anthropic.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "signin": "claude",
+        "data": [
+          "prompts"
+        ],
+        "when": {
+          "value": "mind",
+          "is": [
+            "claude"
+          ]
+        }
+      },
+      {
+        "id": "telegram",
+        "name": "Telegram",
+        "purpose": {
+          "en": "Sends you the brief every morning.",
+          "fr": "T'envoie le brief chaque matin."
+        },
+        "hosts": [
+          "api.telegram.org"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "signin": "telegram",
+        "data": [
+          "messages"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "resources": {
+    "cpu": 1,
+    "memory": "2Gi",
+    "disk": "1Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "ask",
+    "install",
+    "setup"
+  ],
+  "values": {
+    "mind": {
+      "kind": "choice",
+      "label": {
+        "en": "Which mind?",
+        "fr": "Quel esprit ?"
+      },
+      "choices": [
+        {
+          "id": "claude",
+          "label": {
+            "en": "My Claude subscription",
+            "fr": "Mon abonnement Claude"
+          },
+          "recommended": true
+        },
+        {
+          "id": "local",
+          "label": {
+            "en": "A model on this machine",
+            "fr": "Un modèle sur cette machine"
+          },
+          "resources": {
+            "memory": "16Gi",
+            "disk": "6Gi",
+            "gpu": true
+          }
+        }
+      ]
+    },
+    "hour": {
+      "kind": "text",
+      "label": {
+        "en": "At what time?",
+        "fr": "À quelle heure ?"
+      },
+      "default": "07:30",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  },
+  "signins": {
+    "claude": {
+      "use": "signin.cli",
+      "args": {
+        "tool": "claude",
+        "flow": "link-code",
+        "hosts": "claude.ai"
+      },
+      "proof": {
+        "type": "signin",
+        "tool": "claude"
+      },
+      "why": {
+        "en": "The agent thinks with your Claude subscription.",
+        "fr": "L'agent pense avec ton abonnement Claude."
+      },
+      "when": {
+        "value": "mind",
+        "is": [
+          "claude"
+        ]
+      }
+    },
+    "telegram": {
+      "use": "channel.connect",
+      "args": {
+        "channel": "telegram"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "telegram"
+      },
+      "why": {
+        "en": "The agent writes to you on Telegram.",
+        "fr": "L'agent t'écrit sur Telegram."
+      }
+    },
+    "telegram-pairing": {
+      "use": "channel.pair-approve",
+      "args": {
+        "channel": "telegram"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "telegram",
+        "state": "paired"
+      },
+      "why": {
+        "en": "Only your phone may talk to the agent.",
+        "fr": "Seul ton téléphone peut parler à l'agent."
+      },
+      "requires": [
+        "signin:telegram"
+      ]
+    }
+  },
+  "agents": [
+    {
+      "id": "brief",
+      "name": {
+        "en": "Brief",
+        "fr": "Brief"
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": {
+        "from": "$mind"
+      },
+      "channel": {
+        "kind": "telegram"
+      },
+      "permissions": {
+        "tools": {
+          "allow": [
+            "message",
+            "gbrain__recall"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "exec",
+            "browser"
+          ]
+        },
+        "channels": [
+          "telegram"
+        ]
+      },
+      "wake": [
+        "morning-brief"
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "key": "morning-brief",
+      "title": {
+        "en": "Morning brief",
+        "fr": "Point du matin"
+      },
+      "agent": "brief",
+      "schedule": {
+        "daily": "$hour"
+      },
+      "message": "automations/morning-brief.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "brief"
+      },
+      "requires": [
+        "signin:claude",
+        "signin:telegram"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "brief"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "do": "automation.enable",
+      "args": {
+        "key": "morning-brief"
+      },
+      "requires": [
+        "agent",
+        "signin:telegram-pairing"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "morning-brief",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "brief"
+      }
+    ],
+    "ready": [
+      {
+        "type": "channel",
+        "id": "telegram",
+        "state": "paired"
+      },
+      {
+        "type": "automation",
+        "key": "morning-brief",
+        "enabled": true
+      }
+    ],
+    "alive": [
+      {
+        "id": "ran",
+        "check": {
+          "type": "automation",
+          "key": "morning-brief",
+          "ranWithinHours": 26
+        },
+        "every": "1h",
+        "repair": [
+          "rerun"
+        ]
+      },
+      {
+        "id": "signed-in",
+        "check": {
+          "type": "signin",
+          "tool": "claude"
+        },
+        "every": "1h",
+        "when": {
+          "value": "mind",
+          "is": [
+            "claude"
+          ]
+        },
+        "repair": [
+          "renew",
+          "sign-in-again"
+        ]
+      }
+    ]
+  },
+  "repairs": [
+    {
+      "id": "rerun",
+      "kind": "automation.rerun",
+      "args": {
+        "key": "morning-brief"
+      }
+    },
+    {
+      "id": "renew",
+      "kind": "signin.refresh",
+      "args": {
+        "tool": "claude"
+      },
+      "suggest": true
+    },
+    {
+      "id": "sign-in-again",
+      "kind": "signin.again",
+      "args": {
+        "signin": "claude"
+      }
+    }
+  ]
+}

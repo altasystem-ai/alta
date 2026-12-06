@@ -1,0 +1,63 @@
+{
+  "schema": "alta.cinematics/0.1",
+  "trailer": "trailer",
+  "quests": {
+    "core.tidy-downloads": { "intro": "tidy-intro", "outro": "tidy-outro" },
+    "focus.quiet-hours": { "outro": "quiet-outro" }
+  },
+  "types": {
+    "repair": "fixed",
+    "daily": "day-done"
+  },
+  "items": {
+    "evening-pack": "pack-arrives"
+  },
+  "scenes": {
+    "trailer": {
+      "title": { "en": "Your machine, as a world", "fr": "Ta machine, comme un monde" },
+      "recap": [
+        { "en": "What you see is what really runs on your machine.", "fr": "Ce que tu vois est ce qui tourne vraiment sur ta machine." },
+        { "en": "Quests move the real setup forward.", "fr": "Les quêtes font avancer la vraie configuration." }
+      ],
+      "video": "/media/trailer/neutral.mp4"
+    },
+    "tidy-intro": {
+      "title": { "en": "Too many downloads", "fr": "Trop de téléchargements" },
+      "recap": [{ "en": "The guardian proposes a rule for old downloads.", "fr": "Le gardien propose une règle pour les vieux téléchargements." }],
+      "shots": [
+        { "kind": "pan", "dur": 2, "to": "agent:guardian", "zoom": 1.6 },
+        { "kind": "line", "dur": 4, "who": "guardian", "text": { "en": "Your downloads pile up. Let's choose a rule.", "fr": "Tes téléchargements s'entassent. Choisissons une règle." } }
+      ]
+    },
+    "tidy-outro": {
+      "title": { "en": "A tidy machine", "fr": "Une machine rangée" },
+      "recap": [{ "en": "Each week, old downloads follow your rule.", "fr": "Chaque semaine, les vieux téléchargements suivent ta règle." }],
+      "page": "/film/neutral/tidy.html"
+    },
+    "quiet-outro": {
+      "title": { "en": "Quiet hours", "fr": "Heures calmes" },
+      "recap": [{ "en": "Nothing disturbs you during your quiet hours.", "fr": "Rien ne te dérange pendant tes heures calmes." }],
+      "shots": [
+        { "kind": "fx", "dur": 1, "name": "flash" },
+        { "kind": "card", "dur": 3, "title": { "en": "Quiet hours on", "fr": "Heures calmes activées" }, "text": { "en": "The operator holds the door.", "fr": "L'opérateur tient la porte." } }
+      ]
+    },
+    "fixed": {
+      "title": { "en": "Fixed", "fr": "Réparé" },
+      "recap": [{ "en": "What had stopped runs again.", "fr": "Ce qui s'était arrêté tourne à nouveau." }]
+    },
+    "day-done": {
+      "title": { "en": "Done for today", "fr": "Fait pour aujourd'hui" },
+      "recap": [{ "en": "This quest comes back tomorrow.", "fr": "Cette quête revient demain." }]
+    },
+    "pack-arrives": {
+      "title": { "en": "A new place appears", "fr": "Un nouveau lieu apparaît" },
+      "recap": [{ "en": "The evening pack adds its own quests.", "fr": "Le pack du soir ajoute ses propres quêtes." }],
+      "shots": [
+        { "kind": "pan", "dur": 2, "to": "edge" },
+        { "kind": "reveal", "dur": 2, "entity": "module:evening-pack" },
+        { "kind": "fx", "dur": 1, "name": "rings" }
+      ]
+    }
+  }
+}

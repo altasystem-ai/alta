@@ -1,0 +1,100 @@
+// The owner's standing grants (alta.grants/0.1, docs/standards/alta-chart-0.1.md §13): ~/.config/alta/grants.json,
+// mode 600, written only here, after the owner's click (the page or `alta repairs grant`), atomically (a temporary
+// file renamed). A chart never writes it; nothing is ticked by default, Alta's own charts included.
+//
+//   readGrants()                 the file, or an empty one; a file that fails checkGrants is used as empty (nothing runs)
+//   grantRepair(chart, repair)   one repair of one installed chart, of a kind that can be granted, for its current digest
+//   revokeRepair(chart, repair)  takes it back
+//   setPaused(true|false)        "Pause automatic repairs" / resume
+//   repairsOf(chart)             each repair of an installed chart: kind, grantable, granted, void (its digest changed)
+//   dropChart(chart)             a removed chart loses its grants
+//
+// A grant whose digest no longer matches the installed chart (a new version changed the repair or its target) is void:
+// the box shows unticked again and the guard never uses it; readGrants leaves it in the file so the owner can be told.
+
+import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { HOME } from "../lib/paths.mjs";
+import { installedChart } from "../lib/charts.mjs";
+import { core } from "../lib/core.mjs";
+
+const R = await core("charts/repairs.ts");
+
+const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+export const grantsPath = () => join(HOME, ".config/alta/grants.json");
+const sha = s => createHash("sha256").update(s).digest("hex");
+
+/** sha256 of what a grant of this repair covers, or null when the chart has no such repair. */
+export function repairDigest(chart, repairId) {
+  const s = R.grantSubject(chart, repairId);
+  return s === null ? null : sha(s);
+}
+
+export function readGrants() {
+  let g;
+  try { g = JSON.parse(readFileSync(grantsPath(), "utf8")); } catch { return R.emptyGrants(); }
+  return R.checkGrants(g).length ? { ...R.emptyGrants(), broken: true } : g;
+}
+
+function write(g) {
+  if (g.broken) throw err(409, "grants.json does not pass its check: it is left as is; move it aside to start again");
+  const f = grantsPath();
+  mkdirSync(dirname(f), { recursive: true, mode: 0o700 });
+  const tmp = `${f}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, JSON.stringify(g, null, 1) + "\n", { mode: 0o600 });
+  renameSync(tmp, f);
+}
+
+/** Each repair of an installed chart, as the page and `alta repairs list` show it. */
+export function repairsOf(chartId, g = readGrants()) {
+  const ic = installedChart(chartId);
+  if (!ic) return [];
+  return (ic.chart.repairs ?? []).map(r => {
+    const k = R.repairKind(r.kind);
+    const digest = repairDigest(ic.chart, r.id);
+    const held = g.grants.find(x => x.chart === chartId && x.repair === r.id);
+    return {
+      chart: chartId, repair: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true,
+      grantable: k?.grant === "yes", ...(k?.grant === "not-yet" ? { later: true } : {}),
+      granted: !!held && held.digest === digest && held.kind === r.kind,
+      ...(held && (held.digest !== digest || held.kind !== r.kind) ? { void: true } : {}),
+      ...(held ? { grantedAt: held.grantedAt } : {}),
+    };
+  });
+}
+
+/** The owner ticks one box: one repair of one installed chart. */
+export function grantRepair(chartId, repairId) {
+  const ic = installedChart(String(chartId ?? ""));
+  if (!ic) throw err(404, `the chart ${chartId} is not installed`);
+  const r = (ic.chart.repairs ?? []).find(x => x.id === repairId);
+  if (!r) throw err(404, `the chart ${chartId} has no repair ${repairId}`);
+  if (!R.grantable(r.kind)) throw err(409, `${r.kind} is always asked: it cannot be allowed in advance`, { kind: r.kind });
+  const g = readGrants();
+  const grants = g.grants.filter(x => !(x.chart === chartId && x.repair === repairId));
+  const grant = { id: `g_${randomBytes(5).toString("hex")}`, chart: chartId, repair: repairId, kind: r.kind, digest: repairDigest(ic.chart, repairId), grantedAt: new Date().toISOString(), expiresAt: null };
+  write({ ...(g.broken ? { broken: true } : {}), schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants: [...grants, grant] });
+  return { ok: true, grant };
+}
+
+export function revokeRepair(chartId, repairId) {
+  const g = readGrants();
+  const grants = g.grants.filter(x => !(x.chart === chartId && x.repair === repairId));
+  if (grants.length === g.grants.length) throw err(404, `no grant for ${chartId} ${repairId}`);
+  write({ ...(g.broken ? { broken: true } : {}), schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants });
+  return { ok: true, chart: chartId, repair: repairId };
+}
+
+export function setPaused(paused) {
+  const g = readGrants();
+  write({ ...(g.broken ? { broken: true } : {}), schema: R.GRANTS_SCHEMA, paused: !!paused, grants: g.grants });
+  return { ok: true, paused: !!paused };
+}
+
+/** A removed chart loses its grants. */
+export function dropChart(chartId) {
+  const g = readGrants();
+  const grants = g.grants.filter(x => x.chart !== chartId);
+  if (grants.length !== g.grants.length) write({ schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants });
+}

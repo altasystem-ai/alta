@@ -1,0 +1,199 @@
+// <alta-plan-card>: what a run would do before anything is written (docs/ui/COMPONENTS.md §3). The title, the short
+// list of what is installed or changed, the cost, the details folded away, and the owner's action under it (an
+// <alta-agreement> drawing the same store, unless the page gives its own `actions` slot).
+//
+// Its store: the page's (`store`), else one it makes itself from `quest` + `step` (or `executor` + `args`) and the
+// client of the page, planning at once.
+import { cardItems, cardText, type PlanCard } from "../../../../core/runs/card";
+import { createRunStore, planCardState, type RunS, type Target } from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+
+export class AltaPlanCard extends AltaElement {
+  static component = "plan-card";
+  static get observedAttributes() { return ["lang", "quest", "step", "executor", "details", "max-items", "no-title"]; }
+  args?: Record<string, unknown>;
+  values?: Record<string, unknown>;
+  /** The secret fields of the step's form (a <alta-values-form>'s `secrets`), handed to the agreement. */
+  secrets?: Record<string, object>;
+  private open = false;
+  private own = false;
+
+  protected onConnect() {
+    this.open = this.getAttribute("details") === "open";
+    if (this.store) return;
+    const client = this.clientOf;
+    const quest = this.getAttribute("quest"), step = this.getAttribute("step"), executor = this.getAttribute("executor");
+    const target: Target | null = quest && step ? { quest, step, ...(this.values ? { values: this.values } : {}) } : executor ? { executor, args: this.args ?? {} } : null;
+    if (client && target) { this.own = true; this.use(createRunStore({ client, target, auto: true })); }
+  }
+  protected onDisconnect() { if (this.own) { this.store?.stop(); this.store = undefined; this.own = false; } }
+
+  private get run(): RunS | undefined { return this.storeOf?.get() as RunS | undefined; }
+
+  protected render() {
+    const s = this.run;
+    const state = s ? planCardState(s) : "idle";
+    this.setState(state);
+    const card: PlanCard | undefined = s?.plan?.card;
+    const lang = this.langOf;
+    const L = (x: Parameters<typeof cardText>[0]) => cardText(x, lang);
+
+    this.attr(this, "role", "group");
+    const title = this.node("title", "h3", "title", { id: `${this.uid}-title` });
+    // Without a card (an error, an older server) there is no title to show: the sentence says it all.
+    const titled = !!card || state === "planning" || state === "idle";
+    this.attr(this, "aria-labelledby", titled ? title.id : null);
+    this.attr(this, "aria-busy", state === "planning" ? "true" : null);
+    const showTitle = !this.hasAttribute("no-title");
+    this.text(title, card ? L(card.title) : state === "planning" ? this.t("plan.planning") : this.t("plan.idle"));
+    this.data("sr", !showTitle && !!card ? true : null, title);
+
+    // What it installs or changes: a name and a few words each; "already there" said in words.
+    const max = Math.max(1, Number(this.getAttribute("max-items")) || 12);
+    const items = card ? cardItems(card).slice(0, max) : [];
+    const rows = this.node("rows", "ul", "rows", { "aria-label": this.t("plan.items") });
+    const keep = new Set<string>();
+    const lis = items.map((it, i) => {
+      const k = `row${i}`; keep.add(k);
+      const li = this.node(k, "li", "row");
+      this.data("done", it.done ? true : null, li);
+      const name = this.node(`${k}n`, "span", "row-name"), what = this.node(`${k}w`, "span", "row-what");
+      keep.add(`${k}n`); keep.add(`${k}w`);
+      this.text(name, L(it.name));
+      this.text(what, it.done ? this.t("plan.rowDone") : L(it.what));
+      const mark = it.done ? this.node(`${k}m`, "span", "row-mark", { "aria-hidden": "true" }) : null;
+      if (mark) keep.add(`${k}m`);
+      this.kids(li, [mark, name, what]);
+      return li;
+    });
+    this.forget("row", keep);
+    this.kids(rows, lis);
+
+    // The planning placeholder: three quiet lines where the rows will be.
+    let skeleton: HTMLElement | null = null;
+    if (state === "planning") {
+      skeleton = this.node("skeleton", "div", "skeleton", { "aria-hidden": "true" });
+      if (!skeleton.childElementCount) for (let i = 0; i < 3; i++) skeleton.append(document.createElement("i"));
+    }
+
+    // Cost: what it downloads, how long it takes. Plain facts in a line; the sentence is the accessible name.
+    const cost = this.node("cost", "span");
+    const chips: HTMLElement[] = [];
+    if (card?.size) { const c = this.node("chip-size", "span", "chip", { "data-chip": "size" }); this.text(c, L(card.size)); this.attr(c, "aria-label", this.t("plan.chip.size", { s: L(card.size) })); chips.push(c); }
+    if (card?.duration) { const c = this.node("chip-duration", "span", "chip", { "data-chip": "duration" }); this.text(c, L(card.duration)); this.attr(c, "aria-label", this.t("plan.chip.duration", { d: L(card.duration) })); chips.push(c); }
+    this.kids(cost, chips);
+
+    // A sentence for the states that are not "planned".
+    let note: HTMLElement | null = null;
+    const say = (part: string, text: string, alert = false) => {
+      note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {});
+      this.text(note, text);
+    };
+    let extra: HTMLElement | null = null;
+    if (state === "blocked" && card) say("blocked", L(card.blocked), true);
+    else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
+    else if (state === "stale") {
+      say("stale", this.t("plan.stale"), true);
+      extra = this.retry();
+    }
+    else if (state === "missing" && card?.missing) {
+      const m = card.missing;
+      say("missing", m.text ? L(m.text) : m.pkg ? this.t("plan.missing", { name: m.pkg }) : this.t("plan.missingSome"));
+      extra = this.button("install-first", "install-first", () => {
+        const mm = this.run?.plan?.card.missing;
+        if (this.emit("alta-install-first", { executor: mm?.executor, args: mm?.args }, true)) this.storeOf?.send({ type: "install-first" });
+      });
+      this.data("variant", "primary", extra);
+      this.text(extra, this.t("plan.installFirst"));
+    } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
+    else if (state === "error") {
+      say("error", this.t("plan.error"), true);
+      extra = this.retry();
+    }
+    if (state === "error" || state === "unavailable") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
+    if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
+    let lead: HTMLElement | null = null;
+    if (s?.note && (state === "planned" || state === "planning")) { lead = this.node("lead", "p", "note"); this.text(lead, this.t(s.note)); }
+
+    // Details: the body, the exact command, what it writes, how to undo it.
+    let toggle: HTMLButtonElement | null = null, details: HTMLElement | null = null;
+    const hasDetails = !!card && !!(card.body || card.command || card.writes?.length || card.undo);
+    if (hasDetails && card) {
+      toggle = this.button("details-toggle", "details-toggle", () => {
+        this.open = !this.open;
+        this.emit("alta-details-toggle", { open: this.open });
+        this.requestRender();
+      });
+      this.text(toggle, this.t("ui.details"));
+      details = this.node("details", "div", "details", { id: `${this.uid}-details` });
+      this.attr(toggle, "aria-expanded", String(this.open));
+      this.attr(toggle, "aria-controls", details.id);
+      details.hidden = !this.open;
+      const parts: (HTMLElement | null)[] = [];
+      if (card.body) { const b = this.node("body", "p"); this.text(b, L(card.body)); parts.push(b); }
+      if (card.writes?.length) {
+        const w = this.node("writes", "div");
+        const h = this.node("writes-h", "p", null, { "data-eyebrow": "" }); this.text(h, this.t("plan.writes"));
+        const ul = this.node("writes-l", "ul", null);
+        this.kids(ul, card.writes.map((x, i) => { const li = this.node(`wr${i}`, "li", null); this.text(li, L(x)); return li; }));
+        this.kids(w, [h, ul]); parts.push(w);
+      }
+      if (card.command) {
+        const wrap = this.node("command-w", "div", null, { "data-wrap": "command" });
+        const h = this.node("command-h", "p", null, { "data-eyebrow": "" }); this.text(h, this.t("plan.command"));
+        const code = this.node("command", "code", "command", { tabindex: "0" }); this.text(code, card.command);
+        const copy = this.button("copy", "copy", () => {
+          navigator.clipboard?.writeText(this.run?.plan?.card.command ?? "").catch(() => {});
+          this.text(copy, this.t("ui.copied"));
+          setTimeout(() => this.text(copy, this.t("ui.copy")), 1600);
+        });
+        this.data("variant", "link", copy);
+        if (!copy.textContent) this.text(copy, this.t("ui.copy"));
+        this.kids(wrap, [h, code, copy]); parts.push(wrap);
+      }
+      if (card.undo) {
+        const u = this.node("undo", "p");
+        const how = card.undo.how;
+        this.text(u, card.undo.text ? L(card.undo.text) : how === "auto" ? this.t("plan.undo.auto") : how === "command" ? `${this.t("plan.undo.command")} ${card.undo.command ?? ""}` : this.t("plan.undo.none"));
+        parts.push(u);
+      }
+      this.kids(details, parts);
+    }
+
+    // The foot: the owner's action, the cost beside it.
+    const foot = this.node("foot", "div");
+    const actions = this.slotted("actions") ?? (state === "planned" || state === "already" || state === "stale" || (s && !["idle", "planning"].includes(state)) ? [this.agreement()] : []);
+    // Once the owner agreed, the run is drawn below the card (an <alta-run-progress>): the foot goes.
+    const going = !!s && ["running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"].includes(s.state);
+    this.data("going", going ? true : null);
+    const showFoot = !!card && (state === "planned" || state === "already") && !going;
+    this.kids(foot, showFoot ? [...actions, cost] : []);
+
+    this.root([
+      ...(this.slotted("before-rows") ?? []),
+      titled ? title : null, lead, skeleton, items.length ? rows : null, ...(this.slotted("after-cost") ?? []),
+      note, extra, showFoot ? foot : null, toggle, details,
+    ]);
+  }
+
+  private retry(): HTMLButtonElement {
+    const b = this.button("retry", "retry", () => this.storeOf?.send({ type: "plan" }));
+    this.data("variant", "quiet", b);
+    this.text(b, this.t("plan.retry"));
+    return b;
+  }
+
+  private agreement(): HTMLElement {
+    const a = (this.nodes.get("agreement") ?? document.createElement("alta-agreement")) as HTMLElement & { secrets?: unknown };
+    this.nodes.set("agreement", a);
+    if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
+    return a;
+  }
+
+  private emitted = new Set<string>();
+  private emitOnce(name: string, detail: unknown, key: string) {
+    if (this.emitted.has(`${name}:${key}`)) return;
+    this.emitted.add(`${name}:${key}`);
+    this.emit(name, detail);
+  }
+}

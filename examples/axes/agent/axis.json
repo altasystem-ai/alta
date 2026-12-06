@@ -1,0 +1,8 @@
+{
+  "id": "agent",
+  "universe": "space",
+  "onboarding": "agent",
+  "trailer": "trailer-short",
+  "track": "core.wake",
+  "hud": { "timer": "to-first-reply" }
+}

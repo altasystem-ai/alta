@@ -1,0 +1,8 @@
+{
+  "json.schemas": [
+    { "fileMatch": ["quests.json", "*.quests.json", "mission.json"], "url": "./.alta/schemas/alta.quests.schema.json" },
+    { "fileMatch": ["chart.json"], "url": "./.alta/schemas/alta.chart.schema.json" },
+    { "fileMatch": ["onboarding.json"], "url": "./.alta/schemas/alta.onboarding.schema.json" },
+    { "fileMatch": ["cinematics.json"], "url": "./.alta/schemas/alta.cinematics.schema.json" }
+  ]
+}

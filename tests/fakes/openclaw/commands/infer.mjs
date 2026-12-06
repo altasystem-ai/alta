@@ -1,0 +1,29 @@
+// Fake `openclaw infer …` (the shapes read on OpenClaw 2026.12.2, December 2026). Nothing is transcribed: the fake
+// checks that the file is there and answers fixed words.
+//   infer audio transcribe --file <path> --json   { ok, capability, transport, provider, model, attempts, outputs:
+//                                                  [{ path, text, kind: "audio.transcription" }] }; the text is
+//                                                  FAKE_INFER_HEARD (default "Hello there."); exit 1 when the file is
+//                                                  missing, as the real one does
+//   infer audio providers --json                  a list of { id, available, configured, selected, capabilities };
+//                                                  FAKE_INFER_PROVIDERS (JSON) replaces it; by default only
+//                                                  `local/whisper-cli` is ready and no online service is configured
+import { existsSync, statSync } from "node:fs";
+
+const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
+const LOCAL_ONLY = [
+  { id: "openai", available: true, configured: false, selected: false, capabilities: ["image", "audio"] },
+  { id: "deepgram", available: true, configured: false, selected: false, capabilities: ["audio"] },
+  { id: "local/whisper-cli", available: true, configured: true, selected: false, capabilities: ["audio"] },
+];
+
+export default async ({ argv, env }) => {
+  if (argv[0] === "audio" && argv[1] === "providers") return { code: 0, stdout: (env.FAKE_INFER_PROVIDERS ?? JSON.stringify(LOCAL_ONLY, null, 2)) + "\n" };
+  if (argv[0] === "audio" && argv[1] === "transcribe") {
+    const file = opt(argv, "--file");
+    if (!file || !existsSync(file) || statSync(file).size < 44) return { code: 1, stderr: `Error: Cannot transcribe ${file}: missing file\n` };
+    const text = env.FAKE_INFER_HEARD ?? "Hello there.";
+    const out = { ok: true, capability: "audio.transcribe", transport: "local", provider: "local", model: "whisper-cli", attempts: [], outputs: [{ path: file, text, kind: "audio.transcription" }] };
+    return { code: 0, stdout: (argv.includes("--json") ? JSON.stringify(out, null, 2) : text) + "\n" };
+  }
+  return { code: 2, stderr: "fake openclaw: unknown infer command\n" };
+};

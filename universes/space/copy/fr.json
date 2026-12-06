@@ -1,0 +1,25 @@
+{
+ "ui.title": "Alta Galaxy",
+ "vocab.level": "Niveau",
+ "vocab.avatar": "Ta sonde",
+ "vocab.role.daemon": "Le Daemon",
+ "vocab.role.daemon.gloss": "Terre · la mémoire, la lumière au centre",
+ "vocab.role.architect": "Architect",
+ "vocab.role.architect.gloss": "Bois · conçoit et construit",
+ "vocab.role.operator": "Operator",
+ "vocab.role.operator.gloss": "Feu · fait tourner la journée",
+ "vocab.role.reviewer": "Reviewer",
+ "vocab.role.reviewer.gloss": "Métal · vérifie avant de livrer",
+ "vocab.role.guardian": "Guardian",
+ "vocab.role.guardian.gloss": "Eau · secrets, sauvegardes, budgets",
+ "intro": [
+  "Chaque esprit est un univers.",
+  "En son centre, une lumière : le Daemon.",
+  "Chaque planète, chaque pulsar ici est une chose réelle de ton système."
+ ],
+ "giver.daemon": "Le soleil brûle, stable. Le jour le Daemon écoute, la nuit il choisit ce qu'il garde.",
+ "giver.architect": "Le monde de l'Architect tourne lentement, ses échafaudages brillent. « Qu'est-ce qu'on construit ? »",
+ "giver.operator": "L'Operator s'embrase. « La journée passe par moi. On la règle ? »",
+ "giver.reviewer": "Le Reviewer sonne comme du métal frappé. « Rien ne part avant que je vérifie. »",
+ "giver.guardian": "Le monde océan du Guardian est calme. « Secrets, sauvegardes, budgets : je les garde. »"
+}

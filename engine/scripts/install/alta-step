@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""alta-step: install Alta OS one part at a time (engine/STEPS.md is the contract).
+
+    alta-step list [--json]
+    alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
+                                      [--company] [--channel telegram|none] [--embeddings ollama|cloud]
+                                      [--model local|claude|codex] [--untested-platform] [--secrets-stdin]
+
+Parts, in order: machine, mind, memory, agents, map, modules. Each one is a separate, idempotent command: plan reads
+and says what apply would do, apply does it, check verifies it. Nothing chains: a part never runs another part, and
+apply refuses (status "blocked") while a part it requires has not been applied. Always non-interactive: a question
+it cannot answer is a "need" (answer it with --answers FILE, then run the same command again).
+
+stdout: exactly one JSON object (schema "alta.step/1" or, for list, "alta.steps/1"); the human report goes to stderr,
+line by line as the part runs (a caller shows its progress live).
+--secrets-stdin: standard input holds JSON lines {"name": N, "value": V}, N one of TELEGRAM_BOT_TOKEN (agents, O8),
+OPENAI_API_KEY or VOYAGE_API_KEY (memory, cloud embeddings). Read once, handed to alta-bootstrap on its own standard
+input, kept in memory only: never in an argv, the environment, a file or the report.
+Exit: 0 ok (plan with differences too), 1 check found drift or apply failed, 2 engine error, 3 need, 4 blocked,
+5 unsupported, 64 usage, 75 busy (another apply runs).
+"""
+import datetime
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+ENGINE = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_owner  # noqa: E402
+import alta_platforms  # noqa: E402
+
+BOOTSTRAP = os.path.join(HERE, "alta-bootstrap")
+HOME = os.path.expanduser("~")
+STATE = os.path.join(HOME, ".local", "state", "alta", "steps")
+SCHEMA, LIST_SCHEMA = "alta.step/1", "alta.steps/1"
+MODES = ("plan", "apply", "check")
+EXIT = {"ok": 0, "diff": 0, "drift": 1, "fail": 1, "engine": 2, "need": 3, "blocked": 4, "unsupported": 5,
+        "usage": 64, "busy": 75}
+
+# Every part runs on macOS (Apple silicon is the reference machine). lib/alta_platform.py also has a Linux path
+# (apt or dnf, systemd --user): tested against fakes only, so Linux is a note, not a listed system (honesty rule,
+# lib/alta_platforms.py). --untested-platform runs a part there anyway (the future Linux image's own tests).
+LINUX_NOTE = ("Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against "
+              "fakes only, never on a real Linux host")
+PARTS = (
+    ("machine", "The machine", [], ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+     "machine name, power, CLI packages and apps, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
+     "skills, LaunchAgents lint"),
+    ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
+     "the Daemon's model (local, claude or codex), Claude Code and its sign-in, OpenClaw provider, main agent, "
+     "Gateway, one inference check, Telegram, 1Password if chosen, local voice"),
+    ("memory", "The memory", ["machine", "mind"], ["R1", "S3", "X", "G1"],
+     "Bun and gbrain, Postgres + pgvector, the brain, gbrain serve, embeddings, autopilot, the add-on supabase if "
+     "asked (--with supabase), gbrain in the Gateway"),
+    ("agents", "The agents", ["mind", "memory"], ["O1", "O2", "O3", "O4", "O6", "O7", "O8", "M1", "1-8"],
+     "owner and system.toml, the owner core repo, the main workspace, the four core agents (operator, reviewer, "
+     "guardian, architect)"),
+    ("map", "The map", ["agents"], ["S5"],
+     "the system map (alta-map collect, read by the game) and the vital signs (pulse)"),
+    ("modules", "The modules", ["agents"], ["W", "M2", "M3", "Y1", "Y2"],
+     "modules chosen with --with (packages and workflows), task boards, module automations, the "
+     "rhythm and every automation turned on once"),
+)
+PART_IDS = [p[0] for p in PARTS]
+
+
+def part(pid):
+    return next(p for p in PARTS if p[0] == pid)
+
+
+def platforms_of(pid):
+    return {"os": ["macos"], "notes": {"linux": LINUX_NOTE}}
+
+
+def marker_path(pid):
+    return os.path.join(STATE, pid + ".json")
+
+
+def marker(pid):
+    try:
+        with open(marker_path(pid), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) and d.get("status") == "ok" else None
+    except (OSError, ValueError):
+        return None
+
+
+def engine_info():
+    try:
+        r = subprocess.run(["git", "-C", ENGINE, "describe", "--tags", "--always", "--dirty"], capture_output=True,
+                           text=True, timeout=20)
+        v = r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        v = ""
+    return {"root": alta_owner.alta_root(ENGINE), "version": v or "untagged"}
+
+
+def manifests():
+    """Modules and core agents with their [platforms] and whether this host can take them."""
+    root, h = alta_owner.alta_root(ENGINE), alta_platforms.host()
+    out = {"modules": [], "agents": []}
+    import alta_chart   # the module, package and core agent charts (modules/<id>/chart.json, agents/chart.json)
+    for m in alta_chart.manifests(root):
+        kind = "modules" if m["kind"] == "module" else "agents"
+        d = m["data"]
+        if d is None:
+            out[kind].append({"path": m["chart"], "id": None, "supported": False, "why": m["error"]})
+            continue
+        ok, why = alta_platforms.supports(d, h)
+        out[kind].append({"id": d.get("id"), "kind": d.get("kind", "agent" if kind == "agents" else None),
+                          "path": m["path"], "summary": d.get("summary"),
+                          # what the chart declares it needs of the network (local, local-first, cloud), or None
+                          "locality": d.get("locality"),
+                          "platforms": alta_platforms.summary(d), "supported": ok, "why": why})
+    return out
+
+
+SECRET_NAMES = ("TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "VOYAGE_API_KEY")
+SECRETS_MAX = 64 * 1024
+
+
+def read_secrets(stream):
+    """({name: value}, None) from JSON lines on `stream`, or (None, why). `why` never holds a value."""
+    try:
+        data = stream.read(SECRETS_MAX + 1)
+    except (OSError, ValueError):
+        return None, "cannot read the secrets on standard input"
+    if len(data) > SECRETS_MAX:
+        return None, "the secrets on standard input are too long"
+    out = {}
+    for line in data.splitlines():
+        if not line.strip():
+            continue
+        try:
+            j = json.loads(line)
+        except ValueError:
+            return None, "a line of the secrets on standard input is not JSON"
+        name, value = (j.get("name"), j.get("value")) if isinstance(j, dict) else (None, None)
+        if name not in SECRET_NAMES:
+            shown = name if isinstance(name, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,39}", name) else "(not a name)"
+            return None, f"secret {shown} is not one alta-step takes ({', '.join(SECRET_NAMES)})"
+        if not isinstance(value, str) or not value.strip() or len(value) > 4096 or re.search(r"[\x00-\x1f\x7f]", value.strip()):
+            return None, f"secret {name}: the value is empty or not one line of text"
+        out[name] = value.strip()
+    return out, None
+
+
+def usage(msg):
+    print("alta-step: " + msg, file=sys.stderr)
+    print(__doc__.split("\n\n")[0], file=sys.stderr)
+    return EXIT["usage"]
+
+
+def cmd_list(argv):
+    if any(a != "--json" for a in argv):
+        return usage("list takes only --json")
+    h = alta_platforms.host()
+    parts = []
+    for pid, title, req, steps, what in PARTS:
+        m = marker(pid)
+        parts.append({"id": pid, "title": title, "requires": req, "steps": steps, "what": what,
+                      "platforms": platforms_of(pid), "supported": h["os"] in platforms_of(pid)["os"],
+                      "applied": ({"at": m.get("at"), "engine": m.get("engine")} if m else None)})
+    obj = {"schema": LIST_SCHEMA, "host": h, "engine": engine_info(), "parts": parts}
+    obj.update(manifests())
+    if "--json" in argv:
+        print(json.dumps(obj, ensure_ascii=False))
+    else:
+        for p in parts:
+            print("%-8s %-6s requires %-15s %s" % (p["id"], "done" if p["applied"] else "-", ",".join(p["requires"]) or "-",
+                                                   p["what"]))
+        for m in obj["modules"]:
+            print("module %-22s %-11s %s%s" % (m["id"], m.get("locality") or "undeclared", "/".join(m["platforms"].get("os", [])),
+                                          "" if m["supported"] else "  (not on this host: %s)" % m["why"]))
+    return 0
+
+
+def emit(obj):
+    print(json.dumps(obj, ensure_ascii=False))
+    return obj["exit"]
+
+
+def cmd_part(pid, argv):
+    if not argv or argv[0] not in MODES:
+        return usage(f"{pid} needs a mode: plan, apply or check")
+    mode, rest = argv[0], argv[1:]
+    passthrough, untested, secrets_stdin, i = [], False, False, 0
+    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--model"}
+    while i < len(rest):
+        a = rest[i]
+        if a == "--untested-platform":
+            untested = True
+        elif a == "--secrets-stdin":
+            secrets_stdin = True
+        elif a == "--json":
+            pass   # the answer is always JSON on stdout; accepted so callers can say so (the game does)
+        elif a == "--company":
+            passthrough.append(a)
+        elif a in takes_value:
+            if i + 1 >= len(rest) or rest[i + 1].startswith("--"):
+                return usage(f"{a} needs a value")
+            passthrough += [a, rest[i + 1]]
+            i += 1
+        elif "=" in a and a.split("=", 1)[0] in takes_value:
+            passthrough += a.split("=", 1)
+        else:
+            return usage(f"unknown argument {a}")
+        i += 1
+    if "--with" in passthrough and pid not in ("memory", "modules"):
+        return usage("--with belongs to the modules part (module ids) or the memory part (the add-on supabase)")
+    secrets = {}
+    if secrets_stdin:
+        secrets, why = read_secrets(sys.stdin)
+        if why:
+            return usage(why)
+    _, title, req, steps, _ = part(pid)
+    h = alta_platforms.host()
+    missing = [r for r in req if not marker(r)]
+    obj = {"schema": SCHEMA, "part": pid, "mode": mode, "status": None, "exit": None, "host": h, "requires": req,
+           "missing": missing, "platforms": platforms_of(pid), "steps": [], "need": None, "needs": [], "ask": [],
+           "summary": {"diff": 0, "fail": 0, "warn": 0}, "engine": engine_info()}
+
+    def done(status, text=None):
+        obj["status"], obj["exit"] = status, EXIT[status]
+        if text:
+            obj["steps"].append({"kind": "FAIL" if status in ("fail", "engine", "unsupported", "blocked", "busy")
+                                 else "NOTE", "where": pid, "text": text})
+            print(text, file=sys.stderr)
+        return emit(obj)
+
+    if h["os"] not in obj["platforms"]["os"] and not untested:
+        return done("unsupported", f"part {pid} is tested on {', '.join(obj['platforms']['os'])} only (this host: "
+                                   f"{h['os']}); --untested-platform runs it anyway")
+    if mode == "apply" and missing:
+        return done("blocked", f"apply {pid} needs {', '.join(missing)} applied first: alta-step {missing[0]} apply")
+    env = dict(os.environ)
+    env.setdefault("ALTA_HOSTING", "later")   # repos stay on this machine; GitLab hosting is offered later
+    if "--model" in passthrough:   # the machine library reads the model choice from ALTA_MODEL
+        j = passthrough.index("--model")
+        env["ALTA_MODEL"] = passthrough[j + 1]
+        del passthrough[j:j + 2]
+    env["PYTHONUNBUFFERED"] = "1"   # the report reaches the caller line by line, as it happens
+    argv_b = [sys.executable, BOOTSTRAP, mode, "--part", pid, "--json", "--non-interactive"] + \
+        (["--yes"] if mode == "apply" else []) + (["--secrets-stdin"] if secrets else []) + passthrough
+    try:
+        p = subprocess.Popen(argv_b, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             stdin=subprocess.PIPE if secrets else subprocess.DEVNULL, text=True, bufsize=1, env=env,
+                             start_new_session=True)
+    except OSError as e:
+        return done("engine", f"cannot run alta-bootstrap: {e}")
+    out = []
+    reader = threading.Thread(target=lambda: out.append(p.stdout.read()), daemon=True)
+    reader.start()
+    if secrets:
+        try:
+            p.stdin.write("".join(json.dumps({"name": k, "value": v}) + "\n" for k, v in secrets.items()))
+        except (BrokenPipeError, OSError):
+            pass
+        finally:
+            try:
+                p.stdin.close()
+            except OSError:
+                pass
+            secrets.clear()
+    last = []
+    for line in p.stderr:   # streamed: each report line as alta-bootstrap prints it
+        sys.stderr.write(line)
+        sys.stderr.flush()
+        last = (last + [line])[-20:]
+    p.wait()
+    reader.join()
+    stdout = "".join(out)
+    try:
+        b = json.loads(stdout.strip().splitlines()[-1]) if stdout.strip() else None
+    except ValueError:
+        b = None
+    if p.returncode == 64:
+        return done("usage", ("".join(last).strip().splitlines() or ["usage error"])[-1])
+    if not isinstance(b, dict):
+        return done("engine", f"alta-bootstrap exited {p.returncode} without its JSON report")
+    for k in ("steps", "needs", "ask", "summary"):
+        obj[k] = b.get(k, obj[k])
+    obj["need"] = b.get("need")
+    rc = p.returncode
+    if rc == 75:
+        status = "busy"
+    elif rc == 65:
+        status = "unsupported"
+    elif obj["needs"]:
+        status = "need"
+    elif rc == 0:
+        status = "diff" if mode == "plan" and obj["summary"].get("diff") else "ok"
+    elif rc == 1 and mode == "check" and not obj["summary"].get("fail"):
+        status = "drift"
+    elif rc in (1, 69):
+        status = "fail"
+    else:
+        status = "engine"
+    obj["status"], obj["exit"] = status, EXIT[status]
+    if mode == "apply" and status == "ok":
+        os.makedirs(STATE, exist_ok=True)
+        tmp = marker_path(pid) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"part": pid, "status": "ok", "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                       "engine": obj["engine"]["version"], "summary": obj["summary"]}, f)
+            f.write("\n")
+        os.replace(tmp, marker_path(pid))
+    return emit(obj)
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0 if argv else EXIT["usage"]
+    if argv[0] == "list":
+        return cmd_list(argv[1:])
+    if argv[0] in PART_IDS:
+        return cmd_part(argv[0], argv[1:])
+    return usage(f"unknown part {argv[0]!r} (parts: {', '.join(PART_IDS)}; or list)")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

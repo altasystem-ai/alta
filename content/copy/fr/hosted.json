@@ -1,0 +1,15 @@
+{
+  "hosted.pill.free": "Monde gratuit · il reste {left}",
+  "hosted.pill.keep": "Le garder",
+  "hosted.pill.paid": "Ton monde",
+  "hosted.panel.title": "Garder ce monde",
+  "hosted.panel.gloss": "Ce monde gratuit se termine dans {left}. Garde-le : il reste tel quel, avec tes agents et ce qu'ils ont appris, sur une machine à la taille de ce que tu fais tourner. Tu paies sur une page de paiement sécurisée ; ta carte n'arrive jamais dans le jeu.",
+  "hosted.panel.paid": "Ce monde est à toi. Il ne se termine plus, et il tourne sur sa propre machine.",
+  "hosted.panel.month": "{price} par mois",
+  "hosted.panel.size": "{cpu} CPU · {mem} Go de mémoire · {disk} Go de disque",
+  "hosted.panel.choose": "Le garder avec celle-ci",
+  "hosted.panel.opening": "Ouverture de la page de paiement…",
+  "hosted.panel.none": "Garder un monde ouvre bientôt.",
+  "hosted.panel.error": "La page de paiement ne s'est pas ouverte : {why}",
+  "hosted.back.kept": "Merci. Ton monde passe sur sa nouvelle machine : il revient dans une minute."
+}

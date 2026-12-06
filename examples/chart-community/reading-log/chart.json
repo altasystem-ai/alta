@@ -1,0 +1,88 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "reading-log",
+  "version": "0.2.0",
+  "kind": "quest-pack",
+  "title": {
+    "en": "Reading log",
+    "fr": "Carnet de lecture"
+  },
+  "summary": {
+    "en": "Note one book a week; your assistant keeps the list.",
+    "fr": "Note un livre par semaine ; ton assistant tient la liste."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/alta-reading-log",
+    "ref": "v0.2.0",
+    "commit": "3f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+    "sha256": "9c1e2a7f0b3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdd0"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "data"
+  },
+  "parts": [
+    {
+      "id": "add",
+      "do": "item.data",
+      "undo": "none",
+      "proof": []
+    }
+  ],
+  "proofs": {
+    "ready": []
+  },
+  "branch": {
+    "schema": "alta.quests/0.2",
+    "branch": "core",
+    "quests": [
+      {
+        "id": "reading-log-week",
+        "uid": "core.reading-log.week",
+        "act": 2,
+        "giver": "daemon",
+        "type": "daily",
+        "reset": {
+          "every": "week",
+          "at": "10:00",
+          "weekday": 7
+        },
+        "title": {
+          "en": "This week's book",
+          "fr": "Le livre de la semaine"
+        },
+        "reward": {
+          "xp": 20
+        },
+        "steps": [
+          {
+            "id": "note",
+            "kind": "check",
+            "title": {
+              "en": "Add a line to your reading log",
+              "fr": "Ajoute une ligne à ton carnet de lecture"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Documents/reading-log.md"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

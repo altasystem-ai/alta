@@ -1,0 +1,1015 @@
+// The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and
+// configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from
+// closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is
+// written before the owner agrees to a plan card.
+//
+// `checkChart(chart, env)` returns the problems, each written "<field>: <message> (<rule id>)"; empty means valid.
+// The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the
+// chart folder are given by the caller (`env.files`).
+
+import type { Text, QuestFragment, Branch, Check, Game } from "../quests/standard";
+import { checkFragment, checkGame, checkProblems, choicesFor, type Step } from "../quests/standard";
+import type { Cutscene } from "../cinematics/cinematics";
+import { checkScene } from "../cinematics/cinematics";
+import type { AgentRole, EntityKind } from "../worldmodel/types";
+import { AGENT_ROLES, ENTITY_KINDS } from "../worldmodel/types";
+import { checkSupport, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type OS, type PerOS, type Support } from "../platform/platform";
+import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
+import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
+import { paramProblems, looksSecret } from "../runs/inputs";
+import { defaultFlow, FLOW_NEEDS, signinArgsProblems, signinTool, SIGNIN_TOOL_IDS, type SigninFlow } from "../runs/signin";
+import { CHART_ID, checkSource, type ChartSource } from "./catalog";
+import { isRange, isVersion } from "./semver";
+import { holds, isRef, refOf, valueFits, valueProblems, whenProblems, type Value, type When } from "./values";
+import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
+import { externalProblems, externalWidenings, httpsUrlProblem, type External, type Locality } from "./external";
+import { candidates, fitting, inferredKind, isNeedRef, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+
+export const CHART_SCHEMA = "alta.chart/0.1";
+
+export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "quest-pack" | "universe" | "cosmetic";
+export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "quest-pack", "universe", "cosmetic"];
+/** Data charts: their only parts run `item.data`, they need no capability and show no plan card that writes. */
+export const DATA_KINDS: readonly ChartKind[] = ["quest-pack", "universe", "cosmetic"];
+export const RESERVED_IDS = ["tests", "docs", "index"];
+/** Id prefixes kept for Alta's own charts (origin "alta") and the official repository's official publishers
+ *  (docs/oss/MARKETPLACE-MODERATION.md#ids). The charts repository's check-pr keeps the same list. */
+export const RESERVED_PREFIXES = ["alta-", "core-", "openclaw-", "claude-", "official-"] as const;
+export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFIXES.find(p => id.startsWith(p));
+
+/** The connection executors a sign-in may use: they declare `secret` and connect an account or a device. */
+export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const;
+/** Tools a community agent can never be allowed. */
+export const TOOLS_FLOOR = ["secrets", "gateway", "openclaw", "sessions_spawn", "terminal", "computer"] as const;
+/** `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace. */
+export const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
+export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
+/**
+ * Check types a chart's proof may name: the server's read-only checks. The core's own (answer, entity, world,
+ * mission, seen) describe the game, not the machine, and are refused in a proof.
+ */
+export const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen", "item"];
+/**
+ * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
+ * the tools' own status commands.
+ */
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need"];
+
+export type Duration = string;
+const DURATION = /^(\d{1,4})(s|m|h|d)$/;
+/** Seconds of a duration ("5m", "1h", "26h", "7d"), or null. */
+export function durationS(d: unknown): number | null {
+  const m = typeof d === "string" ? DURATION.exec(d) : null;
+  return m ? +m[1] * { s: 1, m: 60, h: 3600, d: 86400 }[m[2] as "s"] : null;
+}
+
+export interface Signin {
+  use: (typeof SIGNIN_EXECUTORS)[number];
+  args?: Record<string, string | number | boolean>;
+  proof: Check;
+  why: Text;
+  optional?: boolean;
+  when?: When;
+  requires?: string[];
+}
+export interface Permissions {
+  tools: { allow: string[]; deny: string[] };
+  exec?: { mode: "deny" | "allowlist"; allow?: { bin: string }[] };
+  /** Channels it may write to: a pinned kind (telegram, whatsapp) or a channel need ("need:<id>"). */
+  channels?: string[];
+}
+export interface ChartAgent {
+  id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
+  files: string[];
+  /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
+  model: string | { from: string } | { decision: string } | { id: string };
+  fallbacks?: string[];
+  /** A channel need ("need:<id>"), or a pinned channel. */
+  channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
+  permissions: Permissions;
+  wake?: string[];
+  watch?: { function: string; controller: string; mother: string; watches: string[] };
+  instance?: string[];
+  when?: When;
+  /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
+  engine?: Record<string, unknown>;
+}
+export interface Automation {
+  key: string; title: Text; agent: string;
+  schedule: { cron: string; tz: string } | { daily: string } | { every: Duration } | { trigger: string };
+  message: string;
+  spends: "none" | "model";
+  when?: When;
+}
+export interface Service { id: string; label: PerOS<string>; port?: number; health?: Check; when?: When }
+export interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; args?: unknown; pattern?: string; default?: unknown; target?: string; field?: string; maxLines?: number; timeoutS?: number; heading?: string; when?: "render" }
+export type Package =
+  | { type: "chart" }
+  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
+  | { type: "openclaw-skill"; slug: string; version: string; sha256: string }
+  | { type: "data" };
+export interface ChartPart {
+  id: string; title?: Text; do: string;
+  args?: Record<string, string | number | boolean>;
+  requires?: string[];
+  when?: When;
+  resources?: Resources;
+  undo?: "auto" | "command" | "archive" | "none";
+  proof: Check[];
+}
+export interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[] }
+export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
+export interface Requires { alta?: string; openclaw?: string; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
+
+export type ChartPrivacy = "personal" | "shareable";
+/** The kinds that may say `privacy`: what holds an owner's own words (agents, teams) or code they may share. */
+export const PRIVACY_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill"];
+/** A chart's privacy: `shareable` only when it says so; absent means `personal`. */
+export const chartPrivacy = (c: { privacy?: unknown }): ChartPrivacy => (c?.privacy === "shareable" ? "shareable" : "personal");
+
+/** What a shareable chart must not hold (pure): each finding names the rule, never the text it found. */
+const HOME_PATH = /(^|[^A-Za-z0-9_.~-])(\/Users\/|\/home\/|[A-Za-z]:\\Users\\)(?!Shared\b)[A-Za-z0-9._-]+/;
+const EMAIL = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}/g;
+const EXAMPLE_MAIL = /@(?:[A-Za-z0-9-]+\.)*(example\.(com|org|net)|[A-Za-z0-9-]+\.(invalid|example|test))$/i;
+const TOKENISH = /[A-Za-z0-9_-]{32,}/g;
+const tokenLike = (s: string) => (s.match(TOKENISH) ?? []).some(t => /[A-Z]/.test(t) && /[a-z]/.test(t) && /[0-9]/.test(t));
+export function privacyFindings(text: string, keywords: readonly RegExp[] = []): string[] {
+  const out: string[] = [];
+  if (looksSecret(text)) out.push("chart.privacy-secret");
+  if (tokenLike(text)) out.push("chart.privacy-token");
+  if (HOME_PATH.test(text)) out.push("chart.privacy-home-path");
+  if ((text.match(EMAIL) ?? []).some(m => !EXAMPLE_MAIL.test(m))) out.push("chart.privacy-email");
+  if (keywords.some(k => { k.lastIndex = 0; return k.test(text); })) out.push("chart.privacy-keyword");
+  return out;
+}
+const PRIVACY_WHAT: Record<string, string> = {
+  "chart.privacy-secret": "something that looks like a secret (a key, a password, a token)",
+  "chart.privacy-token": "a long token-shaped string (letters and digits mixed, 32 characters or more)",
+  "chart.privacy-home-path": "an absolute path in someone's home folder (/Users/<name>, /home/<name>): write ~/ instead",
+  "chart.privacy-email": "an e-mail address (only example.com, example.org, example.net or a .invalid, .example or .test domain may appear)",
+  "chart.privacy-keyword": "a word of your private keyword list",
+};
+
+/** Categories a chart may be listed under (closed, at most 3 per chart). */
+export const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system", "game"] as const;
+export type ChartCategory = (typeof CHART_CATEGORIES)[number];
+/** Who publishes a chart: never an e-mail. */
+export interface Publisher { id: string; name: string; url?: string }
+/** SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error. */
+export const SPDX_COMMON = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
+  "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EPL-2.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0",
+  "CC-BY-NC-4.0", "Unlicense", "0BSD", "Zlib", "BSL-1.0", "BUSL-1.1", "FSL-1.1-ALv2", "FSL-1.1-MIT", "Elastic-2.0", "PolyForm-Noncommercial-1.0.0", "PolyForm-Shield-1.0.0"] as const;
+const SPDX_EXCEPTIONS = ["Classpath-exception-2.0", "LLVM-exception"];
+/** Is a license an SPDX expression of the common identifiers (AND, OR, WITH, parentheses, LicenseRef-…)? */
+export function isSpdx(license: unknown): boolean {
+  if (typeof license !== "string" || !license.trim()) return false;
+  const toks = license.replace(/[()]/g, " ").trim().split(/\s+/);
+  let expectId = true;
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (expectId) {
+      if (!(SPDX_COMMON as readonly string[]).includes(t.replace(/\+$/, "")) && !/^LicenseRef-[A-Za-z0-9.-]+$/.test(t)) return false;
+      expectId = false;
+    } else if (t === "AND" || t === "OR") expectId = true;
+    else if (t === "WITH") { if (!SPDX_EXCEPTIONS.includes(toks[++i] ?? "")) return false; }
+    else return false;
+  }
+  return !expectId;
+}
+
+export interface Chart {
+  schema: typeof CHART_SCHEMA;
+  id: string; version: string; kind: ChartKind; status?: "ready" | "draft";
+  title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
+  origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
+  /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
+  privacy?: ChartPrivacy;
+  /** What it needs of the network at run time (§8, "External services and locality"). Absent: not declared. */
+  locality?: Locality;
+  /** The online services it talks to. */
+  external?: External;
+  publisher?: Publisher;
+  homepage?: string;
+  keywords?: string[];
+  categories?: ChartCategory[];
+  /** A .png or .webp file of the chart, 256 KB at most. */
+  icon?: string;
+  /** What changed in this version, in plain words. */
+  changes?: Text;
+  support: Support; resources?: Resources;
+  requires?: Requires;
+  capabilities: Capability[];
+  /** What it needs, by kind (a mind, a channel), bound by the player to a provider (section "Needs"). */
+  needs?: Record<string, NeedDecl>;
+  values?: Record<string, Value>;
+  signins?: Record<string, Signin>;
+  agents?: ChartAgent[];
+  skills?: ({ slug: string; path: string } | { ref: string; version: string; sha256: string })[];
+  automations?: Automation[];
+  services?: Service[];
+  uses?: string[];
+  /** Local models the chart pulls (the targets of its `model.pull` repairs). */
+  models?: string[];
+  hooks?: Record<string, Hook>;
+  package?: Package;
+  parts: ChartPart[];
+  proofs: Proofs;
+  repairs?: Repair[];
+  spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
+  branch?: QuestFragment | Branch;
+  universe?: unknown;
+  scene?: Cutscene;
+  review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
+}
+
+/** One file of the chart folder, as the caller read it: its size, its text when it is a text file, and whether it is a link that leaves the folder. */
+export interface ChartFile { size: number; text?: string; escapes?: boolean }
+
+export interface ChartEnv {
+  /** Executors this build knows (default: the closed list). */
+  executors?: readonly ExecutorInfo[];
+  /** Quest uids of the game (a chart's quests must not collide). */
+  questUids?: Set<string>;
+  /** When given, the chart's quest fragment must merge into it. */
+  game?: Game;
+  /** The files of the chart folder, by relative path ("chart.json", "agents/brief/SOUL.md"…). Absent: files are not checked. */
+  files?: Record<string, ChartFile>;
+  /** The name of the folder that holds chart.json (must equal the id). */
+  folder?: string;
+  /** Other charts known (installed, or of the same catalog): for cycles of `requires.charts` and services. */
+  others?: readonly Pick<Chart, "id" | "requires" | "services">[];
+  /** The owner's private keyword list (one expression per line of their local file), applied to a shareable chart. */
+  privacyKeywords?: readonly RegExp[];
+}
+
+/** A problem, before it is written as one line. */
+export interface ChartProblem { rule: string; field: string; msg: string; level?: "warning" }
+export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: ${p.msg} (${p.rule})`;
+/** The rule id at the end of a problem line, or undefined. */
+export const chartRuleOf = (line: string) => /\(((?:chart|repair|service|support|resources|signin|choice|check|catalog|license|grants|condition|external)\.[a-z0-9-]+)\)$/.exec(line)?.[1];
+
+const KEYS: Record<string, readonly string[]> = {
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "spawn", "branch", "universe", "scene", "review"],
+  value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
+  signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
+  agent: ["$comment", "id", "name", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
+  permissions: ["$comment", "tools", "exec", "channels"],
+  automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "when"],
+  service: ["$comment", "id", "label", "port", "health", "when"],
+  hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
+  part: ["$comment", "id", "title", "do", "args", "requires", "when", "resources", "undo", "proof"],
+  proofs: ["$comment", "installed", "ready", "alive"],
+  alive: ["$comment", "id", "check", "every", "grace", "when", "repair"],
+  repair: ["$comment", "id", "kind", "args", "title", "suggest"],
+  requires: ["$comment", "alta", "openclaw", "charts", "skills"],
+  requiredChart: ["$comment", "id", "version", "optional"],
+};
+
+const PART_ID = /^[a-z][a-z0-9-]{0,31}$/;
+const AUTOMATION_KEY = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const SERVICE_ID = /^[a-z][a-z0-9-]{1,31}$/;
+const MODEL_ID = /^[a-z0-9][a-z0-9-]*\/[A-Za-z0-9._:-]+$/;
+const LOCAL_MODEL = /^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$/;
+const SECRET_ARG = /^(token|key|code|password|secret)$/;
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
+const SIZE = { json: 256 * 1024, text: 256 * 1024, total: 20 * 1024 * 1024 };
+const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
+const KEYWORD = /^[a-z0-9][a-z0-9-]{1,23}$/;
+const ICON_MAX = 256 * 1024;
+
+/** A path inside the chart: relative, with `/`, never `..`, never absolute. */
+export const safePath = (p: unknown) => typeof p === "string" && !!p && !p.startsWith("/") && !p.includes("\\") && !p.split("/").some(s => s === ".." || s === "") && !/^[a-z]:/i.test(p);
+
+/** Alta's charts that are a whole folder of the Alta OS repository: their folder is not named after their id. */
+export const ROOT_CHARTS: Readonly<Record<string, string>> = { "alta-os": "engine", "core-agents": "agents" };
+/** Where an agent's files are, in its chart folder: agents/<id>/, or <id>/ for the core agents (the folder agents/ itself). */
+export const agentDir = (c: Pick<Chart, "id" | "origin">, agent: string) => (c.origin === "alta" && c.id === "core-agents" ? `${agent}/` : `agents/${agent}/`);
+
+/** Every path a chart names, with the field that names it. */
+function pathsOf(c: Chart): [string, string][] {
+  const out: [string, string][] = [];
+  (c.agents ?? []).forEach((a, i) => {
+    for (const [j, f] of (Array.isArray(a?.files) ? a.files : []).entries()) out.push([`agents[${i}].files[${j}]`, `${agentDir(c, a.id)}${f}`]);
+    for (const [j, x] of (a?.permissions?.exec?.allow ?? []).entries()) out.push([`agents[${i}].permissions.exec.allow[${j}].bin`, `${agentDir(c, a.id)}${x?.bin}`]);
+  });
+  (c.skills ?? []).forEach((s, i) => { if (isObj(s) && "path" in s) out.push([`skills[${i}].path`, String(s.path)]); });
+  (c.automations ?? []).forEach((a, i) => {
+    out.push([`automations[${i}].message`, String(a?.message)]);
+    if (isObj(a?.schedule) && "trigger" in a.schedule) out.push([`automations[${i}].schedule.trigger`, String(a.schedule.trigger)]);
+  });
+  const pk = c.package;
+  if (pk?.type === "alta-module" && isObj(pk.scripts)) {
+    const rows = isPerOSTable(pk.scripts) && !("install" in pk.scripts) ? Object.entries(pk.scripts) : [["*", pk.scripts]];
+    for (const [os, s] of rows as [string, Record<string, unknown>][]) for (const k of ["install", "check", "selftest"]) if (s?.[k] !== undefined) out.push([`package.scripts${os === "*" ? "" : `.${os}`}.${k}`, String(s[k])]);
+  }
+  return out;
+}
+
+/** The structured problems of a chart (and its warnings, `level: "warning"`). */
+export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[] {
+  const out: ChartProblem[] = [];
+  const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
+  const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
+  if (!isObj(input)) return [{ rule: "chart.schema", field: "", msg: "a chart is a JSON object" }];
+  const c = input as unknown as Chart;
+  if (c.schema !== CHART_SCHEMA) return [{ rule: "chart.schema", field: "schema", msg: `schema must be ${CHART_SCHEMA}` }];
+  const executors = env.executors ?? EXECUTORS;
+  const exInfo = (id: string) => executors.find(e => e.id === id);
+  const unknownKeys = (o: unknown, kind: keyof typeof KEYS, field: string) => {
+    if (!isObj(o)) return;
+    for (const k of Object.keys(o)) if (!KEYS[kind].includes(k)) say("chart.unknown-key", field ? `${field}.${k}` : k, `unknown key ${k}; this object accepts ${KEYS[kind].filter(x => x !== "$comment").join(", ")}`);
+  };
+  unknownKeys(c, "chart", "");
+
+  // ---- identity
+  if (typeof c.id !== "string" || !CHART_ID.test(c.id)) say("chart.id", "id", "an id is 2 to 41 lower-case letters, digits and dashes, starting with a letter");
+  else if (RESERVED_IDS.includes(c.id)) say("chart.id", "id", `${c.id} is reserved (${RESERVED_IDS.join(", ")})`);
+  else if (c.origin !== "alta" && reservedPrefix(c.id)) say("chart.id", "id", `${c.id} starts with ${reservedPrefix(c.id)}, a prefix reserved for official charts (${RESERVED_PREFIXES.join(", ")}): choose another id`);
+  else if (env.folder !== undefined && env.folder !== c.id && !(c.origin === "alta" && ROOT_CHARTS[c.id] === env.folder)) say("chart.id", "id", `the folder is named ${env.folder}: the folder name equals the id`);
+  if (!isVersion(c.version)) say("chart.version", "version", "a semver version such as 0.1.0");
+  const kindOk = CHART_KINDS.includes(c.kind);
+  if (!kindOk) say("chart.kind", "kind", `unknown kind ${String(c.kind)} (${CHART_KINDS.join(", ")})`);
+  if (c.status !== undefined && c.status !== "ready" && c.status !== "draft") say("chart.status", "status", "ready or draft");
+  for (const k of ["title", "summary"] as const) if (!bothLangs(c[k])) say("chart.texts", k, `${k} in English and French ({ "en": …, "fr": … })`);
+  if (c.why !== undefined && !bothLangs(c.why)) say("chart.texts", "why", "why in English and French");
+  if (typeof c.author !== "string" || !c.author.trim()) say("chart.author", "author", "who made it");
+  if (typeof c.license !== "string" || !c.license.trim()) say("chart.license", "license", "its license, such as MIT");
+  if (c.price !== "free" && c.price !== "paid") say("chart.price", "price", "free or paid (the amount lives in the catalog)");
+  if ("amount" in c || "currency" in c) say("chart.price", "amount", "a chart never carries its amount: it lives in the catalog");
+  if (c.origin !== "alta" && c.origin !== "community") say("chart.origin", "origin", "alta or community");
+  if (c.verified !== undefined && typeof c.verified !== "boolean") say("chart.community-verified", "verified", "true or false, set by Alta's review only");
+  if (c.origin === "community") {
+    if (!c.source) say("chart.community-source", "source", "a community chart is pinned on a git commit with its digest (`alta package`)");
+    if (c.verified === true) say("chart.community-verified", "verified", "a community chart cannot say it is verified");
+  }
+  // ---- privacy
+  if (c.privacy !== undefined) {
+    if (c.privacy !== "personal" && c.privacy !== "shareable") say("chart.privacy", "privacy", "personal or shareable");
+    else if (kindOk && !PRIVACY_KINDS.includes(c.kind)) say("chart.privacy", "privacy", `a ${c.kind} chart has no privacy (only ${PRIVACY_KINDS.join(", ")})`);
+  }
+  if (c.privacy === "shareable") {
+    const kw = env.privacyKeywords ?? [];
+    const seen = new Set<string>();
+    const report = (field: string, text: string) => {
+      for (const rule of privacyFindings(text, kw)) {
+        if (seen.has(`${rule} ${field}`)) continue;
+        seen.add(`${rule} ${field}`);
+        say(rule, field, `a shareable chart holds ${PRIVACY_WHAT[rule]}`);
+      }
+    };
+    const walk = (o: unknown, field: string) => {
+      if (typeof o === "string") report(field, o);
+      else if (Array.isArray(o)) o.forEach((x, i) => walk(x, `${field}[${i}]`));
+      else if (isObj(o)) for (const [k, v] of Object.entries(o)) if (!(field === "" && k === "source")) walk(v, field ? `${field}.${k}` : k);
+    };
+    walk(c, "");
+    for (const [p, f] of Object.entries(env.files ?? {})) if (p !== "chart.json" && typeof f?.text === "string") report(p, f.text);
+  }
+  // ---- marketplace metadata
+  if (typeof c.license === "string" && c.license.trim() && !isSpdx(c.license)) warn("chart.license-spdx", "license", `${c.license} is not an SPDX identifier or expression (MIT, Apache-2.0, "MIT OR Apache-2.0", LicenseRef-<name> for your own terms)`);
+  if (c.publisher !== undefined) {
+    const pb = c.publisher as unknown;
+    if (!isObj(pb)) say("chart.publisher", "publisher", "{ id, name, url? }");
+    else {
+      for (const k of Object.keys(pb)) if (!["$comment", "id", "name", "url"].includes(k)) say("chart.unknown-key", `publisher.${k}`, `unknown key ${k}; this object accepts id, name, url`);
+      if (typeof pb.id !== "string" || !PUBLISHER_ID.test(pb.id)) say("chart.publisher", "publisher.id", "2 to 39 lower-case letters, digits and dashes, starting with a letter or a digit");
+      if (typeof pb.name !== "string" || !pb.name.trim() || pb.name.length > 60) say("chart.publisher", "publisher.name", "a name, 1 to 60 characters");
+      else if (/@/.test(pb.name)) say("chart.publisher", "publisher.name", "a name, never an e-mail address");
+      if (pb.url !== undefined) { const x = httpsUrlProblem(pb.url); if (x) say("chart.publisher", "publisher.url", x); else if (/^mailto:/i.test(String(pb.url))) say("chart.publisher", "publisher.url", "never an e-mail address"); }
+    }
+  }
+  if (c.homepage !== undefined) { const x = httpsUrlProblem(c.homepage); if (x) say("chart.homepage", "homepage", x); }
+  if (c.keywords !== undefined) {
+    const kw = c.keywords as unknown;
+    if (!Array.isArray(kw) || kw.length > 8 || kw.some(k => typeof k !== "string" || !KEYWORD.test(k))) say("chart.keywords", "keywords", "8 keywords at most, each 2 to 24 lower-case letters, digits and dashes");
+    else if (new Set(kw).size !== kw.length) say("chart.keywords", "keywords", "a keyword is listed twice");
+  }
+  if (c.categories !== undefined) {
+    const cats = c.categories as unknown;
+    if (!Array.isArray(cats) || !cats.length || cats.length > 3 || new Set(cats).size !== cats.length) say("chart.categories", "categories", `1 to 3 categories of ${CHART_CATEGORIES.join(", ")}`);
+    else for (const x of cats) if (!(CHART_CATEGORIES as readonly string[]).includes(x)) say("chart.categories", "categories", `${String(x)} is not a category (${CHART_CATEGORIES.join(", ")})`);
+  }
+  if (c.icon !== undefined) {
+    if (!safePath(c.icon) || !/\.(png|webp)$/i.test(String(c.icon))) say("chart.icon", "icon", "a .png or .webp file of the chart (never SVG: it can carry script)");
+    else if (env.files) {
+      const f = env.files[c.icon];
+      if (!f) say("chart.icon", "icon", `${c.icon} is not in the chart folder`);
+      else if (f.size > ICON_MAX) say("chart.icon", "icon", `${c.icon} is larger than 256 KB`);
+      else if (f.escapes) say("chart.icon", "icon", `${c.icon} is a link that leaves the chart folder`);
+    }
+  }
+  if (c.changes !== undefined && !bothLangs(c.changes)) say("chart.changes", "changes", "what changed in this version, in English and French");
+
+  if (c.source !== undefined) for (const x of checkSource(c.source)) say("chart.source", /^source\.(\w+)/.exec(x)?.[0] ?? "source", x.replace(/^source(\.\w+)?:? ?/, ""));
+
+  // ---- templates, paths, sizes
+  const raw = JSON.stringify(c);
+  for (const t of ["{{", "${", "<%"]) if (raw.includes(t)) say("chart.no-template", "", `${t} in chart.json: a chart has no templating; a value is used by writing "$<id>" as a whole string`);
+  for (const [field, p] of pathsOf(c)) {
+    if (!safePath(p)) { say("chart.path", field, `${p}: a path is relative, with /, never .. or absolute`); continue; }
+    const f = env.files?.[p];
+    // A skill and an agent's file may be a folder (a skill's SKILL.md and its files, an agent's runbooks).
+    const folder = !f && /\.files\[|^skills\[/.test(field) && Object.keys(env.files ?? {}).some(k => k.startsWith(`${p}/`));
+    if (env.files && !f && !folder) say(field.includes(".files[") || field.includes(".bin") ? "chart.agent" : field.startsWith("automations") ? "chart.automation" : "chart.path", field, `${p} is not in the chart folder`);
+    if (f?.escapes) say("chart.path", field, `${p} is a link that leaves the chart folder`);
+  }
+  if (env.files) {
+    let total = 0;
+    for (const [p, f] of Object.entries(env.files)) {
+      total += f.size;
+      if (f.escapes) say("chart.path", "", `${p} is a link that leaves the chart folder`);
+      if (p === "chart.json" && f.size > SIZE.json) say("chart.size", "", "chart.json is larger than 256 KB");
+      else if (f.text !== undefined && f.size > SIZE.text) say("chart.size", "", `${p} is larger than 256 KB`);
+      if (p.startsWith("agents/") && f.text) for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {
+        if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
+      }
+      if (p.startsWith("scripts/") && c.origin !== "alta") say("chart.scripts-alta", "", `${p}: a community chart never ships a script that is run`);
+    }
+    if (total > SIZE.total) say("chart.size", "", "the chart folder is larger than 20 MB");
+  }
+
+  // ---- support, resources
+  const scripts = c.package?.type === "alta-module" ? c.package.scripts : undefined;
+  const perOS: Record<string, unknown> = {};
+  if (isPerOSTable(scripts) && !("install" in (scripts as object))) perOS["package.scripts"] = scripts;
+  for (const x of checkSupport(c.support, perOS)) {
+    const m = /^(support(?:\.[\w-]+)*|package\.scripts)/.exec(x);
+    say(m?.[1] === "package.scripts" ? "chart.scripts-alta" : /hosted/.test(x) ? "support.hosted" : /needs/.test(x) ? "support.needs" : /notes/.test(x) ? "support.notes" : "support.platforms", m?.[1] ?? "support", x.replace(/^[\w.-]+:? ?/, ""));
+  }
+  const platforms = (Array.isArray(c.support?.platforms) ? c.support.platforms : []).map(p => p?.os).filter(Boolean) as OS[];
+  const hostedOk = c.support?.hosted === "ok";
+  const resBlock = (field: string, r: unknown) => { for (const x of checkResources(r)) say(x.split(":")[0], field, x.replace(/^[\w.]+: /, "")); };
+  if (c.resources !== undefined) {
+    resBlock("resources", c.resources);
+    const fits = REF_HOST_IDS.some(id => supports(c.support, REF_HOSTS[id]).ok && !missing(c.resources, REF_HOSTS[id]).length);
+    if (!fits && c.support) warn("chart.resources-unreachable", "resources", "no reference machine the chart supports can meet these resources");
+  }
+
+  // ---- requires
+  const req = c.requires;
+  if (req !== undefined) {
+    unknownKeys(req, "requires", "requires");
+    for (const k of ["alta", "openclaw"] as const) if (req[k] !== undefined && !isRange(req[k])) say("chart.range", `requires.${k}`, `${req[k]}: a range such as ">=0.1.0 <1.0.0", "^1.2.0" or "~1.2.0" (no ||, *, x)`);
+    (Array.isArray(req.charts) ? req.charts : req.charts === undefined ? [] : (say("chart.range", "requires.charts", "a list of { id, version }"), [])).forEach((r, i) => {
+      unknownKeys(r, "requiredChart", `requires.charts[${i}]`);
+      if (typeof r?.id !== "string" || !CHART_ID.test(r.id)) say("chart.range", `requires.charts[${i}].id`, "a chart id");
+      else if (r.id === c.id) say("chart.requires-cycle", `requires.charts[${i}]`, "a chart cannot require itself");
+      if (!isRange(r?.version)) say("chart.range", `requires.charts[${i}].version`, `${r?.version}: a range such as ">=0.1.0" or "^1.2.0"`);
+    });
+    if (req.skills !== undefined && (!Array.isArray(req.skills) || req.skills.some(s => typeof s !== "string"))) say("chart.range", "requires.skills", "a list of quest skills");
+    if (env.others?.length) {
+      const graph = new Map<string, string[]>(env.others.map(o => [o.id, (o.requires?.charts ?? []).map(r => r.id)]));
+      graph.set(c.id, (req.charts ?? []).map(r => r.id));
+      const seen = new Set<string>();
+      const walk = (id: string, path: string[]): string[] | undefined => {
+        if (path.includes(id)) return [...path, id];
+        if (seen.has(id)) return undefined;
+        seen.add(id);
+        for (const n of graph.get(id) ?? []) { const cyc = walk(n, [...path, id]); if (cyc) return cyc; }
+        return undefined;
+      };
+      const cyc = walk(c.id, []);
+      if (cyc && cyc.length > 2) say("chart.requires-cycle", "requires.charts", `charts require each other: ${cyc.join(" → ")}`);
+    }
+  }
+
+  // ---- values
+  const values: Record<string, Value> = isObj(c.values) ? (c.values as Record<string, Value>) : {};
+  if (c.values !== undefined && !isObj(c.values)) say("chart.value-kind", "values", "an object of values by id");
+  for (const [id, v] of Object.entries(values)) {
+    unknownKeys(v, "value", `values.${id}`);
+    for (const x of valueProblems(id, v)) say(x.rule, x.field, x.msg);
+    if (v?.kind === "choice" && Array.isArray(v.choices)) choiceRules(`values.${id}`, v, say);
+  }
+  // ---- needs
+  const needs: Record<string, NeedOf> = needsOf(c);
+  if (c.needs !== undefined && !isObj(c.needs)) say("chart.need-kind", "needs", "an object of needs by id: { \"mind\": {}, \"channel\": true }");
+  for (const [id, d] of Object.entries(isObj(c.needs) ? c.needs as Record<string, unknown> : {})) {
+    const at = `needs.${id}`;
+    if (!NEED_ID.test(id)) say("chart.need-kind", at, "a need id is 1 to 32 lower-case letters, digits and dashes, starting with a letter");
+    if (d !== true && !isObj(d)) { say("chart.need-kind", at, "a need is an object ({} for any provider of its kind), or true"); continue; }
+    const o = (d === true ? {} : d) as Record<string, unknown>;
+    for (const k of Object.keys(o)) if (!(NEED_KEYS as readonly string[]).includes(k)) say("chart.unknown-key", `${at}.${k}`, `unknown key ${k}; this object accepts ${NEED_KEYS.filter(x => x !== "$comment").join(", ")}`);
+    const said = inferredKind(id);
+    const kind = needKindOf(id, d);
+    if (o.kind !== undefined && !(NEED_KINDS as readonly unknown[]).includes(o.kind)) { say("chart.need-kind", `${at}.kind`, `${String(o.kind)} is not a need kind (${NEED_KINDS.join(", ")})`); continue; }
+    if (!kind) { say("chart.need-kind", at, `the kind of ${id} is not known: name it after its kind (${NEED_KINDS.join(", ")}, or <kind>-<name> such as mind-deep), or write "kind"`); continue; }
+    if (o.kind !== undefined && said && said !== o.kind) say("chart.need-kind", `${at}.kind`, `${id} says ${said} by its name but kind is ${String(o.kind)}`);
+    else if (o.kind !== undefined && said === o.kind) warn("chart.need-kind", `${at}.kind`, `${id} already says ${said}: leave kind out`);
+    if (o.why !== undefined && !bothLangs(o.why)) say("chart.texts", `${at}.why`, "why in English and French (leave it out to use the default sentence of its kind)");
+    const ofKind = providersOf(kind as NeedKind).map(p => p.id);
+    const listed = (k: "accept" | "prefer") => {
+      const xs = o[k];
+      if (xs === undefined) return;
+      if (!Array.isArray(xs) || !xs.length || xs.some(x => typeof x !== "string")) { say("chart.need-accept", `${at}.${k}`, `a list of providers of a ${kind} (${ofKind.join(", ")})`); return; }
+      for (const x of xs) if (!ofKind.includes(x)) say("chart.need-accept", `${at}.${k}`, `${x} is not a provider of a ${kind} (${ofKind.join(", ")})`);
+    };
+    listed("accept"); listed("prefer");
+    if (o.features !== undefined) {
+      const fs = NEED_FEATURES[kind as NeedKind];
+      if (!Array.isArray(o.features) || o.features.some(f => !fs.includes(f as string))) say("chart.need-feature", `${at}.features`, `features of a ${kind}: ${fs.join(", ")}`);
+    }
+    if (o.model !== undefined) {
+      if (kind !== "mind") say("chart.need-pin", `${at}.model`, "only a mind is pinned to a model");
+      else if (typeof o.model !== "string" || !MODEL_ID.test(o.model) || !mindOfModel(o.model)) say("chart.need-pin", `${at}.model`, `provider/model of a provider the game knows (${PROVIDERS.filter(p => p.kind === "mind").flatMap(p => p.models ?? []).join(", ")})`);
+      if (o.accept !== undefined) say("chart.need-pin", `${at}.model`, "a pinned model already names its provider: leave accept out");
+    }
+    if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the player's own choice) or ask");
+    if (o.optional !== undefined && typeof o.optional !== "boolean") say("chart.need-kind", `${at}.optional`, "true or false");
+    if (o.reuse === "owner") warn("chart.need-default", `${at}.reuse`, "owner is the default: leave it out");
+    if (o.optional === false) warn("chart.need-default", `${at}.optional`, "false is the default: leave it out");
+    const n = needs[id];
+    if (n && !candidates(n).length) say("chart.need-unreachable", at, `no provider of a ${kind} has all of this (${[o.accept ? `accept ${(o.accept as string[]).join(", ")}` : "", o.model ? `model ${o.model}` : "", o.features ? `features ${(o.features as string[]).join(", ")}` : ""].filter(Boolean).join("; ")})`);
+    else if (n && c.support && !REF_HOST_IDS.some(h => supports(c.support, REF_HOSTS[h]).ok && fitting(n, REF_HOSTS[h]).length)) warn("chart.need-unreachable", at, `no reference machine the chart supports can carry a provider of this ${kind}`);
+  }
+  // A choice value that picks a provider is a need written by hand.
+  for (const [id, v] of Object.entries(values)) {
+    const ids = v?.kind === "choice" && Array.isArray(v.choices) ? v.choices.map(x => x?.id) : [];
+    for (const k of NEED_KINDS) {
+      const words = providersOf(k).flatMap(p => [p.id, p.word]);
+      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : "answers.channel")) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
+    }
+  }
+  const needOf = (field: string, ref: unknown, kind?: NeedKind): NeedOf | undefined => {
+    const id = needRefOf(ref);
+    if (id === undefined) { say("chart.ref-unknown", field, `${String(ref)}: a need is named "need:<id>"`); return undefined; }
+    const n = needs[id];
+    if (!n) { say("chart.ref-unknown", field, `need:${id} is not a need of this chart`); return undefined; }
+    if (kind && n.kind !== kind) say("chart.need-kind", field, `need:${id} is a ${n.kind}, not a ${kind}`);
+    return n;
+  };
+  const when = (field: string, w: unknown) => { if (w !== undefined) for (const x of whenProblems(field, w, values, needs)) say("chart.when", field + ".when", x.replace(/^[^:]+: /, "")); };
+  /** Literal arguments with every reference checked against the executor's parameter, then given to paramProblems as placeholders. */
+  // `asked`: a sign-in's secret or one-time arguments (a token, a pairing code) are never written: when the executor
+  // needs one, the generated step asks it at that moment (a password field, or a short code field).
+  const argsOf = (field: string, exId: string, args: unknown, refsAllowed: boolean, secretRule: string, asked = false) => {
+    const a = isObj(args) ? args : {};
+    if (args !== undefined && !isObj(args)) say("chart.part-args", `${field}.args`, "an object of arguments");
+    const spec = exInfo(exId)?.args ?? {};
+    const forCheck: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(a)) {
+      if (spec[k] && paramKind(spec[k]) === "secret" || SECRET_ARG.test(k) && !spec[k]) { say(secretRule, `${field}.args.${k}`, `${k} is a secret: the generated step asks it in a password field, a chart never writes it`); continue; }
+      if (isNeedRef(v)) {
+        if (!refsAllowed) { say("repair.args", `${field}.args.${k}`, "a repair takes literals only, never a need"); continue; }
+        const n = needOf(`${field}.args.${k}`, v);
+        if (!n) continue;
+        const vs = spec[k] ? paramValues(spec[k]) : undefined;
+        const words = candidates(n).map(p => p.word);
+        if (spec[k] && (!vs ? paramKind(spec[k]) !== "text" : words.some(w => !vs.includes(w)))) say("chart.ref-kind", `${field}.args.${k}`, `${v} may be ${words.join(", ")}; ${exId} takes ${k} as ${vs ? vs.join(", ") : paramKind(spec[k])}`);
+        forCheck[k] = { input: `need-${k}` };
+        continue;
+      }
+      const r = refOf(v);
+      if (r !== undefined) {
+        if (!refsAllowed) { say("repair.args", `${field}.args.${k}`, "a repair takes literals only, never a value reference"); continue; }
+        const val = values[r];
+        if (!val) { say("chart.ref-unknown", `${field}.args.${k}`, `$${r} is not a value of this chart`); continue; }
+        if (spec[k] && !valueFits(val, spec[k])) say("chart.ref-kind", `${field}.args.${k}`, `$${r} is a ${val.kind} value; ${exId} takes ${k} as a ${paramKind(spec[k])}${Array.isArray(spec[k]) ? ` of ${(spec[k] as string[]).join(", ")}` : ""}`);
+        forCheck[k] = { input: r };
+      } else if (typeof v === "string" && v.startsWith("$")) say("chart.ref-unknown", `${field}.args.${k}`, `${v}: a reference is "$" and a value id, as the whole string`);
+      else forCheck[k] = v;
+    }
+    if (asked) for (const [k, s] of Object.entries(spec)) {
+      if (a[k] !== undefined || (s as { required?: boolean }).required === false) continue;
+      if (paramKind(s) === "secret" || SECRET_ARG.test(k)) forCheck[k] = { input: k };
+    }
+    for (const x of paramProblems(exId, forCheck)) {
+      if (/looks like a secret/.test(x)) say(secretRule, `${field}.args`, x);
+      else say("chart.part-args", `${field}.args`, `${exId}: ${x}`);
+    }
+  };
+
+  // ---- capabilities
+  const caps = Array.isArray(c.capabilities) ? c.capabilities : [];
+  if (!Array.isArray(c.capabilities)) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
+  for (const x of caps) if (x === "forge" || x === "pay") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
+
+  // ---- sign-ins
+  const signins: Record<string, Signin> = isObj(c.signins) ? (c.signins as Record<string, Signin>) : {};
+  if (c.signins !== undefined && !isObj(c.signins)) say("chart.signin-use", "signins", "an object of sign-ins by id");
+  for (const [id, s] of Object.entries(signins)) {
+    const at = `signins.${id}`;
+    unknownKeys(s, "signin", at);
+    if (!PART_ID.test(id)) say("chart.signin-use", at, "a sign-in id is lower-case letters, digits and dashes");
+    if (!(SIGNIN_EXECUTORS as readonly string[]).includes(s?.use)) { say("chart.signin-use", `${at}.use`, `${String(s?.use)} is not a connection executor (${SIGNIN_EXECUTORS.join(", ")})`); continue; }
+    if (!exInfo(s.use)) { say("chart.signin-use", `${at}.use`, `${s.use} is not known to this build`); continue; }
+    argsOf(at, s.use, s.args, true, "chart.signin-secret", true);
+    if (!bothLangs(s.why)) say("chart.texts", `${at}.why`, "why in English and French: the consent screen shows it");
+    if (!isObj(s.proof)) say("chart.proof-check", `${at}.proof`, "a sign-in is proven by a read-only check");
+    else proofCheck(`${at}.proof`, s.proof, say, needs);
+    when(at, s.when);
+    for (const r of s.requires ?? []) if (!/^signin:/.test(r) || !signins[r.slice(7)] || r.slice(7) === id) say("chart.part-requires", `${at}.requires`, `${r}: another sign-in of this chart, as "signin:<id>"`);
+    for (const p of platforms) if (!exInfo(s.use)!.os.includes(p)) say("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}`);
+    if (s.use === "signin.cli") {
+      const lit = Object.fromEntries(Object.entries(s.args ?? {}).filter(([, v]) => !isRef(v)));
+      if (typeof lit.tool === "string" && SIGNIN_TOOL_IDS.includes(lit.tool)) {
+        for (const x of signinArgsProblems(lit)) { const m = /^(tool|flow|hosts|token)\b/.exec(x); say(`signin.${m?.[1] ?? "flow"}`, `${at}.args${m ? `.${m[1]}` : ""}`, x); }
+        if (s.proof?.type !== "signin" || (s.proof.tool ?? s.proof.mind) !== lit.tool) say("signin.proof", `${at}.proof`, `a sign-in with ${lit.tool} is proven by { "type": "signin", "tool": "${lit.tool}" }`);
+        const flow = (typeof lit.flow === "string" ? lit.flow : defaultFlow(lit.tool)) as SigninFlow;
+        if (hostedOk && !s.optional && FLOW_NEEDS[flow]?.some(n => n === "terminal" || n === "gui")) say("chart.signin-hosted", `${at}.args.flow`, `the ${flow} flow needs a screen or a terminal; the chart says it works hosted`);
+      }
+    }
+    if (hostedOk && !s.optional && !exInfo(s.use)!.hosted) say("chart.signin-hosted", `${at}.use`, `${s.use} cannot run hosted; the chart says it works hosted (make it optional, or support.hosted limited)`);
+  }
+
+  // ---- agents
+  const agents = Array.isArray(c.agents) ? c.agents : [];
+  if (c.agents !== undefined && !Array.isArray(c.agents)) say("chart.agent", "agents", "a list of agents");
+  const agentIds = new Set<string>();
+  const automationKeys = new Set((Array.isArray(c.automations) ? c.automations : []).map(a => a?.key));
+  agents.forEach((a, i) => {
+    const at = `agents[${i}]`;
+    unknownKeys(a, "agent", at);
+    if (typeof a?.id !== "string" || !PART_ID.test(a.id)) say("chart.agent", `${at}.id`, "an agent id is lower-case letters, digits and dashes");
+    else if (agentIds.has(a.id) || a.id === "main") say("chart.agent", `${at}.id`, `${a.id} is used twice, or is the main agent`);
+    agentIds.add(a?.id);
+    if (!bothLangs(a?.name)) say("chart.texts", `${at}.name`, "a name in English and French");
+    if (a?.role !== undefined && !AGENT_ROLES.includes(a.role)) say("chart.agent", `${at}.role`, `a role of ${AGENT_ROLES.join(", ")}`);
+    if (!Array.isArray(a?.files) || !a.files.length) say("chart.agent", `${at}.files`, "the text files given to the agent (SOUL.md, AGENTS.md…), under agents/<id>/");
+    const m = a?.model as Record<string, unknown> | string | undefined;
+    const forms = isObj(m) ? ["from", "decision", "id"].filter(k => k in m) : [];
+    if (typeof m === "string") needOf(`${at}.model`, m, "mind");
+    else if (forms.length !== 1) say("chart.agent", `${at}.model`, "\"need:<id>\" (a mind need), or one of { from: \"$<value>\" }, { decision: \"<id>\" }, { id: \"provider/model\" }");
+    else if (forms[0] === "from") { const r = refOf(m!.from); if (!r) say("chart.agent", `${at}.model.from`, "a value reference \"$<id>\""); else if (!values[r]) say("chart.ref-unknown", `${at}.model.from`, `$${r} is not a value of this chart`); }
+    else if (forms[0] === "id" && !MODEL_ID.test(String(m!.id))) say("chart.agent", `${at}.model.id`, "provider/model, such as anthropic/claude-sonnet-4-5");
+    else if (forms[0] === "decision" && !/^[a-z][a-z0-9-]{1,63}$/.test(String(m!.decision))) say("chart.agent", `${at}.model.decision`, "a decision id");
+    if (a?.engine !== undefined && (c.origin !== "alta" || !isObj(a.engine))) say("chart.agent", `${at}.engine`, "the engine block is only for Alta's own agents, and is an object");
+    const perm = a?.permissions;
+    unknownKeys(perm, "permissions", `${at}.permissions`);
+    if (!isObj(perm) || !isObj(perm.tools) || !Array.isArray(perm.tools.allow) || !Array.isArray(perm.tools.deny)) say("chart.agent", `${at}.permissions`, "permissions.tools with allow and deny lists");
+    else if (c.origin !== "alta") for (const t of perm.tools.allow) if ((TOOLS_FLOOR as readonly string[]).includes(t)) say("chart.tools-floor", `${at}.permissions.tools.allow`, `${t} can never be allowed to a community agent`);
+    const ex = perm?.exec;
+    if (ex !== undefined) {
+      if (ex.mode !== "deny" && ex.mode !== "allowlist") say("chart.exec-alta", `${at}.permissions.exec.mode`, "deny or allowlist");
+      if (ex.mode === "allowlist" && c.origin !== "alta") say("chart.exec-alta", `${at}.permissions.exec`, "a community chart never allowlists a program");
+      if (ex.mode !== "allowlist" && ex.allow?.length) say("chart.exec-alta", `${at}.permissions.exec.allow`, "an allow list needs mode allowlist");
+      for (const b of ex.allow ?? []) if (!safePath(b?.bin)) say("chart.exec-alta", `${at}.permissions.exec.allow`, `${b?.bin}: a file of the agent's own folder`);
+    }
+    for (const ch of perm?.channels ?? []) {
+      if (typeof ch === "string" && ch.startsWith("need:")) needOf(`${at}.permissions.channels`, ch, "channel");
+      else if (!["telegram", "whatsapp"].includes(ch)) say("chart.agent", `${at}.permissions.channels`, `unknown channel ${ch}: "need:<id>" (a channel need), or telegram, whatsapp`);
+    }
+    if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
+    else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");
+    for (const k of a?.wake ?? []) if (!automationKeys.has(k)) say("chart.agent", `${at}.wake`, `${k} is not an automation of this chart`);
+    if (a?.watch !== undefined && c.origin !== "alta") say("chart.agent", `${at}.watch`, "the five-function wiring is for Alta's own agents");
+    for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
+    when(at, a?.when);
+  });
+
+  // ---- skills
+  (Array.isArray(c.skills) ? c.skills : []).forEach((s, i) => {
+    const at = `skills[${i}]`;
+    if (isObj(s) && "slug" in s) { if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(s.slug)) || s.path !== `skills/${s.slug}`) say("chart.path", at, "{ slug, path: \"skills/<slug>\" }"); }
+    else if (isObj(s) && "ref" in s) { if (!/^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/.test(String(s.ref)) || !isVersion(s.version) || !/^[0-9a-f]{64}$/.test(String(s.sha256))) say("chart.path", at, "{ ref: \"@scope/name\", version, sha256 }"); }
+    else say("chart.path", at, "a skill is { slug, path } or { ref, version, sha256 }");
+  });
+
+  // ---- automations
+  const autos = Array.isArray(c.automations) ? c.automations : [];
+  const keys = new Set<string>();
+  autos.forEach((a, i) => {
+    const at = `automations[${i}]`;
+    unknownKeys(a, "automation", at);
+    if ("enabled" in (a ?? {})) say("chart.automation-enabled", `${at}.enabled`, "an automation is always created off; a part running automation.enable turns it on");
+    if (!AUTOMATION_KEY.test(String(a?.key))) say("chart.automation", `${at}.key`, "a key of lower-case letters, digits, dots, dashes and underscores");
+    else if (keys.has(a.key)) say("chart.automation", `${at}.key`, `${a.key} is used twice`);
+    keys.add(a?.key);
+    if (!bothLangs(a?.title)) say("chart.texts", `${at}.title`, "a title in English and French");
+    if (a?.agent !== "main" && !agentIds.has(a?.agent)) say("chart.automation", `${at}.agent`, `${String(a?.agent)} is not an agent of this chart (or main)`);
+    const s = a?.schedule as Record<string, unknown> | undefined;
+    const forms = isObj(s) ? ["cron", "daily", "every", "trigger"].filter(k => k in s) : [];
+    if (forms.length !== 1) say("chart.automation", `${at}.schedule`, "one of { cron, tz }, { daily }, { every }, { trigger }");
+    else if (forms[0] === "cron") {
+      if (typeof s!.cron !== "string" || s!.cron.trim().split(/\s+/).length !== 5 || !/^[0-9*/,\- A-Za-z]+$/.test(s!.cron)) say("chart.automation", `${at}.schedule.cron`, "five cron fields");
+      if (s!.tz !== "owner" && !/^(UTC|[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+)$/.test(String(s!.tz))) say("chart.automation", `${at}.schedule.tz`, "owner, or an IANA time zone such as Europe/Paris");
+    } else if (forms[0] === "daily") {
+      const r = refOf(s!.daily);
+      if (r) { if (!values[r]) say("chart.ref-unknown", `${at}.schedule.daily`, `$${r} is not a value of this chart`); else if (values[r].kind !== "text") say("chart.ref-kind", `${at}.schedule.daily`, `$${r} must be a text value (HH:MM)`); }
+      else if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
+    } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
+    else if (forms[0] === "trigger") {
+      if (c.origin !== "alta") say("chart.trigger-alta", `${at}.schedule.trigger`, "a trigger file is code OpenClaw runs: only for Alta's own charts");
+      if (s!.trigger !== `automations/${a.key}.trigger.js`) say("chart.automation", `${at}.schedule.trigger`, `automations/${a.key}.trigger.js`);
+    }
+    if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
+    if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
+    when(at, a?.when);
+  });
+
+  // ---- services, uses, models
+  const services = Array.isArray(c.services) ? c.services : [];
+  const own = new Map<string, Service>();
+  services.forEach((s, i) => {
+    const at = `services[${i}]`;
+    unknownKeys(s, "service", at);
+    if (!SERVICE_ID.test(String(s?.id))) say("service.owner", `${at}.id`, "a service id is 2 to 32 lower-case letters, digits and dashes");
+    else if (own.has(s.id)) say("service.owner", `${at}.id`, `${s.id} is declared twice`);
+    own.set(s?.id, s);
+    const labels = isPerOSTable(s?.label) ? Object.values(s.label as object) : [s?.label];
+    if (!labels.length || labels.some(l => typeof l !== "string" || !/^[A-Za-z0-9@._-]{3,120}$/.test(l))) say("service.owner", `${at}.label`, "the launchd label or the systemd unit, per system");
+    if (s?.port !== undefined && !(Number.isInteger(s.port) && s.port > 0 && s.port < 65536)) say("service.owner", `${at}.port`, "a port on 127.0.0.1");
+    if (s?.health !== undefined) proofCheck(`${at}.health`, s.health, say);
+    when(at, s?.when);
+  });
+  const ports = services.map(s => s?.port).filter(p => p !== undefined);
+  if (new Set(ports).size !== ports.length) say("service.owner", "services", "two services of this chart share a port");
+  for (const o of env.others ?? []) for (const s of o.services ?? []) {
+    if (o.id === c.id) continue;
+    if (own.has(s.id)) say("service.owner", "services", `${s.id} is owned by ${o.id}: write "uses": ["service:${s.id}"] instead`);
+    else if (s.port !== undefined && ports.includes(s.port)) say("service.owner", "services", `port ${s.port} is owned by ${o.id}`);
+  }
+  const uses = Array.isArray(c.uses) ? c.uses : [];
+  for (const u of uses) {
+    const id = /^service:([a-z][a-z0-9-]{1,31})$/.exec(String(u))?.[1];
+    if (!id) say("service.owner", "uses", `${u}: "service:<id>"`);
+    else if (own.has(id)) say("service.owner", "uses", `${id} is owned by this chart: it is not also used`);
+    else if (env.others && !env.others.some(o => (o.services ?? []).some(s => s.id === id))) say("service.owner", "uses", `no chart owns the service ${id}`);
+  }
+  const models = Array.isArray(c.models) ? c.models : [];
+  for (const m of models) if (!LOCAL_MODEL.test(String(m))) say("chart.unknown-key", "models", `${m}: a local model name such as qwen3-embedding:0.6b`);
+
+  // ---- hooks
+  for (const [id, h] of Object.entries(isObj(c.hooks) ? c.hooks as Record<string, Hook> : {})) {
+    unknownKeys(h, "hook", `hooks.${id}`);
+    if (!/^[a-z][a-z0-9_.-]{0,63}$/.test(id) || !(HOOK_KINDS as readonly string[]).includes(h?.kind) || h?.contract !== 1 || typeof h?.doc !== "string" || !h.doc.trim()) say("chart.hook", `hooks.${id}`, `a hook point has a kind (${HOOK_KINDS.join(", ")}), contract 1 and a doc`);
+  }
+
+  // ---- package
+  const pk = c.package;
+  const dataKind = DATA_KINDS.includes(c.kind);
+  if (pk !== undefined) {
+    if (!isObj(pk) || !["chart", "alta-module", "openclaw-skill", "data"].includes(String(pk.type))) say("chart.kind", "package.type", "chart, alta-module, openclaw-skill or data");
+    else if (pk.type === "alta-module") {
+      if (c.origin !== "alta") say("chart.scripts-alta", "package", "alta-module scripts are only for Alta's own charts");
+      if (!isObj(pk.scripts)) say("chart.scripts-alta", "package.scripts", "the install and check scripts, per system");
+      if (pk.module !== undefined && !isObj(pk.module)) say("chart.scripts-alta", "package.module", "the module contract of the engine, an object");
+    } else if (pk.type === "openclaw-skill" && (!pk.slug || !isVersion(pk.version) || !/^[0-9a-f]{64}$/.test(String(pk.sha256)))) say("chart.kind", "package", "a skill is pinned: slug, version, sha256");
+  }
+  if (dataKind && pk?.type !== "data") say("chart.data-only", "package.type", `a ${c.kind} chart is data only: "package": { "type": "data" }`);
+  if (dataKind && caps.length) say("chart.data-only", "capabilities", `a ${c.kind} chart needs no capability`);
+
+  // ---- parts
+  const parts = Array.isArray(c.parts) ? c.parts : [];
+  if (!Array.isArray(c.parts)) say("chart.part-id", "parts", "a list of parts (empty when the chart only adds data)");
+  const partIds = new Set<string>();
+  parts.forEach((p, i) => {
+    const at = `parts[${i}]`;
+    unknownKeys(p, "part", at);
+    if (!PART_ID.test(String(p?.id))) say("chart.part-id", `${at}.id`, "a part id is 1 to 32 lower-case letters, digits and dashes");
+    else if (partIds.has(p.id)) say("chart.part-id", `${at}.id`, `${p.id} is used twice`);
+    partIds.add(p?.id);
+    if (p?.title !== undefined && !bothLangs(p.title)) say("chart.texts", `${at}.title`, "a title in English and French");
+    const ex = exInfo(p?.do);
+    if (!ex) { say("chart.part-executor", `${at}.do`, `${String(p?.do)} is not in the closed list of executors`); return; }
+    if (dataKind && p.do !== "item.data") say("chart.data-only", `${at}.do`, `a ${c.kind} chart only runs item.data`);
+    for (const os of platforms) if (!ex.os.includes(os)) say("chart.part-os", `${at}.do`, `${p.do} does not run on ${os}`);
+    if (hostedOk && !ex.hosted) say("chart.part-os", `${at}.do`, `${p.do} cannot run hosted; the chart says it works hosted`);
+    argsOf(at, p.do, p.args, true, "chart.part-secret");
+    if (p.resources !== undefined) resBlock(`${at}.resources`, p.resources);
+    when(at, p.when);
+    if (!Array.isArray(p.proof)) say("chart.part-proof", `${at}.proof`, "a list of read-only checks");
+    else {
+      p.proof.forEach((k, j) => proofCheck(`${at}.proof[${j}]`, k, say, needs));
+      if (ex.writes && !p.proof.length) say("chart.part-proof", `${at}.proof`, `${p.do} writes: the part needs a proof (the run alone never proves it)`);
+    }
+    const u = p.undo ?? "none";
+    const exUndo = ex.undo ?? "none";
+    const ok = u === "none" || (u === "auto" && exUndo === "auto") || (u === "command" && (exUndo === "command" || exUndo === "auto")) || (u === "archive" && (exUndo === "archive" as string));
+    if (!["auto", "command", "archive", "none"].includes(u)) say("chart.part-undo", `${at}.undo`, "auto, command, archive or none");
+    else if (!ok) say("chart.part-undo", `${at}.undo`, `${p.do} is undone "${exUndo}": the part cannot promise "${u}"`);
+  });
+  const graph = new Map<string, string[]>();
+  parts.forEach((p, i) => {
+    const reqs = Array.isArray(p?.requires) ? p.requires : [];
+    if (p?.requires !== undefined && !Array.isArray(p.requires)) say("chart.part-requires", `parts[${i}].requires`, "a list of part ids, \"signin:<id>\" and \"need:<id>\"");
+    for (const r of reqs) {
+      if (r.startsWith("signin:")) { if (!signins[r.slice(7)]) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such sign-in`); }
+      else if (r.startsWith("need:")) { if (!needs[r.slice(5)]) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such need`); }
+      else if (!partIds.has(r) || r === p.id) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such part`);
+    }
+    graph.set(p?.id, reqs.filter(r => !r.startsWith("signin:") && !r.startsWith("need:")));
+  });
+  const done = new Set<string>(), stack = new Set<string>();
+  const visit = (id: string): boolean => {
+    if (stack.has(id)) return true;
+    if (done.has(id)) return false;
+    stack.add(id);
+    const cyc = (graph.get(id) ?? []).some(visit);
+    stack.delete(id); done.add(id);
+    return cyc;
+  };
+  for (const id of graph.keys()) if (visit(id)) { say("chart.part-cycle", "parts", "parts require each other"); break; }
+
+  // ---- capabilities: exactly those of the executors named
+  const need = new Set<string>();
+  const addCap = (exId: string | undefined) => { const cap = exId ? exInfo(exId)?.cap : null; if (cap) need.add(cap); };
+  parts.forEach(p => addCap(p?.do));
+  Object.values(signins).forEach(s => addCap(s?.use));
+  const repairs = Array.isArray(c.repairs) ? c.repairs : [];
+  repairs.forEach(r => { const k = repairKind(r?.kind); if (k && k.executor !== "part" && k.executor !== "signin") addCap(k.executor); });
+  // A need whose provider is connected by a sign-in may say setup: the generated sign-in step runs with it.
+  const mayCap = new Set(Object.values(needs).some(n => candidates(n).some(p => p.signins.length)) ? ["setup"] : []);
+  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay");
+  if (missingCaps.length || extra.length) say("chart.capabilities", "capabilities", `the executors this chart names need [${[...need].sort().join(", ")}]${missingCaps.length ? `; missing ${missingCaps.join(", ")}` : ""}${extra.length ? `; not needed ${extra.join(", ")}` : ""}`);
+
+  // ---- proofs
+  const pr = c.proofs;
+  if (!isObj(pr)) say("chart.proof-ready", "proofs", "proofs with at least ready");
+  else {
+    unknownKeys(pr, "proofs", "proofs");
+    for (const role of ["installed", "ready"] as const) {
+      const list = pr[role];
+      if (list === undefined) continue;
+      if (!Array.isArray(list)) { say("chart.proof-check", `proofs.${role}`, "a list of checks"); continue; }
+      list.forEach((k, j) => proofCheck(`proofs.${role}[${j}]`, k, say, needs));
+    }
+    if (["agent", "team", "module"].includes(c.kind) && (!Array.isArray(pr.ready) || !pr.ready.length)) say("chart.proof-ready", "proofs.ready", `a ${c.kind} chart says how it is proven ready, end to end`);
+    if (c.kind === "package" && (!Array.isArray(pr.installed) || !pr.installed.length)) say("chart.kind", "proofs.installed", "a package chart says how it is proven installed");
+    const aliveIds = new Set<string>();
+    (Array.isArray(pr.alive) ? pr.alive : []).forEach((a, j) => {
+      const at = `proofs.alive[${j}]`;
+      unknownKeys(a, "alive", at);
+      if (!PART_ID.test(String(a?.id)) || aliveIds.has(a.id)) say("chart.proof-check", `${at}.id`, "a unique id");
+      aliveIds.add(a?.id);
+      if (!isObj(a?.check)) { say("chart.proof-check", `${at}.check`, "a read-only check"); return; }
+      proofCheck(`${at}.check`, a.check, say, needs);
+      if (typeof a.check.type === "string" && !CHEAP_CHECKS.includes(a.check.type)) say("chart.alive-cost", `${at}.check`, `${a.check.type} is not a cheap check: an alive proof costs nothing`);
+      if (a.every !== undefined) { const d = durationS(a.every); if (d === null || d < 300) say("chart.alive-every", `${at}.every`, "a duration of 5m or more (default 15m)"); }
+      if (a.grace !== undefined && !(Number.isInteger(a.grace) && a.grace >= 1 && a.grace <= 20)) say("chart.alive-every", `${at}.grace`, "failures in a row before it counts: 1 to 20 (default 2)");
+      when(at, a.when);
+      for (const r of a.repair ?? []) if (!repairs.some(x => x?.id === r)) say("repair.proof", `${at}.repair`, `${r} is not a repair of this chart`);
+    });
+  }
+
+  // ---- repairs
+  const repairIds = new Set<string>();
+  repairs.forEach((r, i) => {
+    const at = `repairs[${i}]`;
+    unknownKeys(r, "repair", at);
+    if (!PART_ID.test(String(r?.id)) || repairIds.has(r.id)) say("repair.kind", `${at}.id`, "a unique id of lower-case letters, digits and dashes");
+    repairIds.add(r?.id);
+    const k = repairKind(r?.kind);
+    if (!k) { say("repair.kind", `${at}.kind`, `${String(r?.kind)} is not a repair kind (${REPAIR_KIND_IDS.join(", ")})`); return; }
+    const a = isObj(r.args) ? r.args : {};
+    const rspec = exInfo(k.executor)?.args ?? {};
+    for (const [n, v] of Object.entries(a)) {
+      if (isRef(v)) say("repair.args", `${at}.args.${n}`, "a repair takes literals only, never a value reference");
+      else if (looksSecret(v) || (rspec[n] ? paramKind(rspec[n]) === "secret" : SECRET_ARG.test(n))) say("repair.args", `${at}.args.${n}`, "a repair never carries a secret");
+      else if (!k.args.includes(n)) say("repair.args", `${at}.args.${n}`, `${r.kind} takes ${k.args.join(", ") || "no argument"}`);
+    }
+    for (const n of k.args) if (a[n] === undefined) say("repair.args", `${at}.args`, `${r.kind} needs ${n}`);
+    if (r.title !== undefined && !bothLangs(r.title)) say("chart.texts", `${at}.title`, "a title in English and French");
+    if (r.suggest !== undefined && typeof r.suggest !== "boolean") say("repair.kind", `${at}.suggest`, "true or false");
+    const target = (msg: string) => say("repair.target", `${at}.args`, msg);
+    switch (k.kind) {
+      case "service.restart": {
+        const id = String(a.id ?? "");
+        if (uses.includes(`service:${id}`)) say("repair.owner", `${at}.args.id`, `${id} is owned by another chart: only its owner restarts it`);
+        else if (a.id !== undefined && !own.has(id)) target(`${id} is not a service of this chart`);
+        break;
+      }
+      case "model.pull": if (a.model !== undefined && !models.includes(String(a.model))) target(`${a.model} is not in this chart's models`); break;
+      case "gateway.recover": if (c.id !== "alta-os") target("the Gateway is recovered by the chart alta-os only"); break;
+      case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
+      case "signin.refresh": {
+        const tools = Object.values(signins).filter(s => s?.use === "signin.cli").map(s => s.args?.tool);
+        if (a.tool !== undefined && !tools.includes(String(a.tool))) target(`${a.tool} is not a tool this chart signs in with`);
+        else if (a.tool !== undefined && !(signinTool(a.tool) as { refresh?: unknown } | undefined)?.refresh) warn("repair.target", `${at}.args.tool`, `${a.tool} has no refresh command: this repair is never offered`);
+        break;
+      }
+      case "channel.reconnect": case "channel.pair": {
+        const chans = Object.values(signins).filter(s => s?.use === "channel.connect").map(s => s.args?.channel);
+        if (a.channel !== undefined && !chans.includes(String(a.channel))) target(`${a.channel} is not a channel this chart connects`);
+        break;
+      }
+      case "signin.again": if (a.signin !== undefined && !signins[String(a.signin)]) target(`${a.signin} is not a sign-in of this chart`); break;
+      case "part.reapply": if (a.part !== undefined && !partIds.has(String(a.part))) target(`${a.part} is not a part of this chart`); break;
+    }
+  });
+
+  // ---- kinds: what each must and must not have
+  if (kindOk) {
+    const has = (k: keyof Chart) => Array.isArray(c[k]) ? (c[k] as unknown[]).length > 0 : c[k] !== undefined && c[k] !== null;
+    const must = (cond: boolean, field: string, msg: string) => { if (!cond) say("chart.kind", field, msg); };
+    switch (c.kind) {
+      case "agent": must(agents.length === 1, "agents", "an agent chart has exactly one agent"); break;
+      case "team": must(agents.length >= 2, "agents", "a team chart has two agents or more"); break;
+      case "module": must(parts.length > 0, "parts", "a module chart has parts"); break;
+      case "package": must(!!pk && pk.type !== "data", "package", "a package chart says where its program comes from"); must(!has("agents") && !has("automations"), "agents", "a package chart has no agents and no automations"); break;
+      case "skill": must(has("skills"), "skills", "a skill chart lists its skills"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
+      case "system": must(c.origin === "alta", "origin", "a system chart is Alta's own"); break;
+      case "quest-pack": must(has("branch"), "branch", "a quest-pack chart carries its quests (branch)"); break;
+      case "universe": must(has("universe"), "universe", "a universe chart carries its pack"); break;
+    }
+    if (dataKind) for (const k of ["agents", "automations", "services", "signins"] as const) if (has(k)) say("chart.data-only", k, `a ${c.kind} chart writes nothing outside the game's folder`);
+  }
+
+  // ---- what appears in the world, quests, scene
+  if (c.spawn) {
+    const e = c.spawn.entity;
+    if (!e || typeof e.id !== "string" || !e.id || e.id.startsWith("agent:") || e.id === "core") say("chart.spawn", "spawn.entity.id", "an id that does not hide a core entity");
+    if (!e || !(ENTITY_KINDS as readonly string[]).includes(e.kind) || e.kind === "core" || e.kind === "agent") say("chart.spawn", "spawn.entity.kind", "a neutral kind other than core and agent");
+    if (e?.role !== undefined && !AGENT_ROLES.includes(e.role)) say("chart.spawn", "spawn.entity.role", "a known role");
+  }
+  if (c.branch) {
+    const quests = (c.branch as QuestFragment).quests ?? [];
+    for (const q of quests) {
+      if (!q.uid?.includes(`.${c.id}.`) && !q.uid?.startsWith(`${c.id}.`)) say("chart.quest-uid", "branch", `${q.uid}: a chart's quest uid carries its id`);
+      if (env.questUids?.has(q.uid)) say("chart.quest-uid", "branch", `${q.uid}: already in the game`);
+    }
+    const sub = /^alta\.quests\/0\.[23]$/.test(String((c.branch as QuestFragment).schema))
+      ? (env.game ? checkFragment(c.branch as QuestFragment, env.game) : [])
+      : checkGame({ schema: "alta.game/0.3", langs: ["en"], branches: [c.branch as Branch] });
+    for (const x of sub) say("chart.quest-override", "branch", x);
+  }
+  if (c.scene) for (const x of checkScene(c.id, c.scene)) say("chart.kind", "scene", x);
+
+  // ---- locality and online services
+  for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+  if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
+  return out;
+}
+
+/** A proof: a check of the closed list, read by the server; never a game-only check. */
+function proofCheck(field: string, k: Check, say: (rule: string, field: string, msg: string) => void, needs?: Record<string, NeedOf>) {
+  if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
+  if (k.type === "need" && needs && k.chart === undefined && !needs[String(k.id)]) { say("chart.ref-unknown", field, `${String(k.id)} is not a need of this chart`); return; }
+  if (GAME_ONLY_CHECKS.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} describes the game, not the machine: a proof reads the machine`); return; }
+  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : "chart.proof-check", field, x.replace(`${field}: `, ""));
+}
+
+/** The choice rules of alta-game-0.3 on a choice value: one choice can be picked everywhere; one "Recommended" per host. */
+function choiceRules(field: string, v: Value, say: (rule: string, field: string, msg: string) => void) {
+  const step = { id: "v", kind: "choice", title: null, choices: v.choices } as unknown as Step;
+  const small = (v.choices ?? []).some(x => x.resources);
+  const hosts: [string, Host][] = REF_HOST_IDS.flatMap(id => [[id, REF_HOSTS[id]], ...(small ? [[`${id} as the smallest machine`, { ...REF_HOSTS[id], machine: SMALLEST_MACHINE }]] : [])] as [string, Host][]);
+  const said = new Set<string>();
+  for (const [name, h] of hosts) {
+    const cs = choicesFor(step, h);
+    if (!cs.some(x => !x.off) && !said.has("none")) { said.add("none"); say("choice.none-on-host", `${field}.choices`, `no choice can be picked ${name}`); }
+    for (const x of cs) if (x.off && x.choice.recommended && !said.has(`off:${x.choice.id}`)) { said.add(`off:${x.choice.id}`); say("choice.recommended", `${field}.choices`, `${x.choice.id} is recommended but cannot be picked ${name}`); }
+    if (cs.filter(x => x.choice.recommended).length > 1 && !said.has("rec")) { said.add("rec"); say("choice.recommended", `${field}.choices`, "two choices are recommended"); }
+  }
+  for (const x of v.choices ?? []) if (x.host !== undefined && !onHost(x.host, REF_HOSTS.local) && !onHost(x.host, REF_HOSTS["hosted-free"]) && !onHost(x.host, REF_HOSTS["hosted-paid"])) say("choice.recommended", `${field}.choices`, `${x.id}: unknown host`);
+}
+
+/** Problems of a chart, one line each, warnings left out (empty = valid). */
+export function checkChart(c: unknown, env: ChartEnv = {}): string[] {
+  return chartProblems(c, env).filter(p => p.level !== "warning").map(formatChartProblem);
+}
+/** Warnings of a chart, one line each. */
+export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
+  return chartProblems(c, env).filter(p => p.level === "warning").map(formatChartProblem);
+}
+
+// ---------------------------------------------------------------- widening
+
+/**
+ * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
+ * a repair kind, an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
+ */
+export function widenings(old: Chart, next: Chart): string[] {
+  const out: string[] = [];
+  const add = (what: string, a: Iterable<string>, b: Iterable<string>) => { const s = new Set(a); for (const x of b) if (!s.has(x)) out.push(`${what} ${x}`); };
+  add("capability", old.capabilities ?? [], next.capabilities ?? []);
+  const toolsOf = (c: Chart) => (c.agents ?? []).flatMap(a => (a.permissions?.tools?.allow ?? []).map(t => `${a.id}:${t}`));
+  add("tool", toolsOf(old), toolsOf(next));
+  const deniedOf = (c: Chart) => new Set((c.agents ?? []).flatMap(a => (a.permissions?.tools?.deny ?? []).map(t => `${a.id}:${t}`)));
+  const od = deniedOf(old), nd = deniedOf(next);
+  for (const x of od) if (!nd.has(x) && (next.agents ?? []).some(a => a.id === x.split(":")[0])) out.push(`tool no longer denied ${x}`);
+  add("exec", (old.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)), (next.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)));
+  add("channel", (old.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)), (next.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)));
+  const signinKey = ([id, s]: [string, Signin]) => `${id}:${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
+  add("sign-in", Object.entries(old.signins ?? {}).map(signinKey), Object.entries(next.signins ?? {}).map(signinKey));
+  add("repair kind", (old.repairs ?? []).map(r => r.kind), (next.repairs ?? []).map(r => r.kind));
+  add("agent", (old.agents ?? []).map(a => a.id), (next.agents ?? []).map(a => a.id));
+  out.push(...externalWidenings(old, next));
+  // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
+  // follows the player, a new version never widens it in the background).
+  const on = needsOf(old), nn = needsOf(next);
+  for (const [id, n] of Object.entries(nn)) {
+    const o = on[id];
+    if (!o) { out.push(`need ${id}`); continue; }
+    const was = new Set(candidates(o).map(p => p.id));
+    for (const p of candidates(n)) if (!was.has(p.id)) out.push(`need ${id}:${p.id}`);
+  }
+  return out;
+}
+export const widens = (old: Chart, next: Chart) => widenings(old, next).length > 0;
+
+/** The parts that hold for these values, in the order they run: `requires` first, then the order of the list. */
+export function partOrder(c: Chart, chosen: Record<string, unknown> = {}): ChartPart[] {
+  const parts = (c.parts ?? []).filter(p => holds(p.when, chosen));
+  const byId = new Map(parts.map(p => [p.id, p]));
+  const out: ChartPart[] = [], seen = new Set<string>();
+  const visit = (p: ChartPart) => {
+    if (seen.has(p.id)) return;
+    seen.add(p.id);
+    for (const r of p.requires ?? []) { const q = byId.get(r); if (q) visit(q); }
+    out.push(p);
+  };
+  parts.forEach(visit);
+  return out;
+}

@@ -1,0 +1,33 @@
+{
+ "id": "ember",
+ "order": 3,
+ "name": "Emberwild",
+ "tagline": "Every mind is a realm.",
+ "version": "0.1.0",
+ "languages": [
+  "en",
+  "fr"
+ ],
+ "fonts": {
+  "display": "'Palatino', 'Book Antiqua', Georgia, serif",
+  "body": "Georgia, 'Times New Roman', serif"
+ },
+ "distinctive": [
+  "emberwild",
+  "realm",
+  "guildhall",
+  "beacon",
+  "brazier",
+  "watchtower",
+  "bazaar",
+  "barkfolk",
+  "cinderkin",
+  "ironveil",
+  "tidewarden",
+  "wyrm",
+  "renown",
+  "marches",
+  "gold"
+ ],
+ "note": "An original high-fantasy universe. Its names, peoples, places and art are this project's own; nothing is taken from an existing game."
+}

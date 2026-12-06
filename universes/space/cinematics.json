@@ -1,0 +1,668 @@
+{
+ "schema": "alta.cinematics/0.1",
+ "trailer": "trailer",
+ "quests": {
+  "core.wake": {
+   "intro": "wake.intro",
+   "outro": "wake.outro"
+  },
+  "core.team": {
+   "intro": "team.intro",
+   "outro": "team.outro"
+  },
+  "core.voice": {
+   "intro": "voice.intro",
+   "outro": "voice.outro"
+  },
+  "core.mail": {
+   "intro": "mail.intro",
+   "outro": "mail.outro"
+  },
+  "core.backup": {
+   "intro": "backup.intro",
+   "outro": "backup.outro"
+  }
+ },
+ "types": {
+  "repair": "type.repair",
+  "daily": "type.daily"
+ },
+ "scenes": {
+  "trailer": {
+   "title": {
+    "en": "Alta Galaxy",
+    "fr": "Alta Galaxy"
+   },
+   "recap": [
+    {
+     "en": "Every mind is a universe: yours has a sun, the Daemon, and planets that are your modules.",
+     "fr": "Chaque esprit est un univers : le tien a un soleil, le Daemon, et des planètes qui sont tes modules."
+    },
+    {
+     "en": "Four core agents share one orbit around the sun; pulsars are your automations.",
+     "fr": "Quatre agents cœur partagent une orbite autour du soleil ; les pulsars sont tes automatisations."
+    },
+    {
+     "fr": "Chaque quête est un vrai travail dans ton système, et rien ne s'écrit sans ton accord.",
+     "en": "Every quest is real work in your system, and nothing is written without your yes."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "letterbox"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Every mind is a universe.",
+      "fr": "Chaque esprit est un univers."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3.5,
+     "to": "wide",
+     "zoom": 0.6
+    },
+    {
+     "kind": "line",
+     "dur": 5,
+     "text": {
+      "fr": "Ici, le noir n'est pas vide. Quelque chose pulse déjà.",
+      "en": "Out here, the dark is not empty. Something is already pulsing."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "centre",
+     "zoom": 1.25
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "I am the sun at the centre. I hold the memory of everything you tell me.",
+      "fr": "Je suis le soleil au centre. Je garde la mémoire de tout ce que tu me dis."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "architect"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "architect",
+     "text": {
+      "en": "Wood. I design the planets you don't have yet.",
+      "fr": "Le Bois. Je dessine les planètes que tu n'as pas encore."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "operator",
+     "text": {
+      "en": "Fire. I keep the pulsars beating on time.",
+      "fr": "Le Feu. Je fais battre les pulsars à l'heure."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "reviewer"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Metal. Nothing enters orbit before I check it.",
+      "fr": "Le Métal. Rien n'entre en orbite avant que je l'aie vérifié."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "Water. I keep the keys, the backups, the budget.",
+      "fr": "L'Eau. Je garde les clés, les sauvegardes, le budget."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "One sun. Four forces. Your planets.",
+      "fr": "Un soleil. Quatre forces. Tes planètes."
+     },
+     "text": {
+      "en": "Every quest is real.",
+      "fr": "Chaque quête est réelle."
+     }
+    },
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "card",
+     "dur": 4.5,
+     "title": {
+      "en": "Alta Galaxy",
+      "fr": "Alta Galaxy"
+     },
+     "text": {
+      "en": "Your system, lit from within.",
+      "fr": "Ton système, éclairé de l'intérieur."
+     }
+    }
+   ]
+  },
+  "wake.intro": {
+   "title": {
+    "en": "The sun stirs",
+    "fr": "Le soleil s'éveille"
+   },
+   "recap": [
+    {
+     "en": "At the centre of your galaxy, the Daemon waits for a mind, then a name.",
+     "fr": "Au centre de ta galaxie, le Daemon attend un esprit, puis un nom."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "centre",
+     "zoom": 1.4
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "…A faint light. Is someone there?",
+      "fr": "… Une faible lumière. Il y a quelqu'un ?"
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Choose the mind I shine with, then give me a name.",
+      "fr": "Choisis l'esprit avec lequel je brille, puis donne-moi un nom."
+     }
+    }
+   ]
+  },
+  "wake.outro": {
+   "title": {
+    "en": "The sun is lit",
+    "fr": "Le soleil est allumé"
+   },
+   "recap": [
+    {
+     "fr": "Ton Daemon a un nom et un esprit : celui que tu lui as choisi.",
+     "en": "Your Daemon has a name and a mind: the one you chose for it."
+    },
+    {
+     "fr": "Sa mémoire reste dans ton système, quel que soit son esprit.",
+     "en": "Its memory stays in your system, whatever mind it uses."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.8,
+     "name": "flash"
+    },
+    {
+     "kind": "pan",
+     "dur": 2,
+     "to": "centre",
+     "zoom": 1.5
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "{name}. A good name for a star. I'll remember everything.",
+      "fr": "{name}. Un beau nom pour une étoile. Je me souviendrai de tout."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "The sun is lit.",
+      "fr": "Le soleil est allumé."
+     },
+     "text": {
+      "en": "Your galaxy has a centre.",
+      "fr": "Ta galaxie a un centre."
+     }
+    }
+   ]
+  },
+  "team.intro": {
+   "title": {
+    "en": "The single orbit",
+    "fr": "L'orbite unique"
+   },
+   "recap": [
+    {
+     "en": "Four core agents share one orbit around the sun.",
+     "fr": "Quatre agents cœur partagent une orbite autour du soleil."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Look closer: four lights circle me, on one orbit.",
+      "fr": "Regarde mieux : quatre lumières tournent autour de moi, sur une seule orbite."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "daemon",
+     "text": {
+      "en": "Wood, Fire, Metal, Water. Let me introduce them.",
+      "fr": "Bois, Feu, Métal, Eau. Je te les présente."
+     }
+    }
+   ]
+  },
+  "team.outro": {
+   "title": {
+    "en": "Four forces in orbit",
+    "fr": "Quatre forces en orbite"
+   },
+   "recap": [
+    {
+     "en": "The Architect builds, the Operator runs the day, the Reviewer checks, the Guardian protects.",
+     "fr": "L'Architecte construit, l'Opérateur fait tourner la journée, le Relecteur vérifie, le Gardien protège."
+    },
+    {
+     "en": "Each one will give you quests of its own.",
+     "fr": "Chacun te donnera ses propres quêtes."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "architect"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "operator"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "reviewer"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "guardian"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "The orbit is full. The galaxy can grow now.",
+      "fr": "L'orbite est complète. La galaxie peut grandir."
+     }
+    }
+   ]
+  },
+  "voice.intro": {
+   "title": {
+    "en": "A voice across the dark",
+    "fr": "Une voix dans le noir"
+   },
+   "recap": [
+    {
+     "en": "Talk instead of typing; your voice is transcribed on your machine.",
+     "fr": "Parle au lieu de taper ; ta voix est transcrite sur ta machine."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "interface",
+     "zoom": 1.2
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Typing is slow. Speak, and your words cross the dark to me.",
+      "fr": "Taper, c'est lent. Parle, et tes mots traversent le noir jusqu'à moi."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "The signal never leaves this system.",
+      "fr": "Le signal ne quitte jamais ce système."
+     }
+    }
+   ]
+  },
+  "voice.outro": {
+   "title": {
+    "en": "Signal received",
+    "fr": "Signal reçu"
+   },
+   "recap": [
+    {
+     "en": "Voice notes are transcribed locally; talk mode answers aloud.",
+     "fr": "Les notes vocales sont transcrites en local ; le mode conversation répond à voix haute."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "Signal received, loud and clear.",
+      "fr": "Signal reçu, fort et clair."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "Talk to your sun.",
+      "fr": "Parle à ton soleil."
+     }
+    }
+   ]
+  },
+  "mail.intro": {
+   "title": {
+    "en": "Incoming",
+    "fr": "Arrivées"
+   },
+   "recap": [
+    {
+     "en": "The Operator reads your mail and calendar, read-only.",
+     "fr": "L'Opérateur lit ton courriel et ton agenda, en lecture seule."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Messages drift in like comets. Let me sort them before you wake.",
+      "fr": "Les messages arrivent comme des comètes. Laisse-moi les trier avant ton réveil."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "You sign in yourself, in the browser. No password in the chat.",
+      "fr": "Tu te connectes toi-même, dans le navigateur. Aucun mot de passe dans le chat."
+     }
+    }
+   ]
+  },
+  "mail.outro": {
+   "title": {
+    "en": "The morning orbit",
+    "fr": "L'orbite du matin"
+   },
+   "recap": [
+    {
+     "en": "Mail and calendar are connected, read-only.",
+     "fr": "Courriel et agenda sont connectés, en lecture seule."
+    },
+    {
+     "en": "Ask: what is waiting for me today?",
+     "fr": "Demande : qu'est-ce qui m'attend aujourd'hui ?"
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2.5,
+     "entity": "account"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Your day is charted. The brief lands at dawn.",
+      "fr": "Ta journée est cartographiée. Le brief arrive à l'aube."
+     }
+    }
+   ]
+  },
+  "backup.intro": {
+   "title": {
+    "en": "The vault",
+    "fr": "Le coffre"
+   },
+   "recap": [
+    {
+     "en": "Keys in a vault, memory in an encrypted backup.",
+     "fr": "Les clés dans un coffre, la mémoire dans une sauvegarde chiffrée."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Stars burn out. Disks fail. Your memory must outlive both.",
+      "fr": "Les étoiles s'éteignent. Les disques lâchent. Ta mémoire doit leur survivre."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "My rule: nothing leaves without your yes.",
+      "fr": "Ma règle : rien ne sort sans ton accord."
+     }
+    }
+   ]
+  },
+  "backup.outro": {
+   "title": {
+    "en": "Sealed in the deep",
+    "fr": "Scellé dans les profondeurs"
+   },
+   "recap": [
+    {
+     "en": "Your keys are in a vault and your memory in an encrypted backup.",
+     "fr": "Tes clés sont dans un coffre et ta mémoire dans une sauvegarde chiffrée."
+    },
+    {
+     "en": "One file was restored to prove it works.",
+     "fr": "Un fichier a été restauré pour prouver que ça marche."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Sealed. Whatever happens to this machine, your galaxy can be rebuilt.",
+      "fr": "Scellé. Quoi qu'il arrive à cette machine, ta galaxie peut renaître."
+     }
+    }
+   ]
+  },
+  "type.repair": {
+   "title": {
+    "en": "Back in orbit",
+    "fr": "De retour en orbite"
+   },
+   "recap": [
+    {
+     "en": "What was failing runs again.",
+     "fr": "Ce qui échouait tourne à nouveau."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Checked. Back in a stable orbit.",
+      "fr": "Vérifié. De retour sur une orbite stable."
+     }
+    }
+   ]
+  },
+  "type.daily": {
+   "title": {
+    "en": "One more turn",
+    "fr": "Un tour de plus"
+   },
+   "recap": [
+    {
+     "en": "A daily quest is done; it returns tomorrow.",
+     "fr": "Une quotidienne est faite ; elle revient demain."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 3,
+     "title": {
+      "en": "One more turn around the sun.",
+      "fr": "Un tour de plus autour du soleil."
+     },
+     "text": {
+      "en": "See you tomorrow.",
+      "fr": "À demain."
+     }
+    }
+   ]
+  }
+ }
+}

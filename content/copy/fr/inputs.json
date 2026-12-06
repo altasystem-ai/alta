@@ -1,0 +1,23 @@
+{
+ "input.title": "Ce qu'il me faut",
+ "input.pathPlaceholder": "~/Documents/…",
+ "input.emailPlaceholder": "nom@exemple.fr",
+ "input.secretComing": "Le saisir ici arrive dans une prochaine version. Pour l'instant, passe par la connexion de l'outil.",
+ "input.err.required": "Il me faut ça.",
+ "input.err.tooLong": "Trop long : {n} caractères au plus.",
+ "input.err.tooShort": "Trop court : au moins {n} caractères.",
+ "input.err.control": "Il y a ici un caractère qui ne passe pas.",
+ "input.err.form": "Ce n'est pas dans la forme attendue.",
+ "input.err.kept": "Celui-ci est gardé pour autre chose. Choisis-en un autre.",
+ "input.err.email": "Ce n'est pas une adresse e-mail (comme nom@exemple.fr).",
+ "input.err.pathRoot": "Un dossier à toi commence par ~/ (ou /Volumes/ pour un disque).",
+ "input.err.pathUp": "Pas de .. dans le chemin : donne le dossier lui-même.",
+ "input.err.path": "Ce chemin est introuvable sur la machine.",
+ "input.err.number": "Il me faut un nombre.",
+ "input.err.min": "Au moins {n}.",
+ "input.err.max": "Au plus {n}.",
+ "input.err.choice": "Choisis-en un.",
+ "input.err.boolean": "Oui ou non.",
+ "input.err.secretish": "Ça ressemble à un mot de passe ou à une clé : ça ne va pas ici.",
+ "input.err.other": "Ce n'est pas accepté."
+}

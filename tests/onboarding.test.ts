@@ -1,0 +1,202 @@
+// The host condition and the axis variants of the guide (ONBOARDING-V2 §4): beatsFor, resumeAt, guideProofs,
+// onboardingFor and the validators; the host on steps and choices of the quest standard.
+import { describe, expect, it } from "vitest";
+import { beatsFor, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
+import { REF_HOSTS } from "../core/platform/platform";
+import { shownHost } from "../client/app/host";
+import { checkGame, choicesFor, evaluate, type Game } from "../core/quests/standard";
+
+const local = REF_HOSTS.local, free = REF_HOSTS["hosted-free"], paid = REF_HOSTS["hosted-paid"];
+const L = (en: string) => ({ en, fr: en });
+
+/** A small game with the two doors of act 0 (optional), a shared quest and a local-only one. */
+const game: Game = {
+  schema: "alta.game/0.2", langs: ["en", "fr"],
+  branches: [{
+    id: "core", version: "1", title: L("Core"), skills: [],
+    acts: [{ id: 0, title: L("Prologue"), optional: true }, { id: 1, title: L("Act I") }],
+    quests: [
+      { id: "get", uid: "core.get", act: 0, giver: "daemon", title: L("Get"), reward: { xp: 50 },
+        steps: [{ id: "dl", kind: "manual", title: L("Download"), host: "local" }, { id: "curl", kind: "command", title: L("curl"), host: "local", optional: true, cmd: "curl x" }] },
+      { id: "arrive", uid: "core.arrive", act: 0, giver: "daemon", title: L("Arrive"), reward: { xp: 50 },
+        steps: [{ id: "on", kind: "manual", title: L("On"), host: "hosted" }] },
+      { id: "wake", uid: "core.wake", act: 0, giver: "daemon", main: true, title: L("Wake"), requires: ["core.get", "core.arrive"], reward: { xp: 100 },
+        steps: [
+          { id: "film", kind: "manual", title: L("Film"), host: "local" },
+          { id: "mind", kind: "choice", title: L("Mind"), saves: "answers.wake.mind", choices: [
+            { id: "claude", label: L("Claude"), recommended: true, hint: L("Sign in") },
+            { id: "local", label: L("Local"), off: { host: "hosted-free", why: L("Needs a bigger world") } },
+            { id: "credit", label: L("Credit"), host: "hosted-free" },
+          ] },
+        ] },
+      { id: "voice", uid: "core.voice", act: 1, giver: "daemon", title: L("Voice"), requires: ["core.wake"], reward: { xp: 10 },
+        support: { platforms: [{ os: "macos" }], needs: ["audio"] }, steps: [{ id: "talk", kind: "manual", title: L("Talk") }] },
+      { id: "mail", uid: "core.mail", act: 1, giver: "operator", title: L("Mail"), requires: ["core.wake"], reward: { xp: 10 },
+        steps: [{ id: "m", kind: "manual", title: L("Mail") }] },
+    ],
+  }],
+};
+const uids = new Set(game.branches[0].quests.map(q => q.uid));
+
+const guide: Onboarding = {
+  schema: "alta.onboarding/0.2", narrator: "daemon",
+  beats: [
+    { id: "hello", kind: "say", say: L("Hello") },
+    { id: "get", kind: "quest", quest: "core.get", auto: "app-open", say: L("Got it") },
+    { id: "arrive", kind: "quest", quest: "core.arrive", auto: "hosted", say: L("Arrived") },
+    { id: "trial", kind: "say", host: "hosted-free", say: L("A trial") },
+    { id: "wake", kind: "quest", quest: "core.wake", say: L("Wake me"), steps: { film: { say: L("Film") } } },
+    { id: "next", kind: "say", host: "local", track: "core.voice", say: L("Bye") },
+    { id: "next-hosted", kind: "say", host: "hosted", track: "core.mail", say: L("Bye") },
+  ],
+};
+const ids = (h: typeof local) => beatsFor(guide, h).map(b => b.id);
+
+describe("beatsFor: the beats each host plays", () => {
+  it("auto implies its host, host conditions filter, the order is the file's", () => {
+    expect(ids(local)).toEqual(["hello", "get", "wake", "next"]);
+    expect(ids(free)).toEqual(["hello", "arrive", "trial", "wake", "next-hosted"]);
+    expect(ids(paid)).toEqual(["hello", "arrive", "wake", "next-hosted"]);
+    // No host described: local (the 0.1 default).
+    expect(beatsFor(guide, undefined).map(b => b.id)).toEqual(ids(local));
+    // An unknown tier shows neither the trial's text nor the kept world's.
+    expect(beatsFor(guide, { ...free, tier: undefined }).map(b => b.id)).toEqual(["hello", "arrive", "wake", "next-hosted"]);
+  });
+  it("tour stops follow their host", () => {
+    const tour = { id: "t", kind: "tour" as const, stops: [{ walk: "a", say: L("a") }, { walk: "b", say: L("b"), host: "local" as const }] };
+    expect(stopsFor(tour, local)).toHaveLength(2);
+    expect(stopsFor(tour, paid)).toHaveLength(1);
+  });
+  it("resumes at the saved beat, else the next played one, else ends", () => {
+    expect(resumeAt(guide, "wake", free)?.id).toBe("wake");
+    expect(resumeAt(guide, "get", free)?.id).toBe("arrive");       // a local beat saved, then the world is hosted
+    expect(resumeAt(guide, "trial", paid)?.id).toBe("wake");       // paid in the middle of the guide
+    expect(resumeAt(guide, "next", paid)?.id).toBe("next-hosted");
+    expect(resumeAt(guide, "next-hosted", local)).toBeNull();      // nothing after it plays locally: the guide ends
+    expect(resumeAt(guide, undefined, local)?.id).toBe("hello");
+    expect(resumeAt(guide, "nope", free)?.id).toBe("hello");
+  });
+  it("guideProofs counts only the beats this host plays", () => {
+    expect(guideProofs(guide, "wake", false, local)).toEqual(["core.get"]);
+    expect(guideProofs(guide, "wake", false, free)).toEqual(["core.arrive"]);
+    expect(guideProofs(guide, "hello", false, free)).toEqual([]);
+    expect(guideProofs(guide, "next", true, paid)).toEqual(["core.arrive"]);
+    expect(guideProofs(guide, "next", true)).toEqual(["core.get"]);
+  });
+});
+
+describe("onboardingFor: the variant chain (GAPS G01)", () => {
+  const all = {
+    "universes/space/onboarding.agent.json": { n: 1 }, "universes/space/onboarding.json": { n: 2 },
+    "content/onboarding.agent.json": { n: 3 }, "content/onboarding.json": { n: 4 },
+  };
+  it("walks its four levels in order", () => {
+    expect(onboardingFor(all, "space", "agent")?.path).toBe("universes/space/onboarding.agent.json");
+    const { ["universes/space/onboarding.agent.json"]: _a, ...l2 } = all;
+    expect(onboardingFor(l2, "space", "agent")?.path).toBe("universes/space/onboarding.json");
+    const { ["universes/space/onboarding.json"]: _b, ...l3 } = l2;
+    expect(onboardingFor(l3, "space", "agent")?.path).toBe("content/onboarding.agent.json");
+    const { ["content/onboarding.agent.json"]: _c, ...l4 } = l3;
+    expect(onboardingFor(l4, "space", "agent")?.path).toBe("content/onboarding.json");
+    expect(onboardingFor({}, "space", "agent")).toBeNull();
+  });
+  it("no variant, an unknown one, or a host mode falls back to the base guide", () => {
+    expect(onboardingFor(all, "space")?.path).toBe("universes/space/onboarding.json");
+    expect(onboardingFor(all, "claw", "agent")?.path).toBe("content/onboarding.agent.json");
+    expect(onboardingFor(all, "claw", "fleet")?.path).toBe("content/onboarding.json");
+    const hostFile = { ...all, "universes/space/onboarding.hosted.json": { n: 9 } };
+    for (const v of ["hosted", "local", "free", "paid"]) expect(onboardingFor(hostFile, "space", v)?.path).toBe("universes/space/onboarding.json");
+  });
+});
+
+describe("checkOnboarding: the host rules (§4.4)", () => {
+  it("accepts the two doors", () => expect(checkOnboarding(guide, uids, undefined, { game })).toEqual([]));
+  const withBeat = (b: object) => ({ ...guide, beats: [...guide.beats, b] });
+  it("1. refuses an unknown host, and any host in a 0.1 file", () => {
+    expect(checkOnboarding(withBeat({ id: "x", kind: "say", say: L("x"), host: "cloud" }), uids).join()).toMatch(/x: unknown host cloud/);
+    expect(checkOnboarding({ ...guide, schema: "alta.onboarding/0.1", beats: [{ id: "x", kind: "say", host: "local" }] }, uids)).toContain("x: host needs 0.2");
+    expect(checkOnboarding(withBeat({ id: "t", kind: "tour", quest: "core.wake", stops: [{ walk: "a", say: L("a"), host: "moon" }] }), uids).join()).toMatch(/t\.stops\.0: unknown host/);
+  });
+  it("2. refuses a host that contradicts auto", () => {
+    const g = { ...guide, beats: guide.beats.map(b => b.id === "get" ? { ...b, host: "hosted" as const } : b) };
+    expect(checkOnboarding(g, uids)).toContain("get: host hosted contradicts auto app-open");
+    const h = { ...guide, beats: guide.beats.map(b => b.id === "arrive" ? { ...b, host: "local" as const } : b) };
+    expect(checkOnboarding(h, uids)).toContain("arrive: host local contradicts auto hosted");
+  });
+  it("3. refuses a mode without beats", () => {
+    const g = { ...guide, beats: [{ id: "only", kind: "say" as const, host: "local" as const, say: L("x") }] };
+    expect(checkOnboarding(g, uids)).toEqual(["no beat is played hosted-free", "no beat is played hosted-paid"]);
+  });
+  it("4. refuses two beats of one quest played on the same host", () => {
+    expect(checkOnboarding(withBeat({ id: "wake2", kind: "quest", quest: "core.wake", host: "hosted-paid" }), uids)).toContain("wake2: core.wake is already played by wake hosted-paid");
+    // Two beats of one quest that never meet on a host are fine (a variant writes wake and wake-hosted).
+    const split = { ...guide, beats: guide.beats.flatMap(b => b.id === "wake" ? [{ ...b, host: "local" as const }, { ...b, id: "wake-hosted", host: "hosted" as const }] : [b]) };
+    expect(checkOnboarding(split, uids, undefined, { game })).toEqual([]);
+  });
+  it("5. refuses a variant named after a host mode", () => {
+    for (const v of ["local", "hosted", "free", "paid"]) expect(checkOnboarding(guide, uids, undefined, { variant: v })[0]).toMatch(/a host mode is not a variant/);
+    expect(checkOnboarding(guide, uids, undefined, { variant: "agent" })).toEqual([]);
+  });
+  it("6. with the game: playable quests, tracks, step keys and ticks", () => {
+    const g = { ...guide, beats: guide.beats.map(b => b.id === "get" ? { ...b, auto: undefined } : b) };
+    expect(checkOnboarding(g, uids, undefined, { game })).toEqual(["get: core.get cannot be played hosted-free", "get: core.get cannot be played hosted-paid"]);
+    const t = { ...guide, beats: guide.beats.map(b => b.id === "next-hosted" ? { ...b, track: "core.voice" } : b) };
+    expect(checkOnboarding(t, uids, undefined, { game })).toContain("next-hosted: tracks core.voice, which cannot be played hosted-free");
+    const s = { ...guide, beats: guide.beats.map(b => b.id === "wake" ? { ...b, steps: { nope: { say: L("x") } } } : b) };
+    expect(checkOnboarding(s, uids, undefined, { game })).toContain("wake.nope: not a step of core.wake");
+    const tk = withBeat({ id: "tour", kind: "tour", quest: "core.mail", host: "local", stops: [{ walk: "a", say: L("a"), tick: "zz" }] });
+    expect(checkOnboarding(tk, uids, undefined, { game })).toContain("tour: tick zz is not a step of core.mail");
+  });
+});
+
+describe("Quest standard: host on steps and choices (§4.5)", () => {
+  const ctx = (host: typeof local, save = {}) => ({ game, os: host.os, host, checks: {}, provenQuests: {}, save });
+  const v = (e: ReturnType<typeof evaluate>, uid: string) => e.views.find(x => x.quest.uid === uid)!;
+  it("a step hidden by host has no row; a quest without steps here is unavailable for the reason host", () => {
+    const l = evaluate(ctx(local)), h = evaluate(ctx(free));
+    expect(v(l, "core.wake").steps.map(s => s.step.id)).toEqual(["film", "mind"]);
+    expect(v(h, "core.wake").steps.map(s => s.step.id)).toEqual(["mind"]);
+    expect(v(l, "core.arrive")).toMatchObject({ status: "unavailable", unavailable: { reason: "host" } });
+    expect(v(h, "core.get")).toMatchObject({ status: "unavailable", unavailable: { reason: "host" } });
+    expect(v(h, "core.voice").status).toBe("unavailable");
+  });
+  it("the optional act lets the other door's quest not block core.wake", () => {
+    expect(v(evaluate(ctx(local)), "core.wake").status).toBe("locked");
+    expect(v(evaluate(ctx(local, { ticked: { "core.get/dl": true } })), "core.wake").status).toBe("open");
+    expect(v(evaluate(ctx(free, { ticked: { "core.arrive/on": true } })), "core.wake").status).toBe("open");
+  });
+  it("choicesFor: shown here, off with its reason", () => {
+    const mind = game.branches[0].quests[2].steps[1];
+    expect(choicesFor(mind, local).map(c => [c.choice.id, !!c.off])).toEqual([["claude", false], ["local", false]]);
+    expect(choicesFor(mind, free).map(c => [c.choice.id, !!c.off])).toEqual([["claude", false], ["local", true], ["credit", false]]);
+    expect(choicesFor(mind, paid).map(c => c.choice.id)).toEqual(["claude", "local"]);
+  });
+  it("checkGame accepts it, and refuses each bad host", () => {
+    expect(checkGame(game)).toEqual([]);
+    const tweak = (fn: (g: Game) => void) => { const g = structuredClone(game); fn(g); return checkGame(g); };
+    expect(tweak(g => { (g.branches[0].quests[0].steps[0] as any).host = "moon"; })).toContain("core.get/dl: unknown host moon");
+    expect(tweak(g => { (g.branches[0].quests[2].steps[1].choices![2] as any).host = "moon"; })).toContain("core.wake/mind: choice credit: unknown host moon");
+    expect(tweak(g => { g.branches[0].quests[2].steps[1].choices![1].off = { host: "hosted-free", why: { en: "x" } }; })).toContain("core.wake/mind: choice local: off.why needs en and fr");
+    expect(tweak(g => { (g.branches[0].quests[2].steps[1].choices![1].off as any).host = "moon"; })).toContain("core.wake/mind: choice local: off.host unknown");
+    expect(tweak(g => { g.branches[0].quests[2].steps[1].choices![1].recommended = true; })).toContain("core.wake/mind: choice local: recommended but off hosted-free");
+    // One "Recommended" per choice, on every host where the step shows.
+    expect(tweak(g => { g.branches[0].quests[2].steps[1].choices![2].recommended = true; })).toEqual(["core.wake/mind: choice credit: recommended twice on hosted-free (claude, credit)"]);
+    expect(tweak(g => { g.branches[0].quests[2].steps[1].choices = [{ id: "a", label: L("a"), off: { host: "hosted", why: L("no") } }]; }))
+      .toEqual(["core.wake/mind: no choice can be picked hosted-free", "core.wake/mind: no choice can be picked hosted-paid"]);
+    expect(tweak(g => { g.schema = "alta.game/0.1"; })).toContain("core.get/dl: host needs alta.game/0.2");
+  });
+});
+
+describe("client: ?host= and ?axis= replace the host on the demo state only (§4.6)", () => {
+  const server = { ...REF_HOSTS.local };
+  it("on the demo state, or without a server", () => {
+    expect(shownHost("?host=hosted", true, server)).toMatchObject({ mode: "hosted", tier: "free", os: "linux" });
+    expect(shownHost("?host=hosted-paid&axis=play", true, undefined)).toMatchObject({ mode: "hosted", tier: "paid", axis: "play" });
+    expect(shownHost("?axis=agent", true, server)).toMatchObject({ mode: "local", axis: "agent" });
+    expect(shownHost("?host=moon&axis=Bad!", true, server)).toBe(server);
+  });
+  it("ignored on a real world", () => {
+    expect(shownHost("?host=hosted&axis=play", false, server)).toBe(server);
+    expect(shownHost("?host=hosted", false, undefined)).toBeUndefined();
+  });
+});

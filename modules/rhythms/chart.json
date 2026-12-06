@@ -1,0 +1,159 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "rhythms",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Rhythms",
+    "fr": "Rythmes"
+  },
+  "summary": {
+    "en": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to you.",
+    "fr": "Des points d'entretien à dates fixes : planning, bilan, tableau de bord, rangement, revues trimestrielle et annuelle, proposés à toi."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python, skills and one automation), never run there.",
+        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard, des compétences et une automatisation), jamais lancé là."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "skills": [
+    {
+      "slug": "rhythms",
+      "path": "skills/rhythms"
+    },
+    {
+      "slug": "rhythm-planning",
+      "path": "skills/rhythm-planning"
+    },
+    {
+      "slug": "rhythm-checkin",
+      "path": "skills/rhythm-checkin"
+    },
+    {
+      "slug": "rhythm-scorecard",
+      "path": "skills/rhythm-scorecard"
+    },
+    {
+      "slug": "rhythm-cleanup",
+      "path": "skills/rhythm-cleanup"
+    },
+    {
+      "slug": "rhythm-quarterly",
+      "path": "skills/rhythm-quarterly"
+    },
+    {
+      "slug": "rhythm-charter",
+      "path": "skills/rhythm-charter"
+    }
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--no-selftest"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.4.1, <0.6",
+      "workflows": {},
+      "packages": {},
+      "automations": {
+        "ritual": "Daemon · rhythm: hourly 08:15-21:15 local, alta-rhythm due --json (no model, no network); an agent turn only when a checkpoint is due, has not run and its skill is installed"
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "python3",
+            "how": "macOS (Xcode command line tools), 3.9+; alta-rhythm is stdlib only"
+          }
+        ],
+        "engine": [
+          "alta-rhythm"
+        ],
+        "optional": [
+          {
+            "name": "openclaw",
+            "how": "OpenClaw CLI: the workshop skills dir and the Workboard the checkpoints write their cards to"
+          },
+          {
+            "name": "operator-act",
+            "how": "core agent Operator: Check-in reads `operator-act status`"
+          },
+          {
+            "name": "reviewer-act",
+            "how": "core agent Reviewer: Scorecard reads the Reviewer's reports"
+          },
+          {
+            "name": "decision-cache.py",
+            "how": "Engine: the Quarterly review lists the decisions due (`decision-cache.py due --within 100`)"
+          },
+          {
+            "name": "alta-improve",
+            "how": "Engine improve loop: Check-in reads its ledger"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.local/share/rhythms/",
+            "how": "notes (<date>-<checkpoint>.md) and records.jsonl, written by the skills and alta-rhythm record"
+          }
+        ],
+        "accounts": []
+      },
+      "description": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard and Cleanup every ~29.5 days, a quarterly review and a yearly charter review. Each one reads the system, writes a note and proposes cards; it never acts alone."
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "rhythms"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "rhythms"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "rhythms"
+      }
+    ]
+  }
+}

@@ -1,0 +1,335 @@
+// The closed list of executors (PLAN-V2 §3.3), as the core knows it: quest steps (`run.do`) and store items
+// (`install`, `undo`) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is
+// active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot).
+//
+// alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of
+// a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it
+// (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether
+// it reports progress. `executorTableProblems()` keeps those promises coherent (tested on the whole table).
+
+import type { Need, OS } from "../platform/platform";
+import type { InputKind } from "./inputs";
+import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
+import type { Resources } from "../platform/resources";
+
+export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
+/**
+ * The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
+ * loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
+ */
+export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair"];
+
+/**
+ * One argument an executor takes from a step's `run.args`:
+ * - a closed list of values (the 0.2 form): the step gives one of them, or a `choice` input whose choices are all in it;
+ * - the kind of a value (0.3): the step gives a literal of that kind, an input of that kind, or an answer
+ *   (never for `secret`: a secret only comes from a `secret` input, and never lands in `args`).
+ */
+export type ParamSpec = readonly string[] | {
+  kind: InputKind;
+  /** text: a closed list of words (then it behaves like the list form). */
+  values?: readonly string[];
+  /** text: longest length (default 200); number: highest value. */
+  max?: number;
+  /** text: shortest length (default 1); number: lowest value. */
+  min?: number;
+  /** text: an anchored pattern (`^…$`), 200 characters at most. */
+  pattern?: string;
+  /** Default true. */
+  required?: boolean;
+};
+
+/** How a secret reaches the program (AGENTS.md §2), in the order the card offers them. */
+export type SecretVia = "tool" | "page" | "terminal";
+export const SECRET_VIAS: readonly SecretVia[] = ["tool", "page", "terminal"];
+
+/** What installs the program an executor needs when the probe says it is missing (the card's "Install it first"). */
+export type Installs =
+  | { pkg: string }        // a package of `pkg.install`
+  | { pkgArg: string }     // the package named by one of the executor's arguments (each of its values is a package)
+  | { workflow: string };  // a workflow of `workflow.install`
+
+export interface ExecutorInfo {
+  id: string;
+  cap: Capability | null;
+  os: OS[];
+  hosted: boolean;
+  needs?: Need[];
+  /** Writes to OpenClaw or Alta (false: only the game's own folder, or nothing). */
+  writes: boolean;
+  /**
+   * The arguments a quest step may give in `run.args`. Absent: the executor's own validation decides at run time
+   * (and a step may not feed it a secret). A step that gives another argument or value is refused by `checkGame`.
+   */
+  args?: Record<string, ParamSpec>;
+  /**
+   * "plan" (default): a plan card and the player's agreement. "none": one click, only for an executor that writes
+   * nothing (`executorTableProblems` refuses it on a writer).
+   */
+  card?: "plan" | "none";
+  /**
+   * How it is undone: by the game ("auto"), by a command the card shows ("command"), by moving what it created to
+   * ~/.local/share/archive/<date>/ ("archive"), or not at all ("none").
+   */
+  undo?: "auto" | "command" | "archive" | "none";
+  /** The ways a secret may reach it. "page" requires an argument of kind `secret`, and only then. */
+  secret?: { via: SecretVia[]; last4?: boolean };
+  /** The card records sound (local only: needs audio, never hosted). */
+  capture?: "audio";
+  installs?: Installs;
+  /** The executor reports a percentage while it runs. */
+  progress?: boolean;
+  /**
+   * The run asks the player for something while it goes (POST /api/runs/input): "code", the code a sign-in page
+   * shows, typed in the page and handed to the program's standard input as a secret (AGENTS.md §2).
+   */
+  asks?: "code";
+  /**
+   * What it needs of the machine (core/platform/resources.ts): a step that runs it shows the reason instead of its
+   * "Do it" where the server measured less. Kept equal to the program's own preflight.
+   */
+  resources?: Resources;
+  /**
+   * Its work goes on after the run has answered: the result names a job by a random id, whose state (running, done,
+   * failed, unknown) is kept on disk (server/lib/jobs.mjs). Needs `progress`.
+   */
+  job?: boolean;
+  /**
+   * "auto": it may run under the owner's standing grant, without a plan card each time (a repair of a chart). Never
+   * with a secret, a `sudo` need, or the capabilities `pay` and `forge`; never one that undoes by archiving.
+   */
+  repair?: "auto";
+  /**
+   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-0.1.md §8, "External services and
+   * locality"): "install" when it only downloads once, "run" when it talks to an online service each time it is used
+   * or so that what it connects works. Absent: it stays on the machine.
+   */
+  net?: "install" | "run";
+  /**
+   * The hosts it reaches, the widest list (https implied; one leading "*." allowed). Absent with `net`: the code does
+   * not know them (they depend on the agent's model, the module, the provider). Refined by its arguments in
+   * core/charts/external.ts (NET_BY_ARG).
+   */
+  hosts?: readonly string[];
+}
+
+const MAC_LINUX: OS[] = ["macos", "linux"];
+const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo => ({ id, cap: "setup", os, hosted, writes: true });
+
+/** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
+export const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
+/** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
+export const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"] as const;
+/** The six parts of the Alta install (engine/STEPS.md). */
+export const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
+/** OpenClaw settings a step may change (`openclaw.config-set`); never a path that holds a credential. */
+export const CONFIG_PATHS = ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"] as const;
+/** System Settings panes `mac.open-pane` opens. */
+export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const;
+/** Chat channels of OpenClaw a step may connect. */
+export const CHANNELS = ["telegram", "whatsapp"] as const;
+
+const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
+
+/** Homebrew's own hosts (the installer script, the formulae API, the bottles). */
+const BREW_HOSTS = ["brew.sh", "formulae.brew.sh", "ghcr.io", "github.com", "raw.githubusercontent.com", "*.githubusercontent.com"] as const;
+/** What the base installer reaches (engine/install-alta-os.sh: Homebrew, the repositories, Apple's command line tools). */
+const BASE_HOSTS = [...BREW_HOSTS, "swscan.apple.com"] as const;
+/** What `alta-step <part> apply` may download (engine/scripts/install/alta-bootstrap, engine/lib/alta_machine.py). Claude, ChatGPT and Telegram are reached with the model or channel argument (NET_BY_ARG, core/charts/external.ts). */
+const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "registry.npmjs.org", "openclaw.ai", "bun.sh", "astral.sh", "ollama.com", "registry.ollama.ai",
+  "huggingface.co", "*.huggingface.co"] as const;
+const CLAUDE_SIGNIN_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com", "api.anthropic.com"] as const;
+const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net"] as const;
+
+export const EXECUTORS: readonly ExecutorInfo[] = [
+  { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
+  { id: "item.data", cap: null, os: ["macos", "linux", "windows"], hosted: true, writes: false },
+  { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, args: { id: WORKFLOWS } },
+  { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" } } },
+  // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
+  // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
+  // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
+  // pipe, never argv, the environment or a file), or asked by sudo in a Terminal window the player watches.
+  // Its preflight wants 20 GB free on the home's volume (MIN_FREE_GB of engine/install-alta-os.sh).
+  { ...setup("setup.base", false, ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["gui", "sudo"] as Need[], undo: "none" as const, progress: true, secret: { via: ["tool"] as SecretVia[] }, resources: { disk: "20Gi" } },
+  ...["setup.brew", "setup.alta-os", "setup.machine"].map(id => ({
+    ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["sudo"] as Need[], undo: "none" as const, progress: true,
+    secret: { via: ["page", "terminal"] as SecretVia[] }, args: { password: { kind: "secret" as const, required: false } },
+  })),
+  // Point OpenClaw at the player's own Claude or ChatGPT sign-in, in a Terminal window the player watches (OpenClaw
+  // asks in a terminal): `openclaw models auth login --provider anthropic --method cli --set-default`, or openai.
+  { ...setup("setup.claude-signin", true, MAC_LINUX), net: "run", hosts: CLAUDE_SIGNIN_HOSTS, needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
+  { ...setup("setup.openai-signin", true, MAC_LINUX), net: "run", hosts: ["auth.openai.com", "api.openai.com", "chatgpt.com"], needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
+  // `openclaw models auth paste-api-key --provider <id>`: the key on standard input, or typed in a Terminal window.
+  { ...setup("setup.other-signin", true, MAC_LINUX), net: "run", undo: "command", secret: { via: ["page", "terminal"] },
+    args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
+  // `openclaw agents set-identity --agent main --name <name>`; the old name is read first and put back on undo.
+  { ...setup("setup.daemon-name", true, MAC_LINUX), undo: "auto", args: { name: { kind: "text", max: 40 } } },
+  // `alta-step <part> plan|apply|check` (engine/STEPS.md); plan and check only read.
+  ...(["setup.alta-plan", "setup.alta-apply", "setup.alta-check"] as const).map(id => ({
+    ...setup(id, true, MAC_LINUX), writes: id === "setup.alta-apply",
+    ...(id === "setup.alta-apply" ? { net: "install" as const, hosts: ALTA_APPLY_HOSTS, undo: "command" as const, progress: true, secret: { via: ["page"] as SecretVia[] } } : {}),
+    args: {
+      part: ALTA_PARTS,
+      steps: { kind: "text" as const, pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
+      model: { kind: "choice" as const, values: ["local", "claude", "codex"], required: false },
+      channel: { kind: "choice" as const, values: ["telegram", "none"], required: false },
+      embeddings: { kind: "choice" as const, values: ["ollama", "cloud"], required: false },
+      // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
+      with: { kind: "text" as const, pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
+      slug: { kind: "text" as const, pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
+      group: { kind: "text" as const, pattern: "^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$", required: false },
+      company: { kind: "boolean" as const, required: false },
+      display_name: { kind: "text" as const, max: 80, required: false },
+      language: { kind: "text" as const, max: 40, required: false },
+      timezone: { kind: "text" as const, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", required: false },
+      telegram: { kind: "text" as const, pattern: "^(-100[0-9]{5,20}|skip)$", required: false },
+      default_model: { kind: "text" as const, pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", required: false },
+      // apply only: the secrets a part may need, handed to the engine on its standard input (alta-step --secrets-stdin).
+      ...(id === "setup.alta-apply" ? {
+        telegram_token: { kind: "secret" as const, required: false },
+        embeddings_key: { kind: "secret" as const, required: false },
+        embeddings_provider: { kind: "choice" as const, values: ["openai", "voyage"], required: false },
+      } : {}),
+    },
+  })),
+  // Kept for packs written before `signin.cli`: the same run as `signin.cli { tool: mind }` with the tool's default
+  // flow (a link shown in the page), a Terminal window as the other way on a Mac with a screen.
+  { id: "llm.signin", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", args: { mind: ["claude", "codex"] },
+    undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code", installs: { pkgArg: "mind" } },
+  // Sign in with a tool's own command line (core/runs/signin.ts): a tool of the closed table, one of its flows, the
+  // hosts its link may point at. A code asked while it runs, or the token of the `secret` flow, is typed in the page.
+  { id: "signin.cli", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
+    installs: { pkgArg: "tool" },
+    args: { tool: SIGNIN_TOOL_IDS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: HOSTS_PATTERN, max: 2000, required: false },
+      token: { kind: "secret", required: false } } },
+  // `brew install <formula>`, the formula from a closed table of the executor's file.
+  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: [...BREW_HOSTS, "claude.ai"], undo: "command", progress: true, args: { pkg: PKGS } },
+  // `openclaw config set <path> <json> --strict-json`, after the same with `--dry-run` in the plan.
+  { id: "openclaw.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
+  // Opens a pane of System Settings, or an app: changes nothing, so no card.
+  { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["openclaw", "alta"] } },
+  // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
+  // channel's own login. `--token <value>` is never used (argv).
+  { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
+  { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+  // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain.
+  { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
+    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },
+  // `openclaw cron run <id> --wait`: may send a brief, may cost a model call.
+  { id: "automation.run", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
+  // `alta-prefs set <tool>.<key> <json>`.
+  { id: "prefs.set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },
+  // `alta-backup password-init | init <c> | backup <c> | restore-test <c>`: the password is made in the Keychain, never shown.
+  { id: "backup.init", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
+    args: { connector: ["local-disk", "r2"], target: { kind: "path", required: false },
+      endpoint: { kind: "text", pattern: "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$", required: false },
+      bucket: { kind: "text", pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", required: false },
+      key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
+  { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.restore-test", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  // reMarkable: `rmapi` asks a one-time code of my.remarkable.com (typed in the card or in a Terminal window); iPad: a workflow.
+  { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
+    installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
+  // The card records a few seconds; `openclaw infer audio transcribe` says what it heard, kept nowhere.
+  { id: "voice.hear", cap: "ask", os: ["macos"], hosted: false, writes: false, needs: ["audio"], capture: "audio", args: {} },
+  { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true,
+    installs: { workflow: "local-voice" },
+    args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
+  { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["audio"], card: "none", args: { line: ["hello"] } },
+  { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
+  // Agent Charts (docs/standards/alta-chart-0.1.md §19). agent.create renders the agent's text files of an installed
+  // chart into its workspace and adds the agent to OpenClaw; agent.archive moves the workspace to the archive and
+  // removes the agent from OpenClaw's list. `chart` is filled by the quests a chart becomes.
+  { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
+  // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
+  // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.
+  // gateway.recover: the engine's dead-lock recovery of the Gateway (`pulse.py gateway-recover`).
+  { id: "service.restart", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto",
+    args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
+  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
+    args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
+  // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
+  { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
+  // channel.reconnect: in the closed list, not in this version (no real command verified yet).
+  { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
+  { id: "gateway.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // `openclaw update status --json`, `openclaw memory search <fixed query>`: shows a summary, changes nothing.
+  { id: "openclaw.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
+];
+
+export const EXECUTOR_IDS: readonly string[] = EXECUTORS.map(e => e.id);
+export const executorInfo = (id: string) => EXECUTORS.find(e => e.id === id);
+export const executorAccepts = (id: string, os: OS) => !!executorInfo(id)?.os.includes(os);
+
+/** The closed list of a parameter, if it has one. */
+export const paramValues = (s: ParamSpec): readonly string[] | undefined => (Array.isArray(s) ? s : (s as { values?: readonly string[] }).values);
+/** The kind of a parameter (a closed list is a `choice`). */
+export const paramKind = (s: ParamSpec): InputKind => (Array.isArray(s) ? "choice" : (s as { kind: InputKind }).kind);
+export const paramRequired = (s: ParamSpec) => (Array.isArray(s) ? true : (s as { required?: boolean }).required !== false);
+
+/**
+ * Coherence of the table itself (tested on EXECUTORS; a row that breaks it never ships): a card-less executor writes
+ * nothing; a sound recorder runs only where there is audio, never hosted; the "page" way of a secret exists exactly
+ * when an argument is a `secret`; `installs` names a known package, workflow or argument.
+ */
+export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS): string[] {
+  const p: string[] = [];
+  const ids = new Set<string>();
+  for (const e of list) {
+    if (ids.has(e.id)) p.push(`${e.id}: listed twice`);
+    ids.add(e.id);
+    if (e.card === "none" && e.writes) p.push(`${e.id}: card "none" is only for an executor that writes nothing`);
+    if (e.capture && (!e.needs?.includes("audio") || e.hosted)) p.push(`${e.id}: capture needs audio and is never hosted`);
+    const secretArgs = Object.entries(e.args ?? {}).filter(([, s]) => paramKind(s) === "secret");
+    const page = !!e.secret?.via.includes("page");
+    if (secretArgs.length && !page) p.push(`${e.id}: a secret argument needs secret.via "page"`);
+    if (page && !secretArgs.length && !e.asks) p.push(`${e.id}: secret.via "page" needs an argument of kind secret, or a run that asks`);
+    if (e.asks && !page) p.push(`${e.id}: a run that asks a code needs secret.via "page"`);
+    for (const [k, s] of secretArgs) if (paramValues(s)) p.push(`${e.id}: secret argument ${k} cannot have values`);
+    if (e.secret && (!e.secret.via.length || e.secret.via.some(v => !SECRET_VIAS.includes(v)))) p.push(`${e.id}: secret.via unknown`);
+    if (e.secret?.via.includes("terminal") && !e.needs?.includes("terminal") && !page) p.push(`${e.id}: secret.via "terminal" alone needs a terminal`);
+    // A secret can be typed in the game in a hosted world too (HTTPS ends on the
+    // player's own machine). A hosted executor never relies on a Terminal alone for its secret.
+    if (e.hosted && e.secret && !e.secret.via.some(v => v === "page" || v === "tool")) p.push(`${e.id}: a hosted executor takes its secret in the page or through the tool's own sign-in`);
+    const i = e.installs;
+    if (i && "pkg" in i && !(PKGS as readonly string[]).includes(i.pkg)) p.push(`${e.id}: installs an unknown package ${i.pkg}`);
+    if (i && "workflow" in i && !(WORKFLOWS as readonly string[]).includes(i.workflow)) p.push(`${e.id}: installs an unknown workflow ${i.workflow}`);
+    if (i && "pkgArg" in i) {
+      const vs = e.args?.[i.pkgArg] ? paramValues(e.args[i.pkgArg]) : undefined;
+      // A value that is no package of pkg.install gets the card's plain "not installed" sentence.
+      if (!vs || !vs.some(v => (PKGS as readonly string[]).includes(v))) p.push(`${e.id}: installs.pkgArg ${i.pkgArg} must be an argument whose values are packages`);
+    }
+    if (e.job && !e.progress) p.push(`${e.id}: a job reports progress`);
+    if (e.net !== undefined && e.net !== "install" && e.net !== "run") p.push(`${e.id}: net is "install", "run" or absent`);
+    if (e.hosts !== undefined && !e.net) p.push(`${e.id}: hosts without net`);
+    for (const h of e.hosts ?? []) if (!/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)) p.push(`${e.id}: ${h} is not a host name`);
+    if (e.repair !== undefined) {
+      if (e.repair !== "auto") p.push(`${e.id}: repair is "auto" or absent`);
+      if (e.secret || secretArgs.length) p.push(`${e.id}: a repair never takes a secret`);
+      if (e.needs?.includes("sudo")) p.push(`${e.id}: a repair never needs sudo`);
+      if (e.cap === "pay" || e.cap === "forge") p.push(`${e.id}: a repair never pays or forges`);
+      if (e.undo === "archive") p.push(`${e.id}: a repair never archives`);
+    }
+    for (const [k, s] of Object.entries(e.args ?? {})) {
+      if (Array.isArray(s)) continue;
+      const o = s as Exclude<ParamSpec, readonly string[]>;
+      if (o.pattern !== undefined && (o.pattern.length > 200 || !o.pattern.startsWith("^") || !o.pattern.endsWith("$"))) p.push(`${e.id}: ${k}: pattern must be anchored, 200 characters at most`);
+    }
+  }
+  return p;
+}
+
+/** The 0.2 name of `paramProblems` (core/runs/inputs.ts), kept as an alias. */
+export { paramProblems as runArgsProblems } from "./inputs";

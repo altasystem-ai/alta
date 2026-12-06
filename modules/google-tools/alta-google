@@ -1,0 +1,347 @@
+#!/usr/bin/env -S /usr/bin/python3 -I
+"""alta-google: Gmail and Google Calendar for every agent, whatever the model, on top of gogcli (`gog`, openclaw/gogcli).
+
+  alta-google connect [--email ADDR] [--client FILE] [--write] [--json] [--timeout S]
+  alta-google status  [--live] [--json]
+  alta-google disconnect [--json]
+  alta-google mail    [--query Q] [--max N] [--json]      read-only, for scripts (the briefing)
+  alta-google events  [--days N] [--json]                 read-only, for scripts (the briefing)
+  alta-google mcp                                         gog's MCP server on stdio, read-only, never sends
+  alta-google gog-args                                    that gog MCP command line as JSON, to register it elsewhere
+
+gog does the OAuth (Desktop client, loopback, PKCE), keeps the refresh token in the macOS Keychain and talks to Google.
+This file is the thin Alta layer: one account, read-only scopes by default, the JSON shapes the onboarding app and the
+briefing read, and the safety flags every agent gets (--readonly, --gmail-no-send, --wrap-untrusted).
+Nothing goes through an Alta server. Sending mail is never exposed.
+
+Client (highest first): --client FILE, $ALTA_GOOGLE_CLIENT, <config>/client.json, config/client.json of this package,
+then Alta's Desktop client fetched once from $ALTA_GOOGLE_CLIENT_URL (default https://os.altasystem.ai/api/google-client,
+kept out of git) into <config>/client.json; handed to gog only when gog has no OAuth client yet (or with --client). Config dir: ${XDG_CONFIG_HOME:-~/.config}/alta/google.
+gog binary: $ALTA_GOG, then PATH, /opt/homebrew/bin, /usr/local/bin.
+Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
+
+VERSION = "0.2.1"
+HERE = Path(__file__).resolve().parent
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
+G = "https://www.googleapis.com/auth/"
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}")
+SERVICES = "gmail,calendar"
+MCP_TOOLS = "gmail.*,calendar.*"
+
+
+class Fail(Exception):
+    def __init__(self, msg, code=1):
+        super().__init__(msg)
+        self.code = code
+
+
+def emit(o, obj, text):
+    print(json.dumps(obj, ensure_ascii=False) if getattr(o, "json", False) else text, flush=True)
+
+
+def write_private(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def account():
+    return read_json(CONF / "account.json") or {}
+
+
+# ---------------------------------------------------------------- gog
+
+def gog_bin():
+    for p in (os.environ.get("ALTA_GOG"), shutil.which("gog"), "/opt/homebrew/bin/gog", "/usr/local/bin/gog"):
+        if p and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def gog(args, timeout=60, stdin=None):
+    """Run gog; return its JSON (or raw text). Raises Fail with gog's last error line (code 3 when the token is gone)."""
+    b = gog_bin()
+    if not b:
+        raise Fail("gog is not installed (brew install openclaw/tap/gogcli)", 2)
+    try:
+        r = subprocess.run([b, "--no-input", "--color", "never"] + args, capture_output=True, text=True, timeout=timeout,
+                           input=stdin if stdin is not None else "")
+    except subprocess.TimeoutExpired:
+        raise Fail("gog timed out")
+    if r.returncode:
+        lines = [x for x in (r.stderr or r.stdout or "").strip().splitlines() if x.strip()]
+        msg = lines[-1] if lines else f"gog failed ({r.returncode})"
+        raise Fail(msg[:300], 3 if re.search(r"invalid_grant|no (refresh )?token|expired or revoked", msg, re.I) else 1)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return r.stdout
+
+
+def gog_accounts(check=False):
+    d = gog(["auth", "list", "--json"] + (["--check"] if check else []), timeout=60)
+    return d.get("accounts", []) if isinstance(d, dict) else []
+
+
+def load_client(explicit=None):
+    """-> path of a Google Desktop client JSON ({"installed": {...}}), or None."""
+    for p in (explicit, os.environ.get("ALTA_GOOGLE_CLIENT"), CONF / "client.json", HERE / "config" / "client.json"):
+        if p and isinstance((read_json(p) or {}).get("installed"), dict):
+            return Path(p)
+    return None
+
+
+CLIENT_URL = os.environ.get("ALTA_GOOGLE_CLIENT_URL", "https://os.altasystem.ai/api/google-client")
+
+
+def fetch_client():
+    """A fresh Mac has no client: fetch Alta's Desktop client once (https only) into <config>/client.json (600)."""
+    import urllib.request
+    if not CLIENT_URL.startswith(("https://", "file:")):
+        return None
+    try:
+        with urllib.request.urlopen(CLIENT_URL, timeout=20) as r:
+            d = json.loads(r.read(64 * 1024))
+    except (OSError, ValueError):
+        return None
+    if not (isinstance(d, dict) and isinstance(d.get("installed"), dict) and d["installed"].get("client_id")):
+        return None
+    write_private(CONF / "client.json", {"installed": d["installed"]})
+    return CONF / "client.json"
+
+
+def ensure_client(explicit=None):
+    """gog needs an OAuth client once: give it the owner's (or the bundled) client when it has none, or with --client.
+    The JSON goes through stdin, never through the process list."""
+    have = gog(["auth", "credentials", "list", "--json"])
+    has = bool(have.get("clients")) if isinstance(have, dict) else False
+    if has and not explicit:
+        return
+    p = load_client(explicit)
+    if not p and has:
+        return
+    p = p or fetch_client()
+    if not p:
+        raise Fail("no Google OAuth client. Get the Desktop client JSON from Google Cloud and run: "
+                   "alta-google connect --client <file>", 2)
+    d = read_json(p)
+    d["installed"].pop("_source", None)
+    gog(["auth", "credentials", "set", "-"], stdin=json.dumps(d))
+
+
+def services(scopes):
+    s = set(scopes or [])
+    full = "https://mail.google.com/" in s
+    return {"gmail": full or G + "gmail.readonly" in s or G + "gmail.modify" in s,
+            "gmail_drafts": full or G + "gmail.compose" in s or G + "gmail.modify" in s,
+            "calendar": G + "calendar.readonly" in s or G + "calendar.events" in s or G + "calendar" in s,
+            "calendar_write": G + "calendar.events" in s or G + "calendar" in s}
+
+
+def the_account(accounts):
+    """The account Alta uses: the one connect saved, else the first gog account with Gmail or Calendar."""
+    want = account().get("email")
+    for a in accounts:
+        if a.get("email") == want:
+            return a
+    good = [a for a in accounts if set(a.get("services") or []) & {"gmail", "calendar"}]
+    return good[0] if good else None
+
+
+def email_or_fail():
+    a = the_account(gog_accounts())
+    if not a:
+        raise Fail("Google is not connected (alta-google connect --email you@gmail.com)", 3)
+    return a["email"]
+
+
+# ---------------------------------------------------------------- connect / status / disconnect
+
+def connect(o):
+    email = (o.email or account().get("email") or "").strip()
+    if not EMAIL.fullmatch(email):
+        raise Fail("which Google address? alta-google connect --email you@gmail.com", 2)
+    ensure_client(o.client)
+    args = [gog_bin(), "--no-input", "--color", "never", "auth", "add", email, "--services", SERVICES,
+            "--timeout", f"{max(60, o.timeout)}s", "--force-consent"]
+    args += ["--gmail-scope", "full"] if o.write else ["--readonly"]
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+    tail, opened = [], False
+    for line in p.stdout:
+        line = line.strip()
+        if not opened and line.startswith("https://accounts.google.com/"):
+            opened = True
+            emit(o, {"event": "open", "url": line}, "Google is open in your browser. If nothing opened, visit:\n" + line)
+        elif line:
+            tail = (tail + [line])[-5:]
+    if p.wait():
+        msg = tail[-1] if tail else "Google sign-in did not finish"
+        if "mismatch" in msg:
+            msg = f"you allowed another Google account than {email}; try again with that address"
+        raise Fail(msg[:300])
+    write_private(CONF / "account.json", {"email": email, "backend": "gog", "connected_at": int(time.time()), "state": "ok"})
+    st = status_dict(live=False)
+    emit(o, dict(st, event="connected"), f"Connected {email}: " + ", ".join(k for k, v in st["services"].items() if v))
+    return 0
+
+
+def status_dict(live=False):
+    """state: missing (never connected) | ok | revoked (Google refused the token) | offline (could not check) | no_gog."""
+    out = {"connected": False, "email": account().get("email"), "state": "missing", "services": services([]),
+           "backend": "gog", "store": "keychain (gog)", "checked_at": None}
+    if not gog_bin():
+        out["state"] = "no_gog"
+        return out
+    try:
+        a = the_account(gog_accounts(check=live))
+    except Fail as e:
+        out.update(state="offline", error=str(e))
+        return out
+    if not a:
+        return out
+    out.update(email=a["email"], services=services(a.get("scopes")), state="ok")
+    if live:
+        out["checked_at"] = int(time.time())
+        if a.get("valid") is False:
+            out.update(state="revoked", error=str(a.get("error") or "Google refused the saved token")[:200])
+        else:
+            probes = {"gmail": ["gmail", "labels", "list"], "calendar": ["calendar", "calendars", "--max", "1"]}
+            for name, cmd in probes.items():
+                if not out["services"].get(name):
+                    continue
+                try:
+                    gog(["-a", a["email"], "--readonly", "--json"] + cmd, timeout=30)
+                except Fail as e:
+                    out["services"][name] = False
+                    out["services"][{"gmail": "gmail_drafts", "calendar": "calendar_write"}[name]] = False
+                    msg = str(e)
+                    hint = " (enable this API in the Google Cloud project of the OAuth client)" if "has not been used" in msg or "disabled" in msg else ""
+                    out.setdefault("service_errors", {})[name] = msg[:160] + hint
+    out["connected"] = out["state"] in ("ok", "offline")
+    return out
+
+
+def disconnect(o):
+    email = None
+    try:
+        a = the_account(gog_accounts())
+        email = a and a["email"]
+        if email:
+            gog(["auth", "remove", email, "--force"])
+    except Fail:
+        pass
+    try:
+        (CONF / "account.json").unlink()
+    except OSError:
+        pass
+    emit(o, {"event": "disconnected", "email": email},
+         f"Disconnected {email or '(nothing was connected)'}. To revoke the access at Google too: myaccount.google.com/permissions")
+    return 0
+
+
+# ---------------------------------------------------------------- read, for scripts
+
+def gmail_search(query="is:unread newer_than:2d", n=8):
+    e = email_or_fail()
+    n = min(max(1, int(n)), 25)
+    d = gog(["-a", e, "--readonly", "--json", "gmail", "messages", "search", query, "--max", str(n), "--include-body"])
+    out = []
+    for m in (d.get("messages") if isinstance(d, dict) else None) or []:
+        body = re.sub(r"\s+", " ", m.get("body") or "").strip()
+        out.append({"id": m.get("id"), "thread": m.get("threadId"), "from": m.get("from", ""), "subject": m.get("subject", ""),
+                    "date": m.get("date", ""), "snippet": body[:200], "unread": "UNREAD" in (m.get("labels") or [])})
+    return out
+
+
+def calendar_events(days=1, n=50):
+    """Events of every calendar the owner can read, today (days=1) or the next N days, sorted by gog."""
+    e = email_or_fail()
+    days = max(1, min(int(days), 31))
+    window = ["--today"] if days == 1 else ["--days", str(days)]
+    d = gog(["-a", e, "--readonly", "--json", "calendar", "events", "--all", *window, "--max", str(n)])
+    out = []
+    for x in (d.get("events") if isinstance(d, dict) else None) or []:
+        if x.get("status") == "cancelled":
+            continue
+        st, en = x.get("start") or {}, x.get("end") or {}
+        cal = x.get("calendarId") or ""
+        out.append({"id": x.get("id"), "title": x.get("summary") or "(no title)", "calendar": "" if cal in ("primary", e) else cal,
+                    "start": st.get("dateTime") or st.get("date"), "end": en.get("dateTime") or en.get("date"),
+                    "all_day": "date" in st, "location": x.get("location", ""),
+                    "attendees": len(x.get("attendees") or []), "link": x.get("hangoutLink", "")})
+    return out
+
+
+def mcp_args(email, write=False):
+    """gog's MCP server: only Gmail and Calendar tools, fetched text marked untrusted, never sends mail.
+    Read-only unless --write (then drafts and calendar events, still no send)."""
+    base = ["-a", email, "--gmail-no-send", "--wrap-untrusted", "mcp", "--allow-tool", MCP_TOOLS]
+    return base + ["--allow-write"] if write else ["--readonly"] + base
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(prog="alta-google", description="Gmail and Google Calendar for Alta System (on gogcli).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("connect"); c.add_argument("--email"); c.add_argument("--client"); c.add_argument("--write", action="store_true")
+    c.add_argument("--json", action="store_true"); c.add_argument("--timeout", type=int, default=300)
+    st = sub.add_parser("status"); st.add_argument("--live", action="store_true"); st.add_argument("--json", action="store_true")
+    d = sub.add_parser("disconnect"); d.add_argument("--json", action="store_true")
+    m = sub.add_parser("mail"); m.add_argument("--query", default="is:unread newer_than:2d"); m.add_argument("--max", type=int, default=8)
+    m.add_argument("--json", action="store_true")
+    e = sub.add_parser("events"); e.add_argument("--days", type=int, default=1); e.add_argument("--json", action="store_true")
+    mc = sub.add_parser("mcp"); mc.add_argument("--write", action="store_true")
+    ga = sub.add_parser("gog-args"); ga.add_argument("--write", action="store_true")
+    sub.add_parser("version")
+    o = ap.parse_args(argv)
+    try:
+        if o.cmd == "connect":
+            return connect(o)
+        if o.cmd == "status":
+            s = status_dict(live=o.live)
+            sv = ", ".join(k for k, v in s["services"].items() if v) or "none"
+            emit(o, s, f"{s['state']}: {s['email'] or 'not connected'} (services: {sv})")
+            return 0 if s["connected"] else 3
+        if o.cmd == "disconnect":
+            return disconnect(o)
+        if o.cmd == "mail":
+            r = gmail_search(o.query, o.max)
+            emit(o, r, "\n".join(f"{x['from']} | {x['subject']} | {x['snippet'][:120]}" for x in r))
+            return 0
+        if o.cmd == "events":
+            r = calendar_events(days=o.days)
+            emit(o, r, "\n".join(f"{x['start']} {x['end']} {x['title']}" + (f" [{x['calendar']}]" if x['calendar'] else "") for x in r))
+            return 0
+        if o.cmd in ("mcp", "gog-args"):
+            args = mcp_args(email_or_fail(), o.write)
+            if o.cmd == "gog-args":
+                print(json.dumps([gog_bin()] + args))
+                return 0
+            os.execv(gog_bin(), [gog_bin()] + args)
+        print("alta-google " + VERSION)
+        return 0
+    except Fail as e:
+        if getattr(o, "json", False):
+            print(json.dumps({"event": "error", "error": str(e), "code": e.code}), flush=True)
+        else:
+            print("alta-google: " + str(e), file=sys.stderr)
+        return e.code
+    except KeyboardInterrupt:
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

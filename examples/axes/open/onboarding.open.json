@@ -1,0 +1,36 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "what",
+      "kind": "say",
+      "say": [
+        { "en": "This world is a view of your machine: OpenClaw, its agents, modules and automations.", "fr": "Ce monde est une vue de ta machine : OpenClaw, ses agents, ses modules et ses automatisations." },
+        { "en": "Every step below runs a read-only check. Nothing is written without a plan card and your yes.", "fr": "Chaque étape ci-dessous lance une vérification en lecture seule. Rien n'est écrit sans carte de plan et sans ton accord." },
+        { "en": "The theme is optional: you can switch worlds at any time from the top bar.", "fr": "L'habillage est facultatif : tu peux changer de monde à tout moment depuis la barre du haut." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open", "say": { "en": "Proof: this server answered /api/game.", "fr": "Preuve : ce serveur a répondu à /api/game." } },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "arrive", "kind": "quest", "quest": "core.arrive", "auto": "hosted", "say": { "en": "Proof: this hosted world answered /api/game.", "fr": "Preuve : ce monde hébergé a répondu à /api/game." } },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": { "en": "core.wake: identity, model, sign-in. Each step shows the check it runs.", "fr": "core.wake : identité, modèle, connexion. Chaque étape montre la vérification qu'elle lance." },
+      "steps": {
+        "name": {
+          "say": { "en": "Writes IDENTITY.md through the agent; check: identity.", "fr": "Écrit IDENTITY.md par l'agent ; vérification : identity." },
+          "sayDone": { "en": "IDENTITY.md now says {name}.", "fr": "IDENTITY.md indique maintenant {name}." },
+          "input": { "saves": "answers.wake.name", "placeholder": { "en": "Agent name", "fr": "Nom de l'agent" } }
+        },
+        "signin-claude": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } },
+        "signin-codex": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } }
+      },
+      "done": { "en": "All checks green.", "fr": "Toutes les vérifications sont vertes." },
+      "track": "core.backup"
+    }
+  ]
+}

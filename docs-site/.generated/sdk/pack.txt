@@ -1,0 +1,3 @@
+README.md, chart.json
+tree: true
+same archive twice: true

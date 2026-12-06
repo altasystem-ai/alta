@@ -1,0 +1,2101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.game.schema.json",
+  "title": "alta.game/0.3 (reads 0.2 and 0.1): branches, acts, quests, steps",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "enum": [
+        "alta.game/0.1",
+        "alta.game/0.2",
+        "alta.game/0.3"
+      ],
+      "description": "The standard: `alta.game/0.3` (0.2 and 0.1 are still read)."
+    },
+    "langs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "en",
+          "fr"
+        ]
+      },
+      "description": "The languages of the texts: `en`, `fr`."
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/branch"
+      },
+      "description": "The branches of the game."
+    }
+  },
+  "required": [
+    "schema",
+    "branches"
+  ],
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+          "description": "The step's id, unique in its quest: lowercase letters, digits and dashes. The progress is saved under `<quest uid>/<step id>`.",
+          "examples": [
+            "name"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "manual",
+            "choice",
+            "check",
+            "action",
+            "command",
+            "link",
+            "mission"
+          ],
+          "description": "What the step is: `action` (the game does it), `check` (proven by the machine), `choice`, `manual` (the player does it), `command`, `link` or `mission`. See the closed lists."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The step's title, as the player reads it in the quest."
+        },
+        "hint": {
+          "$ref": "#/$defs/text",
+          "description": "One line under the title: what to do, or why."
+        },
+        "ask": {
+          "$ref": "#/$defs/text",
+          "description": "The question a `choice` step asks."
+        },
+        "os": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/os"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The systems the step is shown on. Absent: all. Use it for a step that differs from one system to another."
+        },
+        "arch": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "arm64",
+                  "x64"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The processors the step is shown on (`arm64`, `x64`). Absent: all."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "An optional step does not block the quest: it is done when the required steps are.",
+          "default": false
+        },
+        "check": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "answer",
+                    "entity",
+                    "world",
+                    "mission",
+                    "seen",
+                    "item",
+                    "host",
+                    "identity",
+                    "module",
+                    "automation",
+                    "config",
+                    "file",
+                    "skill",
+                    "service",
+                    "task",
+                    "signin",
+                    "model",
+                    "bin",
+                    "permission",
+                    "channel",
+                    "account",
+                    "backup",
+                    "part",
+                    "probe",
+                    "script",
+                    "agent",
+                    "chart",
+                    "need"
+                  ],
+                  "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "signin"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "tool"
+                        ],
+                        "not": {
+                          "required": [
+                            "mind"
+                          ]
+                        },
+                        "properties": {
+                          "tool": {
+                            "enum": [
+                              "claude",
+                              "codex",
+                              "gh",
+                              "practice"
+                            ],
+                            "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, practice), read only by the tool's own status command."
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "mind"
+                        ],
+                        "not": {
+                          "required": [
+                            "tool"
+                          ]
+                        },
+                        "properties": {
+                          "mind": {
+                            "enum": [
+                              "claude",
+                              "codex"
+                            ],
+                            "description": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "model"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "mind"
+                    ],
+                    "properties": {
+                      "mind": {
+                        "enum": [
+                          "claude",
+                          "codex",
+                          "local"
+                        ],
+                        "description": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "seen"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "key"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$",
+                        "description": "What was seen: a scene id, or `trailer` for the trailer of any world."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "bin"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._+-]{0,63}$",
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "permission"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "enum": [
+                          "microphone",
+                          "speech",
+                          "accessibility",
+                          "screen",
+                          "notifications",
+                          "camera",
+                          "location"
+                        ],
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "channel"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                        "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      },
+                      "state": {
+                        "enum": [
+                          "configured",
+                          "paired"
+                        ],
+                        "description": "What the channel must have: `configured` (it has an account, the default) or `paired` (no pairing request waits).",
+                        "default": "configured"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "account"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "service"
+                    ],
+                    "properties": {
+                      "service": {
+                        "enum": [
+                          "google"
+                        ],
+                        "description": "The account's service, e.g. `google`."
+                      },
+                      "scope": {
+                        "enum": [
+                          "gmail",
+                          "calendar"
+                        ],
+                        "description": "What the account must allow, e.g. `gmail` or `calendar`."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "backup"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "maxAgeHours": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 8784,
+                        "description": "How recent the last backup must be, in hours (at most a year)."
+                      },
+                      "restoreTested": {
+                        "const": true,
+                        "description": "`true`: a restore of the backup must also have been tested."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "host"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "mode"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "local",
+                          "hosted"
+                        ],
+                        "description": "Where the world runs: `local` (the player's machine) or `hosted`."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "part"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "enum": [
+                          "machine",
+                          "mind",
+                          "memory",
+                          "agents",
+                          "map",
+                          "modules"
+                        ],
+                        "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proof: a read-only check that completes the step when it passes. Its `type` comes from the closed list of check types."
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The option's id: the value saved when the player picks it."
+                  },
+                  "label": {
+                    "$ref": "#/$defs/text",
+                    "description": "The option as the player reads it."
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/text",
+                    "description": "One sentence under the label: what this option promises."
+                  },
+                  "recommended": {
+                    "type": "boolean",
+                    "description": "Shows a \"Recommended\" tag. One option at most, never one that can be greyed."
+                  },
+                  "host": {
+                    "enum": [
+                      "local",
+                      "hosted",
+                      "hosted-free",
+                      "hosted-paid"
+                    ],
+                    "description": "Shows the option only on this host: local, hosted, hosted-free or hosted-paid."
+                  },
+                  "off": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "enum": [
+                          "local",
+                          "hosted",
+                          "hosted-free",
+                          "hosted-paid"
+                        ],
+                        "description": "The host where the option is greyed."
+                      },
+                      "why": {
+                        "$ref": "#/$defs/text",
+                        "description": "The reason the player reads under the greyed option."
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "why"
+                    ],
+                    "description": "Shows the option greyed on this host, with its reason: it cannot be picked there."
+                  },
+                  "resources": {
+                    "$ref": "#/$defs/resources",
+                    "description": "What the option needs of the machine (any of cpu, memory, disk, gpu, arch): greyed where the machine has less, with a line that names what is missing. A resource the game did not measure is never refused."
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The options of a `choice` step. The answer is kept under `saves`."
+        },
+        "saves": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`).",
+          "examples": [
+            "answers.daemon.name"
+          ]
+        },
+        "cmd": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "description": "One value per system, for a step that differs from one system to another.",
+                  "properties": {
+                    "macos": {
+                      "description": "The value on macOS.",
+                      "allOf": [
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "linux": {
+                      "description": "The value on Linux.",
+                      "allOf": [
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "windows": {
+                      "description": "The value on Windows.",
+                      "allOf": [
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A command the player copies and runs themselves (`command` step), or one per system."
+        },
+        "open": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                {
+                  "type": "object",
+                  "description": "One value per system, for a step that differs from one system to another.",
+                  "properties": {
+                    "macos": {
+                      "description": "The value on macOS.",
+                      "allOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^https://"
+                        }
+                      ]
+                    },
+                    "linux": {
+                      "description": "The value on Linux.",
+                      "allOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^https://"
+                        }
+                      ]
+                    },
+                    "windows": {
+                      "description": "The value on Windows.",
+                      "allOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^https://"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An `https://` page the step opens (`link` step), or one per system."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string",
+                  "description": "The answer to read, `answers.<key>`."
+                },
+                "equals": {
+                  "type": "string",
+                  "description": "The value it must have."
+                }
+              },
+              "required": [
+                "answer",
+                "equals"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Show the step only when an earlier answer has a value."
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent who speaks on this step, by role. Default: the quest's giver."
+        },
+        "mission": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "agent": {
+                  "enum": [
+                    "daemon",
+                    "architect",
+                    "operator",
+                    "reviewer",
+                    "guardian"
+                  ],
+                  "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
+                  "default": "daemon"
+                },
+                "brief": {
+                  "$ref": "#/$defs/text",
+                  "description": "The instructions the agent receives, in each language (up to 4000 characters)."
+                },
+                "editable": {
+                  "type": "boolean",
+                  "description": "`true`: the player can edit the brief before sending it."
+                },
+                "target": {
+                  "type": "string",
+                  "description": "The entity the mission is about, by id."
+                }
+              },
+              "required": [
+                "brief"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a `mission` step sends to an agent, and to whom. Required on a `mission` step, absent elsewhere."
+        },
+        "run": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "do": {
+                      "enum": [
+                        "agent.message",
+                        "item.data",
+                        "workflow.install",
+                        "automation.enable",
+                        "automation.disable",
+                        "skill.install",
+                        "setup.base",
+                        "setup.brew",
+                        "setup.alta-os",
+                        "setup.machine",
+                        "setup.claude-signin",
+                        "setup.openai-signin",
+                        "setup.other-signin",
+                        "setup.daemon-name",
+                        "setup.alta-plan",
+                        "setup.alta-apply",
+                        "setup.alta-check",
+                        "llm.signin",
+                        "signin.cli",
+                        "pkg.install",
+                        "openclaw.config-set",
+                        "mac.open-pane",
+                        "app.open",
+                        "channel.connect",
+                        "channel.pair-approve",
+                        "connector.connect",
+                        "automation.run",
+                        "prefs.set",
+                        "backup.init",
+                        "backup.run",
+                        "backup.restore-test",
+                        "tablet.pair",
+                        "voice.hear",
+                        "voice.make",
+                        "voice.say",
+                        "memory.import",
+                        "agent.create",
+                        "agent.archive",
+                        "service.restart",
+                        "model.pull",
+                        "signin.refresh",
+                        "channel.reconnect",
+                        "gateway.recover",
+                        "openclaw.read"
+                      ],
+                      "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+                      "examples": [
+                        "setup.daemon-name"
+                      ]
+                    },
+                    "args": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/$defs/argValue"
+                      },
+                      "description": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`."
+                    }
+                  },
+                  "required": [
+                    "do"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "description": "One value per system, for a step that differs from one system to another.",
+                  "properties": {
+                    "macos": {
+                      "description": "The value on macOS.",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "do": {
+                              "enum": [
+                                "agent.message",
+                                "item.data",
+                                "workflow.install",
+                                "automation.enable",
+                                "automation.disable",
+                                "skill.install",
+                                "setup.base",
+                                "setup.brew",
+                                "setup.alta-os",
+                                "setup.machine",
+                                "setup.claude-signin",
+                                "setup.openai-signin",
+                                "setup.other-signin",
+                                "setup.daemon-name",
+                                "setup.alta-plan",
+                                "setup.alta-apply",
+                                "setup.alta-check",
+                                "llm.signin",
+                                "signin.cli",
+                                "pkg.install",
+                                "openclaw.config-set",
+                                "mac.open-pane",
+                                "app.open",
+                                "channel.connect",
+                                "channel.pair-approve",
+                                "connector.connect",
+                                "automation.run",
+                                "prefs.set",
+                                "backup.init",
+                                "backup.run",
+                                "backup.restore-test",
+                                "tablet.pair",
+                                "voice.hear",
+                                "voice.make",
+                                "voice.say",
+                                "memory.import",
+                                "agent.create",
+                                "agent.archive",
+                                "service.restart",
+                                "model.pull",
+                                "signin.refresh",
+                                "channel.reconnect",
+                                "gateway.recover",
+                                "openclaw.read"
+                              ],
+                              "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+                              "examples": [
+                                "setup.daemon-name"
+                              ]
+                            },
+                            "args": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "$ref": "#/$defs/argValue"
+                              },
+                              "description": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`."
+                            }
+                          },
+                          "required": [
+                            "do"
+                          ]
+                        }
+                      ]
+                    },
+                    "linux": {
+                      "description": "The value on Linux.",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "do": {
+                              "enum": [
+                                "agent.message",
+                                "item.data",
+                                "workflow.install",
+                                "automation.enable",
+                                "automation.disable",
+                                "skill.install",
+                                "setup.base",
+                                "setup.brew",
+                                "setup.alta-os",
+                                "setup.machine",
+                                "setup.claude-signin",
+                                "setup.openai-signin",
+                                "setup.other-signin",
+                                "setup.daemon-name",
+                                "setup.alta-plan",
+                                "setup.alta-apply",
+                                "setup.alta-check",
+                                "llm.signin",
+                                "signin.cli",
+                                "pkg.install",
+                                "openclaw.config-set",
+                                "mac.open-pane",
+                                "app.open",
+                                "channel.connect",
+                                "channel.pair-approve",
+                                "connector.connect",
+                                "automation.run",
+                                "prefs.set",
+                                "backup.init",
+                                "backup.run",
+                                "backup.restore-test",
+                                "tablet.pair",
+                                "voice.hear",
+                                "voice.make",
+                                "voice.say",
+                                "memory.import",
+                                "agent.create",
+                                "agent.archive",
+                                "service.restart",
+                                "model.pull",
+                                "signin.refresh",
+                                "channel.reconnect",
+                                "gateway.recover",
+                                "openclaw.read"
+                              ],
+                              "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+                              "examples": [
+                                "setup.daemon-name"
+                              ]
+                            },
+                            "args": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "$ref": "#/$defs/argValue"
+                              },
+                              "description": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`."
+                            }
+                          },
+                          "required": [
+                            "do"
+                          ]
+                        }
+                      ]
+                    },
+                    "windows": {
+                      "description": "The value on Windows.",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "do": {
+                              "enum": [
+                                "agent.message",
+                                "item.data",
+                                "workflow.install",
+                                "automation.enable",
+                                "automation.disable",
+                                "skill.install",
+                                "setup.base",
+                                "setup.brew",
+                                "setup.alta-os",
+                                "setup.machine",
+                                "setup.claude-signin",
+                                "setup.openai-signin",
+                                "setup.other-signin",
+                                "setup.daemon-name",
+                                "setup.alta-plan",
+                                "setup.alta-apply",
+                                "setup.alta-check",
+                                "llm.signin",
+                                "signin.cli",
+                                "pkg.install",
+                                "openclaw.config-set",
+                                "mac.open-pane",
+                                "app.open",
+                                "channel.connect",
+                                "channel.pair-approve",
+                                "connector.connect",
+                                "automation.run",
+                                "prefs.set",
+                                "backup.init",
+                                "backup.run",
+                                "backup.restore-test",
+                                "tablet.pair",
+                                "voice.hear",
+                                "voice.make",
+                                "voice.say",
+                                "memory.import",
+                                "agent.create",
+                                "agent.archive",
+                                "service.restart",
+                                "model.pull",
+                                "signin.refresh",
+                                "channel.reconnect",
+                                "gateway.recover",
+                                "openclaw.read"
+                              ],
+                              "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+                              "examples": [
+                                "setup.daemon-name"
+                              ]
+                            },
+                            "args": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "$ref": "#/$defs/argValue"
+                              },
+                              "description": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`."
+                            }
+                          },
+                          "required": [
+                            "do"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the game does on the player's machine, after the player agrees on the plan card: an executor of the closed list and its arguments, or one per system."
+        },
+        "inputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/input"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The form of the plan card: what the step asks the player before it runs."
+        },
+        "resources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/resources"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the step needs of the machine (any of cpu, memory, disk, gpu, arch), with what its executor needs: where the machine has less, the step says what is missing instead of its \"Do it\"."
+        },
+        "human": {
+          "anyOf": [
+            {
+              "enum": [
+                "speak",
+                "approve",
+                "device",
+                "external",
+                "judge",
+                "before"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why a `manual` step stays with the player: `speak`, `approve`, `device`, `external`, `judge` or `before`. Required on manual steps since `alta.quests/0.3`."
+        },
+        "provenBy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id of a step of the same quest whose check also proves this one, for a step that has no proof of its own."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mission"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "mission"
+            ],
+            "properties": {
+              "mission": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "mission": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "description": "A step of a quest: something the player does, chooses, or the game does and proves."
+    },
+    "argValue": {
+      "description": "An argument of an executor: a literal, the value of an input of the step (`{ \"input\": \"<id>\" }`), or an answer already given (`{ \"answer\": \"answers.<key>\" }`).",
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$",
+              "description": "The id of an input of this step."
+            }
+          },
+          "required": [
+            "input"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string",
+              "pattern": "^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$",
+              "description": "An answer saved by an earlier step, `answers.<key>`."
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The input's id, unique in its step; `run.args` reads it with `{ \"input\": \"<id>\" }`."
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "choice",
+            "email",
+            "path",
+            "number",
+            "boolean",
+            "secret"
+          ],
+          "description": "What the field takes: `text`, `choice`, `email`, `path`, `number`, `boolean` or `secret`."
+        },
+        "label": {
+          "$ref": "#/$defs/textRequired",
+          "description": "The field's label, in each language."
+        },
+        "hint": {
+          "$ref": "#/$defs/text",
+          "description": "One line under the field."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "`false`: the player may leave it empty. Default: required.",
+          "default": true
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "The value the field starts with. Never on a secret."
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$",
+          "description": "Prefill the field from an earlier answer, `answers.<key>`. Never on a secret."
+        },
+        "saves": {
+          "type": "string",
+          "pattern": "^answers\\.[a-z0-9][a-z0-9.\\-_/@]{0,119}$",
+          "description": "Keep the value as an answer, `answers.<key>`, for a later step. Never on a secret.",
+          "examples": [
+            "answers.do-it.name"
+          ]
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The option's id: the value the field takes."
+              },
+              "label": {
+                "$ref": "#/$defs/text",
+                "description": "The option as the player reads it."
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "minItems": 1,
+          "description": "The options of a `choice` field."
+        },
+        "max": {
+          "type": "number",
+          "description": "The largest number (`number`), or the most characters (`text`: 200 by default, at most 2000)."
+        },
+        "min": {
+          "type": "number",
+          "description": "The smallest number (`number`)."
+        },
+        "pattern": {
+          "type": "string",
+          "pattern": "^\\^.*\\$$",
+          "maxLength": 200,
+          "description": "A regular expression a `text` value must match, anchored with `^` and `$`."
+        },
+        "must": {
+          "enum": [
+            "exist",
+            "dir",
+            "file"
+          ],
+          "description": "For a `path`: it must `exist`, or be a `dir` or a `file`."
+        },
+        "not": {
+          "type": "object",
+          "properties": {
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "description": "The refused values, 1 to 64."
+            },
+            "why": {
+              "$ref": "#/$defs/textRequired",
+              "description": "What the field says when one of them is typed, in each language: why, and what to type instead."
+            }
+          },
+          "required": [
+            "values",
+            "why"
+          ],
+          "additionalProperties": false,
+          "description": "For a `text`: values the field refuses although they fit (names kept for something else), compared without case, and the sentence it says then."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "secret"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "default"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "saves"
+                  ]
+                },
+                {
+                  "required": [
+                    "pattern"
+                  ]
+                },
+                {
+                  "required": [
+                    "choices"
+                  ]
+                },
+                {
+                  "required": [
+                    "must"
+                  ]
+                },
+                {
+                  "required": [
+                    "min"
+                  ]
+                },
+                {
+                  "required": [
+                    "max"
+                  ]
+                },
+                {
+                  "required": [
+                    "not"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "choice"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "choices"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "choices"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "max": {
+                "minimum": 1,
+                "maximum": 2000
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "pattern"
+                  ]
+                },
+                {
+                  "required": [
+                    "not"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "path"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {},
+          "else": {
+            "not": {
+              "required": [
+                "must"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "A field of the plan card. The game checks its value in the page and again on the player's machine, with the same rules as `alta lint`."
+    },
+    "quest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The quest's short id, unique in its branch."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The quest's unique id, `<branch>.<id>`, e.g. `core.first-steps`. Progress and links use it.",
+          "examples": [
+            "core.first-steps"
+          ]
+        },
+        "act": {
+          "type": "integer",
+          "description": "The act it belongs to, by number."
+        },
+        "giver": {
+          "type": "string",
+          "description": "The agent who gives the quest, by role (daemon, architect, operator, reviewer, guardian)."
+        },
+        "main": {
+          "type": "boolean",
+          "description": "`true`: a quest of the main story."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The quest's title."
+        },
+        "summary": {
+          "$ref": "#/$defs/text",
+          "description": "One or two sentences: what the player gets from it."
+        },
+        "quote": {
+          "$ref": "#/$defs/text",
+          "description": "A line the giver says when offering it."
+        },
+        "why": {
+          "$ref": "#/$defs/text",
+          "description": "Why it matters, shown in the quest's details."
+        },
+        "ask": {
+          "$ref": "#/$defs/text",
+          "description": "The question the giver asks when offering the quest."
+        },
+        "requires": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The uids of the quests that must be done first."
+        },
+        "level": {
+          "type": "integer",
+          "description": "The level the player must have reached."
+        },
+        "reward": {
+          "type": "object",
+          "properties": {
+            "xp": {
+              "type": "number",
+              "minimum": 0,
+              "description": "The experience it gives. Capped by type: instant 10 to 30, repeatable 30, personal 5."
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The skills it unlocks, by id."
+            }
+          },
+          "required": [
+            "xp"
+          ],
+          "description": "What the player wins when the quest is done."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "description": "The steps, in the order the player sees them."
+        },
+        "type": {
+          "enum": [
+            "campaign",
+            "daily",
+            "repeatable",
+            "instant",
+            "repair",
+            "system",
+            "personal"
+          ],
+          "description": "When it can be played: `campaign` (once, the default), `daily`, `repeatable`, `instant`, `repair`, `system` or `personal`.",
+          "default": "campaign"
+        },
+        "reset": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "description": "`day` or `week`."
+            },
+            "at": {
+              "type": "string",
+              "pattern": "^\\d{2}:\\d{2}$",
+              "description": "The local time it comes back, `HH:MM` (default 04:00).",
+              "default": "04:00"
+            },
+            "weekday": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "description": "For a weekly reset: the day, 1 (Monday) to 7 (Sunday)."
+            }
+          },
+          "required": [
+            "every"
+          ],
+          "description": "When a `daily` quest comes back. Required on daily quests, absent elsewhere."
+        },
+        "repeat": {
+          "type": "object",
+          "properties": {
+            "cooldownS": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Seconds to wait between two rounds."
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many rounds at most."
+            }
+          },
+          "description": "The rhythm of a `repeatable` quest. Only on repeatable quests."
+        },
+        "origin": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "item",
+                "entity",
+                "probe",
+                "task"
+              ],
+              "description": "`item`, `entity`, `probe` or `task`."
+            },
+            "ref": {
+              "type": "string",
+              "description": "Its id."
+            },
+            "since": {
+              "type": "string",
+              "description": "When it started, as an ISO date."
+            }
+          },
+          "required": [
+            "kind",
+            "ref"
+          ],
+          "description": "What a `repair` or `personal` quest was born from. Required on those."
+        },
+        "target": {
+          "type": "string",
+          "description": "The entity the quest is about, by id."
+        },
+        "expires": {
+          "type": "string",
+          "description": "When the quest leaves the game, as an ISO date."
+        },
+        "support": {
+          "$ref": "#/$defs/support",
+          "description": "Where the quest can be played. Absent: as its branch says."
+        }
+      },
+      "required": [
+        "uid",
+        "steps",
+        "reward"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "daily"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "reset"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "reset"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "repeatable"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reward": {
+                "properties": {
+                  "xp": {
+                    "maximum": 30
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "repeat"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "instant"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "steps": {
+                "minItems": 1,
+                "maxItems": 1
+              },
+              "reward": {
+                "properties": {
+                  "xp": {
+                    "minimum": 10,
+                    "maximum": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "repair",
+                  "personal"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "origin"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "personal"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reward": {
+                "properties": {
+                  "xp": {
+                    "maximum": 5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "A quest: its steps, its reward, and when it can be played."
+    },
+    "act": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "The act's number."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The act's title."
+        },
+        "sub": {
+          "$ref": "#/$defs/text",
+          "description": "A subtitle."
+        },
+        "level": {
+          "type": "integer",
+          "description": "The level the player must have reached to open it."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "`true`: the act does not block the story when its quests cannot be played here.",
+          "default": false
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "An act of the story: a chapter that groups quests."
+    },
+    "skill": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The skill's id."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The skill's name."
+        },
+        "desc": {
+          "$ref": "#/$defs/text",
+          "description": "What it lets the player do."
+        },
+        "agent": {
+          "type": "string",
+          "description": "The agent it belongs to, by role."
+        },
+        "after": {
+          "type": "string",
+          "description": "The id of the skill that comes before it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "A skill the player unlocks with quests."
+    },
+    "branch": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The branch's id; quest uids start with it. Ids that start with `_` are reserved for the game."
+        },
+        "version": {
+          "type": "string",
+          "description": "The branch's version."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The branch's title."
+        },
+        "summary": {
+          "$ref": "#/$defs/text",
+          "description": "What the branch is about."
+        },
+        "why": {
+          "$ref": "#/$defs/text",
+          "description": "Why a player would take it."
+        },
+        "acts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/act"
+          },
+          "description": "Its acts."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skill"
+          },
+          "description": "Its skills."
+        },
+        "quests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/quest"
+          },
+          "description": "Its quests."
+        },
+        "item": {
+          "type": "string",
+          "description": "The chart that brought it, by id."
+        },
+        "generated": {
+          "type": "boolean",
+          "description": "`true`: made by the game, not written in a file."
+        },
+        "support": {
+          "$ref": "#/$defs/support",
+          "description": "Where the branch can be played; a quest may narrow it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "A branch of the game: a story with its acts, skills and quests."
+    },
+    "fragment": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "enum": [
+            "alta.quests/0.2",
+            "alta.quests/0.3"
+          ],
+          "description": "The standard: `alta.quests/0.3` (or `alta.quests/0.2`, still read)."
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The branch the quests join, e.g. `core`.",
+          "examples": [
+            "core"
+          ]
+        },
+        "acts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/act"
+          },
+          "description": "Acts added to the branch."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skill"
+          },
+          "description": "Skills added to the branch."
+        },
+        "quests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/quest"
+          },
+          "description": "The quests added."
+        }
+      },
+      "required": [
+        "schema",
+        "branch",
+        "quests"
+      ],
+      "description": "A quest pack: quests (and acts and skills) added to a branch of the game."
+    }
+  },
+  "description": "A whole game file: its branches, each with acts, skills and quests."
+}

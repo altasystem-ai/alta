@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+// Local server of the game. Same security model as Alta's onboarding server.py: bound to 127.0.0.1 only, a random
+// token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
+// body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
+//
+//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair] [--hosted]
+//   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
+//
+// --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
+// the app over IPC ({ type: "world-ready", port, url }).
+// --hosted (or WORLD_MODE=hosted): the world of one player in the cloud, behind the gateway (lib/mode.mjs).
+//
+// This file only starts things: http.mjs (checks, static files), routes/ (the API), game.mjs (what the game reads),
+// save.mjs, checks/ (read-only checks), lib/ (options, paths, capabilities, where programs are).
+
+import { createServer } from "node:http";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { spawn } from "node:child_process";
+import { DEMO, PACKAGED, PORT, flag } from "./lib/args.mjs";
+import { DIST, HOME, MAP } from "./lib/paths.mjs";
+import { CAPS } from "./lib/caps.mjs";
+import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
+import { assertSandbox } from "./lib/sandbox.mjs";
+import { TOKEN, handler } from "./http.mjs";
+import { routes } from "./routes/index.mjs";
+import { findControlUi } from "./game.mjs";
+import { ensureAltaOs } from "./lib/alta-os.mjs";
+import { setShell } from "./lib/sysdialog.mjs";
+
+export { cleanSave } from "./save.mjs";
+
+const server = createServer(handler(routes));
+
+const main = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+const GUARD = flag("--guard-once");
+// API tests run a sandboxed server without a built client; the guard loop serves no page.
+if (main && !GUARD && !existsSync(join(DIST, "index.html")) && process.env.WORLD_SANDBOX !== "1") {
+  console.error("dist/ is missing: run `npm run build` first.");
+  process.exit(2);
+}
+if (main) {
+  // Started by the Mac app (Electron run as node): the programs this server runs must be plain programs again.
+  delete process.env.ELECTRON_RUN_AS_NODE;
+  // The app is our parent: when it goes (even after a crash), so does the server.
+  if (process.send) process.on("disconnect", () => process.exit(0));
+  const problems = modeProblems();
+  if (problems.length) { console.error(problems.join("\n")); process.exit(2); }
+  assertSandbox({ home: HOME });
+  if (GUARD) {
+    // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
+    const { guardOnce } = await import("./charts/guard.mjs");
+    const rows = await guardOnce({ caps: CAPS });
+    for (const r of rows) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
+    console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
+    process.exit(0);
+  }
+  // The Mac app carries Alta OS: its own copy in ~/alta_system/alta-os, which every Alta OS command runs from.
+  if (PACKAGED && !HOSTED) {
+    try {
+      const a = ensureAltaOs();
+      process.env.ALTA_OS_DIR = a.dir;
+      console.log(`Alta OS: ${a.dir.replace(HOME, "~")} (${a.state})`);
+    } catch (e) { console.error(`Alta OS could not be copied: ${e.message}`); }
+  }
+}
+if (main && !GUARD) server.listen(PORT, BIND, () => {
+  // `--port 0`: the system picked a free port; Host checks and the link use the real one.
+  const port = server.address().port;
+  setListenPort(port);
+  const link = HOSTED ? PUBLIC_ORIGIN : `http://127.0.0.1:${port}/?t=${TOKEN}`;
+  // The Mac app started this server as its child: it gets the address over IPC, and the link (with its token) is not
+  // printed, so no log keeps it.
+  const ipc = process.send ? m => process.send(m) : process.parentPort ? m => process.parentPort.postMessage(m) : null;
+  if (ipc) ipc({ type: "world-ready", port, url: link });
+  // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
+  if (ipc && !HOSTED) setShell(ipc);
+  console.log(`World server on 127.0.0.1:${port} · ${DEMO ? "showing the demo world" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo world is shown)" : ""}`);
+  if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
+  findControlUi();
+  console.log(CAPS.ask ? "The game may send your words to your agents (--allow-ask)." : "The game does not send anything to your agents (start with --allow-ask to allow it).");
+  const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
+  if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);
+  if (flag("--open")) spawn("open", [link], { stdio: "ignore", detached: true }).unref();
+});

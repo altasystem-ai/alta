@@ -1,0 +1,159 @@
+// The guard loop (docs/standards/alta-chart-0.1.md §13, "Who does what"): reads the `alive` proofs of every installed
+// chart, decides with decideRepair (core/charts/repairs.ts) and runs only a repair the owner granted, through the
+// repair's own executor, with the actor "guard". A script: no model, no Gateway needed, nothing typed.
+//
+//   node server/server.mjs --guard-once [--allow-repair]     one round, then exit (the job ai.altasystem.guard runs
+//                                                             it every 5 minutes; the `map` part installs that job)
+//
+// Without the machine switch (`--allow-repair`, the capability `repair`) the loop only reads: every repair is asked.
+// State on disk:
+//   ~/.local/state/alta/guard/state.json          per proof: failures in a row, last reading, the open incident;
+//                                                  the incidents of the last 24 h (flapping)
+//   ~/.local/share/lifecycle/guardian/actions.jsonl   one line per run, refusal, give-up or pause (the Guardian's ledger,
+//                                                  read by the Reviewer every day): { ts, ts_s, verb: "repair", marker,
+//                                                  at, chart, repair, kind, proof, attempt, result, ms, grant }.
+//                                                  No value, no argument beyond the declared ones, no program output.
+// Success is only the proof passing again: the run's own exit code proves nothing.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { randomBytes } from "node:crypto";
+import { HOME, MAP } from "../lib/paths.mjs";
+import { installedChart, release } from "../lib/charts.mjs";
+import { installed } from "../lib/releases.mjs";
+import { core } from "../lib/core.mjs";
+import { openclaw } from "../lib/bins.mjs";
+import { runCheck } from "../checks/index.mjs";
+import { executorInfo } from "../runs/registry.mjs";
+import { readGrants, repairDigest, setPaused } from "./grants.mjs";
+
+const R = await core("charts/repairs.ts");
+const C = await core("charts/chart.ts");
+
+const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
+export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
+export const ledgerPath = () => join(HOME, ".local/share/lifecycle/guardian/actions.jsonl");
+const LOCK = () => join(HOME, ".local/state/alta/bootstrap/lock");
+const DEFAULT_EVERY_S = 15 * 60;
+
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+function writePrivate(file, data) {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, JSON.stringify(data) + "\n", { mode: 0o600 });
+  renameSync(tmp, file);
+}
+
+/** One ledger line (the Guardian's ledger format: ts, ts_s, verb, marker, then the repair's fields). */
+export function ledger(entry, now = Date.now()) {
+  const d = new Date(now);
+  const line = { ts: d.toISOString(), ts_s: Math.floor(now / 1000), verb: "repair", at: d.toISOString(), ...entry };
+  mkdirSync(dirname(ledgerPath()), { recursive: true, mode: 0o700 });
+  appendFileSync(ledgerPath(), JSON.stringify(line) + "\n", { mode: 0o600 });
+  return line;
+}
+
+/** The ledger's repair lines, newest last (the last `max`). */
+export function ledgerLines(max = 200) {
+  let text = "";
+  try { text = readFileSync(ledgerPath(), "utf8"); } catch { return []; }
+  return text.split("\n").filter(Boolean).slice(-2000).map(l => { try { return JSON.parse(l); } catch { return null; } })
+    .filter(l => l && l.verb === "repair").slice(-max);
+}
+
+/** Why the machine is busy, or null: an apply holds the engine's lock, or a job (a download, an install) runs. */
+function busy(now) {
+  if (existsSync(LOCK())) {
+    // The engine holds its lock with flock while an apply runs: a free lock can be taken, a held one cannot.
+    const r = spawnSync("/usr/bin/python3", ["-I", "-c", "import fcntl,sys\nf=open(sys.argv[1])\ntry:\n fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)\nexcept OSError:\n sys.exit(3)", LOCK()], { timeout: 5000 });
+    if (r.status === 3) return "apply";
+  }
+  const dir = join(HOME, ".local/state/alta/jobs");
+  try {
+    for (const f of readdirSync(dir)) {
+      const j = readJson(join(dir, f));
+      if (j?.state === "running" && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
+    }
+  } catch {}
+  return null;
+}
+
+/** Runs one repair through its executor (constant argv inside it); { ok, error? }. Tests pass their own. */
+async function runRepair(repair) {
+  const kind = R.repairKind(repair.kind);
+  const info = executorInfo(kind?.executor);
+  if (!info || !existsSync(join(EXEC, info.file))) return { ok: false, error: `${repair.kind} is not in this version` };
+  const ex = (await import(pathToFileURL(join(EXEC, info.file)).href)).default;
+  const args = repair.args ?? {};
+  const problems = ex.validate?.(args) ?? ["no validate"];
+  if (problems.length) return { ok: false, error: problems[0] };
+  const ac = new AbortController();
+  try {
+    const r = await ex.run(args, { signal: ac.signal, log() {}, progress() {}, keep() {}, state: undefined, env: { actor: "guard" } });
+    return r?.ok ? { ok: true } : { ok: false, error: String(r?.error ?? "failed").slice(0, 200) };
+  } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
+}
+
+/**
+ * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status} }. Returns what it did, per proof:
+ * [{ chart, proof, status, decision? , result? }].
+ */
+export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check } = {}) {
+  const st = readJson(statePath()) ?? { proofs: {}, incidents: [] };
+  st.proofs ??= {}; st.incidents ??= [];
+  const day = now - R.REPAIR_RULES.dayMs;
+  st.incidents = st.incidents.filter(i => i.at > day);
+  const grants = readGrants();
+  const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
+  const env = { home: HOME, openclaw: openclaw(), map: readJson(MAP), bridges: null, skills: async () => null };
+  const out = [];
+  let pausedNow = !!grants.paused;
+  for (const id of Object.keys(installed())) {
+    const ic = installedChart(id);
+    if (!ic || release(id)?.removing) continue;
+    const digests = Object.fromEntries((ic.chart.repairs ?? []).map(r => [r.id, repairDigest(ic.chart, r.id)]));
+    for (const proof of ic.chart.proofs?.alive ?? []) {
+      const key = `${id}/${proof.id}`;
+      const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
+      const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
+      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, proof: proof.id, status: "not-due" }); continue; }
+      const res = check ? await check(proof.check) : await runCheck(proof.check, env);
+      ps.lastAt = now;
+      const passed = res.status === "pass";
+      const before = ps.incident;
+      const inc = R.nextIncident(before, id, proof.id, passed, now);
+      if (!inc) {
+        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt }, now);
+        st.proofs[key] = { failures: 0, incident: null, lastAt: now };
+        out.push({ chart: id, proof: proof.id, status: res.status });
+        continue;
+      }
+      if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id }); inc.counted = true; }
+      const decision = R.decideRepair(inc, ic.chart, grants, { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests }, now);
+      const row = { chart: id, proof: proof.id, status: res.status, decision: decision.do };
+      if (decision.do === "run") {
+        const t0 = Date.now();
+        const r = await run(decision.repair);
+        const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };
+        inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
+        inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
+        runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind });
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, grant: decision.grant.id }, now);
+        row.result = r.ok ? "ran" : "failed";
+      } else if (decision.do === "ask" && inc.asked !== decision.reason) {
+        inc.asked = decision.reason;
+        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason }, now);
+        if (decision.pause && !pausedNow) { setPaused(true); pausedNow = true; ledger({ marker: "WARN", chart: id, proof: proof.id, result: "paused", reason: "circuit-breaker" }, now); }
+      } else if (decision.do === "give-up" && !inc.gaveUp) {
+        inc.gaveUp = true;
+        ledger({ marker: "FAIL", chart: id, proof: proof.id, result: "gave-up", reason: decision.reason }, now);
+      }
+      st.proofs[key] = { failures: inc.failures, incident: inc, lastAt: now };
+      out.push(row);
+    }
+  }
+  writePrivate(statePath(), st);
+  return out;
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "acts": [
+    { "id": 90, "title": { "en": "Every day", "fr": "Au quotidien" }, "sub": { "en": "Small rounds, proven by the machine. No streak: skip a day and nothing is lost.", "fr": "De petites tournées, prouvées par la machine. Pas de série : si tu sautes un jour, rien n'est perdu." } }
+  ],
+  "quests": [
+    {
+      "id": "daily-hello", "uid": "core.daily-hello", "act": 90, "giver": "daemon", "type": "daily",
+      "reset": { "every": "day", "at": "00:00" },
+      "title": { "en": "Good morning, Daemon", "fr": "Bonjour, Daemon" },
+      "summary": { "en": "Say hello to your Daemon; the map shows it is awake.", "fr": "Dis bonjour à ton Daemon ; la carte montre qu'il est éveillé." },
+      "why": { "en": "A short daily check that the agent you talk to is up. Skip a day and nothing is lost.", "fr": "Un petit contrôle chaque jour : l'agent à qui tu parles est bien là. Si tu sautes un jour, rien n'est perdu." },
+      "reward": { "xp": 15 },
+      "steps": [
+        { "id": "awake", "kind": "check", "title": { "en": "Your Daemon is running", "fr": "Ton Daemon tourne" }, "check": { "type": "entity", "id": "agent:daemon", "state": ["running"] } },
+        { "id": "hello", "kind": "manual", "human": "speak", "title": { "en": "Say hello in the chat", "fr": "Dis-lui bonjour dans la discussion" } }
+      ]
+    },
+    {
+      "id": "daily-automations", "uid": "core.daily-automations", "act": 90, "giver": "operator", "type": "daily",
+      "reset": { "every": "day", "at": "00:00" },
+      "title": { "en": "Automations in order", "fr": "Automatisations en ordre" },
+      "summary": { "en": "No automation is in error on the map.", "fr": "Aucune automatisation n'est en erreur sur la carte." },
+      "why": { "en": "Done by itself when every automation runs; when one is in error, fixing it is the quest.", "fr": "Se valide seule quand toutes les automatisations tournent ; quand l'une est en erreur, la réparer est la quête." },
+      "reward": { "xp": 25 },
+      "steps": [
+        { "id": "look", "kind": "manual", "human": "judge", "optional": true, "title": { "en": "Look over the automations on the map", "fr": "Passe les automatisations en revue sur la carte" } },
+        { "id": "no-error", "kind": "check", "title": { "en": "No automation in error", "fr": "Aucune automatisation en erreur" }, "check": { "type": "world", "kind": "automation", "state": ["error"], "max": 0 } }
+      ]
+    },
+    {
+      "id": "weekly-team", "uid": "core.weekly-team", "act": 90, "giver": "reviewer", "type": "daily",
+      "reset": { "every": "week", "at": "00:00", "weekday": 1 },
+      "title": { "en": "The whole team is ready", "fr": "Toute l'équipe est prête" },
+      "summary": { "en": "Once a week: no agent is incomplete, degraded or in error.", "fr": "Une fois par semaine : aucun agent incomplet, dégradé ou en erreur." },
+      "reward": { "xp": 20 },
+      "steps": [
+        { "id": "agents", "kind": "check", "title": { "en": "Every agent is set up", "fr": "Chaque agent est configuré" }, "check": { "type": "world", "kind": "agent", "state": ["incomplete", "degraded", "error"], "max": 0 } }
+      ]
+    },
+    {
+      "id": "repeat-checkin", "uid": "core.repeat-checkin", "act": 90, "giver": "daemon", "type": "repeatable",
+      "repeat": { "cooldownS": 21600 },
+      "title": { "en": "Check in with your Daemon", "fr": "Fais le point avec ton Daemon" },
+      "summary": { "en": "Tell it what you are working on, then turn it in. Again in six hours if you like.", "fr": "Dis-lui sur quoi tu travailles, puis rends la quête. De nouveau dans six heures si tu veux." },
+      "reward": { "xp": 10 },
+      "steps": [
+        { "id": "awake", "kind": "check", "title": { "en": "Your Daemon is running", "fr": "Ton Daemon tourne" }, "check": { "type": "entity", "id": "agent:daemon", "state": ["running"] } },
+        { "id": "tell", "kind": "manual", "human": "speak", "title": { "en": "Tell it what you are working on", "fr": "Dis-lui sur quoi tu travailles" } }
+      ]
+    },
+    {
+      "id": "repeat-modules", "uid": "core.repeat-modules", "act": 90, "giver": "architect", "type": "repeatable",
+      "repeat": { "cooldownS": 86400 },
+      "title": { "en": "Every module complete", "fr": "Tous les modules complets" },
+      "summary": { "en": "No installed module is incomplete or in error. Turn it in at most once a day.", "fr": "Aucun module installé n'est incomplet ou en erreur. À rendre au plus une fois par jour." },
+      "reward": { "xp": 20 },
+      "steps": [
+        { "id": "modules", "kind": "check", "title": { "en": "No module incomplete or in error", "fr": "Aucun module incomplet ou en erreur" }, "check": { "type": "world", "kind": "module", "state": ["incomplete", "degraded", "error"], "max": 0 } }
+      ]
+    }
+  ]
+}

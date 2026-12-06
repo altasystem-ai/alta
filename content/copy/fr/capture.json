@@ -1,0 +1,20 @@
+{
+ "capture.label": "Enregistreur",
+ "capture.record": "Enregistrer",
+ "capture.again": "Recommencer",
+ "capture.stop": "Arrêter",
+ "capture.level": "Niveau du son",
+ "capture.hint": "{s} s au plus. L'enregistrement reste sur cette machine et il est effacé une fois utilisé.",
+ "capture.read": "Lis ceci à voix haute :",
+ "capture.sending": "J'envoie l'enregistrement…",
+ "capture.sent": "{s} s enregistrées. Tu peux donner ton accord, ou recommencer.",
+ "capture.short": "C'était trop court. Enregistre-toi un peu plus longtemps.",
+ "capture.tooBig": "Cet enregistrement est trop gros. Fais-en un plus court.",
+ "capture.refused": "L'enregistrement a été refusé : 30 secondes et 2 Mo au plus.",
+ "capture.notHere": "Cette carte ne prend plus d'enregistrement. Ferme-la et ouvre-la de nouveau.",
+ "capture.denied": "Le micro n'est pas autorisé pour cette page. Autorise-le dans le navigateur (et dans Réglages Système, Confidentialité, Micro), puis réessaie.",
+ "capture.noMic": "Aucun micro n'a été trouvé sur cette machine.",
+ "capture.failed": "L'enregistrement n'a pas marché. Réessaie.",
+ "capture.heard": "J'ai entendu : « {text} »",
+ "capture.nothing": "Je n'ai rien entendu. Réessaie, un peu plus fort."
+}

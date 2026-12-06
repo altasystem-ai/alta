@@ -1,0 +1,223 @@
+// Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md,
+// "Sign-in"). One executor, `signin.cli`, runs any tool of the closed table below in one of five shapes (`flow`); one
+// check, `signin { tool }`, proves it. A quest pack only names a tool, a flow and the hosts its link may point at:
+// the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a
+// program, an argument or a host outside this table (AGENTS.md §1, closed lists).
+//
+// The five flows (the SDK's templates, `alta new signin --template <flow>`):
+//   link-code     the program prints a sign-in link; the page shows it as a button that opens the player's own
+//                 browser; the code the provider then shows is pasted in the page, and goes to the program's standard
+//                 input as a secret (Claude Code: `claude auth login`).
+//   device-code   the program prints a link and a short code; the page shows both; the player types the code on the
+//                 provider's page; the program waits for the provider by itself (Codex `login --device-auth`, gh).
+//   email-link    the program sends an e-mail (or shows a link) and waits; the player confirms in their own browser;
+//                 the program, then the proof, see it.
+//   secret        a password or a token typed in the page goes to the program's standard input (AGENTS.md §2).
+//   tool-browser  the program's own flow in a Terminal window on the player's Mac (it opens that Mac's browser):
+//                 local, with a screen only.
+//
+// Nothing here runs anything: the server (server/exec/signin-cli.mjs) reads this table, and the SDK checks packs
+// against it. The functions at the end read a program's output (link, code, prompt, problem) and are pure.
+
+import type { Need } from "../platform/platform";
+
+export const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"] as const;
+export type SigninFlow = (typeof SIGNIN_FLOWS)[number];
+/** Flows whose program prints a link the page shows: each needs its hosts. */
+export const LINK_FLOWS: readonly SigninFlow[] = ["link-code", "device-code", "email-link"];
+/** What each flow needs from the host (a Terminal window and a screen for the tool's own browser flow). */
+export const FLOW_NEEDS: Readonly<Record<SigninFlow, readonly Need[]>> = {
+  "link-code": [], "device-code": [], "email-link": [], secret: [], "tool-browser": ["terminal", "gui"],
+};
+
+type T2 = { en: string; fr: string };
+
+/** One way a tool signs in: constant arguments, and how to read what it prints. */
+export interface SigninWay {
+  /** The program's arguments, constant. */
+  argv: readonly string[];
+  /** link flows: the hosts its link may point at (the widest list; a pack declares a part of it). https only. */
+  hosts?: readonly string[];
+  /** link flows: the paths its link may have (exact, or a prefix ending with "/"). */
+  paths?: readonly string[];
+  /** device-code: the shape of the short code the player types on the provider's page (anchored). */
+  code?: string;
+  /** link-code: a piece of the line that asks for the code (the program waits on its standard input). */
+  prompt?: string;
+  /** Environment variables set to a program that opens nothing, so no browser opens on the machine of the server. */
+  noBrowser?: readonly string[];
+  /** Lines the program writes about a pasted code it did not take, while it still waits: key → a piece of the line. */
+  problems?: Readonly<Record<string, string>>;
+  /** Minutes before the game stops waiting (the provider's link or code expires). */
+  minutes: number;
+}
+
+export interface SigninTool {
+  id: string;
+  /** The program's name (found by the server in its PATH). */
+  program: string;
+  /** What the player signs in to ("Claude", "GitHub"). */
+  label: T2;
+  /** The program, as the player knows it ("Claude Code", "GitHub CLI"). */
+  product: string;
+  /** The flows it offers. */
+  ways: Partial<Record<SigninFlow, SigninWay>>;
+  /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. */
+  status: { argv: readonly string[]; read: "json-loggedIn" | "exit-0" };
+  /** The package of `pkg.install` that installs it (the card's "Install it first"). */
+  pkg?: string;
+  /**
+   * The tool's own command that renews its session with what it already holds: no secret typed, same account, same
+   * scopes (the repair `signin.refresh`). Absent: the tool renews by itself when used, or has no such command; the
+   * repair is then never offered. Only set once the real command was verified.
+   */
+  refresh?: { argv: readonly string[] };
+  /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
+  practice?: boolean;
+}
+
+const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com"] as const;
+
+/**
+ * The closed table. Each row was read from the tool itself:
+ *   claude  Claude Code 2.1: `claude auth login` prints "If the browser didn't open, visit: <link>" then "Paste code
+ *           here if prompted >" and reads a line on its standard input (also when it is not a terminal). It opens a
+ *           browser with $BROWSER when set. Its link: https://claude.ai/oauth/authorize?… (short form) or
+ *           https://claude.com/cai/oauth/authorize?…, https://platform.claude.com/oauth/authorize?… (Console).
+ *   codex   Codex CLI: `codex login --device-auth` prints https://auth.openai.com/codex/device and a one-time code
+ *           (codex-rs/login/src/device_code_auth.rs); `codex login --with-api-key` reads a key on standard input.
+ *   gh      GitHub CLI 2.106: `gh auth login --web` without a terminal prints "First copy your one-time code: XXXX-XXXX"
+ *           and "Open this URL to continue in your web browser:" and the device page of github.com; `--with-token`
+ *           reads a token on standard input. It opens a browser with $GH_BROWSER, else $BROWSER.
+ *   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
+ */
+export const SIGNIN_TOOLS: readonly SigninTool[] = [
+  {
+    id: "claude", program: "claude", label: { en: "Claude", fr: "Claude" }, product: "Claude Code", pkg: "claude",
+    ways: {
+      "link-code": {
+        argv: ["auth", "login"], hosts: CLAUDE_HOSTS, paths: ["/oauth/authorize", "/cai/oauth/authorize"],
+        prompt: "Paste code here", noBrowser: ["BROWSER"], minutes: 15,
+        problems: {
+          incomplete: "doesn't look like the full code",
+          local: "only works in a browser on this machine",
+          address: "That's a web address, not the code",
+          verification: "looks like a verification code",
+        },
+      },
+      "tool-browser": { argv: ["auth", "login"], minutes: 15 },
+    },
+    status: { argv: ["auth", "status", "--json"], read: "json-loggedIn" },
+  },
+  {
+    id: "codex", program: "codex", label: { en: "ChatGPT", fr: "ChatGPT" }, product: "Codex", pkg: "codex",
+    ways: {
+      "device-code": { argv: ["login", "--device-auth"], hosts: ["auth.openai.com"], paths: ["/codex/device"], code: "^[A-Z0-9]{4,8}(-[A-Z0-9]{4,8}){1,2}$", noBrowser: ["BROWSER"], minutes: 15 },
+      secret: { argv: ["login", "--with-api-key"], minutes: 2 },
+      "tool-browser": { argv: ["login"], minutes: 15 },
+    },
+    status: { argv: ["login", "status"], read: "exit-0" },
+  },
+  {
+    id: "gh", program: "gh", label: { en: "GitHub", fr: "GitHub" }, product: "GitHub CLI",
+    ways: {
+      "device-code": { argv: ["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], hosts: ["github.com"], paths: ["/login/device"], code: "^[A-Z0-9]{4}-[A-Z0-9]{4}$", noBrowser: ["GH_BROWSER", "BROWSER"], minutes: 15 },
+      secret: { argv: ["auth", "login", "--hostname", "github.com", "--with-token"], minutes: 2 },
+      "tool-browser": { argv: ["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], minutes: 15 },
+    },
+    status: { argv: ["auth", "status", "--hostname", "github.com"], read: "exit-0" },
+  },
+  {
+    id: "practice", program: "alta-signin-practice", label: { en: "Alta Practice", fr: "Alta Practice" }, product: "Alta Practice", practice: true,
+    ways: {
+      "link-code": { argv: ["login", "--link"], hosts: ["signin.example.com"], paths: ["/authorize"], prompt: "Paste the code", noBrowser: ["BROWSER"], minutes: 15, problems: { incomplete: "not a whole code" } },
+      "device-code": { argv: ["login", "--device"], hosts: ["signin.example.com"], paths: ["/device"], code: "^[A-Z0-9]{4}-[A-Z0-9]{4}$", minutes: 15 },
+      "email-link": { argv: ["login", "--email"], hosts: ["signin.example.com"], paths: ["/check-your-email"], minutes: 15 },
+      secret: { argv: ["login", "--token"], minutes: 2 },
+      "tool-browser": { argv: ["login", "--browser"], minutes: 15 },
+    },
+    status: { argv: ["status"], read: "exit-0" },
+    refresh: { argv: ["refresh"] },
+  },
+];
+
+export const SIGNIN_TOOL_IDS: readonly string[] = SIGNIN_TOOLS.map(t => t.id);
+export const signinTool = (id: unknown) => SIGNIN_TOOLS.find(t => t.id === id);
+export const signinWay = (tool: unknown, flow: unknown): SigninWay | undefined => signinTool(tool)?.ways[flow as SigninFlow];
+/** The flow a tool uses when a step names none: the first link flow it has, else its first flow. */
+export function defaultFlow(tool: unknown): SigninFlow | undefined {
+  const t = signinTool(tool);
+  if (!t) return undefined;
+  return (["link-code", "device-code", "email-link"] as SigninFlow[]).find(f => t.ways[f]) ?? (Object.keys(t.ways)[0] as SigninFlow);
+}
+
+const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+/** The `hosts` argument of a step: a comma list of host names (no scheme, no port, no path). */
+export const HOSTS_PATTERN = "^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$";
+export const splitHosts = (v: unknown): string[] => (typeof v === "string" ? v.split(",").map(s => s.trim()).filter(Boolean) : []);
+
+/**
+ * The problems of a step's `signin.cli` arguments against the table (beyond the executor table's own rules):
+ * a known tool, a flow it offers, hosts that are its own, hosts only for a flow that shows a link.
+ * Each problem starts with a word the SDK maps to its rule (tool, flow, hosts).
+ */
+export function signinArgsProblems(args: Record<string, unknown>): string[] {
+  const p: string[] = [];
+  const t = signinTool(args.tool);
+  if (!t) return typeof args.tool === "string" ? [`tool ${args.tool} is not a sign-in tool of this version (${SIGNIN_TOOL_IDS.join(", ")})`] : [];
+  const flow = (args.flow ?? defaultFlow(t.id)) as SigninFlow;
+  const way = t.ways[flow];
+  if (!way) { p.push(`flow ${String(flow)} is not offered by ${t.id} (${Object.keys(t.ways).join(", ")})`); return p; }
+  const hosts = splitHosts(args.hosts);
+  if (args.hosts !== undefined) {
+    if (!LINK_FLOWS.includes(flow)) p.push(`hosts are only for a flow that shows a link (${LINK_FLOWS.join(", ")})`);
+    else for (const h of hosts) {
+      if (!HOST.test(h)) p.push(`hosts: ${h.slice(0, 80)} is not a host name`);
+      else if (!way.hosts?.includes(h)) p.push(`hosts: ${h} is not a host of ${t.id} (${(way.hosts ?? []).join(", ")})`);
+    }
+  } else if (LINK_FLOWS.includes(flow)) p.push(`hosts are required for the ${flow} flow: the hosts its link may point at (${(way.hosts ?? []).join(", ")})`);
+  return p;
+}
+
+// ------------------------------------------------------------------------------------------------ reading output
+
+const ESC = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b\[[0-9;?]*[A-Za-z]|\u001b[()][A-Za-z0-9]|[\u0000-\u0008\u000b-\u001f\u007f]/g;
+/** A program's output without terminal escapes (colours, OSC 8 links, cursor moves) and control characters. */
+export const plainText = (s: string) => String(s).replace(ESC, "");
+
+/**
+ * The first link of `text` (escapes already removed) that is allowed: https, no user or port, a host of `hosts`, a
+ * path of `paths` (exact, or under a prefix ending with "/"), 4096 characters at most, only URL characters.
+ * Anything else is never shown to the player.
+ */
+export function findLink(text: string, hosts: readonly string[], paths: readonly string[] = []): string | null {
+  for (const m of plainText(text).matchAll(/https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g)) {
+    const raw = m[0].replace(/[.,;:)\]'!]+$/, "");
+    if (isAllowedLink(raw, hosts, paths)) return raw;
+  }
+  return null;
+}
+
+export function isAllowedLink(raw: string, hosts: readonly string[], paths: readonly string[] = []): boolean {
+  if (raw.length > 4096 || !/^https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/.test(raw)) return false;
+  let u: URL;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  if (!hosts.includes(u.hostname)) return false;
+  if (paths.length && !paths.some(p => (p.endsWith("/") ? u.pathname.startsWith(p) : u.pathname === p))) return false;
+  return true;
+}
+
+/** The device code of `text`: the first word that has the tool's shape. */
+export function findDeviceCode(text: string, pattern: string): string | null {
+  const rx = new RegExp(pattern);
+  for (const w of plainText(text).split(/[\s:]+/)) if (w.length <= 32 && rx.test(w)) return w;
+  return null;
+}
+
+/** The key of a problem line about a pasted code (the program still waits), or null. */
+export function codeProblem(line: string, problems: Readonly<Record<string, string>> = {}): string | null {
+  const s = plainText(line);
+  for (const [k, piece] of Object.entries(problems)) if (s.includes(piece)) return k;
+  return null;
+}

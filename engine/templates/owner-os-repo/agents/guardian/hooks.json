@@ -1,0 +1,35 @@
+{
+  "$comment": "Owner fillers of the core agent guardian (R-059 form A). alta-bootstrap step 1 renders the Engine template plus these fillers into the agent's workspace; nothing else belongs in this folder (only hooks.json, addenda/, automations/). Check: alta-hook check agent-guardian. To fill a point, copy it from \"points\" into \"hooks\", then add it to contract_checked with the template's contract version.",
+  "schema": 1,
+  "agent": "guardian",
+  "contract_checked": {},
+  "hooks": {},
+  "points": {
+    "charter-addendum": {
+      "what": "Owner-specific rules appended to the agent's AGENTS.md (text in addenda/charter-addendum.md, max 80 lines).",
+      "example": {
+        "file": "addenda/charter-addendum.md"
+      }
+    },
+    "extra-tools": {
+      "what": "Extra tools allowed for this agent (the template's deny list always wins).",
+      "example": {
+        "add": [
+          "github_read"
+        ]
+      }
+    },
+    "extra-exec": {
+      "what": "Extra exec allowlist entries: owner hook commands in this core repo.",
+      "example": {
+        "add": [
+          "my-owner-hook.sh"
+        ]
+      }
+    },
+    "extra-automations": {
+      "what": "Owner automations run by this agent: automations/<slug>.json (same format as the Engine's).",
+      "example": {}
+    }
+  }
+}

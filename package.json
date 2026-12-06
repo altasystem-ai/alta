@@ -1,0 +1,51 @@
+{
+  "name": "world-of-claw",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "workspaces": [
+    "packages/*",
+    "tools/cli"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/neutral-words.mjs",
+    "start": "node server/server.mjs",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off",
+    "demo:map": "node server/server.mjs --demo",
+    "app": "node scripts/lot.mjs D1 shell/package.json:app",
+    "dist": "node scripts/lot.mjs D3 shell/package.json:dist",
+    "signing:check": "node scripts/signing-check.mjs",
+    "signing:verify": "node scripts/signing-verify.mjs",
+    "forge": "node scripts/lot.mjs W tools/forge/forge.mjs",
+    "catalog:sync": "node scripts/lot.mjs S1 scripts/sync-catalog.mjs",
+    "film:port": "node scripts/lot.mjs D2 scripts/port-film.mjs",
+    "alta": "node tools/cli/bin/alta.mjs",
+    "check:content": "node tools/cli/bin/alta.mjs lint --repo",
+    "docs:ref": "npm run docs:gen",
+    "docs:gen": "node docs-site/scripts/gen-all.mjs",
+    "docs:shots": "node docs-site/scripts/gen-shots.mjs",
+    "docs:dev": "vitepress dev docs-site",
+    "docs:build": "node docs-site/scripts/gen-all.mjs --check && vitepress build docs-site",
+    "docs:preview": "vitepress preview docs-site",
+    "demo:static": "node scripts/demo-build.mjs",
+    "capture": "node scripts/capture/capture.mjs",
+    "changeset": "changeset"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@fontsource/hanken-grotesk": "^5.3.0",
+    "@playwright/test": "^1.57.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitepress": "2.0.0-alpha.21",
+    "vitest": "^4.0.0"
+  },
+  "allowScripts": {
+    "electron@45.6.1": true
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A plan card</title>
+  <style>body { margin: 0; padding: 32px; font-family: system-ui, sans-serif; } main { max-width: 520px; display: grid; gap: 16px; }</style>
+</head>
+<body>
+  <main>
+    <alta-provider theme="alta" scheme="light" lang="en">
+      <alta-plan-card></alta-plan-card>
+      <alta-run-progress what="the install"></alta-run-progress>
+      <alta-proof-badge proof-role="installed"></alta-proof-badge>
+    </alta-provider>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

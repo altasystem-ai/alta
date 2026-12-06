@@ -1,0 +1,3310 @@
+{
+ "schema": "alta.game/0.3",
+ "langs": [
+  "en",
+  "fr"
+ ],
+ "branches": [
+  {
+   "id": "core",
+   "version": "0.1.0",
+   "author": "Alta",
+   "license": "MIT",
+   "price": "free",
+   "requires": [],
+   "agents": [
+    "daemon",
+    "architect",
+    "operator",
+    "reviewer",
+    "guardian"
+   ],
+   "planned": null,
+   "constellation": null,
+   "title": {
+    "en": "Alta core",
+    "fr": "Le cœur d’Alta"
+   },
+   "summary": {
+    "en": "Install, wake your Daemon, and the essentials.",
+    "fr": "Installer, réveiller ton Daemon, et l’essentiel."
+   },
+   "why": null,
+   "acts": [
+    {
+     "id": 0,
+     "title": {
+      "en": "Prologue · Arrival",
+      "fr": "Prologue · L'arrivée"
+     },
+     "sub": {
+      "en": "Arrive, then wake your Daemon",
+      "fr": "Arriver, puis réveiller ton Daemon"
+     },
+     "optional": true
+    },
+    {
+     "id": 1,
+     "title": {
+      "en": "Act I · Awakening",
+      "fr": "Acte I · L'éveil"
+     },
+     "sub": {
+      "en": "The essentials, first week",
+      "fr": "L'essentiel, la première semaine"
+     }
+    },
+    {
+     "id": 2,
+     "title": {
+      "en": "Act II · The bond",
+      "fr": "Acte II · Le lien"
+     },
+     "sub": {
+      "en": "Alta learns who you are",
+      "fr": "Alta apprend à te connaître"
+     }
+    },
+    {
+     "id": 3,
+     "title": {
+      "en": "Act III · Mastery",
+      "fr": "Acte III · Maîtrise"
+     },
+     "sub": {
+      "en": "Unlocks at level 5",
+      "fr": "Se débloque au niveau 5"
+     },
+     "level": 5
+    }
+   ],
+   "skills": [
+    {
+     "id": "core.mind",
+     "title": {
+      "en": "Its mind",
+      "fr": "Son esprit"
+     },
+     "desc": {
+      "en": "Your Daemon's AI model: local, Claude or ChatGPT.",
+      "fr": "Le modèle d'IA de ton Daemon : local, Claude ou ChatGPT."
+     },
+     "agent": "daemon",
+     "after": "core",
+     "place": {
+      "angle": 180,
+      "radius": 75
+     }
+    },
+    {
+     "id": "core.voice",
+     "title": {
+      "en": "Voice",
+      "fr": "Voix"
+     },
+     "desc": {
+      "en": "You talk, I hear. Voice notes stay on your Mac.",
+      "fr": "Tu me parles, je t'entends. Les vocaux restent sur ton Mac."
+     },
+     "agent": "daemon",
+     "after": "core",
+     "place": {
+      "angle": -90,
+      "radius": 95
+     }
+    },
+    {
+     "id": "core.telegram",
+     "title": {
+      "en": "Messenger",
+      "fr": "Messager"
+     },
+     "desc": {
+      "en": "Reach me from your phone; each agent has its topic.",
+      "fr": "Tu me retrouves sur ton téléphone, chaque agent a son fil."
+     },
+     "agent": "daemon",
+     "after": "core.voice",
+     "place": {
+      "angle": -125,
+      "radius": 150
+     }
+    },
+    {
+     "id": "core.profile",
+     "title": {
+      "en": "Knowing you",
+      "fr": "Te connaître"
+     },
+     "desc": {
+      "en": "I know how to talk to you: level, languages, style.",
+      "fr": "Je sais comment te parler : ton niveau, tes langues, ton style."
+     },
+     "agent": "daemon",
+     "after": "core.voice",
+     "place": {
+      "angle": -55,
+      "radius": 150
+     }
+    },
+    {
+     "id": "core.memory",
+     "title": {
+      "en": "Past memory",
+      "fr": "Mémoire d'avant"
+     },
+     "desc": {
+      "en": "Your notes and AI history, in your second brain.",
+      "fr": "Tes notes et ton historique d'IA, importés dans ton second cerveau."
+     },
+     "agent": "daemon",
+     "after": "core.voice",
+     "place": {
+      "angle": -90,
+      "radius": 205
+     }
+    },
+    {
+     "id": "core.habits",
+     "title": {
+      "en": "Habits",
+      "fr": "Habitudes"
+     },
+     "desc": {
+      "en": "What keeps coming back becomes automatic, with your yes.",
+      "fr": "Ce qui revient souvent devient automatique, avec ton accord."
+     },
+     "agent": "daemon",
+     "after": "core.memory",
+     "place": {
+      "angle": -90,
+      "radius": 265
+     }
+    },
+    {
+     "id": "core.mail",
+     "title": {
+      "en": "Mail",
+      "fr": "Mail"
+     },
+     "desc": {
+      "en": "I read your mail and flag what needs you.",
+      "fr": "Je lis tes mails et te signale ce qui t'attend."
+     },
+     "agent": "operator",
+     "after": "core",
+     "place": {
+      "angle": -10,
+      "radius": 110
+     }
+    },
+    {
+     "id": "core.calendar",
+     "title": {
+      "en": "Calendar",
+      "fr": "Agenda"
+     },
+     "desc": {
+      "en": "I know your day and prepare your meetings.",
+      "fr": "Je connais ta journée et prépare tes réunions."
+     },
+     "agent": "operator",
+     "after": "core.mail",
+     "place": {
+      "angle": 20,
+      "radius": 150
+     }
+    },
+    {
+     "id": "core.brief",
+     "title": {
+      "en": "Morning brief",
+      "fr": "Brief du matin"
+     },
+     "desc": {
+      "en": "One page ready when you wake: day, weather, what matters.",
+      "fr": "Une page prête à ton réveil : journée, météo, ce qui compte."
+     },
+     "agent": "operator",
+     "after": "core.mail",
+     "place": {
+      "angle": -15,
+      "radius": 200
+     }
+    },
+    {
+     "id": "core.tablet",
+     "title": {
+      "en": "Paper",
+      "fr": "Papier"
+     },
+     "desc": {
+      "en": "The brief on your reMarkable. Write in the margin, I act.",
+      "fr": "Le brief sur ta reMarkable. Tu écris dans la marge, j'agis."
+     },
+     "agent": "operator",
+     "after": "core.brief",
+     "place": {
+      "angle": 15,
+      "radius": 240
+     }
+    },
+    {
+     "id": "core.people",
+     "title": {
+      "en": "Your people",
+      "fr": "Tes proches"
+     },
+     "desc": {
+      "en": "Birthdays, people you have not answered.",
+      "fr": "Anniversaires, personnes à qui tu n'as pas répondu."
+     },
+     "agent": "operator",
+     "after": "core.brief",
+     "place": {
+      "angle": -5,
+      "radius": 285
+     }
+    },
+    {
+     "id": "core.secrets",
+     "title": {
+      "en": "Secret vault",
+      "fr": "Coffre à secrets"
+     },
+     "desc": {
+      "en": "Your keys in 1Password or the Keychain, never in a chat.",
+      "fr": "Tes clés dans 1Password ou le Trousseau, jamais dans un chat."
+     },
+     "agent": "guardian",
+     "after": "core",
+     "place": {
+      "angle": 120,
+      "radius": 110
+     }
+    },
+    {
+     "id": "core.backup",
+     "title": {
+      "en": "Backup",
+      "fr": "Sauvegarde"
+     },
+     "desc": {
+      "en": "An encrypted copy off the Mac. Nothing is lost.",
+      "fr": "Une copie chiffrée hors du Mac. Rien ne se perd."
+     },
+     "agent": "guardian",
+     "after": "core.secrets",
+     "place": {
+      "angle": 140,
+      "radius": 190
+     }
+    },
+    {
+     "id": "core.updates",
+     "title": {
+      "en": "Updates",
+      "fr": "Mises à jour"
+     },
+     "desc": {
+      "en": "Every change is checked before it lands.",
+      "fr": "Chaque changement est vérifié avant d'arriver chez toi."
+     },
+     "agent": "reviewer",
+     "after": "core",
+     "place": {
+      "angle": 60,
+      "radius": 130
+     }
+    },
+    {
+     "id": "core.build",
+     "title": {
+      "en": "First tool",
+      "fr": "Premier outil"
+     },
+     "desc": {
+      "en": "Alta builds what it could not do yet, for you.",
+      "fr": "Alta construit ce qu'il ne savait pas encore faire, pour toi."
+     },
+     "agent": "architect",
+     "after": "core",
+     "place": {
+      "angle": 205,
+      "radius": 130
+     }
+    },
+    {
+     "id": "core.automate",
+     "title": {
+      "en": "Automations",
+      "fr": "Automatisations"
+     },
+     "desc": {
+      "en": "Your routines run on their own, at night if needed.",
+      "fr": "Tes routines tournent seules, la nuit si besoin."
+     },
+     "agent": "architect",
+     "after": "core.build",
+     "place": {
+      "angle": 220,
+      "radius": 220
+     }
+    },
+    {
+     "id": "core.own-voice",
+     "title": {
+      "en": "My own voice",
+      "fr": "Ma propre voix"
+     },
+     "desc": {
+      "en": "Your Daemon speaks with a voice made on your machine.",
+      "fr": "Ton Daemon parle avec une voix fabriquée sur ta machine."
+     },
+     "agent": "daemon",
+     "after": "core.voice",
+     "place": {
+      "angle": -62,
+      "radius": 240
+     }
+    }
+   ],
+   "quests": [
+    {
+     "id": "voice",
+     "act": 1,
+     "giver": "daemon",
+     "main": true,
+     "title": {
+      "en": "Let me hear your voice",
+      "fr": "Fais entendre ta voix"
+     },
+     "summary": {
+      "en": "Talk to me instead of typing.",
+      "fr": "Parle-moi au lieu de taper."
+     },
+     "quote": {
+      "en": "“Typing is slow. Talk to me, like to someone in the room.”",
+      "fr": "« Écrire, c'est lent. Parle-moi, comme à quelqu'un dans la pièce. »"
+     },
+     "why": {
+      "en": "Voice notes are transcribed here, on your machine: nothing leaves it. Talk mode answers aloud.",
+      "fr": "Tes messages vocaux sont transcrits ici, sur ta machine : rien ne part. Le mode Talk te répond à voix haute."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 100,
+      "skills": [
+       "core.voice"
+      ]
+     },
+     "ask": {
+      "en": "Help me try Talk mode.",
+      "fr": "Aide-moi à essayer le mode Talk."
+     },
+     "steps": [
+      {
+       "id": "local-transcription-ready",
+       "kind": "action",
+       "title": {
+        "en": "Local transcription ready",
+        "fr": "Transcription locale prête"
+       },
+       "hint": {
+        "en": "A speech model on this machine (about 550 MB): nothing leaves it",
+        "fr": "Un modèle de parole sur cette machine (environ 550 Mo) : rien ne part"
+       },
+       "check": {
+        "type": "config",
+        "path": "tools.media.models"
+       },
+       "ask": null,
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "mind",
+         "steps": "V1"
+        }
+       }
+      },
+      {
+       "id": "open-talk-mode",
+       "kind": "manual",
+       "title": {
+        "en": "Open Talk Mode",
+        "fr": "Ouvre Talk Mode"
+       },
+       "hint": {
+        "en": "Menu bar → OpenClaw → Talk Mode",
+        "fr": "Barre des menus → OpenClaw → Talk Mode"
+       },
+       "ask": null,
+       "human": "approve",
+       "run": {
+        "do": "app.open",
+        "args": {
+         "app": "openclaw"
+        }
+       },
+       "provenBy": "allow-the-microphone"
+      },
+      {
+       "id": "allow-the-microphone",
+       "kind": "manual",
+       "title": {
+        "en": "Allow the microphone",
+        "fr": "Autorise le micro"
+       },
+       "hint": {
+        "en": "macOS asks once: only you can say yes",
+        "fr": "macOS le demande une fois : toi seul peux dire oui"
+       },
+       "ask": null,
+       "human": "approve",
+       "run": {
+        "do": "mac.open-pane",
+        "args": {
+         "pane": "microphone"
+        }
+       },
+       "check": {
+        "type": "permission",
+        "name": "microphone"
+       }
+      },
+      {
+       "id": "allow-speech",
+       "kind": "manual",
+       "human": "approve",
+       "title": {
+        "en": "Allow speech recognition",
+        "fr": "Autorise la reconnaissance vocale"
+       },
+       "hint": {
+        "en": "The same window, one more switch",
+        "fr": "La même fenêtre, un interrupteur de plus"
+       },
+       "run": {
+        "do": "mac.open-pane",
+        "args": {
+         "pane": "speech"
+        }
+       },
+       "check": {
+        "type": "permission",
+        "name": "speech"
+       },
+       "ask": null
+      },
+      {
+       "id": "say-hello-to",
+       "kind": "action",
+       "title": {
+        "en": "Say hello to me out loud",
+        "fr": "Dis-moi bonjour à voix haute"
+       },
+       "hint": {
+        "en": "I listen for a few seconds, on this machine, and tell you what I heard",
+        "fr": "J'écoute quelques secondes, sur cette machine, et je te dis ce que j'ai entendu"
+       },
+       "check": {
+        "type": "seen",
+        "key": "heard:core.voice.say-hello-to"
+       },
+       "ask": null,
+       "human": "speak",
+       "run": {
+        "do": "voice.hear",
+        "args": {}
+       }
+      },
+      {
+       "id": "send-a-voice",
+       "kind": "manual",
+       "title": {
+        "en": "Send a voice note",
+        "fr": "Envoie un message vocal"
+       },
+       "hint": {
+        "en": "In the app or on Telegram",
+        "fr": "Dans l'app ou sur Telegram"
+       },
+       "ask": null,
+       "human": "speak"
+      }
+     ],
+     "uid": "core.voice",
+     "support": {
+      "platforms": [
+       {
+        "os": "macos"
+       }
+      ],
+      "needs": [
+       "audio"
+      ]
+     }
+    },
+    {
+     "id": "mail",
+     "act": 1,
+     "giver": "operator",
+     "main": true,
+     "title": {
+      "en": "Open your mailbox",
+      "fr": "Ouvre ta boîte aux lettres"
+     },
+     "summary": {
+      "en": "Link your mail and calendar.",
+      "fr": "Relie tes mails et ton agenda."
+     },
+     "quote": {
+      "en": "“Give me your mail and calendar, and every morning I'll tell you what matters.”",
+      "fr": "« Donne-moi tes mails et ton agenda, je te dis chaque matin ce qui compte. »"
+     },
+     "why": {
+      "en": "You sign in to Google yourself, in the browser: no password goes through the chat. Read-only to start.",
+      "fr": "Tu te connectes toi-même à Google dans le navigateur : aucun mot de passe ne passe par le chat. Lecture seule au départ."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.mail",
+       "core.calendar"
+      ]
+     },
+     "ask": {
+      "en": "Help me connect my mail and calendar.",
+      "fr": "Aide-moi à connecter mes mails et mon agenda."
+     },
+     "steps": [
+      {
+       "id": "connect-your-google",
+       "kind": "action",
+       "title": {
+        "en": "Connect your Google account",
+        "fr": "Connecte ton compte Google"
+       },
+       "hint": {
+        "en": "Google asks for your consent in your browser: the key stays in your keychain",
+        "fr": "Google te demande ton accord dans ton navigateur : la clé reste dans ton trousseau"
+       },
+       "ask": null,
+       "inputs": [
+        {
+         "id": "email",
+         "kind": "email",
+         "label": {
+          "en": "Your Google address",
+          "fr": "Ton adresse Google"
+         },
+         "from": "answers.mail.email",
+         "saves": "answers.mail.email"
+        }
+       ],
+       "run": {
+        "do": "connector.connect",
+        "args": {
+         "id": "google",
+         "email": {
+          "input": "email"
+         }
+        }
+       },
+       "check": {
+        "type": "account",
+        "service": "google"
+       }
+      },
+      {
+       "id": "allow-gmail-read",
+       "kind": "check",
+       "title": {
+        "en": "Allow Gmail (read)",
+        "fr": "Autorise Gmail (lecture)"
+       },
+       "check": {
+        "type": "account",
+        "service": "google",
+        "scope": "gmail"
+       },
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "allow-calendar",
+       "kind": "check",
+       "title": {
+        "en": "Allow Calendar",
+        "fr": "Autorise Agenda"
+       },
+       "check": {
+        "type": "account",
+        "service": "google",
+        "scope": "calendar"
+       },
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "ask-what-s",
+       "kind": "action",
+       "title": {
+        "en": "Ask: “What's waiting for me today?”",
+        "fr": "Demande : « Qu'est-ce qui m'attend aujourd'hui ? »"
+       },
+       "hint": null,
+       "ask": {
+        "en": "What's waiting for me today?",
+        "fr": "Qu'est-ce qui m'attend aujourd'hui ?"
+       },
+       "check": {
+        "type": "seen",
+        "key": "asked:core.mail.ask-what-s"
+       },
+       "agent": "daemon"
+      }
+     ],
+     "uid": "core.mail"
+    },
+    {
+     "id": "brief",
+     "act": 1,
+     "giver": "operator",
+     "main": true,
+     "title": {
+      "en": "The brief on paper",
+      "fr": "Le brief sur papier"
+     },
+     "summary": {
+      "en": "Your morning brief, on your tablet.",
+      "fr": "Ton brief du matin, sur ta tablette."
+     },
+     "quote": {
+      "en": "“Start the day on paper, with only what matters. Your phone can wait.”",
+      "fr": "« Commence la journée sur papier, avec seulement ce qui compte. Ton téléphone attendra. »"
+     },
+     "why": {
+      "en": "Every morning at your time, one page lands on your reMarkable or iPad. Tick, write in the margin, I pick your notes up.",
+      "fr": "Chaque matin à ton heure, une page arrive sur ta reMarkable ou ton iPad. Tu coches, tu écris dans la marge, je reprends tes notes."
+     },
+     "requires": [
+      "core.mail"
+     ],
+     "reward": {
+      "xp": 200,
+      "skills": [
+       "core.brief",
+       "core.tablet"
+      ]
+     },
+     "ask": {
+      "en": "Set up my morning brief on my tablet.",
+      "fr": "Installe mon brief du matin sur ma tablette."
+     },
+     "steps": [
+      {
+       "id": "pick-the-time",
+       "kind": "choice",
+       "title": {
+        "en": "Pick the time",
+        "fr": "Choisis l'heure"
+       },
+       "choices": [
+        {
+         "id": "0630",
+         "label": {
+          "en": "06:30",
+          "fr": "06:30"
+         }
+        },
+        {
+         "id": "0700",
+         "label": {
+          "en": "07:00",
+          "fr": "07:00"
+         }
+        },
+        {
+         "id": "0800",
+         "label": {
+          "en": "08:00",
+          "fr": "08:00"
+         }
+        }
+       ],
+       "saves": "answers.brief.pick-the-time",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "pick-what-goes",
+       "kind": "manual",
+       "title": {
+        "en": "Pick what goes in",
+        "fr": "Choisis le contenu"
+       },
+       "hint": {
+        "en": "Day, weather, what's waiting on you, news…",
+        "fr": "Journée, météo, ce qui t'attend, actus…"
+       },
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "your-tablet",
+       "kind": "choice",
+       "title": {
+        "en": "Your tablet",
+        "fr": "Ta tablette"
+       },
+       "choices": [
+        {
+         "id": "remarkable",
+         "label": {
+          "en": "reMarkable",
+          "fr": "reMarkable"
+         }
+        },
+        {
+         "id": "ipad",
+         "label": {
+          "en": "iPad",
+          "fr": "iPad"
+         }
+        },
+        {
+         "id": "none",
+         "label": {
+          "en": "No tablet",
+          "fr": "Pas de tablette"
+         }
+        }
+       ],
+       "saves": "answers.brief.your-tablet",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "pair-it",
+       "kind": "action",
+       "title": {
+        "en": "Pair your reMarkable",
+        "fr": "Jumelle ta reMarkable"
+       },
+       "hint": {
+        "en": "Get a one-time code on my.remarkable.com, then paste it here",
+        "fr": "Prends un code à usage unique sur my.remarkable.com, puis colle-le ici"
+       },
+       "ask": null,
+       "when": {
+        "answer": "answers.brief.your-tablet",
+        "equals": "remarkable"
+       },
+       "inputs": [
+        {
+         "id": "code",
+         "kind": "secret",
+         "required": false,
+         "label": {
+          "en": "The one-time code",
+          "fr": "Le code à usage unique"
+         },
+         "hint": {
+          "en": "Leave it empty to type it in a Terminal window instead",
+          "fr": "Laisse vide pour le taper plutôt dans une fenêtre Terminal"
+         }
+        }
+       ],
+       "run": {
+        "do": "tablet.pair",
+        "args": {
+         "device": "remarkable",
+         "code": {
+          "input": "code"
+         }
+        }
+       },
+       "check": {
+        "type": "module",
+        "id": "remarkable"
+       }
+      },
+      {
+       "id": "pair-ipad",
+       "kind": "action",
+       "title": {
+        "en": "Set up your iPad",
+        "fr": "Prépare ton iPad"
+       },
+       "hint": {
+        "en": "The brief lands in iCloud Drive, read on the iPad",
+        "fr": "Le brief arrive dans iCloud Drive, lu sur l'iPad"
+       },
+       "when": {
+        "answer": "answers.brief.your-tablet",
+        "equals": "ipad"
+       },
+       "run": {
+        "do": "tablet.pair",
+        "args": {
+         "device": "ipad"
+        }
+       },
+       "check": {
+        "type": "module",
+        "id": "ipad"
+       },
+       "ask": null
+      },
+      {
+       "id": "install-brief",
+       "kind": "action",
+       "title": {
+        "en": "Install the morning brief",
+        "fr": "Installe le brief du matin"
+       },
+       "run": {
+        "do": "workflow.install",
+        "args": {
+         "id": "briefing"
+        }
+       },
+       "check": {
+        "type": "module",
+        "id": "briefing"
+       },
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "get-a-test",
+       "kind": "action",
+       "title": {
+        "en": "Get a test brief",
+        "fr": "Reçois un brief d'essai"
+       },
+       "check": {
+        "type": "seen",
+        "key": "ran:core.brief.get-a-test"
+       },
+       "hint": null,
+       "ask": null,
+       "run": {
+        "do": "automation.run",
+        "args": {
+         "key": "brief"
+        }
+       }
+      }
+     ],
+     "uid": "core.brief"
+    },
+    {
+     "id": "backup",
+     "act": 1,
+     "giver": "guardian",
+     "main": true,
+     "title": {
+      "en": "The vault",
+      "fr": "Le coffre"
+     },
+     "summary": {
+      "en": "Your keys, and a backup off the machine.",
+      "fr": "Tes clés, et une sauvegarde hors de la machine."
+     },
+     "quote": {
+      "en": "“If your computer falls in the water tomorrow, your memory must survive.”",
+      "fr": "« Si ton ordinateur tombe à l'eau demain, ta mémoire doit survivre. »"
+     },
+     "why": {
+      "en": "The Guardian's rule: nothing leaves without your yes. Your keys go in a vault, your memory in an encrypted backup.",
+      "fr": "La règle du Guardian : rien ne sort sans ton accord. Tes clés vont dans un coffre, ta mémoire dans une sauvegarde chiffrée."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.secrets",
+       "core.backup"
+      ]
+     },
+     "ask": {
+      "en": "Help me set up the vault and the backup.",
+      "fr": "Aide-moi à configurer le coffre et la sauvegarde."
+     },
+     "steps": [
+      {
+       "id": "accept-the-guardian",
+       "kind": "manual",
+       "title": {
+        "en": "Accept the Guardian's rule",
+        "fr": "Accepte la règle du Guardian"
+       },
+       "hint": {
+        "en": "Nothing goes out in your name without your yes",
+        "fr": "Rien ne part en ton nom sans ton accord"
+       },
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "your-keys",
+       "kind": "choice",
+       "title": {
+        "en": "Your keys",
+        "fr": "Tes clés"
+       },
+       "choices": [
+        {
+         "id": "1password",
+         "label": {
+          "en": "1Password",
+          "fr": "1Password"
+         }
+        },
+        {
+         "id": "keychain",
+         "label": {
+          "en": "System keychain",
+          "fr": "Trousseau système"
+         }
+        }
+       ],
+       "saves": "answers.backup.your-keys",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "where-the-backup",
+       "kind": "choice",
+       "title": {
+        "en": "Where the backup goes",
+        "fr": "Où va la sauvegarde"
+       },
+       "choices": [
+        {
+         "id": "local-disk",
+         "label": {
+          "en": "External drive",
+          "fr": "Disque externe"
+         }
+        },
+        {
+         "id": "r2",
+         "label": {
+          "en": "Private cloud",
+          "fr": "Cloud privé"
+         }
+        }
+       ],
+       "saves": "answers.backup.where-the-backup",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "pick-the-drive",
+       "kind": "action",
+       "title": {
+        "en": "Prepare the drive",
+        "fr": "Prépare le disque"
+       },
+       "hint": {
+        "en": "Plug it in first. The backup password goes to your keychain, never on screen",
+        "fr": "Branche-le d'abord. Le mot de passe de la sauvegarde va dans ton trousseau, jamais à l'écran"
+       },
+       "when": {
+        "answer": "answers.backup.where-the-backup",
+        "equals": "local-disk"
+       },
+       "inputs": [
+        {
+         "id": "target",
+         "kind": "path",
+         "must": "dir",
+         "label": {
+          "en": "The drive",
+          "fr": "Le disque"
+         },
+         "hint": {
+          "en": "Its folder under /Volumes/",
+          "fr": "Son dossier sous /Volumes/"
+         }
+        }
+       ],
+       "run": {
+        "do": "backup.init",
+        "args": {
+         "connector": "local-disk",
+         "target": {
+          "input": "target"
+         }
+        }
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.config/alta/backup/local-disk.yaml"
+       },
+       "ask": null
+      },
+      {
+       "id": "connect-the-cloud",
+       "kind": "action",
+       "human": "external",
+       "title": {
+        "en": "Connect your private cloud",
+        "fr": "Branche ton cloud privé"
+       },
+       "hint": {
+        "en": "In Cloudflare, make a bucket and an R2 token, then paste what it shows. The keys go to your keychain, never on screen",
+        "fr": "Dans Cloudflare, crée un bucket et un jeton R2, puis colle ce qu'il affiche. Les clés vont dans ton trousseau, jamais à l'écran"
+       },
+       "when": {
+        "answer": "answers.backup.where-the-backup",
+        "equals": "r2"
+       },
+       "inputs": [
+        {
+         "id": "endpoint",
+         "kind": "text",
+         "max": 220,
+         "pattern": "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$",
+         "label": {
+          "en": "The address of your storage",
+          "fr": "L'adresse de ton stockage"
+         },
+         "hint": {
+          "en": "It starts with https:// and ends with r2.cloudflarestorage.com",
+          "fr": "Elle commence par https:// et finit par r2.cloudflarestorage.com"
+         },
+         "saves": "answers.backup.endpoint"
+        },
+        {
+         "id": "bucket",
+         "kind": "text",
+         "max": 63,
+         "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+         "label": {
+          "en": "The bucket's name",
+          "fr": "Le nom du bucket"
+         },
+         "saves": "answers.backup.bucket"
+        },
+        {
+         "id": "keyid",
+         "kind": "secret",
+         "label": {
+          "en": "The key's id",
+          "fr": "L'identifiant de la clé"
+         }
+        },
+        {
+         "id": "key",
+         "kind": "secret",
+         "label": {
+          "en": "The secret key",
+          "fr": "La clé secrète"
+         }
+        }
+       ],
+       "run": {
+        "do": "backup.init",
+        "args": {
+         "connector": "r2",
+         "endpoint": {
+          "input": "endpoint"
+         },
+         "bucket": {
+          "input": "bucket"
+         },
+         "key_id": {
+          "input": "keyid"
+         },
+         "key": {
+          "input": "key"
+         }
+        }
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.config/alta/backup/r2.yaml"
+       },
+       "ask": null
+      },
+      {
+       "id": "first-encrypted-backup",
+       "kind": "action",
+       "title": {
+        "en": "First encrypted backup",
+        "fr": "Première sauvegarde chiffrée"
+       },
+       "check": {
+        "type": "backup",
+        "maxAgeHours": 26
+       },
+       "hint": null,
+       "ask": null,
+       "run": {
+        "do": "backup.run",
+        "args": {
+         "connector": {
+          "answer": "answers.backup.where-the-backup"
+         }
+        }
+       }
+      },
+      {
+       "id": "restore-one-file",
+       "kind": "action",
+       "title": {
+        "en": "Restore one file to check",
+        "fr": "Restaure un fichier pour vérifier"
+       },
+       "check": {
+        "type": "backup",
+        "restoreTested": true
+       },
+       "hint": null,
+       "ask": null,
+       "run": {
+        "do": "backup.restore-test",
+        "args": {
+         "connector": {
+          "answer": "answers.backup.where-the-backup"
+         }
+        }
+       }
+      }
+     ],
+     "uid": "core.backup"
+    },
+    {
+     "id": "telegram",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "The messenger",
+      "fr": "Le messager"
+     },
+     "summary": {
+      "en": "Talk to me from your phone.",
+      "fr": "Parle-moi depuis ton téléphone."
+     },
+     "quote": {
+      "en": "“I follow you anywhere, even away from your desk.”",
+      "fr": "« Je te suis partout, même loin de ton bureau. »"
+     },
+     "why": {
+      "en": "A Telegram bot just for you. Each agent gets its topic in your group.",
+      "fr": "Un bot Telegram rien qu'à toi. Chaque agent a son fil dans ton groupe."
+     },
+     "requires": [
+      "core.wake",
+      "core.settle"
+     ],
+     "reward": {
+      "xp": 100,
+      "skills": [
+       "core.telegram"
+      ]
+     },
+     "ask": {
+      "en": "Help me set up Telegram.",
+      "fr": "Aide-moi à installer Telegram."
+     },
+     "steps": [
+      {
+       "id": "create-your-bot",
+       "kind": "action",
+       "title": {
+        "en": "Create your bot with BotFather",
+        "fr": "Crée ton bot avec BotFather"
+       },
+       "hint": {
+        "en": "Create the bot with BotFather (t.me/BotFather), then paste its token here, or leave it empty to paste it in a Terminal window",
+        "fr": "Crée le bot avec BotFather (t.me/BotFather), puis colle son jeton ici, ou laisse vide pour le coller dans une fenêtre Terminal"
+       },
+       "ask": null,
+       "human": "external",
+       "inputs": [
+        {
+         "id": "token",
+         "kind": "secret",
+         "required": false,
+         "label": {
+          "en": "The bot's token",
+          "fr": "Le jeton du bot"
+         }
+        }
+       ],
+       "run": {
+        "do": "channel.connect",
+        "args": {
+         "channel": "telegram",
+         "token": {
+          "input": "token"
+         }
+        }
+       },
+       "check": {
+        "type": "channel",
+        "id": "telegram"
+       }
+      },
+      {
+       "id": "send-it-a",
+       "kind": "action",
+       "title": {
+        "en": "Send it a first message",
+        "fr": "Envoie-lui un premier message"
+       },
+       "hint": {
+        "en": "Write to your bot from your phone: it answers with a code. Type that code here",
+        "fr": "Écris à ton bot depuis ton téléphone : il répond avec un code. Tape ce code ici"
+       },
+       "ask": null,
+       "human": "device",
+       "inputs": [
+        {
+         "id": "code",
+         "kind": "text",
+         "max": 16,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$",
+         "label": {
+          "en": "The code from the bot",
+          "fr": "Le code du bot"
+         }
+        }
+       ],
+       "run": {
+        "do": "channel.pair-approve",
+        "args": {
+         "channel": "telegram",
+         "code": {
+          "input": "code"
+         }
+        }
+       },
+       "check": {
+        "type": "channel",
+        "id": "telegram",
+        "state": "paired"
+       }
+      },
+      {
+       "id": "each-agent-says",
+       "kind": "action",
+       "title": {
+        "en": "Each agent says hello in its topic",
+        "fr": "Chaque agent se présente dans son fil"
+       },
+       "hint": {
+        "en": "Make a group with topics on, add your bot as an admin, then paste the group's id. You read the hellos on your phone",
+        "fr": "Crée un groupe avec les sujets activés, ajoute ton bot comme admin, puis colle l'id du groupe. Tu lis les bonjours sur ton téléphone"
+       },
+       "ask": null,
+       "human": "device",
+       "inputs": [
+        {
+         "id": "group",
+         "kind": "text",
+         "max": 24,
+         "pattern": "^-100[0-9]{5,20}$",
+         "label": {
+          "en": "The group's id",
+          "fr": "L'id du groupe"
+         },
+         "hint": {
+          "en": "It starts with -100",
+          "fr": "Il commence par -100"
+         },
+         "saves": "answers.telegram.group"
+        },
+        {
+         "id": "token",
+         "kind": "secret",
+         "required": false,
+         "label": {
+          "en": "The bot's token, once more",
+          "fr": "Le jeton du bot, encore une fois"
+         },
+         "hint": {
+          "en": "Only if the card asks for it",
+          "fr": "Seulement si la carte le demande"
+         }
+        }
+       ],
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "agents",
+         "channel": "telegram",
+         "slug": {
+          "answer": "answers.settle.slug"
+         },
+         "telegram": {
+          "input": "group"
+         },
+         "telegram_token": {
+          "input": "token"
+         }
+        }
+       },
+       "check": {
+        "type": "seen",
+        "key": "ran:core.telegram.each-agent-says"
+       }
+      }
+     ],
+     "uid": "core.telegram"
+    },
+    {
+     "id": "profile",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "Let me know you",
+      "fr": "Fais-toi connaître"
+     },
+     "summary": {
+      "en": "A 15-minute talk, out loud.",
+      "fr": "15 minutes de conversation, à voix haute."
+     },
+     "quote": {
+      "en": "“To talk to you the right way, I need to know you a bit.”",
+      "fr": "« Pour bien te parler, j'ai besoin de te connaître un peu. »"
+     },
+     "why": {
+      "en": "Your tech level, languages, work, how you like to be spoken to. You can correct this reflection any time.",
+      "fr": "Ton niveau technique, tes langues, ton métier, comment tu aimes qu'on te parle. Tu peux corriger ce reflet à tout moment."
+     },
+     "requires": [
+      "core.voice"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.profile"
+      ]
+     },
+     "ask": {
+      "en": "Shall we have the getting-to-know-you talk?",
+      "fr": "On fait la conversation pour que tu me connaisses ?"
+     },
+     "steps": [
+      {
+       "id": "your-languages-and",
+       "kind": "manual",
+       "title": {
+        "en": "Your languages and tech level",
+        "fr": "Tes langues et ton niveau technique"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "your-work-and",
+       "kind": "manual",
+       "title": {
+        "en": "Your work and what you already know",
+        "fr": "Ton travail et ce que tu connais déjà"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "how-you-like",
+       "kind": "manual",
+       "title": {
+        "en": "How you like to be spoken to",
+        "fr": "Comment tu aimes qu'on te parle"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "confirm-your-profile",
+       "kind": "manual",
+       "title": {
+        "en": "Confirm your profile",
+        "fr": "Valide ton profil"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      }
+     ],
+     "uid": "core.profile"
+    },
+    {
+     "id": "memory",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "Your past memory",
+      "fr": "Ta mémoire d'avant"
+     },
+     "summary": {
+      "en": "Import your notes and AI history.",
+      "fr": "Importe tes notes et ton historique d'IA."
+     },
+     "quote": {
+      "en": "“You weren't born today. Show me what you already know.”",
+      "fr": "« Tu n'es pas né aujourd'hui. Montre-moi ce que tu sais déjà. »"
+     },
+     "why": {
+      "en": "Obsidian, Notes, a folder, or your ChatGPT and Claude export. Read by a reader with no hands: nothing in it is ever executed.",
+      "fr": "Obsidian, Notes, un dossier, ou l'export de ChatGPT et Claude. Lu par un lecteur sans mains : rien de ce qu'il contient n'est exécuté."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.memory"
+      ]
+     },
+     "ask": {
+      "en": "Help me import my notes.",
+      "fr": "Aide-moi à importer mes notes."
+     },
+     "steps": [
+      {
+       "id": "pick-a-source",
+       "kind": "choice",
+       "title": {
+        "en": "Pick a source",
+        "fr": "Choisis une source"
+       },
+       "choices": [
+        {
+         "id": "obsidian",
+         "label": {
+          "en": "Obsidian",
+          "fr": "Obsidian"
+         }
+        },
+        {
+         "id": "notes",
+         "label": {
+          "en": "Notes",
+          "fr": "Notes"
+         }
+        },
+        {
+         "id": "ai",
+         "label": {
+          "en": "AI export",
+          "fr": "Export d'IA"
+         }
+        }
+       ],
+       "saves": "answers.memory.pick-a-source",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "read-only-import",
+       "kind": "action",
+       "title": {
+        "en": "Read-only import",
+        "fr": "Import en lecture seule"
+       },
+       "check": {
+        "type": "seen",
+        "key": "ran:core.memory.read-only-import"
+       },
+       "hint": {
+        "en": "Your notes are read, never changed",
+        "fr": "Tes notes sont lues, jamais modifiées"
+       },
+       "ask": null,
+       "when": {
+        "answer": "answers.memory.pick-a-source",
+        "equals": "obsidian"
+       },
+       "inputs": [
+        {
+         "id": "path",
+         "kind": "path",
+         "must": "dir",
+         "label": {
+          "en": "Your vault's folder",
+          "fr": "Le dossier de ton coffre"
+         }
+        }
+       ],
+       "run": {
+        "do": "memory.import",
+        "args": {
+         "source": "obsidian",
+         "path": {
+          "input": "path"
+         }
+        }
+       }
+      },
+      {
+       "id": "check-three-memories",
+       "kind": "manual",
+       "title": {
+        "en": "Check three memories",
+        "fr": "Vérifie trois souvenirs"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge",
+       "run": {
+        "do": "openclaw.read",
+        "args": {
+         "what": "memory"
+        }
+       }
+      }
+     ],
+     "uid": "core.memory"
+    },
+    {
+     "id": "updates",
+     "act": 2,
+     "giver": "reviewer",
+     "title": {
+      "en": "Keeper of changes",
+      "fr": "Le gardien des changements"
+     },
+     "summary": {
+      "en": "Choose your update rule.",
+      "fr": "Choisis ta règle de mise à jour."
+     },
+     "quote": {
+      "en": "“Nothing changes on your system before I've checked it.”",
+      "fr": "« Rien ne change chez toi sans que je l'aie vérifié. »"
+     },
+     "why": {
+      "en": "“Ask”: every update waits for your yes. “Auto”: tested fixes go in, anything bigger waits.",
+      "fr": "« Demander » : chaque mise à jour attend ton oui. « Auto » : les corrections testées passent seules, le reste attend."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 75,
+      "skills": [
+       "core.updates"
+      ]
+     },
+     "ask": {
+      "en": "Show me how updates are checked.",
+      "fr": "Montre-moi comment les mises à jour sont vérifiées."
+     },
+     "steps": [
+      {
+       "id": "your-rule",
+       "kind": "choice",
+       "title": {
+        "en": "Your rule",
+        "fr": "Ta règle"
+       },
+       "choices": [
+        {
+         "id": "ask",
+         "label": {
+          "en": "Ask me",
+          "fr": "Me demander"
+         }
+        },
+        {
+         "id": "auto",
+         "label": {
+          "en": "Auto for tested fixes",
+          "fr": "Auto pour les corrections testées"
+         }
+        }
+       ],
+       "saves": "answers.updates.your-rule",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "see-your-first",
+       "kind": "action",
+       "title": {
+        "en": "See your first check",
+        "fr": "Vois ta première vérification"
+       },
+       "hint": null,
+       "ask": null,
+       "run": {
+        "do": "openclaw.read",
+        "args": {
+         "what": "update"
+        }
+       },
+       "check": {
+        "type": "seen",
+        "key": "read:core.updates.see-your-first"
+       }
+      }
+     ],
+     "uid": "core.updates"
+    },
+    {
+     "id": "build",
+     "act": 2,
+     "giver": "architect",
+     "title": {
+      "en": "The first tool",
+      "fr": "Le premier outil"
+     },
+     "summary": {
+      "en": "What Alta can't do yet, built for you.",
+      "fr": "Ce qu'Alta ne fait pas encore, construit pour toi."
+     },
+     "quote": {
+      "en": "“Tell me what eats your time. I'll build it.”",
+      "fr": "« Dis-moi ce qui te prend du temps. Je te le construis. »"
+     },
+     "why": {
+      "en": "The Architect shows you a plan before building, and the Reviewer checks it before it lands.",
+      "fr": "L'Architecte te montre un plan avant de construire, et le Reviewer vérifie avant que ça arrive chez toi."
+     },
+     "requires": [
+      "core.profile"
+     ],
+     "reward": {
+      "xp": 250,
+      "skills": [
+       "core.build"
+      ]
+     },
+     "ask": {
+      "en": "I have an idea for a tool.",
+      "fr": "J'ai une idée d'outil à construire."
+     },
+     "steps": [
+      {
+       "id": "describe-your-need",
+       "kind": "mission",
+       "title": {
+        "en": "Describe your need in two sentences",
+        "fr": "Décris ton besoin en deux phrases"
+       },
+       "hint": null,
+       "ask": null,
+       "mission": {
+        "agent": "architect",
+        "brief": {
+         "en": "Here is what I need, in two sentences: ",
+         "fr": "Voilà ce dont j'ai besoin, en deux phrases : "
+        },
+        "editable": true
+       }
+      },
+      {
+       "id": "approve-the-plan",
+       "kind": "manual",
+       "title": {
+        "en": "Approve the plan",
+        "fr": "Valide le plan"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "try-the-tool",
+       "kind": "manual",
+       "title": {
+        "en": "Try the tool",
+        "fr": "Essaie l'outil"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      }
+     ],
+     "uid": "core.build"
+    },
+    {
+     "id": "people",
+     "act": 3,
+     "giver": "operator",
+     "title": {
+      "en": "Your people",
+      "fr": "Tes proches"
+     },
+     "summary": {
+      "en": "Never forget anyone.",
+      "fr": "Ne plus oublier personne."
+     },
+     "level": 5,
+     "reward": {
+      "xp": 200,
+      "skills": [
+       "core.people"
+      ]
+     },
+     "uid": "core.people",
+     "quote": null,
+     "why": null,
+     "ask": null,
+     "steps": []
+    },
+    {
+     "id": "habits",
+     "act": 3,
+     "giver": "daemon",
+     "title": {
+      "en": "The habit",
+      "fr": "L'habitude"
+     },
+     "summary": {
+      "en": "What repeats becomes automatic.",
+      "fr": "Ce qui revient devient automatique."
+     },
+     "level": 5,
+     "reward": {
+      "xp": 200,
+      "skills": [
+       "core.habits"
+      ]
+     },
+     "uid": "core.habits",
+     "quote": null,
+     "why": null,
+     "ask": null,
+     "steps": []
+    },
+    {
+     "id": "automate",
+     "act": 3,
+     "giver": "architect",
+     "title": {
+      "en": "Night shift",
+      "fr": "La nuit travaille"
+     },
+     "summary": {
+      "en": "Your routines run on their own.",
+      "fr": "Tes routines tournent seules."
+     },
+     "level": 6,
+     "reward": {
+      "xp": 250,
+      "skills": [
+       "core.automate"
+      ]
+     },
+     "uid": "core.automate",
+     "quote": null,
+     "why": null,
+     "ask": null,
+     "steps": []
+    },
+    {
+     "id": "get",
+     "act": 0,
+     "giver": "daemon",
+     "title": {
+      "en": "Bring Alta home",
+      "fr": "Ramène Alta chez toi"
+     },
+     "summary": {
+      "en": "Download Alta for your computer.",
+      "fr": "Télécharge Alta pour ton ordinateur."
+     },
+     "quote": {
+      "en": "“Every universe starts somewhere. Yours starts on your computer.”",
+      "fr": "« Chaque univers commence quelque part. Le tien commence sur ton ordinateur. »"
+     },
+     "why": {
+      "en": "Here, Alta lives on your machine. One download, then everything happens at home.",
+      "fr": "Ici, Alta vit sur ta machine. Un téléchargement, puis tout se passe chez toi."
+     },
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "steps": [
+      {
+       "id": "mac-download-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Download Alta.dmg",
+        "fr": "Télécharge Alta.dmg"
+       },
+       "hint": {
+        "en": "Apple silicon (M1 or later)",
+        "fr": "Puce Apple (M1 ou plus récent)"
+       },
+       "os": [
+        "macos"
+       ],
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "mac-or-in",
+       "kind": "command",
+       "title": {
+        "en": "Or, in Terminal, one line",
+        "fr": "Ou, dans le Terminal, une ligne"
+       },
+       "os": [
+        "macos"
+       ],
+       "optional": true,
+       "cmd": "curl -fsSL https://world.altasystem.ai/install | bash",
+       "hint": null,
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "win-download-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Download Alta Setup.exe",
+        "fr": "Télécharge Alta Setup.exe"
+       },
+       "hint": {
+        "en": "Windows 10 22H2 or 11",
+        "fr": "Windows 10 22H2 ou 11"
+       },
+       "os": [
+        "windows"
+       ],
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "win-or-in",
+       "kind": "command",
+       "title": {
+        "en": "Or, in PowerShell, one line",
+        "fr": "Ou, dans PowerShell, une ligne"
+       },
+       "os": [
+        "windows"
+       ],
+       "optional": true,
+       "cmd": "irm https://world.altasystem.ai/install.ps1 | iex",
+       "hint": null,
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "linux-in-a",
+       "kind": "command",
+       "title": {
+        "en": "In a terminal, one line",
+        "fr": "Dans un terminal, une ligne"
+       },
+       "hint": {
+        "en": "Debian, Ubuntu or Fedora, with systemd",
+        "fr": "Debian, Ubuntu ou Fedora, avec systemd"
+       },
+       "os": [
+        "linux"
+       ],
+       "cmd": "curl -fsSL https://world.altasystem.ai/install | bash",
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "linux-or-download",
+       "kind": "manual",
+       "title": {
+        "en": "Or download the AppImage",
+        "fr": "Ou télécharge l'AppImage"
+       },
+       "os": [
+        "linux"
+       ],
+       "optional": true,
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      }
+     ],
+     "uid": "core.get",
+     "ask": null
+    },
+    {
+     "id": "install",
+     "act": 0,
+     "giver": "daemon",
+     "title": {
+      "en": "Give it a room",
+      "fr": "Donne-lui une pièce"
+     },
+     "summary": {
+      "en": "Put Alta where your apps live.",
+      "fr": "Range Alta avec tes applications."
+     },
+     "why": {
+      "en": "Alta becomes an app like the others: you'll find it where you find everything else.",
+      "fr": "Alta devient une app comme les autres : tu la retrouves là où tu retrouves tout le reste."
+     },
+     "requires": [
+      "core.get"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "steps": [
+      {
+       "id": "mac-open-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Open Alta.dmg",
+        "fr": "Ouvre Alta.dmg"
+       },
+       "os": [
+        "macos"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "mac-drag-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Drag Alta into Applications",
+        "fr": "Glisse Alta dans Applications"
+       },
+       "os": [
+        "macos"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "mac-eject-the",
+       "kind": "manual",
+       "title": {
+        "en": "Eject the disk image",
+        "fr": "Éjecte l'image disque"
+       },
+       "os": [
+        "macos"
+       ],
+       "optional": true,
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "win-run-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Run Alta Setup.exe",
+        "fr": "Lance Alta Setup.exe"
+       },
+       "os": [
+        "windows"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "win-allow-the",
+       "kind": "manual",
+       "title": {
+        "en": "Allow the one administrator prompt (WSL2)",
+        "fr": "Accepte la demande administrateur (WSL2)"
+       },
+       "hint": {
+        "en": "Windows may restart once; the install resumes by itself",
+        "fr": "Windows peut redémarrer une fois ; l'installation reprend seule"
+       },
+       "os": [
+        "windows"
+       ],
+       "ask": null,
+       "host": "local",
+       "human": "approve"
+      },
+      {
+       "id": "linux-let-the",
+       "kind": "check",
+       "title": {
+        "en": "Let the installer add Alta to your apps menu",
+        "fr": "L'installeur ajoute Alta à ton menu d'applications"
+       },
+       "os": [
+        "linux"
+       ],
+       "check": {
+        "type": "script",
+        "name": "install-linux-let-the"
+       },
+       "hint": null,
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "linux-or-make",
+       "kind": "command",
+       "title": {
+        "en": "Or make the AppImage executable",
+        "fr": "Ou rends l'AppImage exécutable"
+       },
+       "os": [
+        "linux"
+       ],
+       "optional": true,
+       "cmd": "chmod +x Alta.AppImage",
+       "hint": null,
+       "ask": null,
+       "host": "local"
+      }
+     ],
+     "uid": "core.install",
+     "quote": null,
+     "ask": null
+    },
+    {
+     "id": "launch",
+     "act": 0,
+     "giver": "daemon",
+     "title": {
+      "en": "Turn on the light",
+      "fr": "Allume la lumière"
+     },
+     "summary": {
+      "en": "Open Alta for the first time.",
+      "fr": "Ouvre Alta pour la première fois."
+     },
+     "why": {
+      "en": "Nothing is installed yet: I'll ask for your yes, step by step.",
+      "fr": "Rien ne s'installe encore : je te demanderai ton accord, étape par étape."
+     },
+     "requires": [
+      "core.install"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "steps": [
+      {
+       "id": "mac-open-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Open Alta from Applications",
+        "fr": "Ouvre Alta depuis Applications"
+       },
+       "os": [
+        "macos"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "mac-confirm-open",
+       "kind": "manual",
+       "title": {
+        "en": "Confirm “Open” the first time",
+        "fr": "Confirme « Ouvrir » la première fois"
+       },
+       "os": [
+        "macos"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "win-open-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Open Alta from the Start menu",
+        "fr": "Ouvre Alta depuis le menu Démarrer"
+       },
+       "os": [
+        "windows"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      },
+      {
+       "id": "linux-open-alta",
+       "kind": "manual",
+       "title": {
+        "en": "Open Alta from your apps menu",
+        "fr": "Ouvre Alta depuis ton menu d'applications"
+       },
+       "os": [
+        "linux"
+       ],
+       "hint": null,
+       "ask": null,
+       "host": "local",
+       "human": "before"
+      }
+     ],
+     "uid": "core.launch",
+     "quote": null,
+     "ask": null
+    },
+    {
+     "id": "arrive",
+     "act": 0,
+     "giver": "daemon",
+     "title": {
+      "en": "Step into your world",
+      "fr": "Entre dans ton monde"
+     },
+     "summary": {
+      "en": "A world was just lit for you.",
+      "fr": "Un monde vient d'être allumé pour toi."
+     },
+     "quote": {
+      "en": "“You had nothing to install. Come in.”",
+      "fr": "« Tu n'as rien eu à installer. Entre. »"
+     },
+     "why": {
+      "en": "This world runs online, for you alone. Everything you see in it is real.",
+      "fr": "Ce monde tourne en ligne, pour toi seul·e. Tout ce que tu y vois est réel."
+     },
+     "reward": {
+      "xp": 180,
+      "skills": []
+     },
+     "steps": [
+      {
+       "id": "world-on",
+       "kind": "check",
+       "host": "hosted",
+       "title": {
+        "en": "Your world is on",
+        "fr": "Ton monde est allumé"
+       },
+       "ask": null,
+       "check": {
+        "type": "host",
+        "mode": "hosted"
+       }
+      },
+      {
+       "id": "you-are-in",
+       "kind": "check",
+       "host": "hosted",
+       "title": {
+        "en": "You are in",
+        "fr": "Tu es dedans"
+       },
+       "ask": null,
+       "check": {
+        "type": "host",
+        "mode": "hosted"
+       }
+      }
+     ],
+     "uid": "core.arrive",
+     "ask": null
+    },
+    {
+     "id": "wake",
+     "act": 0,
+     "giver": "daemon",
+     "main": true,
+     "title": {
+      "en": "Wake your Daemon",
+      "fr": "Réveille ton Daemon"
+     },
+     "summary": {
+      "en": "Give it a mind, then a name.",
+      "fr": "Donne-lui un esprit, puis un nom."
+     },
+     "quote": {
+      "en": "“I'm here. Choose how I think, then give me a name.”",
+      "fr": "« Je suis là. Choisis comment je pense, puis donne-moi un nom. »"
+     },
+     "why": {
+      "en": "Your Daemon is the one you talk to. Its mind is the AI model behind it: your Claude or ChatGPT subscription, or a local model. Its memory stays in your system, whatever the mind.",
+      "fr": "Ton Daemon est celui à qui tu parles. Son esprit, c'est le modèle d'IA derrière : ton abonnement Claude ou ChatGPT, ou un modèle local. Sa mémoire reste dans ton système, quel que soit l'esprit."
+     },
+     "requires": [
+      "core.launch",
+      "core.arrive"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.mind"
+      ]
+     },
+     "ask": {
+      "en": "Help me choose my Daemon's mind.",
+      "fr": "Aide-moi à choisir l'esprit de mon Daemon."
+     },
+     "steps": [
+      {
+       "id": "film",
+       "kind": "check",
+       "title": {
+        "en": "Watch the film",
+        "fr": "Regarde le film"
+       },
+       "hint": {
+        "en": "You can skip it",
+        "fr": "Tu peux le passer"
+       },
+       "check": {
+        "type": "seen",
+        "key": "trailer"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "base",
+       "kind": "action",
+       "title": {
+        "en": "Prepare your Mac",
+        "fr": "Prépare ton Mac"
+       },
+       "hint": {
+        "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: the game never sees it",
+        "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : le jeu ne le voit jamais"
+       },
+       "run": {
+        "do": "setup.base",
+        "args": {}
+       },
+       "check": {
+        "type": "bin",
+        "name": "python3.13"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "machine",
+       "kind": "action",
+       "title": {
+        "en": "Bring in OpenClaw and its tools",
+        "fr": "Fais venir OpenClaw et ses outils"
+       },
+       "hint": {
+        "en": "The apps, the command line tools and folders your Daemon lives with. Nothing to type",
+        "fr": "Les apps, les outils en ligne de commande et les dossiers de ton Daemon. Rien à taper"
+       },
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "machine"
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "machine"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "mind",
+       "kind": "choice",
+       "title": {
+        "en": "Choose its mind",
+        "fr": "Choisis son esprit"
+       },
+       "choices": [
+        {
+         "id": "claude",
+         "label": {
+          "en": "My Claude subscription",
+          "fr": "Mon abonnement Claude"
+         },
+         "hint": {
+          "en": "You sign in with your account, in your browser.",
+          "fr": "Tu te connectes avec ton compte, dans ton navigateur."
+         },
+         "recommended": true
+        },
+        {
+         "id": "codex",
+         "label": {
+          "en": "My ChatGPT subscription (Codex)",
+          "fr": "Mon abonnement ChatGPT (Codex)"
+         },
+         "hint": {
+          "en": "You sign in with your account, in your browser.",
+          "fr": "Tu te connectes avec ton compte, dans ton navigateur."
+         }
+        },
+        {
+         "id": "local",
+         "label": {
+          "en": "A local, private model",
+          "fr": "Un modèle local, privé"
+         },
+         "hint": {
+          "en": "Everything stays here. It needs room.",
+          "fr": "Tout reste ici. Il lui faut de la place."
+         },
+         "off": {
+          "host": "hosted-free",
+          "why": {
+           "en": "Needs a bigger machine than this trial: 16 GB of memory or more.",
+           "fr": "Il lui faut une machine plus grande que cet essai : 16 Go de mémoire ou plus."
+          }
+         },
+         "resources": {
+          "memory": "16Gi",
+          "disk": "10Gi"
+         }
+        }
+       ],
+       "saves": "answers.wake.mind",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "signin-claude",
+       "kind": "action",
+       "title": {
+        "en": "Sign in to Claude",
+        "fr": "Connecte-toi à Claude"
+       },
+       "hint": {
+        "en": "In your own browser, with your own account: no key is kept by the game",
+        "fr": "Dans ton propre navigateur, avec ton propre compte : le jeu ne garde aucune clé"
+       },
+       "when": {
+        "answer": "answers.wake.mind",
+        "equals": "claude"
+       },
+       "run": {
+        "do": "signin.cli",
+        "args": {
+         "tool": "claude",
+         "flow": "link-code",
+         "hosts": "claude.ai,claude.com,platform.claude.com"
+        }
+       },
+       "check": {
+        "type": "signin",
+        "tool": "claude"
+       },
+       "ask": null
+      },
+      {
+       "id": "connect-claude",
+       "kind": "action",
+       "title": {
+        "en": "Connect OpenClaw to Claude",
+        "fr": "Branche OpenClaw sur Claude"
+       },
+       "hint": {
+        "en": "OpenClaw then thinks with your own account",
+        "fr": "OpenClaw pense alors avec ton propre compte"
+       },
+       "when": {
+        "answer": "answers.wake.mind",
+        "equals": "claude"
+       },
+       "run": {
+        "do": "setup.claude-signin",
+        "args": {}
+       },
+       "check": {
+        "type": "model",
+        "mind": "claude"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "signin-codex",
+       "kind": "action",
+       "title": {
+        "en": "Sign in to ChatGPT (Codex)",
+        "fr": "Connecte-toi à ChatGPT (Codex)"
+       },
+       "hint": {
+        "en": "In your own browser, with your own account: no key is kept by the game",
+        "fr": "Dans ton propre navigateur, avec ton propre compte : le jeu ne garde aucune clé"
+       },
+       "when": {
+        "answer": "answers.wake.mind",
+        "equals": "codex"
+       },
+       "run": {
+        "do": "signin.cli",
+        "args": {
+         "tool": "codex",
+         "flow": "device-code",
+         "hosts": "auth.openai.com"
+        }
+       },
+       "check": {
+        "type": "signin",
+        "tool": "codex"
+       },
+       "ask": null
+      },
+      {
+       "id": "connect-codex",
+       "kind": "action",
+       "title": {
+        "en": "Connect OpenClaw to ChatGPT (Codex)",
+        "fr": "Branche OpenClaw sur ChatGPT (Codex)"
+       },
+       "hint": {
+        "en": "OpenClaw then thinks with your own account",
+        "fr": "OpenClaw pense alors avec ton propre compte"
+       },
+       "when": {
+        "answer": "answers.wake.mind",
+        "equals": "codex"
+       },
+       "run": {
+        "do": "setup.openai-signin",
+        "args": {}
+       },
+       "check": {
+        "type": "model",
+        "mind": "codex"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "local-model",
+       "kind": "action",
+       "title": {
+        "en": "Give it a local model",
+        "fr": "Donne-lui un modèle local"
+       },
+       "hint": {
+        "en": "Ollama and a model on this machine: everything stays with you",
+        "fr": "Ollama et un modèle sur cette machine : tout reste chez toi"
+       },
+       "resources": {
+        "memory": "16Gi",
+        "disk": "10Gi"
+       },
+       "when": {
+        "answer": "answers.wake.mind",
+        "equals": "local"
+       },
+       "check": {
+        "type": "model",
+        "mind": "local"
+       },
+       "ask": null,
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "mind",
+         "model": "local"
+        }
+       }
+      },
+      {
+       "id": "mind-ready",
+       "kind": "action",
+       "title": {
+        "en": "Finish setting up its mind",
+        "fr": "Termine d'installer son esprit"
+       },
+       "hint": {
+        "en": "Its main agent, the service that keeps it running, and local transcription",
+        "fr": "Son agent principal, le service qui le fait tourner, et la transcription locale"
+       },
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "mind",
+         "model": {
+          "answer": "answers.wake.mind"
+         }
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "mind"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "name",
+       "kind": "action",
+       "title": {
+        "en": "Name your Daemon",
+        "fr": "Nomme ton Daemon"
+       },
+       "check": {
+        "type": "identity"
+       },
+       "hint": {
+        "en": "The name goes into OpenClaw's settings",
+        "fr": "Le nom va dans les réglages d'OpenClaw"
+       },
+       "ask": null,
+       "inputs": [
+        {
+         "id": "name",
+         "kind": "text",
+         "max": 40,
+         "label": {
+          "en": "Its name",
+          "fr": "Son nom"
+         },
+         "hint": {
+          "en": "A first name, 40 characters at most",
+          "fr": "Un prénom, 40 caractères au plus"
+         },
+         "from": "answers.wake.name",
+         "saves": "answers.wake.name"
+        }
+       ],
+       "run": {
+        "do": "setup.daemon-name",
+        "args": {
+         "name": {
+          "input": "name"
+         }
+        }
+       }
+      }
+     ],
+     "uid": "core.wake"
+    },
+    {
+     "id": "settle",
+     "act": 0,
+     "giver": "daemon",
+     "main": true,
+     "title": {
+      "en": "Build its home",
+      "fr": "Construis sa maison"
+     },
+     "summary": {
+      "en": "Memory, team, map and modules: set up while you play.",
+      "fr": "Mémoire, équipe, carte et modules : installés pendant que tu joues."
+     },
+     "quote": {
+      "en": "“Give me a memory and a team, and I'll find my way around.”",
+      "fr": "« Donne-moi une mémoire et une équipe, et je m'y retrouve. »"
+     },
+     "why": {
+      "en": "Each part is installed on this machine, one card at a time: you read what it does, you say yes, the game proves it.",
+      "fr": "Chaque partie s'installe sur cette machine, une carte à la fois : tu lis ce qu'elle fait, tu dis oui, le jeu le prouve."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 150,
+      "skills": [
+       "core.home"
+      ]
+     },
+     "ask": null,
+     "steps": [
+      {
+       "id": "memory",
+       "kind": "action",
+       "title": {
+        "en": "Give it a memory",
+        "fr": "Donne-lui une mémoire"
+       },
+       "hint": {
+        "en": "A database and a search index on this machine, with local embeddings",
+        "fr": "Une base de données et un index de recherche sur cette machine, avec des embeddings locaux"
+       },
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "memory",
+         "embeddings": "ollama"
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "memory"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "agents",
+       "kind": "action",
+       "title": {
+        "en": "Bring in the team",
+        "fr": "Fais venir l'équipe"
+       },
+       "hint": {
+        "en": "Four agents, each with its own workspace",
+        "fr": "Quatre agents, chacun avec son espace de travail"
+       },
+       "inputs": [
+        {
+         "id": "slug",
+         "kind": "text",
+         "max": 32,
+         "pattern": "^[a-z][a-z0-9]{0,31}$",
+         "label": {
+          "en": "Your short name",
+          "fr": "Ton nom court"
+         },
+         "hint": {
+          "en": "Lowercase letters and digits, no space: your first name, for example",
+          "fr": "Lettres minuscules et chiffres, sans espace : ton prénom, par exemple"
+         },
+         "not": {
+          "values": [
+           "alta",
+           "altasystem"
+          ],
+          "why": {
+           "en": "This name is kept for Alta itself. Pick another one, your first name for example.",
+           "fr": "Ce nom est gardé pour Alta. Choisis-en un autre, ton prénom par exemple."
+          }
+         },
+         "saves": "answers.settle.slug"
+        }
+       ],
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "agents",
+         "channel": "none",
+         "slug": {
+          "input": "slug"
+         }
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "agents"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "map",
+       "kind": "action",
+       "title": {
+        "en": "Draw the map",
+        "fr": "Dessine la carte"
+       },
+       "hint": {
+        "en": "The map of your system, refreshed every 15 minutes",
+        "fr": "La carte de ton système, mise à jour toutes les 15 minutes"
+       },
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "map"
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "map"
+       },
+       "ask": null,
+       "host": "local"
+      },
+      {
+       "id": "modules",
+       "kind": "action",
+       "title": {
+        "en": "Turn on its daily rhythm",
+        "fr": "Lance son rythme quotidien"
+       },
+       "hint": {
+        "en": "The task boards and the automations of the modules",
+        "fr": "Les tableaux de tâches et les automatismes des modules"
+       },
+       "run": {
+        "do": "setup.alta-apply",
+        "args": {
+         "part": "modules",
+         "with": "rhythms"
+        }
+       },
+       "check": {
+        "type": "part",
+        "id": "modules"
+       },
+       "ask": null,
+       "host": "local"
+      }
+     ],
+     "uid": "core.settle"
+    },
+    {
+     "id": "team",
+     "act": 0,
+     "giver": "daemon",
+     "title": {
+      "en": "Meet the four forces",
+      "fr": "Rencontre les quatre forces"
+     },
+     "summary": {
+      "en": "Four agents work around your Daemon.",
+      "fr": "Quatre agents travaillent autour de ton Daemon."
+     },
+     "quote": {
+      "en": "“You mostly talk to me. They work in the background.”",
+      "fr": "« Tu me parles surtout à moi. Eux travaillent en coulisse. »"
+     },
+     "why": {
+      "en": "Each one has one job. You'll meet them again in the quests they give you.",
+      "fr": "Chacun a un rôle. Tu les retrouveras dans les quêtes qu'ils te confient."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 100,
+      "skills": []
+     },
+     "ask": {
+      "en": "Introduce me to the team.",
+      "fr": "Présente-moi l'équipe."
+     },
+     "steps": [
+      {
+       "id": "architect-builds-what",
+       "kind": "check",
+       "title": {
+        "en": "Architect · builds what Alta can't do yet",
+        "fr": "Architect · construit ce qu'Alta ne fait pas encore"
+       },
+       "agent": "architect",
+       "hint": null,
+       "ask": null,
+       "check": {
+        "type": "seen",
+        "key": "tour:architect"
+       }
+      },
+      {
+       "id": "operator-runs-your",
+       "kind": "check",
+       "title": {
+        "en": "Operator · runs your day",
+        "fr": "Operator · fait tourner ta journée"
+       },
+       "agent": "operator",
+       "hint": null,
+       "ask": null,
+       "check": {
+        "type": "seen",
+        "key": "tour:operator"
+       }
+      },
+      {
+       "id": "reviewer-checks-every",
+       "kind": "check",
+       "title": {
+        "en": "Reviewer · checks every change",
+        "fr": "Reviewer · vérifie chaque changement"
+       },
+       "agent": "reviewer",
+       "hint": null,
+       "ask": null,
+       "check": {
+        "type": "seen",
+        "key": "tour:reviewer"
+       }
+      },
+      {
+       "id": "guardian-secrets-and",
+       "kind": "check",
+       "title": {
+        "en": "Guardian · secrets and backups",
+        "fr": "Guardian · secrets et sauvegardes"
+       },
+       "agent": "guardian",
+       "hint": null,
+       "ask": null,
+       "check": {
+        "type": "seen",
+        "key": "tour:guardian"
+       }
+      }
+     ],
+     "uid": "core.team"
+    },
+    {
+     "id": "voice-forge",
+     "act": 1,
+     "giver": "daemon",
+     "main": true,
+     "title": {
+      "en": "Give me a voice",
+      "fr": "Donne-moi une voix"
+     },
+     "summary": {
+      "en": "Choose how I sound. Made here, on your machine.",
+      "fr": "Choisis comment je sonne. Fabriqué ici, sur ta machine."
+     },
+     "quote": {
+      "en": "“Until now I spoke with a borrowed voice. Choose mine.”",
+      "fr": "« Jusqu'ici je parlais avec une voix d'emprunt. Choisis la mienne. »"
+     },
+     "why": {
+      "en": "The voice is generated on your Mac by an open model. A recording of your voice never leaves it. The same voice then speaks in the game, your brief podcast and Talk mode.",
+      "fr": "La voix est générée sur ton Mac par un modèle ouvert. Un enregistrement de ta voix n'en sort jamais. La même voix parle ensuite dans le jeu, ton podcast du brief et le mode Talk."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 200,
+      "skills": [
+       "core.own-voice"
+      ]
+     },
+     "ask": {
+      "en": "Help me choose your voice.",
+      "fr": "Aide-moi à choisir ta voix."
+     },
+     "steps": [
+      {
+       "id": "engine",
+       "kind": "action",
+       "title": {
+        "en": "Voice engine ready",
+        "fr": "Moteur de voix prêt"
+       },
+       "check": {
+        "type": "module",
+        "id": "local-voice"
+       },
+       "hint": {
+        "en": "About 4 GB of voice models, on this machine",
+        "fr": "Environ 4 Go de modèles de voix, sur cette machine"
+       },
+       "ask": null,
+       "run": {
+        "do": "workflow.install",
+        "args": {
+         "id": "local-voice"
+        }
+       }
+      },
+      {
+       "id": "mode",
+       "kind": "choice",
+       "title": {
+        "en": "How should I sound?",
+        "fr": "Comment dois-je sonner ?"
+       },
+       "choices": [
+        {
+         "id": "preset",
+         "label": {
+          "en": "An existing voice",
+          "fr": "Une voix existante"
+         }
+        },
+        {
+         "id": "design",
+         "label": {
+          "en": "Describe a voice",
+          "fr": "Décrire une voix"
+         }
+        },
+        {
+         "id": "clone",
+         "label": {
+          "en": "Clone a voice",
+          "fr": "Cloner une voix"
+         }
+        }
+       ],
+       "saves": "answers.voice.mode",
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "preset",
+       "kind": "action",
+       "when": {
+        "answer": "answers.voice.mode",
+        "equals": "preset"
+       },
+       "title": {
+        "en": "Listen, then pick one",
+        "fr": "Écoute, puis choisis"
+       },
+       "preview": true,
+       "hint": null,
+       "ask": null,
+       "inputs": [
+        {
+         "id": "preset",
+         "kind": "choice",
+         "choices": [
+          {
+           "id": "ryan",
+           "label": {
+            "en": "Ryan",
+            "fr": "Ryan"
+           }
+          },
+          {
+           "id": "aiden",
+           "label": {
+            "en": "Aiden",
+            "fr": "Aiden"
+           }
+          },
+          {
+           "id": "eric",
+           "label": {
+            "en": "Eric",
+            "fr": "Eric"
+           }
+          },
+          {
+           "id": "dylan",
+           "label": {
+            "en": "Dylan",
+            "fr": "Dylan"
+           }
+          },
+          {
+           "id": "serena",
+           "label": {
+            "en": "Serena",
+            "fr": "Serena"
+           }
+          },
+          {
+           "id": "vivian",
+           "label": {
+            "en": "Vivian",
+            "fr": "Vivian"
+           }
+          }
+         ],
+         "label": {
+          "en": "The voice",
+          "fr": "La voix"
+         },
+         "saves": "answers.voice.preset"
+        }
+       ],
+       "run": {
+        "do": "voice.make",
+        "args": {
+         "mode": "preset",
+         "preset": {
+          "input": "preset"
+         }
+        }
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.local/share/alta/voice/voice.json"
+       }
+      },
+      {
+       "id": "design",
+       "kind": "action",
+       "when": {
+        "answer": "answers.voice.mode",
+        "equals": "design"
+       },
+       "title": {
+        "en": "Describe my voice in your words",
+        "fr": "Décris ma voix avec tes mots"
+       },
+       "hint": {
+        "en": "For example: warm, calm, a little deep, speaks slowly",
+        "fr": "Par exemple : chaleureuse, calme, un peu grave, parle lentement"
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.local/share/alta/voice/reference.wav"
+       },
+       "inputs": [
+        {
+         "id": "description",
+         "kind": "text",
+         "max": 300,
+         "label": {
+          "en": "My voice, in your words",
+          "fr": "Ma voix, avec tes mots"
+         }
+        }
+       ],
+       "run": {
+        "do": "voice.make",
+        "args": {
+         "mode": "design",
+         "description": {
+          "input": "description"
+         }
+        }
+       }
+      },
+      {
+       "id": "consent",
+       "kind": "manual",
+       "when": {
+        "answer": "answers.voice.mode",
+        "equals": "clone"
+       },
+       "title": {
+        "en": "This is my voice, or I have permission to use it",
+        "fr": "C'est ma voix, ou j'ai l'autorisation de l'utiliser"
+       },
+       "hint": null,
+       "ask": null,
+       "human": "judge"
+      },
+      {
+       "id": "record",
+       "kind": "action",
+       "when": {
+        "answer": "answers.voice.mode",
+        "equals": "clone"
+       },
+       "title": {
+        "en": "Read one sentence aloud (15 seconds)",
+        "fr": "Lis une phrase à voix haute (15 secondes)"
+       },
+       "hint": {
+        "en": "I give you the sentence, so I know every word you say",
+        "fr": "Je te donne la phrase, ainsi je connais chaque mot que tu dis"
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.local/share/alta/voice/reference.wav"
+       },
+       "human": "speak",
+       "run": {
+        "do": "voice.make",
+        "args": {
+         "mode": "clone"
+        }
+       }
+      },
+      {
+       "id": "listen",
+       "kind": "action",
+       "title": {
+        "en": "Listen: I say hello in my new voice",
+        "fr": "Écoute : je te dis bonjour avec ma nouvelle voix"
+       },
+       "hint": null,
+       "ask": null,
+       "run": {
+        "do": "voice.say",
+        "args": {
+         "line": "hello"
+        }
+       },
+       "check": {
+        "type": "seen",
+        "key": "played:core.voice-forge.listen"
+       }
+      },
+      {
+       "id": "keep",
+       "kind": "check",
+       "title": {
+        "en": "Voice saved",
+        "fr": "Voix enregistrée"
+       },
+       "check": {
+        "type": "file",
+        "path": "~/.local/share/alta/voice/voice.json"
+       },
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "game",
+       "kind": "check",
+       "optional": true,
+       "title": {
+        "en": "The game speaks with it",
+        "fr": "Le jeu parle avec elle"
+       },
+       "check": {
+        "type": "script",
+        "name": "voice-game-lines"
+       },
+       "hint": null,
+       "ask": null
+      },
+      {
+       "id": "talk",
+       "kind": "action",
+       "optional": true,
+       "os": [
+        "macos"
+       ],
+       "title": {
+        "en": "Talk mode answers with it",
+        "fr": "Le mode Talk répond avec elle"
+       },
+       "ask": {
+        "en": "Use your new voice in Talk mode.",
+        "fr": "Utilise ta nouvelle voix dans le mode Talk."
+       },
+       "check": {
+        "type": "config",
+        "path": "talk.provider",
+        "equals": "mlx"
+       },
+       "hint": null
+      }
+     ],
+     "uid": "core.voice-forge"
+    }
+   ]
+  },
+  {
+   "id": "content-creation",
+   "version": "0.0.0",
+   "author": "Alta",
+   "license": "commercial",
+   "price": "paid",
+   "requires": [
+    "core.voice",
+    "core.build"
+   ],
+   "agents": null,
+   "planned": {
+    "quests": 12,
+    "skills": 6
+   },
+   "constellation": {
+    "color": [
+     255,
+     120,
+     190
+    ]
+   },
+   "title": {
+    "en": "Content creation",
+    "fr": "Création de contenu"
+   },
+   "summary": {
+    "en": "Film, edit, publish: a studio agent learns your style.",
+    "fr": "Filmer, monter, publier : un agent studio apprend ton style."
+   },
+   "why": {
+    "en": "Adds the Studio agent: rushes from your camera are sorted, transcribed and cut in your style; you approve before anything is published.",
+    "fr": "Ajoute l'agent Studio : tes rushes sont triés, transcrits et montés dans ton style ; tu valides avant toute publication."
+   },
+   "acts": [],
+   "skills": [],
+   "quests": []
+  },
+  {
+   "id": "health-sport",
+   "version": "0.0.0",
+   "author": "community",
+   "license": "MIT",
+   "price": "free",
+   "requires": [
+    "core.mail"
+   ],
+   "agents": null,
+   "planned": {
+    "quests": 8,
+    "skills": 4
+   },
+   "constellation": {
+    "color": [
+     120,
+     220,
+     200
+    ]
+   },
+   "title": {
+    "en": "Health & sport",
+    "fr": "Santé & sport"
+   },
+   "summary": {
+    "en": "Sleep, training, appointments, in your brief.",
+    "fr": "Sommeil, entraînement, rendez-vous, dans ton brief."
+   },
+   "why": {
+    "en": "Your watch and health data stay on your machine; the brief tells you how you slept and what's planned.",
+    "fr": "Les données de ta montre restent sur ta machine ; le brief te dit comment tu as dormi et ce qui est prévu."
+   },
+   "acts": [],
+   "skills": [],
+   "quests": []
+  },
+  {
+   "id": "money-invoices",
+   "version": "0.0.0",
+   "author": "Alta",
+   "license": "commercial",
+   "price": "paid",
+   "requires": [
+    "core.mail",
+    "core.backup"
+   ],
+   "agents": null,
+   "planned": {
+    "quests": 10,
+    "skills": 5
+   },
+   "constellation": {
+    "color": [
+     250,
+     210,
+     90
+    ]
+   },
+   "title": {
+    "en": "Money & invoices",
+    "fr": "Argent & factures"
+   },
+   "summary": {
+    "en": "Invoices sorted, expenses tracked, nothing paid without you.",
+    "fr": "Factures triées, dépenses suivies, rien de payé sans toi."
+   },
+   "why": {
+    "en": "Reads invoices from your mail, files them, prepares your accounting. Never pays, never sends: proposals only.",
+    "fr": "Lit les factures dans tes mails, les range, prépare ta compta. Ne paie jamais, n'envoie jamais : uniquement des propositions."
+   },
+   "acts": [],
+   "skills": [],
+   "quests": []
+  }
+ ]
+}

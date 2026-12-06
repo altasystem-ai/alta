@@ -1,0 +1,430 @@
+// Agent Charts on this machine (docs/standards/alta-chart-0.1.md §9, §14, §15): the charts the server can offer (the
+// local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
+// the services registry, and the quests each installed chart becomes.
+//
+//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of WORLD_CHARTS (a list
+//              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
+//              the charts `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
+//   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
+//              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
+//              render, removing? }: the current revision; a release replaced or removed goes to the archive first
+//   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
+//              §14, ReleaseRecord in core/charts/catalog.ts); never rewritten, moved to the archive with the release
+//   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
+//              against its digest, what `alta rollback` installs again (a copy replaced goes to the archive)
+//   services   ~/.local/state/alta/services/<id>.json, mode 600: { id, owner, label, port, since }; one owner each
+//
+// Values are never secrets (a chart cannot declare one); a release never holds one. Nothing here runs a program.
+
+import { createHash, randomBytes } from "node:crypto";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, sep } from "node:path";
+import { HOME, ROOT } from "./paths.mjs";
+import { archiveSlot, carriesFor, CHART_ID, inside, release, releaseBindings, releasePath, STATE, world } from "./charts.mjs";
+import { core } from "./core.mjs";
+import { dropChart, grantRepair } from "../charts/grants.mjs";
+import { pulledRoots } from "./market.mjs";
+import { agentTexts as renderAgentTexts } from "../exec/agent-chart.mjs";
+
+const C = await core("charts/chart.ts");
+const Q = await core("charts/quests.ts");
+const V = await core("charts/values.ts");
+const K = await core("charts/catalog.ts");
+const RP = await core("charts/repairs.ts");
+const N = await core("charts/needs.ts");
+const B = await core("charts/bindings.ts");
+
+const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+const sha = b => createHash("sha256").update(b).digest("hex");
+// The same as the SDK's PACK_EXCLUDE (packages/sdk/src/pack.ts): one digest for `alta package`, the catalog and here.
+const EXCLUDE = [/^\.git(\/|$)/, /(^|\/)node_modules(\/|$)/, /(^|\/)\.DS_Store$/, /\.alta\.tar$/];
+const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
+
+/** The files of a chart folder: path → bytes (links left out), sorted. */
+function tree(dir) {
+  const out = [];
+  const walk = d => {
+    for (const name of readdirSync(d).sort()) {
+      const p = join(d, name), rel = relative(dir, p).split(sep).join("/");
+      if (EXCLUDE.some(re => re.test(rel))) continue;
+      const st = lstatSync(p);
+      if (st.isDirectory()) walk(p);
+      else if (st.isFile()) out.push({ path: rel, bytes: readFileSync(p), mode: st.mode & 0o755 });
+      else if (st.isSymbolicLink()) out.push({ path: rel, bytes: null });
+    }
+  };
+  walk(dir);
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+/** The digest of a chart tree (alta.tree/1: the same as `alta package` and the catalog's `sha256`). */
+export function digest(dir) {
+  return sha(tree(dir).filter(f => f.bytes).map(f => `${sha(f.bytes)} ${f.bytes.length} ${f.path}\n`).join(""));
+}
+
+/** The files of a chart folder as checkChart takes them. */
+function filesOf(dir) {
+  const out = {};
+  for (const f of tree(dir)) out[f.path] = f.bytes ? { size: f.bytes.length, ...(TEXT_EXT.test(f.path) && f.bytes.length <= 1 << 20 ? { text: f.bytes.toString("utf8") } : {}) } : { size: 0, escapes: true };
+  return out;
+}
+
+// ---------------------------------------------------------------- catalog
+
+const roots = () => [...K.LOCAL_REPO_FOLDERS.map(f => join(ROOT, f)), ...String(process.env.WORLD_CHARTS ?? "").split(":").filter(Boolean), ...pulledRoots()];
+
+/** Every chart folder the server can offer: { id → folder } (the first one found wins). */
+export function catalogFolders() {
+  const out = new Map();
+  const take = d => { const c = readJson(join(d, "chart.json")); if (c?.schema === C.CHART_SCHEMA && CHART_ID.test(String(c.id)) && !out.has(c.id)) out.set(c.id, d); };
+  for (const r of roots()) {
+    if (!existsSync(r)) continue;
+    if (existsSync(join(r, "chart.json"))) take(r);
+    for (const n of readdirSync(r)) { const d = join(r, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch {} }
+  }
+  return out;
+}
+
+/** The installed charts: id → version. */
+export function installed() {
+  const dir = join(STATE(), "charts"), out = {};
+  if (!existsSync(dir)) return out;
+  for (const id of readdirSync(dir)) { const r = release(id); if (r) out[id] = r.version; }
+  return out;
+}
+
+/** The catalog as the page reads it. */
+export function catalog(host) {
+  const have = installed();
+  return [...catalogFolders()].map(([id, folder]) => {
+    const c = readJson(join(folder, "chart.json"));
+    const r = release(id);
+    return {
+      id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price,
+      installable: Q.installability(c, host, world()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, world(), host) } : {}),
+    };
+  });
+}
+
+// ---------------------------------------------------------------- admission
+
+function writePrivate(file, data) {
+  mkdirSync(join(file, ".."), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, JSON.stringify(data, null, 1) + "\n", { mode: 0o600 });
+  renameSync(tmp, file);
+}
+
+function archiveFile(file, sub) {
+  if (!existsSync(file)) return;
+  const slot = archiveSlot(sub);
+  mkdirSync(slot.dir, { recursive: true, mode: 0o700 });
+  renameSync(file, join(slot.dir, `${basename(file, ".json")}.${slot.stamp}.json`));
+}
+
+const serviceFile = id => join(STATE(), "services", `${id}.json`);
+
+/**
+ * A chart of the catalog (or the kept copy a rollback installs again: `kept`), checked for this machine and these
+ * values, as `alta lint` checks it: { c, folder } or an error with its status.
+ */
+function vet({ id, values = {}, bindings, localOnly }, host, kept) {
+  if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
+  if (!values || typeof values !== "object" || Array.isArray(values)) throw err(400, "values: an object");
+  const folder = kept ?? catalogFolders().get(id);
+  if (!folder) throw err(404, `no chart ${id} here`);
+  const c = readJson(join(folder, "chart.json"));
+  if (c?.id !== id) throw err(409, `the folder of ${id} holds another chart`);
+  const others = [...catalogFolders()].filter(([x]) => x !== id).map(([, f]) => readJson(join(f, "chart.json"))).filter(Boolean);
+  const problems = C.checkChart(c, { files: filesOf(folder), folder: kept ? id : basename(folder), others });
+  if (problems.length) throw err(422, "this chart does not pass its check", { problems });
+  if (bindings !== undefined && (!bindings || typeof bindings !== "object" || Array.isArray(bindings) || Object.values(bindings).some(x => typeof x !== "string"))) throw err(400, "bindings: an object of need id → provider");
+  const w = world({ picked: bindings, localOnly: localOnly === true });
+  const can = Q.installability(c, host, w);
+  if (!can.ok) throw err(409, can.detail, { reason: can.reason });
+  for (const [need, p] of Object.entries(bindings ?? {})) {
+    const b = N.bind(c, w, host)[need];
+    if (!b) throw err(400, `bindings: ${need} is not a need of ${id}`);
+    if (!b.candidates.includes(p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
+  }
+  const vp = V.chosenProblems(c.values, values);
+  if (vp.length) throw err(400, "values", { problems: vp });
+  return { c, folder, bindings: N.bind(c, w, host) };
+}
+
+/** "Repairs I allow" of the install plan: each repair, every box unticked (a chart never ticks one). */
+export const repairChoices = c => (c.repairs ?? []).map(r => ({ id: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true, grantable: RP.grantable(r.kind), allowed: false }));
+
+/** The owner's ticked boxes: repair ids of this chart, each of a kind that can be granted. */
+function chosenGrants(c, grants) {
+  if (!Array.isArray(grants) || grants.some(g => typeof g !== "string")) throw err(400, "grants: a list of repair ids");
+  const bad = grants.filter(g => !RP.grantable((c.repairs ?? []).find(r => r.id === g)?.kind));
+  if (bad.length) throw err(400, "grants", { problems: bad.map(g => `${g}: not a repair of ${c.id} that can be allowed in advance`) });
+  return [...new Set(grants)];
+}
+
+// ---------------------------------------------------------------- history, kept versions, edited files
+
+const historyDir = id => join(STATE(), "charts", id, "releases");
+const versionsRoot = () => join(HOME, ".local/share/alta/charts/.versions");
+const valuesDigest = v => sha(K.canonicalJson(v ?? {}));
+
+/** Moves a file or a folder to today's archive (never deleted). */
+function archivePath(path, sub) {
+  if (!existsSync(path)) return null;
+  const slot = archiveSlot(sub);
+  mkdirSync(slot.dir, { recursive: true, mode: 0o700 });
+  const to = join(slot.dir, `${basename(path)}.${slot.stamp}`);
+  renameSync(path, to);
+  return to;
+}
+
+/** The records of a release's revisions, oldest first (older installs are read from release.json and the archive). */
+export function history(id) {
+  if (!CHART_ID.test(String(id ?? ""))) return [];
+  const dir = historyDir(id);
+  const records = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => readJson(join(dir, f))) : [];
+  const archived = [];
+  const arch = join(HOME, ".local/share/archive");
+  if (existsSync(arch)) for (const day of readdirSync(arch)) {
+    const d = join(arch, day, "alta-charts", id);
+    if (existsSync(d)) for (const f of readdirSync(d)) if (/^release\..*\.json$/.test(f)) archived.push(readJson(join(d, f)));
+  }
+  return K.releaseHistory(id, records, readJson(releasePath(id)), archived);
+}
+
+/**
+ * A copy of the chart folder this revision is installed from, kept for a rollback: ~/.local/share/alta/charts/
+ * .versions/<id>/<version>/. The copy is checked against the digest; a copy of the same version with other files goes
+ * to the archive first.
+ */
+function keepVersion(id, version, folder, want) {
+  const to = join(versionsRoot(), id, version);
+  if (existsSync(to)) {
+    if (digest(to) === want) return to;
+    archivePath(to, `alta-charts/${id}/versions`);
+  }
+  const tmp = `${to}.${randomBytes(3).toString("hex")}`;
+  for (const f of tree(folder)) {
+    if (!f.bytes) continue;
+    const p = join(tmp, f.path);
+    mkdirSync(dirname(p), { recursive: true, mode: 0o700 });
+    writeFileSync(p, f.bytes, { mode: f.mode || 0o644 });
+    chmodSync(p, f.mode || 0o644);
+  }
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(tmp, to);
+  if (digest(to) !== want) throw err(500, `the copy of ${id} ${version} does not match its digest`);
+  return to;
+}
+
+/** The chart folder a release's files can be compared with: its kept copy, or its folder when it still holds them. */
+function sourceOf(r) {
+  for (const f of [r?.kept, r?.folder]) if (typeof f === "string" && existsSync(join(f, "chart.json")) && digest(f) === r.digest) return f;
+  return null;
+}
+
+/** The text files an agent of a chart gets in its workspace, as agent.create writes them: { path in the workspace → text }. */
+const agentTexts = (folder, entry, render) => renderAgentTexts(folder, entry, render).files;
+
+const workspaceOf = agent => join(HOME, ".openclaw", `workspace-${agent}`);
+
+/**
+ * The agent files of an installed release that are no longer what it wrote: { state: "same" | "edited" | "unknown",
+ * files: [{ agent, file, state: "changed" | "missing" }] }. "unknown": the files it was installed from are not here
+ * any more (a release from before the kept copies). An agent whose workspace is not there is not compared.
+ */
+export function editedFiles(r) {
+  const src = sourceOf(r);
+  if (!src) return { state: "unknown", files: [] };
+  const c = readJson(join(src, "chart.json"));
+  const render = { home: HOME, ...(r.render ?? {}) };
+  const files = [];
+  for (const a of c?.agents ?? []) {
+    const ws = workspaceOf(a.id);
+    if (!existsSync(ws)) continue;
+    for (const [rel, want] of Object.entries(agentTexts(src, a, render))) {
+      const p = inside(ws, rel);
+      if (!p) continue;
+      const have = existsSync(p) ? readFileSync(p, "utf8") : null;
+      if (have !== want) files.push({ agent: a.id, file: rel, state: have === null ? "missing" : "changed" });
+    }
+  }
+  return { state: files.length ? "edited" : "same", files };
+}
+
+/**
+ * The steps whose files the new revision writes again even though their proof holds: each agent.create part whose
+ * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown).
+ */
+function rewriteSteps(before, c, folder) {
+  if (!before) return [];
+  const src = sourceOf(before);
+  const old = src ? readJson(join(src, "chart.json")) : null;
+  const render = { home: HOME, ...(before.render ?? {}) };
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, render)); };
+  const changed = new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
+  return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
+}
+
+/** Refuses a new revision before anything is written: a pinned release, a lower version, agent files edited by hand. */
+function guardRevision(before, c, reason, replaceEdited) {
+  const no = K.revisionRefusal(before, c.version, reason);
+  if (no) throw err(409, no.detail, { reason: no.refusal, ...(before?.pinReason ? { pinReason: before.pinReason } : {}) });
+  if (!before) return;
+  const e = editedFiles(before);
+  if (e.state === "edited" && !replaceEdited) throw err(409, "files of its agents were edited since they were installed: keep a copy of your changes, or replace them (what they replace goes to the archive)", { reason: "FilesEdited", files: e.files });
+}
+
+/** Writes the release record of a new revision and its history record; the previous record goes to the archive. */
+function record(id, before, fields) {
+  if (before) archiveFile(releasePath(id), `alta-charts/${id}`);
+  // The revisions of this install only: an uninstall moves its history to the archive, a new install starts at 1.
+  const dir = historyDir(id);
+  const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
+  const last = Math.max(before?.revision ?? 0, ...kept);
+  const now = new Date().toISOString();
+  const rec = { chart: id, revision: last + 1, installedAt: now, conditions: {}, render: before?.render ?? {}, valuesDigest: valuesDigest(fields.values), ...fields,
+    ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
+  const file = join(historyDir(id), `${rec.revision}.json`);
+  if (existsSync(file)) archivePath(file, `alta-charts/${id}/releases`);   // a record is never overwritten
+  writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values, date: now, reason: rec.reason,
+    ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
+  writePrivate(releasePath(id), rec);
+  return rec;
+}
+
+// ---------------------------------------------------------------- install, upgrade, rollback
+
+/** What installing does, read only: the chart, its values with defaults, and what the game renders of it. */
+export function template({ id, values = {}, bindings: picked, localOnly }, host) {
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
+  const all = V.withDefaults(c.values, values);
+  const r = release(id);
+  const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
+  const carries = carriesFor(id);
+  return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
+    ...(c.needs ? { bindings } : {}),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
+    ...(r ? {
+      release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
+      ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
+      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder),
+    } : {}) };
+}
+
+/**
+ * The owner installs a chart, or upgrades its release (a new revision): the checks of `alta lint`, the machine, the
+ * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
+ * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
+ */
+export function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
+  const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(id) }), grants);
+  for (const s of c.services ?? []) {
+    const held = readJson(serviceFile(s.id));
+    if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
+  }
+  const before = release(id);
+  guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
+  const d = digest(folder);
+  const kept = keepVersion(id, c.version, folder, d);
+  const bound = B.bindingIds(bindings);
+  const rec = record(id, before, { version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install" });
+  const now = rec.installedAt;
+  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: now });
+  for (const g of allow) grantRepair(id, g);   // the boxes the owner ticked in the plan, none by default
+  return { ok: true, chart: id, version: c.version, revision: rec.revision, quest: `core.${id}.install`, ...(allow.length ? { grants: allow } : {}) };
+}
+
+/** The revision a rollback goes back to, its kept copy checked: { r, target, folder } or an error. */
+function rollbackOf(id, revision) {
+  if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
+  if (revision !== undefined && revision !== null && !Number.isInteger(revision)) throw err(400, "revision: a whole number");
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  if (r.removing) throw err(409, `${id} is being uninstalled`);
+  const t = K.rollbackTarget(history(id), r.revision ?? 1, revision ?? undefined);
+  if (t.error) throw err(409, t.error, { reason: "NoRevision" });
+  const target = t.record;
+  const folder = typeof target.kept === "string" && existsSync(join(target.kept, "chart.json")) ? target.kept : null;
+  if (!folder) throw err(409, `the files of ${id} ${target.version} were not kept on this machine (installed before copies were kept): install that version again from its repository`, { reason: "NotKept" });
+  if (digest(folder) !== target.digest) throw err(409, `the kept copy of ${id} ${target.version} changed since it was installed: not used`, { reason: "KeptChanged" });
+  return { r, target, folder };
+}
+
+/** What going back does, read only: the revision gone back to, its chart, values and quests, and the refusals. */
+export function rollbackPlan({ id, revision }, host) {
+  const { r, target, folder } = rollbackOf(id, revision);
+  const { c } = vet({ id, values: target.values ?? {} }, host, folder);
+  const all = V.withDefaults(c.values, target.values ?? {});
+  const no = K.revisionRefusal(r, c.version, "rollback");
+  return { chart: c, values: all, installable: Q.installability(c, host),
+    from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(id) }),
+    ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
+    edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
+}
+
+/** The owner goes back to an earlier revision: a new revision with its version, its values and its kept files. */
+export function rollback({ id, revision, replaceEdited = false }, host) {
+  const { r, target, folder } = rollbackOf(id, revision);
+  const { c } = vet({ id, values: target.values ?? {} }, host, folder);
+  guardRevision(r, c, "rollback", replaceEdited === true);
+  const rec = record(id, r, { version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision });
+  return { ok: true, chart: id, version: c.version, revision: rec.revision, from: target.revision, quest: `core.${id}.rollback` };
+}
+
+/** Pins the release at its version: no upgrade and no rollback, even asked, until it is unpinned. */
+export function pin(id, reason) {
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  const p = K.pinReasonProblem(reason);
+  if (p) throw err(400, `reason: ${p}`);
+  writePrivate(releasePath(id), { ...r, pinned: true, pinReason: reason.trim() });
+  return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, pinned: true, pinReason: reason.trim() };
+}
+
+export function unpin(id) {
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  const { pinned, pinReason, ...rest } = r;
+  writePrivate(releasePath(id), rest);
+  return { ok: true, chart: id, version: r.version, pinned: false };
+}
+
+/** The owner asks to remove a chart: its remove quest appears. */
+export function markRemoving(id) {
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  writePrivate(releasePath(id), { ...r, removing: true });
+  return { ok: true, chart: id, quest: `core.${id}.remove` };
+}
+
+/** After its remove quest: the release and the services it owned go to the archive. */
+export function forget(id) {
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  if (!r.removing) throw err(409, "remove it first: its remove quest undoes what it made");
+  const c = readJson(join(r.folder, "chart.json"));
+  for (const s of c?.services ?? []) { const held = readJson(serviceFile(s.id)); if (held?.owner === id) archiveFile(serviceFile(s.id), "alta-services"); }
+  archiveFile(releasePath(id), `alta-charts/${id}`);
+  archivePath(historyDir(id), `alta-charts/${id}`);   // its history too: a new install starts at revision 1
+  dropChart(id);   // a removed chart loses its grants
+  return { ok: true, chart: id };
+}
+
+/** The quests of every installed chart, as fragments. */
+export function chartFragments() {
+  const have = installed(), out = [];
+  for (const id of Object.keys(have)) {
+    const r = release(id);
+    const c = r && readJson(join(r.folder, "chart.json"));
+    if (!c || c.id !== id) continue;
+    const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
+    out.push(Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r), carries: carriesFor(id) }));
+  }
+  return out;
+}

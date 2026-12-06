@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// A fake curl for the tests, only for the maker's installers of pkg.install (Claude Code: https://claude.ai/install.sh).
+// Logs the call, then writes a fake installer script to the `-o` file; nothing is downloaded.
+//   FAKE_CURL_FAIL=all   fails as curl does without a network: "curl: (6) Could not resolve host: claude.ai", exit 6
+//   FAKE_CURL_HTML=1     writes an HTML page instead of a script (a captive portal, a proxy's error page)
+// Any other URL fails (exit 22): the game only downloads what its table names.
+import { writeFileSync } from "node:fs";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("curl", argv);
+await sleep(delayOf("curl", ""));
+const o = argv.indexOf("-o"), out = o >= 0 ? argv[o + 1] : null, url = argv.at(-1);
+if (fails("curl", "")) { process.stderr.write(`curl: (6) Could not resolve host: ${new URL(url).host}\n`); process.exit(6); }
+if (url !== "https://claude.ai/install.sh" || !out) { process.stderr.write(`curl: (22) The requested URL returned error: 404 (fake: ${url})\n`); process.exit(22); }
+writeFileSync(out, process.env.FAKE_CURL_HTML === "1"
+  ? "<!DOCTYPE html><html><body>Sign in to the Wi-Fi</body></html>\n"
+  : "#!/bin/bash\n# FAKE CLAUDE CODE INSTALLER (tests/fakes/bin/curl): only the fake bash runs it.\nexit 1\n");

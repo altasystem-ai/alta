@@ -1,0 +1,45 @@
+# Docs deploy: builds the docs site and publishes it to Cloudflare Pages (project "alta-docs", domain
+# docs.altasystem.ai). Committed, not run: it only starts on a push to main of the public repository
+# (altasystem-ai/alta), never on a pull request, and only from the environment "docs-deploy", which holds the two
+# Cloudflare secrets and which the owner restricts to the main branch, and only once the owner sets the repository
+# variable DOCS_DEPLOY_ENABLED to "true". docs/oss/RELEASE-PROCESS.md says what the owner sets up once.
+name: docs-deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs-site/**", "docs/standards/**", "core/**", "packages/**", "tools/cli/**", "package-lock.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: build and publish the docs
+    if: ${{ vars.DOCS_DEPLOY_ENABLED == 'true' && github.repository == 'altasystem-ai/alta' && !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: docs-deploy
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts
+      - name: Build (fails on a dead link or a stale generated page)
+        run: npm run docs:build
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy docs-site/.vitepress/dist --project-name alta-docs --branch main

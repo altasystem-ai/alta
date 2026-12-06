@@ -1,0 +1,61 @@
+---
+title: "core/charts/bindings.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/charts/bindings.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/bindings.ts"><code>core/charts/bindings.ts</code></a> · <code>npm run docs:gen</code></p>
+
+A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and the agent's files read once the player's providers are known. The sign-ins, proofs and repairs of a provider come from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never learns which provider it is. Pure: no disk, no network.
+
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+
+## Exports
+
+### `ExpandOptions` <Badge type="info" text="interface" />
+
+```ts
+interface ExpandOptions {
+  /**
+   * Does this chart carry the alive proof and the repairs of a provider? Once per world: the chart `alta-os` carries
+   * those of the providers it binds; another chart carries only a provider `alta-os` does not bind. Default: yes.
+   */
+  carries?: (provider: string) => boolean;
+}
+```
+
+### `connects` <Badge type="info" text="function" />
+
+Does a binding still need its provider connected (a sign-in step)?
+
+```ts
+function connects(b: Binding): boolean
+```
+
+### `expandChart` <Badge type="info" text="function" />
+
+The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
+`requires` becomes the provider's sign-in (when it must be connected), agents get the provider as a pinned channel,
+the generated sign-ins, alive proofs and repairs are added. The needs stay: their services are generated from them.
+
+```ts
+function expandChart(c: Chart, bindings: Record<string, Binding>, o: ExpandOptions = {}): Chart
+```
+
+### `withBindings` <Badge type="info" text="const" />
+
+The chosen values of a release with its bindings ("need:&lt;id&gt;" → provider).
+
+```ts
+const withBindings = (values: Record<string, unknown>, b: Record<string, Binding>) => …
+```
+
+### `bindingIds` <Badge type="info" text="const" />
+
+Bindings as kept in a release record (need id → provider), and back.
+
+```ts
+const bindingIds = (b: Record<string, Binding>): Record<string, string> => …
+```

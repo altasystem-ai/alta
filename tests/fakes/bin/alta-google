@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// A fake `alta-google` (modules/google-tools/alta-google) for the tests, same JSON shapes and exit codes:
+//   status [--json]           {connected, email, state, services{gmail, gmail_drafts, calendar, calendar_write}, …}; exit 0, or 3 when not connected
+//   connect --email A --json  {"event":"open","url":…} then {"event":"connected", …} (the "consent" is given at once)
+//   disconnect --json         {"event":"disconnected", …}
+// State: $WORLD_HOME/.fake-google.json. FAKE_ALTA_GOOGLE_FAIL=connect makes the consent fail.
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const cmd = argv[0] ?? "";
+logCall("alta-google", argv);
+await sleep(delayOf("alta-google", cmd));
+const STATE = join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-google.json");
+const out = o => process.stdout.write(JSON.stringify(o) + "\n");
+const none = { gmail: false, gmail_drafts: false, calendar: false, calendar_write: false };
+const st = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null);
+const opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+
+if (cmd === "status") {
+  const s = st();
+  const o = s ? { connected: true, email: s.email, state: "ok", services: s.services, backend: "gog", store: "keychain (gog)", checked_at: null }
+    : { connected: false, email: null, state: "missing", services: none, backend: "gog", store: "keychain (gog)", checked_at: null };
+  out(o);
+  process.exit(o.connected ? 0 : 3);
+}
+if (cmd === "connect") {
+  const email = opt("--email");
+  if (!email || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) { out({ event: "error", error: "which Google address? alta-google connect --email you@gmail.com", code: 2 }); process.exit(2); }
+  out({ event: "open", url: "https://accounts.google.com/o/oauth2/auth?fake=1" });
+  if (fails("alta-google", "connect")) { out({ event: "error", error: `you allowed another Google account than ${email}; try again with that address`, code: 1 }); process.exit(1); }
+  const services = { gmail: true, gmail_drafts: false, calendar: true, calendar_write: false };
+  writeFileSync(STATE, JSON.stringify({ email, services }) + "\n", { mode: 0o600 });
+  out({ connected: true, email, state: "ok", services, backend: "gog", store: "keychain (gog)", checked_at: null, event: "connected" });
+  process.exit(0);
+}
+if (cmd === "disconnect") {
+  const s = st();
+  rmSync(STATE, { force: true });
+  out({ event: "disconnected", email: s?.email ?? null });
+  process.exit(0);
+}
+process.stdout.write("alta-google 0.0.0-fake\n");

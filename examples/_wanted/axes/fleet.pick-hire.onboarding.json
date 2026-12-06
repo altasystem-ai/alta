@@ -1,0 +1,14 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "first-hire",
+      "kind": "pick",
+      "say": { "en": "Who do you want to hire first?", "fr": "Qui veux-tu recruter en premier ?" },
+      "pick": { "from": "agents", "compatible": true, "saves": "answers.fleet.first-hire" }
+    },
+    { "id": "lead", "kind": "quest", "quest": "core.wake", "say": { "en": "Wake your team lead.", "fr": "Réveille ta cheffe d'équipe." } },
+    { "id": "hire", "kind": "quest", "quest": "core.team", "focus": { "answer": "answers.fleet.first-hire" } }
+  ]
+}

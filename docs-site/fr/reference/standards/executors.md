@@ -1,0 +1,725 @@
+---
+title: "Exécuteurs"
+type: "reference"
+outline: [2,2]
+---
+
+
+# Exécuteurs
+
+Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux, et rien d'autre. Chacun est une commande fixe que le jeu connaît ; il montre une carte de plan et ne tourne qu'après l'accord du joueur, et seulement si le propriétaire a lancé le jeu avec sa capacité.
+
+<p class="alta-lang-note">Les descriptions sont en anglais, comme les messages de la CLI.</p>
+
+## En un coup d'œil
+
+| Exécuteur | Ce qu'il fait | Carte | Systèmes | Hébergé |
+|---|---|---|---|---|
+| [`agent.message`](#agent-message) | Sends a message to one of the player's agents (used by missions and the guide). | carte de plan | macos, linux | oui |
+| [`item.data`](#item-data) | Adds the data of a chart to the game (quests, a universe); writes only the game's own folder. | carte de plan | macos, linux, windows | oui |
+| [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | carte de plan | macos, linux | oui |
+| [`automation.enable`](#automation-enable) | Turns an automation on (`openclaw cron enable`); undone by turning it off. | carte de plan | macos, linux | oui |
+| [`automation.disable`](#automation-disable) | Turns an automation off (`openclaw cron disable`); undone by turning it on. | carte de plan | macos, linux | oui |
+| [`skill.install`](#skill-install) | Installs an OpenClaw skill by its `@owner/name` (`openclaw skills install`). | carte de plan | macos, linux | oui |
+| [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the player watches. | carte de plan | macos | non |
+| [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | carte de plan | macos | non |
+| [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | carte de plan | macos, linux | non |
+| [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | carte de plan | macos | non |
+| [`setup.claude-signin`](#setup-claude-signin) | Points OpenClaw at the player's Claude sign-in (OpenClaw's own login, in a Terminal window). | carte de plan | macos, linux | oui |
+| [`setup.openai-signin`](#setup-openai-signin) | Points OpenClaw at the player's ChatGPT sign-in (OpenClaw's own login, in a Terminal window). | carte de plan | macos, linux | oui |
+| [`setup.other-signin`](#setup-other-signin) | Gives OpenClaw an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
+| [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name (`openclaw agents set-identity`); the old name comes back on undo. | carte de plan | macos, linux | oui |
+| [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | carte de plan | macos, linux | oui |
+| [`setup.alta-apply`](#setup-alta-apply) | Applies an install part (`alta-step <part> apply`), with progress. | carte de plan | macos, linux | oui |
+| [`setup.alta-check`](#setup-alta-check) | Checks an install part (`alta-step <part> check`); changes nothing. | carte de plan | macos, linux | oui |
+| [`llm.signin`](#llm-signin) | The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen. | carte de plan | macos, linux | oui |
+| [`signin.cli`](#signin-cli) | Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
+| [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
+| [`openclaw.config-set`](#openclaw-config-set) | Changes one OpenClaw setting of a closed list (`openclaw config set`); the old value comes back on undo. | carte de plan | macos, linux | oui |
+| [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
+| [`app.open`](#app-open) | Opens an app (OpenClaw, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
+| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
+| [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent (`openclaw pairing approve`). | carte de plan | macos, linux | oui |
+| [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | carte de plan | macos | non |
+| [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | carte de plan | macos, linux | oui |
+| [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | carte de plan | macos, linux | oui |
+| [`backup.init`](#backup-init) | Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown. | carte de plan | macos | non |
+| [`backup.run`](#backup-run) | Makes a backup now, with progress. | carte de plan | macos | non |
+| [`backup.restore-test`](#backup-restore-test) | Restores the last backup to a temporary place to prove it can be restored. | carte de plan | macos | non |
+| [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | carte de plan | macos | non |
+| [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | carte de plan | macos | non |
+| [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the player), with progress. | carte de plan | macos | non |
+| [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | aucune (un clic) | macos | non |
+| [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | carte de plan | macos | non |
+| [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then OpenClaw adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
+| [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and OpenClaw no longer lists it. | carte de plan | macos, linux | oui |
+| [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | carte de plan | macos, linux | oui |
+| [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | carte de plan | macos, linux | oui |
+| [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | carte de plan | macos, linux | oui |
+| [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | carte de plan | macos, linux | oui |
+| [`gateway.recover`](#gateway-recover) | Recovers a Gateway whose lock is held by a process that died (the engine's own safety checks, else it changes nothing). A repair a grant may run. | carte de plan | macos, linux | oui |
+| [`openclaw.read`](#openclaw-read) | Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card. | aucune (un clic) | macos, linux | oui |
+
+## `agent.message` {#agent-message}
+
+Sends a message to one of the player's agents (used by missions and the guide).
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos, linux · hébergé
+
+## `item.data` {#item-data}
+
+Adds the data of a chart to the game (quests, a universe); writes only the game's own folder.
+
+**Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos, linux, windows · hébergé
+
+## `workflow.install` {#workflow-install}
+
+Installs a workflow of the module index (`alta-step modules apply --with <id>`).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `id` | choice | `sunrise`, `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
+
+```json
+"run":  { "do": "workflow.install", "args": { "id": "sunrise" }}
+```
+
+## `automation.enable` {#automation-enable}
+
+Turns an automation on (`openclaw cron enable`); undone by turning it off.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "automation.enable", "args": { "key": { "input": "key" }} }
+```
+
+## `automation.disable` {#automation-disable}
+
+Turns an automation off (`openclaw cron disable`); undone by turning it on.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "automation.disable", "args": { "key": { "input": "key" }} }
+```
+
+## `skill.install` {#skill-install}
+
+Installs an OpenClaw skill by its `@owner/name` (`openclaw skills install`).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `ref` | text | `^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "skill.install", "args": { "ref": { "input": "ref" }} }
+```
+
+## `setup.base` {#setup-base}
+
+Installs the base programs of the machine, in a Terminal window the player watches.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, sudo · **Secret** tool · **Progression** oui
+
+## `setup.brew` {#setup-brew}
+
+Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `password` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** sudo · **Secret** page, terminal · **Progression** oui
+
+```json
+"run":  { "do": "setup.brew", "args": { "password": { "input": "password" }} }
+```
+
+## `setup.alta-os` {#setup-alta-os}
+
+Runs the Alta OS installer, in a Terminal window the player watches.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `password` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · **Besoins** sudo · **Secret** page, terminal · **Progression** oui
+
+```json
+"run":  { "do": "setup.alta-os", "args": { "password": { "input": "password" }} }
+```
+
+## `setup.machine` {#setup-machine}
+
+Prepares the whole machine, in a Terminal window the player watches.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `password` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** sudo · **Secret** page, terminal · **Progression** oui
+
+```json
+"run":  { "do": "setup.machine", "args": { "password": { "input": "password" }} }
+```
+
+## `setup.claude-signin` {#setup-claude-signin}
+
+Points OpenClaw at the player's Claude sign-in (OpenClaw's own login, in a Terminal window).
+
+Aucun argument : écris `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool
+
+```json
+"run":  { "do": "setup.claude-signin", "args": { }}
+```
+
+## `setup.openai-signin` {#setup-openai-signin}
+
+Points OpenClaw at the player's ChatGPT sign-in (OpenClaw's own login, in a Terminal window).
+
+Aucun argument : écris `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool
+
+```json
+"run":  { "do": "setup.openai-signin", "args": { }}
+```
+
+## `setup.other-signin` {#setup-other-signin}
+
+Gives OpenClaw an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | text | `^[a-z][a-z0-9-]{1,31}$` | oui |
+| `key` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** page, terminal
+
+```json
+"run":  { "do": "setup.other-signin", "args": { "provider": { "input": "provider" }, "key": { "input": "key" }} }
+```
+
+## `setup.daemon-name` {#setup-daemon-name}
+
+Gives the main agent its name (`openclaw agents set-identity`); the old name comes back on undo.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `name` | text | at most 40 characters | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "setup.daemon-name", "args": { "name": { "input": "name" }} }
+```
+
+## `setup.alta-plan` {#setup-alta-plan}
+
+Reads what an install part would do (`alta-step <part> plan`); changes nothing.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `part` | choice | `machine`, `mind`, `memory`, `agents`, `map`, `modules` | oui |
+| `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
+| `model` | choice | `local`, `claude`, `codex` | non |
+| `channel` | choice | `telegram`, `none` | non |
+| `embeddings` | choice | `ollama`, `cloud` | non |
+| `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
+| `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
+| `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
+| `company` | boolean |  | non |
+| `display_name` | text | at most 80 characters | non |
+| `language` | text | at most 40 characters | non |
+| `timezone` | text | `^(UTC\|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$` | non |
+| `telegram` | text | `^(-100[0-9]{5,20}\|skip)$` | non |
+| `default_model` | text | `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$` | non |
+
+**Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "setup.alta-plan", "args": { "part": "machine" }}
+```
+
+## `setup.alta-apply` {#setup-alta-apply}
+
+Applies an install part (`alta-step <part> apply`), with progress.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `part` | choice | `machine`, `mind`, `memory`, `agents`, `map`, `modules` | oui |
+| `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
+| `model` | choice | `local`, `claude`, `codex` | non |
+| `channel` | choice | `telegram`, `none` | non |
+| `embeddings` | choice | `ollama`, `cloud` | non |
+| `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
+| `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
+| `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
+| `company` | boolean |  | non |
+| `display_name` | text | at most 80 characters | non |
+| `language` | text | at most 40 characters | non |
+| `timezone` | text | `^(UTC\|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$` | non |
+| `telegram` | text | `^(-100[0-9]{5,20}\|skip)$` | non |
+| `default_model` | text | `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$` | non |
+| `telegram_token` | secret |  | non |
+| `embeddings_key` | secret |  | non |
+| `embeddings_provider` | choice | `openai`, `voyage` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** page · **Progression** oui
+
+```json
+"run":  { "do": "setup.alta-apply", "args": { "part": "machine", "telegram_token": { "input": "telegram_token" }, "embeddings_key": { "input": "embeddings_key" }} }
+```
+
+## `setup.alta-check` {#setup-alta-check}
+
+Checks an install part (`alta-step <part> check`); changes nothing.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `part` | choice | `machine`, `mind`, `memory`, `agents`, `map`, `modules` | oui |
+| `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
+| `model` | choice | `local`, `claude`, `codex` | non |
+| `channel` | choice | `telegram`, `none` | non |
+| `embeddings` | choice | `ollama`, `cloud` | non |
+| `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
+| `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
+| `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
+| `company` | boolean |  | non |
+| `display_name` | text | at most 80 characters | non |
+| `language` | text | at most 40 characters | non |
+| `timezone` | text | `^(UTC\|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$` | non |
+| `telegram` | text | `^(-100[0-9]{5,20}\|skip)$` | non |
+| `default_model` | text | `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$` | non |
+
+**Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "setup.alta-check", "args": { "part": "machine" }}
+```
+
+## `llm.signin` {#llm-signin}
+
+The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `mind` | choice | `claude`, `codex` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal · **Installe ce qui manque** mind (argument)
+
+```json
+"run":  { "do": "llm.signin", "args": { "mind": "claude" }}
+```
+
+## `signin.cli` {#signin-cli}
+
+Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `tool` | choice | `claude`, `codex`, `gh`, `practice` | oui |
+| `flow` | choice | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
+| `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
+| `token` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal · **Installe ce qui manque** tool (argument)
+
+```json
+"run":  { "do": "signin.cli", "args": { "tool": "claude", "flow": "link-code", "hosts": "claude.ai,claude.com,platform.claude.com" }}
+```
+
+### Les outils de connexion {#signin-tools}
+
+Une liste fermée, ajoutée dans le code du jeu. Le premier parcours est celui par défaut. `hosts` est un sous-ensemble des hôtes de l'outil, séparés par des virgules, pour un parcours qui montre un lien (`link-code`, `device-code`, `email-link`). `practice` est un programme d'entraînement des tests et des exemples, sans compte réel.
+
+| Outil (`tool`) | Programme | Parcours (`flow`) | Hôtes permis pour le lien (`hosts`) | Preuve (`signin`) |
+|---|---|---|---|---|
+| `claude` | `claude` | `link-code`, `tool-browser` | `claude.ai`, `claude.com`, `platform.claude.com`, `console.anthropic.com` | `claude auth status --json` |
+| `codex` | `codex` | `device-code`, `secret`, `tool-browser` | `auth.openai.com` | `codex login status` |
+| `gh` | `gh` | `device-code`, `secret`, `tool-browser` | `github.com` | `gh auth status --hostname github.com` |
+| `practice` | `alta-signin-practice` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
+
+## `pkg.install` {#pkg-install}
+
+Installs a program of a closed list with Homebrew (`brew install`), with progress.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `pkg` | choice | `claude`, `codex`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
+
+```json
+"run":  { "do": "pkg.install", "args": { "pkg": "claude" }}
+```
+
+## `openclaw.config-set` {#openclaw-config-set}
+
+Changes one OpenClaw setting of a closed list (`openclaw config set`); the old value comes back on undo.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `path` | choice | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | oui |
+| `value` | text | at most 500 characters | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "openclaw.config-set", "args": { "path": "talk.provider", "value": { "input": "value" }} }
+```
+
+## `mac.open-pane` {#mac-open-pane}
+
+Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `pane` | choice | `microphone`, `speech`, `accessibility`, `screen`, `notifications`, `full-disk` | oui |
+
+**Carte** aucune (un clic) · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos · **Besoins** gui
+
+```json
+"run":  { "do": "mac.open-pane", "args": { "pane": "microphone" }}
+```
+
+## `app.open` {#app-open}
+
+Opens an app (OpenClaw, Alta). Changes nothing: no card.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `app` | choice | `openclaw`, `alta` | oui |
+
+**Carte** aucune (un clic) · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos · **Besoins** gui
+
+```json
+"run":  { "do": "app.open", "args": { "app": "openclaw" }}
+```
+
+## `channel.connect` {#channel-connect}
+
+Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `token` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal
+
+```json
+"run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }} }
+```
+
+## `channel.pair-approve` {#channel-pair-approve}
+
+Approves the pairing code a chat channel sent (`openclaw pairing approve`).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `connector.connect` {#connector-connect}
+
+Connects a Google account: Google's page opens in the browser, the token goes to the Keychain.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `id` | choice | `google` | oui |
+| `email` | email |  | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, keychain · **Secret** tool · **Installe ce qui manque** google
+
+```json
+"run":  { "do": "connector.connect", "args": { "id": "google", "email": { "input": "email" }} }
+```
+
+## `automation.run` {#automation-run}
+
+Runs an automation once and waits for it (may send a message, may cost a model call).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "automation.run", "args": { "key": { "input": "key" }} }
+```
+
+## `prefs.set` {#prefs-set}
+
+Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `tool` | choice | `briefing`, `profile` | oui |
+| `key` | text | `^[a-z][a-z0-9_-]{0,47}$` | oui |
+| `value` | text | at most 2000 characters | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "prefs.set", "args": { "tool": "briefing", "key": { "input": "key" }, "value": { "input": "value" }} }
+```
+
+## `backup.init` {#backup-init}
+
+Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `connector` | choice | `local-disk`, `r2` | oui |
+| `target` | path |  | non |
+| `endpoint` | text | `^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$` | non |
+| `bucket` | text | `^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$` | non |
+| `key_id` | secret |  | non |
+| `key` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** keychain · **Secret** page · **Installe ce qui manque** restic
+
+```json
+"run":  { "do": "backup.init", "args": { "connector": "local-disk", "key_id": { "input": "key_id" }, "key": { "input": "key" }} }
+```
+
+## `backup.run` {#backup-run}
+
+Makes a backup now, with progress.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `connector` | choice | `local-disk`, `r2` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** keychain · **Installe ce qui manque** restic · **Progression** oui
+
+```json
+"run":  { "do": "backup.run", "args": { "connector": "local-disk" }}
+```
+
+## `backup.restore-test` {#backup-restore-test}
+
+Restores the last backup to a temporary place to prove it can be restored.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `connector` | choice | `local-disk`, `r2` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** keychain · **Installe ce qui manque** restic
+
+```json
+"run":  { "do": "backup.restore-test", "args": { "connector": "local-disk" }}
+```
+
+## `tablet.pair` {#tablet-pair}
+
+Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `device` | choice | `remarkable`, `ipad` | oui |
+| `code` | secret |  | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Secret** page, terminal · **Installe ce qui manque** rmapi
+
+```json
+"run":  { "do": "tablet.pair", "args": { "device": "remarkable", "code": { "input": "code" }} }
+```
+
+## `voice.hear` {#voice-hear}
+
+Records a few seconds in the card and says what it heard; keeps nothing.
+
+Aucun argument : écris `"args": {}`.
+
+**Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos · **Besoins** audio
+
+```json
+"run":  { "do": "voice.hear", "args": { }}
+```
+
+## `voice.make` {#voice-make}
+
+Makes the agent's local voice (a preset, a description, or a recording of the player), with progress.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `mode` | choice | `preset`, `design`, `clone` | oui |
+| `preset` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | non |
+| `description` | text | at most 300 characters | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos · **Besoins** audio · **Installe ce qui manque** local-voice · **Progression** oui
+
+```json
+"run":  { "do": "voice.make", "args": { "mode": "preset" }}
+```
+
+## `voice.say` {#voice-say}
+
+Plays a line of a closed list in the agent's voice. Changes nothing: no card.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `line` | choice | `hello` | oui |
+
+**Carte** aucune (un clic) · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos · **Besoins** audio
+
+```json
+"run":  { "do": "voice.say", "args": { "line": "hello" }}
+```
+
+## `memory.import` {#memory-import}
+
+Imports notes into the agent's memory (an Obsidian vault, read only).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `source` | choice | `obsidian` | oui |
+| `path` | path |  | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos
+
+```json
+"run":  { "do": "memory.import", "args": { "source": "obsidian", "path": { "input": "path" }} }
+```
+
+## `agent.create` {#agent-create}
+
+Creates an agent of an installed Agent Chart: its text files go into its own workspace, then OpenClaw adds it with the tools the chart allows; undone by moving it to the archive.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** undefined · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "agent.create", "args": { "agent": { "input": "agent" }} }
+```
+
+## `agent.archive` {#agent-archive}
+
+Puts an agent of a chart away: its workspace moves to the archive (never deleted) and OpenClaw no longer lists it.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "agent.archive", "args": { "agent": { "input": "agent" }} }
+```
+
+## `service.restart` {#service-restart}
+
+Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `id` | text | `^[a-z][a-z0-9-]{1,31}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "service.restart", "args": { "id": { "input": "id" }} }
+```
+
+## `model.pull` {#model-pull}
+
+Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `model` | text | `^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Installe ce qui manque** ollama · **Progression** oui
+
+```json
+"run":  { "do": "model.pull", "args": { "model": { "input": "model" }} }
+```
+
+## `signin.refresh` {#signin-refresh}
+
+Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `tool` | choice | `claude`, `codex`, `gh`, `practice` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "signin.refresh", "args": { "tool": "claude" }}
+```
+
+## `channel.reconnect` {#channel-reconnect}
+
+Reconnects a chat channel with what it already holds. In the list, not in this version yet.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `telegram`, `whatsapp` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.reconnect", "args": { "channel": "telegram" }}
+```
+
+## `gateway.recover` {#gateway-recover}
+
+Recovers a Gateway whose lock is held by a process that died (the engine's own safety checks, else it changes nothing). A repair a grant may run.
+
+Aucun argument : écris `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "gateway.recover", "args": { }}
+```
+
+## `openclaw.read` {#openclaw-read}
+
+Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `what` | choice | `update`, `memory` | oui |
+
+**Carte** aucune (un clic) · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "openclaw.read", "args": { "what": "update" }}
+```
+
+## Voir aussi
+
+- [Types de vérification](/fr/reference/standards/checks)
+- [Listes fermées](/fr/reference/standards/closed-lists)
+- [Errors](/fr/reference/errors#step-run-executor)

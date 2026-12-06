@@ -1,0 +1,166 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "local-voice",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Local voice",
+    "fr": "Voix locale"
+  },
+  "summary": {
+    "en": "Your Daemon's own voice, made and spoken on your Mac (Qwen3-TTS, local): a preset, a voice you describe, or yours.",
+    "fr": "La voix de ton Daemon, créée et parlée sur ton Mac (Qwen3-TTS, en local) : un modèle, une voix que tu décris, ou la tienne."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "pypi",
+        "name": "PyPI",
+        "purpose": {
+          "en": "Downloads the speech program (mlx-audio) once.",
+          "fr": "Télécharge le programme de voix (mlx-audio) une fois."
+        },
+        "hosts": [
+          "pypi.org",
+          "files.pythonhosted.org"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "huggingface",
+        "name": "Hugging Face",
+        "purpose": {
+          "en": "Downloads the voice models once (about 4 GB); then everything runs on your Mac.",
+          "fr": "Télécharge les modèles de voix une fois (environ 4 Go) ; ensuite tout tourne sur ton Mac."
+        },
+        "hosts": [
+          "huggingface.co",
+          "*.huggingface.co"
+        ],
+        "phase": [
+          "install"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos",
+        "arch": [
+          "arm64"
+        ]
+      }
+    ],
+    "needs": [
+      "audio"
+    ],
+    "notes": {
+      "macos": {
+        "en": "Qwen3-TTS on MLX (mlx-audio) and a LaunchAgent: Apple silicon Macs only; about 4 GB downloaded once.",
+        "fr": "Qwen3-TTS sur MLX (mlx-audio) et un LaunchAgent : Mac Apple silicon seulement ; environ 4 Go téléchargés une fois."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "workflows": {},
+      "packages": {
+        "local-tts": {
+          "version": ">=0.2.0",
+          "used_for": "long texts (the brief podcast) spoken with the saved voice, through the server this workflow runs"
+        }
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "uv",
+            "how": "brew install uv (the Alta installer installs it)"
+          },
+          {
+            "name": "ffmpeg",
+            "how": "brew install ffmpeg (the Alta installer installs it)"
+          },
+          {
+            "name": "python3",
+            "how": "macOS built-in (writes voice.json)"
+          }
+        ],
+        "devices": [
+          {
+            "name": "Apple silicon Mac",
+            "how": "MLX runs on Apple silicon only; elsewhere install.sh and check.sh WARN and do nothing"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.local/share/alta/models/tts/",
+            "how": "the pinned Qwen3-TTS models (about 4 GB, 7 GB with design) and their SOURCE.md"
+          },
+          {
+            "name": "~/.local/share/alta/voice/",
+            "how": "voice.json and reference.wav: the Daemon's voice"
+          },
+          {
+            "name": "~/.config/local-tts/config.json",
+            "how": "local-tts's voice block, written only when missing or already written by local-voice"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "local-voice"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "local-voice"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "local-voice"
+      }
+    ]
+  }
+}

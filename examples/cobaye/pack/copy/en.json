@@ -1,0 +1,13 @@
+{
+  "ui.title": "Kelpmere",
+  "intro": [
+    "Every mind is a drifting reef.",
+    "Yours grows in a quiet mere, around a heart reef where an old whelk sleeps.",
+    "Everything here is real: every frondhall, every current runs on your machine."
+  ],
+  "giver.daemon": "The old whelk stirs and murmurs a task.",
+  "giver.architect": "The urchinwright taps the rock: something new could grow here.",
+  "giver.operator": "The eel coils around you: a current needs turning.",
+  "giver.reviewer": "The ray raises its lamp: look closer.",
+  "giver.guardian": "The warden clicks its claws: a gate needs care."
+}

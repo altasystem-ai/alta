@@ -1,0 +1,27 @@
+{
+  "kinds": {
+    "core": { "label": "Sun · personal brain", "gloss": "the Daemon: the light at the centre, its solar system is one OpenClaw instance" },
+    "agent": { "label": "Core agent", "gloss": "one lifecycle function on the single orbit around the sun" },
+    "module": { "label": "Planet", "gloss": "= module" },
+    "proposed": { "label": "Proposed module", "gloss": "dashed planet, not validated yet" },
+    "automation": { "label": "Pulsar", "gloss": "scheduled automation" },
+    "automation-orphan": { "label": "Drifting pulsar", "gloss": "an automation no agent or module hosts" },
+    "device": { "label": "Device", "gloss": "physical object; its collector is the two-way pipe" },
+    "account": { "label": "Account", "gloss": "online service the brain reads or writes" },
+    "interface": { "label": "Interface", "gloss": "a way to talk to the brain: voice, chat" },
+    "market": { "label": "Alta Protocol", "gloss": "space station, hub, Alta Library, future App Store" },
+    "peer": { "label": "Peer galaxy", "gloss": "another owner's system, opaque" }
+  },
+  "roles": {
+    "daemon": { "label": "The Daemon", "creature": "sun", "gloss": "Earth · memory, the light at the centre" },
+    "architect": { "label": "Architect", "creature": "wood", "gloss": "Wood · designs and builds" },
+    "operator": { "label": "Operator", "creature": "fire", "gloss": "Fire · runs the day" },
+    "reviewer": { "label": "Reviewer", "creature": "metal", "gloss": "Metal · checks before delivery" },
+    "guardian": { "label": "Guardian", "creature": "water", "gloss": "Water · secrets, backups, budgets" }
+  },
+  "avatar": { "label": "Your probe", "gloss": "the Daemon's eye, travelling its own solar system" },
+  "level": { "label": "Version", "gloss": "a numbered version, each cleanup" },
+  "xp": { "label": "stardust", "gloss": "earned only when a quest is true on your machine" },
+  "edge": { "label": "Inputs", "gloss": "open star cluster: devices, accounts and interfaces that feed the brain" },
+  "world": { "label": "Universe", "gloss": "= Alta System" }
+}

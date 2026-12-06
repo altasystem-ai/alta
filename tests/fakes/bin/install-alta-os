@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// A fake engine/install-alta-os.sh for the tests of setup.base: prints the real script's step lines, never installs.
+// It records whether the password would reach sudo through an askpass helper (SUDO_ASKPASS: an executable file) and
+// whether it runs on a terminal (`tty`: the Mac app gives it a pseudo-terminal of its own), then asks the password once
+// like the real preflight: `sudo -A -v` with the fake sudo of this folder, which runs the helper (server/exec/askpass.sh,
+// whose dialog is the fake osascript in the sandbox). FAKE_INSTALL_ALTA_OS_FAIL=all stops at the preflight like a
+// cancelled password dialog; FAKE_INSTALL_ALTA_OS_FAIL=disk (or the file $WORLD_HOME/.fake-install-alta-os-disk) stops
+// at the preflight's free-space check, in colours as the real one prints it; FAKE_INSTALL_ALTA_OS_DELAY_MS slows the
+// packages step. FAKE_INSTALL_ALTA_OS_FAIL=late stops after the packages step (the run has already answered: the
+// install was going on in the background).
+// A server that is already running is driven by the file $WORLD_HOME/.fake-install-alta-os.json: { delayMs, fail:
+// "late", proof: "<name>" }; `proof` puts a program of that name in $WORLD_HOME/.fake-brew/bin (a link to this fake)
+// at the very end, so a step whose check is `bin { name }` passes only once the install ended.
+import { spawnSync } from "node:child_process";
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const askpass = process.env.SUDO_ASKPASS ?? "";
+let runnable = false;
+try { accessSync(askpass, constants.X_OK); runnable = true; } catch {}
+logCall("install-alta-os", process.argv.slice(2), { askpass: askpass.split("/").pop() ?? "", askpassRunnable: runnable, altaOsDir: !!process.env.ALTA_OS_DIR, tty: !!process.stdin.isTTY });
+
+let conf = {};
+try { conf = JSON.parse(readFileSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-install-alta-os.json"), "utf8")); } catch {}
+
+console.log("\n==> [01] Preflight  (0m00s)");
+console.log("  ok macOS 27.2, Apple M4, user player");
+if (process.env.FAKE_INSTALL_ALTA_OS_FAIL === "disk" || existsSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-install-alta-os-disk"))) {
+  console.log("\x1b[31m  FAIL\x1b[0m Only 17 GB free on the disk, 20 GB needed. Free some space, then run this command again.");
+  process.exit(1);
+}
+if (fails("install-alta-os", "all") || !runnable) {
+  console.log("  FAIL sudo refused.");
+  process.exit(1);
+}
+console.log("  Your Mac password is asked without a Terminal (sudo -A).");
+const sudo = spawnSync(join(dirname(process.argv[1]), "sudo"), ["-A", "-v"], { stdio: ["ignore", "inherit", "inherit"] });
+if (sudo.status !== 0) {
+  console.log("  FAIL sudo refused the password.");
+  process.exit(1);
+}
+console.log("\n==> [02] Packages  (0m03s)");
+await sleep(Number(conf.delayMs ?? delayOf("install-alta-os", "packages")));
+if (fails("install-alta-os", "late") || conf.fail === "late") {
+  console.log("  FAIL Homebrew could not install node: the download stopped. Check the network, then run this command again.");
+  process.exit(1);
+}
+console.log("  ok Homebrew already installed");
+console.log("\n==> [03] Alta OS  (0m09s)");
+console.log("  ok the steps answer (alta-step list)");
+if (/^[a-z0-9-]{1,40}$/.test(String(conf.proof ?? "")) && process.env.WORLD_HOME) {
+  const dir = join(process.env.WORLD_HOME, ".fake-brew", "bin"), to = join(dir, conf.proof);
+  mkdirSync(dir, { recursive: true }); rmSync(to, { force: true }); symlinkSync(process.argv[1], to);
+}
+console.log("Alta OS base installed.");
+process.exit(0);

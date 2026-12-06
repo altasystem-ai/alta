@@ -1,0 +1,134 @@
+{
+  "mode": "allowlist",
+  "ask": "off",
+  "askFallback": "deny",
+  "allow": [
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C \\S+ (status|log|diff|show|rev-parse|merge-base|ls-files|ls-tree|cat-file|for-each-ref|shortlog|blame|worktree list|branch (--list|--merged|--no-merged|--show-current))( (?!.*--output)(?!.*--ext-diff).*)?$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C {{os_repo}} (merge --no-ff ([0-9a-f]{40}) -m Merge branch '(build|maint|fix|docs|chore|dissolve|arch|mirror|fleet)/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+' \\((?:(?! -)[^()\\n])+; reviewed by Reviewer at \\2\\) -m Agent: reviewer|merge --abort|revert --no-edit -m 1 [0-9a-f]{7,40})$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C {{engine}} (merge --no-ff ([0-9a-f]{40}) -m Merge branch '(build|maint|fix|docs|chore|dissolve|arch|mirror|fleet)/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+' \\((?:(?! -)[^()\\n])+; reviewed by Reviewer at \\2\\) -m Agent: reviewer|merge --abort|revert --no-edit -m 1 [0-9a-f]{7,40})$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C {{workflows}} (merge --no-ff ([0-9a-f]{40}) -m Merge branch '(build|maint|fix|docs|chore|dissolve|arch|mirror|fleet)/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+' \\((?:(?! -)[^()\\n])+; reviewed by Reviewer at \\2\\) -m Agent: reviewer|merge --abort|revert --no-edit -m 1 [0-9a-f]{7,40})$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/checks/alta-os-check"
+    },
+    {
+      "pattern": "~/.local/bin/alta-os-check"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/*/*/scripts/checks/alta-os-check"
+    },
+    {
+      "pattern": "~/.local/bin/reviewer-act"
+    },
+    {
+      "pattern": "{{agents}}/reviewer/reviewer-act"
+    },
+    {
+      "pattern": "~/.local/bin/reviewer-daily.sh"
+    },
+    {
+      "pattern": "{{agents}}/reviewer/reviewer-daily.sh"
+    },
+    {
+      "pattern": "~/.local/bin/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/agents/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{agents}}/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/tools/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{engine}}/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/agents/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/tools/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/tests/*.sh",
+      "argPattern": "^$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/tests/*.py",
+      "argPattern": "^$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/scripts/*/*-selftest.sh",
+      "argPattern": "^$"
+    },
+    {
+      "pattern": "{{workflows}}/tests/run.sh",
+      "argPattern": "^$"
+    },
+    {
+      "pattern": "~/.local/bin/agent-precommit.sh",
+      "argPattern": "^--scan-tree {{workflows}}$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/checks/agent-precommit.sh",
+      "argPattern": "^--scan-tree {{workflows}}$"
+    },
+    {
+      "pattern": "python3",
+      "argPattern": "^-I \\S+/scripts/checks/depmap\\.py( --json)?$"
+    },
+    {
+      "pattern": "~/.local/bin/decision-cache.py",
+      "argPattern": "^(lookup|due|check)( .*)?$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/run/decision-cache.py",
+      "argPattern": "^(lookup|due|check)( .*)?$"
+    },
+    {
+      "pattern": "~/.local/bin/agent-check.sh"
+    },
+    {
+      "pattern": "{{engine}}/scripts/checks/agent-check.sh"
+    }
+  ]
+}

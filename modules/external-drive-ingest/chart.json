@@ -1,0 +1,100 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "external-drive-ingest",
+  "version": "0.2.1",
+  "kind": "module",
+  "title": {
+    "en": "External drive import",
+    "fr": "Import depuis un disque externe"
+  },
+  "summary": {
+    "en": "Import photos, video and audio from mounted external drives into the owner's library.",
+    "fr": "Importe photos, vidéos et sons des disques externes branchés dans ta bibliothèque."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "needs": [
+      "local-device"
+    ],
+    "notes": {
+      "macos": {
+        "en": "Uses diskutil, tmutil and a launchd StartOnMount job: macOS only by design.",
+        "fr": "Utilise diskutil, tmutil et une tâche launchd StartOnMount : macOS seulement, par conception."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "packages": {},
+      "workflows": {},
+      "requires": {
+        "bins": [
+          {
+            "name": "python3",
+            "how": "Install Python 3"
+          }
+        ],
+        "paths": [],
+        "devices": [
+          {
+            "name": "External storage",
+            "how": "Mount a USB drive or SD card"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "external-drive-ingest"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "external-drive-ingest"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "external-drive-ingest"
+      }
+    ]
+  }
+}

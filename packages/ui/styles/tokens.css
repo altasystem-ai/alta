@@ -1,0 +1,153 @@
+/* Alta UI tokens (docs/ui/DESIGN.md §4.1): the names, and neutral defaults (a quiet light look). A theme file
+   (themes/galaxy.css, themes/alta.css) or a page's own CSS changes the values; components read only these names.
+   Three levels: reference (colours, type, space, shape), semantic (conditions, actions, fields, cards, the rail),
+   motion (durations, curves; the same numbers as packages/ui-core/src/motion.ts). */
+@layer aui.tokens, aui.base, aui.motion, aui.theme;
+
+@layer aui.tokens {
+  /* Declared on the root and again on each themed element: a token that reads another (--aui-action-bg reads
+     --aui-color-ink) is computed where it is declared, so it must be declared where a theme changes the other. To
+     change a token under a theme, set it on that element (<alta-provider>, or [data-aui-theme]). */
+  :where(:root, [data-aui-theme]) {
+    /* reference: colours */
+    --aui-color-ink: #111214;
+    --aui-color-ink-soft: #3d4046;
+    --aui-color-muted: #61656d;
+    --aui-color-canvas: #f6f6f4;
+    --aui-color-surface: #ffffff;
+    --aui-color-surface-2: #f0f0ed;
+    --aui-color-raised: #ffffff;
+    --aui-color-line: #e3e3df;
+    --aui-color-line-strong: #8a8d93;
+    --aui-color-accent: #1d4ed8;
+    --aui-color-accent-ink: #ffffff;
+    --aui-color-ok: #1f7a3a;
+    --aui-color-warn: #8a5a00;
+    --aui-color-bad: #b42318;
+    --aui-color-info: #1d4ed8;
+    --aui-color-focus: #1d4ed8;
+    --aui-color-scrim: rgba(17, 18, 20, .4);
+
+    /* reference: type */
+    --aui-font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --aui-font-display: var(--aui-font-body);
+    --aui-font-voice: var(--aui-font-body);
+    --aui-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --aui-text-2xs: 11px;
+    --aui-text-xs: 12px;
+    --aui-text-sm: 14px;
+    --aui-text-md: 15px;
+    --aui-text-lg: 18px;
+    --aui-text-xl: 24px;
+    --aui-text-2xl: 32px;
+    --aui-text-code: 13px;
+    --aui-leading: 1.5;
+    --aui-leading-tight: 1.2;
+    --aui-weight-light: 300;
+    --aui-weight-normal: 400;
+    --aui-weight-medium: 500;
+    --aui-weight-strong: 600;
+    --aui-tracking-eyebrow: .14em;
+    --aui-tracking-title: -.02em;
+    --aui-title-weight: var(--aui-weight-light);
+
+    /* reference: space (4 px grid), shape, depth */
+    --aui-space-1: 4px;
+    --aui-space-2: 8px;
+    --aui-space-3: 12px;
+    --aui-space-4: 16px;
+    --aui-space-5: 24px;
+    --aui-space-6: 32px;
+    --aui-space-7: 48px;
+    --aui-space-8: 64px;
+    --aui-radius-none: 0px;
+    --aui-radius-sm: 4px;
+    --aui-radius-md: 8px;
+    --aui-radius-lg: 12px;
+    --aui-radius-pill: 999px;
+    --aui-border: 1px;
+    --aui-focus-width: 2px;
+    --aui-shadow-1: 0 1px 2px rgba(17, 18, 20, .06);
+    --aui-shadow-2: 0 12px 32px rgba(17, 18, 20, .14);
+    --aui-glow: none;
+    --aui-blur: 0px;
+    --aui-target: 44px;
+
+    /* semantic: one colour per chart condition (alta.chart/0.1 §14) */
+    --aui-condition-unknown: var(--aui-color-muted);
+    --aui-condition-unsupported: var(--aui-color-muted);
+    --aui-condition-blocked: var(--aui-color-muted);
+    --aui-condition-needs-input: var(--aui-color-accent);
+    --aui-condition-planned: var(--aui-color-accent);
+    --aui-condition-running: var(--aui-color-accent);
+    --aui-condition-ready: var(--aui-color-ok);
+    --aui-condition-drifted: var(--aui-color-warn);
+    --aui-condition-repairing: var(--aui-color-warn);
+    --aui-condition-failed: var(--aui-color-bad);
+
+    /* semantic: actions, fields, cards, steps, the rail */
+    --aui-action-bg: var(--aui-color-ink);
+    --aui-action-ink: var(--aui-color-surface);
+    --aui-action-line: transparent;
+    --aui-action-radius: var(--aui-radius-md);
+    --aui-action-height: var(--aui-target);
+    --aui-action-quiet-bg: transparent;
+    --aui-action-quiet-ink: var(--aui-color-ink);
+    --aui-action-quiet-line: var(--aui-color-line-strong);
+    --aui-field-bg: var(--aui-color-surface);
+    --aui-field-ink: var(--aui-color-ink);
+    --aui-field-line: var(--aui-color-line-strong);
+    --aui-field-radius: var(--aui-radius-md);
+    --aui-card-bg: var(--aui-color-surface);
+    --aui-card-line: var(--aui-color-line);
+    --aui-card-radius: var(--aui-radius-lg);
+    --aui-card-shadow: var(--aui-shadow-1);
+    --aui-chip-bg: var(--aui-color-surface-2);
+    --aui-chip-ink: var(--aui-color-ink-soft);
+    --aui-chip-radius: var(--aui-radius-pill);
+    --aui-step-mark-size: 10px;
+    --aui-step-mark-radius: 2px;
+    --aui-rail-bg: var(--aui-color-surface);
+    --aui-rail-ink: var(--aui-color-ink);
+    --aui-rail-line: var(--aui-color-line);
+    --aui-rail-width: 400px;
+    --aui-rail-width-wide: min(720px, 50vw);
+    --aui-rail-pad: var(--aui-space-6);
+
+    /* component: only where a universe already needs it */
+    --aui-seal-bg: var(--aui-color-ok);
+    --aui-seal-ink: var(--aui-color-surface);
+    --aui-choice-radius: var(--aui-radius-lg);
+    --aui-bubble-radius: var(--aui-radius-lg);
+
+    /* motion (DESIGN.md §5) */
+    --aui-dur-instant: 80ms;
+    --aui-dur-fast: 140ms;
+    --aui-dur-base: 220ms;
+    --aui-dur-mark: 240ms;
+    --aui-dur-pick: 260ms;
+    --aui-dur-slow: 360ms;
+    --aui-dur-progress: 600ms;
+    --aui-dur-sweep: 1600ms;
+    --aui-dur-pulse: 1800ms;
+    --aui-ease-standard: cubic-bezier(.2, 0, 0, 1);
+    --aui-ease-enter: cubic-bezier(0, 0, 0, 1);
+    --aui-ease-exit: cubic-bezier(.3, 0, 1, 1);
+    --aui-ease-emphasis: cubic-bezier(.34, 1.56, .64, 1);
+    --aui-ease-linear: linear;
+  }
+}
+
+/* Reduced motion: every duration is 0 except fades, capped at `instant`; no movement (DESIGN.md §5). */
+@layer aui.tokens {
+  @media (prefers-reduced-motion: reduce) {
+    :root, [data-aui-theme] {
+      --aui-dur-fast: var(--aui-dur-instant); --aui-dur-base: var(--aui-dur-instant); --aui-dur-mark: 0ms;
+      --aui-dur-pick: 0ms; --aui-dur-slow: 0ms; --aui-dur-progress: 0ms; --aui-dur-sweep: 0ms; --aui-dur-pulse: 0ms;
+    }
+  }
+  [data-motion="off"], [data-motion="off"] [data-aui-theme] {
+    --aui-dur-fast: var(--aui-dur-instant); --aui-dur-base: var(--aui-dur-instant); --aui-dur-mark: 0ms;
+    --aui-dur-pick: 0ms; --aui-dur-slow: 0ms; --aui-dur-progress: 0ms; --aui-dur-sweep: 0ms; --aui-dur-pulse: 0ms;
+  }
+}

@@ -1,0 +1,1 @@
+../operator/automation/disk-cleanup.trigger.js

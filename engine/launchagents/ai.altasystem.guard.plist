@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13), every 5 minutes, no LLM: alta-guard runs one
+     round of the game server's guard (server.mjs in its guard-once mode). It reads the alive proofs of the
+     installed charts and runs only a repair the owner allowed (~/.config/alta/grants.json), and only when system.toml
+     says allow_repair = true. Ledger: ~/.local/share/lifecycle/guardian/actions.jsonl. Installed by the map part (S5). -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>ai.altasystem.guard</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string><string>-I</string>
+    <string>{{OWNER_HOME}}/.local/bin/alta-guard</string>
+  </array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><false/>
+  <key>Nice</key><integer>10</integer>
+  <key>LowPriorityIO</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>{{OWNER_HOME}}/.local/share/lifecycle/guard.log</string>
+  <key>StandardErrorPath</key><string>{{OWNER_HOME}}/.local/share/lifecycle/guard.log</string>
+</dict></plist>

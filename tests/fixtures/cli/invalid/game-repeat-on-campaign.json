@@ -1,0 +1,43 @@
+{
+  "schema": "alta.game/0.2",
+  "langs": [
+    "en"
+  ],
+  "branches": [
+    {
+      "id": "fx",
+      "version": "1",
+      "title": {
+        "en": "Fx"
+      },
+      "acts": [],
+      "skills": [],
+      "quests": [
+        {
+          "id": "a",
+          "uid": "fx.a",
+          "act": 1,
+          "giver": "daemon",
+          "title": {
+            "en": "A"
+          },
+          "reward": {
+            "xp": 10
+          },
+          "repeat": {
+            "max": 2
+          },
+          "steps": [
+            {
+              "id": "s",
+              "kind": "manual",
+              "title": {
+                "en": "S"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

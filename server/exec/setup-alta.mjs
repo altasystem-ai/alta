@@ -1,0 +1,241 @@
+// Executors setup.alta-plan, setup.alta-apply and setup.alta-check: one part of the Alta install at a time, through
+// the engine's own command (engine/STEPS.md):
+//
+//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E]
+//             [--answers FILE]
+//
+// - The plan card of every one of them is the part's `plan` (read only, no paid call): what will be done, what is
+//   already there, which answers are missing. Each missing answer the game knows becomes a field of the card (its
+//   value comes back as an argument); a need only another step can meet names that step's executor.
+// - apply streams the engine's report (its standard error) line by line into the run's journal, as progress over
+//   the part's sub-steps. Lines are cleaned (lib: proc.mjs) and never hold a secret: the engine never prints one.
+// - The answers (owner slug, name, language, time zone, Telegram group, model) go in a `--answers` file: JSON, mode
+//   0600, in a private 0700 folder, only the keys the engine accepts, never a secret, deleted in a `finally`.
+// - The proof is the step's own check; `setup.alta-check` runs the part's `check` (read only).
+//
+// - apply streams: alta-step passes each report line on as alta-bootstrap prints it, so the progress moves during the
+//   part, not at its end.
+//
+// Secrets (apply only, way `page`): the agents part needs the Telegram bot token to create the agents' topics (engine
+// need `telegram_bot_token`), the memory part an OpenAI or Voyage key for cloud embeddings (`embeddings_key`). Each
+// need becomes a `secret` field of the card; the value comes with the agreement as the run's one-time Buffer
+// (`ctx.secret("telegram_token" | "embeddings_key")`) and goes to `alta-step --secrets-stdin` as one JSON line on its
+// standard input, built byte by byte (no string copy), zeroed after. Never in argv, the environment, the answers
+// file, the journal or the result. The engine keeps the token in memory for O8 and stores the key in gbrain's own
+// key file (mode 600).
+
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems } from "./alta.mjs";
+import { argsProblems } from "./args.mjs";
+import { lastJson, runProgram } from "./proc.mjs";
+
+export const MODES = { "setup.alta-plan": "plan", "setup.alta-apply": "apply", "setup.alta-check": "check" };
+const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
+const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
+const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
+
+/** The engine's argv after the program (and alta-step's own path when Python runs it). */
+export function stepArgs(mode, a, answersFile = null, secrets = false) {
+  const v = [a.part, mode, "--json"];
+  if (a.steps) v.push("--steps", a.steps);
+  if (a.with) v.push("--with", a.with);
+  if (a.model) v.push("--model", a.model);
+  if (a.channel) v.push("--channel", a.channel);
+  if (a.embeddings) v.push("--embeddings", a.embeddings);
+  if (answersFile) v.push("--answers", answersFile);
+  if (secrets) v.push("--secrets-stdin");
+  return v;
+}
+
+/** Secret argument → the engine's name for it, and the part that takes it. */
+export const SECRET_ARGS = {
+  telegram_token: { part: "agents", name: () => "TELEGRAM_BOT_TOKEN" },
+  embeddings_key: { part: "memory", name: a => (a.embeddings_provider === "voyage" ? "VOYAGE_API_KEY" : "OPENAI_API_KEY") },
+};
+const plain = b => b >= 0x21 && b <= 0x7e && b !== 0x22 && b !== 0x5c;   // no space, quote or backslash: JSON as is
+const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
+
+/**
+ * The secrets of the run for this part as JSON lines (a Buffer, built without any string of the value), or null; the
+ * run's Buffers it took (to zero); or an error in words. A secret meant for another part is taken and zeroed, unused.
+ */
+export function secretLines(a, ctx) {
+  const taken = [], parts = [];
+  for (const [arg, spec] of Object.entries(SECRET_ARGS)) {
+    const raw = typeof ctx?.secret === "function" ? ctx.secret(arg) : null;
+    if (raw === null || raw === undefined) continue;
+    const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
+    taken.push(buf);
+    if (spec.part !== a.part) continue;
+    let st = 0, e = buf.length;
+    while (st < e && isSpace(buf[st])) st++;
+    while (e > st && isSpace(buf[e - 1])) e--;
+    const v = buf.subarray(st, e);
+    if (v.length < 8 || v.length > 4096 || !v.every(plain)) return { taken, error: `${arg}: this does not look like a key (one line of letters, digits and signs)` };
+    parts.push(Buffer.from(`{"name":"${spec.name(a)}","value":"`), v, Buffer.from(`"}\n`));
+  }
+  return { taken, stdin: parts.length ? Buffer.concat(parts) : null };
+}
+
+/** The answers given as arguments, with the engine's keys. Never a secret (the table has no secret argument here). */
+export function answersOf(a) {
+  const out = {};
+  for (const [arg, key] of Object.entries(ANSWER_ARGS)) if (a[arg] !== undefined && a[arg] !== "") out[key] = a[arg];
+  return out;
+}
+
+/** Writes the answers file (0600 in a 0700 folder) and gives it to `fn`; the folder is gone afterwards, whatever happens. */
+export async function withAnswers(a, fn) {
+  const answers = answersOf(a);
+  if (!Object.keys(answers).length) return fn(null);
+  const dir = await mkdtemp(join(tmpdir(), "alta-answers-"));
+  try {
+    await chmod(dir, 0o700);
+    const file = join(dir, "answers.json");
+    await writeFile(file, JSON.stringify(answers) + "\n", { mode: 0o600 });
+    await chmod(file, 0o600);
+    return await fn(file);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+function validate(id, a) {
+  const p = argsProblems(id, a);
+  if (p.length) return p;
+  if (a.embeddings_provider && a.part !== "memory") p.push("embeddings_provider belongs to the memory part");
+  if (a.with) {
+    const ids = a.with.split(",");
+    if (a.part === "modules") for (const w of ids) { if (!WORKFLOWS.includes(w)) p.push(`with: ${w} is not a module of the index`); }
+    else if (a.part === "memory") { if (ids.some(w => w !== "supabase")) p.push("with: the memory part only takes the add-on supabase"); }
+    else p.push("with belongs to the modules part (module ids) or the memory part (supabase)");
+  }
+  if (a.steps) {
+    if (a.part === "agents") p.push("steps: the agents part runs as a whole");
+    else for (const s of a.steps.split(",")) if (!SUBSTEPS[a.part].includes(s)) p.push(`steps: ${s} is not a sub-step of ${a.part}`);
+  }
+  return p;
+}
+
+const shown = (mode, a) => ["alta-step", ...stepArgs(mode, a)].join(" ");
+
+/** Runs alta-step once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
+async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
+  const s = altaStep();
+  if (!s || !s.cmd) return { status: "engine", exit: 2, steps: [], needs: [], missing: [], summary: {}, error: s ? `${s.missing} is missing` : "alta-step was not found" };
+  return withAnswers(a, async file => {
+    const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin });
+    const j = lastJson(r.stdout);
+    if (!j || j.schema !== "alta.step/1") {
+      return { status: "engine", exit: r.code, steps: [], needs: [], missing: [], summary: {}, error: r.timedOut ? "the install took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-step exited ${r.code}`) };
+    }
+    return j;
+  });
+}
+
+const clean = l => ({ kind: String(l?.kind ?? "NOTE").slice(0, 8), where: String(l?.where ?? "").slice(0, 40), text: String(l?.text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300) });
+
+/** What the game shows of an alta.step/1 answer: no path, no engine root, the needs in the game's terms. */
+export function view(j, a) {
+  const steps = (Array.isArray(j.steps) ? j.steps : []).slice(0, 120).map(clean);
+  const count = k => steps.filter(s => s.kind === k).length;
+  return {
+    part: a.part, status: j.status, exit: j.exit,
+    words: STATUS_WORDS[j.status] ?? STATUS_WORDS.engine,
+    steps,
+    // What blocked, as the engine says it (English): every FAIL line, even past the first 120 lines of the report.
+    fails: (Array.isArray(j.steps) ? j.steps : []).filter(s => s?.kind === "FAIL").slice(0, 12).map(clean),
+    counts: { todo: count("DIFF"), done: count("OK"), warn: count("WARN"), fail: count("FAIL"), need: count("NEED") },
+    needs: (Array.isArray(j.needs) && j.needs.length ? j.needs : j.need ? [j.need] : []).slice(0, 12).map(n => mapNeed(n, { model: a.model })),
+    ask: (Array.isArray(j.ask) ? j.ask : []).slice(0, 12).map(x => ({ key: String(x?.key ?? ""), question: String(x?.question ?? "").slice(0, 200), default: x?.default == null ? null : String(x.default).slice(0, 120) })),
+    missing: Array.isArray(j.missing) ? j.missing.filter(p => PARTS.includes(p)) : [],
+    ...(j.error ? { error: String(j.error).slice(0, 300) } : {}),
+  };
+}
+
+const make = id => {
+  const mode = MODES[id];
+  const ex = {
+    id,
+    validate(a) { return validate(id, a ?? {}); },
+    probe() { const s = altaStep(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-step") }; },
+    async plan(a, probe) {
+      const w = PART_WORDS[a.part];
+      const card = {
+        summary: `${mode === "apply" ? "Install" : mode === "check" ? "Check" : "Read the plan of"} the part ${a.part} of Alta`,
+        title: w.title,
+        command: shown(mode, a),
+        writes: mode === "apply" ? [`the part ${a.part} of Alta on this machine: ${w.what.en}`] : [],
+        reversible: mode !== "apply",
+        progress: mode === "apply",
+        // The short list the card shows first (core/runs/card.ts): what this part installs, a few words each.
+        items: partItems(a.part),
+        ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
+      };
+      if (!probe?.found) {
+        return { ...card, body: { en: `It installs ${w.what.en}.`, fr: `Elle installe ${w.what.fr}.` },
+          blocked: { en: "The Alta install engine is not on this machine yet: prepare the machine first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : prépare d'abord la machine." } };
+      }
+      if (mode === "check") {
+        return { ...card, body: { en: `Checks, without changing anything, that the part ${a.part} is in place: ${w.what.en}.`, fr: `Vérifie, sans rien changer, que la partie ${a.part} est en place : ${w.what.fr}.` } };
+      }
+      // The part's own plan: read only by the engine's contract (no write, no paid call).
+      const v = view(await step("plan", a, { timeoutMs: PLAN_TIMEOUT_MS }), a);
+      const body = {
+        en: `${v.words.en} It installs ${w.what.en}. ${v.counts.todo} thing(s) to do, ${v.counts.done} already in place.`,
+        fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
+      };
+      const out = { ...card, body, items: partItems(a.part, v.steps), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
+      // A secret the part needs: a password field of the card, its value sent with the agreement only.
+      // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
+      const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
+        ...(a.part === "agents" && a.channel !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O8\b/.test(s.where)) ? ["telegram_token"] : [])])];
+      if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
+      if (mode === "apply") {
+        out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; the game never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien." } };
+        if (v.missing.length) out.blocked = { en: `Do these parts first: ${v.missing.join(", ")}.`, fr: `Fais d'abord ces parties : ${v.missing.join(", ")}.` };
+        else if (["unsupported", "engine", "usage", "busy"].includes(v.status)) out.blocked = { en: `${v.words.en}${v.error ? ` (${v.error})` : ""}`, fr: `${v.words.fr}${v.error ? ` (${v.error})` : ""}` };
+      }
+      return out;
+    },
+    async run(a, ctx = {}) {
+      const { signal, log, progress } = ctx;
+      const sec = mode === "apply" ? secretLines(a, ctx) : { taken: [], stdin: null };
+      try {
+        if (sec.error) return { ok: false, part: a.part, error: sec.error };
+        return await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+      } finally {
+        sec.stdin?.fill(0);
+        for (const b of sec.taken) b.fill(0);
+      }
+    },
+    async apply(a, { signal, log, progress, stdin }) {
+      const subs = SUBSTEPS[a.part];
+      let seen = -1;
+      const onLine = line => {
+        log?.(line);
+        if (mode !== "apply") return;
+        // The engine's report line: "<KIND> <where> <text>", where starts with the sub-step id (H3, S3, O8…).
+        const where = line.match(/^(?:OK|DIFF|WARN|FAIL|NOTE|SKIP|NEED)\s+([A-Z]?[0-9]{0,2})\b/)?.[1];
+        const i = where ? subs.indexOf(where) : -1;
+        if (i > seen) seen = i;
+        const pct = Math.round(((seen + 1) / subs.length) * 100);
+        progress?.(Math.min(99, pct), line);
+      };
+      const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
+      const v = view(j, a);
+      const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
+      if (ok && mode === "apply") progress?.(100, "done");
+      return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
+    },
+  };
+  return ex;
+};
+
+// One file, three executors: the engine takes the one asked for from `byId`.
+export default {
+  ids: Object.keys(MODES),
+  byId: Object.fromEntries(Object.keys(MODES).map(id => [id, make(id)])),
+};

@@ -1,0 +1,186 @@
+// The executors and checks Agent Charts add (docs/standards/alta-chart-0.1.md §19): agent.create, agent.archive,
+// service.restart, model.pull, signin.refresh, gateway.recover, and the checks agent, chart, service { id }, automation
+// { ranWithinHours }. Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
+// launches the exact argv, the proof passes afterwards, and what is replaced goes to the archive.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { calls, sandboxEnv } from "./helpers/server";
+
+const home = mkdtempSync(join(tmpdir(), "world-exec-charts-"));
+const env0 = sandboxEnv(home);
+Object.assign(process.env, env0, { WORLD_BIN_PATH: `${env0.WORLD_BIN_PATH}:${join(env0.WORLD_BIN_PATH, "..", "ollama")}` });
+const { createEngine } = await import("../server/runs/engine.mjs" as any);
+const { runCheck } = await import("../server/checks/index.mjs" as any);
+const { restartArgv } = await import("../server/exec/service-restart.mjs" as any);
+
+const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
+const caps = { ask: true, install: true, setup: true, forge: false, pay: false, repair: false };
+const engine = () => createEngine({ caps, host: mac });
+const check = async (c: any, extra: any = {}) => (await runCheck(c, { home, openclaw: process.env.WORLD_OPENCLAW, ...extra })).status;
+const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e: any) { return e.status; } };
+const state = join(home, ".local/state/alta");
+
+/** An installed chart in the test home: its folder and its release record. */
+function install(id: string, chart: any, files: Record<string, string>, release: any = {}) {
+  const folder = join(home, "charts-src", id);
+  for (const [p, text] of Object.entries(files)) { mkdirSync(join(folder, p, ".."), { recursive: true }); writeFileSync(join(folder, p), text); }
+  writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
+  mkdirSync(join(state, "charts", id), { recursive: true });
+  writeFileSync(join(state, "charts", id, "release.json"), JSON.stringify({ chart: id, version: chart.version, digest: "0".repeat(64), values: {}, installedAt: "2026-12-01T00:00:00Z", conditions: {}, folder, ...release }));
+}
+
+const WRITER = {
+  schema: "alta.chart/0.1", id: "writing-desk", version: "1.2.0", kind: "agent",
+  agents: [{ id: "writer", name: { en: "Writer", fr: "Plume" }, files: ["AGENTS.md", "SOUL.md"], model: { from: "$model" },
+    permissions: { tools: { allow: ["read", "write"], deny: ["exec"] } } }],
+};
+
+beforeEach(() => { for (const f of [".fake-openclaw-agents.json", ".fake-openclaw-config.json", ".fake-ollama.json", ".fake-launchctl.json"]) rmSync(join(home, f), { force: true }); });
+
+describe("agent.create and agent.archive", () => {
+  it("bad arguments are refused before any program runs", async () => {
+    const n = calls(home).length;
+    for (const [id, args] of [
+      ["agent.create", { agent: "main", chart: "writing-desk" }],
+      ["agent.create", { agent: "Writer", chart: "writing-desk" }],
+      ["agent.create", { agent: "writer", chart: "../x" }],
+      ["agent.archive", { agent: "writer", extra: 1 }],
+    ] as [string, any][]) expect(await status(engine().plan(id, args)), `${id} ${JSON.stringify(args)}`).toBe(400);
+    expect(calls(home).length).toBe(n);
+  });
+
+  it("creates the agent from the installed chart, renders its files, and archives on undo", async () => {
+    install("writing-desk", WRITER, { "agents/writer/AGENTS.md": "Home is {{home}}. Owner: {{owner_display}}. Keep {{unknown_mark}}.\n", "agents/writer/SOUL.md": "Calm.\n" },
+      { values: { model: "anthropic/claude-sonnet-4-6" }, render: { owner_display: "Sam" } });
+    const old = join(home, ".openclaw/workspace-writer");
+    mkdirSync(old, { recursive: true }); writeFileSync(join(old, "NOTES.md"), "mine\n");
+    expect(await check({ type: "agent", id: "writer" })).toBe("fail");
+
+    const e = engine();
+    const n0 = calls(home).length;
+    const p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" });
+    expect(calls(home).slice(n0).every(c => c.argv.slice(0, 2).join(" ") === "agents list")).toBe(true);
+    expect(p.card.title.en).toBe("Create the agent Writer");
+    expect(p.card.undo.how).toBe("archive");
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r.state, JSON.stringify(r)).toBe("ok");
+
+    const ran = calls(home).slice(n0).filter(c => c.bin === "openclaw").map(c => c.argv);
+    expect(ran).toContainEqual(["agents", "add", "writer", "--workspace", join(home, ".openclaw/workspace-writer"), "--model", "anthropic/claude-sonnet-4-6", "--non-interactive", "--json"]);
+    expect(ran).toContainEqual(["agents", "set-identity", "--agent", "writer", "--name", "Writer", "--json"]);
+    expect(ran).toContainEqual(["config", "set", "agents.entries.writer.tools", JSON.stringify({ allow: ["read", "write"], deny: ["exec"] }), "--strict-json"]);
+    const text = readFileSync(join(home, ".openclaw/workspace-writer/AGENTS.md"), "utf8");
+    expect(text).toBe(`Home is ${home}. Owner: Sam. Keep {{unknown_mark}}.\n`);
+    expect(existsSync(join(home, ".openclaw/workspace-writer/NOTES.md"))).toBe(false);
+    const archive = join(home, ".local/share/archive");
+    const kept = readdirSync(archive).flatMap(d => readdirSync(join(archive, d, "openclaw")).map(f => join(archive, d, "openclaw", f)));
+    expect(kept.some(k => existsSync(join(k, "NOTES.md")))).toBe(true);
+    expect(await check({ type: "agent", id: "writer" })).toBe("pass");
+
+    const u = await e.undo(r.id, { wait: true });
+    expect(u.state).toBe("ok");
+    expect(existsSync(join(home, ".openclaw/workspace-writer"))).toBe(false);
+    expect(await check({ type: "agent", id: "writer" })).toBe("fail");
+  });
+
+  it("is blocked when the chart is not installed", async () => {
+    const p = await engine().plan("agent.create", { chart: "not-here", agent: "writer" });
+    expect(p.card.blocked.en).toMatch(/not installed/);
+  });
+
+  it("agent.archive moves the workspace away and removes the agent", async () => {
+    install("writing-desk", WRITER, { "agents/writer/AGENTS.md": "x\n", "agents/writer/SOUL.md": "y\n" });
+    const e = engine();
+    const c = await e.run((await e.plan("agent.create", { chart: "writing-desk", agent: "writer" })).planId, { agree: true, wait: true });
+    expect(c.state).toBe("ok");
+    const a = await e.run((await e.plan("agent.archive", { chart: "writing-desk", agent: "writer" })).planId, { agree: true, wait: true });
+    expect(a.state).toBe("ok");
+    expect(await check({ type: "agent", id: "writer" })).toBe("fail");
+    expect(existsSync(join(home, ".openclaw/workspace-writer"))).toBe(false);
+  });
+});
+
+describe("service.restart and the check service { id }", () => {
+  it("restarts only a registered service, with its own label", async () => {
+    expect(restartArgv("ai.altasystem.voice", "darwin").args.slice(0, 2)).toEqual(["kickstart", "-k"]);
+    expect(restartArgv("alta-voice.service", "linux")).toEqual({ program: "systemctl", args: ["--user", "restart", "alta-voice.service"] });
+    expect(restartArgv("bad label; rm", "darwin")).toBeNull();
+
+    const p0 = await engine().plan("service.restart", { id: "voice" });
+    expect(p0.card.blocked.en).toMatch(/no service voice/);
+    expect(await check({ type: "service", id: "voice" })).toBe("fail");
+
+    mkdirSync(join(state, "services"), { recursive: true });
+    writeFileSync(join(state, "services", "voice.json"), JSON.stringify({ id: "voice", owner: "local-voice", label: { macos: "ai.altasystem.voice", linux: "alta-voice.service" }, since: "2026-12-01" }));
+    expect(await check({ type: "service", id: "voice" })).toBe("pass");
+    const e = engine();
+    const n0 = calls(home).length;
+    const r = await e.run((await e.plan("service.restart", { id: "voice" })).planId, { agree: true, wait: true });
+    expect(r.state, JSON.stringify(r)).toBe("ok");
+    const ran = calls(home).slice(n0).filter(c => c.bin === "launchctl" || c.bin === "systemctl");
+    expect(ran).toHaveLength(1);
+    expect(ran[0].argv.at(-1)).toMatch(process.platform === "darwin" ? /^gui\/\d+\/ai\.altasystem\.voice$/ : /^alta-voice\.service$/);
+  });
+});
+
+describe("model.pull", () => {
+  it("pulls with Ollama as a job, then the model is listed", async () => {
+    expect(await status(engine().plan("model.pull", { model: "Bad Model" }))).toBe(400);
+    const e = engine();
+    const p = await e.plan("model.pull", { model: "llama3.2:3b" });
+    expect(p.card.command).toBe("ollama pull llama3.2:3b");
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r.state, JSON.stringify(r)).toBe("ok");
+    expect(JSON.parse(readFileSync(join(home, ".fake-ollama.json"), "utf8"))).toEqual(["llama3.2:3b"]);
+    const p2 = await engine().plan("model.pull", { model: "llama3.2:3b" });
+    expect(p2.card.already).toBeTruthy();
+  });
+});
+
+describe("signin.refresh", () => {
+  it("runs the tool's own refresh command; a tool without one is refused", async () => {
+    expect(await status(engine().plan("signin.refresh", { tool: "claude" }))).toBe(400);
+    writeFileSync(join(home, ".fake-alta-signin-practice-login"), "signed in\n");
+    const e = engine();
+    const n0 = calls(home).length;
+    const r = await e.run((await e.plan("signin.refresh", { tool: "practice" })).planId, { agree: true, wait: true });
+    expect(r.state, JSON.stringify(r)).toBe("ok");
+    expect(calls(home).slice(n0).map(c => [c.bin, c.argv])).toContainEqual(["alta-signin-practice", ["refresh"]]);
+  });
+});
+
+describe("gateway.recover", () => {
+  it("runs the engine's pulse.py gateway-recover", async () => {
+    const e = engine();
+    const n0 = calls(home).length;
+    const r = await e.run((await e.plan("gateway.recover", {})).planId, { agree: true, wait: true });
+    expect(r.state, JSON.stringify(r)).toBe("ok");
+    const py = calls(home).slice(n0).find(c => c.bin === "python3.13");
+    expect(py?.argv.at(-1)).toBe("gateway-recover");
+    expect(py?.argv[0]).toMatch(/engine\/scripts\/run\/pulse\.py$/);
+  });
+});
+
+describe("the checks chart and automation { ranWithinHours }", () => {
+  it("chart reads the release record and its version range", async () => {
+    install("writing-desk", WRITER, {});
+    expect(await check({ type: "chart", id: "writing-desk" })).toBe("pass");
+    expect(await check({ type: "chart", id: "writing-desk", version: "^1.0.0" })).toBe("pass");
+    expect(await check({ type: "chart", id: "writing-desk", version: ">=2.0.0" })).toBe("fail");
+    expect(await check({ type: "chart", id: "other-chart" })).toBe("fail");
+  });
+  it("automation ranWithinHours reads last_run_at of the map", async () => {
+    const map = { automations: [{ id: "brief", name: "Morning brief", enabled: true, last_run_at: new Date(Date.now() - 3 * 3600e3).toISOString() }] };
+    expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }, { map })).toBe("pass");
+    expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 }, { map })).toBe("fail");
+    expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 }, { map: { automations: [{ id: "brief", name: "Morning brief", enabled: true }] } })).toBe("fail");
+  });
+});
+
+describe("channel.reconnect", () => {
+  it("is in the closed list, not in this version", async () => {
+    expect(engine().list().find((x: any) => x.id === "channel.reconnect")).toMatchObject({ present: false });
+  });
+});

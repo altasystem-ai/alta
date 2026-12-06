@@ -1,0 +1,188 @@
+---
+title: "alta template"
+type: "reference"
+split: true
+aside: false
+outline: [2,2]
+description: "alta template: what installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only)."
+---
+
+
+# `alta template`
+
+What installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only).
+
+<div class="alta-api">
+<div class="alta-api-text">
+
+## Usage {#usage}
+
+<div class="alta-usage">
+
+```text
+alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--renderer game] [--json]
+```
+
+</div>
+
+## Arguments {#arguments}
+
+<div class="alta-params">
+
+| Name | | Description |
+|---|---|---|
+| `dir` | **required** | The chart folder. |
+
+</div>
+
+## Options {#options}
+
+<div class="alta-params">
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `--values` | *string* |  | A JSON file with the values the owner chooses. |
+| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's "change". Absent: the player's own choice. |
+| `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
+| `--host` | *string* | *Default: local* | The machine, one of local, hosted-free, hosted-paid. |
+| `--renderer` | *string* |  | game: the same as the game renders it (quests, steps, achievements). |
+| `--json` | *flag* |  | Print the result (alta.template/1) as JSON. |
+
+</div>
+
+## Exit codes {#exit-codes}
+
+<div class="alta-params is-compact">
+
+| Name | Description |
+|---|---|
+| `0` | ok |
+| `1` | problems found |
+| `2` | bad usage |
+| `3` | not in this version |
+
+</div>
+
+</div>
+<div class="alta-api-code">
+
+## Examples {#examples}
+
+<ToolTabs>
+<template #cli>
+
+<p class="alta-api-caption">What installing it does</p>
+
+```sh [Terminal]
+alta template my-agent
+```
+
+```text [Output]
+my-agent 0.1.0 (agent) on local: installable
+needs:
+  My Agent will think with your Claude subscription · change
+risk:
+  Risk: medium. Read why below before you agree.
+  - It installs programs on your machine.
+  - It needs you to sign in (Claude).
+  - An agent may reach the network where it chooses (message).
+  - It talks to online services while it runs (Claude).
+network:
+  Needs online services to work.
+  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+requires:
+  alta-os
+sign-ins:
+  need-claude          signin.cli
+parts:
+  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+proofs:
+  agent helper
+repairs (none allowed until you say so):
+  need-claude-again    signin.again       (always asked)
+```
+
+<p class="alta-api-caption">On a hosted machine</p>
+
+```sh [Terminal]
+alta template my-agent --host hosted-free
+```
+
+```text [Output]
+my-agent 0.1.0 (agent) on hosted-free: installable
+needs:
+  My Agent will think with your Claude subscription · change
+risk:
+  Risk: medium. Read why below before you agree.
+  - It installs programs on your machine.
+  - It needs you to sign in (Claude).
+  - An agent may reach the network where it chooses (message).
+  - It talks to online services while it runs (Claude).
+network:
+  Needs online services to work.
+  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+requires:
+  alta-os
+sign-ins:
+  need-claude          signin.cli
+parts:
+  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+proofs:
+  agent helper
+repairs (none allowed until you say so):
+  need-claude-again    signin.again       (always asked)
+```
+
+<p class="alta-api-caption">As the game shows it</p>
+
+```sh [Terminal]
+alta template my-agent --renderer game
+```
+
+```text [Output]
+core.my-agent.install  Install My Agent
+  consent                  choice  What this asks for
+  requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
+  signin-need-claude       action  Connect your Claude subscription.  [runs signin.cli]  [achievement: signin]
+  part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
+  ready-1                  check   My Agent works  [achievement: agent helper]
+
+core.my-agent.remove  Remove My Agent
+  undo-agent               action  Put the agent helper away  [runs agent.archive]
+```
+
+</template>
+<template #json>
+
+<p class="alta-api-caption">For a script</p>
+
+```sh [Terminal]
+alta template my-agent --json
+```
+
+```json [Output]
+{
+  "schema": "alta.template/1",
+  "chart": "my-agent",
+  "version": "0.1.0",
+  "host": "local",
+  "values": {},
+  "bindings": {
+    "mind": "claude"
+  },
+  "installable": {
+    "ok": true
+  }
+}
+```
+
+</template>
+</ToolTabs>
+
+</div>
+</div>
+
+## See also
+
+- [alta install](/reference/cli/install)
+- [alta lint](/reference/cli/lint)

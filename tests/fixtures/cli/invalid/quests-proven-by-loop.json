@@ -1,0 +1,41 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-loop",
+      "uid": "core.fx-loop.one",
+      "act": 1,
+      "giver": "daemon",
+      "title": {
+        "en": "Fx",
+        "fr": "Fx"
+      },
+      "reward": {
+        "xp": 20
+      },
+      "steps": [
+        {
+          "id": "a",
+          "kind": "manual",
+          "human": "judge",
+          "title": {
+            "en": "A",
+            "fr": "A"
+          },
+          "provenBy": "b"
+        },
+        {
+          "id": "b",
+          "kind": "manual",
+          "human": "judge",
+          "title": {
+            "en": "B",
+            "fr": "B"
+          },
+          "provenBy": "a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "boss",
+  "beats": [
+    { "id": "silent", "kind": "say" },
+    { "id": "wake", "kind": "quest", "quest": "core.wake", "steps": { "no-such-step": { "say": { "en": "Nobody hears this." } } } },
+    { "id": "tour", "kind": "tour", "quest": "core.team", "stops": [{ "walk": "nowhere:at-all", "say": null, "tick": "no-such-step" }] }
+  ]
+}

@@ -1,0 +1,62 @@
+// Every API route of the server, in one closed, declarative table (PLAN-V2 §3.2, §3.3): one file per area, with the
+// paths it serves and the capability it needs. The whole table is declared now; a lot only adds its file. A file not
+// on disk answers 404 "not in this version". Nothing downloaded can add to this list.
+//
+// A route file exports `default` as a list of routes, or as `(ctx) => list`; a route is
+// { method, path, prefix?, cap?, handler(req, res, url, params) }. A route's `cap` defaults to its area's.
+
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { send } from "../http.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+/** The table: file, the paths it owns (for the 404 when absent), the capability of its routes, the lot that owns it. */
+export const TABLE = [
+  { file: "world.mjs", paths: ["/api/world"], lot: "P0" },
+  { file: "game.mjs", paths: ["/api/game"], lot: "P0" },
+  { file: "save.mjs", paths: ["/api/save"], lot: "P0" },
+  { file: "ask.mjs", paths: ["/api/ask"], cap: "ask", lot: "P0" },
+  { file: "runs.mjs", paths: ["/api/runs/"], lot: "P0" },               // capability: the executor's, checked by the engine
+  { file: "missions.mjs", paths: ["/api/missions"], cap: "ask", lot: "M" },
+  { file: "tasks.mjs", paths: ["/api/tasks"], lot: "Q2" },
+  { file: "store.mjs", paths: ["/api/store"], lot: "S1" },
+  { file: "license.mjs", paths: ["/api/store/license"], cap: "pay", lot: "S3" },
+  { file: "universes.mjs", paths: ["/api/universes"], lot: "W" },
+  { file: "forge.mjs", paths: ["/api/forge"], cap: "forge", lot: "W" },
+  { file: "setup.mjs", paths: ["/api/setup"], lot: "D1" },
+  { file: "host.mjs", paths: ["/api/host", "/api/host/events", "/api/host/plans", "/api/host/checkout"], lot: "H1" },
+  { file: "media.mjs", paths: ["/api/media"], lot: "C" },
+  { file: "capture.mjs", paths: ["/api/capture"], lot: "V" },
+  { file: "charts.mjs", paths: ["/api/charts"], lot: "C" },           // Agent Charts: install writes a release record only
+  { file: "repairs.mjs", paths: ["/api/repairs"], lot: "C" },          // the owner's standing grants; the guard runs them with --allow-repair
+  { file: "market.mjs", paths: ["/api/market"], lot: "C" },            // the repositories added: cached indexes, pulled charts; read only
+  { file: "telemetry.mjs", paths: ["/api/telemetry"], lot: "D10" },     // the owner's telemetry answer: off until answered
+];
+
+async function load(entry, ctx) {
+  const path = join(HERE, entry.file);
+  if (!existsSync(path)) return null;
+  const mod = (await import(pathToFileURL(path).href)).default;
+  const list = typeof mod === "function" ? await mod(ctx) : mod;
+  return (list ?? []).map(r => ({ cap: entry.cap, ...r }));
+}
+
+/** The routes of this build, in table order; absent areas answer 404 "not in this version". */
+export async function buildRoutes(ctx = {}) {
+  const out = [];
+  const absent = [];
+  for (const entry of TABLE) {
+    const list = await load(entry, ctx);
+    if (list) out.push(...list);
+    else absent.push(entry);
+  }
+  // Quest runs that write to OpenClaw go through /api/runs (plan, agreement, run); the old path stays refused.
+  out.push({ method: "POST", path: "/api/quests/", prefix: true, handler: async (req, res) => send(res, 403, { error: "writes are turned off in this build" }) });
+  for (const entry of absent) for (const p of entry.paths) for (const method of ["GET", "POST"])
+    out.push({ method, path: p, prefix: true, handler: async (req, res) => send(res, 404, { error: "not in this version", area: entry.file.replace(/\.mjs$/, "") }) });
+  return out;
+}
+
+export const routes = await buildRoutes();

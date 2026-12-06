@@ -1,0 +1,9 @@
+core.morning-brief.install  Install Morning Brief
+  consent                  choice  What this asks for
+  requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
+  signin-need-claude       action  Connect your Claude subscription.  [runs signin.cli]  [achievement: signin]
+  part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
+  ready-1                  check   Morning Brief works  [achievement: agent helper]
+
+core.morning-brief.remove  Remove Morning Brief
+  undo-agent               action  Put the agent helper away  [runs agent.archive]

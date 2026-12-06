@@ -1,0 +1,33 @@
+{
+  "schema": "alta.art/0.1",
+  "ground": {
+    "style": "bands",
+    "colors": ["bg", "bg2", "#3a2f45"],
+    "particles": { "shape": "flake", "count": 220, "drift": [2, -1], "twinkle": true }
+  },
+  "core": { "shape": "ring", "size": 72, "fill": "accent", "stroke": "ink", "glow": 0.6, "spin": 0.1, "layers": [{ "shape": "star", "size": 40, "fill": "ink", "sides": 8 }] },
+  "avatar": { "shape": "drop", "size": 18, "fill": "ink", "glow": 0.3 },
+  "agents": {
+    "architect": { "shape": "leaf", "size": 34, "fill": "#c9824a", "glow": 0.3 },
+    "operator": { "shape": "flame", "size": 34, "fill": "#e5c35c", "wobble": 0.2 },
+    "reviewer": { "shape": "crystal", "size": 34, "fill": "#b9c4d6" },
+    "guardian": { "shape": "shell", "size": 34, "fill": "#8fbf7f" }
+  },
+  "kinds": {
+    "module": { "shape": "poly", "size": 28, "fill": "accent", "sides": 6 },
+    "proposed": { "shape": "poly", "size": 24, "fill": "mock", "sides": 6, "glow": 0 },
+    "automation": { "shape": "gear", "size": 20, "fill": "ok", "spin": 0.5 },
+    "automation-orphan": { "shape": "gear", "size": 18, "fill": "warn", "spin": -0.2 },
+    "device": { "shape": "spire", "size": 26, "fill": "muted" },
+    "account": { "shape": "ring", "size": 22, "fill": "#a37cc6" },
+    "interface": { "shape": "orb", "size": 20, "fill": "#7fb3bf", "glow": 0.5 },
+    "market": { "shape": "star", "size": 36, "fill": "accent", "sides": 5 },
+    "peer": { "shape": "blob", "size": 26, "fill": "line", "wobble": 0.4 }
+  },
+  "links": {
+    "flow": { "style": "line", "width": 1.2, "color": "line" },
+    "cycle": { "style": "dots", "width": 1, "color": "muted" },
+    "control": { "style": "wave", "width": 2, "color": "accent" }
+  },
+  "light": { "vignette": 0.5, "fog": 0.2 }
+}

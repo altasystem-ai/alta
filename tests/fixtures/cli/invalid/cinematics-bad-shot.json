@@ -1,0 +1,80 @@
+{
+  "schema": "alta.cinematics/0.1",
+  "trailer": "trailer",
+  "quests": {
+    "core.get": {
+      "outro": "arrived"
+    }
+  },
+  "types": {
+    "daily": "round"
+  },
+  "scenes": {
+    "trailer": {
+      "title": {
+        "en": "A world wakes",
+        "fr": "Un monde s'éveille"
+      },
+      "recap": [
+        {
+          "en": "Replace this recap: what the trailer says, read when skipped.",
+          "fr": "Remplace ce résumé : ce que dit la bande-annonce, lu si on la passe."
+        }
+      ],
+      "shots": [
+        {
+          "kind": "fx",
+          "dur": 50,
+          "name": "boom"
+        },
+        {
+          "kind": "card",
+          "dur": 3,
+          "title": {
+            "en": "Once, a machine",
+            "fr": "Il était une machine"
+          }
+        },
+        {
+          "kind": "pan",
+          "dur": 4,
+          "to": "centre",
+          "zoom": 1.2
+        },
+        {
+          "kind": "line",
+          "dur": 4,
+          "who": "guardian",
+          "text": {
+            "en": "I keep watch.",
+            "fr": "Je veille."
+          }
+        }
+      ]
+    },
+    "arrived": {
+      "title": {
+        "en": "Arrived",
+        "fr": "Arrivé"
+      },
+      "recap": [
+        {
+          "en": "It runs on your machine now.",
+          "fr": "Il tourne sur ta machine maintenant."
+        }
+      ]
+    },
+    "round": {
+      "title": {
+        "en": "Round done",
+        "fr": "Ronde faite"
+      },
+      "recap": [
+        {
+          "en": "Back tomorrow.",
+          "fr": "À demain."
+        }
+      ]
+    }
+  }
+}

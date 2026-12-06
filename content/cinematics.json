@@ -1,0 +1,657 @@
+{
+ "schema": "alta.cinematics/0.1",
+ "trailer": "trailer",
+ "quests": {
+  "core.wake": {
+   "intro": "wake.intro",
+   "outro": "wake.outro"
+  },
+  "core.team": {
+   "intro": "team.intro",
+   "outro": "team.outro"
+  },
+  "core.voice": {
+   "intro": "voice.intro",
+   "outro": "voice.outro"
+  },
+  "core.mail": {
+   "intro": "mail.intro",
+   "outro": "mail.outro"
+  },
+  "core.backup": {
+   "intro": "backup.intro",
+   "outro": "backup.outro"
+  }
+ },
+ "types": {
+  "repair": "type.repair",
+  "daily": "type.daily"
+ },
+ "scenes": {
+  "trailer": {
+   "title": {
+    "en": "Your system, as a game",
+    "fr": "Ton système, comme un jeu"
+   },
+   "recap": [
+    {
+     "fr": "Tout ce que tu vois est réel : chaque chose sur la carte tourne dans ton système.",
+     "en": "Everything you see is real: each thing on the map runs in your system."
+    },
+    {
+     "en": "One agent you talk to, four that work in the background.",
+     "fr": "Un agent à qui tu parles, quatre qui travaillent en coulisses."
+    },
+    {
+     "en": "Quests are real tasks: finish one and your system can do more.",
+     "fr": "Les quêtes sont de vraies tâches : finis-en une et ton système en fait plus."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "letterbox"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Every mind is a system.",
+      "fr": "Chaque esprit est un système."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "text": {
+      "fr": "Quelque part dans ton système, de petits programmes s'éveillent, travaillent et s'endorment.",
+      "en": "Somewhere in your system, small programs wake, work and sleep."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "centre",
+     "zoom": 1.2
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "I'm the one you talk to. I remember, so you don't have to.",
+      "fr": "C'est à moi que tu parles. Je me souviens, pour que tu n'aies pas à le faire."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "architect"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "architect",
+     "text": {
+      "en": "I build what doesn't exist yet.",
+      "fr": "Je construis ce qui n'existe pas encore."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "operator",
+     "text": {
+      "en": "I run the day, on time, every day.",
+      "fr": "Je fais tourner la journée, à l'heure, chaque jour."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "reviewer"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "I check everything before it ships.",
+      "fr": "Je vérifie tout avant que ça parte."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "I keep the keys, the backups and the budget.",
+      "fr": "Je garde les clés, les sauvegardes et le budget."
+     }
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Every quest is real.",
+      "fr": "Chaque quête est réelle."
+     },
+     "text": {
+      "en": "Finish one, and your system can do more.",
+      "fr": "Finis-en une, et ton système en fait plus."
+     }
+    },
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Your system. Your rules.",
+      "fr": "Ton système. Tes règles."
+     },
+     "text": {
+      "en": "Nothing is written without your yes.",
+      "fr": "Rien ne s'écrit sans ton accord."
+     }
+    }
+   ]
+  },
+  "wake.intro": {
+   "title": {
+    "en": "Waking up",
+    "fr": "Le réveil"
+   },
+   "recap": [
+    {
+     "en": "Your main agent needs a mind, then a name.",
+     "fr": "Ton agent principal a besoin d'un esprit, puis d'un nom."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "centre",
+     "zoom": 1.3
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "…I'm here. Still half asleep.",
+      "fr": "… Je suis là. Encore à moitié endormi."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Choose how I think, then give me a name.",
+      "fr": "Choisis comment je pense, puis donne-moi un nom."
+     }
+    }
+   ]
+  },
+  "wake.outro": {
+   "title": {
+    "en": "Awake",
+    "fr": "Éveillé"
+   },
+   "recap": [
+    {
+     "en": "Your main agent has a mind and a name.",
+     "fr": "Ton agent principal a un esprit et un nom."
+    },
+    {
+     "fr": "Sa mémoire reste dans ton système, quel que soit l'esprit choisi.",
+     "en": "Its memory stays in your system, whatever mind you chose."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.8,
+     "name": "flash"
+    },
+    {
+     "kind": "pan",
+     "dur": 2,
+     "to": "centre",
+     "zoom": 1.4
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "{name}. I like it. From now on, I remember.",
+      "fr": "{name}. Ça me plaît. À partir de maintenant, je me souviens."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "The light is on.",
+      "fr": "La lumière est allumée."
+     }
+    }
+   ]
+  },
+  "team.intro": {
+   "title": {
+    "en": "Four forces",
+    "fr": "Quatre forces"
+   },
+   "recap": [
+    {
+     "en": "Four agents work in the background, each with one job.",
+     "fr": "Quatre agents travaillent en coulisses, chacun avec un métier."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "wide",
+     "zoom": 0.75
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "You mostly talk to me. But I'm not alone.",
+      "fr": "C'est surtout à moi que tu parles. Mais je ne suis pas seul."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "daemon",
+     "text": {
+      "en": "Come, meet the others.",
+      "fr": "Viens, je te présente les autres."
+     }
+    }
+   ]
+  },
+  "team.outro": {
+   "title": {
+    "en": "The team is complete",
+    "fr": "L'équipe est au complet"
+   },
+   "recap": [
+    {
+     "en": "Architect builds, Operator runs the day, Reviewer checks, Guardian protects.",
+     "fr": "L'Architecte construit, l'Opérateur fait tourner la journée, le Relecteur vérifie, le Gardien protège."
+    },
+    {
+     "en": "You'll meet each of them again in the quests they give.",
+     "fr": "Tu les retrouveras dans les quêtes qu'ils te donnent."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "architect"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "operator"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "reviewer"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "guardian"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "Five of us now. Ask, and we work.",
+      "fr": "Nous voilà cinq. Demande, et on s'y met."
+     }
+    }
+   ]
+  },
+  "voice.intro": {
+   "title": {
+    "en": "A voice",
+    "fr": "Une voix"
+   },
+   "recap": [
+    {
+     "en": "Speaking is faster than typing; transcription stays local.",
+     "fr": "Parler va plus vite que taper ; la transcription reste locale."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "interface",
+     "zoom": 1.2
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Typing is slow. Talk to me, like to someone in the room.",
+      "fr": "Taper, c'est lent. Parle-moi, comme à quelqu'un dans la pièce."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "What you say stays here. Nothing leaves.",
+      "fr": "Ce que tu dis reste ici. Rien ne sort."
+     }
+    }
+   ]
+  },
+  "voice.outro": {
+   "title": {
+    "en": "Heard",
+    "fr": "Entendu"
+   },
+   "recap": [
+    {
+     "en": "Voice notes are transcribed on your machine.",
+     "fr": "Les notes vocales sont transcrites sur ta machine."
+    },
+    {
+     "en": "Talk mode answers aloud.",
+     "fr": "Le mode conversation répond à voix haute."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "I heard you. Clearly.",
+      "fr": "Je t'ai entendu. Clairement."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "Talk, and it listens.",
+      "fr": "Parle, il écoute."
+     }
+    }
+   ]
+  },
+  "mail.intro": {
+   "title": {
+    "en": "The mailbox",
+    "fr": "La boîte aux lettres"
+   },
+   "recap": [
+    {
+     "en": "Mail and calendar, read-only to start.",
+     "fr": "Courriel et agenda, en lecture seule pour commencer."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Give me your mail and calendar. Every morning, I'll tell you what matters.",
+      "fr": "Donne-moi ton courriel et ton agenda. Chaque matin, je te dirai ce qui compte."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "You sign in yourself. No password goes through the chat.",
+      "fr": "Tu te connectes toi-même. Aucun mot de passe ne passe par le chat."
+     }
+    }
+   ]
+  },
+  "mail.outro": {
+   "title": {
+    "en": "The morning is ready",
+    "fr": "Le matin est prêt"
+   },
+   "recap": [
+    {
+     "en": "Your agents read your mail and calendar, without writing.",
+     "fr": "Tes agents lisent ton courriel et ton agenda, sans rien écrire."
+    },
+    {
+     "en": "Ask what is waiting for you today.",
+     "fr": "Demande ce qui t'attend aujourd'hui."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2.5,
+     "entity": "account"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Got it. Tomorrow at dawn, your brief is waiting.",
+      "fr": "C'est noté. Demain à l'aube, ton brief t'attend."
+     }
+    }
+   ]
+  },
+  "backup.intro": {
+   "title": {
+    "en": "The vault",
+    "fr": "Le coffre"
+   },
+   "recap": [
+    {
+     "en": "If your machine is lost tomorrow, your memory must survive.",
+     "fr": "Si ta machine est perdue demain, ta mémoire doit survivre."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "If your computer falls in the water tomorrow, your memory must survive.",
+      "fr": "Si ton ordinateur tombe à l'eau demain, ta mémoire doit survivre."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "My rule: nothing leaves without your yes.",
+      "fr": "Ma règle : rien ne sort sans ton accord."
+     }
+    }
+   ]
+  },
+  "backup.outro": {
+   "title": {
+    "en": "Sealed",
+    "fr": "Scellé"
+   },
+   "recap": [
+    {
+     "en": "Your keys are in a vault; your memory is in an encrypted backup.",
+     "fr": "Tes clés sont dans un coffre ; ta mémoire, dans une sauvegarde chiffrée."
+    },
+    {
+     "en": "One file was restored, to be sure.",
+     "fr": "Un fichier a été restauré, pour en être sûr."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Done. Even on a bad day, nothing is lost.",
+      "fr": "C'est fait. Même un mauvais jour, rien n'est perdu."
+     }
+    }
+   ]
+  },
+  "type.repair": {
+   "title": {
+    "en": "Repaired",
+    "fr": "Réparé"
+   },
+   "recap": [
+    {
+     "en": "What was broken works again.",
+     "fr": "Ce qui était cassé refonctionne."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Checked. It runs as it should.",
+      "fr": "Vérifié. Ça tourne comme il faut."
+     }
+    }
+   ]
+  },
+  "type.daily": {
+   "title": {
+    "en": "Today, done",
+    "fr": "Aujourd'hui, c'est fait"
+   },
+   "recap": [
+    {
+     "en": "A daily quest is done; it comes back tomorrow.",
+     "fr": "Une quotidienne est faite ; elle revient demain."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 3,
+     "title": {
+      "en": "Today, done.",
+      "fr": "Aujourd'hui, c'est fait."
+     },
+     "text": {
+      "en": "See you tomorrow.",
+      "fr": "À demain."
+     }
+    }
+   ]
+  }
+ }
+}

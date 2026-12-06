@@ -1,0 +1,10 @@
+Morning Brief demande : 1 agent(s) : Helper. Chaque changement montre sa propre carte avant de tourner.
+
+- Morning Brief pensera avec un modèle sur cette machine
+- Morning Brief t'écrira ici, dans le jeu
+
+Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
+- Il installe des programmes sur ta machine.
+- Un agent peut aller sur le réseau où il veut (message).
+
+Marche sans réseau. Quelques extras passent par des services en ligne.

@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// A fake `gbrain` for the tests: `import <dir> [--allow-noncanonical-root] [--json]` counts the Markdown files of the
+// folder (it only reads it) and prints the summary JSON; `--version`. Nothing else.
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("gbrain", argv);
+if (argv[0] === "--version") { process.stdout.write("gbrain 0.0.0-fake\n"); process.exit(0); }
+if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>\n"); process.exit(2); }
+const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return f.startsWith(".") ? [] : statSync(p).isDirectory() ? walk(p) : f.endsWith(".md") ? [p] : []; });
+let files;
+try { files = walk(argv[1]); } catch { process.stderr.write("fake gbrain: cannot read the folder\n"); process.exit(1); }
+process.stderr.write(`importing ${files.length} files\n`);
+process.stdout.write(JSON.stringify({ imported: files.length, skipped: 0, held: 0 }) + "\n");

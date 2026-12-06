@@ -1,0 +1,23 @@
+{
+  "cine.tab": "Scènes",
+  "cine.title": "Revoir",
+  "cine.gloss": "Toutes les scènes de ce monde : sa bande-annonce, le début et la fin de ses quêtes. Une scène se joue seule une fois ; ici, elle se rejoue quand tu veux.",
+  "cine.none": "Ce monde n'a pas encore de scènes.",
+  "cine.world": "Ce monde",
+  "cine.quests": "Quêtes",
+  "cine.types": "Par type de quête",
+  "cine.trailer": "Bande-annonce",
+  "cine.intro": "Intro",
+  "cine.outro": "Fin",
+  "cine.typeOf": "Chaque quête {type}",
+  "cine.type.campaign": "de campagne",
+  "cine.type.daily": "quotidienne",
+  "cine.type.repeatable": "répétable",
+  "cine.type.instant": "instantanée",
+  "cine.type.repair": "de réparation",
+  "cine.type.system": "système",
+  "cine.type.personal": "perso",
+  "cine.play": "Jouer",
+  "cine.new": "pas encore vue",
+  "cine.length": "{s} s"
+}

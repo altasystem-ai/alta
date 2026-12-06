@@ -1,0 +1,93 @@
+// Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-0.1.md §14, §9), read only here:
+//
+//   ~/.local/state/alta/charts/<id>/release.json     { chart, version, digest, values, installedAt, conditions, folder }
+//   ~/.local/state/alta/services/<id>.json           { id, owner, label, port, since }   one owner per service
+//   ~/.local/share/archive/<date>/                   where anything replaced or removed goes (never deleted)
+//
+// `folder` of a release is the chart folder it was installed from: a folder of this checkout for Alta's own charts, the
+// unpacked copy under ~/.local/share/alta/charts/<id>/<version>/ for a downloaded one. Nothing here writes.
+
+import { randomBytes } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { HOME } from "./paths.mjs";
+import { core } from "./core.mjs";
+
+const N = await core("charts/needs.ts");
+const B = await core("charts/bindings.ts");
+
+export const STATE = () => join(HOME, ".local/state/alta");
+export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
+export const SERVICE_ID = /^[a-z][a-z0-9-]{1,31}$/;
+
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+
+export const releasePath = id => join(STATE(), "charts", id, "release.json");
+/** The release record of an installed chart, or null. */
+export function release(id) {
+  if (!CHART_ID.test(String(id ?? ""))) return null;
+  const r = readJson(releasePath(id));
+  return r && typeof r === "object" && r.chart === id ? r : null;
+}
+
+/** The installed chart ids. */
+function releaseIds() {
+  const dir = join(STATE(), "charts");
+  try { return readdirSync(dir).filter(id => CHART_ID.test(id) && release(id)); } catch { return []; }
+}
+
+/**
+ * What the player has, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
+ * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
+ * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`).
+ */
+export function world({ picked, localOnly } = {}) {
+  const answers = readJson(join(HOME, ".config/alta/onboarding.json")) ?? {};
+  const connected = [...new Set(releaseIds().flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
+  return { owner: N.ownerFromAnswers(answers), connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
+}
+
+/** The bindings of a release: the providers it was installed with, kept (they follow the player only through a new plan). */
+export function releaseBindings(chart, r, host) {
+  const kept = r?.bindings ?? {};
+  return N.bind(chart, { ...world({ picked: kept }), connected: [...world().connected, ...Object.values(kept)] }, host);
+}
+
+/** Once per world: alta-os carries the alive proof and repairs of the providers it binds; another chart, the rest. */
+export const carriesFor = id => p => id === "alta-os" || !Object.values(release("alta-os")?.bindings ?? {}).includes(p);
+
+/**
+ * The chart.json of an installed chart and its folder: { chart, raw, folder, release } or null. `chart` is the chart
+ * with its needs bound (core/charts/bindings.ts: the provider's proofs, sign-ins and repairs); `raw` is the file.
+ */
+export function installedChart(id) {
+  const r = release(id);
+  if (!r || typeof r.folder !== "string") return null;
+  const raw = readJson(join(r.folder, "chart.json"));
+  if (raw?.id !== id) return null;
+  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(id) }), raw, folder: r.folder, release: r };
+}
+
+/** A path inside `folder` (never outside it), or null. */
+export function inside(folder, rel) {
+  const root = resolve(folder), p = resolve(root, String(rel ?? ""));
+  return p.startsWith(root + sep) ? p : null;
+}
+
+/** The services registry entry of `id`, or null. */
+export function service(id) {
+  if (!SERVICE_ID.test(String(id ?? ""))) return null;
+  const s = readJson(join(STATE(), "services", `${id}.json`));
+  return s && s.id === id && typeof s.owner === "string" ? s : null;
+}
+
+/** The folder of today's archive, and a stamp for a name in it. */
+export function archiveSlot(sub) {
+  const now = new Date().toISOString();
+  return {
+    dir: join(HOME, ".local/share/archive", now.slice(0, 10), sub),
+    stamp: `${now.slice(11, 23).replace(/[:.]/g, "")}-${randomBytes(3).toString("hex")}`,
+  };
+}
+
+export const exists = existsSync;

@@ -1,0 +1,216 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "morning-brief",
+  "version": "0.3.0",
+  "kind": "agent",
+  "title": {
+    "en": "Morning brief",
+    "fr": "Point du matin"
+  },
+  "summary": {
+    "en": "An agent that writes to you every morning.",
+    "fr": "Un agent qui t'écrit chaque matin."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "publisher": {
+    "id": "example-author",
+    "name": "Example Author",
+    "url": "https://example.com"
+  },
+  "homepage": "https://example.com/morning-brief",
+  "keywords": [
+    "morning",
+    "brief",
+    "telegram"
+  ],
+  "categories": [
+    "assistant"
+  ],
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/morning-brief",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "locality": "cloud",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "resources": {
+    "cpu": 1,
+    "memory": "2Gi",
+    "disk": "1Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "ask",
+    "install"
+  ],
+  "needs": {
+    "mind": {},
+    "channel": {
+      "features": [
+        "push"
+      ]
+    }
+  },
+  "values": {
+    "hour": {
+      "kind": "text",
+      "label": {
+        "en": "At what time?",
+        "fr": "À quelle heure ?"
+      },
+      "default": "07:30",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  },
+  "agents": [
+    {
+      "id": "brief",
+      "name": {
+        "en": "Brief",
+        "fr": "Brief"
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "message",
+            "gbrain__recall"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "exec",
+            "browser"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      },
+      "wake": [
+        "morning-brief"
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "key": "morning-brief",
+      "title": {
+        "en": "Morning brief",
+        "fr": "Point du matin"
+      },
+      "agent": "brief",
+      "schedule": {
+        "daily": "$hour"
+      },
+      "message": "automations/morning-brief.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "brief"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "brief"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "do": "automation.enable",
+      "args": {
+        "key": "morning-brief"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "morning-brief",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "brief"
+      }
+    ],
+    "ready": [
+      {
+        "type": "need",
+        "id": "channel"
+      },
+      {
+        "type": "automation",
+        "key": "morning-brief",
+        "enabled": true
+      }
+    ],
+    "alive": [
+      {
+        "id": "ran",
+        "check": {
+          "type": "automation",
+          "key": "morning-brief",
+          "ranWithinHours": 26
+        },
+        "every": "1h",
+        "repair": [
+          "rerun"
+        ]
+      }
+    ]
+  },
+  "repairs": [
+    {
+      "id": "rerun",
+      "kind": "automation.rerun",
+      "args": {
+        "key": "morning-brief"
+      }
+    }
+  ]
+}

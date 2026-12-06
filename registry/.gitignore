@@ -1,0 +1,7 @@
+# Written by CI on the main branch only (.github/workflows/index.yml), never committed.
+/index.json
+/index.json.sig
+/archives/
+/checkouts/
+/site/
+node_modules/

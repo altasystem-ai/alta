@@ -1,0 +1,52 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-ref",
+      "uid": "core.fx-ref.one",
+      "act": 1,
+      "giver": "daemon",
+      "title": {
+        "en": "Fx",
+        "fr": "Fx"
+      },
+      "reward": {
+        "xp": 20
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "kind": "action",
+          "title": {
+            "en": "Mail",
+            "fr": "Mail"
+          },
+          "inputs": [
+            {
+              "id": "address",
+              "kind": "email",
+              "label": {
+                "en": "Address",
+                "fr": "Adresse"
+              }
+            }
+          ],
+          "run": {
+            "do": "connector.connect",
+            "args": {
+              "id": "google",
+              "email": {
+                "input": "email"
+              }
+            }
+          },
+          "check": {
+            "type": "account",
+            "service": "google"
+          }
+        }
+      ]
+    }
+  ]
+}

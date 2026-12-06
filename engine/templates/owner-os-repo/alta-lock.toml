@@ -1,0 +1,3 @@
+# alta.lock: shared repos this system pins (alta-lock status / check). Add one [[repo]] table per pinned repo.
+schema = 1
+# The optional workflows ship inside Alta OS (workflows/): pinned with the OS checkout, no entry needed.

@@ -1,0 +1,15 @@
+{
+  "schema": "alta.denylist/0.1",
+  "note": "Names a forged world may never carry: games, studios, franchises and their characters. A pack holding one is refused (checkPack, env.denylist). Lower case; matched as whole words.",
+  "names": [
+    "pokemon", "pokémon", "pikachu", "nintendo", "zelda", "hyrule", "mario", "luigi", "metroid", "kirby",
+    "warcraft", "azeroth", "blizzard", "starcraft", "diablo", "overwatch", "hearthstone",
+    "minecraft", "mojang", "fortnite", "epic games", "roblox", "half-life",
+    "skyrim", "tamriel", "fallout", "bethesda", "elden ring", "fromsoftware", "dark souls",
+    "final fantasy", "square enix", "chocobo", "kingdom hearts", "sonic the hedgehog",
+    "star wars", "jedi", "sith", "star trek", "middle-earth", "hobbit", "mordor", "gandalf", "hogwarts", "harry potter",
+    "marvel", "avengers", "disney", "pixar", "batman", "superman", "ghibli", "totoro",
+    "league of legends", "riot games", "dota", "genshin", "hoyoverse", "the witcher", "cd projekt", "master chief",
+    "world of warcraft", "eve online", "bungie", "animal crossing", "stardew"
+  ]
+}

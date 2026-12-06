@@ -1,0 +1,86 @@
+/* What the game draws itself around its quests, outside the quest panel (client/quests/rail.ts draws the steps with the
+   library): the journal's view of a quest (client/quests/detail.ts) and its milestones, the folded Details, a link
+   button, an agent's reply (client/ui/bubble.ts), and the mark of a system dialog waited on (client/quests/sysdialog.ts).
+   Only CSS variables: a universe dresses it, it never restructures it. */
+
+/* ---------------------------------------------------------------- Details: folded */
+.det { margin-top: 6px; }
+.det > summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; font-size: 12px; color: var(--muted); border-radius: 6px; padding: 2px 4px 2px 0; }
+.det > summary::-webkit-details-marker { display: none; }
+.det > summary::after { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s; margin-left: 2px; }
+.det[open] > summary::after { transform: rotate(45deg) translate(-1px, -1px); }
+.det > summary:hover { color: var(--panelInk); }
+
+.linkBtn { background: none; border: 0; padding: 2px 0; color: var(--accent); font: 500 12.5px var(--body); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+.linkBtn:hover { text-decoration-color: currentColor; }
+
+/* ---------------------------------------------------------------- the agent's reply */
+.rBubble { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; }
+.rBubble .rOrb { width: 22px; height: 22px; flex: none; border-radius: 50%; margin-top: 4px;
+  background: radial-gradient(circle at 40% 38%, #fff 0, currentColor 30%, color-mix(in srgb, currentColor 20%, transparent) 72%); box-shadow: 0 0 12px color-mix(in srgb, currentColor 55%, transparent); }
+.rBubble .rText { position: relative; padding: 9px 13px; border-radius: 4px var(--q-bubble-radius) var(--q-bubble-radius) var(--q-bubble-radius);
+  background: color-mix(in srgb, var(--panelInk) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); font-size: 14px; line-height: 1.45; max-width: 100%; }
+.rBubble .rBody { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rBubble .rBody.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.rBubble.none .rText { color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rBubble.thinking .rOrb { position: relative; animation: thinkOrb 1.6s ease-in-out infinite; box-shadow: 0 0 14px currentColor; }
+.rBubble.thinking .rOrb::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent;
+  border-top-color: currentColor; border-right-color: currentColor; opacity: .7; animation: thinkRing 1.1s linear infinite; }
+.rBubble.thinking .rText { display: flex; flex-direction: column; gap: 2px; }
+.rBubble .think { background: linear-gradient(90deg, var(--muted) 0%, var(--text, #e8e6df) 50%, var(--muted) 100%); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: thinkShine 2.2s linear infinite; }
+.rFilm { margin: 8px 0 2px; width: min(520px, 70vw); border-radius: 12px; overflow: hidden; border: 1px solid var(--line, #2a2d38); background: #05060a;
+  aspect-ratio: 16 / 9; max-width: 520px; animation: filmIn .6s ease-out; }
+.rFilm video { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes filmIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rBubble .thinkTime { color: var(--muted); font-size: .85em; min-height: 1em; }
+@keyframes thinkOrb { 0%, 100% { transform: scale(.88); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes thinkRing { to { transform: rotate(360deg); } }
+@keyframes thinkShine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.rBubble .dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+.rBubble .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: dot 1s infinite ease-in-out; }
+.rBubble .dots i:nth-child(2) { animation-delay: .15s; } .rBubble .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 50% { transform: translateY(-3px); opacity: .5; } }
+
+/* ---------------------------------------------------------------- milestones */
+.qMiles { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.qMiles .nodes { flex: 1; display: flex; align-items: center; min-width: 0; }
+.qMiles .node { width: var(--q-node); height: var(--q-node); flex: none; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--muted) 75%, transparent); background: transparent; transition: background .3s, border-color .3s, box-shadow .3s; }
+.qMiles .node.done { background: var(--accent); border-color: var(--accent); }
+.qMiles .node.word { background: color-mix(in srgb, var(--accent) 55%, var(--panel)); border-color: var(--accent); }
+.qMiles .node.now { border: 2px solid var(--accent); box-shadow: var(--q-glow); background: color-mix(in srgb, var(--accent) 18%, transparent); transform: scale(1.15); }
+.qMiles .link { flex: 1; height: 2px; min-width: 10px; background: color-mix(in srgb, var(--muted) 35%, transparent); position: relative; overflow: hidden; border-radius: 2px; }
+.qMiles .link::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
+.qMiles .link.lit::after { transform: scaleX(1); }
+.qMiles .qBar { display: none; flex: 1; }
+.qMiles .qCount { font: 500 12px var(--body); color: var(--muted); white-space: nowrap; }
+#window .qMiles { margin: 4px 0 2px; max-width: 420px; }
+/* a quest whose total can still grow (a choice to come adds steps): the bar, never a count of dots that changes */
+.qMiles.grows .nodes { display: none; }
+.qMiles.grows .qBar { display: block; }
+
+/* ---------------------------------------------------------------- the journal: a quest as a reference (client/quests/detail.ts)
+   A compact header (title; type, reward and progress on one line; its links), its steps as the quest panel draws them
+   (to read), the story under "Why". */
+#window .qdHead { display: flex; align-items: center; gap: 10px; }
+#window .qdHead .portrait { width: 26px; height: 26px; }
+#window .qdHead h2 { margin: 0; font: 500 20px/1.25 var(--display); }
+#window .qMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 2px; font-size: 12px; color: var(--muted); }
+#window .qMeta .qMiles { flex: 1 1 220px; margin: 0; max-width: 380px; }
+#window .qdLinks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 4px; }
+#window .qdLinks .linkBtn { color: var(--muted); font-size: 12.5px; }
+#window .qdLinks .linkBtn:hover { color: var(--panelInk); }
+
+#window .qdWhy { margin-top: 14px; }
+#window .qdWhyBody { margin-top: 6px; }
+#window .qdWhyBody .say { margin: 0 0 6px; }
+
+/* ---------------------------------------------------------------- a system dialog the game waits on */
+.pcGlyph { width: 12px; height: 12px; flex: none; transform: rotate(45deg); border-radius: 3px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent); box-shadow: var(--q-glow); }
+.pcGlyph.wait { border-style: dashed; background: transparent; animation: pcPulse 2s ease-in-out infinite; }
+@keyframes pcPulse { 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rBubble .dots i, .rBubble.thinking .rOrb, .rBubble.thinking .rOrb::after, .rBubble .think, .rFilm, .pcGlyph.wait { animation: none !important; }
+  .qMiles .node, .qMiles .link::after { transition: none !important; }
+}

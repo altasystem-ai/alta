@@ -1,0 +1,3 @@
+channel:choice token:secret
+0
+step.input-secret remove "saves" from this input: the player types a secret each time, and the program keeps it in its own store

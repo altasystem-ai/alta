@@ -1,0 +1,10 @@
+# zizmor configuration (https://docs.zizmor.sh). Runs in the "workflows" lane of ci.yml.
+# Every exception is listed with its reason.
+rules:
+  dangerous-triggers:
+    ignore:
+      # pull_request_target to write labels; checks out only .github/labeler.yml from the base commit, runs no PR code.
+      - labeler.yml
+      # pull_request_target (label "ai-review") and issue_comment ("/review" by a maintainer); checks out only the
+      # default branch's review instructions, runs no PR code; off until AI_REVIEW_ENABLED.
+      - ai-review.yml

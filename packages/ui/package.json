@@ -1,0 +1,30 @@
+{
+  "name": "@altasystem/ui",
+  "version": "0.1.0",
+  "description": "Alta UI: Custom Elements (light DOM) and CSS that render the Agent Chart standard: plan cards, agreements, runs, proofs, sign-ins, choices, the quest rail. Themes galaxy and alta, Tailwind v3 and v4.",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Cervantes Technology (Alta System)",
+  "homepage": "https://github.com/altasystem-ai/alta/tree/main/packages/ui#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/altasystem-ai/alta.git", "directory": "packages/ui" },
+  "bugs": { "url": "https://github.com/altasystem-ai/alta/issues" },
+  "keywords": ["alta", "alta-os", "agent-chart", "ui", "custom-elements", "web-components", "tailwind"],
+  "type": "module",
+  "sideEffects": ["./dist/register.js", "./src/register.ts", "./styles/*.css", "./styles/themes/*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/types/packages/ui/src/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/types/packages/ui/src/index.d.ts", "import": "./dist/index.js" },
+    "./register": { "types": "./dist/types/packages/ui/src/register.d.ts", "import": "./dist/register.js" },
+    "./styles.css": "./styles/index.css",
+    "./themes/*": "./styles/themes/*",
+    "./tailwind.css": "./styles/tailwind.css",
+    "./tailwind-preset.cjs": "./tailwind-preset.cjs",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": { "@altasystem/ui-core": "0.1.x" },
+  "files": ["dist", "styles", "tailwind-preset.cjs", "registry.json", "custom-elements.json", "README.md", "LICENSE", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node build.mjs", "prepack": "node build.mjs" },
+  "publishConfig": { "access": "public", "provenance": true }
+}

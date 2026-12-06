@@ -1,0 +1,29 @@
+{
+  "schema": "alta.art/0.1",
+  "ground": { "style": "gradient", "colors": ["bg", "bg2"] },
+  "core": { "shape": "blob", "size": 80, "fill": "accent", "stroke": "ink", "glow": 0.5, "wobble": 0.3, "layers": [{ "shape": "shell", "size": 36, "fill": "ink" }] },
+  "avatar": { "shape": "drop", "size": 28, "fill": "ink", "stroke": "accent" },
+  "agents": {
+    "architect": { "shape": "star", "size": 40, "fill": "warn", "sides": 10 },
+    "operator": { "shape": "leaf", "size": 38, "fill": "accent", "wobble": 0.4 },
+    "reviewer": { "shape": "poly", "size": 40, "fill": "muted", "sides": 4, "glow": 0.4 },
+    "guardian": { "shape": "shell", "size": 42, "fill": "bad", "stroke": "ink" }
+  },
+  "kinds": {
+    "module": { "shape": "spire", "size": 50, "fill": "ok", "stroke": "line" },
+    "automation": { "shape": "ring", "size": 36, "fill": "accent", "spin": 0.5 },
+    "peer": { "shape": "orb", "size": 30, "fill": "mock" },
+    "proposed": { "shape": "drop", "size": 24, "fill": "mock", "stroke": "muted" },
+    "automation-orphan": { "shape": "ring", "size": 30, "fill": "warn", "wobble": 0.5 },
+    "device": { "shape": "crystal", "size": 34, "fill": "panel", "stroke": "ink" },
+    "account": { "shape": "poly", "size": 30, "fill": "panel", "stroke": "accent", "sides": 6 },
+    "interface": { "shape": "orb", "size": 40, "fill": "bg2", "stroke": "accent", "glow": 0.3 },
+    "market": { "shape": "gear", "size": 44, "fill": "warn", "stroke": "ink", "spin": 0.2 }
+  },
+  "links": {
+    "flow": { "style": "line", "width": 2, "color": "line" },
+    "cycle": { "style": "line", "width": 1.5, "color": "#3fd0a8" },
+    "control": { "style": "dash", "width": 1, "color": "muted" }
+  },
+  "light": { "vignette": 0.4, "fog": 0.3 }
+}

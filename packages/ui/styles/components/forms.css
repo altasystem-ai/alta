@@ -1,0 +1,91 @@
+/* What the owner answers (docs/ui/COMPONENTS.md §8 to §10): <alta-choice-group>, <alta-resource-gate>,
+   <alta-values-form>. (<alta-secret-field> styles itself inside its closed shadow root, from the same tokens; a page
+   reaches it with ::part().) Tokens only, :where() only, in @layer aui.base. */
+@layer aui.base {
+  /* ------------------------------------------------------------------ choice group */
+  :where([data-aui="choice-group"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); }
+  :where([data-aui="choice-group"]) :where([data-part="group"]) { display: grid; gap: var(--aui-space-3); grid-template-columns: 1fr; }
+  :where([data-aui="choice-group"][data-columns="2"]) :where([data-part="group"]) { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+  :where([data-aui="choice-group"][data-columns="3"]) :where([data-part="group"]) { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+  :where([data-aui="choice-group"]) :where([data-part="choice"]) {
+    position: relative; display: grid; grid-template-columns: auto 1fr; align-content: start; align-items: start; gap: var(--aui-space-1) var(--aui-space-3);
+    padding: var(--aui-space-4) var(--aui-space-4) var(--aui-space-4) var(--aui-space-4); text-align: left;
+    border: var(--aui-border) solid var(--aui-card-line); border-radius: var(--aui-choice-radius);
+    background: var(--aui-card-bg); color: var(--aui-color-ink);
+    transition: border-color var(--aui-dur-fast) var(--aui-ease-standard), background-color var(--aui-dur-fast) var(--aui-ease-standard), opacity var(--aui-dur-pick) var(--aui-ease-standard);
+  }
+  :where([data-aui="choice-group"]) :where([data-part="choice"]):hover { border-color: var(--aui-color-line-strong); }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="picked"]) {
+    border-color: var(--aui-color-accent); box-shadow: inset 0 0 0 1px var(--aui-color-accent);
+  }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="dimmed"]) { opacity: .62; }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="off"]) {
+    background: var(--aui-color-surface-2); border-style: dashed; cursor: not-allowed;
+  }
+  :where([data-aui="choice-group"]) :where([data-part="medallion"]) {
+    width: 14px; height: 14px; margin-top: 3px; border-radius: var(--aui-radius-pill);
+    box-shadow: inset 0 0 0 1.5px var(--aui-color-line-strong);
+    transition: box-shadow var(--aui-dur-pick) var(--aui-ease-emphasis), background-color var(--aui-dur-pick) var(--aui-ease-standard);
+  }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="picked"]) :where([data-part="medallion"]) {
+    background: var(--aui-color-accent); box-shadow: inset 0 0 0 3px var(--aui-card-bg), 0 0 0 1.5px var(--aui-color-accent);
+  }
+  /* Off: a lock, drawn: a body and its shackle. */
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="off"]) :where([data-part="medallion"]) {
+    border-radius: var(--aui-radius-sm); width: 12px; height: 9px; margin-top: 8px; box-shadow: none; background: var(--aui-color-muted); position: relative;
+  }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="off"]) :where([data-part="medallion"])::before {
+    content: ""; position: absolute; left: 2px; top: -6px; width: 8px; height: 7px; box-sizing: border-box;
+    border: 1.5px solid var(--aui-color-muted); border-bottom: 0; border-radius: var(--aui-radius-md) var(--aui-radius-md) 0 0;
+  }
+  :where([data-aui="choice-group"]) :where([data-part="choice-text"]) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  :where([data-aui="choice-group"]) :where([data-part="choice-label"]) { font-size: var(--aui-text-md); font-weight: var(--aui-weight-medium); line-height: 22px; }
+  :where([data-aui="choice-group"]) :where([data-part="choice-hint"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="choice-group"]) :where([data-part="choice"][data-state="off"]) :where([data-part="choice-label"]) { color: var(--aui-color-ink-soft); }
+  :where([data-aui="choice-group"]) :where([data-part="choice-why"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="choice-group"]) :where([data-part="tag"]) {
+    grid-column: 2; justify-self: start; margin-top: var(--aui-space-2); font-size: var(--aui-text-2xs); font-weight: var(--aui-weight-strong); letter-spacing: var(--aui-tracking-eyebrow);
+    text-transform: uppercase; color: var(--aui-color-ink-soft); padding: 2px var(--aui-space-2);
+    border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-chip-radius); line-height: 16px;
+  }
+  :where([data-aui="choice-group"]) :where([data-part="tick"]) {
+    position: absolute; right: var(--aui-space-4); bottom: var(--aui-space-4); width: 6px; height: 11px;
+    border-right: 2px solid var(--aui-color-accent); border-bottom: 2px solid var(--aui-color-accent); transform: rotate(45deg);
+  }
+  :where([data-aui="choice-group"]) :where([data-part="note"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+
+  /* ------------------------------------------------------------------ resource gate */
+  :where([data-aui="resource-gate"]) { display: flex; flex-wrap: wrap; gap: var(--aui-space-2); font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="resource-gate"][data-state="short"]) :where([data-part="sentence"]) { color: var(--aui-color-ink); }
+  :where([data-aui="resource-gate"][data-state="short"][data-as="sentence"]) { padding-left: var(--aui-space-3); border-left: 2px solid var(--aui-color-line-strong); }
+  :where([data-aui="resource-gate"]) :where([data-part="chip"][data-short]) { box-shadow: inset 0 0 0 1px var(--aui-color-bad); color: var(--aui-color-ink); }
+
+  /* ------------------------------------------------------------------ values form */
+  :where([data-aui="values-form"]) :where([data-part="form"]) { display: flex; flex-direction: column; gap: var(--aui-space-5); }
+  :where([data-aui="values-form"]) :where([data-part="field"]) { display: flex; flex-direction: column; gap: var(--aui-space-2); }
+  :where([data-aui="values-form"]) :where([data-part="label"]) { font-size: var(--aui-text-sm); font-weight: var(--aui-weight-medium); color: var(--aui-color-ink); }
+  :where([data-aui="values-form"]) :where([data-part="optional"]) { font-weight: var(--aui-weight-normal); color: var(--aui-color-muted); }
+  :where([data-aui="values-form"]) :where([data-part="hint"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); line-height: 1.45; margin-top: -2px; }
+  :where([data-aui="values-form"]) :where(input[data-part="control"]:not([type="checkbox"]), select[data-part="control"]) {
+    min-height: var(--aui-target); padding: 0 var(--aui-space-3); border: var(--aui-border) solid var(--aui-field-line);
+    border-radius: var(--aui-field-radius); background: var(--aui-field-bg); color: var(--aui-field-ink); font-size: var(--aui-text-md);
+    transition: border-color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui="values-form"]) :where(input[data-part="control"], select[data-part="control"]):focus-visible { outline-offset: 2px; }
+  :where([data-aui="values-form"]) :where([data-part="field"][data-state="invalid"]) :where(input[data-part="control"], select[data-part="control"]) { border-color: var(--aui-color-bad); }
+  :where([data-aui="values-form"]) :where([data-part="error"]) { font-size: var(--aui-text-sm); color: var(--aui-color-bad); }
+  :where([data-aui="values-form"]) :where([data-part="prefilled-note"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+  /* A yes or no: a switch. */
+  :where([data-aui="values-form"]) :where(input[type="checkbox"][data-part="control"]) {
+    appearance: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: var(--aui-radius-pill);
+    background: var(--aui-color-surface-2); box-shadow: inset 0 0 0 1px var(--aui-color-line-strong); cursor: pointer;
+    transition: background-color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui="values-form"]) :where(input[type="checkbox"][data-part="control"])::after {
+    content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: var(--aui-radius-pill);
+    background: var(--aui-color-ink-soft); transition: transform var(--aui-dur-fast) var(--aui-ease-standard), background-color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui="values-form"]) :where(input[type="checkbox"][data-part="control"]:checked) { background: var(--aui-color-accent); box-shadow: none; }
+  :where([data-aui="values-form"]) :where(input[type="checkbox"][data-part="control"]:checked)::after { transform: translateX(16px); background: var(--aui-color-accent-ink); }
+  :where([data-aui="values-form"]) :where([data-part="submit"]) { align-self: flex-start; }
+}

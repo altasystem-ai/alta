@@ -1,0 +1,12 @@
+Morning Brief asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its own card before it runs.
+
+- Morning Brief will think with your Claude subscription · change
+
+Risk: medium. Read why below before you agree.
+- It installs programs on your machine.
+- It needs you to sign in (Claude).
+- An agent may reach the network where it chooses (message).
+- It talks to online services while it runs (Claude).
+
+Needs online services to work.
+- Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.

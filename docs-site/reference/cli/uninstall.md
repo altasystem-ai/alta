@@ -1,0 +1,88 @@
+---
+title: "alta uninstall"
+type: "reference"
+split: true
+aside: false
+outline: [2,2]
+description: "alta uninstall: runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)."
+---
+
+
+# `alta uninstall`
+
+Runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted).
+
+<div class="alta-api">
+<div class="alta-api-text">
+
+## Usage {#usage}
+
+<div class="alta-usage">
+
+```text
+alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
+```
+
+</div>
+
+## Arguments {#arguments}
+
+<div class="alta-params">
+
+| Name | | Description |
+|---|---|---|
+| `chart` | **required** | The id of an installed chart. |
+
+</div>
+
+## Options {#options}
+
+<div class="alta-params">
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `--yes` | *flag* |  | The owner's yes. Without it, nothing changes. |
+| `--server` | *string* | *Default: http://127.0.0.1:8790* | The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
+
+</div>
+
+## Exit codes {#exit-codes}
+
+<div class="alta-params is-compact">
+
+| Name | Description |
+|---|---|
+| `0` | ok |
+| `1` | problems found |
+| `2` | bad usage |
+| `3` | not in this version |
+
+</div>
+
+</div>
+<div class="alta-api-code">
+
+## Examples {#examples}
+
+<ToolTabs>
+<template #cli>
+
+<p class="alta-api-caption">Uninstall a release</p>
+
+```sh [Terminal]
+alta uninstall morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+</template>
+</ToolTabs>
+
+</div>
+</div>
+
+## See also
+
+- [alta install](/reference/cli/install)
+- [alta status](/reference/cli/status)

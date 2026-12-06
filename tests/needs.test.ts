@@ -1,0 +1,200 @@
+// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, section 4a): the closed provider table, `bind` and each of
+// its rules, the lint rules chart.need-*, the locality and risk a chart with needs gets, and one chart taken from lint
+// to the quests the game plays (bind, expand, consent line, generated sign-ins).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, type Chart } from "../core/charts/chart";
+import { bind, bindingLines, candidates, inferredKind, needsOf, ownerFromAnswers, PROVIDERS, NEED_KINDS } from "../core/charts/needs";
+import { bindingIds, expandChart } from "../core/charts/bindings";
+import { localityOf, localityRange } from "../core/charts/external";
+import { riskOf } from "../core/charts/risk";
+import { chartToQuests, installability } from "../core/charts/quests";
+import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { checkFragment } from "../core/quests/standard";
+
+const ROOT = join(import.meta.dirname, "..");
+const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const brief = () => load("examples/chart-agent/morning-brief");
+const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
+const problems = (c: unknown) => chartProblems(c as never);
+const errors = (c: unknown) => problems(c).filter(p => p.level !== "warning").map(p => p.rule);
+const warnings = (c: unknown) => problems(c).filter(p => p.level === "warning").map(p => p.rule);
+const small: Host = { ...REF_HOSTS.local, machine: { memory: 8 * 2 ** 30 } } as Host;
+const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 500 * 2 ** 30 } } as Host;
+
+describe("the provider table", () => {
+  it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world"]);
+    for (const p of PROVIDERS) {
+      expect(NEED_KINDS).toContain(p.kind);
+      expect(!!p.service, p.id).toBe(!p.local);
+    }
+  });
+  it("reads the kind from the id: mind, channel, <kind>-<name>; nothing else", () => {
+    expect(inferredKind("mind")).toBe("mind");
+    expect(inferredKind("channel-alerts")).toBe("channel");
+    expect(inferredKind("notify")).toBeUndefined();
+    expect(inferredKind("mindful")).toBeUndefined();
+    expect(Object.values(needsOf({ needs: { "mind-deep": true, notify: { kind: "channel" } } })).map(n => [n.id, n.kind, n.reuse, n.optional])).toEqual([
+      ["mind-deep", "mind", "owner", false], ["notify", "channel", "owner", false],
+    ]);
+  });
+  it("candidates follow accept, features and a pinned model", () => {
+    const ids = (n: object) => candidates({ kind: "mind", ...n } as never).map(p => p.id);
+    expect(ids({})).toEqual(["claude", "codex", "local"]);
+    expect(ids({ accept: ["local", "codex"] })).toEqual(["codex", "local"]);
+    expect(ids({ features: ["vision"] })).toEqual(["claude", "codex"]);
+    expect(ids({ model: "anthropic/claude-sonnet-4-6" })).toEqual(["claude"]);
+    expect(candidates({ kind: "channel", features: ["push"] } as never).map(p => p.id)).toEqual(["telegram"]);
+  });
+  it("the engine's answers become the owner's default per kind", () => {
+    expect(ownerFromAnswers({ default_model: "anthropic/claude-opus-4-1", channel: "telegram" })).toEqual({ mind: "claude", channel: "telegram" });
+    expect(ownerFromAnswers({ default_model: "local", channel: "none" })).toEqual({ mind: "local", channel: "world" });
+    expect(ownerFromAnswers(null)).toEqual({});
+  });
+});
+
+describe("bind: the first rule that applies", () => {
+  const chart = (needs: object) => ({ needs });
+  it("rule 2: no candidate, the chart is greyed with its reason; an optional need is left out", () => {
+    const b = bind(chart({ mind: { features: ["vision"] } }), { localOnly: true });
+    expect(b.mind).toMatchObject({ status: "unmet", rule: 2, candidates: [] });
+    expect(b.mind.reason).toEqual({ en: "Asks for a mind that is not on this machine; you chose 100% local.", fr: "Demande un esprit qui n'est pas sur cette machine ; tu as choisi 100 % local." });
+    expect(bind(chart({ mind: { accept: ["local"] } }), {}, small).mind.reason!.en).toMatch(/too small for this machine|too small/);
+    expect(bind(chart({ mind: { accept: ["local"], optional: true } }), {}, small).mind).toMatchObject({ status: "skip", rule: 2 });
+  });
+  it("rule 3: one candidate is used; bound when connected, else a connection", () => {
+    expect(bind(chart({ mind: { model: "anthropic/claude-sonnet-4-6" } })).mind).toMatchObject({ status: "connect", provider: "claude", rule: 3 });
+    expect(bind(chart({ mind: { model: "anthropic/claude-sonnet-4-6" } }), { connected: ["claude"] }).mind).toMatchObject({ status: "bound", provider: "claude", rule: 3 });
+    // A provider with nothing to connect is bound at once.
+    expect(bind(chart({ mind: { accept: ["local"] } }), {}, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 3 });
+  });
+  it("rule 4: the owner's own choice, with no question; reuse ask skips it", () => {
+    expect(bind(chart({ mind: {} }), { owner: { mind: "codex" } }).mind).toMatchObject({ status: "bound", provider: "codex", rule: 4 });
+    expect(bind(chart({ mind: { reuse: "ask" } }), { owner: { mind: "codex" } }).mind).toMatchObject({ status: "choose", provider: "codex", rule: 5 });
+  });
+  it("rule 5: another provider already connected is proposed, one question", () => {
+    expect(bind(chart({ mind: { accept: ["claude", "codex"] } }), { owner: { mind: "local" }, connected: ["codex"] }).mind).toMatchObject({ status: "choose", provider: "codex", rule: 5 });
+  });
+  it("rule 6: nothing connected, the owner chooses, prefer first, then the table's order", () => {
+    expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "local"] });
+    expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex"] });
+  });
+  it("rule 1 and the player's own pick: the machine, the hosted world and 100% local narrow the candidates; a pick comes first", () => {
+    expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex"]);
+    expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "world", rule: 3 } });
+    expect(bind(chart({ mind: {} }), { owner: { mind: "claude" }, picked: { mind: "local" } }, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 0 });
+    // A pick that is not a candidate is ignored.
+    expect(bind(chart({ mind: { accept: ["claude"] } }), { picked: { mind: "local" } }).mind).toMatchObject({ provider: "claude", rule: 3 });
+  });
+  it("the consent words say each binding, with change when there is a choice", () => {
+    const b = bind(chart({ mind: {}, channel: { features: ["push"] } }));
+    expect(bindingLines({ en: "Brief", fr: "Brief" }, b)).toEqual({
+      en: ["- Brief will think with your Claude subscription · change", "- Brief will write to you on Telegram"],
+      fr: ["- Brief pensera avec ton abonnement Claude · changer", "- Brief t'écrira sur Telegram"],
+    });
+  });
+});
+
+describe("lint: chart.need-*", () => {
+  const withNeeds = (needs: unknown, edit: (c: any) => void = () => {}) => { const c = brief(); c.needs = needs; edit(c); return c; };
+  it("the example passes, with no warning about its needs", () => {
+    expect(errors(brief())).toEqual([]);
+    expect(warnings(brief()).filter(r => r.startsWith("chart.need"))).toEqual([]);
+  });
+  it("chart.need-kind: an unknown kind, a contradiction, a repeat (warning), a reference of the wrong kind", () => {
+    expect(errors(withNeeds({ mind: {}, channel: {}, notify: {} }))).toContain("chart.need-kind");
+    expect(errors(withNeeds({ mind: { kind: "voice" }, channel: {} }))).toContain("chart.need-kind");
+    expect(errors(withNeeds({ mind: { kind: "channel" }, channel: {} }))).toContain("chart.need-kind");
+    const repeat = withNeeds({ mind: { kind: "mind" }, channel: {} });
+    expect(errors(repeat)).toEqual([]);
+    expect(warnings(repeat)).toContain("chart.need-kind");
+    expect(errors(withNeeds({ mind: {}, channel: {} }, c => { c.agents[0].model = "need:channel"; }))).toContain("chart.need-kind");
+    expect(errors(withNeeds({ mind: true, channel: true }))).toEqual([]);
+    expect(errors(withNeeds({ mind: {}, notify: { kind: "channel" } }, c => { c.agents[0].channel = "need:notify"; c.agents[0].permissions.channels = ["need:notify"]; c.parts[0].requires = ["need:mind", "need:notify"]; c.proofs.ready[0].id = "notify"; }))).toEqual([]);
+  });
+  it("chart.need-accept, chart.need-feature, chart.need-pin, chart.need-unreachable", () => {
+    expect(errors(withNeeds({ mind: { accept: ["telegram"] }, channel: {} }))).toContain("chart.need-accept");
+    expect(errors(withNeeds({ mind: { prefer: ["nobody"] }, channel: {} }))).toContain("chart.need-accept");
+    expect(errors(withNeeds({ mind: { features: ["push"] }, channel: {} }))).toContain("chart.need-feature");
+    expect(errors(withNeeds({ mind: { model: "nobody/x" }, channel: {} }))).toContain("chart.need-pin");
+    expect(errors(withNeeds({ mind: { model: "anthropic/claude-sonnet-4-6", accept: ["claude"] }, channel: {} }))).toContain("chart.need-pin");
+    expect(errors(withNeeds({ mind: {}, channel: { model: "anthropic/x" } }))).toContain("chart.need-pin");
+    expect(errors(withNeeds({ mind: { accept: ["local"], features: ["vision"] }, channel: {} }))).toContain("chart.need-unreachable");
+  });
+  it("chart.need-instead (warning): a value that picks a provider", () => {
+    const c = brief();
+    c.values.mind = { kind: "choice", label: { en: "Mind", fr: "Esprit" }, choices: [{ id: "claude", label: { en: "C", fr: "C" } }, { id: "local", label: { en: "L", fr: "L" } }] };
+    expect(errors(c)).toEqual([]);
+    expect(warnings(c)).toContain("chart.need-instead");
+    const d = brief();
+    d.values.ch = { kind: "text", label: { en: "C", fr: "C" }, from: "answers.channel", required: false };
+    expect(warnings(d)).toContain("chart.need-instead");
+  });
+  it("chart.need-default (warning): the defaults written out", () => {
+    expect(warnings(withNeeds({ mind: { reuse: "owner" }, channel: { optional: false } })).filter(r => r === "chart.need-default")).toHaveLength(2);
+  });
+  it("need:<id> of no need: chart.part-requires in a part, chart.ref-unknown in an agent", () => {
+    expect(errors(withNeeds({ mind: {}, channel: {} }, c => { c.parts[0].requires = ["need:voice"]; }))).toContain("chart.part-requires");
+    expect(errors(withNeeds({ mind: {} }))).toContain("chart.ref-unknown");
+  });
+});
+
+describe("locality and risk from needs", () => {
+  it("the range: best with local providers, worst with remote ones; a binding gives one level", () => {
+    const c = brief();
+    // A channel that writes first is Telegram only today: the worst and the best are both cloud.
+    expect(localityRange(c)).toEqual({ best: "cloud", worst: "cloud" });
+    const editor = load("examples/chart-agent/video-editor");
+    expect(localityRange(editor)).toEqual({ best: "local-first", worst: "cloud" });
+    expect(localityOf(editor, { "need:mind": "local" })).toBe("local-first");
+    expect(localityOf(editor, { "need:mind": "codex" })).toBe("cloud");
+  });
+  it("an optional remote need is local-first, not cloud", () => {
+    const c = { ...load("examples/chart-agent/video-editor"), needs: { mind: { optional: true } } };
+    expect(localityOf(c, { "need:mind": "claude" })).toBe("local-first");
+  });
+  it("risk: the catalogue reads the worst case, the consent step the providers bound", () => {
+    const editor = load("examples/chart-agent/video-editor");
+    const worst = riskOf(editor);
+    expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs you to sign in (Claude, ChatGPT).");
+    const local = riskOf(editor, {}, { mind: "local" });
+    expect(local.reasons.map(r => r.rule)).not.toContain("risk.signin");
+    expect(local.reasons.map(r => r.rule)).not.toContain("risk.run-service");
+    expect(riskOf(editor, {}, { mind: "claude" }).reasons.find(r => r.rule === "risk.run-service")!.en).toContain("Claude");
+  });
+});
+
+describe("a chart from lint to quests", () => {
+  it("lint, bind, expand, then the install quest: the consent line, the generated sign-ins, a valid fragment", () => {
+    const c = brief() as Chart;
+    expect(errors(c)).toEqual([]);
+    const b = bind(c, {});
+    expect(bindingIds(b)).toEqual({ mind: "claude", channel: "telegram" });
+    const x = expandChart(c, b);
+    expect(Object.keys(x.signins ?? {})).toEqual(["need-claude", "need-telegram", "need-telegram-pair"]);
+    expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["signin:need-claude", "signin:need-telegram-pair"]);
+    expect(x.proofs!.ready![0]).toEqual({ type: "channel", id: "telegram", state: "paired" });
+    expect(x.agents![0].channel).toMatchObject({ kind: "telegram" });
+
+    const f = chartToQuests(c);
+    expect(checkFragment(f, game0)).toEqual([]);
+    const steps = f.quests[0].steps as any[];
+    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "part-agent", "part-schedule", "ready-1", "ready-2"]);
+    expect(steps[0].hint.en).toContain("- Morning brief will think with your Claude subscription · change");
+    expect(steps[0].hint.fr).toContain("- Point du matin pensera avec ton abonnement Claude · changer");
+    expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
+  });
+  it("a world that already has what it needs: no sign-in step at all", () => {
+    const f = chartToQuests(load("examples/chart-agent/video-editor"), { world: { owner: { mind: "local" } }, host: big });
+    const ids = (f.quests[0].steps as any[]).map(s => s.id);
+    expect(ids.filter(i => i.startsWith("signin-"))).toEqual([]);
+    expect((f.quests[0].steps[0] as any).hint.en).toContain("will think with a model on this machine");
+  });
+  it("a need no provider can meet: Blocked, reason NeedUnmet, with the sentence", () => {
+    const r = installability(brief(), REF_HOSTS.local, { localOnly: true });
+    expect(r).toMatchObject({ ok: false, reason: "NeedUnmet" });
+    expect((r as { detail: string }).detail).toMatch(/channel/);
+  });
+});

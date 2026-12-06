@@ -1,0 +1,15 @@
+/* The time left of a free hosted world, and the "Keep this world" panel. */
+.hosted-pill {
+  position: fixed; top: 86px; left: 50%; transform: translateX(-50%); z-index: 12;
+  display: flex; gap: .6em; align-items: center; padding: .35em .9em; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--panelInk);
+  font: 13px var(--body); cursor: pointer;
+}
+.hosted-pill b { color: var(--accent); font-weight: 600; }
+.hosted-pill[data-tier="paid"] { cursor: default; opacity: .8; }
+.hosted-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+.hosted-plan { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--q-card); display: flex; flex-direction: column; gap: 6px; }
+.hosted-plan h3 { margin: 0; font: 600 15px var(--display); }
+.hosted-plan p { margin: 0; }
+.hosted-plan .btn { margin-top: auto; }
+.hosted-price { font-weight: 600; color: var(--accent); }

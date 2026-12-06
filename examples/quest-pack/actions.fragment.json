@@ -1,0 +1,47 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "toolbox",
+      "uid": "core.toolbox",
+      "act": 2,
+      "giver": "operator",
+      "title": { "en": "Give your agent tools", "fr": "Donne des outils à ton agent" },
+      "summary": { "en": "A program, a skill and an automation, each installed after you agree.", "fr": "Un programme, une compétence et une automatisation, chacun installé après ton accord." },
+      "reward": { "xp": 50 },
+      "steps": [
+        {
+          "id": "ffmpeg",
+          "kind": "action",
+          "title": { "en": "Install ffmpeg", "fr": "Installe ffmpeg" },
+          "hint": { "en": "Your agent uses it to cut and convert videos.", "fr": "Ton agent s'en sert pour couper et convertir des vidéos." },
+          "run": { "do": "pkg.install", "args": { "pkg": "ffmpeg" } },
+          "check": { "type": "bin", "name": "ffmpeg" }
+        },
+        {
+          "id": "weather",
+          "kind": "action",
+          "title": { "en": "Add the weather skill", "fr": "Ajoute la compétence météo" },
+          "run": { "do": "skill.install", "args": { "ref": "@openclaw/weather" } },
+          "check": { "type": "skill", "name": "weather" }
+        },
+        {
+          "id": "brief",
+          "kind": "action",
+          "title": { "en": "Turn on the morning brief", "fr": "Active le brief du matin" },
+          "run": { "do": "automation.enable", "args": { "key": "morning-brief" } },
+          "check": { "type": "automation", "key": "morning-brief", "enabled": true }
+        },
+        {
+          "id": "doctor",
+          "kind": "command",
+          "title": { "en": "Ask OpenClaw how it feels", "fr": "Demande à OpenClaw comment il va" },
+          "hint": { "en": "Copy the command into a terminal: it only reads.", "fr": "Copie la commande dans un terminal : elle ne fait que lire." },
+          "cmd": "openclaw doctor",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

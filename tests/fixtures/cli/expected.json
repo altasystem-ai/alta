@@ -1,0 +1,29 @@
+{
+  "note": "Each invalid example of invalid/: the field and the rule `alta check` must name. shape: true when the JSON Schema refuses it too (a shape problem); false when only the validators can (it needs the game, the neutral words or the texts).",
+  "invalid": {
+    "quests-daily-without-reset.json": { "field": "quests[1].reset", "rule": "quest.daily-reset", "shape": true },
+    "quests-step-kind.json": { "field": "quests[0].steps[0].kind", "rule": "step.kind", "shape": true },
+    "quests-step-kind-unknown.json": { "field": "quests[0].steps[0].kind", "rule": "step.kind", "shape": true },
+    "quests-run-outside-list.json": { "field": "quests[0].steps[0].run.do", "rule": "step.run-executor", "shape": true },
+    "quests-unknown-branch.json": { "field": "branch", "rule": "quests.branch", "shape": false },
+    "mission-without-brief.json": { "field": "quests[0].steps[1].mission.brief", "rule": "step.mission-brief", "shape": true },
+    "mission-unknown-agent.json": { "field": "quests[0].steps[1].mission.agent", "rule": "mission.agent", "shape": true },
+    "onboarding-unknown-quest.json": { "field": "beats[1].quest", "rule": "beat.quest", "shape": false },
+    "onboarding-tour-without-stops.json": { "field": "beats[3].stops", "rule": "beat.tour-stops", "shape": true },
+    "cinematics-bad-shot.json": { "field": "scenes.trailer.shots[0].dur", "rule": "shot.dur", "shape": true },
+    "cinematics-unknown-trailer.json": { "field": "trailer", "rule": "cinematics.scene-ref", "shape": false },
+    "universe-neutral-word.json": { "field": "manifest.distinctive", "rule": "universe.purity", "shape": false },
+    "universe-glyph-size.json": { "field": "art.avatar.size", "rule": "art.size", "shape": true },
+    "universe-address.json": { "field": "copy.en.tagline", "rule": "universe.no-address", "shape": false },
+    "reading-log/chart.json": { "field": "source", "rule": "chart.community-source", "shape": true },
+    "video-editor/chart.json": { "field": "parts[0].undo", "rule": "chart.part-undo", "shape": false },
+    "evening-pack/chart.json": { "field": "parts[1].do", "rule": "chart.data-only", "shape": false },
+    "game-repeat-on-campaign.json": { "field": "branches[0].quests[0].repeat", "rule": "quest.repeat", "shape": true },
+    "not-json.json": { "field": "", "rule": "file.json", "shape": true },
+    "unknown-schema.json": { "field": "schema", "rule": "file.schema", "shape": true },
+    "quests-manual-without-human.json": { "field": "quests[0].steps[0].human", "rule": "step.manual-reason", "shape": false },
+    "quests-secret-saved.json": { "field": "quests[0].steps[0].inputs[0]", "rule": "step.input-secret", "shape": true },
+    "quests-input-unknown-ref.json": { "field": "quests[0].steps[0].run.args.email", "rule": "step.input-ref", "shape": false },
+    "quests-proven-by-loop.json": { "field": "quests[0].steps[0].provenBy", "rule": "step.proven-by", "shape": false }
+  }
+}

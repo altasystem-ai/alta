@@ -1,0 +1,20 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "loose",
+      "uid": "core.loose",
+      "act": 42,
+      "giver": "boss",
+      "title": {},
+      "requires": ["core.does-not-exist"],
+      "reward": { "xp": 10, "skills": ["core.no-such-skill"] },
+      "steps": [
+        { "id": "pick", "kind": "choice", "title": { "en": "A choice with no choices" } },
+        { "id": "only-if", "kind": "manual", "title": { "en": "Shown on an answer nobody saves" }, "when": { "answer": "answers.nowhere", "equals": "yes" } },
+        { "id": "send", "kind": "mission", "title": { "en": "Send an agent that does not exist" }, "mission": { "agent": "boss", "brief": { "en": "Go." }, "target": "../etc" } }
+      ]
+    }
+  ]
+}

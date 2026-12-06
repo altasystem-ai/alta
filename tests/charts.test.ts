@@ -1,0 +1,123 @@
+// Agent Charts (docs/standards/alta-chart-0.1.md): versions and ranges, values, and one broken chart per rule family of
+// the validator. Each case starts from a valid example of examples/ and breaks one thing; the rule id it must raise
+// is the one `alta check` prints.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
+import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
+import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
+import { grantable, REPAIR_KINDS } from "../core/charts/repairs";
+import { EXECUTORS, WORKFLOWS } from "../core/runs/executors";
+import { readChartFolder } from "../packages/sdk/src/node";
+import { readdirSync, existsSync } from "node:fs";
+import { basename } from "node:path";
+
+const ROOT = join(import.meta.dirname, "..");
+const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const errorsOf = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
+const rules = (c: unknown) => [...new Set(errorsOf(c).map(p => p.rule))];
+
+describe("semver", () => {
+  it("parses, compares, and keeps pre-releases to their own version", () => {
+    expect(parseVersion("1.2.3-beta.1")).toMatchObject({ major: 1, minor: 2, patch: 3 });
+    expect(parseVersion("1.2")).toBeNull();
+    expect(compare("1.2.3", "1.10.0")).toBeLessThan(0);
+    expect(compare("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+    expect(satisfies("1.4.0", "^1.2.0")).toBe(true);
+    expect(satisfies("2.0.0", "^1.2.0")).toBe(false);
+    expect(satisfies("1.2.9", "~1.2.0")).toBe(true);
+    expect(satisfies("0.5.0", ">=0.1.0 <1.0.0")).toBe(true);
+    expect(satisfies("1.3.0-beta.1", ">=1.2.0")).toBe(false);
+    expect(satisfies("1.3.0-beta.2", ">=1.3.0-beta.1")).toBe(true);
+    expect(isRange("1.x")).toBe(false);
+    expect(isRange("^1.0.0 || ^2.0.0")).toBe(false);
+    expect(highest(["0.1.0", "0.3.0", "1.0.0"], "<1.0.0")).toBe("0.3.0");
+  });
+});
+
+describe("values", () => {
+  it("checks a value, fills defaults, resolves whole-string references and conditions", () => {
+    expect(valueProblems("hour", { kind: "text", label: { en: "Hour", fr: "Heure" }, default: "07:30" } as any)).toEqual([]);
+    expect(valueProblems("Bad Id", { kind: "text", label: { en: "x", fr: "x" } } as any).length).toBeGreaterThan(0);
+    const values: any = { mind: { kind: "choice", label: { en: "m", fr: "m" }, choices: [{ id: "claude", label: { en: "c", fr: "c" } }, { id: "local", label: { en: "l", fr: "l" } }], default: "claude" } };
+    const chosen = withDefaults(values, {});
+    expect(chosen).toEqual({ mind: "claude" });
+    expect(resolveRefs({ model: "$mind", fixed: "x" }, chosen)).toEqual({ model: "claude", fixed: "x" });
+    expect(holds({ value: "mind", is: ["local"] }, chosen)).toBe(false);
+  });
+});
+
+describe("the examples are valid", () => {
+  for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio", "examples/chart-data/evening-pack", "examples/chart-community/reading-log"])
+    it(p, () => expect(errorsOf(load(p))).toEqual([]));
+});
+
+describe("Alta's own charts", () => {
+  const folders = [...readdirSync(join(ROOT, "modules")).map(f => `modules/${f}`).filter(f => existsSync(join(ROOT, f, "chart.json"))), "agents", "engine"];
+  const charts = folders.map(f => ({ f, c: load(f) }));
+  for (const { f, c } of charts) it(`${f} passes alta lint, with its files and the other charts`, () => {
+    const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
+    expect(errors).toEqual([]);
+  });
+  it("twelve modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "google", "google-tools", "ipad", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
+  });
+  it("the workflows a step may install are the module charts", () => {
+    expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module").map(x => x.c.id).sort());
+  });
+  it("every module requires alta-os, and what it requires exists", () => {
+    const ids = new Set(charts.map(x => x.c.id));
+    for (const { c } of charts.filter(x => x.c.kind === "module" || x.c.kind === "team")) {
+      expect(c.requires.charts[0].id, c.id).toBe("alta-os");
+      for (const r of c.requires.charts) expect(ids.has(r.id), `${c.id} → ${r.id}`).toBe(true);
+    }
+  });
+});
+
+describe("one broken chart per rule family", () => {
+  // The morning brief with its providers written by hand (before needs): its sign-ins and services are the cases.
+  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const studio = () => load("examples/chart-team/studio");
+  const cases: [string, () => unknown, string][] = [
+    ["schema", () => ({ ...brief(), schema: "alta.chart/9" }), "chart.schema"],
+    ["unknown key", () => ({ ...brief(), extra: 1 }), "chart.unknown-key"],
+    ["id", () => ({ ...brief(), id: "Morning Brief" }), "chart.id"],
+    ["kind", () => ({ ...brief(), kind: "robot" }), "chart.kind"],
+    ["texts", () => ({ ...brief(), title: { en: "Only English" } }), "chart.texts"],
+    ["version", () => ({ ...brief(), version: "1.0" }), "chart.version"],
+    ["community without source", () => { const c = brief(); delete c.source; return c; }, "chart.community-source"],
+    ["template", () => ({ ...brief(), summary: { en: "Hi {{owner_display}}", fr: "Salut" } }), "chart.no-template"],
+    ["requires range", () => ({ ...brief(), requires: { charts: [{ id: "alta-os", version: "1.x" }] } }), "chart.range"],
+    ["value reference unknown", () => { const c = brief(); c.agents[0].model = { from: "$nope" }; return c; }, "chart.ref-unknown"],
+    ["capabilities", () => ({ ...brief(), capabilities: ["ask", "install", "setup", "pay"] }), "chart.capabilities"],
+    ["sign-in secret", () => { const c = brief(); c.signins.telegram.args.token = "123:abc"; return c; }, "chart.signin-secret"],
+    ["tools floor", () => { const c = brief(); c.agents[0].permissions.tools.allow.push("secrets"); return c; }, "chart.tools-floor"],
+    ["exec allowlist off Alta", () => { const c = brief(); c.agents[0].permissions.exec = { mode: "allowlist", allow: [{ bin: "x.sh" }] }; return c; }, "chart.exec-alta"],
+    ["part executor", () => { const c = brief(); c.parts[0].do = "shell.run"; return c; }, "chart.part-executor"],
+    ["part requires a cycle", () => { const c = studio(); c.parts[0].requires = ["review"]; return c; }, "chart.part-cycle"],
+    ["undo mismatch", () => { const c = brief(); c.parts[0].undo = "auto"; return c; }, "chart.part-undo"],
+    ["alive proof cost", () => { const c = brief(); c.proofs.alive[0].check = { type: "probe", id: "disk" }; return c; }, "chart.alive-cost"],
+    ["repair kind", () => { const c = brief(); c.repairs[0].kind = "machine.reboot"; return c; }, "repair.kind"],
+    ["repair value reference", () => { const c = brief(); c.repairs[0].args.key = "$hour"; return c; }, "repair.args"],
+    ["service owner", () => ({ ...studio(), services: [{ id: "ollama", label: { macos: "a.b" } }], uses: ["service:ollama"] }), "service.owner"],
+  ];
+  for (const [name, make, rule] of cases) it(`${name} → ${rule}`, () => expect(rules(make()), JSON.stringify(errorsOf(make()))).toContain(rule));
+});
+
+describe("order, widening and repairs", () => {
+  it("parts run in the order of requires", () => {
+    expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review"]);
+  });
+  it("a new tool, sign-in or repair kind widens; a text change does not", () => {
+    const a = load("examples/chart-agent/morning-brief") as Chart;
+    const b = structuredClone(a); (b.title as any).en = "Morning note";
+    expect(widenings(a, b)).toEqual([]);
+    const c = structuredClone(a); c.agents![0].permissions.tools!.allow!.push("browser");
+    expect(widenings(a, c)).toContain("tool brief:browser");
+  });
+  it("only three repairs are grantable now, each an executor marked repair auto", () => {
+    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["gateway.recover", "model.pull", "service.restart"]);
+    for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
+  });
+});

@@ -1,0 +1,19 @@
+# Who reviews what in this charts repository. GitHub reads this file at the root of the repository.
+#
+# Moderators own everything by default. tools/check-pr.mjs reads the /publishers/ line to know who may change the
+# repository's own files (moderation.json, repo.json, tools/, .github/, the documents): list moderators there by
+# their login (@name). A team (@org/team) is fine for GitHub's review requests, but check-pr cannot expand it, so
+# the repository variable CHARTS_MODERATORS (logins, comma separated) completes the list.
+
+*                         @altasystem-ai/maintainers
+/publishers/              @altasystem-ai/maintainers
+/moderation.json          @altasystem-ai/maintainers
+/repo.json                @altasystem-ai/maintainers
+/CODEOWNERS               @altasystem-ai/maintainers
+/.github/                 @altasystem-ai/maintainers
+/tools/                   @altasystem-ai/maintainers
+
+# One line per chart, added by a moderator after the chart's first merge: its publisher is asked to review any change
+# someone else proposes to it, and a moderator approves the publisher's own pull requests (nobody approves their own).
+/charts/evening-walk/     @example-publisher @altasystem-ai/maintainers
+/charts/note-keeper/      @example-publisher @altasystem-ai/maintainers

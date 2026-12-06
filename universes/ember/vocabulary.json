@@ -1,0 +1,27 @@
+{
+  "kinds": {
+    "core": { "label": "Hearth Keep", "gloss": "the heart of the realm: the Hearth Wyrm sleeps here and remembers everything" },
+    "agent": { "label": "Warden", "gloss": "one of the four wardens on the ring road around the keep" },
+    "module": { "label": "Guildhall", "gloss": "a module: one craft the realm practises for you" },
+    "proposed": { "label": "Building site", "gloss": "a guildhall being raised, not validated yet" },
+    "automation": { "label": "Beacon", "gloss": "an automation: a brazier lit at its own hour" },
+    "automation-orphan": { "label": "Lost beacon", "gloss": "an automation no warden tends" },
+    "device": { "label": "Watchtower", "gloss": "a physical device, on the realm's border" },
+    "account": { "label": "Gate", "gloss": "an online account: a gate to an outer kingdom" },
+    "interface": { "label": "Speaking stone", "gloss": "a way to talk to your realm" },
+    "market": { "label": "The Crossroads Bazaar", "gloss": "the shared library and shop" },
+    "peer": { "label": "Allied realm", "gloss": "another owner's realm, beyond the hills" }
+  },
+  "roles": {
+    "daemon": { "label": "The Hearth Wyrm", "creature": "wyrm", "gloss": "Earth · memory, sleeping coiled around the hearth" },
+    "architect": { "label": "Barkfolk Mason", "creature": "barkfolk", "gloss": "Wood · draws plans and raises halls" },
+    "operator": { "label": "Cinderkin Smith", "creature": "cinderkin", "gloss": "Fire · keeps the day's forge burning" },
+    "reviewer": { "label": "Ironveil Seer", "creature": "ironveil", "gloss": "Metal · weighs every work before it leaves" },
+    "guardian": { "label": "Tidewarden Elder", "creature": "tidewarden", "gloss": "Water · guards the vaults, the seals and the coffers" }
+  },
+  "avatar": { "label": "The wanderer", "gloss": "you, with your lantern, walking your own realm" },
+  "level": { "label": "Renown", "gloss": "how far the realm's name carries" },
+  "xp": { "label": "gold", "gloss": "earned only when a quest is true on your machine" },
+  "edge": { "label": "The Outer Marches", "gloss": "the border with the real world: towers and gates" },
+  "world": { "label": "Emberwild", "gloss": "your whole system" }
+}

@@ -1,0 +1,9 @@
+FAIL morning-brief (chart)
+     error: locality: The chart says it is more local than what it names allows: an executor, a sign-in, a model or a channel reaches the network. [chart.locality-floor]
+       detail: locality: local is more local than what the chart names allows (local-first): agents[0].permissions.tools.allow: the tool message reaches the network wherever the agent chooses (chart.locality-floor)
+       fix: Say the level the message names, or remove what reaches the network (the message lists each field).
+       docs: https://docs.altasystem.ai/reference/errors#chart-locality-floor
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning

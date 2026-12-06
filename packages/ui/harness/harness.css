@@ -1,0 +1,87 @@
+/* The harness page itself (not the library): the stage the components sit on, and the tokens page. */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #000; }
+html[data-harness-theme="alta"] body { background: #f5f1e8; }
+html[data-harness-theme="alta"][data-harness-scheme="dark"] body { background: #0a0a09; }
+
+.hStage {
+  min-height: 100vh; padding: 56px; color: var(--aui-color-ink); background: var(--aui-color-canvas);
+  font-family: var(--aui-font-body);
+}
+html[data-harness-theme="galaxy"] .hStage {
+  background:
+    radial-gradient(1200px 700px at 20% 10%, color-mix(in srgb, var(--accent, #f0cf8a) 7%, transparent), transparent 60%),
+    radial-gradient(900px 600px at 90% 90%, rgba(80, 110, 200, .08), transparent 60%),
+    var(--aui-color-canvas);
+}
+.hStage.hTight { padding: 0; }
+.hOne { max-width: 520px; }
+.hCol { display: flex; flex-direction: column; gap: 32px; }
+.hGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 40px 48px; align-items: start; }
+.hCell { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hLabel { font: 600 11px/16px var(--aui-font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--aui-color-muted); }
+.hTitle { font: 300 32px/38px var(--aui-font-display); letter-spacing: -.02em; margin: 0 0 8px; }
+.hSub { color: var(--aui-color-muted); margin: 0 0 40px; font-size: 15px; max-width: 640px; }
+.hSection { margin: 56px 0 20px; padding-top: 24px; border-top: 1px solid var(--aui-color-line); }
+.hSection:first-of-type { margin-top: 0; }
+.hPanel { background: var(--aui-card-bg); border: 1px solid var(--aui-card-line); border-radius: var(--aui-card-radius); padding: 28px; }
+
+/* tokens page */
+.tSwatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.tSwatch { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--aui-color-ink-soft); }
+.tSwatch i { display: block; height: 56px; border: 1px solid var(--aui-color-line); border-radius: var(--aui-radius-md); }
+.tSwatch code { font-family: var(--aui-font-mono); font-size: 11px; color: var(--aui-color-muted); }
+.tType { display: flex; flex-direction: column; gap: 14px; }
+.tType div { display: flex; align-items: baseline; gap: 24px; }
+.tType code { width: 140px; flex: none; font-family: var(--aui-font-mono); font-size: 11px; color: var(--aui-color-muted); }
+.tRadii { display: flex; gap: 24px; flex-wrap: wrap; }
+.tRadii div { display: flex; flex-direction: column; gap: 8px; align-items: center; font: 11px var(--aui-font-mono); color: var(--aui-color-muted); }
+.tRadii i { width: 72px; height: 72px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.tMotion { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.tMotion .box { width: 72px; height: 72px; background: var(--aui-color-surface-2); border: 1px solid var(--aui-color-line); border-radius: var(--aui-radius-md); display: grid; place-items: center; font-size: 11px; color: var(--aui-color-muted); }
+
+/* kitchen */
+.hKitchen { padding: 72px 72px 120px; }
+.hKitchen > .hTitle { font-size: 44px; line-height: 50px; margin-bottom: 12px; }
+.hEyebrow { font: 600 11px/16px var(--aui-font-body); letter-spacing: .16em; text-transform: uppercase; color: var(--aui-color-muted); margin: 0 0 16px; }
+.hSec { margin-top: 72px; }
+.hSec:first-child { margin-top: 0; }
+.hSecHead { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 6px 16px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--aui-color-line); }
+.hSecTitle { margin: 0; font: var(--aui-title-weight) 26px/32px var(--aui-font-display); letter-spacing: -.015em; color: var(--aui-color-ink); }
+.hTag { font: 12px var(--aui-font-mono); color: var(--aui-color-muted); }
+.hSecLead { grid-column: 1 / -1; margin: 0; color: var(--aui-color-ink-soft); font-size: 15px; max-width: 640px; }
+.hKitchen .hGrid { grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 36px 40px; }
+.hWide { grid-column: 1 / -1; max-width: 760px; }
+.hRow { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.hRoomy { padding: 40px 36px; }
+.hStep { display: flex; flex-direction: column; gap: 20px; }
+.hStepTitle { margin: 0; font: 400 20px/26px var(--aui-font-display); color: var(--aui-color-ink); }
+/* the whole quest */
+.hQuestPage { display: grid; grid-template-columns: minmax(0, 480px) 1fr; gap: 40px; align-items: start; }
+.hQuest { display: flex; flex-direction: column; gap: 28px; }
+.hQuest > .hEyebrow { margin: 0 0 -20px; }
+.hQuestTitle { margin: 0; font: var(--aui-weight-light) 32px/38px var(--aui-font-display); letter-spacing: -.02em; color: var(--aui-color-ink); }
+.hToasts { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 12px; }
+
+/* the rail page: the world on the left moves out from under the rail */
+.hRailStage { position: relative; min-height: 100vh; overflow: hidden; background: var(--aui-color-canvas); color: var(--aui-color-ink); font-family: var(--aui-font-body); }
+.hWorld { position: fixed; inset: 0 var(--rail-w, 440px) 0 0; display: grid; place-items: center; transition: right 360ms cubic-bezier(.2, 0, 0, 1); }
+.hRing { position: absolute; left: 50%; top: 50%; border: 1px solid var(--aui-color-line); border-radius: 50%; transform: translate(-50%, -50%); }
+.hRingBig { width: min(900px, 110vh); height: min(900px, 110vh); }
+.hRingSmall { width: min(500px, 60vh); height: min(500px, 60vh); }
+.hCore { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; background: var(--aui-color-ink); transform: translate(-50%, -50%); }
+.hVoice { position: absolute; left: 50%; top: calc(50% - 110px); transform: translateX(-50%); width: min(420px, 80%); margin: 0; text-align: center; font: 400 20px/28px var(--aui-font-voice); color: var(--aui-color-ink); }
+.hWho { position: absolute; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); margin: 0; font-size: 13px; color: var(--aui-color-muted); }
+
+@media (max-width: 720px) {
+  .hWorld { inset: 0 0 40vh 0; }
+  .hRingBig { width: 120vw; height: 120vw; }
+  .hRingSmall { width: 70vw; height: 70vw; }
+  .hQuestPage { grid-template-columns: 1fr; }
+  .hStage { padding: 24px 18px; }
+  .hKitchen { padding: 32px 18px 80px; }
+  .hKitchen > .hTitle { font-size: 32px; line-height: 38px; }
+  .hPanel { padding: 22px 18px; }
+  .hSec { margin-top: 56px; }
+}

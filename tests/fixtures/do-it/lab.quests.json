@@ -1,0 +1,433 @@
+{
+ "schema": "alta.quests/0.3",
+ "branch": "core",
+ "about": "Test quests of the write server (tests/e2e/do-it.write.spec.ts): one quest per way a step acts, so each is the step to do now in the quest panel (core.lab-<step>). Added by playwright.config.ts to the write server's game only (WORLD_BRANCHES). The step 'token' feeds its secret input to the bot token of channel.connect (way page): typed in the plan card, sent with the agreement, given to the fake openclaw on its standard input. The steps 'hear' and 'say' record in the plan card and play the voice's line (tests/e2e/voice.write.spec.ts).",
+ "quests": [
+  {
+   "id": "lab-set-up",
+   "uid": "core.lab-set-up",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Set up the local model",
+    "fr": "Banc d'essai : Installe le modèle local"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "set-up",
+     "kind": "action",
+     "title": {
+      "en": "Set up the local model",
+      "fr": "Installe le modèle local"
+     },
+     "hint": {
+      "en": "The game installs it; you only tell it how.",
+      "fr": "Le jeu l'installe ; dis-lui seulement comment."
+     },
+     "inputs": [
+      {
+       "id": "name",
+       "kind": "text",
+       "label": {
+        "en": "A name for it",
+        "fr": "Un nom pour lui"
+       },
+       "max": 20,
+       "pattern": "^[A-Za-z][A-Za-z -]*$",
+       "saves": "answers.lab.name"
+      },
+      {
+       "id": "email",
+       "kind": "email",
+       "label": {
+        "en": "Your address, for its reports",
+        "fr": "Ton adresse, pour ses comptes rendus"
+       },
+       "saves": "answers.lab.email"
+      },
+      {
+       "id": "folder",
+       "kind": "path",
+       "label": {
+        "en": "Where it keeps its files",
+        "fr": "Où il range ses fichiers"
+       },
+       "default": "~/Documents",
+       "saves": "answers.lab.folder"
+      },
+      {
+       "id": "count",
+       "kind": "number",
+       "label": {
+        "en": "How many at once",
+        "fr": "Combien à la fois"
+       },
+       "min": 1,
+       "max": 5,
+       "default": 2,
+       "saves": "answers.lab.count"
+      },
+      {
+       "id": "start",
+       "kind": "boolean",
+       "label": {
+        "en": "Start it with the Mac",
+        "fr": "Le lancer avec le Mac"
+       },
+       "saves": "answers.lab.start"
+      },
+      {
+       "id": "pkg",
+       "kind": "choice",
+       "label": {
+        "en": "Which program",
+        "fr": "Quel programme"
+       },
+       "choices": [
+        {
+         "id": "ollama",
+         "label": {
+          "en": "Ollama",
+          "fr": "Ollama"
+         }
+        },
+        {
+         "id": "ffmpeg",
+         "label": {
+          "en": "FFmpeg",
+          "fr": "FFmpeg"
+         }
+        }
+       ]
+      }
+     ],
+     "run": {
+      "do": "pkg.install",
+      "args": {
+       "pkg": {
+        "input": "pkg"
+       }
+      }
+     },
+     "check": {
+      "type": "bin",
+      "name": "ollama"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-codex",
+   "uid": "core.lab-codex",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Sign in to Codex",
+    "fr": "Banc d'essai : Connecte-toi à Codex"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "codex",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Codex",
+      "fr": "Connecte-toi à Codex"
+     },
+     "run": {
+      "do": "llm.signin",
+      "args": {
+       "mind": "codex"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "mind": "codex"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-token",
+   "uid": "core.lab-token",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Connect your Telegram bot",
+    "fr": "Banc d'essai : Branche ton bot Telegram"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "token",
+     "kind": "action",
+     "title": {
+      "en": "Connect your Telegram bot",
+      "fr": "Branche ton bot Telegram"
+     },
+     "inputs": [
+      {
+       "id": "token",
+       "kind": "secret",
+       "label": {
+        "en": "The bot's token",
+        "fr": "Le jeton du bot"
+       }
+      }
+     ],
+     "run": {
+      "do": "channel.connect",
+      "args": {
+       "channel": "telegram",
+       "token": {
+        "input": "token"
+       }
+      }
+     },
+     "check": {
+      "type": "channel",
+      "id": "telegram"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-hear",
+   "uid": "core.lab-hear",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Let me hear you",
+    "fr": "Banc d'essai : Laisse-moi t'entendre"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "hear",
+     "kind": "action",
+     "title": {
+      "en": "Let me hear you",
+      "fr": "Laisse-moi t'entendre"
+     },
+     "run": {
+      "do": "voice.hear",
+      "args": {}
+     },
+     "check": {
+      "type": "seen",
+      "key": "heard:hear"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-say",
+   "uid": "core.lab-say",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Listen to my voice",
+    "fr": "Banc d'essai : Écoute ma voix"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "say",
+     "kind": "action",
+     "title": {
+      "en": "Listen to my voice",
+      "fr": "Écoute ma voix"
+     },
+     "run": {
+      "do": "voice.say",
+      "args": {
+       "line": "hello"
+      }
+     },
+     "check": {
+      "type": "seen",
+      "key": "played:say"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-slow",
+   "uid": "core.lab-slow",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Install FFmpeg",
+    "fr": "Banc d'essai : Installe FFmpeg"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "slow",
+     "kind": "action",
+     "title": {
+      "en": "Install FFmpeg",
+      "fr": "Installe FFmpeg"
+     },
+     "run": {
+      "do": "pkg.install",
+      "args": {
+       "pkg": "ffmpeg"
+      }
+     },
+     "check": {
+      "type": "bin",
+      "name": "ffmpeg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-base",
+   "uid": "core.lab-base",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Prepare the base",
+    "fr": "Banc d'essai : Prépare la base"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "base",
+     "kind": "action",
+     "title": {
+      "en": "Prepare the base",
+      "fr": "Prépare la base"
+     },
+     "run": {
+      "do": "setup.base",
+      "args": {}
+     },
+     "check": {
+      "type": "bin",
+      "name": "alta-lab-base"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-allow-mic",
+   "uid": "core.lab-allow-mic",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Let OpenClaw understand speech",
+    "fr": "Banc d'essai : Laisse OpenClaw comprendre la parole"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "allow-mic",
+     "kind": "manual",
+     "human": "approve",
+     "title": {
+      "en": "Let OpenClaw understand speech",
+      "fr": "Laisse OpenClaw comprendre la parole"
+     },
+     "run": {
+      "do": "mac.open-pane",
+      "args": {
+       "pane": "speech"
+      }
+     },
+     "check": {
+      "type": "permission",
+      "name": "speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lab-say-hello",
+   "uid": "core.lab-say-hello",
+   "act": 1,
+   "giver": "operator",
+   "title": {
+    "en": "Test bench: Say whether you like its voice",
+    "fr": "Banc d'essai : Dis si sa voix te plaît"
+   },
+   "summary": {
+    "en": "Every way a step acts, on the fake programs.",
+    "fr": "Toutes les façons d'agir d'une étape, sur les faux programmes."
+   },
+   "requires": [],
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "say-hello",
+     "kind": "manual",
+     "human": "judge",
+     "title": {
+      "en": "Say whether you like its voice",
+      "fr": "Dis si sa voix te plaît"
+     }
+    }
+   ]
+  }
+ ]
+}

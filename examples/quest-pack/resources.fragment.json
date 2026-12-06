@@ -1,0 +1,37 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "offline-maps",
+      "uid": "core.offline-maps",
+      "act": 2,
+      "giver": "architect",
+      "title": { "en": "Maps without the network", "fr": "Des cartes sans réseau" },
+      "summary": { "en": "Maps of your region that work offline, and a way to search them.", "fr": "Les cartes de ta région, qui marchent hors ligne, et de quoi y chercher." },
+      "reward": { "xp": 40 },
+      "steps": [
+        {
+          "id": "download",
+          "kind": "command",
+          "title": { "en": "Download the maps", "fr": "Télécharge les cartes" },
+          "hint": { "en": "About 4 GB", "fr": "Environ 4 Go" },
+          "resources": { "disk": "5Gi" },
+          "cmd": { "macos": "curl -L -o ~/Maps/region.mbtiles https://example.com/region.mbtiles", "linux": "curl -L -o ~/Maps/region.mbtiles https://example.com/region.mbtiles" },
+          "check": { "type": "file", "path": "~/Maps/region.mbtiles" }
+        },
+        {
+          "id": "search",
+          "kind": "choice",
+          "title": { "en": "How to search them?", "fr": "Comment y chercher ?" },
+          "choices": [
+            { "id": "simple", "label": { "en": "By place name", "fr": "Par nom de lieu" }, "recommended": true },
+            { "id": "model", "label": { "en": "In plain words, with a local model", "fr": "En langage courant, avec un modèle local" }, "hint": { "en": "Everything stays on this machine.", "fr": "Tout reste sur cette machine." }, "resources": { "cpu": 4, "memory": "16Gi", "arch": ["arm64"] } }
+          ],
+          "saves": "answers.maps.search"
+        }
+      ],
+      "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" }
+    }
+  ]
+}

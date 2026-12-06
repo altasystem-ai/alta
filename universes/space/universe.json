@@ -1,0 +1,28 @@
+{
+ "id": "space",
+ "order": 1,
+ "name": "Alta Galaxy",
+ "tagline": "Every mind is a universe.",
+ "version": "0.1.0",
+ "languages": [
+  "en",
+  "fr"
+ ],
+ "fonts": {
+  "display": "'Hanken Grotesk', 'SF Pro Display', -apple-system, system-ui, sans-serif",
+  "body": "'Hanken Grotesk', 'SF Pro Display', -apple-system, system-ui, sans-serif"
+ },
+ "distinctive": [
+  "galaxy",
+  "planet",
+  "pulsar",
+  "wormhole",
+  "solar",
+  "nebula",
+  "space station",
+  "asteroid",
+  "stardust",
+  "sun"
+ ],
+ "source": "Alta design: the quest prototype (~/.openclaw/workspace/prototypes/quests) and alta-system/os views/galaxy"
+}

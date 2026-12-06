@@ -1,0 +1,79 @@
+# INTERFACE: how the Engine installs a module from this folder
+
+Contract between `alta-bootstrap` (and `alta-step modules`) and the modules in `modules/`. Version 2 (Agent Charts).
+Every module and package is a chart: `<id>/chart.json`, standard `alta.chart/0.1`
+([docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)). There is no index file: the list a client
+chooses from is the set of module charts in this folder. The Engine reads them with `engine/lib/alta_chart.py`, and
+nowhere else.
+
+## 1. Where the modules come from
+
+This repository is the only source of `engine/`, `modules/` and `agents/`: the modules are installed from this
+checkout, never cloned. `$ALTA_WORKFLOWS` (development and tests only, reported as unpinned) names another modules
+folder.
+
+## 2. A module's chart
+
+```json
+{
+  "schema": "alta.chart/0.1", "id": "<id>", "version": "0.1.0", "kind": "module",
+  "title": { "en": "...", "fr": "..." }, "summary": { "en": "...", "fr": "..." },
+  "support": { "platforms": [{ "os": "macos" }], "needs": ["..."], "notes": { "macos": { "en": "...", "fr": "..." } } },
+  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "<module id>", "version": "^0.1.0" }] },
+  "values": { "<value-id>": { "kind": "text", "default": "...", "from": "owner.timezone" } },
+  "hooks": { "<point>": { "kind": "section", "...": "..." } },
+  "package": {
+    "type": "alta-module",
+    "scripts": { "macos": { "install": "scripts/install.sh", "check": "scripts/check.sh",
+                            "checkArgs": ["--install-only"], "selftest": "tests/selftest.sh" } },
+    "module": { "packages": { "<package id>": { "version": "...", "via": "..." } }, "files": {}, "provides": {},
+                "requires": { "bins": [], "paths": [], "accounts": [] } }
+  },
+  "parts": [{ "id": "install", "do": "workflow.install", "args": { "id": "<id>" }, "undo": "command" }]
+}
+```
+
+- `id` is the folder name. `status` (`ready` or `draft`) is optional, `ready` by default.
+- `requires.charts`: `alta-os` (the Engine, `engine/chart.json`) first, then the modules installed before this one.
+- `values` are the owner's values (dashes in ids; the Engine's `alta-hook param <id> <name>` reads them, underscores
+  or dashes). The owner fills them in `overlays/<id>/values.json` of their core repo, and the hook commands in
+  `overlays/<id>/hooks.json`.
+- `package.scripts.<os>`: the scripts run on that system. `install` is idempotent and never deletes (archives);
+  `check` is read-only and offline, prints OK / WARN / FAIL lines then END, exit 0 = no FAIL; `checkArgs` are passed
+  to the check bootstrap runs (a structural check on a fresh machine); `selftest` runs with a temp HOME, no network.
+- `support.platforms`: the systems it is known to work on. A system is listed only once install and check passed
+  there for real; candidates go in `notes`. Bootstrap refuses a module this host is not listed for, before any write
+  (exit 65).
+- `package.module.packages`: the packages this module uses (kind `package` charts of this folder, installed first).
+
+A package is a chart of kind `package`: the same `package.scripts`, no parts, and its proof is its command on the
+PATH (`proofs.installed`).
+
+`tests/charts-check.py` checks what the Engine relies on (ids, versions, requirements, packages, scripts, cycles);
+`alta lint --repo` checks every chart against the standard.
+
+## 3. `alta-bootstrap --with <id>`
+
+1. **Resolve, before any write**: every requested id and every module it requires must have a module chart (unknown:
+   exit 64, nothing written) and be `ready` (draft: exit 69); requirements are visited depth-first, a cycle is exit
+   64; `install` and `check` are executable files inside `<id>/` (symlinks resolved). The result is one ordered
+   list: packages first (deduplicated, in first-needed order), then modules in dependency order.
+2. **Run**, after the owner phase: `plan` prints one line per package and module, nothing run; `apply` runs each
+   package's install then check, then each module's install then check with its `checkArgs`; `check` runs the
+   checks only. Every script runs with `ALTA_WORKFLOWS=<modules folder>` and `ALTA_ENGINE=<engine checkout>`, cwd
+   its folder. First non-zero exit: FAIL line with the end of its output, stop.
+3. **Record**: after a passing apply, the owner core's `MANIFEST.yaml` lists each installed module. A rerun is
+   idempotent.
+
+Exit codes: 0 ok, 1 a FAIL during apply/check, 64 unknown id / invalid chart / cycle, 65 not supported here, 69 draft.
+
+## 4. What a module may assume
+
+- The Engine is installed: `~/.local/bin/alta-hook`, `ALTA_ENGINE` set by bootstrap, else `engine` in
+  `~/.config/alta/system.toml`. A module finds the Engine only that way, never by a relative path.
+- Its packages are installed (their commands in `~/.local/bin`) before its own install runs.
+- Nothing else: no owner value except through `alta-hook param <id> <name>` and hook points; no network in `check`.
+
+## 5. Versioning
+
+Any change to a module bumps its chart's `version` (semver). An upgrade is a new revision of its release.

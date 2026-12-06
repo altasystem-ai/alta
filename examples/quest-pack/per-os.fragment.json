@@ -1,0 +1,63 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "notes-home",
+      "uid": "core.notes-home",
+      "act": 2,
+      "giver": "architect",
+      "title": { "en": "Give your notes a home", "fr": "Donne une maison à tes notes" },
+      "summary": { "en": "One folder for your notes, where your system expects it.", "fr": "Un dossier pour tes notes, là où ton système l'attend." },
+      "reward": { "xp": 40 },
+      "support": {
+        "platforms": [{ "os": "macos", "min": "14" }, { "os": "linux" }],
+        "hosted": "limited",
+        "notes": { "linux": { "en": "In a hosted world, the folder lives on the server.", "fr": "Dans un monde hébergé, le dossier vit sur le serveur." } }
+      },
+      "steps": [
+        {
+          "id": "folder-mac",
+          "kind": "check",
+          "os": ["macos"],
+          "title": { "en": "A Notes folder in Documents", "fr": "Un dossier Notes dans Documents" },
+          "check": { "type": "file", "path": "~/Documents/Notes" }
+        },
+        {
+          "id": "folder-linux",
+          "kind": "check",
+          "os": ["linux"],
+          "title": { "en": "A notes folder in your home", "fr": "Un dossier notes chez toi" },
+          "check": { "type": "file", "path": "~/notes" }
+        },
+        {
+          "id": "open",
+          "kind": "command",
+          "title": { "en": "Open the folder", "fr": "Ouvre le dossier" },
+          "cmd": { "macos": "open ~/Documents/Notes", "linux": "xdg-open ~/notes" },
+          "optional": true
+        },
+        {
+          "id": "sync",
+          "kind": "choice",
+          "title": { "en": "Keep a copy elsewhere?", "fr": "Garder une copie ailleurs ?" },
+          "choices": [
+            { "id": "none", "label": { "en": "No, this machine is enough", "fr": "Non, cette machine suffit" } },
+            { "id": "disk", "label": { "en": "On an external disk", "fr": "Sur un disque externe" }, "off": { "host": "hosted", "why": { "en": "A hosted world has no disk to plug in.", "fr": "Un monde hébergé n'a pas de disque à brancher." } } },
+            { "id": "search", "label": { "en": "In a search index on this machine", "fr": "Dans un index de recherche sur cette machine" }, "resources": { "memory": "8Gi" } }
+          ],
+          "saves": "answers.notes.sync"
+        },
+        {
+          "id": "show",
+          "kind": "action",
+          "host": "local",
+          "os": ["macos"],
+          "title": { "en": "Open OpenClaw", "fr": "Ouvre OpenClaw" },
+          "run": { "do": "app.open", "args": { "app": "openclaw" } },
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+/* Components of the docs, and the two-column layouts (steps with their code; reference with its code panel). */
+
+/* ---------- Split layout: a wide page, prose at 640 px, the code on the right ---------- */
+@media (min-width: 1200px) {
+  .alta-split .VPDoc.has-sidebar .container,
+  .alta-split .VPDoc .container { max-width: 1280px !important; }
+  .alta-split .VPDoc .content { max-width: none !important; padding-right: 0 !important; }
+  .alta-split .VPDoc .content-container { max-width: 1200px !important; }
+  .alta-split .vp-doc > div > :not(.alta-steps):not(.alta-next):not(.alta-wide):not(.alta-api) { max-width: 660px; }
+}
+
+/* ---------- Reference: prose on the left, a sticky dark code panel on the right ---------- */
+.alta-api { margin: 8px 0 0; }
+.alta-api-text > :first-child, .alta-api-code > :first-child { margin-top: 0; }
+@media (min-width: 1200px) {
+  .alta-api { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: start; }
+  .alta-api-code { position: sticky; top: calc(var(--vp-nav-height) + 28px); max-height: calc(100vh - var(--vp-nav-height) - 56px); overflow: auto; scrollbar-width: none; }
+  .alta-api-code::-webkit-scrollbar { display: none; }
+}
+.vp-doc .alta-api-code h2 { margin: 0 0 12px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--alta-muted); }
+.alta-api-code h3 { display: none; }
+.alta-api-code > p { font-size: 14.5px; }
+.alta-api + h2, .alta-api ~ h2 { margin-top: 64px; }
+.vp-doc .alta-api-text h2 { margin: 44px 0 10px; font-size: 17px; letter-spacing: -.005em; }
+.vp-doc .alta-api-text h2:first-child { margin-top: 8px; }
+.vp-doc .alta-usage div[class*='language-'] { margin: 8px 0 0; }
+.vp-doc .alta-usage pre { white-space: pre-wrap; }
+.vp-doc .alta-usage code { display: block; padding-right: 52px !important; }
+
+/* ---------- Parameter lists (CLI arguments and options), like the fields of a standard ---------- */
+.vp-doc .alta-params table { display: block; border: 0; border-radius: 0; margin: 12px 0 28px; border-top: 1px solid var(--alta-hair2); overflow: visible; }
+.vp-doc .alta-params thead { display: none; }
+.vp-doc .alta-params tbody { display: block; }
+.vp-doc .alta-params tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 14px 0 13px; border-bottom: 1px solid var(--alta-hair); }
+.vp-doc .alta-params td { display: block; border: 0; padding: 0; font-size: 13.5px; color: var(--alta-muted); }
+.vp-doc .alta-params td:first-child code { border: 0; background: none; padding: 0; font: 600 14.5px var(--vp-font-family-mono); color: var(--alta-ink); }
+.vp-doc .alta-params td:last-child { flex-basis: 100%; font-size: 15px; line-height: 1.6; color: var(--alta-soft); margin-top: 4px; }
+.vp-doc .alta-params td.alta-empty, .vp-doc .alta-params td:empty { display: none; }
+.vp-doc .alta-params.is-compact tr { padding: 9px 0; gap: 14px; flex-wrap: nowrap; }
+.vp-doc .alta-params.is-compact td:last-child { flex-basis: auto; margin-top: 0; }
+.vp-doc .alta-params td strong { font-size: 11.5px; font-weight: 650; letter-spacing: .03em; color: var(--alta-warn); text-transform: uppercase; }
+.vp-doc .alta-params td em { font-style: normal; font-size: 13px; color: var(--alta-muted); }
+.vp-doc .alta-params td em code { font-size: 12.5px; }
+
+/* ---------- Callouts: four kinds, an icon and a soft tint ---------- */
+.alta-callout { --c: var(--alta-note); --b: var(--alta-note-bg); display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; margin: 24px 0; padding: 14px 18px 14px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); background: var(--b); font-size: 15.5px; color: var(--alta-soft); }
+.alta-callout.is-tip { --c: var(--alta-tip); --b: var(--alta-tip-bg); }
+.alta-callout.is-warning { --c: var(--alta-warn); --b: var(--alta-warn-bg); }
+.alta-callout.is-soon { --c: var(--alta-soon); --b: var(--alta-soon-bg); }
+.alta-callout-icon { width: 18px; height: 18px; margin-top: 3px; color: var(--c); }
+.vp-doc .alta-callout-title { margin: 0 0 2px !important; font-size: 14.5px; font-weight: 650; color: var(--alta-ink); }
+.alta-callout-body > :first-child { margin-top: 0; }
+.alta-callout-body > :last-child { margin-bottom: 0; }
+.vp-doc .alta-callout-body p { line-height: 1.6; margin: 6px 0; }
+
+/* ---------- Steps: numbered circles joined by a hairline ---------- */
+.vp-doc .alta-steps { list-style: none; padding: 0; margin: 36px 0 0; counter-reset: alta-step; }
+.vp-doc .alta-step { counter-increment: alta-step; position: relative; margin: 0; padding: 0 0 8px 46px; }
+.vp-doc .alta-step + .alta-step { margin-top: 28px; }
+.vp-doc .alta-step::before {
+  content: counter(alta-step); position: absolute; left: 0; top: 3px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font: 650 13px var(--vp-font-family-base); color: var(--alta-soft);
+  background: var(--alta-bg); border: 1px solid var(--alta-hair2); box-shadow: var(--alta-shadow-sm); transition: background .2s, color .2s, border-color .2s;
+}
+.vp-doc .alta-step::after { content: ""; position: absolute; left: 14px; top: 40px; bottom: -20px; width: 1px; background: var(--alta-hair2); }
+.vp-doc .alta-step:last-child::after { display: none; }
+.vp-doc .alta-step.is-active::before { background: var(--alta-step); color: var(--alta-bg); border-color: var(--alta-step); }
+.vp-doc .alta-step-title { margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; font-size: 20px !important; line-height: 34px; letter-spacing: -.012em; }
+.vp-doc .alta-step-text > :last-child { margin-bottom: 0; }
+.vp-doc .alta-step-text p { margin: 12px 0; }
+.vp-doc .alta-step-code-inner > :first-child { margin-top: 14px; }
+@media (min-width: 1200px) {
+  .vp-doc .alta-step.has-code { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 52px; align-items: start; }
+  .vp-doc .alta-step + .alta-step { margin-top: 52px; }
+  .vp-doc .alta-step-code-inner { position: sticky; top: calc(var(--vp-nav-height) + 24px); }
+  .vp-doc .alta-step-code-inner > :first-child { margin-top: 0; }
+  .vp-doc .alta-step-code { transition: opacity .25s; }
+  .dark .vp-doc .alta-steps.is-live .alta-step:not(.is-active) .alta-step-code { opacity: .6; }
+}
+
+/* ---------- Before you begin, Try it, Next steps ---------- */
+.alta-prereqs { margin: 28px 0; padding: 16px 20px; border: 1px solid var(--alta-hair2); border-radius: 12px; background: var(--alta-bg2); font-size: 15px; }
+.vp-doc .alta-prereqs-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13.5px; font-weight: 650; color: var(--alta-ink); }
+.alta-prereqs-time { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; background: var(--alta-panel); border: 1px solid var(--alta-hair2); font-size: 12px; font-weight: 600; color: var(--alta-muted); }
+.vp-doc .alta-prereqs ul { margin: 0; padding-left: 18px; }
+.vp-doc .alta-prereqs li { margin: 3px 0; }
+
+.alta-tryit { margin: 28px 0; padding: 18px; border: 1px solid var(--alta-hair2); border-radius: 14px; background: var(--alta-panel); box-shadow: var(--alta-shadow-sm); }
+.vp-doc .alta-tryit-title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; font-weight: 650; color: var(--alta-ink); }
+.vp-doc .alta-tryit-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--alta-tip); box-shadow: 0 0 0 3px var(--alta-tip-bg); }
+.alta-tryit-body > :first-child { margin-top: 12px; }
+.alta-tryit-body > :last-child { margin-bottom: 0; }
+.alta-shot { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 10px; border: 1px solid var(--alta-hair2); }
+.vp-doc .alta-tryit-note { margin: 10px 0 0; font-size: 13px; color: var(--alta-muted); }
+
+.alta-cmd { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 11px; background: var(--alta-code-bg); border: 1px solid var(--alta-code-line); }
+.alta-cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 500 14px var(--vp-font-family-mono); color: var(--alta-code-ink) !important; background: none !important; border: 0 !important; padding: 0 !important; scrollbar-width: none; }
+.alta-cmd-prompt { color: var(--alta-code-prompt); user-select: none; }
+.alta-copy { flex: none; min-height: 34px; min-width: 64px; padding: 0 12px; border-radius: 8px; border: 1px solid #ffffff1f; background: #ffffff0d; color: var(--alta-code-ink); font: 600 12.5px var(--vp-font-family-base); cursor: pointer; transition: background .15s; }
+.alta-copy:hover { background: #ffffff1a; }
+.alta-copy.done { color: var(--alta-code-ok); }
+
+.alta-next { margin: 64px 0 0; }
+.vp-doc .alta-next-title { margin: 0 0 16px !important; padding: 0 !important; border: 0 !important; font-size: 20px !important; }
+.alta-next-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.vp-doc a.alta-card, a.alta-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 20px; border: 1px solid var(--alta-hair2); border-radius: 14px; background: var(--alta-panel); color: var(--alta-ink); text-decoration: none; font-weight: 400; transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.alta-card:hover { border-color: var(--alta-accent-line); box-shadow: var(--alta-shadow); }
+.alta-card-kind { font-size: 11.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--alta-muted); }
+.alta-card-title { font-size: 16px; font-weight: 620; color: var(--alta-ink); }
+.alta-card-title::after { content: " →"; color: var(--alta-link); }
+.alta-card-text { font-size: 14.5px; line-height: 1.5; color: var(--alta-soft); }
+
+/* ---------- Error links, before / after, code tabs ---------- */
+.vp-doc a.alta-errorref { text-decoration: none; }
+.vp-doc a.alta-errorref code { color: var(--alta-link); border-color: var(--alta-accent-line); }
+
+.alta-beforeafter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 16px 0; }
+.alta-beforeafter .alta-code, .alta-beforeafter div[class*='language-'] { margin: 0 !important; }
+.vp-doc .alta-ba-label { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.vp-doc .alta-ba-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.alta-ba.is-before .alta-ba-label { color: var(--alta-warn); }
+.alta-ba.is-after .alta-ba-label { color: var(--alta-tip); }
+@media (max-width: 760px) { .alta-beforeafter { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tabs over code (CLI / JSON / TypeScript SDK): the tab bar is the head of one dark panel. */
+.alta-tooltabs { margin: 20px 0; border: 1px solid var(--alta-code-line); border-radius: 12px; overflow: hidden; background: var(--alta-code-bg); }
+html:not(.dark) .alta-tooltabs { border-color: #0c0e12; box-shadow: var(--alta-shadow); }
+.alta-tooltabs-list { display: flex; gap: 2px; overflow-x: auto; padding: 0 8px; background: var(--alta-code-head); border-bottom: 1px solid var(--alta-code-line); scrollbar-width: none; }
+.alta-tooltabs-list button { position: relative; min-height: 42px; padding: 0 12px; border: 0; background: none; font: 550 13px var(--vp-font-family-base); color: var(--alta-code-muted); cursor: pointer; white-space: nowrap; transition: color .15s; }
+.alta-tooltabs-list button:hover { color: var(--alta-code-ink); }
+.alta-tooltabs-list button[aria-selected="true"] { color: #fff; }
+.alta-tooltabs-list button[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--alta-code-prompt); }
+.alta-tooltabs [role="tabpanel"] > :first-child { margin-top: 0; }
+.alta-tooltabs [role="tabpanel"] > :last-child { margin-bottom: 0; }
+.alta-tooltabs .alta-code, .alta-tooltabs div[class*='language-'] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.alta-tooltabs .alta-code + .alta-code { border-top: 1px dashed var(--alta-code-line) !important; }
+.alta-tooltabs p.example-source { margin: 0; padding: 8px 16px 10px; text-align: left; border-top: 1px solid var(--alta-code-line); }
+.alta-tooltabs p.example-source a { color: var(--alta-code-muted); }
+.alta-tooltabs p { color: var(--alta-code-muted); font-size: 13.5px; padding: 0 16px; }
+
+/* ---------- Details (the agent prompt, a full example) ---------- */
+.vp-doc details.alta-agent { margin: 20px 0; border: 1px solid var(--alta-hair2); border-radius: 12px; padding: 0 18px !important; background: var(--alta-panel); }
+.vp-doc details.alta-agent > summary { margin: 0 !important; padding: 0 !important; }
+.vp-doc details.alta-agent > p:first-of-type { margin-top: 4px; }
+.vp-doc details.alta-agent > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; font-size: 15px; color: var(--alta-ink); list-style: none; }
+.vp-doc details.alta-agent > summary::-webkit-details-marker { display: none; }
+.vp-doc details.alta-agent > summary::before { content: ""; width: 7px; height: 7px; border-right: 1.6px solid var(--alta-muted); border-bottom: 1.6px solid var(--alta-muted); transform: rotate(-45deg); transition: transform .15s; }
+.vp-doc details.alta-agent[open] > summary::before { transform: rotate(45deg); }
+.vp-doc details.alta-agent > :last-child { margin-bottom: 16px; }
+
+.vp-doc details.alta-full-example { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--alta-hair2); border-radius: 12px; background: var(--alta-bg2); }
+.vp-doc details.alta-full-example > summary { cursor: pointer; font-weight: 600; color: var(--alta-ink); }
+.vp-doc details.alta-full-example[open] > summary { margin-bottom: 12px; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .vp-doc .alta-step { padding-left: 0; }
+  .vp-doc .alta-step::before { position: static; display: inline-grid; margin-bottom: 6px; }
+  .vp-doc .alta-step::after { display: none; }
+  .vp-doc .alta-step-title { font-size: 19px !important; line-height: 1.3; }
+  .alta-step-code-inner > .alta-code, .alta-step-code-inner > div[class*='language-'] { margin-left: -20px !important; margin-right: -20px !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+}
+
+/* ---------- The errors page: one compact entry per rule ---------- */
+.alta-errors .vp-doc h3 { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--alta-hair); font-size: 16px; }
+.alta-errors .vp-doc h2 + p + h3, .alta-errors .vp-doc h2 + h3 { border-top: 0; padding-top: 0; }
+.alta-errors .vp-doc h3 > code { font-size: 15px; color: var(--alta-ink); background: var(--alta-code-inline-bg); padding: 2px 7px; border-radius: 6px; }
+.alta-errors .vp-doc h3 + p { margin: 6px 0 4px; }
+.alta-errors .vp-doc h3 + p + p { margin: 0; color: var(--alta-soft); font-size: 15.5px; }
+.alta-errors .vp-doc h3:target { scroll-margin-top: 96px; }
+.alta-errors .vp-doc h3:target, .alta-errors .vp-doc h3:target + p, .alta-errors .vp-doc h3:target + p + p { background: var(--alta-accent-soft); }
+
+/* ---------- Diagrams: inline SVG drawn with the theme's colours (readable in light and dark) ---------- */
+.vp-doc .alta-diagram { display: block; width: 100%; max-width: 680px; height: auto; margin: 24px 0 28px; }
+.alta-diagram text { fill: var(--alta-ink); font-family: var(--vp-font-family-base); font-size: 14px; }
+.alta-diagram text.dim { fill: var(--alta-soft); font-size: 12.5px; }
+.alta-diagram .box { fill: var(--alta-panel); stroke: var(--alta-hair2); stroke-width: 1.2; }
+.alta-diagram .box.player { stroke: var(--alta-step); stroke-width: 1.6; }
+.alta-diagram .line { stroke: var(--alta-soft); stroke-width: 1.4; fill: none; }
+.alta-diagram .arrow { fill: var(--alta-soft); }
+.alta-diagram .accent { fill: var(--alta-step); }
+
+/* ---------- FieldTable: the fields of one object of a standard, as a parameter list ---------- */
+.alta-fields { margin: 16px 0 36px; border-top: 1px solid var(--alta-hair2); }
+.vp-doc .alta-fields dl { margin: 0; }
+.alta-field { padding: 15px 0 14px calc(var(--depth, 0) * 20px); border-bottom: 1px solid var(--alta-hair); scroll-margin-top: calc(var(--vp-nav-height, 64px) + 16px); }
+.alta-field.is-child { border-left: 1px solid var(--alta-hair2); margin-left: 4px; padding-left: calc(var(--depth, 0) * 18px); }
+.alta-field:target { background: var(--alta-accent-soft); }
+.vp-doc .alta-field dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 15px; }
+.vp-doc .alta-field dd { margin: 5px 0 0; font-size: 15px; line-height: 1.6; color: var(--alta-soft); overflow-wrap: anywhere; }
+.vp-doc .alta-field dd p { margin: 4px 0 0; }
+.vp-doc a.alta-field-name { text-decoration: none; }
+.vp-doc a.alta-field-name code { font: 600 14.5px var(--vp-font-family-mono); color: var(--alta-ink); background: none; border: 0; padding: 0; overflow-wrap: anywhere; }
+.alta-field-type { font: 500 13px var(--vp-font-family-base); color: var(--alta-muted); overflow-wrap: anywhere; }
+.alta-field-type a { color: var(--alta-link) !important; text-decoration: none !important; }
+.alta-field-req { font-size: 11.5px; font-weight: 650; letter-spacing: .03em; text-transform: uppercase; color: var(--alta-muted); }
+.alta-field-req:not(.is-required) { display: none; }
+.alta-field-req.is-required { color: var(--alta-warn); }
+.vp-doc .alta-field-when { font-size: 13.5px; font-style: italic; color: var(--alta-muted); }
+.alta-field-label { font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--alta-muted); margin-right: 6px; }
+.alta-field-values { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+.vp-doc .alta-field-values code, .vp-doc .alta-field-default code { font-size: 12.5px; }
+.vp-doc .alta-field-bounds { font-size: 13.5px; color: var(--alta-muted); }
+.vp-doc .alta-field-bounds code { overflow-wrap: anywhere; word-break: break-all; }
+.vp-doc ul.alta-rules { list-style: none; padding: 0; border-top: 1px solid var(--alta-hair2); }
+.vp-doc ul.alta-rules li { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--alta-hair); color: var(--alta-soft); font-size: 15px; }
+.vp-doc ul.alta-rules li > a { margin-right: 8px; }
+
+/* ---------- Copy page: the page as Markdown, for an agent (above the title, discreet) ---------- */
+.alta-copypage { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 4px; font-size: 12.5px; }
+.alta-copypage button, .alta-copypage a { min-height: 28px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--alta-hair2); border-radius: 8px; font-weight: 550; color: var(--alta-muted); text-decoration: none; background: var(--alta-panel); cursor: pointer; transition: color .15s, border-color .15s; }
+.alta-copypage button:hover, .alta-copypage a:hover { color: var(--alta-ink); border-color: var(--alta-hair2); background: var(--alta-bg2); }
+@media (max-width: 640px) { .alta-copypage { justify-content: flex-start; margin-bottom: 12px; } }
+
+/* Examples inside the code panel: a caption above each, the terminal without its label bar (the prompt says it). */
+.vp-doc .alta-tooltabs p.alta-api-caption { margin: 0; padding: 14px 18px 2px; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: #c9d1dc; }
+.vp-doc .alta-tooltabs p.alta-api-caption.is-note { padding-bottom: 16px; font-weight: 450; color: var(--alta-code-muted); }
+.vp-doc .alta-tooltabs p.alta-api-caption code { border: 0; background: #ffffff12; color: #e6e9ef; font-size: 12px; }
+.vp-doc .alta-tooltabs .alta-code + p.alta-api-caption { margin-top: 4px; border-top: 1px solid var(--alta-code-line); }
+.alta-tooltabs .alta-code.is-terminal .alta-code-head { display: none; }
+.alta-tooltabs .alta-code.is-terminal pre { padding: 10px 0 12px !important; }
+.alta-tooltabs .alta-code.is-terminal > div[class*='language-'] > button.copy { top: 2px; }
+.alta-tooltabs .alta-code.is-terminal + .alta-code.is-output { border-top: 0 !important; }
+.alta-tooltabs .alta-code.is-output .alta-code-head { min-height: 22px; padding-top: 0; }
+.alta-tooltabs .alta-code.is-output pre { padding-bottom: 14px !important; }

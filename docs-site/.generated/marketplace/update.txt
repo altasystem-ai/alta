@@ -1,0 +1,1 @@
+community: 3 charts (signature verified with the key of community)

@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.catalog.schema.json",
+  "title": "alta.catalog/0.2: the catalog of charts the game reads",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.catalog/0.2",
+      "description": "The standard: `alta.catalog/0.2`."
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "When it was made, as an ISO date and time."
+    },
+    "signature": {
+      "type": "string",
+      "description": "Its signature. Required on a catalog read from the network."
+    },
+    "charts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The chart's id."
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$",
+            "description": "Its version."
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "team",
+              "module",
+              "package",
+              "skill",
+              "system",
+              "quest-pack",
+              "universe",
+              "cosmetic"
+            ],
+            "description": "Its kind."
+          },
+          "price": {
+            "enum": [
+              "free",
+              "paid"
+            ],
+            "description": "`free` or `paid`."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The price of a paid chart."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Its currency, three capital letters, e.g. `EUR`.",
+            "examples": [
+              "EUR"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The digest of the chart folder (`alta package`)."
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9/._-]*$",
+            "not": {
+              "pattern": "(..|.json$)"
+            },
+            "description": "Where the chart folder is, relative to the catalog."
+          },
+          "default": {
+            "type": "boolean",
+            "description": "`true`: added to every new world. Never on a community chart."
+          },
+          "origin": {
+            "enum": [
+              "alta",
+              "community"
+            ],
+            "description": "`alta` or `community`."
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "git": {
+                "type": "string",
+                "pattern": "^https://[a-zA-Z0-9.-]+(:d+)?/S+$",
+                "description": "The repository, an `https://` address without credentials."
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._/-]{1,100}$",
+                "description": "The tag or branch it was taken from."
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$",
+                "description": "The full commit (40 hexadecimal characters)."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The digest of the chart folder at that commit."
+              }
+            },
+            "required": [
+              "git",
+              "commit",
+              "sha256"
+            ],
+            "description": "Where a community chart comes from: its git repository, pinned on a full commit, with the digest of the chart folder."
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "price",
+          "sha256",
+          "path"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "price": {
+                  "const": "paid"
+                }
+              },
+              "required": [
+                "price"
+              ]
+            },
+            "then": {
+              "required": [
+                "amount",
+                "currency"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "amount"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "origin": {
+                  "const": "community"
+                }
+              },
+              "required": [
+                "origin"
+              ]
+            },
+            "then": {
+              "required": [
+                "source"
+              ],
+              "not": {
+                "properties": {
+                  "default": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "default"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "description": "The charts."
+    }
+  },
+  "required": [
+    "schema",
+    "generatedAt",
+    "charts"
+  ],
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "The list of charts a catalog offers, read by the game."
+}

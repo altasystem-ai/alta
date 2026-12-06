@@ -1,0 +1,427 @@
+// The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
+// and its revision, a repo.
+//
+//   alta template <dir>        what installing the chart does here (read only; `--renderer game`: what the game shows)
+//   alta status [<chart>]      the releases of this machine (read only)
+//   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
+//   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
+//   alta upgrade <chart>       the same for a new revision of an installed release (its values kept)
+//   alta uninstall <chart>     the same for its undo
+//
+// install and uninstall change nothing themselves: they go through the server the owner started (its capabilities,
+// its plan cards, its run journal). Its token comes from WORLD_TOKEN, never from an argument.
+
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
+import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
+import { CONDITION_STATES, worst, type Condition } from "../../../core/charts/conditions";
+import { chartToQuests, installability, networkLines } from "../../../core/charts/quests";
+import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
+import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
+import { riskLines, riskOf } from "../../../core/charts/risk";
+import { repairKind } from "../../../core/charts/repairs";
+import { chosenProblems, withDefaults } from "../../../core/charts/values";
+import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/platform";
+import type { QuestFragment } from "../../../core/quests/standard";
+import { readChartFolder } from "../../../packages/sdk/src/node";
+import { repoRoot } from "./repo";
+import { server, type Server } from "./net";
+import { remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
+import { repoIndex } from "./index-build";
+import { search } from "./search";
+
+export interface ChartIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
+type Json = Record<string, any>;
+
+function load(dir: string): { chart?: Chart; error?: string } {
+  const f = join(dir, "chart.json");
+  if (!existsSync(f)) return { error: `no chart.json in ${dir}` };
+  try { return { chart: JSON.parse(readFileSync(f, "utf8")) as Chart }; } catch { return { error: `${f} is not JSON` }; }
+}
+
+function readValues(file: string | undefined, io: ChartIO): { values?: Json; error?: string } {
+  if (!file) return { values: {} };
+  try {
+    const v = JSON.parse(readFileSync(resolve(io.cwd, file), "utf8"));
+    if (!v || typeof v !== "object" || Array.isArray(v)) return { error: `--values: ${file} must hold a JSON object` };
+    return { values: v };
+  } catch { return { error: `--values: ${file} is not a JSON file` }; }
+}
+
+const en = (x: unknown) => (x && typeof x === "object" ? String((x as Json).en ?? "") : String(x ?? ""));
+const argsText = (a: unknown) => (a && typeof a === "object" && Object.keys(a).length ? " " + JSON.stringify(a) : "");
+const checkText = (c: Json | undefined) => (c ? `${c.type}${c.id ? ` ${c.id}` : c.key ? ` ${c.key}` : c.channel ? ` ${c.channel}` : ""}` : "");
+
+/** A release plan in chart words: the charts it requires, its sign-ins, its parts (with their undo), its proofs. */
+export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: { ok: boolean; reason?: string; detail?: string }, where: string, bindings: Record<string, Binding> = {}): string[] {
+  const steps = (fragment.quests[0]?.steps ?? []) as Json[];
+  const undo = new Map(((fragment.quests[1]?.steps ?? []) as Json[]).map(s => [String(s.id).replace(/^undo-/, ""), s]));
+  const of = (p: string) => steps.filter(s => String(s.id).startsWith(p));
+  const lines = [`${c.id} ${c.version} (${c.kind}) on ${where}: ${can.ok ? "installable" : `not installable: ${can.detail} (${can.reason})`}`];
+  // What the consent step says first: the risk level and its reasons, then what the chart needs of the network.
+  // Each need and the provider it goes with: reuse is never invisible.
+  const needs = bindingLines(c.title, bindings).en;
+  if (needs.length) lines.push("needs:", ...needs.map(x => `  ${x.replace(/^- /, "")}`));
+  const risk = riskLines(riskOf(c, {}, Object.keys(bindings).length ? bindingIds(bindings) : undefined)).en;
+  lines.push("risk:", ...risk.map(x => `  ${x}`));
+  const net = networkLines(c, withBindings(values, bindings)).en;
+  if (net.length) lines.push("network:", ...net.map(x => `  ${x}`));
+  const vals = Object.entries(values);
+  if (vals.length) lines.push("values:", ...vals.map(([k, v]) => `  ${k} = ${JSON.stringify(v)}`));
+  const req = of("requires-");
+  if (req.length) lines.push("requires:", ...req.map(s => `  ${String(s.id).slice(9)}${s.check?.range ? ` ${s.check.range}` : ""}`));
+  const si = of("signin-");
+  if (si.length) lines.push("sign-ins:", ...si.map(s => `  ${String(s.id).slice(7).padEnd(20)} ${s.run?.do ?? ""}${(s.inputs ?? []).length ? `  (asks: ${(s.inputs as Json[]).map(i => i.id).join(", ")})` : ""}`));
+  const parts = of("part-");
+  if (parts.length) lines.push("parts:", ...parts.map(s => {
+    const id = String(s.id).slice(5), u = undo.get(id);
+    return `  ${id.padEnd(20)} ${s.run?.do ?? ""}${argsText(s.run?.args)}${u ? `   undo: ${u.run?.do}` : "   no undo"}`;
+  }));
+  const proofs = steps.filter(s => s.check && (String(s.id).startsWith("part-") || String(s.id).startsWith("ready-")));
+  if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
+  // Repairs I allow: every box starts unticked; the owner ticks one later with `alta repairs grant <chart> <repair>`.
+  const reps = (expandChart(c, bindings).repairs ?? []) as Json[];
+  if (reps.length) lines.push("repairs (none allowed until you say so):", ...reps.map(r => {
+    const k = repairKind(r.kind);
+    return `  ${String(r.id).padEnd(20)} ${String(r.kind).padEnd(18)} ${k?.grant === "yes" ? "(you may allow it)" : k?.grant === "not-yet" ? "(asked: not offered yet)" : "(always asked)"}${r.suggest ? "  suggested by the author" : ""}`;
+  }));
+  return lines;
+}
+
+/** The same plan as the game renders it: quests and their steps. */
+export function gameLines(fragment: QuestFragment): string[] {
+  const lines: string[] = [];
+  for (const q of fragment.quests) {
+    lines.push(`${q.uid}  ${en(q.title)}`);
+    for (const s of q.steps as Json[]) lines.push(`  ${String(s.id).padEnd(24)} ${String(s.kind).padEnd(7)} ${en(s.title)}${s.run?.do ? `  [runs ${s.run.do}]` : ""}${s.check ? `  [achievement: ${checkText(s.check)}]` : ""}`);
+    lines.push("");
+  }
+  return lines;
+}
+
+/** `alta template <dir> [--host] [--values FILE] [--renderer game] [--json]` (read only). */
+/** `--bind need=provider` (repeatable, or comma separated): the player's own pick per need. */
+export function parseBinds(xs: string[] | string | undefined): { picked?: Record<string, string>; error?: string } {
+  const list = (Array.isArray(xs) ? xs : xs ? [xs] : []).flatMap(x => x.split(",")).map(x => x.trim()).filter(Boolean);
+  const picked: Record<string, string> = {};
+  for (const x of list) {
+    const m = /^([a-z][a-z0-9-]{0,31})=([a-z][a-z0-9-]{0,31})$/.exec(x);
+    if (!m) return { error: `--bind ${x}: need=provider, such as mind=local` };
+    picked[m[1]] = m[2];
+  }
+  return list.length ? { picked } : {};
+}
+
+export function template(dir: string, o: { host?: string; values?: string; renderer?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): number {
+  const at = resolve(io.cwd, dir);
+  const { chart, error } = load(at);
+  if (!chart) { io.err(error!); return 2; }
+  const errors = chartProblems(chart, { files: readChartFolder(at) }).filter(p => p.level !== "warning");
+  if (errors.length) { io.err(`${dir} does not pass alta lint:\n${errors.map(p => `  ${formatChartProblem(p)}`).join("\n")}`); return 1; }
+  const host = (o.host ?? "local") as RefHostId;
+  if (!REF_HOST_IDS.includes(host)) { io.err(`--host: one of ${REF_HOST_IDS.join(", ")}`); return 2; }
+  if (o.renderer !== undefined && o.renderer !== "game") { io.err("--renderer: game (the only renderer besides the plain plan)"); return 2; }
+  const v = readValues(o.values, io);
+  if (!v.values) { io.err(v.error!); return 2; }
+  const vp = chosenProblems(chart.values as never, v.values);
+  if (vp.length) { io.err(`--values:\n${vp.map(x => `  ${x}`).join("\n")}`); return 1; }
+  const values = withDefaults(chart.values as never, v.values) as Json;
+  const b = parseBinds(o.bind);
+  if (b.error) { io.err(b.error); return 2; }
+  const world = { ...(b.picked ? { picked: b.picked } : {}), ...(o.localOnly ? { localOnly: true } : {}) };
+  const bindings = bind(chart, world, REF_HOSTS[host]);
+  for (const [need, p] of Object.entries(b.picked ?? {})) {
+    if (!bindings[need]) { io.err(`--bind ${need}: not a need of ${chart.id}`); return 2; }
+    if (!bindings[need].candidates.includes(p)) { io.err(`--bind ${need}=${p}: ${need} may be ${bindings[need].candidates.join(", ") || "nothing here"}`); return 2; }
+  }
+  const can = installability(chart, REF_HOSTS[host], world);
+  const fragment = chartToQuests(chart, { values, removing: true, bindings });
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
+  io.out((o.renderer === "game" ? gameLines(fragment) : planLines(chart, values, fragment, can, host, bindings)).join("\n").replace(/\n+$/, ""));
+  return 0;
+}
+
+const stateDir = () => join(process.env.WORLD_HOME ?? homedir(), ".local/state/alta/charts");
+
+const readJson = (f: string): unknown => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+
+/** The revisions of a release, read from its records (older installs from release.json and the archive). */
+export function releaseRecords(id: string): { current: Json | null; releases: ReleaseRecord[] } {
+  const dir = join(stateDir(), id), recs = join(dir, "releases");
+  const records = existsSync(recs) ? (readdirSync(recs) as string[]).filter(f => /^\d+\.json$/.test(f)).map(f => readJson(join(recs, f))) : [];
+  const archived: unknown[] = [];
+  const arch = join(process.env.WORLD_HOME ?? homedir(), ".local/share/archive");
+  if (existsSync(arch)) for (const day of readdirSync(arch) as string[]) {
+    const d = join(arch, day, "alta-charts", id);
+    if (existsSync(d)) for (const f of readdirSync(d) as string[]) if (/^release\..*\.json$/.test(f)) archived.push(readJson(join(d, f)));
+  }
+  const current = readJson(join(dir, "release.json")) as Json | null;
+  return { current: current?.chart === id ? current : null, releases: releaseHistory(id, records, current, archived) };
+}
+
+/** `alta status --history <chart> [--json]`: each revision of a release, the current one marked. */
+function statusHistory(id: string, o: { json?: boolean }, io: ChartIO): number {
+  if (!CHART_ID.test(id)) { io.err("--history: a chart id"); return 2; }
+  const { current, releases } = releaseRecords(id);
+  if (!releases.length) { io.err(`no release of ${id} on this machine`); return 1; }
+  const cur = Number(current?.revision ?? 0);
+  if (o.json) {
+    io.out(JSON.stringify({ schema: "alta.history/1", chart: id, current: current ? cur : null, ...(current?.pinned ? { pinned: true, pinReason: current.pinReason ?? "" } : {}),
+      releases: releases.map(r => { const { values, kept, ...pub } = r; return { ...pub, kept: !!kept && existsSync(join(kept, "chart.json")) }; }) }, null, 2));
+    return 0;
+  }
+  const lines = [`${"REVISION".padEnd(9)} ${"VERSION".padEnd(10)} ${"DATE".padEnd(17)} ${"REASON".padEnd(14)} ${"DIGEST".padEnd(13)} KEPT`];
+  for (const r of releases) {
+    const reason = r.reason === "rollback" && r.from ? `rollback to ${r.from}` : r.reason;
+    lines.push(`${(String(r.revision) + (r.revision === cur ? " *" : "")).padEnd(9)} ${r.version.padEnd(10)} ${r.date.slice(0, 16).replace("T", " ").padEnd(17)} ${reason.padEnd(14)} ${(r.digest ? r.digest.slice(0, 12) : "-").padEnd(13)} ${r.kept && existsSync(join(r.kept, "chart.json")) ? "yes" : "no"}${r.migrated ? "  (read from an older record)" : ""}`);
+  }
+  lines.push(current ? `* current revision${current.pinned ? `; pinned: ${current.pinReason ?? ""}` : ""}${current.removing ? "; being uninstalled" : ""}` : `${id} is not installed now`);
+  io.out(lines.join("\n"));
+  return 0;
+}
+
+/** `alta status [<chart>] [--history <chart>] [--json]`: the releases of this machine, read from their records. */
+export function status(id: string | undefined, o: { json?: boolean; history?: string }, io: ChartIO): number {
+  if (o.history !== undefined) {
+    if (id && id !== o.history) { io.err("usage: alta status --history <chart>"); return 2; }
+    return statusHistory(o.history, o, io);
+  }
+  const dir = stateDir();
+  const ids: string[] = existsSync(dir) ? readdirSync(dir).filter((x: string) => !id || x === id).sort() : [];
+  const rows = ids.flatMap((x: string): { chart: string; version: string; revision: number; installed: string; state: string; pinned?: string }[] => {
+    try {
+      const r = JSON.parse(readFileSync(join(dir, x, "release.json"), "utf8"));
+      const conds = Object.values(r.conditions ?? {}).filter(c => c && typeof c === "object" && (CONDITION_STATES as readonly unknown[]).includes((c as Condition).state)) as Condition[];
+      return [{ chart: x, version: String(r.version), revision: Number(r.revision ?? 1), installed: String(r.installedAt ?? ""), state: r.removing ? "uninstalling" : worst(conds, r.installedAt).state,
+        ...(r.pinned ? { pinned: String(r.pinReason ?? "") } : {}) }];
+    } catch { return []; }
+  });
+  if (id && !rows.length) { io.err(`no release of ${id} on this machine`); return 1; }
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.status/1", releases: rows }, null, 2)); return 0; }
+  io.out(rows.length ? [`${"CHART".padEnd(24)} ${"VERSION".padEnd(10)} ${"REVISION".padEnd(9)} STATE`, ...rows.map(r => `${r.chart.padEnd(24)} ${r.version.padEnd(10)} ${String(r.revision).padEnd(9)} ${r.state}${r.pinned !== undefined ? `  pinned: ${r.pinned}` : ""}`)].join("\n") : "no release on this machine");
+  return 0;
+}
+
+/** The chart folders this machine installs from: this repository's, then WORLD_CHARTS. */
+export function repoFolders(): { name: string; path: string }[] {
+  const root = repoRoot();
+  return [...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : []),
+    ...String(process.env.WORLD_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "WORLD_CHARTS", path: p }))].filter(r => existsSync(r.path));
+}
+
+export function chartsIn(path: string): { chart: Chart; folder: string }[] {
+  const out: { chart: Chart; folder: string }[] = [];
+  const take = (d: string) => { const { chart } = load(d); if (chart && typeof chart.id === "string") out.push({ chart, folder: d }); };
+  if (existsSync(join(path, "chart.json"))) take(path);
+  for (const n of readdirSync(path) as string[]) { const d = join(path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch { /* unreadable */ } }
+  return out;
+}
+
+export interface RepoOptions {
+  json?: boolean; key?: string; insecureUnsigned?: boolean;
+  out?: string; archives?: string; checkouts?: string; commit?: string; previous?: string;
+  locality?: string; kind?: string; tier?: string; free?: boolean; fits?: boolean; repo?: string;
+}
+
+/**
+ * `alta repo list|search|add|remove|update|index`: list and search read this machine only; add and remove change
+ * ~/.config/alta/repos.json; update is the only one that reaches the network (the repositories' own addresses).
+ */
+export async function repo(sub: string | undefined, words: string[], o: RepoOptions, io: ChartIO): Promise<number> {
+  if (sub === "list") {
+    const rows = repoFolders().map(r => ({ ...r, charts: chartsIn(r.path).length }));
+    const remote = remoteRows();
+    if (o.json) { io.out(JSON.stringify({ schema: "alta.repos/1", repos: rows, remote }, null, 2)); return 0; }
+    const lines = rows.map(r => `${r.name.padEnd(14)} ${String(r.charts).padStart(3)} charts  ${r.name === "WORLD_CHARTS" ? r.path : `this repository: ${r.name}/`}`);
+    lines.push(...remote.map(r => `${r.name.padEnd(14)} ${r.charts === undefined ? "  -" : String(r.charts).padStart(3)} charts  ${r.url}  ${r.updated ? `updated ${r.updated.slice(0, 16).replace("T", " ")}` : "never updated (alta repo update)"}${r.signature === "unsigned accepted" ? "  (unsigned accepted)" : ""}`));
+    io.out(lines.length ? lines.join("\n") : "no chart repository here (alta repo add <name> <url>; or set WORLD_CHARTS, or run inside the Alta OS repository)");
+    return 0;
+  }
+  if (sub === "search") return search(words, o, io);
+  if (sub === "add") { if (words.length > 2) { io.err("usage: alta repo add <name> <url> [--key <public key file>] [--insecure-unsigned]"); return 2; } return repoAdd(words[0], words[1], { key: o.key, insecureUnsigned: o.insecureUnsigned }, io); }
+  if (sub === "remove") { if (words.length > 1) { io.err("usage: alta repo remove <name>"); return 2; } return repoRemove(words[0], io); }
+  if (sub === "update") { if (words.length > 1) { io.err("usage: alta repo update [<name>]"); return 2; } return repoUpdate(words[0], io); }
+  if (sub === "index") { if (words.length > 1) { io.err("usage: alta repo index <folder>"); return 2; } return repoIndex(words[0], o, io); }
+  io.err("usage: alta repo list | search [<words>] | add <name> <url> | remove <name> | update [<name>] | index <folder>");
+  return 2;
+}
+
+// ------------------------------------------------------------------ install and uninstall, through the server
+
+// The client of the machine's server lives in net.ts, with the rest of the network code of `alta`.
+export { server, type Server } from "./net";
+
+const checkKey = (c: Json) => JSON.stringify(Object.keys(c).sort().reduce((o: Json, k) => ({ ...o, [k]: c[k] }), {}));
+export const why = (b: Json) => String(b?.error ?? b?.message ?? "refused") + (Array.isArray(b?.problems) ? `\n  ${b.problems.map((p: unknown) => (typeof p === "string" ? p : JSON.stringify(p))).join("\n  ")}` : "");
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function freshGame(s: Server, last: { at: number }): Promise<Json> {
+  // The server checks again at most once every 2 s.
+  const wait = last.at + 2100 - Date.now();
+  if (wait > 0) await pause(wait);
+  last.at = Date.now();
+  return (await s.get("/api/game?fresh=1")).body;
+}
+
+/** Plans one step, runs it with the owner's yes, waits for its end. */
+async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number): Promise<boolean> {
+  const p = await s.post("/api/runs/plan", { quest, step: step.id, values: {} });
+  if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return false; }
+  const card = p.body.card ?? {};
+  io.out(`  ${step.id}: ${card.summary ?? (en(card.title) || step.run?.do)}${card.command ? `\n      ${card.command}` : ""}`);
+  const r = await s.post("/api/runs/run", { planId: p.body.planId, agree: true });
+  if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return false; }
+  for (const end = Date.now() + timeoutMs; Date.now() < end;) {
+    const v = (await s.get(`/api/runs/${r.body.id}`)).body;
+    if (v.state && v.state !== "running") {
+      if (v.state === "ok") { io.out("      done"); return true; }
+      io.err(`      ${v.state}: ${v.error ?? "see the run journal"}`);
+      return false;
+    }
+    await pause(250);
+  }
+  io.err(`      still running after ${Math.round(timeoutMs / 1000)} s: see \`alta status\``);
+  return false;
+}
+
+/**
+ * Runs the steps of the game's quest for a release, in order: what the owner's --yes agreed to. `rewrite`: the steps
+ * that run again even though their proof holds (an agent whose files the new revision changes).
+ */
+async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
+  const last = { at: 0 };
+  let g = await freshGame(s, last);
+  const q = (g.game?.branches ?? []).flatMap((b: Json) => b.quests).find((x: Json) => x.uid === uid);
+  if (!q) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
+  const passes = (c: Json | undefined) => !!c && g.checks?.[checkKey(c)]?.status === "pass";
+  for (const step of q.steps as Json[]) {
+    if (step.kind === "choice") continue; // the owner's yes: --yes
+    if (!step.run) {
+      if (String(step.id).startsWith("requires-") && !passes(step.check)) { io.err(`  ${step.id}: install ${step.check?.id ?? "it"} first`); return 1; }
+      continue;
+    }
+    if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there`); continue; }
+    if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
+      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the game, then run the command again`);
+      return 1;
+    }
+    if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;
+    g = await freshGame(s, last);
+  }
+  g = await freshGame(s, last);
+  const proofs = (q.steps as Json[]).filter(x => x.check && !String(x.id).startsWith("requires-"));
+  const ok = proofs.every(x => passes(x.check));
+  if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x.check])).values()].map(c => `  ${passes(c) ? "ok     " : "not yet"} ${checkText(c)}`)].join("\n"));
+  // Every change ran: the release is installed. A proof that does not hold yet is its state (`alta status`), not a failure.
+  if (!ok) io.out("some proofs do not hold yet: `alta status` follows them");
+  return 0;
+}
+
+/** The agent files edited by hand since they were installed, as lines; the hint says how to go on. */
+function editedLines(e: Json | undefined, verb: string, id: string, replace: boolean): { lines: string[]; stop: boolean } {
+  if (!e || e.state !== "edited") return { lines: e?.state === "unknown" ? ["installed files: not compared (the files of the installed version were not kept here)"] : [], stop: false };
+  const lines = ["agent files changed since they were installed:", ...(e.files as Json[]).map(f => `  ${String(f.state).padEnd(8)} ${f.agent}/${f.file}`)];
+  if (replace) return { lines: [...lines, "  --replace-edited: they go to the archive, then the files of this version are written"], stop: false };
+  return { lines: [...lines, `  nothing changed: keep a copy of your changes, then \`alta ${verb} ${id} --replace-edited\` (what it replaces goes to the archive)`], stop: true };
+}
+
+/** `alta install|upgrade <chart> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`. */
+export async function install(id: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): Promise<number> {
+  const s = server(o.server);
+  if (typeof s === "string") { io.err(s); return 2; }
+  const v = readValues(o.values, io);
+  if (!v.values) { io.err(v.error!); return 2; }
+  let t;
+  try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
+  const rel = t.body.release as Json | undefined;
+  if (rel?.removing) { io.err(`${id} is being uninstalled: finish with \`alta uninstall ${id} --yes\``); return 1; }
+  if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed here (revision ${rel.revision}): \`alta upgrade ${id}\` makes a new revision`); return 1; }
+  if (o.upgrade && !rel) { io.err(`${id} is not installed here: \`alta install ${id}\``); return 1; }
+  // A pinned release is never upgraded, not even with --yes: it is skipped with its reason.
+  if (rel?.pinned) { io.err(`${id} skipped: pinned at ${rel.version}${rel.pinReason ? ` (${rel.pinReason})` : ""}; \`alta chart unpin ${id}\` first`); return 1; }
+  // An upgrade keeps the release's values; --values changes some of them.
+  const values = { ...(o.upgrade ? rel?.values ?? {} : {}), ...v.values };
+  const b = parseBinds(o.bind);
+  if (b.error) { io.err(b.error); return 2; }
+  const need = { ...(b.picked ? { bindings: b.picked } : {}), ...(o.localOnly ? { localOnly: true } : {}) };
+  t = await s.post("/api/charts/template", { id, values, ...need });
+  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
+  if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
+  if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
+  io.out(planLines(t.body.chart, t.body.values, t.body.fragment, t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
+  const rewrite = (t.body.rewrite ?? []) as string[];
+  if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
+  const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", id, !!o.replaceEdited);
+  if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
+  if (ed.stop) return 1;
+  if (!t.body.installable?.ok) return 1;
+  const missing = ((t.body.fragment?.quests?.[0]?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
+  if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
+  if (!o.yes) { io.out(`\nNothing changed. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  const a = await s.post("/api/charts/install", { id, values, ...need, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
+  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}: recorded`);
+  return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
+}
+
+/** `alta rollback <chart> [<revision>] [--yes] [--replace-edited]`: a new revision with an earlier one's version, values and files. */
+export async function rollback(id: string, revision: number | undefined, o: { yes?: boolean; server?: string; timeout?: number; replaceEdited?: boolean }, io: ChartIO): Promise<number> {
+  const s = server(o.server);
+  if (typeof s === "string") { io.err(s); return 2; }
+  let p;
+  try { p = await s.post("/api/charts/rollback/plan", { id, ...(revision !== undefined ? { revision } : {}) }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  if (p.status !== 200) { io.err(`${id}: ${why(p.body)}`); return 1; }
+  const b = p.body;
+  if (b.refused) { io.err(`${id} skipped: ${b.refused.detail}${b.refused.reason === "Pinned" ? `; \`alta chart unpin ${id}\` first` : ""}`); return 1; }
+  io.out(`rollback ${id}: revision ${b.from.revision} (${b.from.version}) → revision ${Number(b.from.revision) + 1}, the version and values of revision ${b.to.revision} (${b.to.version})`);
+  const qs = (b.fragment?.quests ?? []) as Json[], pick = (w: string) => qs.find(q => String(q.uid).endsWith(`.${w}`));
+  io.out(planLines(b.chart, b.values, { ...b.fragment, quests: [pick("rollback"), pick("remove")].filter(Boolean) }, b.installable, s.base).join("\n"));
+  const rewrite = (b.rewrite ?? []) as string[];
+  if (rewrite.length) io.out(`written again (this version has other files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
+  const ed = editedLines(b.edited, "rollback", id, !!o.replaceEdited);
+  if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
+  if (ed.stop) return 1;
+  if (!b.installable?.ok) return 1;
+  if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to go back: each part runs as planned above, nothing else; nothing is deleted."); return 0; }
+  const a = await s.post("/api/charts/rollback", { id, ...(revision !== undefined ? { revision } : {}), ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
+  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision} (back to revision ${a.body.from}): recorded`);
+  return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
+}
+
+/** `alta chart pin <chart> --reason <text>` and `alta chart unpin <chart>`: through the machine's server. */
+export async function pinRelease(id: string, o: { pin: boolean; reason?: string; server?: string; json?: boolean }, io: ChartIO): Promise<number> {
+  if (o.pin && !o.reason) { io.err("--reason: why this version stays, in one line (it is shown each time an upgrade is skipped)"); return 2; }
+  const s = server(o.server);
+  if (typeof s === "string") { io.err(s); return 2; }
+  let r;
+  try { r = await s.post(o.pin ? "/api/charts/pin" : "/api/charts/unpin", o.pin ? { id, reason: o.reason } : { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  if (r.status !== 200) { io.err(`${id}: ${why(r.body)}`); return 1; }
+  if (o.json) { io.out(JSON.stringify(r.body, null, 2)); return 0; }
+  io.out(o.pin ? `${id} pinned at ${r.body.version}: ${r.body.pinReason}\nupgrades and rollbacks are skipped until \`alta chart unpin ${id}\`` : `${id} unpinned: \`alta upgrade ${id}\` works again`);
+  return 0;
+}
+
+/** `alta uninstall <chart> [--yes] [--server URL]`: each part's undo, then the release goes to the archive. */
+export async function uninstall(id: string, o: { yes?: boolean; server?: string; timeout?: number }, io: ChartIO): Promise<number> {
+  const s = server(o.server);
+  if (typeof s === "string") { io.err(s); return 2; }
+  let t;
+  try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
+  const undo = ((t.body.fragment?.quests?.[1]?.steps ?? []) as Json[]);
+  io.out([`uninstall ${id}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
+  const m = await s.post("/api/charts/remove", { id });
+  if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }
+  const g = await freshGame(s, { at: 0 });
+  const q = (g.game?.branches ?? []).flatMap((b: Json) => b.quests).find((x: Json) => x.uid === m.body.quest);
+  for (const step of (q?.steps ?? []) as Json[]) if (step.run && !(await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000))) return 1;
+  const f = await s.post("/api/charts/forget", { id });
+  if (f.status !== 200) { io.err(`${id}: ${why(f.body)}`); return 1; }
+  io.out(`release ${id}: uninstalled, its record archived`);
+  return 0;
+}

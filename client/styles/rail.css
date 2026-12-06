@@ -1,0 +1,51 @@
+/* The quest rail in the game (client/quests/rail.ts): the library's styles and the theme of the game's look, then only what the
+   game needs around it. The world, the HUD and the guide's card move out from under the rail (--rail-w, set from
+   alta-rail-size; --rail-h for the sheet on a phone). A universe's skin.css may add to it. */
+@import "../../packages/ui/styles/game.css";
+
+#rail { z-index: 22; }
+/* While the guide plays, the rail is above its veil: it holds the quest to do. The veil darkens the world only. */
+body.guiding #rail { z-index: 36; }
+@media (min-width: 720px) { body.railed #guide { right: var(--rail-w); } }
+
+/* The HUD on the right and in the middle moves into what is left of the window. */
+body.railed { --rail-w: 0px; --rail-h: 0px; }
+@media (min-width: 720px) {
+  body.railed #right { right: calc(var(--rail-w) + 12px); transition: right 360ms cubic-bezier(.2, 0, 0, 1); }
+  body.railed :is(#topbar, #actionbar, #toasts) { left: calc((100vw - var(--rail-w)) / 2); transition: left 360ms cubic-bezier(.2, 0, 0, 1); }
+  body.railed #help { right: var(--rail-w); }
+  body.railed #panel { right: calc(var(--rail-w) + 324px); }
+  body.railed .gCard { width: min(820px, calc(100vw - var(--rail-w) - 32px)); }
+  body.railed #window { left: calc((100vw - var(--rail-w)) / 2); width: min(1060px, calc(100vw - var(--rail-w) - 40px)); }
+  body.railTight #minimapBox { bottom: 92px; }
+  body.railTight #help { display: none; }
+  body.railNarrow #topbar { left: calc(260px + (100vw - var(--rail-w) - 260px) / 2); }
+  body.railNarrow #right { top: 84px; }
+  body[data-rail="full"] :is(#topbar, #right, #actionbar, #help, #minimapBox, #party) { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { body.railed :is(#right, #topbar, #actionbar, #toasts) { transition: none; } }
+
+/* A phone: the rail is a sheet at the bottom; the action bar and the guide's card sit above it. */
+@media (max-width: 719.98px) {
+  body.railed #actionbar { bottom: calc(var(--rail-h) + 8px); }
+  body.railed .gCard { bottom: calc(var(--rail-h) + 8px); }
+  body.railed #help { display: none; }
+}
+
+/* The game's bodies inside a step (client/quests/bodies.ts). */
+#rail .railBody { display: flex; flex-direction: column; gap: 14px; }
+#rail .railCtl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#rail .railNote { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+#rail .railCmd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--aui-color-line); border-radius: var(--aui-radius-md); background: var(--aui-color-raised); }
+#rail .railCmd pre { flex: 1; margin: 0; overflow: auto; font: 12.5px/1.5 var(--aui-font-mono); color: var(--aui-color-ink); white-space: pre-wrap; word-break: break-all; }
+#rail .railAsk { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--aui-color-line); border-radius: var(--aui-radius-md); }
+#rail .railAsk b { font: 600 11px/16px var(--aui-font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--aui-color-muted); }
+#rail .railAsk q { font-size: var(--aui-text-md, 15px); color: var(--aui-color-ink); quotes: "« " " »"; }
+#rail .railAsk small { color: var(--aui-color-muted); }
+
+/* A click or a drag on the panel's chrome (heads, buttons) selects nothing; what is said there can still be copied. */
+#rail :is([data-part="step-head"], button, [role="radio"]) { -webkit-user-select: none; user-select: none; }
+
+/* The journal reads the same chain; its step to do opens the rail (client/quests/detail.ts). */
+#window .qdChain { margin-top: 14px; }
+#window [data-part="open-in-rail"] { align-self: flex-start; width: auto; }

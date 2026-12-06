@@ -1,0 +1,53 @@
+name: Report a chart
+description: A chart of this repository does harm, lies about what it does, or breaks a rule. Read by a moderator within one working day.
+title: "Report: "
+labels: ["report", "needs-moderator"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A moderator reads every report within one working day (MODERATION.md).
+        Do not paste secrets, tokens or personal data. If the chart can take over a machine or leak data and you
+        would rather not say how in public, use "Report a security problem privately" instead: it stays private.
+  - type: input
+    id: chart
+    attributes:
+      label: Chart id
+      description: As alta search or the game shows it.
+      placeholder: evening-walk
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Leave empty if every version is concerned.
+      placeholder: 1.0.0
+  - type: dropdown
+    id: reason
+    attributes:
+      label: What is wrong
+      options:
+        - It does something harmful or hidden (malware, data sent away, instructions to ignore the owner)
+        - It uses the network or a service it does not declare
+        - It holds personal data or a secret
+        - It pretends to be someone else, or uses a name or mark it has no right to
+        - Its licence or its content is not the publisher's to share
+        - It does not work as its summary says
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you saw
+      description: Which file, which step, what happened. Describe it; quoting a harmful instruction in full is not needed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed every secret, token and personal detail from this report.
+          required: true

@@ -1,0 +1,78 @@
+// Executor tablet.pair { device, code? }: pairs the player's tablet with Alta.
+//
+// - reMarkable: `rmapi` (ddvk fork) pairs with a one-time code from https://my.remarkable.com/device/desktop/connect.
+//   The workflow's own rule (modules/remarkable/skills/remarkable/SKILL.md, "Pairing"): run rmapi with the code on its
+//   standard input. Way `page`: the code typed in the card reaches `rmapi ls /` by standard input only (never argv,
+//   never the environment), the Buffer is zeroed after, and any echo of it in the output becomes •••. Way `terminal`:
+//   without a code, a Terminal window runs `rmapi ls /` and rmapi asks the code itself. rmapi keeps its own token
+//   (~/Library/Application Support/rmapi/rmapi.conf, never read here: only whether it exists).
+// - iPad: nothing to pair (iCloud Drive): the step installs the workflow ipad (same as workflow.install).
+// Needs rmapi (`installs: { pkg: "rmapi" }`). Undo: remove the device at my.remarkable.com. Proof: `module`.
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { bin } from "../lib/bins.mjs";
+import { HOME } from "../lib/paths.mjs";
+import { argsProblems } from "./args.mjs";
+import { runProgram } from "./proc.mjs";
+import { openInTerminal } from "./terminal.mjs";
+import workflow from "./workflow-install.mjs";
+
+const t = (en, fr) => ({ en, fr });
+const LS = ["ls", "/"];
+
+export const rmapi = () => { const p = bin("rmapi"); return p.includes("/") ? p : null; };
+export const paired = () => [join(HOME, "Library", "Application Support", "rmapi", "rmapi.conf"), join(HOME, ".config", "rmapi", "rmapi.conf")].some(existsSync);
+
+export default {
+  id: "tablet.pair",
+  validate(a) { return argsProblems("tablet.pair", a); },
+  async probe(a) {
+    if (a.device === "ipad") return { ipad: await workflow.probe({ id: "ipad" }) };
+    return { installed: !!rmapi(), paired: paired() };
+  },
+  async plan(a, probe) {
+    if (a.device === "ipad") {
+      const card = await workflow.plan({ id: "ipad" }, probe.ipad);
+      return { ...card, title: t("Link your iPad", "Relie ton iPad"), summary: "Install the iPad delivery (iCloud Drive)" };
+    }
+    const card = {
+      summary: "Pair the reMarkable with a one-time code",
+      title: t("Pair your reMarkable", "Appaire ta reMarkable"),
+      body: {
+        en: "Get a one-time code at my.remarkable.com (Device, Desktop, Connect) and type it here, or leave it empty to type it in a Terminal window. rmapi keeps the pairing on this Mac; the game keeps nothing.",
+        fr: "Prends un code à usage unique sur my.remarkable.com (Appareil, Ordinateur, Connecter) et tape-le ici, ou laisse vide pour le taper dans une fenêtre Terminal. rmapi garde l'appairage sur ce Mac ; le jeu ne garde rien.",
+      },
+      command: "rmapi ls /",
+      writes: ["rmapi's own pairing on this Mac"],
+      reversible: true,
+      undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("Remove this Mac from your devices at my.remarkable.com.", "Retire ce Mac de tes appareils sur my.remarkable.com.") },
+      open: "https://my.remarkable.com/device/desktop/connect",
+    };
+    if (probe.paired) card.already = t("This Mac is already paired: nothing will change.", "Ce Mac est déjà appairé : rien ne changera.");
+    if (!probe.installed) {
+      card.missing = { pkg: "rmapi", text: t("rmapi is not installed yet.", "rmapi n'est pas encore installé.") };
+      card.blocked = t("Install rmapi first.", "Installe d'abord rmapi.");
+    }
+    return card;
+  },
+  async run(a, ctx) {
+    if (a.device === "ipad") return workflow.run({ id: "ipad" }, ctx);
+    const { signal, log } = ctx;
+    const p = rmapi();
+    if (!p) return { ok: false, error: "rmapi is not installed" };
+    if (paired()) return { ok: true, paired: true, already: true };
+    const code = typeof ctx.secret === "function" ? ctx.secret("code") : null;
+    if (!code || !code.length) {
+      // Way terminal: rmapi asks the code itself; nothing passes through the game.
+      return openInTerminal({ name: "rmapi", args: LS, banner: "Alta: pair your reMarkable. Type the one-time code from my.remarkable.com.", log });
+    }
+    const words = code.toString("utf8").trim();
+    try {
+      const r = await runProgram(p, LS, { stdin: Buffer.from(words + "\n", "utf8"), signal, timeoutMs: 120_000, hide: [words], onLine: l => log?.(l) });
+      return r.code === 0 && paired() ? { ok: true, paired: true } : { ok: false, error: "the code was not accepted (a code works once, for a few minutes)" };
+    } finally {
+      code.fill(0);
+    }
+  },
+};

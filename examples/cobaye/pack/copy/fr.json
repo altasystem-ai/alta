@@ -1,0 +1,13 @@
+{
+  "ui.title": "Kelpmere",
+  "intro": [
+    "Chaque esprit est un récif à la dérive.",
+    "Le tien pousse dans un étang calme, autour d'un récif-cœur où dort un vieux buccin.",
+    "Tout est vrai ici : chaque halle d'algues, chaque courant tourne vraiment sur ta machine."
+  ],
+  "giver.daemon": "Le vieux buccin remue et murmure une tâche.",
+  "giver.architect": "L'oursinier tapote la roche : quelque chose de neuf pourrait pousser ici.",
+  "giver.operator": "L'anguille s'enroule autour de toi : un courant doit tourner.",
+  "giver.reviewer": "La raie lève sa lanterne : regarde de plus près.",
+  "giver.guardian": "Le gardien fait claquer ses pinces : une porte demande du soin."
+}

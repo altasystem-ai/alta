@@ -1,0 +1,253 @@
+// "Do it" for authors (alta.game/0.3): what a step can ask, run and prove, as data an author or a tool can read, and
+// small builders that write a valid step. Pure, like the rest of the SDK.
+//
+//   executorParams(id)   the arguments an executor takes from `run.args` (name, kind, closed list, bounds, required)
+//   EXECUTOR_GUIDE       one line per executor: what it does on the player's machine, in words
+//   CHECK_TYPES          every check type: its fields, when it passes, who answers it, since which version
+//   HUMAN_INFO           the six reasons a step stays with the player
+//   fromInput, fromAnswer, actionStep, humanStep, stepProblems
+//
+// The closed lists themselves stay in core/ (EXECUTORS, HUMAN_REASONS, INPUT_KINDS): these tables only describe them,
+// and tests/sdk.test.ts keeps both in step (every executor and every check type described, nothing more).
+
+import { EXECUTORS, executorInfo, paramKind, paramRequired, paramValues, type ExecutorInfo, type ParamSpec } from "../../../core/runs/executors";
+import { HUMAN_REASONS, type Check, type HumanReason, type RunSpec, type Step, type Text } from "../../../core/quests/standard";
+import type { ArgValue, Input, InputKind } from "../../../core/runs/inputs";
+import { validate } from "./kinds";
+import type { Problem } from "./explain";
+
+// ---------------------------------------------------------------- executors
+
+/** One argument an executor takes, flattened for a table or a form. */
+export interface ParamInfo {
+  name: string;
+  /** The kind of value (a closed list is a `choice`). */
+  kind: InputKind;
+  /** The closed list of values, when there is one. */
+  values?: readonly string[];
+  required: boolean;
+  max?: number;
+  min?: number;
+  pattern?: string;
+}
+
+/** The arguments an executor takes from a step's `run.args`, in order. Undefined for an unknown executor. */
+export function executorParams(id: string): ParamInfo[] | undefined {
+  const e = executorInfo(id);
+  if (!e) return undefined;
+  return Object.entries(e.args ?? {}).map(([name, s]: [string, ParamSpec]) => {
+    const o = Array.isArray(s) ? {} : (s as { max?: number; min?: number; pattern?: string });
+    return {
+      name, kind: paramKind(s), required: paramRequired(s),
+      ...(paramValues(s) ? { values: paramValues(s) } : {}),
+      ...(o.max !== undefined ? { max: o.max } : {}), ...(o.min !== undefined ? { min: o.min } : {}), ...(o.pattern !== undefined ? { pattern: o.pattern } : {}),
+    };
+  });
+}
+
+/** What each executor does on the player's machine, in one sentence (English; the docs show it as is). */
+export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
+  "agent.message": "Sends a message to one of the player's agents (used by missions and the guide).",
+  "item.data": "Adds the data of a chart to the game (quests, a universe); writes only the game's own folder.",
+  "workflow.install": "Installs a workflow of the module index (`alta-step modules apply --with <id>`).",
+  "automation.enable": "Turns an automation on (`openclaw cron enable`); undone by turning it off.",
+  "automation.disable": "Turns an automation off (`openclaw cron disable`); undone by turning it on.",
+  "skill.install": "Installs an OpenClaw skill by its `@owner/name` (`openclaw skills install`).",
+  "setup.brew": "Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).",
+  "setup.base": "Installs the base programs of the machine, in a Terminal window the player watches.",
+  "setup.alta-os": "Runs the Alta OS installer, in a Terminal window the player watches.",
+  "setup.machine": "Prepares the whole machine, in a Terminal window the player watches.",
+  "setup.claude-signin": "Points OpenClaw at the player's Claude sign-in (OpenClaw's own login, in a Terminal window).",
+  "setup.openai-signin": "Points OpenClaw at the player's ChatGPT sign-in (OpenClaw's own login, in a Terminal window).",
+  "setup.other-signin": "Gives OpenClaw an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.",
+  "setup.daemon-name": "Gives the main agent its name (`openclaw agents set-identity`); the old name comes back on undo.",
+  "setup.alta-plan": "Reads what an install part would do (`alta-step <part> plan`); changes nothing.",
+  "setup.alta-apply": "Applies an install part (`alta-step <part> apply`), with progress.",
+  "setup.alta-check": "Checks an install part (`alta-step <part> check`); changes nothing.",
+  "llm.signin": "The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen.",
+  "signin.cli": "Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.",
+  "pkg.install": "Installs a program of a closed list with Homebrew (`brew install`), with progress.",
+  "openclaw.config-set": "Changes one OpenClaw setting of a closed list (`openclaw config set`); the old value comes back on undo.",
+  "mac.open-pane": "Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card.",
+  "app.open": "Opens an app (OpenClaw, Alta). Changes nothing: no card.",
+  "channel.connect": "Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login.",
+  "channel.pair-approve": "Approves the pairing code a chat channel sent (`openclaw pairing approve`).",
+  "connector.connect": "Connects a Google account: Google's page opens in the browser, the token goes to the Keychain.",
+  "automation.run": "Runs an automation once and waits for it (may send a message, may cost a model call).",
+  "agent.create": "Creates an agent of an installed Agent Chart: its text files go into its own workspace, then OpenClaw adds it with the tools the chart allows; undone by moving it to the archive.",
+  "agent.archive": "Puts an agent of a chart away: its workspace moves to the archive (never deleted) and OpenClaw no longer lists it.",
+  "service.restart": "Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run.",
+  "model.pull": "Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run.",
+  "signin.refresh": "Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run.",
+  "channel.reconnect": "Reconnects a chat channel with what it already holds. In the list, not in this version yet.",
+  "gateway.recover": "Recovers a Gateway whose lock is held by a process that died (the engine's own safety checks, else it changes nothing). A repair a grant may run.",
+  "prefs.set": "Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it.",
+  "backup.init": "Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown.",
+  "backup.run": "Makes a backup now, with progress.",
+  "backup.restore-test": "Restores the last backup to a temporary place to prove it can be restored.",
+  "tablet.pair": "Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow).",
+  "voice.hear": "Records a few seconds in the card and says what it heard; keeps nothing.",
+  "voice.make": "Makes the agent's local voice (a preset, a description, or a recording of the player), with progress.",
+  "voice.say": "Plays a line of a closed list in the agent's voice. Changes nothing: no card.",
+  "memory.import": "Imports notes into the agent's memory (an Obsidian vault, read only).",
+  "openclaw.read": "Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card.",
+};
+
+/** The executors as a table: each executor of the closed list, with what it does in one sentence and its arguments. */
+export function executorTable(): (ExecutorInfo & { does: string; params: ParamInfo[] })[] {
+  return EXECUTORS.map(e => ({ ...e, does: EXECUTOR_GUIDE[e.id] ?? "", params: executorParams(e.id) ?? [] }));
+}
+
+// ---------------------------------------------------------------- checks
+
+/** Who answers a check: the game itself from what it already holds, or the player's server by reading the machine. */
+export type CheckAnswer = "core" | "server" | "core-or-server";
+
+export interface CheckTypeInfo {
+  type: string;
+  /** The fields after `type`, as written in a step: `{ "type": "bin", "name": "codex" }` → `name`. */
+  fields: { name: string; required: boolean; is: string }[];
+  /** When the check passes (read only), in one sentence. */
+  passes: string;
+  answeredBy: CheckAnswer;
+  /** The first version of alta.game that has it. */
+  since: "0.1" | "0.2" | "0.3";
+  /** A step may declare it (false: the game generates it, e.g. `probe` and `task` in generated quests). */
+  declarable: boolean;
+  example: Check;
+}
+
+const f = (name: string, is: string, required = true) => ({ name, required, is });
+
+/** Every check type of the standard: what `check` can say in a step. A check only reads; it never returns a secret. */
+export const CHECK_TYPES: readonly CheckTypeInfo[] = [
+  { type: "answer", fields: [f("key", "the answer's key, `answers.<key>`")], passes: "the player has answered this question in the game.", answeredBy: "core", since: "0.1", declarable: true, example: { type: "answer", key: "answers.brief.pick-the-time" } },
+  { type: "entity", fields: [f("id", "an entity of the system map"), f("state", "the states that pass, e.g. `[\"running\"]`")], passes: "that entity of the map is in one of these states.", answeredBy: "core", since: "0.1", declarable: true, example: { type: "entity", id: "openclaw", state: ["running"] } },
+  { type: "world", fields: [f("kind", "a kind of entity"), f("state", "the states that count", false), f("min", "at least this many (default 1)", false), f("max", "at most this many", false)], passes: "the map has between `min` and `max` entities of that kind (in those states).", answeredBy: "core", since: "0.1", declarable: true, example: { type: "world", kind: "automation", state: ["running"], min: 1 } },
+  { type: "mission", fields: [], passes: "the agent sent by this mission step came back with an answer.", answeredBy: "core", since: "0.2", declarable: true, example: { type: "mission" } },
+  { type: "seen", fields: [f("key", "`trailer`, or a scene key such as `intro:core.wake`")], passes: "the player watched or skipped that scene in the game.", answeredBy: "core", since: "0.2", declarable: true, example: { type: "seen", key: "trailer" } },
+  { type: "item", fields: [f("id", "a store item id")], passes: "that store item is installed.", answeredBy: "core-or-server", since: "0.2", declarable: true, example: { type: "item", id: "evening-routine" } },
+  { type: "host", fields: [f("mode", "`local` or `hosted`")], passes: "the world runs in this mode (on the player's Mac, or hosted).", answeredBy: "core-or-server", since: "0.3", declarable: true, example: { type: "host", mode: "hosted" } },
+  { type: "identity", fields: [], passes: "the main agent has a name.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "identity" } },
+  { type: "module", fields: [f("id", "a module of the system map")], passes: "that module runs.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "module", id: "briefing" } },
+  { type: "automation", fields: [f("key", "an automation id, or a word of its name"), f("enabled", "`true` or `false`", false), f("ranWithinHours", "it ran within this many hours", false)], passes: "an automation matching the key exists (and is on or off, and ran recently, when asked).", answeredBy: "server", since: "0.1", declarable: true, example: { type: "automation", key: "morning-brief", enabled: true } },
+  { type: "config", fields: [f("path", "an OpenClaw setting, e.g. `talk.provider`"), f("equals", "the value it must have", false)], passes: "that OpenClaw setting is set (to this value, when asked). The value is never sent back.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "config", path: "talk.provider", equals: "local" } },
+  { type: "file", fields: [f("path", "a path under `~/`")], passes: "that file exists under the player's home folder.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "file", path: "~/.local/share/alta/voice/voice.json" } },
+  { type: "skill", fields: [f("name", "a skill name")], passes: "that OpenClaw skill is installed.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "skill", name: "weather" } },
+  { type: "service", fields: [f("url", "an `http://127.0.0.1:<port>` address (or `id`)", false), f("id", "a service of an installed chart (or `url`)", false)], passes: "a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "service", url: "http://127.0.0.1:18789/" } },
+  { type: "agent", fields: [f("id", "an agent id, e.g. `writer`")], passes: "that agent is in OpenClaw's list of agents.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "agent", id: "writer" } },
+  { type: "chart", fields: [f("id", "a chart id"), f("version", "a version range, e.g. `^1.2.0`", false)], passes: "that Agent Chart is installed on this machine (at a version in the range, when given).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "chart", id: "writing-desk" } },
+  { type: "need", fields: [f("id", "the id of a need of the chart (`mind`, `channel`)"), f("chart", "the chart that declares it, when the proof is not that chart's own", false)], passes: "the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the game's own inbox, always passes.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "need", id: "mind" } },
+  { type: "signin", fields: [f("tool", "a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`)")], passes: "the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).", answeredBy: "server", since: "0.2", declarable: true, example: { type: "signin", tool: "gh" } },
+  { type: "model", fields: [f("mind", "`claude`, `codex` or `local`")], passes: "OpenClaw's default model thinks with that mind.", answeredBy: "server", since: "0.2", declarable: true, example: { type: "model", mind: "claude" } },
+  { type: "bin", fields: [f("name", "a program name, e.g. `codex`")], passes: "the program is installed (and, for a known one, its version command answers).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "bin", name: "codex" } },
+  { type: "permission", fields: [f("name", "microphone, speech, accessibility, screen, notifications, camera or location")], passes: "the OpenClaw app of this Mac has that permission.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "permission", name: "microphone" } },
+  { type: "channel", fields: [f("id", "a chat channel, e.g. `telegram`"), f("state", "`configured` (default) or `paired`", false)], passes: "the channel has an account (`configured`), and no pairing request waits (`paired`).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "channel", id: "telegram" } },
+  { type: "account", fields: [f("service", "`google`"), f("scope", "`gmail` or `calendar`", false)], passes: "the account is connected (with that scope).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "account", service: "google", scope: "gmail" } },
+  { type: "backup", fields: [f("maxAgeHours", "the newest backup is younger than this", false), f("restoreTested", "`true`: its restore test passed", false)], passes: "a backup younger than `maxAgeHours` exists (and its restore test passed).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "backup", maxAgeHours: 26 } },
+  { type: "part", fields: [f("id", "a part of the Alta install: machine, mind, memory, agents, map or modules")], passes: "the install engine says that part is done (`alta-step <part> check`).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "part", id: "memory" } },
+  { type: "task", fields: [f("id", "a task of the owner's task file")], passes: "that task is ticked in the owner's task file.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "task", id: "f-0123456789" } },
+  { type: "probe", fields: [f("id", "a probe of the system")], passes: "that measure of the system is healthy.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "probe", id: "disk-space" } },
+];
+
+// ---------------------------------------------------------------- step kinds and input kinds
+
+/** The kinds of step a file may write, and what the player sees for each. */
+export const STEP_KIND_INFO: Readonly<Record<string, string>> = {
+  action: "The game does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it.",
+  check: "Proven by the machine alone: the step completes when its `check` passes.",
+  choice: "The player picks one of `choices`; the answer is kept (`saves`) and can feed later steps.",
+  manual: "Only the player can do it, and the step says why (`human`); a helper `run` and a `check` may still help.",
+  command: "A command the player copies into their own terminal (`cmd`, per system), proven by a `check`.",
+  link: "Opens an https page (`open`), for reading or for an action on another site.",
+  mission: "Sends an agent away with written instructions (`mission`); done when it comes back with an answer.",
+};
+
+/** The kinds of input a step may ask for, and the field the card draws. */
+export const INPUT_KIND_INFO: Readonly<Record<InputKind, string>> = {
+  text: "A text field: 1 to `max` characters (default 200, at most 2000), no control character, an optional anchored `pattern`.",
+  choice: "Buttons or a list: one of `choices` (the same shape as a choice step's).",
+  email: "An e-mail field: a plain address, 254 characters at most.",
+  path: "A path that starts with `~/` or `/Volumes/`, without `..`; `must` says if it must exist, be a folder or a file.",
+  number: "A number field: a finite number between `min` and `max`.",
+  boolean: "A box: true or false.",
+  secret: "A password field: never prefilled, never kept, never shown again; it only feeds an argument the executor declares secret.",
+};
+
+// ---------------------------------------------------------------- human steps
+
+/** The reasons a step stays with the player (`human`), with an example of each. */
+export const HUMAN_INFO: Readonly<Record<HumanReason, { means: string; example: string }>> = {
+  speak: { means: "The player must speak or record themselves.", example: "Say hello out loud." },
+  approve: { means: "A window of the system or of a provider asks for the player's agreement.", example: "Allow the microphone; accept Google's consent page." },
+  device: { means: "Another device, or a physical gesture.", example: "Send a message from your phone." },
+  external: { means: "An action on a third-party site or app.", example: "Create a bot with BotFather." },
+  judge: { means: "The player's opinion, agreement or listening.", example: "This voice suits me; I agree to voice cloning." },
+  before: { means: "It happens before the game exists.", example: "Download and open Alta." },
+};
+export { HUMAN_REASONS };
+
+// ---------------------------------------------------------------- builders
+
+/** `{ "input": id }`: the value of one of the step's inputs. */
+export const fromInput = (id: string): { input: string } => ({ input: id });
+/** `{ "answer": "answers.<key>" }`: an answer already given (the prefix is added when missing). */
+export const fromAnswer = (key: string): { answer: string } => ({ answer: key.startsWith("answers.") ? key : `answers.${key}` });
+
+export interface ActionStepOptions {
+  id: string;
+  title: Text;
+  hint?: Text;
+  /** An executor of the closed list. */
+  run: string;
+  args?: Record<string, ArgValue>;
+  inputs?: Input[];
+  /** The read-only proof; the step passes when it passes, never when the run ends. */
+  check: Check;
+  optional?: boolean;
+  /** When the player must still do a part of it (an action that needs them to speak, for example). */
+  human?: HumanReason;
+}
+
+/** A step the game does: inputs (a form in the plan card) → `run` → a read-only `check`. */
+export function actionStep(o: ActionStepOptions): Step {
+  return {
+    id: o.id, kind: "action", title: o.title, ...(o.hint ? { hint: o.hint } : {}), ...(o.optional ? { optional: true } : {}),
+    ...(o.inputs?.length ? { inputs: o.inputs } : {}),
+    run: { do: o.run, ...(o.args ? { args: o.args } : {}) } as RunSpec,
+    check: o.check, ...(o.human ? { human: o.human } : {}),
+  };
+}
+
+export interface HumanStepOptions {
+  id: string;
+  title: Text;
+  hint?: Text;
+  human: HumanReason;
+  /** A helper that changes nothing (`mac.open-pane`, `app.open`…): one click, no card. */
+  helper?: RunSpec;
+  /** A read-only proof: with it, "I did it" disappears and the proof decides. */
+  check?: Check;
+  /** Or: the step of the same quest whose proof proves this one too. */
+  provenBy?: string;
+}
+
+/** A step only the player can do, with why (`human`), and how the game still helps (a helper, a proof). */
+export function humanStep(o: HumanStepOptions): Step {
+  if (o.check && o.provenBy) throw new Error("humanStep: give check or provenBy, not both");
+  return {
+    id: o.id, kind: "manual", title: o.title, ...(o.hint ? { hint: o.hint } : {}), human: o.human,
+    ...(o.helper ? { run: o.helper } : {}), ...(o.check ? { check: o.check } : {}), ...(o.provenBy ? { provenBy: o.provenBy } : {}),
+  };
+}
+
+/**
+ * The problems of steps on their own: they are put in one quest of a 0.3 fragment and checked with the same rules as
+ * `alta lint` (no game needed). `provenBy` may name any of the steps given.
+ */
+export function stepProblems(steps: Step | Step[]): Problem[] {
+  const list = Array.isArray(steps) ? steps : [steps];
+  const doc = { schema: "alta.quests/0.3", branch: "core", quests: [{ id: "step", uid: "core.step", act: 1, title: { en: "Steps" }, reward: { xp: 10 }, steps: list }] };
+  const game = { schema: "alta.game/0.3", langs: ["en", "fr"], branches: [{ id: "core", quests: [] }] };
+  return validate(doc, { game: game as never }, "quests").problems;
+}

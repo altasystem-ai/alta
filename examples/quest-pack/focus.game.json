@@ -1,0 +1,176 @@
+{
+  "schema": "alta.game/0.3",
+  "langs": ["en", "fr"],
+  "branches": [
+    {
+      "id": "focus",
+      "version": "0.1.0",
+      "title": { "en": "Focus", "fr": "Concentration" },
+      "summary": { "en": "Quiet hours, deep work blocks and a short review each evening.", "fr": "Des heures calmes, des blocs de travail profond et un court bilan chaque soir." },
+      "requires": ["core.wake"],
+      "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] },
+      "acts": [
+        { "id": 1, "title": { "en": "Make room", "fr": "Faire de la place" } },
+        { "id": 2, "title": { "en": "Keep the rhythm", "fr": "Tenir le rythme" }, "level": 2 }
+      ],
+      "skills": [
+        { "id": "focus.quiet", "title": { "en": "Quiet hours", "fr": "Heures calmes" }, "agent": "operator" },
+        { "id": "focus.deep", "title": { "en": "Deep work", "fr": "Travail profond" }, "agent": "architect", "after": "focus.quiet" }
+      ],
+      "quests": [
+        {
+          "id": "quiet-hours",
+          "uid": "focus.quiet-hours",
+          "act": 1,
+          "giver": "operator",
+          "main": true,
+          "title": { "en": "Set your quiet hours", "fr": "Choisis tes heures calmes" },
+          "summary": { "en": "Pick when nothing may disturb you, and let the operator hold the door.", "fr": "Choisis quand rien ne doit te déranger, et laisse l'opérateur tenir la porte." },
+          "requires": ["core.wake"],
+          "reward": { "xp": 60, "skills": ["focus.quiet"] },
+          "steps": [
+            {
+              "id": "when",
+              "kind": "choice",
+              "title": { "en": "When do you focus best?", "fr": "Quand te concentres-tu le mieux ?" },
+              "choices": [
+                { "id": "morning", "label": { "en": "Morning", "fr": "Le matin" } },
+                { "id": "afternoon", "label": { "en": "Afternoon", "fr": "L'après-midi" } }
+              ],
+              "saves": "answers.focus.when"
+            },
+            {
+              "id": "turn-on",
+              "kind": "action",
+              "title": { "en": "Turn on the quiet hours", "fr": "Active les heures calmes" },
+              "hint": { "en": "A plan card shows what changes before anything runs.", "fr": "Une carte de plan montre ce qui change avant que rien ne parte." },
+              "run": { "do": "automation.enable", "args": { "key": "focus-quiet-hours" } },
+              "check": { "type": "automation", "key": "focus-quiet-hours", "enabled": true }
+            }
+          ]
+        },
+        {
+          "id": "first-block",
+          "uid": "focus.first-block",
+          "act": 1,
+          "giver": "architect",
+          "title": { "en": "Plan a first deep work block", "fr": "Prévois un premier bloc de travail profond" },
+          "requires": ["focus.quiet-hours"],
+          "reward": { "xp": 40, "skills": ["focus.deep"] },
+          "steps": [
+            {
+              "id": "plan",
+              "kind": "mission",
+              "title": { "en": "Send the architect to plan tomorrow", "fr": "Envoie l'architecte préparer demain" },
+              "mission": {
+                "agent": "architect",
+                "brief": { "en": "Look at my calendar for tomorrow and propose one 90-minute block for deep work.", "fr": "Regarde mon agenda de demain et propose un bloc de 90 minutes de travail profond." },
+                "editable": true
+              }
+            },
+            {
+              "id": "notes-folder",
+              "kind": "command",
+              "title": { "en": "Make a folder for your notes", "fr": "Crée un dossier pour tes notes" },
+              "cmd": { "macos": "mkdir -p ~/Documents/focus", "linux": "mkdir -p ~/focus" },
+              "optional": true
+            }
+          ]
+        },
+        {
+          "id": "evening-review",
+          "uid": "focus.evening-review",
+          "act": 2,
+          "giver": "daemon",
+          "type": "daily",
+          "reset": { "every": "day", "at": "18:00" },
+          "title": { "en": "Evening review", "fr": "Bilan du soir" },
+          "requires": ["focus.first-block"],
+          "reward": { "xp": 20 },
+          "steps": [
+            { "id": "write", "kind": "check", "title": { "en": "Write three lines in today's note", "fr": "Écris trois lignes dans la note du jour" }, "check": { "type": "file", "path": "~/Documents/focus/today.md" } }
+          ]
+        },
+        {
+          "id": "weekly-plan",
+          "uid": "focus.weekly-plan",
+          "act": 2,
+          "giver": "architect",
+          "type": "daily",
+          "reset": { "every": "week", "at": "09:00", "weekday": 1 },
+          "title": { "en": "Plan the week", "fr": "Prépare la semaine" },
+          "reward": { "xp": 30 },
+          "steps": [
+            { "id": "ask", "kind": "mission", "title": { "en": "Ask for the week's three priorities", "fr": "Demande les trois priorités de la semaine" }, "mission": { "brief": { "en": "Give me my three priorities for this week, one line each.", "fr": "Donne-moi mes trois priorités de la semaine, une ligne chacune." } } }
+          ]
+        },
+        {
+          "id": "inbox-sweep",
+          "uid": "focus.inbox-sweep",
+          "act": 2,
+          "giver": "operator",
+          "type": "repeatable",
+          "repeat": { "cooldownS": 3600, "max": 50 },
+          "title": { "en": "Sweep the inbox", "fr": "Fais le tri dans la boîte" },
+          "reward": { "xp": 15 },
+          "steps": [
+            { "id": "sweep", "kind": "mission", "title": { "en": "Send the operator to sort new mail", "fr": "Envoie l'opérateur trier le courrier" }, "mission": { "brief": { "en": "Sort the unread mail: urgent, later, archive. Tell me the urgent ones.", "fr": "Trie le courrier non lu : urgent, plus tard, archive. Dis-moi les urgents." } } }
+          ]
+        },
+        {
+          "id": "pin-note",
+          "uid": "focus.pin-note",
+          "act": 1,
+          "giver": "daemon",
+          "type": "instant",
+          "title": { "en": "Pin your focus note", "fr": "Épingle ta note de concentration" },
+          "reward": { "xp": 15 },
+          "steps": [
+            { "id": "pin", "kind": "check", "title": { "en": "Create the note", "fr": "Crée la note" }, "check": { "type": "file", "path": "~/Documents/focus/README.md" } }
+          ]
+        },
+        {
+          "id": "quiet-hours-down",
+          "uid": "focus.quiet-hours-down",
+          "act": 2,
+          "giver": "guardian",
+          "type": "repair",
+          "origin": { "kind": "entity", "ref": "automation:focus-quiet-hours" },
+          "target": "automation:focus-quiet-hours",
+          "title": { "en": "The quiet hours stopped", "fr": "Les heures calmes se sont arrêtées" },
+          "why": { "en": "The automation that holds your quiet hours is in error.", "fr": "L'automatisation qui tient tes heures calmes est en erreur." },
+          "reward": { "xp": 40 },
+          "steps": [
+            { "id": "restart", "kind": "action", "title": { "en": "Turn it back on", "fr": "Rallume-la" }, "run": { "do": "automation.enable", "args": { "key": "focus-quiet-hours" } } },
+            { "id": "healthy", "kind": "check", "title": { "en": "It runs again", "fr": "Elle tourne à nouveau" }, "check": { "type": "entity", "id": "automation:focus-quiet-hours", "state": ["running", "ok"] } }
+          ]
+        },
+        {
+          "id": "nothing-broken",
+          "uid": "focus.nothing-broken",
+          "act": 2,
+          "giver": "reviewer",
+          "type": "system",
+          "title": { "en": "No module in error", "fr": "Aucun module en erreur" },
+          "reward": { "xp": 20 },
+          "steps": [
+            { "id": "scan", "kind": "check", "title": { "en": "Every module is healthy", "fr": "Chaque module va bien" }, "check": { "type": "world", "kind": "module", "state": ["error"], "max": 0 } }
+          ]
+        },
+        {
+          "id": "call-back",
+          "uid": "focus.call-back",
+          "act": 2,
+          "giver": "daemon",
+          "type": "personal",
+          "origin": { "kind": "task", "ref": "task:call-back" },
+          "title": { "en": "Call back the plumber", "fr": "Rappelle le plombier" },
+          "reward": { "xp": 5 },
+          "steps": [
+            { "id": "done", "kind": "manual", "human": "device", "title": { "en": "Done", "fr": "C'est fait" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

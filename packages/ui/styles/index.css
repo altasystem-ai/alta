@@ -1,0 +1,11 @@
+/* @altasystem/ui/styles.css: tokens, structure and motion. Then one theme (themes/galaxy.css or themes/alta.css),
+   or none. Without any of these files the elements still render their anatomy, states, focus and ARIA: unstyled. */
+@layer aui.tokens, aui.base, aui.motion, aui.theme;
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+@import "./components/step.css";
+@import "./components/forms.css";
+@import "./components/signin.css";
+@import "./components/chain.css";
+@import "./components/rail.css";

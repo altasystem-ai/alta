@@ -1,0 +1,10 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    { "id": "show", "kind": "tour", "stops": [{ "walk": "item", "say": { "en": "Here is what you bought.", "fr": "Voici ce que tu as acheté." } }] },
+    { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["name", "mind", "signin-claude", "signin-codex"] },
+    { "id": "install", "kind": "quest", "quest": "item.install" },
+    { "id": "first", "kind": "quest", "quest": "item.first", "track": "item.first" }
+  ]
+}

@@ -1,0 +1,12 @@
+| In the chart | In the game | How |
+| --- | --- | --- |
+| release (install) | quest | `<branch>.<chart>.install`: the owner's yes, then the charts required, sign-ins, parts and proofs, in order |
+| uninstall | quest | `<branch>.<chart>.remove`: each part's undo, in reverse order |
+| rollback | quest | `<branch>.<chart>.rollback`: the owner's yes, then the parts and proofs of the revision gone back to |
+| part | quest step | an action step: its executor's plan card, then the owner's yes |
+| sign-in | quest step | an action step that asks the secret or the code at its step, never as a value |
+| proof | achievement | a check step that turns green when the proof holds |
+| requires | talent tree | a check step per chart required: the tree shows what unlocks what |
+| capability | skill | what the chart lets the agents do, shown as a skill once its proofs hold |
+| locality, services | a line and a list on the consent step | how much it needs the network, then each online service that applies: why, account or not, what leaves the machine |
+| need | a line on the consent step, then sign-in steps | which provider each need is bound to ("will think with your Claude subscription · change"), then the provider's sign-ins when it is not connected yet |

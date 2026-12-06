@@ -1,0 +1,29 @@
+{
+  "id": "vokotri",
+  "order": 50,
+  "name": "Vokotri",
+  "tagline": "Every mind is a city.",
+  "version": "0.1.0",
+  "languages": [
+    "en",
+    "fr"
+  ],
+  "fonts": {
+    "display": "mono",
+    "body": "grotesk"
+  },
+  "distinctive": [
+    "vokotri",
+    "koluxtri",
+    "qitri",
+    "ixqi",
+    "luxzen",
+    "trivo"
+  ],
+  "generated": {
+    "by": "offline",
+    "at": "2026-12-04T21:01:46.372Z",
+    "forge": "0.1.0",
+    "promptSha256": "21884cd66925d9d6b0fff1c303474966023e3c5384f273238ec42621b1bae4e9"
+  }
+}

@@ -1,0 +1,46 @@
+# Docs preview: builds the documentation site of a pull request and attaches it to the run as a downloadable
+# artifact (kept 7 days). It deploys nothing and uses no secret: a reviewer downloads the artifact and opens it
+# locally. The "docs" lane of ci.yml is the check that gates the merge; this workflow only makes the result readable.
+# Off on the private repository unless CI_ON_PRIVATE is "true".
+name: docs-preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - docs-site/**
+      - docs/**
+      - examples/**
+      - packages/sdk/**
+      - core/**
+      - tools/cli/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: docs preview
+    if: ${{ !github.event.repository.private || vars.CI_ON_PRIVATE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run docs:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-preview
+          path: docs-site/.vitepress/dist
+          retention-days: 7
+          if-no-files-found: error

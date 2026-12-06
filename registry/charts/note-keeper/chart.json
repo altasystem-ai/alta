@@ -1,0 +1,126 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "note-keeper",
+  "version": "1.0.0",
+  "kind": "agent",
+  "title": {
+    "en": "Note keeper",
+    "fr": "Gardien de notes"
+  },
+  "summary": {
+    "en": "An agent that keeps short notes of what you ask it to remember.",
+    "fr": "Un agent qui garde de courtes notes de ce que tu lui demandes de retenir."
+  },
+  "author": "Example publisher",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "shareable",
+  "locality": "local-first",
+  "source": {
+    "git": "https://git.example.org/example-publisher/note-keeper",
+    "commit": "3333333333333333333333333333333333333333",
+    "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "keeper",
+      "name": {
+        "en": "Keeper",
+        "fr": "Keeper"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "message"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "exec",
+            "browser"
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "keeper"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "keeper"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "keeper"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "keeper"
+        },
+        "every": "1h"
+      }
+    ]
+  },
+  "publisher": {
+    "id": "example-publisher",
+    "name": "Example publisher"
+  },
+  "keywords": [
+    "notes",
+    "memory"
+  ],
+  "categories": [
+    "assistant"
+  ]
+}

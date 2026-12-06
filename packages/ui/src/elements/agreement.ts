@@ -1,0 +1,169 @@
+// <alta-agreement>: the owner's yes (docs/ui/COMPONENTS.md §4). Mode `plan`: the primary action under a plan card,
+// which sends the agreement and nothing else. Mode `consent`: "What this asks for", a list to read, then an explicit
+// approval (nothing is ticked for the owner).
+//
+// Secrets: `secrets` maps a name to an <alta-secret-field>. The element hands the fields themselves to the client
+// (`secretsFrom`); it never reads a value. While a required field is empty the state is `invalid` and the action
+// says what to fill.
+import { agreementState, textOf, type RunS, type StringKey, type Text } from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+
+/** One line of the consent list. */
+export interface Ask { kind: "capability" | "permission" | "signin" | "service" | "repair"; name: Text; why?: Text; new?: boolean }
+export const ASK_KINDS = ["capability", "permission", "signin", "service", "repair"] as const;
+
+/** What a secret field shows the agreement: whether it holds something, never what. `data-phrase`: its label as said inside a sentence. */
+interface SecretLike extends HTMLElement { readonly filled: boolean; readonly label?: string }
+
+const VERBS: Record<string, StringKey> = {
+  install: "agree.verb.install", signin: "agree.verb.signin", "turn-on": "agree.verb.turnOn", open: "agree.verb.open", go: "agree.verb",
+};
+/** The default verb of an executor: setup and installs install, sign-ins sign in. */
+function verbOf(executor: string | undefined): StringKey {
+  if (!executor) return "agree.verb";
+  if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
+  if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor)) return "agree.verb.install";
+  if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
+  if (/^open\b/.test(executor)) return "agree.verb.open";
+  return "agree.verb";
+}
+
+export class AltaAgreement extends AltaElement {
+  static component = "agreement";
+  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid"]; }
+  /** name → <alta-secret-field>: handed to the client as they are. */
+  secrets?: Record<string, SecretLike>;
+  /** Consent mode: what the install asks for. */
+  asks?: Ask[];
+  private read = false;
+  private lastState = "";
+  private consented = false;
+
+  // A secret field of this agreement typed or cleared (wherever it sits in the page) changes whether it is ready.
+  protected onConnect() { document.addEventListener("alta-secret-change", this.onSecret); }
+  protected onDisconnect() { document.removeEventListener("alta-secret-change", this.onSecret); }
+  private onSecret = (e: Event) => { if (Object.values(this.secrets ?? {}).includes(e.target as SecretLike)) this.requestRender(); };
+
+  get mode(): "plan" | "consent" { return this.getAttribute("mode") === "consent" ? "consent" : "plan"; }
+  private get run(): RunS | undefined { return this.storeOf?.get() as RunS | undefined; }
+  /** The first secret field still empty, if any. */
+  private emptySecret(): SecretLike | undefined { return Object.values(this.secrets ?? {}).find(f => !f.filled); }
+
+  protected render() { if (this.mode === "consent") this.renderConsent(); else this.renderPlan(); }
+
+  private renderPlan() {
+    const s = this.run;
+    const empty = this.emptySecret();
+    let state = s ? agreementState(s, !!empty || this.hasAttribute("invalid")) : "idle";
+    if (this.hasAttribute("disabled") && (state === "ready" || state === "invalid")) state = "disabled";
+    this.setState(state);
+    if (state !== this.lastState) {
+      if (state === "agreed" && s?.run) this.emit("alta-agreed", { runId: s.run.id });
+      if (state === "refused") this.emit("alta-refused", { code: s?.refusal ?? "other" });
+      this.lastState = state;
+    }
+
+    // The `way` attribute: the way the action agrees to (a sign-in switched to the tool's own window: "terminal").
+    const action = this.button("action", "action", () => this.agree(this.getAttribute("way") ?? undefined));
+    const verbKey = VERBS[this.getAttribute("verb") ?? ""] ?? (this.getAttribute("verb")?.startsWith("agree.") ? this.getAttribute("verb") as StringKey : verbOf(s?.plan?.executor));
+    const verb = this.t(verbKey);
+    const busy = state === "agreeing";
+    const off = state !== "ready";
+    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? (empty?.label ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome")) : verb);
+    // Never removed while it works: disabled for the hand, still reachable and named.
+    this.attr(action, "aria-disabled", off ? "true" : null);
+    this.attr(action, "aria-busy", busy ? "true" : null);
+
+    let alternative: HTMLButtonElement | null = null;
+    const ways = s?.plan?.card.ways ?? [];
+    if (ways.includes("terminal") && ways[0] !== "terminal" && !this.hasAttribute("way") && (state === "ready" || state === "invalid")) {
+      alternative = this.button("alternative", "alternative", () => this.agree("terminal"));
+      this.data("variant", "link", alternative);
+      this.text(alternative, this.t("agree.terminal"));
+    }
+    let decline: HTMLButtonElement | null = null;
+    if (this.hasAttribute("decline") && (state === "ready" || state === "invalid")) {
+      decline = this.button("decline", "decline", () => { this.emit("alta-decline"); this.storeOf?.send({ type: "decline" }); });
+      this.data("variant", "link", decline);
+      this.text(decline, this.t("agree.decline"));
+    }
+    let note: HTMLElement | null = null;
+    const noteKey: StringKey | null =
+      state === "refused" ? (s?.refusal === "busy" ? "agree.refused.busy" : s?.refusal === "capability" ? "agree.refused.capability" : "agree.refused")
+      : state === "declined" ? "agree.declined"
+      : s?.secretsComing ? "secret.unavailable" : null;
+    if (noteKey) { note = this.node("note", "p", "note", state === "refused" ? { role: "alert" } : {}); this.text(note, this.t(noteKey)); }
+    let again: HTMLButtonElement | null = null;
+    if (state === "refused" || state === "declined") {
+      again = this.button("again", "again", () => this.storeOf?.send({ type: "plan" }));
+      this.data("variant", "quiet", again);
+      this.text(again, state === "declined" ? verb : this.t("run.retry"));
+    }
+    const showAction = state !== "refused" && state !== "declined";
+    this.root([...(this.slotted("before-action") ?? []), showAction ? action : null, again, alternative, decline, note, ...(this.slotted("legal") ?? [])]);
+  }
+
+  /** Agrees: asks the page (cancelable), then sends the agreement with the secret fields themselves. */
+  agree(way?: string) {
+    const s = this.run;
+    // The tool's own window asks for the secret itself: an empty secret field does not hold that way back.
+    const terminalOk = way === "terminal" && this.dataset.state === "invalid" && !this.hasAttribute("invalid");
+    if (!s?.plan || !(this.dataset.state === "ready" || terminalOk)) {
+      // An empty secret: focus it, the action said what to fill.
+      if (this.dataset.state === "invalid") (this.emptySecret() as (SecretLike & { focus(): void }) | undefined)?.focus();
+      return;
+    }
+    if (!this.emit("alta-agree", { planId: s.plan.planId, executor: s.plan.executor, ...(way ? { way } : {}) }, true)) return;
+    const secretsFrom = way !== "terminal" && this.secrets && Object.keys(this.secrets).length ? { ...this.secrets } as Record<string, object> : undefined;
+    this.storeOf?.send({ type: "agree", ...(way ? { way } : {}), ...(secretsFrom ? { secretsFrom } : {}) });
+  }
+
+  // ------------------------------------------------------------------------------------------ consent
+
+  private renderConsent() {
+    const asks = this.asks ?? [];
+    const needRead = this.hasAttribute("require-read");
+    const state = this.consented ? "agreed" : this.hasAttribute("disabled") ? "disabled" : needRead && !this.read ? "invalid" : "ready";
+    this.setState(state);
+    const lang = this.langOf;
+    const summary = this.node("summary", "div");
+    const h = this.node("consent-title", "h3", "title"); this.text(h, this.t("agree.consent.title"));
+    const lead = this.node("consent-lead", "p", "lead"); this.text(lead, this.t("agree.consent.lead"));
+    this.kids(summary, [h, lead]);
+    const list = this.node("asks", "ul", "asks", { tabindex: "0", "aria-label": this.t("agree.consent.title") });
+    const keep = new Set<string>();
+    this.kids(list, asks.map((a, i) => {
+      const k = `ask${i}`; keep.add(k); keep.add(`${k}k`); keep.add(`${k}n`); keep.add(`${k}w`); keep.add(`${k}new`);
+      const li = this.node(k, "li", "ask", { "data-ask": a.kind });
+      this.data("new", a.new ? true : null, li);
+      const kind = this.node(`${k}k`, "span", "ask-kind"); this.text(kind, this.t(`agree.ask.${a.kind}` as StringKey));
+      const name = this.node(`${k}n`, "span", "ask-name"); this.text(name, textOf(a.name, lang));
+      const why = a.why ? this.node(`${k}w`, "span", "ask-why") : null; if (why) this.text(why, textOf(a.why, lang));
+      const nw = a.new ? this.node(`${k}new`, "span", "chip", { "data-chip": "new" }) : null; if (nw) this.text(nw, this.t("agree.consent.new"));
+      this.kids(li, [kind, name, nw, why]);
+      return li;
+    }));
+    this.forget("ask", keep);
+    // The list is read: scrolled to its end, or walked through by focus.
+    if (needRead && !list.dataset.watch) {
+      list.dataset.watch = "1";
+      const seen = () => { if (!this.read && list.scrollTop + list.clientHeight >= list.scrollHeight - 4) { this.read = true; this.requestRender(); } };
+      list.addEventListener("scroll", seen);
+      list.addEventListener("focus", () => { this.read = true; this.requestRender(); });
+      requestAnimationFrame(seen);
+    }
+    const action = this.button("action", "action", () => {
+      if (this.dataset.state !== "ready") return;
+      if (!this.emit("alta-agree", { consent: true }, true)) return;
+      this.consented = true; this.requestRender();
+    });
+    this.text(action, this.consented ? this.t("agree.agreed") : this.t("agree.consent.approve"));
+    this.attr(action, "aria-disabled", state === "ready" ? null : "true");
+    const decline = this.button("decline", "decline", () => this.emit("alta-decline"));
+    this.data("variant", "link", decline);
+    this.text(decline, this.t("agree.decline"));
+    const row = this.node("consent-actions", "div", "actions");
+    this.kids(row, [action, state === "agreed" ? null : decline]);
+    this.root([summary, list, ...(this.slotted("before-action") ?? []), row, ...(this.slotted("legal") ?? [])]);
+  }
+}

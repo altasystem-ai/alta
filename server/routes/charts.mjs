@@ -1,0 +1,47 @@
+// Agent Charts (docs/standards/alta-chart-0.1.md §15): what this machine can install, and the owner's requests.
+// Installing only writes the release record and the services registry (server/lib/releases.mjs): each change on the
+// machine is then a step of the install quest, with its own plan card and the owner's yes.
+//
+//   GET  /api/charts                  { charts: [{ id, version, kind, title, summary, installable, installed?, values }] }
+//   GET  /api/charts/history?id=<id>  { chart, current, releases: [ReleaseRecord] }      read only: its revisions
+//   POST /api/charts/template         { id, values? } → { chart, installable, fragment, release?, refused?, edited?,
+//                                     rewrite? }  read only: what installing or upgrading does
+//   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
+//                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
+//                                     (none by default); refused (409) when pinned, lower, or its agent files edited
+//   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, fragment, refused?, edited, rewrite }  read only
+//   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
+//                                     capability install
+//   POST /api/charts/pin              { id, reason } → { ok, chart, version, pinned }     capability install
+//   POST /api/charts/unpin            { id } → { ok, chart, version, pinned }              capability install
+//   POST /api/charts/remove           { id } → { ok, chart, quest }                       capability install
+//   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
+
+import { readBody, send } from "../http.mjs";
+import { describeHost } from "../lib/mode.mjs";
+import { installedChart, release } from "../lib/charts.mjs";
+import { admit, catalog, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { freshen } from "../game.mjs";
+import { count } from "../lib/telemetry.mjs";
+
+const reply = async (res, fn) => {
+  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+};
+const idOf = b => String(b?.id ?? "");
+const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);
+
+export default [
+  { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost()) })) },
+  { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
+    const id = new URL(req.url, "http://x").searchParams.get("id") ?? "";
+    return { chart: id, current: release(id)?.revision ?? null, releases: history(id) };
+  }) },
+  { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); freshen(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
+  { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b) }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); freshen(); return r; }) },
+  { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); freshen(); return r; }) },
+  { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const r = unpin(idOf(await readBody(req))); freshen(); return r; }) },
+  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const r = markRemoving(idOf(await readBody(req))); freshen(); return r; }) },
+  { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const r = forget(idOf(await readBody(req))); freshen(); return r; }) },
+];

@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake python3.13 (./python3.13.mjs). Node takes a file whose name ends in ".13" for no module it knows, so this
+# starts it.
+exec node "${0%/*}/python3.13.mjs" "$@"

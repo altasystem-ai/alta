@@ -1,0 +1,39 @@
+name: Feature
+description: Propose something new. Features start here, before a pull request.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who needs this, and what they cannot do today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it would work for the person using it.
+    validations:
+      required: true
+  - type: dropdown
+    id: standard
+    attributes:
+      label: Does it need a change to a standard?
+      description: A new field, check type, executor or kind changes a standard first (use the "Standard change" form).
+      options:
+        - "No"
+        - "Yes"
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to build it myself.

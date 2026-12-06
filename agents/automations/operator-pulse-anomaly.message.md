@@ -1,0 +1,1 @@
+../operator/automation/pulse-anomaly.message.md

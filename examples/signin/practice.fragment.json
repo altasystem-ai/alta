@@ -1,0 +1,233 @@
+{
+ "schema": "alta.quests/0.3",
+ "branch": "core",
+ "quests": [
+  {
+   "id": "practice-link-code",
+   "uid": "core.practice-link-code",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: link and code",
+    "fr": "Connexion d'essai : lien et code"
+   },
+   "summary": {
+    "en": "Open the link in your browser, sign in, then paste the code back here.",
+    "fr": "Ouvre le lien dans ton navigateur, connecte-toi, puis colle le code ici."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "In your own browser: paste here the code the page gives you",
+      "fr": "Dans ton propre navigateur : colle ici le code que la page te donne"
+     },
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "link-code",
+       "hosts": "signin.example.com"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "practice-device-code",
+   "uid": "core.practice-device-code",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: device code",
+    "fr": "Connexion d'essai : code d'appareil"
+   },
+   "summary": {
+    "en": "Open the link, then type there the short code shown here.",
+    "fr": "Ouvre le lien, puis tape là-bas le code court affiché ici."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "In your own browser: type there the code shown here",
+      "fr": "Dans ton propre navigateur : tape là-bas le code affiché ici"
+     },
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "device-code",
+       "hosts": "signin.example.com"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "practice-email-link",
+   "uid": "core.practice-email-link",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: e-mail link",
+    "fr": "Connexion d'essai : lien par e-mail"
+   },
+   "summary": {
+    "en": "Confirm the e-mail in your own browser.",
+    "fr": "Confirme l'e-mail dans ton propre navigateur."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "Confirm the e-mail in your own browser",
+      "fr": "Confirme l'e-mail dans ton propre navigateur"
+     },
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "email-link",
+       "hosts": "signin.example.com"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "practice-secret",
+   "uid": "core.practice-secret",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: a token",
+    "fr": "Connexion d'essai : un jeton"
+   },
+   "summary": {
+    "en": "Type a token: it goes straight to the program.",
+    "fr": "Tape un jeton : il va directement au programme."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "Your token goes only to your own server, then to the program",
+      "fr": "Ton jeton va seulement à ton propre serveur, puis au programme"
+     },
+     "inputs": [
+      {
+       "id": "token",
+       "kind": "secret",
+       "label": {
+        "en": "Your Alta Practice token",
+        "fr": "Ton jeton Alta Practice"
+       }
+      }
+     ],
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "secret",
+       "token": {
+        "input": "token"
+       }
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "practice-tool-browser",
+   "uid": "core.practice-tool-browser",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: the tool's own window",
+    "fr": "Connexion d'essai : la fenêtre de l'outil"
+   },
+   "summary": {
+    "en": "A Terminal window on this Mac runs the tool's own sign-in.",
+    "fr": "Une fenêtre Terminal sur ce Mac lance la connexion de l'outil."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "In a Terminal window and the browser of this Mac",
+      "fr": "Dans une fenêtre Terminal et le navigateur de ce Mac"
+     },
+     "host": "local",
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "tool-browser"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  }
+ ]
+}

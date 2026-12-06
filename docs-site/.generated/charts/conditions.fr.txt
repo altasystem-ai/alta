@@ -1,0 +1,39 @@
+| État | Ce que la personne lit |
+| --- | --- |
+| `Unknown` | Pas encore lu |
+| `Unsupported` | Pas pour cette machine |
+| `Blocked` | Attend autre chose d'abord |
+| `NeedsInput` | A besoin de ta réponse |
+| `Planned` | Prêt, attend ton oui |
+| `Running` | En cours |
+| `Ready` | Prêt |
+| `Drifted` | Marchait, ne marche plus |
+| `Repairing` | Se répare |
+| `Failed` | A échoué |
+
+| Raison | Ce que la personne lit |
+| --- | --- |
+| `OsNotListed` | Ce système n'est pas prévu par son auteur. |
+| `ArchNotListed` | Ce processeur n'est pas prévu par son auteur. |
+| `HostedNo` | Ça ne tourne pas dans un monde hébergé. |
+| `NeedsMissing` | Il manque à cette machine quelque chose dont ça a besoin (un écran, un terminal…). |
+| `ResourcesShort` | Cette machine est trop petite pour ça. |
+| `RequiresMissing` | Un autre chart doit être installé d'abord. |
+| `PartFirst` | Une autre partie doit être faite d'abord. |
+| `SigninFirst` | Une connexion doit être faite d'abord. |
+| `CapabilityOff` | Ce serveur a été lancé sans le droit de le faire. |
+| `ServiceOwned` | Un autre chart possède ce service. |
+| `ValueMissing` | Un choix manque. |
+| `SigninMissing` | Une connexion manque. |
+| `AnswerMissing` | Une réponse manque. |
+| `Busy` | Autre chose est en train de s'installer : ça attend son tour. |
+| `JobLost` | Le serveur a redémarré pendant que ça tournait : vérifié à nouveau. |
+| `ProofFails` | Sa vérification ne passe plus. |
+| `RepairGaveUp` | La réparation a été essayée sans succès : elle te demande maintenant. |
+| `RepairFlapping` | Ça casse sans arrêt : les réparations s'arrêtent, ça te demande. |
+| `RepairsPaused` | Les réparations sont en pause sur cette machine. |
+| `ApplyFailed` | Ça ne s'est pas installé. |
+| `JobFailed` | Le travail en arrière-plan s'est arrêté. |
+| `EngineSilent` | Le moteur d'installation n'a pas répondu. |
+| `Draft` | Un brouillon : pas encore proposé. |
+| `NeedUnmet` | Aucun esprit ni canal que tu peux utiliser ne convient à ce qu'il demande. |

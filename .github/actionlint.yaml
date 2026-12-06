@@ -1,0 +1,11 @@
+# actionlint configuration (https://github.com/rhysd/actionlint). Runs in the "workflows" lane of ci.yml.
+self-hosted-runner:
+  labels: []
+# Repository variables the workflows read. All are optional; docs/oss/github-settings.proposed.md says what each does.
+config-variables:
+  - CI_ON_PRIVATE
+  - AI_REVIEW_ENABLED
+  - RELEASE_ENABLED
+  - MAX_OPEN_PRS_PER_AUTHOR
+  - CLA_CHECK_ENABLED
+  - DOCS_DEPLOY_ENABLED

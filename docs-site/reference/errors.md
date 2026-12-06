@@ -1,0 +1,1913 @@
+---
+title: "Errors"
+type: "reference"
+outline: [2,2]
+pageClass: "alta-errors"
+---
+
+
+# Errors
+
+Every problem `alta lint` can report. Each line of its output ends with the rule id in brackets, `[step.kind]`, and a link to its section here.
+
+## How to read a problem
+
+`alta lint` prints the file, the field, the validator's message and the rule, then how to fix it and the link to this page:
+
+<!-- example: docs-site/.generated/quickstart/check-broken.txt -->
+```text [Output]
+(drawn from the quickstart)
+```
+
+When a step does something (`inputs`, `run`, `check`, `human`), three more lines say where, which case, and what you can write instead: `in` names the quest and the step, `detail` the exact case, `hint` the values this file can use (the step's inputs, the executor's arguments, a close name).
+
+<!-- example: docs-site/.generated/do-it/check-broken.txt -->
+```text [Output]
+(drawn from the guide)
+```
+
+The guide [Make a step that does it](/guides/quests/do-it-step) breaks its example on purpose to show this.
+
+## Files {#standard-file}
+
+### `file.found` {#file-found}
+
+The path given to `alta lint` does not exist.
+
+**Fix:** Check the spelling of the path, relative to the folder you run the command from.
+
+### `file.json` {#file-json}
+
+The file is not valid JSON.
+
+**Fix:** Look for a missing comma, a trailing comma or an unclosed quote near the position printed.
+
+### `file.shape` {#file-shape}
+
+The file is JSON but not the shape its schema expects.
+
+**Fix:** Start again from `alta new` and compare with the skeleton.
+
+### `file.object` {#file-object}
+
+The document is not a JSON object.
+
+**Fix:** Put the content in braces: `{ "schema": …, … }`.
+
+### `file.schema` {#file-schema}
+
+The `schema` field is missing or names an unknown standard.
+
+**Fix:** Write the schema of the file, e.g. `"schema": "alta.quests/0.2"`.
+
+### `env.game` {#env-game}
+
+The check needs the game to compare against, and none was found.
+
+**Fix:** Run `alta lint` inside the Alta OS repository, or give `--game <file>`.
+
+### `env.chart-folder` {#env-chart-folder}
+
+A chart was checked without its folder, so the files it names are not checked.
+
+**Fix:** Run `alta lint <chart folder>` on the folder that holds chart.json.
+
+### `env.neutral-words` {#env-neutral-words}
+
+The list of neutral words was not given, so universe words cannot be checked.
+
+**Fix:** Run `alta lint` inside the Alta OS repository.
+
+### `core` {#core}
+
+A problem the rule table does not know yet: the validator's message is printed as is.
+
+**Fix:** Read the message and the field; if it is unclear, open an issue with the file.
+
+## Quests {#standard-quests}
+
+Standard: [Quests](/reference/standards/quests)
+
+### `game.schema` {#game-schema}
+
+A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read).
+
+**Fix:** Write `"schema": "alta.game/0.3"` at the top of the file.
+
+### `quests.schema` {#quests-schema}
+
+A quest file must say `alta.quests/0.3` (0.2 is still read).
+
+**Fix:** Write `"schema": "alta.quests/0.3"` at the top of the file.
+
+### `game.v3-field` {#game-v3-field}
+
+`inputs`, `human`, `provenBy` and references in `run.args` need version 0.3 of the standard.
+
+**Fix:** Set `"schema": "alta.game/0.3"` (or `alta.quests/0.3`), and give every manual step its `human` reason.
+
+### `game.branches` {#game-branches}
+
+A game file needs a `branches` list.
+
+**Fix:** Add `"branches": [ … ]` with at least one branch.
+
+### `quests.branch` {#quests-branch}
+
+The quests are added to a branch the game does not have.
+
+**Fix:** Use an existing branch id, such as `core`, in `branch`.
+
+### `branch.id` {#branch-id}
+
+A branch id is missing or used twice.
+
+**Fix:** Give each branch a unique, lower-case `id`.
+
+### `branch.reserved-id` {#branch-reserved-id}
+
+Ids that start with `_` are reserved for the game.
+
+**Fix:** Remove the leading underscore.
+
+### `branch.daily-xp-cap` {#branch-daily-xp-cap}
+
+The daily quests of one branch give too much experience in total.
+
+**Fix:** Lower the `reward.xp` of the daily quests of this branch.
+
+### `quest.uid` {#quest-uid}
+
+A quest `uid` is missing or used twice.
+
+**Fix:** Give each quest a unique `uid` of the form `<branch>.<id>`.
+
+### `quest.uid-prefix` {#quest-uid-prefix}
+
+A quest `uid` must start with the id of its branch.
+
+**Fix:** Write the uid as `<branch>.<name>`, e.g. `core.my-pack.welcome`.
+
+### `quest.uid-taken` {#quest-uid-taken}
+
+This quest `uid` is already used by the game.
+
+**Fix:** Pick another uid; prefix it with your pack's id.
+
+### `quest.type` {#quest-type}
+
+The quest `type` is not one the game knows.
+
+**Fix:** Use campaign, instant, daily, repeatable, repair, system or personal, or leave `type` out for a campaign quest.
+
+### `quest.steps` {#quest-steps}
+
+A quest needs at least one step.
+
+**Fix:** Add a `steps` list with one step or more.
+
+### `quest.reward` {#quest-reward}
+
+A quest needs a reward in experience.
+
+**Fix:** Add `"reward": { "xp": 20 }`.
+
+### `quest.daily-reset` {#quest-daily-reset}
+
+A daily quest must say when it resets, and only a daily quest has a `reset`.
+
+**Fix:** Add `"reset": { "every": "day", "at": "04:00" }` (a local time, hours and minutes), or remove `reset` from a quest that is not daily.
+
+### `quest.reset` {#quest-reset}
+
+The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`.
+
+**Fix:** Write `"reset": { "every": "day", "at": "04:00" }`, or `{ "every": "week", "weekday": 1, "at": "04:00" }`.
+
+### `quest.repeat` {#quest-repeat}
+
+`repeat` only belongs on a repeatable quest.
+
+**Fix:** Set `"type": "repeatable"`, or remove `repeat`.
+
+### `quest.machine-proof` {#quest-machine-proof}
+
+This kind of quest must be proven by the machine, not only declared.
+
+**Fix:** Add a step with a `check` (or a `mission` step).
+
+### `quest.repeatable-xp` {#quest-repeatable-xp}
+
+A repeatable quest gives too much experience.
+
+**Fix:** Lower `reward.xp`.
+
+### `quest.instant` {#quest-instant}
+
+An instant quest has exactly one step and a small reward.
+
+**Fix:** Keep one step and lower `reward.xp`.
+
+### `quest.origin` {#quest-origin}
+
+A repair or personal quest must say where it comes from.
+
+**Fix:** Add `origin`.
+
+### `quest.repair-proof` {#quest-repair-proof}
+
+A repair quest is proven by a check of the entity it repairs.
+
+**Fix:** Add a step with an `entity` check on the target.
+
+### `quest.personal-xp` {#quest-personal-xp}
+
+A personal quest gives too much experience.
+
+**Fix:** Lower `reward.xp`.
+
+### `step.id` {#step-id}
+
+A step `id` is missing or malformed.
+
+**Fix:** Give the step a short lower-case id, unique in its quest, e.g. `"id": "read"`.
+
+### `step.kind` {#step-kind}
+
+The step's `kind` is missing or misspelled.
+
+**Fix:** Write `"kind"` with one of: manual, choice, check, action, command, link, mission.
+
+### `step.per-os` {#step-per-os}
+
+A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.
+
+**Fix:** Give a value for every system listed in `support.platforms`.
+
+### `step.os` {#step-os}
+
+The step names a system the game does not know.
+
+**Fix:** Use macos, linux or windows in `os`.
+
+### `step.open-https` {#step-open-https}
+
+A link step opens something other than an https address.
+
+**Fix:** Write a full `https://` address in `open`.
+
+### `step.run-executor` {#step-run-executor}
+
+The step runs an executor that is not in the closed list.
+
+**Fix:** Use an executor of the closed list in `run.do`.
+
+### `step.run-os` {#step-run-os}
+
+The executor does not run on one of the systems of the step.
+
+**Fix:** Restrict the step with `os`, or use an executor that runs there.
+
+### `step.mission-brief` {#step-mission-brief}
+
+A mission step needs written instructions.
+
+**Fix:** Add `"mission": { "agent": "operator", "brief": { "en": "…" } }`.
+
+### `step.mission-kind` {#step-mission-kind}
+
+`mission` only belongs on a step of kind `mission`.
+
+**Fix:** Set `"kind": "mission"`, or remove `mission`.
+
+### `check.type` {#check-type}
+
+The check names a type the game does not know, so the step could never be proven.
+
+**Fix:** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`.
+
+### `check.entity` {#check-entity}
+
+An entity check is malformed.
+
+**Fix:** Give the entity id in `check.id` and the states it accepts.
+
+### `check.world` {#check-world}
+
+A world check names an unknown kind of entity.
+
+**Fix:** Use an entity kind of the world model in `check.kind`.
+
+### `check.signin` {#check-signin}
+
+A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, practice), or `mind` (claude or codex), not both.
+
+**Fix:** Write `"check": { "type": "signin", "tool": "gh" }`.
+
+### `signin.tool` {#signin-tool}
+
+`signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
+
+**Fix:** Use `"tool"`: claude, codex, gh or practice. A new tool is added in the game's code, never by a pack.
+
+### `signin.flow` {#signin-flow}
+
+The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`).
+
+**Fix:** Pick a flow the tool offers: the message lists them, and the reference page has the table.
+
+### `signin.hosts` {#signin-hosts}
+
+A flow that shows a link must declare the hosts its link may point at, each one a host the tool itself uses; a flow without a link takes no hosts.
+
+**Fix:** Write `"hosts": "claude.ai,platform.claude.com"` with hosts from the tool's list, or remove `hosts`.
+
+### `signin.token` {#signin-token}
+
+The `secret` flow takes the token from a secret input of the step, and only that flow takes a token.
+
+**Fix:** Add `"inputs": [ { "id": "token", "kind": "secret", … } ]` and `"token": { "input": "token" }`, or remove `token`.
+
+### `signin.proof` {#signin-proof}
+
+A sign-in step is proven by a `signin` check of the same tool, never by the run alone.
+
+**Fix:** Add `"check": { "type": "signin", "tool": "<the same tool>" }` to the step.
+
+### `check.model` {#check-model}
+
+A `model` check must name the mind OpenClaw should think with.
+
+**Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
+
+### `check.seen` {#check-seen}
+
+A `seen` check must name a scene key.
+
+**Fix:** Write `"key": "trailer"`, or a key such as `"intro:core.wake"`.
+
+### `step.manual-reason` {#step-manual-reason}
+
+In 0.3 a manual step says why only the player can do it, so "I did it" never stays on a step the machine could do.
+
+**Fix:** Add `"human"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`.
+
+### `step.human` {#step-human}
+
+`human` is not one of the reasons the standard knows.
+
+**Fix:** Use speak, approve, device, external, judge or before.
+
+### `step.proven-by` {#step-proven-by}
+
+`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
+
+**Fix:** Name a step of the same quest that has a `check` (or a `mission`), and remove the step's own `check`.
+
+### `step.run-card` {#step-run-card}
+
+A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card).
+
+**Fix:** Use a helper such as `mac.open-pane` or `app.open`, or make the step an `action`.
+
+### `step.inputs` {#step-inputs}
+
+`inputs` is malformed: not a list, an input id malformed or repeated, a label without English, or inputs on a step that runs nothing.
+
+**Fix:** Write `"inputs": [ { "id": "name", "kind": "text", "label": { "en": "…", "fr": "…" } } ]` on a step with a `run`.
+
+### `step.input-kind` {#step-input-kind}
+
+An input has an unknown kind, a field its kind does not take, a default of another kind, or does not fit the executor argument it feeds.
+
+**Fix:** Use text, choice, email, path, number, boolean or secret, with the fields of that kind, and an input of the argument's kind.
+
+### `step.input-ref` {#step-input-ref}
+
+A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved.
+
+**Fix:** Write `{ "input": "<id of an input of this step>" }` or `{ "answer": "answers.<key>" }`, and feed every input to an argument (or `saves` it).
+
+### `step.input-not` {#step-input-not}
+
+`not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only.
+
+**Fix:** Write `"not": { "values": ["alta"], "why": { "en": "This name is kept for Alta itself. Pick another one.", "fr": "…" } }` on a `text` input.
+
+### `step.input-secret` {#step-input-secret}
+
+A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.
+
+**Fix:** Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file.
+
+### `check.bin` {#check-bin}
+
+A `bin` check must name a program.
+
+**Fix:** Write `"check": { "type": "bin", "name": "codex" }`.
+
+### `check.permission` {#check-permission}
+
+A `permission` check must name a permission of the OpenClaw app.
+
+**Fix:** Write `"name"`: microphone, speech, accessibility, screen, notifications, camera or location.
+
+### `check.channel` {#check-channel}
+
+A `channel` check must name a channel, and its `state` is configured or paired.
+
+**Fix:** Write `"check": { "type": "channel", "id": "telegram" }`.
+
+### `check.account` {#check-account}
+
+An `account` check must name a service it knows, and a scope of that service.
+
+**Fix:** Write `"check": { "type": "account", "service": "google", "scope": "gmail" }` (scope gmail or calendar, or none).
+
+### `check.backup` {#check-backup}
+
+A `backup` check takes `maxAgeHours` (a number of hours) and `restoreTested` (true).
+
+**Fix:** Write `"check": { "type": "backup", "maxAgeHours": 26 }`.
+
+### `check.host` {#check-host}
+
+A `host` check must say the mode: local or hosted.
+
+**Fix:** Write `"check": { "type": "host", "mode": "hosted" }`.
+
+### `check.part` {#check-part}
+
+A `part` check must name a part of the Alta install.
+
+**Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules).
+
+### `choice.recommended` {#choice-recommended}
+
+A choice step shows "Recommended" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).
+
+**Fix:** Keep `"recommended": true` on one choice only, one that can be picked on every host and every machine where the step shows.
+
+### `choice.host` {#choice-host}
+
+A choice names a host the game does not know.
+
+**Fix:** Use local, hosted, hosted-free or hosted-paid in the choice's `host`.
+
+### `choice.off` {#choice-off}
+
+A choice's `off` names an unknown host, or gives its reason without English and French.
+
+**Fix:** Write `"off": { "host": "hosted-free", "why": { "en": "…", "fr": "…" } }`.
+
+### `resources.field` {#resources-field}
+
+`resources` is not an object of known resources, or is empty.
+
+**Fix:** Name at least one of cpu, memory, disk, gpu or arch, e.g. `"resources": { "memory": "16Gi" }`.
+
+### `resources.cpu` {#resources-cpu}
+
+`resources.cpu` is not a number of cores.
+
+**Fix:** Write cores as `4`, `"4"` or `"500m"` (half a core), at most 1024.
+
+### `resources.memory` {#resources-memory}
+
+`resources.memory` is not a quantity of memory.
+
+**Fix:** Write a quantity like Kubernetes: `"16Gi"`, `"512Mi"` (binary) or `"16G"` (decimal).
+
+### `resources.disk` {#resources-disk}
+
+`resources.disk` is not a quantity of free disk.
+
+**Fix:** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the player's home.
+
+### `resources.gpu` {#resources-gpu}
+
+`resources.gpu` only takes `true`.
+
+**Fix:** Write `"gpu": true` for a GPU the models can use, or leave it out.
+
+### `resources.arch` {#resources-arch}
+
+`resources.arch` is not a list of processor families.
+
+**Fix:** Write `"arch": ["arm64"]` (Apple Silicon and other ARM processors) or `["x64"]`.
+
+### `choice.none-on-host` {#choice-none-on-host}
+
+On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.
+
+**Fix:** Leave at least one choice without `off` or `resources` there, such as a sign-in to a subscription.
+
+### `step.run-args` {#step-run-args}
+
+The step gives its executor an argument it does not take, or a value outside its list.
+
+**Fix:** Give only the arguments the executor takes, e.g. `"run": { "do": "llm.signin", "args": { "mind": "claude" } }`.
+
+## Missions {#standard-mission}
+
+Standard: [Missions](/reference/standards/mission)
+
+### `mission.agent` {#mission-agent}
+
+The mission is sent to an agent that does not exist.
+
+**Fix:** Use daemon, architect, operator, reviewer or guardian.
+
+### `mission.text` {#mission-text}
+
+The mission's instructions are empty or too long.
+
+**Fix:** Write instructions between 1 and 4000 characters.
+
+## Support {#standard-support}
+
+Standard: [Support](/reference/standards/support)
+
+### `support` {#support}
+
+The `support` block is malformed.
+
+**Fix:** Write `"support": { "platforms": [ { "os": "macos" } ] }`.
+
+### `support.platforms` {#support-platforms}
+
+`support.platforms` is missing or names an unknown system.
+
+**Fix:** List the systems, e.g. `[{ "os": "macos" }, { "os": "linux" }]`.
+
+### `support.hosted` {#support-hosted}
+
+The `hosted` value does not match the systems or the notes.
+
+**Fix:** Use ok (needs linux), limited (needs a linux note) or no.
+
+### `support.needs` {#support-needs}
+
+`support.needs` names an unknown need.
+
+**Fix:** Use a need from the closed list, or remove it.
+
+### `support.notes` {#support-notes}
+
+A note is given for a system that is not supported.
+
+**Fix:** Only write notes for the systems of `support.platforms`.
+
+## Onboarding {#standard-onboarding}
+
+Standard: [Onboarding](/reference/standards/onboarding)
+
+### `onboarding.schema` {#onboarding-schema}
+
+An onboarding file must say `alta.onboarding/0.2`.
+
+**Fix:** Write `"schema": "alta.onboarding/0.2"`.
+
+### `onboarding.beats` {#onboarding-beats}
+
+The onboarding needs a `beats` list.
+
+**Fix:** Add `"beats": [ … ]`.
+
+### `onboarding.v2-field` {#onboarding-v2-field}
+
+This field needs version 0.2 of the standard.
+
+**Fix:** Set `"schema": "alta.onboarding/0.2"`.
+
+### `onboarding.cutscene-quest` {#onboarding-cutscene-quest}
+
+A cutscene is attached to a quest that does not exist.
+
+**Fix:** Use the uid of a quest of the game or of your folder.
+
+### `onboarding.cutscene-recap` {#onboarding-cutscene-recap}
+
+A cutscene needs a title and a text recap.
+
+**Fix:** Add `title` and `recap`.
+
+### `onboarding.cutscene-video` {#onboarding-cutscene-video}
+
+The cutscene's video is not a served path or an https address.
+
+**Fix:** Write a path served by the game or an `https://` address.
+
+### `beat.id` {#beat-id}
+
+A beat id is missing or used twice.
+
+**Fix:** Give each beat a unique id.
+
+### `beat.kind` {#beat-kind}
+
+The beat's `kind` is not one the guide knows.
+
+**Fix:** Use a beat kind of the onboarding standard.
+
+### `beat.quest` {#beat-quest}
+
+The beat names a quest that does not exist.
+
+**Fix:** Use the uid of a quest of the game or of your folder.
+
+### `beat.track` {#beat-track}
+
+The beat tracks a quest that does not exist.
+
+**Fix:** Use the uid of a quest of the game or of your folder.
+
+### `beat.auto` {#beat-auto}
+
+The beat waits for a proof the game does not know.
+
+**Fix:** Use a proof of the onboarding standard.
+
+### `beat.tour-stops` {#beat-tour-stops}
+
+A tour beat needs stops.
+
+**Fix:** Add `stops` with the entities to visit.
+
+### `beat.wait` {#beat-wait}
+
+The beat's `wait` is malformed.
+
+**Fix:** Write a number of seconds.
+
+### `beat.setup-id` {#beat-setup-id}
+
+A setup id is malformed.
+
+**Fix:** Use a short lower-case id.
+
+### `beat.scene` {#beat-scene}
+
+The beat plays a scene that does not exist.
+
+**Fix:** Use the id of a scene of your cinematics file.
+
+### `beat.input-saves` {#beat-input-saves}
+
+The place an input is saved to is malformed.
+
+**Fix:** Write `<pack>.<name>` in lower case.
+
+## Cinematics {#standard-cinematics}
+
+Standard: [Cinematics](/reference/standards/cinematics)
+
+### `cinematics.schema` {#cinematics-schema}
+
+A cinematics file must say `alta.cinematics/0.1`.
+
+**Fix:** Write `"schema": "alta.cinematics/0.1"`.
+
+### `cinematics.scenes` {#cinematics-scenes}
+
+The file needs a `scenes` object.
+
+**Fix:** Add `"scenes": { … }`.
+
+### `cinematics.scene-ref` {#cinematics-scene-ref}
+
+A trailer, quest or type points at a scene that does not exist.
+
+**Fix:** Use the id of a scene of this file.
+
+### `cinematics.quest-ref` {#cinematics-quest-ref}
+
+A scene is attached to a quest that does not exist.
+
+**Fix:** Use the uid of a quest of the game or of your folder.
+
+### `cinematics.type` {#cinematics-type}
+
+A scene is attached to an unknown quest type.
+
+**Fix:** Use a quest type: campaign, instant, daily, repeatable, repair, system, personal.
+
+### `cinematics.item-id` {#cinematics-item-id}
+
+A scene is attached to a malformed chart id.
+
+**Fix:** Use the id of a chart.
+
+### `scene.id` {#scene-id}
+
+A scene id is malformed.
+
+**Fix:** Use a short lower-case id.
+
+### `scene.title` {#scene-title}
+
+A scene needs a title.
+
+**Fix:** Add `title`.
+
+### `scene.recap` {#scene-recap}
+
+A scene needs a text recap, shown when the player skips it.
+
+**Fix:** Add `recap` with one line or more.
+
+### `scene.video` {#scene-video}
+
+The scene's video is not a served path or an https address.
+
+**Fix:** Write a path served by the game or an `https://` address.
+
+### `scene.page` {#scene-page}
+
+The scene's page is malformed.
+
+**Fix:** Write a served path or an `https://` address.
+
+### `scene.shots` {#scene-shots}
+
+The scene's `shots` are malformed.
+
+**Fix:** Write a list of shots.
+
+### `scene.length` {#scene-length}
+
+The scene is too long.
+
+**Fix:** Remove shots or shorten their `dur`.
+
+### `scene.shape` {#scene-shape}
+
+The scene is malformed.
+
+**Fix:** Compare it with the skeleton of `alta new cinematics`.
+
+### `shot.kind` {#shot-kind}
+
+A shot's `kind` is unknown.
+
+**Fix:** Use card, pan, line, fx or reveal.
+
+### `shot.dur` {#shot-dur}
+
+A shot's duration is out of bounds.
+
+**Fix:** Give `dur` in seconds, within the bounds of the standard.
+
+### `shot.text` {#shot-text}
+
+A line shot needs its text.
+
+**Fix:** Add `text`.
+
+### `shot.name` {#shot-name}
+
+An effect shot names an unknown effect.
+
+**Fix:** Use burst, flash, rings or letterbox.
+
+### `shot.to` {#shot-to}
+
+A pan shot needs where to go.
+
+**Fix:** Add `to` with an entity id.
+
+### `shot.zoom` {#shot-zoom}
+
+A shot's zoom is out of bounds.
+
+**Fix:** Use a zoom within the bounds of the standard.
+
+### `shot.entity` {#shot-entity}
+
+A reveal shot needs the entity it reveals.
+
+**Fix:** Add `entity`.
+
+### `shot.title` {#shot-title}
+
+A card shot needs a title.
+
+**Fix:** Add `title`.
+
+### `shot.shape` {#shot-shape}
+
+A shot is malformed.
+
+**Fix:** Compare it with the skeleton of `alta new cinematics`.
+
+## Universe {#standard-universe}
+
+Standard: [Universe](/reference/standards/universe)
+
+### `universe.schema` {#universe-schema}
+
+A universe pack must say `alta.universe/0.1`.
+
+**Fix:** Write `"schema": "alta.universe/0.1"`.
+
+### `universe.size` {#universe-size}
+
+The pack is too large.
+
+**Fix:** Remove unused texts or shorten them.
+
+### `universe.no-address` {#universe-no-address}
+
+A universe holds data only: no address, markup or `url()`.
+
+**Fix:** Remove the address or markup from the text.
+
+### `universe.manifest` {#universe-manifest}
+
+The pack has no manifest.
+
+**Fix:** Add `universe.json` with id, name, tagline and fonts.
+
+### `universe.purity` {#universe-purity}
+
+A distinctive word of the universe is a neutral word of the game.
+
+**Fix:** Pick distinctive words that only your universe uses.
+
+### `universe.distinctive` {#universe-distinctive}
+
+A universe needs at least four distinctive words.
+
+**Fix:** List four words or more in `distinctive`.
+
+### `universe.fonts` {#universe-fonts}
+
+A font is not one of the four families.
+
+**Fix:** Use grotesk, serif, mono or rounded.
+
+### `universe.name-taken` {#universe-name-taken}
+
+Another universe already uses this id or name.
+
+**Fix:** Pick another id and name.
+
+### `universe.denylist` {#universe-denylist}
+
+The name is refused.
+
+**Fix:** Pick another name.
+
+### `universe.skin` {#universe-skin}
+
+The skin is malformed.
+
+**Fix:** Remove the skin, or compare with the skeleton.
+
+### `universe.copy` {#universe-copy}
+
+A translation of the texts is missing.
+
+**Fix:** Add `copy/<lang>.json` for every language of the manifest.
+
+### `universe.renderer` {#universe-renderer}
+
+A hand-written universe folder needs its renderer.
+
+**Fix:** Use a pack folder with `art.json`, which needs no code.
+
+### `universe.vocabulary` {#universe-vocabulary}
+
+The vocabulary misses a word or has a malformed one.
+
+**Fix:** Give a label for every kind, role and word of the skeleton.
+
+### `universe.palette` {#universe-palette}
+
+A colour of the palette is missing or malformed.
+
+**Fix:** Write every colour of the skeleton as `#rrggbb`.
+
+### `art.schema` {#art-schema}
+
+The art file must say `alta.art/0.1`.
+
+**Fix:** Write `"schema": "alta.art/0.1"`.
+
+### `art.ground` {#art-ground}
+
+The ground is malformed.
+
+**Fix:** Use a ground style: void, gradient, bands, grid or noise.
+
+### `art.core` {#art-core}
+
+The glyph of the core is malformed.
+
+**Fix:** Give a shape, a size and a fill.
+
+### `art.avatar` {#art-avatar}
+
+The glyph of the avatar is malformed.
+
+**Fix:** Give a shape, a size and a fill.
+
+### `art.agents` {#art-agents}
+
+A glyph of an agent is missing or malformed.
+
+**Fix:** Give a glyph for architect, operator, reviewer and guardian.
+
+### `art.kinds` {#art-kinds}
+
+A glyph of an entity kind is missing or malformed.
+
+**Fix:** Give a glyph for every kind of the skeleton.
+
+### `art.links` {#art-links}
+
+A link style is missing or malformed.
+
+**Fix:** Give flow, cycle and control with a style, a width and a colour.
+
+### `art.light` {#art-light}
+
+The light is out of bounds.
+
+**Fix:** Give `vignette` and `fog` between 0 and 1.
+
+### `art.shape` {#art-shape}
+
+A glyph's shape is unknown.
+
+**Fix:** Use orb, ring, poly, star, crystal, blob, spire, shell, leaf, flame, drop or gear.
+
+### `art.size` {#art-size}
+
+A glyph's size is out of bounds.
+
+**Fix:** Use a size within the bounds of the standard.
+
+### `art.fill` {#art-fill}
+
+A fill colour is malformed.
+
+**Fix:** Write `#rrggbb`.
+
+### `art.stroke` {#art-stroke}
+
+A stroke colour is malformed.
+
+**Fix:** Write `#rrggbb`.
+
+### `art.sides` {#art-sides}
+
+A polygon's number of sides is out of bounds.
+
+**Fix:** Use 3 to 12 sides.
+
+### `art.glow` {#art-glow}
+
+A glow is out of bounds.
+
+**Fix:** Use a value between 0 and 1.
+
+### `art.spin` {#art-spin}
+
+A spin is out of bounds.
+
+**Fix:** Use a value within the bounds of the standard.
+
+### `art.wobble` {#art-wobble}
+
+A wobble is out of bounds.
+
+**Fix:** Use a value between 0 and 1.
+
+### `art.layers` {#art-layers}
+
+A glyph has too many layers or a malformed one.
+
+**Fix:** Keep the layers within the bounds of the standard.
+
+### `art.style` {#art-style}
+
+A style is unknown.
+
+**Fix:** Use a style of the closed list.
+
+### `art.colors` {#art-colors}
+
+A list of colours is malformed.
+
+**Fix:** Write each colour as `#rrggbb`.
+
+### `art.particles` {#art-particles}
+
+The particles are malformed.
+
+**Fix:** Use a particle shape and a count up to 1500.
+
+## Agent Charts {#standard-chart}
+
+Standard: [Agent Charts](/reference/standards/chart)
+
+### `chart.schema` {#chart-schema}
+
+An Agent Chart must say `alta.chart/0.1`.
+
+**Fix:** Write `"schema": "alta.chart/0.1"` at the top of chart.json.
+
+### `chart.unknown-key` {#chart-unknown-key}
+
+A key the object does not have (a typo is never ignored).
+
+**Fix:** Check the spelling against the list the message gives, or move a note to `"$comment"`.
+
+### `chart.id` {#chart-id}
+
+The chart id is malformed, reserved, or differs from the folder name.
+
+**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with alta-, core-, openclaw-, claude- or official- are kept for official charts.
+
+### `chart.version` {#chart-version}
+
+The version is not semver.
+
+**Fix:** Write a version such as `"0.1.0"`.
+
+### `chart.kind` {#chart-kind}
+
+The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).
+
+**Fix:** Use agent, team, module, package, skill, system, quest-pack, universe or cosmetic, with the sections the message names.
+
+### `chart.status` {#chart-status}
+
+`status` is not ready or draft.
+
+**Fix:** Write `"status": "draft"` while you work on it, or leave it out.
+
+### `chart.texts` {#chart-texts}
+
+A text is missing its English or its French.
+
+**Fix:** Write `{ "en": "…", "fr": "…" }`.
+
+### `chart.author` {#chart-author}
+
+The chart needs an author.
+
+**Fix:** Add `"author"`.
+
+### `chart.license` {#chart-license}
+
+The chart needs a license.
+
+**Fix:** Add `"license"`, e.g. `"MIT"`.
+
+### `chart.price` {#chart-price}
+
+The price is malformed, or the chart carries its amount.
+
+**Fix:** Write `"price": "free"` or `"paid"`; the amount lives in the catalog.
+
+### `chart.origin` {#chart-origin}
+
+The origin is unknown.
+
+**Fix:** Use alta or community.
+
+### `chart.community-source` {#chart-community-source}
+
+A community chart needs a pinned source.
+
+**Fix:** Add `source` with the repository, the full commit and the digest printed by `alta package`.
+
+### `chart.community-verified` {#chart-community-verified}
+
+A community chart cannot say it is verified.
+
+**Fix:** Remove `verified`: Alta's review sets it.
+
+### `chart.source` {#chart-source}
+
+The source is malformed.
+
+**Fix:** Give an https repository without credentials, a 40-character commit and a 64-character sha256.
+
+### `chart.source-placeholder` {#chart-source-placeholder}
+
+The source still holds placeholders (zeros).
+
+**Fix:** Replace them with the commit git prints and the digest `alta package` prints.
+
+### `chart.privacy` {#chart-privacy}
+
+`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy.
+
+**Fix:** Write `"privacy": "personal"` (the default: kept private) or `"shareable"` (may be published), on an agent, team, module, package or skill chart only.
+
+### `chart.privacy-secret` {#chart-privacy-secret}
+
+A shareable chart holds something that looks like a secret (a key, a password, a token).
+
+**Fix:** Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal.
+
+### `chart.privacy-token` {#chart-privacy-token}
+
+A shareable chart holds a long token-shaped string (letters and digits mixed, 32 characters or more).
+
+**Fix:** Remove it, or keep the chart personal (`"privacy": "personal"`).
+
+### `chart.privacy-home-path` {#chart-privacy-home-path}
+
+A shareable chart holds an absolute path in someone's home folder (`/Users/<name>`, `/home/<name>`).
+
+**Fix:** Write `~/…` instead: it is the home of whoever installs it.
+
+### `chart.privacy-email` {#chart-privacy-email}
+
+A shareable chart holds an e-mail address.
+
+**Fix:** Remove it, or use an address at example.com (or a .invalid domain) in an example.
+
+### `chart.privacy-keyword` {#chart-privacy-keyword}
+
+A shareable chart holds a word of your private keyword list (`~/.config/alta/privacy-keywords.txt`).
+
+**Fix:** Remove what is personal from the field or file named, or keep the chart personal. The word itself is never printed.
+
+### `chart.locality` {#chart-locality}
+
+`locality` is not `local`, `local-first` or `cloud`, or a data chart says it (or lists online services).
+
+**Fix:** Write one of the three words; on a quest pack, a universe or a cosmetic chart, remove `locality` and `external`: they are local by construction.
+
+### `chart.locality-required` {#chart-locality-required}
+
+The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise).
+
+**Fix:** Add `"locality": "local"`, `"local-first"` or `"cloud"`, and list in `external.services` every online service it talks to.
+
+### `chart.locality-floor` {#chart-locality-floor}
+
+The chart says it is more local than what it names allows: an executor, a sign-in, a model or a channel reaches the network.
+
+**Fix:** Say the level the message names, or remove what reaches the network (the message lists each field).
+
+### `chart.locality-local` {#chart-locality-local}
+
+`local`, but a service is used at run time.
+
+**Fix:** Say `local-first` (when that service is an optional extra, `"required": false`) or `cloud`; or, when it is only a download, write `"phase": ["install"]`.
+
+### `chart.locality-first` {#chart-locality-first}
+
+`local-first`, but a service is required at run time, or nothing uses the network at run time.
+
+**Fix:** Say `cloud` when it cannot work without that service, or mark the service `"required": false`; say `local` when nothing goes online.
+
+### `chart.locality-cloud` {#chart-locality-cloud}
+
+`cloud`, but no service is required at run time (a warning).
+
+**Fix:** Say `local-first`, or list the services it cannot work without (`"required"` defaults to true).
+
+### `external.service` {#external-service}
+
+An online service is malformed: its id, name, purpose (English and French), phase or account; an id used twice; more than 24 services.
+
+**Fix:** Write `{ "id", "name", "purpose": { "en", "fr" }, "hosts", "phase": ["run"] }`, with `account` none, free or paid.
+
+### `external.hosts` {#external-hosts}
+
+A host of a service is not a lower-case host name, or has a port, a path, an IP address, a second wildcard, or a wildcard on a public suffix.
+
+**Fix:** Write host names only, such as `api.example.com` or `*.example.com` (https is implied), 1 to 16 per service.
+
+### `external.homepage` {#external-homepage}
+
+A service's homepage is not an https address, or carries credentials.
+
+**Fix:** Write `https://…` with no user name or password in it.
+
+### `external.signin` {#external-signin}
+
+A service names no sign-in of this chart, or a sign-in reaches hosts no service covers.
+
+**Fix:** Name a sign-in of `signins` in `signin`, or declare a service in phase run with the hosts the message lists.
+
+### `external.undeclared` {#external-undeclared}
+
+Something the chart names reaches the network (a part, a repair, a model, a channel, a skill download) and no service covers its phase and hosts.
+
+**Fix:** Add a service to `external.services` with the phase and the hosts the message lists (and the same `when`, if it depends on a value).
+
+### `external.data` {#external-data}
+
+A run-time service does not say what leaves the machine, or `data` is malformed.
+
+**Fix:** Write `data` with prompts, files, messages, contacts, calendar, audio, images, location, identifiers or usage; `["none"]` alone when nothing of the owner's leaves.
+
+### `external.when` {#external-when}
+
+A service's `when` names an unknown value or a choice that value does not have.
+
+**Fix:** Name a choice or boolean value of the chart and choices it has.
+
+### `chart.publisher` {#chart-publisher}
+
+`publisher` is malformed, or holds an e-mail address.
+
+**Fix:** Write `{ "id": "your-name", "name": "Your Name", "url": "https://…" }`; never an e-mail.
+
+### `chart.homepage` {#chart-homepage}
+
+`homepage` is not an https address, or carries credentials.
+
+**Fix:** Write `https://…` with no user name or password in it.
+
+### `chart.keywords` {#chart-keywords}
+
+`keywords` has more than 8 words, a malformed word, or a word twice.
+
+**Fix:** Write up to 8 lower-case words with dashes, such as `"video"`, `"morning-brief"`.
+
+### `chart.categories` {#chart-categories}
+
+`categories` is empty, has more than 3, a duplicate, or a word outside the list.
+
+**Fix:** Pick 1 to 3 of assistant, writing, research, media, home, work, developer, system, game.
+
+### `chart.icon` {#chart-icon}
+
+`icon` is not a .png or .webp file of the chart, or is larger than 256 KB.
+
+**Fix:** Put a small .png or .webp in the chart folder and name its path; never SVG (it can carry script).
+
+### `chart.changes` {#chart-changes}
+
+`changes` is missing its English or its French.
+
+**Fix:** Write what changed in this version as `{ "en": "…", "fr": "…" }`.
+
+### `chart.license-spdx` {#chart-license-spdx}
+
+`license` is not an SPDX identifier or expression (a warning).
+
+**Fix:** Write an SPDX identifier such as `MIT` or `Apache-2.0`, an expression such as `MIT OR Apache-2.0`, or `LicenseRef-<name>` for your own terms.
+
+### `chart.path` {#chart-path}
+
+A path is absolute, has `..`, leaves the folder, or names a file the folder does not have.
+
+**Fix:** Write a relative path with `/`, inside the chart folder.
+
+### `chart.size` {#chart-size}
+
+A file or the whole chart is too large.
+
+**Fix:** Keep chart.json and each text file under 256 KB, the folder under 20 MB.
+
+### `chart.no-template` {#chart-no-template}
+
+chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating.
+
+**Fix:** Use a value by writing `"$<id>"` as the whole string of the field.
+
+### `chart.render-name` {#chart-render-name}
+
+An agent file holds a render mark (a name between double braces) that is not a render name.
+
+**Fix:** Use owner_slug, owner_display, language, timezone, home, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
+
+### `chart.value-kind` {#chart-value-kind}
+
+A value has an unknown kind, is a secret, or is malformed.
+
+**Fix:** Use text, choice, email, path, number or boolean; a secret is asked by the step that needs it.
+
+### `chart.value-secret` {#chart-value-secret}
+
+A value's default looks like a secret.
+
+**Fix:** Remove the default: a value is never a secret.
+
+### `chart.value-from` {#chart-value-from}
+
+`from` names an unknown key.
+
+**Fix:** Use `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
+
+### `chart.need-kind` {#chart-need-kind}
+
+A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says.
+
+**Fix:** Name the need after its kind (`mind`, `channel`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it.
+
+### `chart.need-accept` {#chart-need-accept}
+
+`accept` or `prefer` names a provider that is not of the need's kind.
+
+**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world.
+
+### `chart.need-feature` {#chart-need-feature}
+
+`features` names something no provider of that kind can offer.
+
+**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons.
+
+### `chart.need-pin` {#chart-need-pin}
+
+`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.
+
+**Fix:** Pin a mind with `"model": "anthropic/<model>"` alone, or list providers with `accept`, not both.
+
+### `chart.need-unreachable` {#chart-need-unreachable}
+
+No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning).
+
+**Fix:** Ask for less (fewer features, a wider accept), or support a bigger machine.
+
+### `chart.need-instead` {#chart-need-instead}
+
+(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.
+
+**Fix:** Declare `"needs": { "mind": {} }` and write `"need:mind"` where the value was used.
+
+### `chart.need-default` {#chart-need-default}
+
+(warning) A need writes a default: `reuse: "owner"` or `optional: false`.
+
+**Fix:** Leave the default out: `{}` already means any provider, the player's own choice.
+
+### `chart.value-default` {#chart-value-default}
+
+A default does not fit its own kind, pattern or bounds.
+
+**Fix:** Write a default the owner could have typed.
+
+### `chart.ref-unknown` {#chart-ref-unknown}
+
+`$name` is not a value of the chart, or `need:<id>` is not one of its needs.
+
+**Fix:** Declare the value in `values` or the need in `needs`, or fix the name.
+
+### `chart.ref-kind` {#chart-ref-kind}
+
+The value's kind does not fit the argument it feeds.
+
+**Fix:** Use a value of the kind the executor takes (a choice inside its list for a closed list).
+
+### `chart.when` {#chart-when}
+
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.
+
+**Fix:** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
+
+### `chart.range` {#chart-range}
+
+A version range is not in the grammar.
+
+**Fix:** Write `">=0.1.0 <1.0.0"`, `"^1.2.0"` or `"~1.2.0"` (no `||`, `*` or `x`).
+
+### `chart.requires-cycle` {#chart-requires-cycle}
+
+Charts require each other, or a chart requires itself.
+
+**Fix:** Remove one of the requirements.
+
+### `chart.capabilities` {#chart-capabilities}
+
+`capabilities` differs from what the named executors need, or holds forge or pay.
+
+**Fix:** List exactly the capabilities the message gives.
+
+### `chart.tools-floor` {#chart-tools-floor}
+
+A community agent is allowed a tool of the floor list.
+
+**Fix:** Remove secrets, gateway, openclaw, sessions_spawn, terminal and computer from `allow`.
+
+### `chart.exec-alta` {#chart-exec-alta}
+
+An exec allowlist outside Alta's own charts, or a program outside the agent's folder.
+
+**Fix:** Use `"exec": { "mode": "deny" }`.
+
+### `chart.signin-use` {#chart-signin-use}
+
+A sign-in does not use a connection executor.
+
+**Fix:** Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect or tablet.pair.
+
+### `chart.signin-secret` {#chart-signin-secret}
+
+A sign-in writes a secret argument.
+
+**Fix:** Remove it: the generated step asks the secret in a password field.
+
+### `chart.signin-hosted` {#chart-signin-hosted}
+
+A required sign-in cannot be done hosted, though the chart says it works hosted.
+
+**Fix:** Pick a flow without a terminal or a screen (link-code, device-code), make it optional, or say `hosted: limited`.
+
+### `chart.agent` {#chart-agent}
+
+An agent lacks files, a model or permissions, or names a missing file.
+
+**Fix:** Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny.
+
+### `chart.automation` {#chart-automation}
+
+An automation has a bad key, schedule or message, or names an agent the chart does not have.
+
+**Fix:** Write `{ key, title, agent, schedule, message: "automations/<key>.message.md", spends }`.
+
+### `chart.automation-enabled` {#chart-automation-enabled}
+
+An automation asks to be created on.
+
+**Fix:** Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card.
+
+### `chart.trigger-alta` {#chart-trigger-alta}
+
+A trigger file outside Alta's own charts.
+
+**Fix:** Use a `cron`, `daily` or `every` schedule.
+
+### `service.owner` {#service-owner}
+
+A service, label or port is owned twice, or `uses` names a service nothing owns.
+
+**Fix:** One chart owns a service; another writes `"uses": ["service:<id>"]`.
+
+### `chart.hook` {#chart-hook}
+
+A hook point has an unknown kind, or no doc.
+
+**Fix:** Give `kind` (value, section, record, addendum, extend), `contract: 1` and `doc`.
+
+### `chart.scripts-alta` {#chart-scripts-alta}
+
+Scripts that are run, outside Alta's own charts.
+
+**Fix:** Compose executors over data (agent files, skills, automations); a community chart ships no script.
+
+### `chart.data-only` {#chart-data-only}
+
+A data chart runs something other than `item.data`, or asks for a capability.
+
+**Fix:** Use `"package": { "type": "data" }`, parts of `item.data` only, and `"capabilities": []`.
+
+### `chart.part-id` {#chart-part-id}
+
+A part id is missing or used twice.
+
+**Fix:** Give each part a unique lower-case id.
+
+### `chart.part-executor` {#chart-part-executor}
+
+A part runs an executor that is not in the closed list.
+
+**Fix:** Use an executor of the closed list in `do`.
+
+### `chart.part-os` {#chart-part-os}
+
+The executor does not run on a listed system, or not hosted where the chart says ok.
+
+**Fix:** Restrict `support`, or use an executor that runs there.
+
+### `chart.part-args` {#chart-part-args}
+
+Arguments the executor refuses.
+
+**Fix:** Give the arguments the executor takes, of the right kind.
+
+### `chart.part-secret` {#chart-part-secret}
+
+A part writes a secret argument.
+
+**Fix:** Remove it: the generated step asks it in a password field.
+
+### `chart.part-requires` {#chart-part-requires}
+
+`requires` names an unknown part or sign-in.
+
+**Fix:** Name parts of this chart, and sign-ins as `"signin:<id>"`.
+
+### `chart.part-cycle` {#chart-part-cycle}
+
+Parts require each other.
+
+**Fix:** Remove one of the requirements.
+
+### `chart.part-proof` {#chart-part-proof}
+
+A part that writes has no proof.
+
+**Fix:** Add a read-only check to `proof`: the run alone never proves it.
+
+### `chart.part-undo` {#chart-part-undo}
+
+`undo` promises more than the executor can undo.
+
+**Fix:** Use the executor's own undo, or none.
+
+### `chart.proof-ready` {#chart-proof-ready}
+
+`proofs.ready` is missing or empty for an agent, a team or a module.
+
+**Fix:** Add the checks that say it works once, end to end.
+
+### `chart.proof-check` {#chart-proof-check}
+
+A proof is not a check of the closed list, or a check that reads the game instead of the machine.
+
+**Fix:** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`.
+
+### `chart.alive-every` {#chart-alive-every}
+
+An alive period under 5 minutes, a bad duration, or a bad grace.
+
+**Fix:** Write `"every": "15m"` (5m at least) and a grace from 1 to 20.
+
+### `chart.alive-cost` {#chart-alive-cost}
+
+An alive check of a type that is not cheap.
+
+**Fix:** Use a check that costs nothing: no model call, no network beyond 127.0.0.1.
+
+### `chart.quest-uid` {#chart-quest-uid}
+
+A quest of the chart does not carry the chart id in its uid, or is already in the game.
+
+**Fix:** Write uids such as `core.<chart id>.<name>`.
+
+### `chart.quest-override` {#chart-quest-override}
+
+The chart's quests do not fit the game, or a fragment removes or adds a step.
+
+**Fix:** Only replace texts, with the same step ids.
+
+### `chart.spawn` {#chart-spawn}
+
+The entity the chart adds to the world is malformed.
+
+**Fix:** Give `spawn.entity` an id, a neutral kind (not core or agent) and a name.
+
+### `chart.resources-unreachable` {#chart-resources-unreachable}
+
+No reference machine the chart supports can meet its resources.
+
+**Fix:** Lower `resources`, or support another system.
+
+### `repair.kind` {#repair-kind}
+
+Unknown repair kind, or a malformed repair.
+
+**Fix:** Use a kind of the closed list: service.restart, model.pull, gateway.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+
+### `repair.target` {#repair-target}
+
+The repair's target is not declared by this chart.
+
+**Fix:** Name a service, model, automation, tool, channel, sign-in or part this chart declares.
+
+### `repair.owner` {#repair-owner}
+
+A restart of a service the chart only uses.
+
+**Fix:** Only the owner chart restarts a service.
+
+### `repair.args` {#repair-args}
+
+A repair holds a value reference, a secret, or an argument its kind does not take.
+
+**Fix:** Write literals only, the arguments of the kind.
+
+### `repair.proof` {#repair-proof}
+
+An alive proof names a repair the chart does not have.
+
+**Fix:** Declare the repair in `repairs`, or fix the id.
+
+### `catalog.schema` {#catalog-schema}
+
+A catalog must say `alta.catalog/0.2`.
+
+**Fix:** Write `"schema": "alta.catalog/0.2"`.
+
+### `catalog.date` {#catalog-date}
+
+`generatedAt` is malformed.
+
+**Fix:** Write an ISO date and time.
+
+### `catalog.charts` {#catalog-charts}
+
+The catalog needs a `charts` list.
+
+**Fix:** Add `"charts": [ … ]`.
+
+### `catalog.signature` {#catalog-signature}
+
+A remote catalog must be signed.
+
+**Fix:** Add `signature`.
+
+### `catalog.entry-id` {#catalog-entry-id}
+
+An entry id is malformed or listed twice.
+
+**Fix:** Give each entry a unique chart id.
+
+### `catalog.entry-version` {#catalog-entry-version}
+
+An entry version is not semver.
+
+**Fix:** Write a version such as `"1.0.0"`.
+
+### `catalog.entry-kind` {#catalog-entry-kind}
+
+An entry kind is unknown.
+
+**Fix:** Use the kind of the chart.
+
+### `catalog.entry-sha256` {#catalog-entry-sha256}
+
+An entry digest is malformed.
+
+**Fix:** Write the 64-character tree digest printed by `alta package`.
+
+### `catalog.entry-path` {#catalog-entry-path}
+
+An entry path is not the relative path of a chart folder.
+
+**Fix:** Write the folder of the chart, relative to the catalog, without `..` and without `chart.json`.
+
+### `catalog.entry-amount` {#catalog-entry-amount}
+
+A paid entry needs an amount and a currency; a free one has none.
+
+**Fix:** Give `amount` and `currency` for a paid chart only.
+
+### `catalog.entry-price` {#catalog-entry-price}
+
+An entry price is malformed.
+
+**Fix:** Write free or paid.
+
+### `catalog.entry-default` {#catalog-entry-default}
+
+`default` is malformed, or a community chart is installed by default.
+
+**Fix:** Write true or false; a community chart is never installed by default.
+
+### `catalog.entry-source` {#catalog-entry-source}
+
+A community entry has no pinned source, or its source is malformed.
+
+**Fix:** Give `source` with the https repository, the full commit and the tree digest.
+
+### `catalog.entry-shape` {#catalog-entry-shape}
+
+An entry is malformed.
+
+**Fix:** Compare it with the catalog example.
+
+### `license.schema` {#license-schema}
+
+A license must say `alta.license/0.2`.
+
+**Fix:** Write `"schema": "alta.license/0.2"`.
+
+### `license.chart` {#license-chart}
+
+The license names no chart, or a malformed one.
+
+**Fix:** Write the chart id.
+
+### `license.version` {#license-version}
+
+The license version is malformed.
+
+**Fix:** Write the major version it covers.
+
+### `license.holder` {#license-holder}
+
+The license has no holder.
+
+**Fix:** Write the holder.
+
+### `license.issuedAt` {#license-issuedat}
+
+The issue date is malformed.
+
+**Fix:** Write an ISO date and time.
+
+### `license.signature` {#license-signature}
+
+The license is not signed.
+
+**Fix:** Licenses are signed by the store; do not write them by hand.
+
+### `license.match` {#license-match}
+
+The license is for another chart or another major version.
+
+**Fix:** Use the license of this chart and version.
+
+### `index.schema` {#index-schema}
+
+An index must say `alta.index/0.1`.
+
+**Fix:** Write `"schema": "alta.index/0.1"`; `alta repo index` writes it for you.
+
+### `index.date` {#index-date}
+
+`generatedAt` is not an ISO date.
+
+**Fix:** Write an ISO date and time, or build the index again with `alta repo index`.
+
+### `index.repo` {#index-repo}
+
+The `repo` block is missing or malformed: id, title in English and French, https url and report address, tier official or community.
+
+**Fix:** Fix `repo.json` of the charts repository and build the index again.
+
+### `index.publisher` {#index-publisher}
+
+A publisher is malformed: its id, name, url or tier (an official publisher only in an official repository).
+
+**Fix:** Fix `publishers/<id>.json`; its id is its file name.
+
+### `index.publisher-key` {#index-publisher-key}
+
+A publisher key is not `{ id, alg: "ed25519", public: base64 }`, or its `revoked` date is malformed.
+
+**Fix:** Write the public key in base64 as `alta repo sign` and `alta verify` read it; `revoked` is an ISO date.
+
+### `index.charts` {#index-charts}
+
+The index has no `charts` object.
+
+**Fix:** Build the index with `alta repo index`; an empty repository has `"charts": {}`.
+
+### `index.chart` {#index-chart}
+
+A chart entry is malformed: its id, kind, title and summary in English and French, its lists of words, `replacedBy`, or it has no versions.
+
+**Fix:** Fix the chart's `chart.json` (it must pass `alta lint`) and build the index again.
+
+### `index.chart-publisher` {#index-chart-publisher}
+
+A chart names a publisher the index does not list.
+
+**Fix:** Add `publishers/<id>.json`, or set the chart's `publisher.id` to a listed publisher.
+
+### `index.version` {#index-version}
+
+A version is not semver, is listed twice, is out of order (newest first), has no `created` date, or a later version has no `changes` in English and French.
+
+**Fix:** Give each version a unique semver and `changes` (en and fr); keep older versions with `--previous`.
+
+### `index.digest` {#index-digest}
+
+A version's `digest` is not a 64-character sha256.
+
+**Fix:** Write the tree digest `alta package` prints; `alta repo index` computes it.
+
+### `index.archive` {#index-archive}
+
+A version's archive is malformed: its https url, its 64-character sha256, its size in bytes.
+
+**Fix:** Build the archives with `alta repo index --archives <https address>`.
+
+### `index.source` {#index-source}
+
+A version's source is missing or malformed: https git address, full 40-character commit, ref, relative path.
+
+**Fix:** Pin the source on a full commit, in `repo.json` or `sources/<id>.json`.
+
+### `index.price` {#index-price}
+
+The price is malformed, or a community repository lists a paid chart (paid charts are not open yet).
+
+**Fix:** Write `"price": "free"`; a paid version needs `pricing` and an official repository.
+
+### `index.locality` {#index-locality}
+
+`locality`, `localityRange` or `localityCheck` has a value outside its closed list.
+
+**Fix:** Build the index with `alta repo index`: it recomputes them from the chart.
+
+### `index.services` {#index-services}
+
+A service of a version is malformed: id and name, host names, phase install or run, required true or false, account none, free or paid.
+
+**Fix:** Fix `external.services` in the chart (it must pass `alta lint`) and build the index again.
+
+### `index.risk` {#index-risk}
+
+`risk` is not low, medium or high.
+
+**Fix:** Build the index with `alta repo index`: the risk is computed from the chart, never written by hand.
+
+### `index.audit` {#index-audit}
+
+A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date.
+
+**Fix:** Set the review result in `moderation.json`: pass, review, warn, malicious, pending or error.
+
+### `index.attestations` {#index-attestations}
+
+An attestation is not `{ type: publish, review or provenance, url: https }`.
+
+**Fix:** List the attestations `alta attest` wrote, by their https address.
+
+### `index.withdrawn` {#index-withdrawn}
+
+`withdrawn` is not `{ at: ISO date, reason: en and fr }`.
+
+**Fix:** Withdraw a version in `moderation.json` with the date and the reason in English and French.
+
+### `index.version-shape` {#index-version-shape}
+
+A version is malformed: its license, capabilities or support (copied from the chart).
+
+**Fix:** Build the index again with `alta repo index` from a chart that passes `alta lint`.
+
+### `repos.schema` {#repos-schema}
+
+A repositories file must say `alta.repos/0.1`.
+
+**Fix:** Let `alta repo add` write `~/.config/alta/repos.json`; do not edit it by hand.
+
+### `repos.list` {#repos-list}
+
+The repositories file has no `repos` list.
+
+**Fix:** Write `"repos": []`, or add a repository with `alta repo add`.
+
+### `repos.entry` {#repos-entry}
+
+A repository is malformed: its name (reserved, taken, malformed), its `added` date, `unsigned`, or a key it does not take.
+
+**Fix:** Remove it with `alta repo remove <name>` and add it again with `alta repo add`.
+
+### `repos.url` {#repos-url}
+
+A repository address is not https, or carries a user name or password.
+
+**Fix:** Give the https address of its `index.json`, without credentials.
+
+### `repos.key` {#repos-key}
+
+A repository key is not `{ alg: "ed25519", public: the 32-byte key in base64 }`.
+
+**Fix:** Add it again with `alta repo add <name> <url> --key <public key file>`.
+
+### `attest.envelope` {#attest-envelope}
+
+The attestation is not a DSSE envelope: its payloadType, payload or signatures are missing or malformed.
+
+**Fix:** Write it again with `alta attest`; never edit an attestation by hand.
+
+### `attest.statement` {#attest-statement}
+
+The payload is not an in-toto Statement v1 with a subject, a known predicateType and a predicate.
+
+**Fix:** Write it again with `alta attest` (or `alta repo sign` for an index).
+
+### `attest.subject` {#attest-subject}
+
+The attestation is about another chart, another version or of another type.
+
+**Fix:** Give the attestation of this chart and version (`<id>-<version>.publish.intoto.json`), or the right `--attestation`.
+
+### `attest.digest` {#attest-digest}
+
+The files' tree digest is not the one the attestation signed: a file changed, or was added or removed.
+
+**Fix:** Get the chart again from its source; if you are its publisher, run `alta attest` again on the files you publish.
+
+### `attest.key` {#attest-key}
+
+There is no key to check the signature against.
+
+**Fix:** Give `--key <public key file>`, or `--repo <name>` of a repository whose index lists its publisher's keys.
+
+### `attest.signature` {#attest-signature}
+
+No trusted key verifies the signature.
+
+**Fix:** Check that you have the publisher's current public key; a chart signed by someone else is not theirs.
+
+### `attest.revoked` {#attest-revoked}
+
+The signature was made by a key its publisher revoked.
+
+**Fix:** Ask the publisher for a version signed with their current key; do not install it meanwhile.

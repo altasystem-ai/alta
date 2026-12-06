@@ -1,0 +1,35 @@
+Licences of this repository
+Copyright 2026 Cervantes Technology (Alta System)
+
+This repository holds parts under two licences. Each folder below carries a LICENSE file with the full text of its
+licence; the texts are also in LICENSES/. A file is under the licence of the nearest LICENSE file above it.
+
+Apache License 2.0 (SPDX: Apache-2.0), LICENSES/Apache-2.0.txt
+  The standard and the tools that read it, so that anyone can implement, embed and redistribute them:
+  - docs/standards/          the format texts (alta.chart, alta.index, ...) and their JSON Schemas
+  - core/                    the validators and types the SDK and the CLI are built from
+  - packages/sdk/            @altasystem/sdk
+  - packages/ui-core/        @altasystem/ui-core
+  - packages/ui/             @altasystem/ui
+  - tools/cli/               @altasystem/cli (the `alta` command)
+  - modules/local-tts/, modules/remarkable-tools/
+  - examples/                examples and templates authors copy, except that each example chart is under the
+                             licence its chart.json declares (MIT for most; two say LicenseRef-Proprietary on
+                             purpose, as samples of a private chart)
+
+Functional Source License 1.1, Apache 2.0 Future License (SPDX: FSL-1.1-ALv2), LICENSES/FSL-1.1-ALv2.md
+  The product: free to use, copy, modify and redistribute for any purpose other than a competing use (offering it
+  to others as a commercial product or service that substitutes for it). Each version becomes Apache-2.0 two years
+  after it is made available.
+  - engine/                  Alta OS, the engine
+  - modules/, agents/        its modules and core agents (but the two modules listed above)
+  - server/                  the local server
+  - client/, content/, universes/   Alta World, the game
+  - shell/                   the desktop app
+  - everything else in this repository that is not listed under Apache-2.0 above
+
+Not covered by these licences: the names and logos (TRADEMARKS.md), the cinematics footage in
+client/public/cinematics/ (THIRD-PARTY-NOTICES), and third-party material, which keeps its own licence
+(THIRD-PARTY-NOTICES). Notices that redistributors keep: NOTICE.
+
+Why this split, and how it was decided: docs/oss/LICENSING.md and docs/oss/DECISIONS.md (D3).

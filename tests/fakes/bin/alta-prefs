@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+// A fake `alta-prefs` (engine/scripts/run/alta-prefs) for the tests. Like the real one, a key is known only when its
+// tool declares it under prefs with a default: by default the fake reads the package.module.prefs of the repository's
+// modules/*/chart.json (none declare one today, so every set is refused, as on a real machine); a test gives its own
+// defaults with FAKE_ALTA_PREFS_DEFAULTS='{"tool":{"key":default}}'. Overrides: ~/.config/alta/prefs/<tool>.json (0600).
+//   get <tool>.<key>                 the value as JSON; exit 2 on an unknown tool or key
+//   set <tool>.<key> <json> --why W  type of the default, then write; exit 2 unknown, 1 bad value, 64 no --why
+//   unset <tool>.<key> [--why W]
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("alta-prefs", argv);
+const HOME = process.env.WORLD_HOME ?? "/nonexistent";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const DIR = join(HOME, ".config", "alta", "prefs");
+
+function defaults() {
+  if (process.env.FAKE_ALTA_PREFS_DEFAULTS) return JSON.parse(process.env.FAKE_ALTA_PREFS_DEFAULTS);
+  const out = {};
+  for (const d of readdirSync(join(ROOT, "modules"))) {
+    const f = join(ROOT, "modules", d, "chart.json");
+    if (!existsSync(f)) continue;
+    let c;
+    try { c = JSON.parse(readFileSync(f, "utf8")); } catch { continue; }
+    const prefs = c?.package?.module?.prefs;
+    if (prefs && typeof prefs === "object") out[c.id ?? d] = prefs;   // the defaults, as the real alta-prefs reads them
+  }
+  return out;
+}
+const [cmd, ref] = argv;
+const [tool, key] = String(ref ?? "").split(".");
+const defs = defaults();
+if (!defs[tool] || !Object.hasOwn(defs[tool], key)) { process.stderr.write(`alta-prefs: unknown ${defs[tool] ? "key" : "tool"} ${ref}\n`); process.exit(2); }
+const file = join(DIR, `${tool}.json`);
+const user = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+const write = () => { mkdirSync(DIR, { recursive: true }); writeFileSync(file, JSON.stringify(user, null, 1) + "\n", { mode: 0o600 }); chmodSync(file, 0o600); };
+if (cmd === "get") { process.stdout.write(JSON.stringify(Object.hasOwn(user, key) ? user[key] : defs[tool][key]) + "\n"); process.exit(0); }
+if (cmd === "set") {
+  if (!argv.includes("--why")) { process.stderr.write("alta-prefs: --why is required\n"); process.exit(64); }
+  let v;
+  try { v = JSON.parse(argv[2]); } catch { process.stderr.write("alta-prefs: the value is not JSON\n"); process.exit(1); }
+  const want = Array.isArray(defs[tool][key]) ? "array" : typeof defs[tool][key];
+  const got = Array.isArray(v) ? "array" : typeof v;
+  if (want !== got) { process.stderr.write(`alta-prefs: ${ref} takes a ${want}\n`); process.exit(1); }
+  user[key] = v; write(); process.exit(0);
+}
+if (cmd === "unset") { delete user[key]; write(); process.exit(0); }
+process.exit(64);

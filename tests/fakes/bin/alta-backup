@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// A fake `alta-backup` (engine/scripts/backup/alta-backup) for the tests: same verbs, one JSON object on stdout, the
+// same exit codes (0 ok, 1 failed, 2 target unavailable or too old, 3 misconfigured). State: $WORLD_HOME/.fake-backup.json
+// (a fake Keychain password flag, and per target: initialized, snapshots, last restore test).
+//   r2-init --endpoint E --bucket B (keys on stdin) | password-init | init <c> | dump | backup <c> | restore-test <c> | status <c>|--all [--max-age-hours N] | list
+// local-disk needs ~/.config/alta/backup/local-disk.yaml (the disk); r2 needs ~/.config/alta/backup/r2.yaml.
+// FAKE_BACKUP_AGE_H: age in hours of every snapshot (default 0). FAKE_ALTA_BACKUP_FAIL=<verb>: that verb fails.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const HOME = process.env.WORLD_HOME ?? "/nonexistent";
+const cmd = argv[0] ?? "";
+logCall("alta-backup", argv);
+await sleep(delayOf("alta-backup", cmd));
+const STATE = join(HOME, ".fake-backup.json");
+const st = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { password: false, repos: {} };
+const save = () => writeFileSync(STATE, JSON.stringify(st, null, 1) + "\n");
+const now = () => new Date().toISOString();
+const emit = (o, code) => { process.stdout.write(JSON.stringify(o) + "\n"); process.exit(code); };
+const KNOWN = ["local-disk", "r2"];
+const override = c => existsSync(join(HOME, ".config", "alta", "backup", `${c}.yaml`));
+const c = argv[1];
+
+if (fails("alta-backup", cmd)) { process.stderr.write(`fake alta-backup: ${cmd} fails\n`); emit({ ok: false, verb: cmd, details: { reason: "fake failure" } }, 1); }
+if (cmd === "r2-init") {
+  // The two keys on stdin as JSON lines, like the real verb; the journal gets their names and sizes, never a value.
+  const raw = await readStdin();
+  const names = [], sizes = [], values = [];
+  for (const line of raw.split("\n").filter(l => l.trim())) {
+    let j; try { j = JSON.parse(line); } catch { emit({ ok: false, verb: cmd, details: { reason: "a key line on standard input is not JSON" } }, 3); }
+    if (!["access_key_id", "secret_access_key"].includes(j?.name) || !/^[A-Za-z0-9+/=_.-]{8,256}$/.test(String(j?.value ?? ""))) emit({ ok: false, verb: cmd, details: { reason: "standard input takes access_key_id and secret_access_key" } }, 3);
+    names.push(j.name); sizes.push(j.value.length); values.push(j.value);
+  }
+  const ep = argv[argv.indexOf("--endpoint") + 1], bucket = argv[argv.indexOf("--bucket") + 1];
+  logCall("alta-backup", ["r2-init:stdin"], { secrets: { names, sizes, leak: argv.some(x => values.includes(x)) || Object.values(process.env).some(v => values.includes(v)) } });
+  if (names.sort().join() !== "access_key_id,secret_access_key") emit({ ok: false, verb: cmd, details: { reason: "both access_key_id and secret_access_key are needed on standard input" } }, 3);
+  const dir = join(HOME, ".config", "alta", "backup");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const created = !override("r2");
+  if (created) writeFileSync(join(dir, "r2.yaml"), `target:\n  endpoint: ${JSON.stringify(ep)}\n  bucket: ${JSON.stringify(bucket)}\n`, { mode: 0o600, flag: "wx" });
+  st.r2keys = true; save();
+  emit({ ok: true, verb: cmd, details: { keychain: ["alta-backup-r2/access-key-id", "alta-backup-r2/secret-access-key"], override_created: created } }, 0);
+}
+if (cmd === "password-init") { const created = !st.password; st.password = true; save(); emit({ ok: true, verb: cmd, details: { created, keychain: "alta-backup-restic/restic" } }, 0); }
+if (cmd === "list") emit({ ok: true, verb: "list", details: { connectors: KNOWN.map(name => ({ name })) } }, 0);
+if (cmd === "dump") { process.stderr.write("dumping the databases\n"); emit({ ok: true, verb: "dump", ended: now(), details: { results: [] } }, 0); }
+const need = () => { if (!KNOWN.includes(c)) emit({ ok: false, verb: cmd, details: { reason: `unknown connector ${c}`, connectors: KNOWN } }, 3); };
+if (cmd === "init") {
+  need();
+  if (!st.password) emit({ ok: false, connector: c, verb: cmd, details: { reason: "restic password not in Keychain (alta-backup password-init)" } }, 3);
+  if (!override(c)) emit({ ok: false, connector: c, verb: cmd, details: { reason: "target unavailable: no volume configured" } }, 2);
+  st.repos[c] = st.repos[c] ?? { snapshots: [], restore: null };
+  save();
+  emit({ ok: true, connector: c, verb: cmd, details: { repository: `/Volumes/Fake/alta-backup-restic`, created: true } }, 0);
+}
+if (cmd === "backup") {
+  need();
+  if (!st.repos[c]) emit({ ok: false, connector: c, verb: cmd, details: { reason: "repository not initialized (alta-backup init)" } }, 3);
+  process.stderr.write("snapshot: scanning, then writing the encrypted blobs\n");
+  st.repos[c].snapshots.push(now());
+  save();
+  emit({ ok: true, connector: c, verb: cmd, details: { summary: { files_new: 3 } } }, 0);
+}
+if (cmd === "restore-test") {
+  need();
+  if (!st.repos[c]?.snapshots.length) emit({ ok: false, connector: c, verb: cmd, details: { reason: "no snapshot to restore" } }, 1);
+  st.repos[c].restore = [now(), true];
+  save();
+  emit({ ok: true, connector: c, verb: cmd, details: { compared: 3 } }, 0);
+}
+if (cmd === "status") {
+  const maxAge = argv.includes("--max-age-hours") ? Number(argv[argv.indexOf("--max-age-hours") + 1]) : 26;
+  const names = argv.includes("--all") ? Object.keys(st.repos) : [c];
+  if (!names.length || names.some(n => !KNOWN.includes(n))) emit({ ok: false, verb: "status", details: { reason: "usage: alta-backup <verb> <connector>|--all", connectors: KNOWN } }, 3);
+  const age = Number(process.env.FAKE_BACKUP_AGE_H ?? 0);
+  const rows = names.map(n => {
+    const r = st.repos[n] ?? { snapshots: [], restore: null };
+    const d = { repository: "/Volumes/Fake/alta-backup-restic", reachable: true, last_snapshot_age_h: r.snapshots.length ? age : null, last_verify: [null, null], last_restore_test: r.restore ?? [null, null] };
+    let code = 0;
+    if (d.last_snapshot_age_h === null || d.last_snapshot_age_h > maxAge) { d.warn = `no snapshot younger than ${maxAge} h`; code = 2; }
+    return [{ ok: code === 0, connector: n, verb: "status", details: d }, code];
+  });
+  const worst = Math.max(...rows.map(r => r[1]));
+  emit(rows.length === 1 ? rows[0][0] : { ok: worst === 0, connector: "--all", verb: "status", ended: now(), details: { results: rows.map(r => r[0]) } }, worst);
+}
+emit({ ok: false, details: { reason: `unknown command ${cmd}` } }, 3);

@@ -1,0 +1,1 @@
+removed community; its cached index was moved to ~/.local/share/archive/2026-12-05/repo-community.<time> Charts already pulled from it stay where they are.

@@ -1,0 +1,134 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "ipad",
+  "version": "0.2.0",
+  "kind": "module",
+  "title": {
+    "en": "iPad delivery",
+    "fr": "Envoi vers l'iPad"
+  },
+  "summary": {
+    "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
+    "fr": "Envoie des PDF sur ton iPad par iCloud Drive et récupère les annotations à l'Apple Pencil."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "icloud",
+        "name": "iCloud Drive",
+        "purpose": {
+          "en": "Carries the PDFs to your iPad and the annotated ones back.",
+          "fr": "Porte les PDF sur ton iPad et ramène ceux que tu as annotés."
+        },
+        "hosts": [
+          "*.icloud.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "files"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "needs": [
+      "local-device"
+    ],
+    "notes": {
+      "macos": {
+        "en": "Delivers through iCloud Drive (~/Library/Mobile Documents): macOS only by design.",
+        "fr": "Passe par iCloud Drive (~/Library/Mobile Documents) : macOS seulement, par conception."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "workflows": {},
+      "packages": {},
+      "files": {
+        "deliver": "ipad-deliver"
+      },
+      "provides": {
+        "deliver": 1
+      },
+      "requires": {
+        "devices": [
+          {
+            "name": "ipad",
+            "how": "signed in to the same iCloud account; Files app, Markup"
+          }
+        ],
+        "accounts": [
+          {
+            "name": "icloud-drive",
+            "how": "System Settings > Apple Account > iCloud > iCloud Drive on"
+          }
+        ],
+        "bins": [
+          {
+            "name": "/usr/bin/brctl",
+            "how": "macOS (pull of evicted files); pymupdf in ~/.local/share/rmc-venv for the page diff, optional"
+          }
+        ]
+      },
+      "description": "Deliver PDFs to iCloud Drive/<folder> for the iPad (Files, Markup) and pull the annotated pages back."
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "ipad"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "ipad"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "ipad"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+alta.quests.schema.json
+true
+[ 'quests: must be array' ]

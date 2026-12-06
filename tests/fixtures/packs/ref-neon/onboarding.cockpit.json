@@ -1,0 +1,186 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hello",
+      "kind": "say",
+      "say": [
+        {
+          "en": "First, a look at Vokotri: what runs, what waits, what is broken.",
+          "fr": "D'abord, un coup d'œil sur Vokotri : ce qui tourne, ce qui attend, ce qui est cassé."
+        },
+        {
+          "en": "Then we fix the first thing together.",
+          "fr": "Puis on répare la première chose ensemble."
+        }
+      ]
+    },
+    {
+      "id": "get",
+      "kind": "quest",
+      "quest": "core.get",
+      "auto": "app-open",
+      "say": {
+        "fr": "Commençons par ce que tu as déjà fait sans le savoir. Tu as ramené Alta chez toi. La preuve : tu me lis.",
+        "en": "Let's start with what you already did without knowing. You brought Alta home. The proof: you're reading me."
+      }
+    },
+    {
+      "id": "install",
+      "kind": "quest",
+      "quest": "core.install",
+      "auto": "app-open",
+      "say": {
+        "fr": "Tu lui as donné une pièce.",
+        "en": "You gave it a room."
+      }
+    },
+    {
+      "id": "launch",
+      "kind": "quest",
+      "quest": "core.launch",
+      "auto": "app-open",
+      "say": {
+        "fr": "Et tu as allumé la lumière. Me voilà.",
+        "en": "And you turned on the light. Here I am."
+      }
+    },
+    {
+      "id": "arrive",
+      "kind": "quest",
+      "quest": "core.arrive",
+      "auto": "hosted",
+      "say": {
+        "fr": "Ce monde vient de s'allumer pour toi. La preuve : tu me lis.",
+        "en": "This world just lit up for you. The proof: you're reading me."
+      }
+    },
+    {
+      "id": "next",
+      "kind": "say",
+      "host": "local",
+      "track": "core.voice",
+      "say": [
+        {
+          "en": "The prologue is over. Vokotri is yours now.",
+          "fr": "Le prologue est fini. Vokotri est à toi maintenant."
+        },
+        {
+          "en": "Your next quest is at the top right. Click on everything: I'm here.",
+          "fr": "Ta prochaine quête est en haut à droite. Clique sur tout : je suis là."
+        }
+      ]
+    },
+    {
+      "id": "next-hosted",
+      "kind": "say",
+      "host": "hosted",
+      "track": "core.mail",
+      "say": [
+        {
+          "fr": "Le prologue est fini. À partir d'ici, ce monde est à toi.",
+          "en": "The prologue is over. From here on, this world is yours."
+        },
+        {
+          "fr": "Ta prochaine quête est en haut à droite. Les points d'exclamation au-dessus de nous disent qui a quelque chose pour toi.",
+          "en": "Your next quest is at the top right. Exclamation marks above us show who has something for you."
+        },
+        {
+          "fr": "Clique sur tout. Je suis là.",
+          "en": "Click on everything. I'm here."
+        }
+      ]
+    }
+  ],
+  "cutscenes": {
+    "core.wake": {
+      "title": {
+        "fr": "Ce qu'est un Daemon",
+        "en": "What a Daemon is"
+      },
+      "recap": [
+        {
+          "fr": "Ton Daemon est celui à qui tu parles : un seul interlocuteur pour tout ton système.",
+          "en": "Your Daemon is the one you talk to: a single voice for your whole system."
+        },
+        {
+          "fr": "Son esprit, c'est le modèle d'IA derrière lui : ton abonnement Claude ou ChatGPT, ou un modèle local.",
+          "en": "Its mind is the AI model behind it: your Claude or ChatGPT subscription, or a local model."
+        },
+        {
+          "fr": "Sa mémoire reste dans ton système. Changer d'esprit ne lui fait rien oublier.",
+          "en": "Its memory stays in your system. Changing its mind makes it forget nothing."
+        }
+      ]
+    },
+    "core.team": {
+      "title": {
+        "fr": "Les quatre forces",
+        "en": "The four forces"
+      },
+      "recap": [
+        {
+          "fr": "Tu parles au Daemon. Lui délègue à quatre agents spécialisés, qui travaillent en coulisse.",
+          "en": "You talk to the Daemon. It hands work to four specialised agents, working in the background."
+        },
+        {
+          "fr": "Architect construit, Operator fait tourner ta journée, Reviewer vérifie, Guardian protège.",
+          "en": "The Architect builds, the Operator runs your day, the Reviewer checks, the Guardian protects."
+        },
+        {
+          "fr": "Chaque automatisation appartient à l'un d'eux : c'est ce que tu vois tourner autour d'eux.",
+          "en": "Every automation belongs to one of them: that's what you see circling them."
+        }
+      ]
+    },
+    "core.voice": {
+      "title": {
+        "fr": "Parler plutôt qu'écrire",
+        "en": "Talking instead of typing"
+      },
+      "recap": [
+        {
+          "fr": "Tes messages vocaux sont transcrits ici, sur ta machine : rien ne part.",
+          "en": "Your voice messages are transcribed here, on your machine: nothing leaves."
+        },
+        {
+          "fr": "Le mode Talk te répond à voix haute, comme quelqu'un dans la pièce.",
+          "en": "Talk mode answers out loud, like someone in the room."
+        }
+      ]
+    },
+    "core.mail": {
+      "title": {
+        "fr": "Ta boîte aux lettres",
+        "en": "Your mailbox"
+      },
+      "recap": [
+        {
+          "fr": "L'Operator lit tes mails et ton agenda, en lecture seule tant que tu ne dis pas autre chose.",
+          "en": "The Operator reads your mail and calendar, read-only until you say otherwise."
+        },
+        {
+          "fr": "C'est ce qui nourrit ton brief du matin.",
+          "en": "That's what feeds your morning brief."
+        }
+      ]
+    },
+    "core.backup": {
+      "title": {
+        "fr": "Le coffre",
+        "en": "The vault"
+      },
+      "recap": [
+        {
+          "fr": "Le Guardian chiffre une sauvegarde de ta mémoire et de ta configuration, hors de ta machine.",
+          "en": "The Guardian encrypts a backup of your memory and settings, off your machine."
+        },
+        {
+          "fr": "Si ton ordinateur tombe, ton Daemon revient avec tout ce qu'il savait.",
+          "en": "If your computer dies, your Daemon comes back with everything it knew."
+        }
+      ]
+    }
+  }
+}

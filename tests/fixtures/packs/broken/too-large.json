@@ -1,0 +1,6 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "repeat": { "copy.en.filler": ["x", 270000] },
+ "reason": "pack larger than"
+}

@@ -1,0 +1,2211 @@
+{
+ "schema": "alta.chart",
+ "title": "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "text2",
+   "anchor": "text2",
+   "description": "A text in English and French.",
+   "fields": [
+    {
+     "name": "en",
+     "anchor": "text2-en",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "fr",
+     "anchor": "text2-fr",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The French text."
+    }
+   ]
+  },
+  {
+   "object": "check",
+   "anchor": "check",
+   "description": "A read-only check of the closed list, such as { \"type\": \"bin\", \"name\": \"ffmpeg\" }.",
+   "fields": [
+    {
+     "name": "type",
+     "anchor": "check-type",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The check type."
+    }
+   ]
+  },
+  {
+   "object": "when",
+   "anchor": "when",
+   "description": "A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is`.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "when-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "value",
+     "anchor": "when-value",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The id of a choice or boolean value.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "is",
+     "anchor": "when-is",
+     "depth": 0,
+     "type": "string | boolean[] | enum[]",
+     "required": true,
+     "description": "The choice ids (or true, false) for which it holds.",
+     "bounds": "at least 1 items",
+     "values": [
+      "claude",
+      "codex",
+      "local",
+      "telegram",
+      "world"
+     ]
+    },
+    {
+     "name": "need",
+     "anchor": "when-need",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The id of a need of the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    }
+   ]
+  },
+  {
+   "object": "need",
+   "anchor": "need",
+   "description": "Something the chart needs (a mind, a channel), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "need-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "kind",
+     "anchor": "need-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "The kind (mind, channel). Only when the id does not say it: \"mind\", \"channel\" and \"<kind>-<name>\" do.",
+     "values": [
+      "mind",
+      "channel"
+     ]
+    },
+    {
+     "name": "why",
+     "anchor": "need-why",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Why it needs it, shown on the consent screen (absent: the default sentence of its kind), in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "accept",
+     "anchor": "need-accept",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world.",
+     "values": [
+      "claude",
+      "codex",
+      "local",
+      "telegram",
+      "world"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "model",
+     "anchor": "need-model",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "An exact model, provider/model (a mind only); excludes accept.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$`"
+    },
+    {
+     "name": "features",
+     "anchor": "need-features",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons.",
+     "values": [
+      "tools",
+      "vision",
+      "long-context",
+      "json",
+      "push",
+      "reply",
+      "files",
+      "voice",
+      "buttons"
+     ]
+    },
+    {
+     "name": "prefer",
+     "anchor": "need-prefer",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The recommendation order when the player must choose.",
+     "values": [
+      "claude",
+      "codex",
+      "local",
+      "telegram",
+      "world"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "reuse",
+     "anchor": "need-reuse",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "`ask`: always ask the player. Absent: reuse the player's own choice.",
+     "values": [
+      "owner",
+      "ask"
+     ]
+    },
+    {
+     "name": "optional",
+     "anchor": "need-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "True: the chart works without it."
+    }
+   ]
+  },
+  {
+   "object": "chartSource",
+   "anchor": "chartsource",
+   "description": "Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "chartsource-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "git",
+     "anchor": "chartsource-git",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The repository, an `https://` address without credentials.",
+     "bounds": "matches `^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$`"
+    },
+    {
+     "name": "ref",
+     "anchor": "chartsource-ref",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The branch or tag it was read from.",
+     "bounds": "matches `^[A-Za-z0-9._/-]{1,100}$`"
+    },
+    {
+     "name": "commit",
+     "anchor": "chartsource-commit",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The full commit (40 hexadecimal characters).",
+     "bounds": "matches `^[0-9a-f]{40}$`"
+    },
+    {
+     "name": "sha256",
+     "anchor": "chartsource-sha256",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The digest of the chart tree, printed by `alta package` (64 hexadecimal characters).",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    }
+   ]
+  },
+  {
+   "object": "value",
+   "anchor": "value",
+   "description": "Something the owner chooses at install; never a secret.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "value-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "kind",
+     "anchor": "value-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The kind of the value: text, choice, email, path, number, boolean.",
+     "values": [
+      "text",
+      "choice",
+      "email",
+      "path",
+      "number",
+      "boolean"
+     ]
+    },
+    {
+     "name": "label",
+     "anchor": "value-label",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The question the owner sees, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "hint",
+     "anchor": "value-hint",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "One sentence under the question, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "required",
+     "anchor": "value-required",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "False: the owner may leave it empty. Default true."
+    },
+    {
+     "name": "default",
+     "anchor": "value-default",
+     "depth": 0,
+     "type": "string | number | boolean",
+     "required": false,
+     "description": "The value when the owner changes nothing."
+    },
+    {
+     "name": "from",
+     "anchor": "value-from",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the player's default provider).",
+     "bounds": "matches `^(answers|owner)\\.[a-z_]+$`"
+    },
+    {
+     "name": "min",
+     "anchor": "value-min",
+     "depth": 0,
+     "type": "number",
+     "required": false,
+     "description": "Text: shortest length; number: lowest value."
+    },
+    {
+     "name": "max",
+     "anchor": "value-max",
+     "depth": 0,
+     "type": "number",
+     "required": false,
+     "description": "Text: longest length; number: highest value."
+    },
+    {
+     "name": "pattern",
+     "anchor": "value-pattern",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Text: an anchored pattern (`^…$`), 200 characters at most.",
+     "bounds": "at most 200 characters, matches `^\\^.*\\$$`"
+    },
+    {
+     "name": "choices",
+     "anchor": "value-choices",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "A choice value: its choices, the shape of a choice step's.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "choices.id",
+     "anchor": "value-choices-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The choice id."
+    }
+   ]
+  },
+  {
+   "object": "signin",
+   "anchor": "signin",
+   "description": "An account or a device the chart connects, proven by a read-only check.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "signin-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "use",
+     "anchor": "signin-use",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The connection executor: signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect, tablet.pair.",
+     "values": [
+      "signin.cli",
+      "setup.other-signin",
+      "channel.connect",
+      "channel.pair-approve",
+      "connector.connect",
+      "tablet.pair"
+     ]
+    },
+    {
+     "name": "args",
+     "anchor": "signin-args",
+     "depth": 0,
+     "type": "map of string | number | boolean",
+     "required": false,
+     "description": "The executor's arguments, never a secret; a value is used as \"$<id>\"."
+    },
+    {
+     "name": "proof",
+     "anchor": "signin-proof",
+     "depth": 0,
+     "type": "check",
+     "ref": "check",
+     "required": true,
+     "description": "The read-only check that proves it; `signin.cli` is proven by { \"type\": \"signin\", \"tool\": … }."
+    },
+    {
+     "name": "why",
+     "anchor": "signin-why",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "One sentence the consent screen shows, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "optional",
+     "anchor": "signin-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "True: the owner may skip it."
+    },
+    {
+     "name": "when",
+     "anchor": "signin-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "requires",
+     "anchor": "signin-requires",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Another sign-in first, as \"signin:<id>\"."
+    }
+   ]
+  },
+  {
+   "object": "agent",
+   "anchor": "agent",
+   "description": "One agent the chart creates.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "agent-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "id",
+     "anchor": "agent-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The agent's id, unique in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "name",
+     "anchor": "agent-name",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "emoji",
+     "anchor": "agent-emoji",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its emoji.",
+     "bounds": "at most 8 characters"
+    },
+    {
+     "name": "role",
+     "anchor": "agent-role",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Its role: daemon, architect, operator, reviewer, guardian.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ]
+    },
+    {
+     "name": "domain",
+     "anchor": "agent-domain",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "What it takes care of, in a few words.",
+     "bounds": "at most 120 characters"
+    },
+    {
+     "name": "files",
+     "anchor": "agent-files",
+     "depth": 0,
+     "type": "string[]",
+     "required": true,
+     "description": "The text files given to the agent, under agents/<id>/ (SOUL.md, AGENTS.md…); never run.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "model",
+     "anchor": "agent-model",
+     "depth": 0,
+     "type": "string | object",
+     "required": true,
+     "description": "Its mind: \"need:<id>\" (a mind need), or pinned: { \"from\": \"$<value>\" }, { \"decision\": \"<id>\" } or { \"id\": \"provider/model\" }.",
+     "bounds": "matches `^need:[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "model.from",
+     "anchor": "agent-model-from",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A value reference."
+    },
+    {
+     "name": "model.decision",
+     "anchor": "agent-model-decision",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A decision of the engine."
+    },
+    {
+     "name": "model.id",
+     "anchor": "agent-model-id",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A model id, provider/model."
+    },
+    {
+     "name": "fallbacks",
+     "anchor": "agent-fallbacks",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Models tried when the first one fails, provider/model."
+    },
+    {
+     "name": "channel",
+     "anchor": "agent-channel",
+     "depth": 0,
+     "type": "string | object",
+     "required": false,
+     "description": "Where it talks to the owner: \"need:<id>\" (a channel need), or pinned.",
+     "bounds": "matches `^need:[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "channel.$comment",
+     "anchor": "agent-channel-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "channel.kind",
+     "anchor": "agent-channel-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`telegram`, `whatsapp` or `none`.",
+     "values": [
+      "telegram",
+      "whatsapp",
+      "none"
+     ]
+    },
+    {
+     "name": "channel.session",
+     "anchor": "agent-channel-session",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The session it uses on that channel."
+    },
+    {
+     "name": "permissions",
+     "anchor": "agent-permissions",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "What it may do: tools allowed and denied (deny wins), programs, channels."
+    },
+    {
+     "name": "permissions.$comment",
+     "anchor": "agent-permissions-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "permissions.tools",
+     "anchor": "agent-permissions-tools",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Tools it may and may not use."
+    },
+    {
+     "name": "permissions.tools.$comment",
+     "anchor": "agent-permissions-tools-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "permissions.tools.allow",
+     "anchor": "agent-permissions-tools-allow",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "Allowed tools."
+    },
+    {
+     "name": "permissions.tools.deny",
+     "anchor": "agent-permissions-tools-deny",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "Denied tools; deny always wins."
+    },
+    {
+     "name": "permissions.exec",
+     "anchor": "agent-permissions-exec",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only)."
+    },
+    {
+     "name": "permissions.exec.$comment",
+     "anchor": "agent-permissions-exec-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "permissions.exec.mode",
+     "anchor": "agent-permissions-exec-mode",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`deny` or `allowlist`.",
+     "values": [
+      "deny",
+      "allowlist"
+     ]
+    },
+    {
+     "name": "permissions.exec.allow",
+     "anchor": "agent-permissions-exec-allow",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "The programs, each a file of the agent's folder."
+    },
+    {
+     "name": "permissions.exec.allow.$comment",
+     "anchor": "agent-permissions-exec-allow-comment",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "permissions.exec.allow.bin",
+     "anchor": "agent-permissions-exec-allow-bin",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The program's path in the agent's folder."
+    },
+    {
+     "name": "permissions.channels",
+     "anchor": "agent-permissions-channels",
+     "depth": 1,
+     "type": "enum | string[]",
+     "required": false,
+     "description": "Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp)."
+    },
+    {
+     "name": "wake",
+     "anchor": "agent-wake",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Keys of the chart's automations that wake it."
+    },
+    {
+     "name": "watch",
+     "anchor": "agent-watch",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Alta's five-function wiring (Alta's charts only)."
+    },
+    {
+     "name": "instance",
+     "anchor": "agent-instance",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Paths that are the owner's data, never shipped."
+    },
+    {
+     "name": "when",
+     "anchor": "agent-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    }
+   ]
+  },
+  {
+   "object": "automation",
+   "anchor": "automation",
+   "description": "A scheduled message to an agent; always created off.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "automation-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "key",
+     "anchor": "automation-key",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its key, unique on the machine.",
+     "bounds": "matches `^[a-z0-9][a-z0-9._-]{0,63}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "automation-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "agent",
+     "anchor": "automation-agent",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The agent it wakes: an agent of the chart, or main."
+    },
+    {
+     "name": "schedule",
+     "anchor": "automation-schedule",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "When: { cron, tz }, { daily: \"HH:MM\" }, { every: \"1h\" } or { trigger } (Alta's charts only)."
+    },
+    {
+     "name": "schedule.cron",
+     "anchor": "automation-schedule-cron",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Five cron fields."
+    },
+    {
+     "name": "schedule.tz",
+     "anchor": "automation-schedule-tz",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "`owner`, or an IANA time zone."
+    },
+    {
+     "name": "schedule.daily",
+     "anchor": "automation-schedule-daily",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "HH:MM, or a value reference."
+    },
+    {
+     "name": "schedule.every",
+     "anchor": "automation-schedule-every",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A duration of 5m or more.",
+     "bounds": "matches `^\\d{1,4}(s|m|h|d)$`"
+    },
+    {
+     "name": "schedule.trigger",
+     "anchor": "automation-schedule-trigger",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The file `automations/<key>.trigger.js`."
+    },
+    {
+     "name": "message",
+     "anchor": "automation-message",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The message file: automations/<key>.message.md."
+    },
+    {
+     "name": "spends",
+     "anchor": "automation-spends",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`none`, or `model`: a run may cost a model call.",
+     "values": [
+      "none",
+      "model"
+     ]
+    },
+    {
+     "name": "when",
+     "anchor": "automation-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    }
+   ]
+  },
+  {
+   "object": "service",
+   "anchor": "service",
+   "description": "A service the chart owns (one owner per service).",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "service-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "id",
+     "anchor": "service-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The service id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "label",
+     "anchor": "service-label",
+     "depth": 0,
+     "type": "string | map of string",
+     "required": true,
+     "description": "The launchd label or the systemd unit, or one per system."
+    },
+    {
+     "name": "port",
+     "anchor": "service-port",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "Its port on 127.0.0.1.",
+     "bounds": "1 to 65535"
+    },
+    {
+     "name": "health",
+     "anchor": "service-health",
+     "depth": 0,
+     "type": "check",
+     "ref": "check",
+     "required": false,
+     "description": "How it is proven up; default { \"type\": \"service\", \"id\": … }."
+    },
+    {
+     "name": "when",
+     "anchor": "service-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    }
+   ]
+  },
+  {
+   "object": "hook",
+   "anchor": "hook",
+   "description": "A point where the owner plugs their own commands or text.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "hook-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "kind",
+     "anchor": "hook-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "Its kind: value, section, record, addendum, extend.",
+     "values": [
+      "value",
+      "section",
+      "record",
+      "addendum",
+      "extend"
+     ]
+    },
+    {
+     "name": "contract",
+     "anchor": "hook-contract",
+     "depth": 0,
+     "type": "1",
+     "required": true,
+     "description": "The contract version: 1."
+    },
+    {
+     "name": "doc",
+     "anchor": "hook-doc",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "What the owner may put there."
+    },
+    {
+     "name": "args",
+     "anchor": "hook-args",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Its arguments."
+    },
+    {
+     "name": "pattern",
+     "anchor": "hook-pattern",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A pattern the filler matches."
+    },
+    {
+     "name": "default",
+     "anchor": "hook-default",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Its default."
+    },
+    {
+     "name": "target",
+     "anchor": "hook-target",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "What it fills."
+    },
+    {
+     "name": "field",
+     "anchor": "hook-field",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The field it fills."
+    },
+    {
+     "name": "maxLines",
+     "anchor": "hook-maxlines",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "At most this many lines."
+    },
+    {
+     "name": "timeoutS",
+     "anchor": "hook-timeouts",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "A command's time limit, in seconds."
+    }
+   ]
+  },
+  {
+   "object": "part",
+   "anchor": "part",
+   "description": "One unit of work with plan, apply and check.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "part-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "id",
+     "anchor": "part-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The part id, unique in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "part-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its title on the plan card, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "do",
+     "anchor": "part-do",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The executor, from the closed list.",
+     "values": [
+      "agent.message",
+      "item.data",
+      "workflow.install",
+      "automation.enable",
+      "automation.disable",
+      "skill.install",
+      "setup.base",
+      "setup.brew",
+      "setup.alta-os",
+      "setup.machine",
+      "setup.claude-signin",
+      "setup.openai-signin",
+      "setup.other-signin",
+      "setup.daemon-name",
+      "setup.alta-plan",
+      "setup.alta-apply",
+      "setup.alta-check",
+      "llm.signin",
+      "signin.cli",
+      "pkg.install",
+      "openclaw.config-set",
+      "mac.open-pane",
+      "app.open",
+      "channel.connect",
+      "channel.pair-approve",
+      "connector.connect",
+      "automation.run",
+      "prefs.set",
+      "backup.init",
+      "backup.run",
+      "backup.restore-test",
+      "tablet.pair",
+      "voice.hear",
+      "voice.make",
+      "voice.say",
+      "memory.import",
+      "agent.create",
+      "agent.archive",
+      "service.restart",
+      "model.pull",
+      "signin.refresh",
+      "channel.reconnect",
+      "gateway.recover",
+      "openclaw.read"
+     ]
+    },
+    {
+     "name": "args",
+     "anchor": "part-args",
+     "depth": 0,
+     "type": "map of string | number | boolean",
+     "required": false,
+     "description": "Its arguments: literals, or \"$<value>\"."
+    },
+    {
+     "name": "requires",
+     "anchor": "part-requires",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first."
+    },
+    {
+     "name": "when",
+     "anchor": "part-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "resources",
+     "anchor": "part-resources",
+     "depth": 0,
+     "type": "resources",
+     "ref": "resources",
+     "required": false,
+     "description": "What it needs of the machine."
+    },
+    {
+     "name": "undo",
+     "anchor": "part-undo",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "How it is undone: `auto`, `command`, `archive` or `none`.",
+     "values": [
+      "auto",
+      "command",
+      "archive",
+      "none"
+     ]
+    },
+    {
+     "name": "proof",
+     "anchor": "part-proof",
+     "depth": 0,
+     "type": "check[]",
+     "ref": "check",
+     "required": true,
+     "description": "The read-only checks that prove it."
+    }
+   ]
+  },
+  {
+   "object": "alive",
+   "anchor": "alive",
+   "description": "A proof read on a period by the guard loop.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "alive-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "id",
+     "anchor": "alive-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The proof id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "check",
+     "anchor": "alive-check",
+     "depth": 0,
+     "type": "check",
+     "ref": "check",
+     "required": true,
+     "description": "A cheap read-only check."
+    },
+    {
+     "name": "every",
+     "anchor": "alive-every",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its period, 5m at least (default 15m).",
+     "bounds": "matches `^\\d{1,4}(s|m|h|d)$`"
+    },
+    {
+     "name": "grace",
+     "anchor": "alive-grace",
+     "depth": 0,
+     "type": "integer",
+     "required": false,
+     "description": "Failures in a row before it counts (default 2).",
+     "bounds": "1 to 20"
+    },
+    {
+     "name": "when",
+     "anchor": "alive-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "repair",
+     "anchor": "alive-repair",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The repairs that may be tried, in order."
+    }
+   ]
+  },
+  {
+   "object": "repair",
+   "anchor": "repair",
+   "description": "A named fix from the closed list of repair kinds.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "repair-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "id",
+     "anchor": "repair-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The repair id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "repair-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "Its kind: service.restart, model.pull, gateway.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "values": [
+      "service.restart",
+      "model.pull",
+      "gateway.recover",
+      "signin.refresh",
+      "channel.reconnect",
+      "automation.rerun",
+      "part.reapply",
+      "signin.again",
+      "channel.pair"
+     ]
+    },
+    {
+     "name": "args",
+     "anchor": "repair-args",
+     "depth": 0,
+     "type": "map of string | number | boolean",
+     "required": false,
+     "description": "Its arguments: literals only."
+    },
+    {
+     "name": "title",
+     "anchor": "repair-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "suggest",
+     "anchor": "repair-suggest",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "The author suggests allowing it; the box stays unticked."
+    }
+   ]
+  },
+  {
+   "object": "chart",
+   "anchor": "chart",
+   "description": "",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "chart-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "schema",
+     "anchor": "chart-schema",
+     "depth": 0,
+     "type": "\"alta.chart/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.chart/0.1`."
+    },
+    {
+     "name": "id",
+     "anchor": "chart-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The chart id, also the folder's name.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "version",
+     "anchor": "chart-version",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its version, semver.",
+     "bounds": "matches `^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "chart-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "What it installs: agent, team, module, package, skill, system, quest-pack, universe, cosmetic.",
+     "values": [
+      "agent",
+      "team",
+      "module",
+      "package",
+      "skill",
+      "system",
+      "quest-pack",
+      "universe",
+      "cosmetic"
+     ]
+    },
+    {
+     "name": "status",
+     "anchor": "chart-status",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "`ready` (default) or `draft` (refused at install).",
+     "values": [
+      "ready",
+      "draft"
+     ]
+    },
+    {
+     "name": "title",
+     "anchor": "chart-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "summary",
+     "anchor": "chart-summary",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What it does, in a sentence, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "why",
+     "anchor": "chart-why",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Why someone would install it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "author",
+     "anchor": "chart-author",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Who made it."
+    },
+    {
+     "name": "license",
+     "anchor": "chart-license",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its license, e.g. `MIT`."
+    },
+    {
+     "name": "price",
+     "anchor": "chart-price",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`free` or `paid`; the amount lives in the catalog.",
+     "values": [
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "name": "origin",
+     "anchor": "chart-origin",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`alta` (made by Alta) or `community` (from any git repository).",
+     "values": [
+      "alta",
+      "community"
+     ]
+    },
+    {
+     "name": "verified",
+     "anchor": "chart-verified",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "Set by Alta's review only; never on a community chart."
+    },
+    {
+     "name": "privacy",
+     "anchor": "chart-privacy",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only.",
+     "values": [
+      "personal",
+      "shareable"
+     ]
+    },
+    {
+     "name": "source",
+     "anchor": "chart-source",
+     "depth": 0,
+     "type": "chartSource",
+     "ref": "chartSource",
+     "required": false,
+     "description": "Where a community chart comes from. Required on a community chart."
+    },
+    {
+     "name": "locality",
+     "anchor": "chart-locality",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a data chart.",
+     "values": [
+      "local",
+      "local-first",
+      "cloud"
+     ]
+    },
+    {
+     "name": "external",
+     "anchor": "chart-external",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The online services it talks to, each with its hosts, phase, account and the data that leaves the machine."
+    },
+    {
+     "name": "external.$comment",
+     "anchor": "chart-external-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "external.services",
+     "anchor": "chart-external-services",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "The services, 24 at most.",
+     "bounds": "at most 24 items"
+    },
+    {
+     "name": "external.services.$comment",
+     "anchor": "chart-external-services-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "external.services.id",
+     "anchor": "chart-external-services-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The service id, unique in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "external.services.name",
+     "anchor": "chart-external-services-name",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Its name, the brand (not translated), 1 to 60 characters.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "external.services.purpose",
+     "anchor": "chart-external-services-purpose",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Why the chart talks to it, one sentence, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "external.services.homepage",
+     "anchor": "chart-external-services-homepage",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Its web page, an `https://` address without credentials.",
+     "bounds": "matches `^https://`"
+    },
+    {
+     "name": "external.services.hosts",
+     "anchor": "chart-external-services-hosts",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to 16.",
+     "bounds": "1 to 16 items"
+    },
+    {
+     "name": "external.services.phase",
+     "anchor": "chart-external-services-phase",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "When it is reached: install, run (install: a download once; run: while the chart works).",
+     "values": [
+      "install",
+      "run"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "external.services.required",
+     "anchor": "chart-external-services-required",
+     "depth": 2,
+     "type": "boolean",
+     "required": false,
+     "description": "False: an optional extra; the chart works without it. Default true."
+    },
+    {
+     "name": "external.services.account",
+     "anchor": "chart-external-services-account",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Does the owner need an account there: none, free, paid (default none).",
+     "values": [
+      "none",
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "name": "external.services.signin",
+     "anchor": "chart-external-services-signin",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The sign-in of this chart that connects this account.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "external.services.data",
+     "anchor": "chart-external-services-data",
+     "depth": 2,
+     "type": "enum[]",
+     "required": false,
+     "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage.",
+     "values": [
+      "none",
+      "prompts",
+      "files",
+      "messages",
+      "contacts",
+      "calendar",
+      "audio",
+      "images",
+      "location",
+      "identifiers",
+      "usage"
+     ]
+    },
+    {
+     "name": "external.services.when",
+     "anchor": "chart-external-services-when",
+     "depth": 2,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "publisher",
+     "anchor": "chart-publisher",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Who publishes the chart; never an e-mail."
+    },
+    {
+     "name": "publisher.$comment",
+     "anchor": "chart-publisher-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "publisher.id",
+     "anchor": "chart-publisher-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The publisher id.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{1,38}$`"
+    },
+    {
+     "name": "publisher.name",
+     "anchor": "chart-publisher-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its name, 1 to 60 characters.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "publisher.url",
+     "anchor": "chart-publisher-url",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its web page, an `https://` address.",
+     "bounds": "matches `^https://`"
+    },
+    {
+     "name": "homepage",
+     "anchor": "chart-homepage",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its web page, an `https://` address without credentials.",
+     "bounds": "matches `^https://`"
+    },
+    {
+     "name": "keywords",
+     "anchor": "chart-keywords",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Words to find it, 8 at most.",
+     "bounds": "at most 8 items"
+    },
+    {
+     "name": "categories",
+     "anchor": "chart-categories",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system, game.",
+     "values": [
+      "assistant",
+      "writing",
+      "research",
+      "media",
+      "home",
+      "work",
+      "developer",
+      "system",
+      "game"
+     ],
+     "bounds": "1 to 3 items"
+    },
+    {
+     "name": "icon",
+     "anchor": "chart-icon",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A .png or .webp file of the chart, 256 KB at most (never SVG).",
+     "bounds": "matches `^[^/].*\\.(png|webp)$`"
+    },
+    {
+     "name": "changes",
+     "anchor": "chart-changes",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "support",
+     "anchor": "chart-support",
+     "depth": 0,
+     "type": "support",
+     "ref": "support",
+     "required": true,
+     "description": "Where it runs: systems, hosted, needs."
+    },
+    {
+     "name": "resources",
+     "anchor": "chart-resources",
+     "depth": 0,
+     "type": "resources",
+     "ref": "resources",
+     "required": false,
+     "description": "What it needs of the machine, like Kubernetes requests."
+    },
+    {
+     "name": "requires",
+     "anchor": "chart-requires",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What must be there first."
+    },
+    {
+     "name": "requires.$comment",
+     "anchor": "chart-requires-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "requires.alta",
+     "anchor": "chart-requires-alta",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The Alta OS version range."
+    },
+    {
+     "name": "requires.openclaw",
+     "anchor": "chart-requires-openclaw",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The OpenClaw version range."
+    },
+    {
+     "name": "requires.charts",
+     "anchor": "chart-requires-charts",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "Other charts, each with a version range."
+    },
+    {
+     "name": "requires.charts.$comment",
+     "anchor": "chart-requires-charts-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "requires.charts.id",
+     "anchor": "chart-requires-charts-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The chart id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "requires.charts.version",
+     "anchor": "chart-requires-charts-version",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A range: >=, >, <=, <, =, ^, ~."
+    },
+    {
+     "name": "requires.charts.optional",
+     "anchor": "chart-requires-charts-optional",
+     "depth": 2,
+     "type": "boolean",
+     "required": false,
+     "description": "True: installed only when the owner wants it."
+    },
+    {
+     "name": "requires.skills",
+     "anchor": "chart-requires-skills",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Quest skills of the game the player must have."
+    },
+    {
+     "name": "capabilities",
+     "anchor": "chart-capabilities",
+     "depth": 0,
+     "type": "enum[]",
+     "required": true,
+     "description": "What the server must be allowed to do: exactly those of the executors the chart names.",
+     "values": [
+      "ask",
+      "setup",
+      "install"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "chart-needs",
+     "depth": 0,
+     "type": "map of need",
+     "ref": "need",
+     "required": false,
+     "description": "What it needs (a mind, a channel), by id; the kind comes from the id (`mind`, `channel`, `<kind>-<name>`)."
+    },
+    {
+     "name": "values",
+     "anchor": "chart-values",
+     "depth": 0,
+     "type": "map of value",
+     "ref": "value",
+     "required": false,
+     "description": "What the owner chooses at install, by id."
+    },
+    {
+     "name": "signins",
+     "anchor": "chart-signins",
+     "depth": 0,
+     "type": "map of signin",
+     "ref": "signin",
+     "required": false,
+     "description": "The accounts and devices the chart connects, by id."
+    },
+    {
+     "name": "agents",
+     "anchor": "chart-agents",
+     "depth": 0,
+     "type": "agent[]",
+     "ref": "agent",
+     "required": false,
+     "description": "The agents it creates."
+    },
+    {
+     "name": "skills",
+     "anchor": "chart-skills",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 })."
+    },
+    {
+     "name": "automations",
+     "anchor": "chart-automations",
+     "depth": 0,
+     "type": "automation[]",
+     "ref": "automation",
+     "required": false,
+     "description": "Its automations, all created off."
+    },
+    {
+     "name": "services",
+     "anchor": "chart-services",
+     "depth": 0,
+     "type": "service[]",
+     "ref": "service",
+     "required": false,
+     "description": "Services it owns."
+    },
+    {
+     "name": "uses",
+     "anchor": "chart-uses",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Services another chart owns, as \"service:<id>\"."
+    },
+    {
+     "name": "models",
+     "anchor": "chart-models",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Local models it pulls (the targets of its model.pull repairs)."
+    },
+    {
+     "name": "hooks",
+     "anchor": "chart-hooks",
+     "depth": 0,
+     "type": "map of hook",
+     "ref": "hook",
+     "required": false,
+     "description": "The points where the owner plugs their own commands or text, by id."
+    },
+    {
+     "name": "package",
+     "anchor": "chart-package",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), openclaw-skill, or data."
+    },
+    {
+     "name": "package.type",
+     "anchor": "chart-package-type",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The package type.",
+     "values": [
+      "chart",
+      "alta-module",
+      "openclaw-skill",
+      "data"
+     ]
+    },
+    {
+     "name": "parts",
+     "anchor": "chart-parts",
+     "depth": 0,
+     "type": "part[]",
+     "ref": "part",
+     "required": true,
+     "description": "Its units of work, each with plan, apply and check."
+    },
+    {
+     "name": "proofs",
+     "anchor": "chart-proofs",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "How it is proven: installed, ready, alive."
+    },
+    {
+     "name": "proofs.$comment",
+     "anchor": "chart-proofs-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "proofs.installed",
+     "anchor": "chart-proofs-installed",
+     "depth": 1,
+     "type": "check[]",
+     "ref": "check",
+     "required": false,
+     "description": "The checks that say its files and programs are there."
+    },
+    {
+     "name": "proofs.ready",
+     "anchor": "chart-proofs-ready",
+     "depth": 1,
+     "type": "check[]",
+     "ref": "check",
+     "required": true,
+     "description": "The checks that say it works once, end to end."
+    },
+    {
+     "name": "proofs.alive",
+     "anchor": "chart-proofs-alive",
+     "depth": 1,
+     "type": "alive[]",
+     "ref": "alive",
+     "required": false,
+     "description": "The checks that say it still works, read by the guard loop."
+    },
+    {
+     "name": "repairs",
+     "anchor": "chart-repairs",
+     "depth": 0,
+     "type": "repair[]",
+     "ref": "repair",
+     "required": false,
+     "description": "How some failures can be fixed; each may be allowed by the owner."
+    },
+    {
+     "name": "spawn",
+     "anchor": "chart-spawn",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What appears on the map once it is installed."
+    },
+    {
+     "name": "branch",
+     "anchor": "chart-branch",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Quests it brings (a quest-pack chart)."
+    },
+    {
+     "name": "universe",
+     "anchor": "chart-universe",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The universe pack it carries (a universe chart)."
+    },
+    {
+     "name": "scene",
+     "anchor": "chart-scene",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The scene played when it is installed."
+    },
+    {
+     "name": "review",
+     "anchor": "chart-review",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Alta's review notes."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+# RFCs: changing a format
+
+The formats in [`docs/standards/`](../docs/standards/README.md) are a contract with every author and every program
+that reads their files. A change to them starts as an RFC (request for comments), so that the people it affects can
+read it before it lands.
+
+## When you need one
+
+- a new field, kind, value or rule in a format (`alta.chart`, `alta.game`, `alta.universe`, the index, ...);
+- a new entry in a closed list (an executor, a check type, a route, an action);
+- a new schema string, or a change of what a version means;
+- anything that makes a file valid today invalid tomorrow.
+
+You do not need one for a bug fix that makes the code match its format page, for a clearer error message, or for
+docs.
+
+## How it goes
+
+1. **Open an issue** with the problem and a real example: what you wanted to write, and why the format cannot say it.
+2. **Copy [`0000-template.md`](0000-template.md)** to `rfcs/0000-my-change.md` and open a pull request. Keep the
+   number `0000`; a maintainer gives it its number when it is accepted for comment.
+3. **Comment period**: at least two weeks from the moment a maintainer labels it ready for comment. Change the text
+   as the discussion goes; say what changed at the bottom.
+4. **Before it is merged**: a reference implementation (the validator in `core/`, the rule in the SDK with its fix
+   and errors anchor, the JSON schema, the generated reference), conformance examples under `examples/`, the format
+   page updated, and the versioning rule of [`docs/oss/SPEC-VERSIONING.md`](../docs/oss/SPEC-VERSIONING.md)
+   respected. The implementation can be in the same pull request or a linked one.
+5. **Decision** by the maintainers of the format, by lazy consensus; see [GOVERNANCE.md](../GOVERNANCE.md). A
+   declined RFC is merged too, with status `declined` and the reason, so the idea is not lost.
+
+## States
+
+`draft` → `comment` → `accepted` → `implemented`, or `declined`, or `withdrawn`. The state is the first line of the
+RFC's header table.
+
+## Index
+
+| Number | Title | State |
+|---|---|---|
+| [0001](0001-locality-and-external-services.md) | Locality and external services | comment |

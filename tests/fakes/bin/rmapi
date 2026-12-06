@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// A fake `rmapi` (ddvk fork) for the tests. `ls /` when paired lists the tablet's root; when not paired it reads the
+// one-time code on standard input, as the real one asks it ("Enter one-time code"), and pairs with any code of eight
+// lowercase letters. The pairing is the file the real one keeps (~/Library/Application Support/rmapi/rmapi.conf in
+// the test home). The journal records the size of stdin, never the code. A wrong code echoes itself on stderr, so a
+// test can see that the game hides it.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { logCall, readStdin } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const conf = join(process.env.WORLD_HOME ?? "/nonexistent", "Library", "Application Support", "rmapi", "rmapi.conf");
+const paired = existsSync(conf);
+const stdin = paired ? "" : await readStdin();
+logCall("rmapi", argv, { stdinBytes: Buffer.byteLength(stdin) });
+if (!paired) {
+  const code = stdin.trim();
+  process.stderr.write("Enter one-time code (go to https://my.remarkable.com/device/desktop/connect): \n");
+  if (!/^[a-z]{8}$/.test(code)) { process.stderr.write(`code ${code} refused\n`); process.exit(1); }
+  mkdirSync(dirname(conf), { recursive: true });
+  writeFileSync(conf, "devicetoken: fake\n", { mode: 0o600 });
+}
+if (argv[0] === "ls") process.stdout.write("[d]\tBooks\n[d]\tAlta\n");

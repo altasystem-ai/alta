@@ -1,0 +1,596 @@
+// The `alta` command, in a package manager's words: a chart (a folder with chart.json), the values its owner chooses, a release (a
+// chart installed on a machine) and its revisions, a repo (where charts come from).
+//
+//   alta chart new <dir>       a chart from a skeleton (alta new <genre> for the other content: quest packs, universes…)
+//   alta lint [path…]          validates charts and content (alias: check)
+//   alta package <dir>         a deterministic archive and its digest (alias: pack)
+//   alta template <dir>        what installing the chart does on a machine (read only)
+//   alta install <chart>       through the machine's server: the plan, then each change with --yes
+//   alta upgrade <chart>       a new revision of an installed release (skipped when pinned, never to a lower version)
+//   alta rollback <chart> [n]  a new revision with an earlier one's version, values and kept files
+//   alta uninstall <chart>     each part's undo, then the release record goes to the archive
+//   alta status [<chart>]      the releases of this machine (read only); --history <chart>: its revisions
+//   alta chart inspect <x>     reads a chart without installing it (read only); chart pin|unpin <chart>: keep a version
+//   alta repo list|add|remove|update   where this machine installs charts from: its folders and the repositories added
+//   alta search [<words>]      the charts of those repositories, from their cached indexes (never the network)
+//   alta pull <id>[@<v>]       downloads a chart from a repository, checks its digest, keeps it for `alta install`
+//   alta verify <dir|archive>  checks who signed these exact files (offline), and shows the chart's risk level
+//   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
+//   alta repairs list|grant…   the repairs you allow in advance (through the machine's server)
+//   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
+//
+// No verb writes to the machine outside the folders the author names and alta's own files (~/.config/alta/repos.json,
+// ~/.config/alta/telemetry.json, the cached indexes, the pulled charts); install, upgrade and uninstall change nothing themselves: they ask the server
+// the owner started, which shows its plan cards and keeps its run journal. Only `alta repo update` and `alta pull`
+// reach the network (tools/cli/src/net.ts), and only when the owner types them; the opt-in telemetry is the only other
+// request (core/telemetry/telemetry.ts), and the CLI itself sends none: installs are counted by the server.
+//
+// Exit codes: 0 ok, 1 problems found, 2 bad usage, 3 not in this version.
+
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import {
+  scaffold, resolveGenre, GENRES, RESERVED_GENRES, ID_RE, SCHEMAS, SDK_VERSION, KINDS, DOCS_URL, CHART_SCAFFOLD_KINDS, guideUrl,
+} from "../../../packages/sdk/src/index";
+import { packDir } from "../../../packages/sdk/src/node";
+import { REF_HOST_IDS } from "../../../core/platform/platform";
+import { SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
+import { check, formatCheck } from "./check";
+import { dev } from "./dev";
+import { publish, formatPublish } from "./publish";
+import { install, pinRelease, repo, rollback, status, template, uninstall } from "./release";
+import { inspect } from "./inspect";
+import { pull } from "./pull";
+import { attest, repoSign } from "./attest";
+import { verify } from "./verify";
+import { search } from "./search";
+import { repairs } from "./repairs";
+import { repoRoot } from "./repo";
+import { telemetryCommand } from "./telemetry";
+export { askOnce } from "./telemetry";
+
+export interface IO { out: (s: string) => void; err: (s: string) => void; cwd: string }
+export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
+/** The content folders of the repository that `alta lint --repo` covers. */
+export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json"];
+
+/** The verbs of `alta`; ALIASES name the same command. */
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "new", "dev", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
+/** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
+export const RESERVED_VERBS: Readonly<Record<string, string>> = {
+  mcp: "`alta mcp --author --root <dir>` runs the author MCP server (see https://docs.altasystem.ai/reference/mcp/); `alta mcp --world` is not available yet.",
+};
+
+/** One command of `alta`, as `alta help --json` prints it; the help text is derived from the same structure. */
+export interface CommandSpec {
+  verb: string; usage: string; summary: string;
+  /** Other names of the same command. */
+  aliases?: string[];
+  args: { name: string; required: boolean; description: string }[];
+  options: { name: string; type: "string" | "number" | "flag"; default?: string; description: string }[];
+  /** Commands as an author types them, each with what it shows (the docs replay them and print the real output;
+   *  `server`: it needs a machine's server, `network`: it reaches a repository, so the docs do not replay them). */
+  examples: { title: string; command: string; server?: boolean; network?: boolean }[];
+  /** The page of the docs for this command. */
+  docs: string;
+}
+
+const JSON_OPT = (what: string) => ({ name: "json", type: "flag" as const, description: `Print ${what} as JSON.` });
+const SERVER_OPTS = [
+  { name: "server", type: "string" as const, default: "http://127.0.0.1:8790", description: "The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument." },
+  { name: "timeout", type: "number" as const, default: "600", description: "Seconds to wait for each change." },
+];
+const REPLACE_EDITED = { name: "replace-edited", type: "flag" as const, description: "Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written." };
+
+export const COMMANDS: readonly CommandSpec[] = [
+  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | pin <chart> --reason <text> | unpin <chart>",
+    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, or pins a release at its version`,
+    args: [
+      { name: "new|inspect|pin|unpin", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back." },
+      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. pin, unpin: an installed chart." },
+    ],
+    options: [
+      { name: "kind", type: "string", default: "agent", description: `new: the chart's kind, one of ${CHART_SCAFFOLD_KINDS.join(", ")}.` },
+      { name: "id", type: "string", default: "the folder's name", description: "new: the chart's id: lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter." },
+      { name: "force", type: "flag", description: "new: overwrite files that already exist." },
+      { name: "files", type: "flag", description: "inspect: list every file with its size and sha256, and the tree digest." },
+      { name: "file", type: "string", description: "inspect: print one text file of the chart (a path inside it)." },
+      { name: "versions", type: "flag", description: "inspect: the versions in the cached indexes, the ones kept here for a rollback, and the installed one." },
+      { name: "reason", type: "string", description: "pin: why this version stays, one line; shown each time an upgrade is skipped." },
+      JSON_OPT("the result (alta.inspect/1)"),
+      SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "An agent: its files, its sign-in, its proof", command: "alta chart new my-agent" },
+      { title: "A team of agents", command: "alta chart new my-team --kind team" },
+      { title: "Read a chart before installing it", command: "alta chart inspect my-agent" },
+      { title: "Its files and their digests", command: "alta chart inspect my-agent --files" },
+      { title: "Keep a release at its version", command: "alta chart pin morning-brief --reason \"waiting for my review of 1.2\"", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/chart` },
+  { verb: "lint", aliases: ["check"], usage: "alta lint [path…] [--repo] [--json] [--strict] [--game <file>]",
+    summary: "validates every chart and content file (a chart folder, a .json with a \"schema\", a universe folder); exit 1 on a problem",
+    args: [{ name: "path…", required: false, description: "Files or folders to lint; folders are searched for charts and content files." }],
+    options: [
+      { name: "repo", type: "flag", description: "Lint all the content of the Alta OS repository." },
+      { name: "json", type: "flag", description: "Print the report as JSON (alta.check/1)." },
+      { name: "strict", type: "flag", description: "Treat warnings as errors." },
+      { name: "game", type: "string", default: "the repository's game", description: "The game file to check quest packs against." },
+    ],
+    examples: [{ title: "Lint a chart", command: "alta lint my-agent" }, { title: "JSON for a CI or an editor", command: "alta lint my-agent --json" }, { title: "Warnings fail too", command: "alta lint my-agent --strict" }],
+    docs: `${DOCS_URL}/reference/cli/lint` },
+  { verb: "package", aliases: ["pack"], usage: "alta package <dir> [--out <file.alta.tar>] [--public] [--json]",
+    summary: "lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256)",
+    args: [{ name: "dir", required: true, description: "The folder to package." }],
+    options: [
+      { name: "out", type: "string", default: "<dir>.alta.tar", description: "Where to write the archive." },
+      { name: "public", type: "flag", description: "The archive is for a public repository: refused unless the chart says \"privacy\": \"shareable\"." },
+      JSON_OPT("the result (alta.pack/1)"),
+    ],
+    examples: [{ title: "Package a chart", command: "alta package my-agent" }, { title: "JSON, to fill a chart's source", command: "alta package my-agent --json" }, { title: "For a public repository (a shareable chart only)", command: "alta package my-agent --public" }],
+    docs: `${DOCS_URL}/reference/cli/package` },
+  { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--renderer game] [--json]",
+    summary: "what installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only)",
+    args: [{ name: "dir", required: true, description: "The chart folder." }],
+    options: [
+      { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's \"change\". Absent: the player's own choice." },
+      { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
+      { name: "host", type: "string", default: "local", description: `The machine, one of ${REF_HOST_IDS.join(", ")}.` },
+      { name: "renderer", type: "string", description: "game: the same as the game renders it (quests, steps, achievements)." },
+      JSON_OPT("the result (alta.template/1)"),
+    ],
+    examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "As the game shows it", command: "alta template my-agent --renderer game" }, { title: "For a script", command: "alta template my-agent --json" }],
+    docs: `${DOCS_URL}/reference/cli/template` },
+  { verb: "install", usage: "alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
+    summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs",
+    args: [{ name: "chart", required: true, description: "The id of a chart of the machine's repos (`alta repo search`)." }],
+    options: [
+      { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's \"change\". Absent: the player's own choice." },
+      { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
+      { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
+      REPLACE_EDITED,
+      ...SERVER_OPTS,
+    ],
+    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }],
+    docs: `${DOCS_URL}/reference/cli/install` },
+  { verb: "upgrade", usage: "alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+    summary: "a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand",
+    args: [{ name: "chart", required: true, description: "The id of an installed chart." }],
+    options: [
+      { name: "values", type: "string", description: "A JSON file with the values to change; the others stay as the release has them." },
+      { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
+      REPLACE_EDITED,
+      ...SERVER_OPTS,
+    ],
+    examples: [{ title: "Upgrade a release", command: "alta upgrade morning-brief --yes", server: true }],
+    docs: `${DOCS_URL}/reference/cli/upgrade` },
+  { verb: "rollback", usage: "alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+    summary: "goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes",
+    args: [
+      { name: "chart", required: true, description: "The id of an installed chart." },
+      { name: "revision", required: false, description: "The revision to go back to (alta status --history <chart>); default: the one before the current." },
+    ],
+    options: [
+      { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
+      REPLACE_EDITED,
+      ...SERVER_OPTS,
+    ],
+    examples: [
+      { title: "The plan, nothing changed", command: "alta rollback morning-brief", server: true },
+      { title: "Go back to revision 1", command: "alta rollback morning-brief 1 --yes", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/rollback` },
+  { verb: "uninstall", usage: "alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]",
+    summary: "runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)",
+    args: [{ name: "chart", required: true, description: "The id of an installed chart." }],
+    options: [{ name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
+    examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }],
+    docs: `${DOCS_URL}/reference/cli/uninstall` },
+  { verb: "status", usage: "alta status [<chart>] [--history <chart>] [--json]",
+    summary: "the releases of this machine: version, revision, state and pin; --history: each revision of one release (read only)",
+    args: [{ name: "chart", required: false, description: "One release only." }],
+    options: [
+      { name: "history", type: "string", description: "Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback." },
+      JSON_OPT("the releases (alta.status/1), or the history (alta.history/1)"),
+    ],
+    examples: [{ title: "The releases here", command: "alta status" }, { title: "For a script", command: "alta status --json" }, { title: "The revisions of one release", command: "alta status --history morning-brief", server: true }],
+    docs: `${DOCS_URL}/reference/cli/status` },
+  { verb: "repo", usage: "alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [--json]",
+    summary: "where this machine installs charts from: its folders and the repositories you add; update fetches their indexes (the only network use, with pull)",
+    args: [
+      { name: "list|add|remove|update|index|sign|search", required: true, description: "list: the local folders and the repositories added, with the date of their last update. add: record a repository (fetches nothing). remove: forget it (its cache goes to the archive). update: fetch the index of one repository or all, and check its signature with the key given to add. index: build the index of a charts repository folder (for its maintainers). sign: write index.json.sig with the repository's private key (for its maintainers). search: the same as alta search." },
+      { name: "name", required: false, description: "add, remove, update: the repository's name, lower-case letters, digits and dashes." },
+      { name: "url", required: false, description: "add: the https address of its index.json (no user name or password in it)." },
+    ],
+    options: [
+      { name: "key", type: "string", description: "add: a file holding the repository's Ed25519 public key; every index is checked against it. sign: the file of the private key (or ALTA_SIGNING_KEY_FILE), readable by its owner only." },
+      { name: "insecure-unsigned", type: "flag", description: "add: accept its index without a signature; a warning is printed at every use." },
+      { name: "out", type: "string", default: "<folder>/index.json", description: "index: where to write the index. sign: where to write the signature (default <index.json>.sig)." },
+      { name: "archives", type: "string", description: "index: the https address the archives will be served from; writes them next to the index." },
+      { name: "checkouts", type: "string", description: "index: a folder holding, per chart of sources/, its content at the pointed commit." },
+      { name: "commit", type: "string", description: "index: the full commit of the repository, for the charts kept in it." },
+      { name: "previous", type: "string", description: "index: an earlier index whose older versions are kept." },
+      { name: "locality", type: "string", description: "search: local, local-first or cloud." },
+      { name: "kind", type: "string", description: "search: one kind of chart." },
+      { name: "tier", type: "string", description: "search: official, verified or community." },
+      { name: "free", type: "flag", description: "search: free charts only." },
+      { name: "fits", type: "flag", description: "search: charts that support this machine only." },
+      { name: "repo", type: "string", description: "search: one repository only." },
+      JSON_OPT("the result"),
+    ],
+    examples: [
+      { title: "Where charts come from", command: "alta repo list" },
+      { title: "Add a repository, with its public key", command: "alta repo add community https://charts.example.org/index.json --key community.pub", network: true },
+      { title: "Fetch its index", command: "alta repo update community", network: true },
+      { title: "Find a chart", command: "alta repo search brief" },
+    ],
+    docs: `${DOCS_URL}/reference/cli/repo` },
+  { verb: "search", usage: "alta search [<words>] [--locality local|local-first|cloud] [--kind <kind>] [--tier official|verified|community] [--free] [--fits] [--repo <name>] [--json]",
+    summary: "the charts of this machine's folders and of the repositories added, from their cached indexes; reads nothing from the network",
+    aliases: ["repo search"],
+    args: [{ name: "words", required: false, description: "Words found in the id, the title, the summary or the keywords." }],
+    options: [
+      { name: "locality", type: "string", description: "local: works with the network off (also a chart that can be local, shown as \"local possible\"); local-first; cloud. A chart that does not say is never listed by this filter." },
+      { name: "kind", type: "string", description: "One kind of chart (agent, team, module, package, skill, quest-pack…)." },
+      { name: "tier", type: "string", description: "official, verified or community: the publisher's." },
+      { name: "free", type: "flag", description: "Free charts only." },
+      { name: "fits", type: "flag", description: "Charts that support this machine only." },
+      { name: "repo", type: "string", description: "One repository only (a name of alta repo list)." },
+      JSON_OPT("the result (alta.search/1)"),
+    ],
+    examples: [
+      { title: "Find a chart", command: "alta search brief" },
+      { title: "Charts that run with the network off", command: "alta search --locality local" },
+      { title: "For a script", command: "alta search --kind agent --json" },
+    ],
+    docs: `${DOCS_URL}/reference/cli/search` },
+  { verb: "pull", usage: "alta pull <id>[@<version>] [--repo <name>] [--json]",
+    summary: "downloads a chart from a repository added here, checks its sha256 and its tree digest against the index, lints it and keeps it for alta install",
+    args: [{ name: "id[@version]", required: true, description: "The chart's id, and a version of the index (default: the newest installable one)." }],
+    options: [
+      { name: "repo", type: "string", description: "The repository, when two list the same id." },
+      JSON_OPT("the result (alta.pull/1)"),
+    ],
+    examples: [
+      { title: "Download a chart, then install it", command: "alta pull reading-log", network: true },
+      { title: "One version of one repository", command: "alta pull reading-log@0.2.0 --repo community", network: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/pull` },
+  { verb: "verify", usage: "alta verify <chart folder | archive | index.json> [--attestation <file>] [--key <public key file> | --repo <name>] [--json]",
+    summary: "recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified",
+    args: [{ name: "path", required: true, description: "A chart folder, an archive of alta package, or an index.json (then its index.json.sig is checked)." }],
+    options: [
+      { name: "attestation", type: "string", default: "<id>-<version>.publish.intoto.json next to it, or here", description: "The attestation file (a DSSE envelope)." },
+      { name: "key", type: "string", description: "A file holding the Ed25519 public key to trust (32 bytes in base64, or a PEM \"PUBLIC KEY\")." },
+      { name: "repo", type: "string", description: "Trust the keys a repository added here gives: its publishers' keys (a revoked key is refused) and the key given to alta repo add." },
+      JSON_OPT("the result (alta.verify/1)"),
+    ],
+    examples: [
+      { title: "Check a chart against its publisher's key", command: "alta verify reading-log --key quiet-lab.pub", network: true },
+      { title: "Against the keys of a repository added here", command: "alta verify reading-log-0.2.0.alta.tar --repo community", network: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/verify` },
+  { verb: "attest", usage: "alta attest <dir|archive> --key <private key file> [--type publish|review] [--audit <status>] [--tier <tier>] [--out <file>] [--json]",
+    summary: "for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes <id>-<version>.<type>.intoto.json",
+    args: [{ name: "dir|archive", required: true, description: "The chart folder (it must pass alta lint) or its archive." }],
+    options: [
+      { name: "key", type: "string", default: "ALTA_SIGNING_KEY_FILE", description: "The file of your Ed25519 private key (PEM), readable by you only. Never the key itself." },
+      { name: "type", type: "string", default: "publish", description: "publish: you publish these files. review: you reviewed them (needs --audit and --tier)." },
+      { name: "audit", type: "string", description: "review: the audit status, pass, review, warn, malicious, pending or error." },
+      { name: "tier", type: "string", description: "review: official, verified or community." },
+      { name: "out", type: "string", default: "<id>-<version>.<type>.intoto.json", description: "Where to write the attestation (never inside the chart folder: it would change the digest)." },
+      JSON_OPT("the result (alta.attest/1)"),
+    ],
+    examples: [{ title: "Sign what you publish", command: "alta attest my-agent --key ~/.config/alta/keys/publisher.key", network: true }],
+    docs: `${DOCS_URL}/reference/cli/attest` },
+  { verb: "repairs", usage: "alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log [--json] [--server <url>]",
+    summary: "the repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it",
+    args: [
+      { name: "list|grant|revoke|pause|resume|log", required: true, description: "list: each repair of the installed releases and its state. grant: allow one repair of one release until you revoke it (only a service restart, a model download or a gateway recovery). revoke: take it back. pause and resume: stop every automatic repair at once, or let them run again. log: what was repaired, asked or given up." },
+      { name: "chart", required: false, description: "list: one release only. grant, revoke: the release." },
+      { name: "repair", required: false, description: "grant, revoke: the repair's id (from alta repairs list)." },
+    ],
+    options: [JSON_OPT("the answer"), SERVER_OPTS[0]],
+    examples: [
+      { title: "What may be repaired here", command: "alta repairs list", server: true },
+      { title: "Allow Ollama to be restarted when it stops", command: "alta repairs grant alta-os restart-ollama", server: true },
+      { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/repairs` },
+  { verb: "new", usage: "alta new <genre> <dir> [--id <id>] [--kind <kind>] [--branch <branch>] [--template <flow>] [--tool <id>] [--force]",
+    summary: `creates content from a skeleton; genres: ${GENRES.join(", ")} (\`alta new chart\` is \`alta chart new\`)`,
+    args: [{ name: "genre", required: true, description: `What to create: ${GENRES.join(", ")}.` }, { name: "dir", required: true, description: "The folder to write the files into (created if missing)." }],
+    options: [
+      { name: "id", type: "string", default: "the folder's name", description: "The content's id: lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter." },
+      { name: "kind", type: "string", default: "agent", description: `chart: its kind, one of ${CHART_SCAFFOLD_KINDS.join(", ")}.` },
+      { name: "branch", type: "string", default: "core", description: "The branch a quest pack adds its quests to." },
+      { name: "template", type: "string", default: "link-code", description: `signin: the sign-in template, one of ${SIGNIN_FLOWS.join(", ")}.` },
+      { name: "tool", type: "string", default: "the template's own", description: `signin: the tool, one of ${SIGNIN_TOOL_IDS.join(", ")} that offers the template.` },
+      { name: "force", type: "flag", description: "Overwrite files that already exist." },
+    ],
+    examples: [{ title: "A quest pack, with a step that does it (inputs, run, check)", command: "alta new quest-pack my-pack" }, { title: "A universe, as a folder of data", command: "alta new universe my-world" }, { title: "A sign-in step: a device code shown to the player", command: "alta new signin my-login --template device-code --tool gh" }],
+    docs: `${DOCS_URL}/reference/cli/new` },
+  { verb: "dev", usage: "alta dev <dir> [--port <n>] [--prepare-only] [--keep]",
+    summary: "plays the game in demo with this content, in a temporary copy, read only",
+    args: [{ name: "dir", required: true, description: "The folder (or file) of content to play with." }],
+    options: [
+      { name: "port", type: "number", default: "a free port", description: "The port of the game server, 1024 to 65535." },
+      { name: "prepare-only", type: "flag", description: "Stage the game and stop, without starting the server." },
+      { name: "keep", type: "flag", description: "Keep the temporary copy when the server stops." },
+    ],
+    examples: [{ title: "Play your content in the game", command: "alta dev my-pack" }, { title: "Stage the game only (for a test)", command: "alta dev my-pack --prepare-only" }],
+    docs: `${DOCS_URL}/reference/cli/dev` },
+  { verb: "publish", usage: "alta publish <dir> [--json]",
+    summary: "dry run: checks the folder is committed and pushed, prints the source block; sends nothing",
+    args: [{ name: "dir", required: true, description: "A folder inside a git repository." }],
+    options: [JSON_OPT("the result")],
+    examples: [{ title: "Print the source block of a pushed folder", command: "alta publish my-pack" }],
+    docs: `${DOCS_URL}/reference/cli/publish` },
+  { verb: "schemas", usage: "alta schemas [--out <dir>] [--check]",
+    summary: "writes the JSON Schemas (default docs/standards/schemas/)",
+    args: [],
+    options: [
+      { name: "out", type: "string", default: "docs/standards/schemas/", description: "Where to write the schemas." },
+      { name: "check", type: "flag", description: "Write nothing; exit 1 if a schema on disk is out of date." },
+    ],
+    examples: [{ title: "Write the schemas for your editor", command: "alta schemas --out schemas" }],
+    docs: `${DOCS_URL}/reference/cli/schemas` },
+  { verb: "telemetry", usage: "alta telemetry [on|off|status] [--json]",
+    summary: "turns the anonymous usage counts on or off, or says whether they are sent; off until you answer, DO_NOT_TRACK=1 wins",
+    args: [{ name: "action", required: false, description: "on, off or status (the default)." }],
+    options: [JSON_OPT("the status (alta.telemetry-status/0.1)")],
+    examples: [
+      { title: "See whether anything is sent", command: "alta telemetry status", network: true },
+      { title: "Turn it off", command: "alta telemetry off", network: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/telemetry` },
+];
+
+/** `alta mcp --author`: handled by the launcher (bin/alta.mjs) before this file; listed here for help and the docs. */
+export const MCP_COMMAND: CommandSpec = {
+  verb: "mcp", usage: "alta mcp --author --root <dir>",
+  summary: "runs the author MCP server on stdio: an agent scaffolds, writes and lints content inside <dir>, nothing else",
+  args: [],
+  options: [
+    { name: "author", type: "flag", description: "The author profile (the only one in this version)." },
+    { name: "root", type: "string", default: "the current folder", description: "The only folder the agent can read and write." },
+  ],
+  examples: [{ title: "Add it to Claude Code", command: "claude mcp add alta-author -- alta mcp --author --root ." }],
+  docs: `${DOCS_URL}/reference/mcp/`,
+};
+
+/** `alta help --json`: the commands, the standards they read, the reserved verbs and the exit codes in one structure. */
+export const HELP = {
+  schema: "alta.help/1", version: SDK_VERSION, docs: DOCS_URL, commands: [...COMMANDS, MCP_COMMAND],
+  // The versions `alta lint` reads; the last of each list is the one `alta new` writes.
+  standards: KINDS.filter(k => k.schemas.length).map(k => ({ kind: k.kind, schemas: k.schemas, current: k.schemas[k.schemas.length - 1] })),
+  reserved: Object.keys(RESERVED_VERBS).filter(v => v !== "mcp"),
+  exitCodes: [{ code: 0, meaning: "ok" }, { code: 1, meaning: "problems found" }, { code: 2, meaning: "bad usage" }, { code: 3, meaning: "not in this version" }],
+};
+
+const USAGE = `alta ${SDK_VERSION}: package an agent once; anyone installs it, with a yes
+
+${[...COMMANDS, MCP_COMMAND].map(c => `  ${c.usage}${c.aliases ? `   (alias: ${c.aliases.join(", ")})` : ""}\n        ${c.summary}`).join("\n")}
+
+A chart: a folder with chart.json (alta.chart/0.1). Values: what its owner chooses. A release: a chart installed here.
+${HELP.reserved.length ? `Not in this version: ${HELP.reserved.join(", ")}. ` : ""}Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
+Docs: ${DOCS_URL}`;
+
+/** argv → positional arguments and options (`--name value`, `--name=value`, `--flag`). */
+export function parseArgs(argv: string[], flags: string[]): { pos: string[]; opt: Record<string, string | true> } {
+  const pos: string[] = [], opt: Record<string, string | true> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) { pos.push(a); continue; }
+    const [k, v] = a.slice(2).split("=", 2);
+    if (v !== undefined) opt[k] = v;
+    else if (flags.includes(k)) opt[k] = true;
+    else if (i + 1 < argv.length && !argv[i + 1].startsWith("--")) opt[k] = argv[++i];
+    else opt[k] = true;
+  }
+  return { pos, opt };
+}
+
+/** The options of a command, from its spec: an unknown option, a value given to a flag or a missing value is an error. */
+export function parseFor(spec: CommandSpec, argv: string[]): { pos: string[]; opt: Record<string, string | true> } | string {
+  const flags = spec.options.filter(o => o.type === "flag").map(o => o.name);
+  const r = parseArgs(argv, flags);
+  for (const [k, v] of Object.entries(r.opt)) {
+    const o = spec.options.find(x => x.name === k);
+    if (!o) return `unknown option --${k} for alta ${spec.verb}${spec.options.length ? `; its options: ${spec.options.map(x => `--${x.name}`).join(", ")}` : ""}`;
+    if (o.type === "flag" && v !== true) return `--${k} takes no value`;
+    if (o.type !== "flag" && v === true) return `--${k} needs a value`;
+  }
+  return r;
+}
+
+const str = (v: string | true | undefined) => (typeof v === "string" ? v : undefined);
+
+export async function main(argv: string[], io: IO = { out: s => process.stdout.write(s + "\n"), err: s => process.stderr.write(s + "\n"), cwd: process.cwd() }): Promise<number> {
+  const [first, ...rest] = argv;
+  if (!first || first === "help" || first === "--help" || first === "-h") { io.out(rest.includes("--json") ? JSON.stringify(HELP, null, 2) : USAGE); return EXIT.ok; }
+  if (first === "version" || first === "--version") { io.out(SDK_VERSION); return EXIT.ok; }
+  if (RESERVED_VERBS[first]) { io.err(`alta ${first}: not in this version. ${RESERVED_VERBS[first]}`); return EXIT.notYet; }
+  const verb = ALIASES[first] ?? first;
+  const spec = COMMANDS.find(c => c.verb === verb);
+  if (!spec) { io.err(`unknown command ${first}\n\n${USAGE}`); return EXIT.usage; }
+  const parsed = parseFor(spec, rest);
+  if (typeof parsed === "string") { io.err(`${parsed}\nusage: ${spec.usage}`); return EXIT.usage; }
+  const { pos, opt } = parsed;
+  const at = (p: string) => resolve(io.cwd, p);
+  const usage = () => { io.err(`usage: ${spec.usage}`); return EXIT.usage; };
+  const timeout = str(opt.timeout) !== undefined ? Number(opt.timeout) : undefined;
+  if (timeout !== undefined && !(Number.isFinite(timeout) && timeout > 0)) { io.err("--timeout: a number of seconds"); return EXIT.usage; }
+
+  if (verb === "chart") {
+    const [sub, dir] = pos;
+    if (!dir || pos.length > 2) return usage();
+    const only = (allowed: string[]) => { const bad = Object.keys(opt).filter(k => !allowed.includes(k)); if (bad.length) io.err(`alta chart ${sub}: --${bad[0]} is not one of its options (${allowed.map(a => `--${a}`).join(", ") || "none"})`); return !bad.length; };
+    if (sub === "new") { if (!only(["kind", "id", "force"])) return EXIT.usage; return scaffoldTo("chart", dir, { id: str(opt.id), kind: str(opt.kind), force: !!opt.force }, io); }
+    if (sub === "inspect") { if (!only(["files", "file", "versions", "json"])) return EXIT.usage; return inspect(dir, { files: !!opt.files, file: str(opt.file), versions: !!opt.versions, json: !!opt.json }, io); }
+    if (sub === "pin" || sub === "unpin") { if (!only(sub === "pin" ? ["reason", "server", "json"] : ["server", "json"])) return EXIT.usage; return pinRelease(dir, { pin: sub === "pin", reason: str(opt.reason), server: str(opt.server), json: !!opt.json }, io); }
+    return usage();
+  }
+
+  if (verb === "new") {
+    const [g, dir] = pos;
+    if (g && RESERVED_GENRES[g]) { io.err(`alta new ${g}: not in this version: ${RESERVED_GENRES[g]}.`); return EXIT.notYet; }
+    const genre = g ? resolveGenre(g) : undefined;
+    if (!genre || !dir) { io.err(`usage: alta new <${GENRES.join("|")}> <dir> [--id <id>]${g && !genre ? `\nunknown genre ${g}` : ""}`); return EXIT.usage; }
+    return scaffoldTo(genre, dir, { id: str(opt.id), kind: str(opt.kind), branch: str(opt.branch), template: str(opt.template), tool: str(opt.tool), force: !!opt.force }, io);
+  }
+
+  if (verb === "lint") {
+    // --repo: all the content of this repository (what `npm run check:content` runs in the build).
+    const root = opt.repo ? repoRoot() : undefined;
+    if (opt.repo && !root) { io.err("--repo: not in the Alta OS repository (set ALTA_ROOT)"); return EXIT.usage; }
+    const paths = root ? REPO_CONTENT.map(d => join(root, d)).filter(p => existsSync(p)) : pos;
+    const r = await check(paths, { cwd: io.cwd, game: str(opt.game), strict: !!opt.strict });
+    // --json is read by people's tools: each problem's guide is the page of its standard on the docs site.
+    const pub = { ...r, files: r.files.map(f => ({ ...f, problems: f.problems.map(p => ({ ...p, guide: guideUrl(p.guide) })), warnings: f.warnings.map(p => ({ ...p, guide: guideUrl(p.guide) })) })) };
+    io.out(opt.json ? JSON.stringify(pub, null, 2) : formatCheck(r));
+    return r.ok ? EXIT.ok : EXIT.problems;
+  }
+
+  if (verb === "package") {
+    const [dir] = pos;
+    if (!dir) return usage();
+    if (opt.public) {
+      let doc: { privacy?: unknown } | undefined;
+      try { doc = JSON.parse(readFileSync(join(at(dir), "chart.json"), "utf8")); } catch { doc = undefined; }
+      if (doc && doc.privacy !== "shareable") {
+        io.err(`not packaged: this chart is personal (privacy: "personal"${doc.privacy === undefined ? ", the default" : ""}); set "privacy": "shareable" in chart.json to package it for a public repository — see ${DOCS_URL}/charts/guides/share`);
+        return EXIT.problems;
+      }
+    }
+    const r = await check([dir], { cwd: io.cwd });
+    if (!r.ok || !r.files.length) { io.err(r.files.length ? formatCheck(r) : `no chart or content file in ${dir}`); io.err("not packaged: fix the problems first"); return EXIT.problems; }
+    let p;
+    try { p = packDir(at(dir)); } catch (e) { io.err((e as Error).message); return EXIT.problems; }
+    const out = at(str(opt.out) ?? `${basename(at(dir))}.alta.tar`);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, p.archive);
+    const result = { schema: "alta.pack/1", archive: out, bytes: p.archive.length, sha256: p.sha256, tree: p.tree, files: p.files, source: { git: "https://<your repository>", commit: "<full commit of the push>", sha256: p.tree } };
+    io.out(opt.json ? JSON.stringify(result, null, 2) : [
+      `packaged ${p.files.length} file${p.files.length === 1 ? "" : "s"} into ${out} (${p.archive.length} bytes)`,
+      `  archive sha256: ${p.sha256}`,
+      `  tree digest (the source.sha256 of a chart): ${p.tree}`,
+      "  source block (the commit and the address come from `alta publish`):",
+      ...JSON.stringify(result.source, null, 2).split("\n").map(l => `    ${l}`),
+    ].join("\n"));
+    return EXIT.ok;
+  }
+
+  if (verb === "template") {
+    const [dir] = pos;
+    if (!dir || pos.length > 1) return usage();
+    return template(dir, { host: str(opt.host), values: str(opt.values), renderer: str(opt.renderer), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"] }, io);
+  }
+
+  if (verb === "telemetry") {
+    if (pos.length > 1) return usage();
+    return telemetryCommand(pos[0], { json: !!opt.json }, io);
+  }
+
+  if (verb === "install" || verb === "upgrade" || verb === "uninstall") {
+    const [id] = pos;
+    if (!id || pos.length > 1) return usage();
+    const o = { values: str(opt.values), yes: !!opt.yes, server: str(opt.server), timeout };
+    return verb === "uninstall" ? uninstall(id, o, io) : install(id, { ...o, upgrade: verb === "upgrade", replaceEdited: !!opt["replace-edited"], bind: str(opt.bind), localOnly: !!opt["local-only"] }, io);
+  }
+
+  if (verb === "rollback") {
+    const [id, rev] = pos;
+    if (!id || pos.length > 2) return usage();
+    if (rev !== undefined && !/^[1-9]\d{0,5}$/.test(rev)) { io.err("revision: a whole number from 1 (alta status --history <chart>)"); return EXIT.usage; }
+    return rollback(id, rev === undefined ? undefined : Number(rev), { yes: !!opt.yes, server: str(opt.server), timeout, replaceEdited: !!opt["replace-edited"] }, io);
+  }
+
+  if (verb === "status") {
+    if (pos.length > 1) return usage();
+    return status(pos[0], { json: !!opt.json, history: str(opt.history) }, io);
+  }
+
+  if (verb === "repo") {
+    const [sub, ...words] = pos;
+    if (sub === "sign") { if (words.length !== 1) return usage(); return repoSign(words[0], { key: str(opt.key), out: str(opt.out) }, io); }
+    return repo(sub, words, {
+      json: !!opt.json, key: str(opt.key), insecureUnsigned: !!opt["insecure-unsigned"],
+      out: str(opt.out), archives: str(opt.archives), checkouts: str(opt.checkouts), commit: str(opt.commit), previous: str(opt.previous),
+      locality: str(opt.locality), kind: str(opt.kind), tier: str(opt.tier), free: !!opt.free, fits: !!opt.fits, repo: str(opt.repo),
+    }, io);
+  }
+
+  if (verb === "search") {
+    return search(pos, { locality: str(opt.locality), kind: str(opt.kind), tier: str(opt.tier), free: !!opt.free, fits: !!opt.fits, repo: str(opt.repo), json: !!opt.json }, io);
+  }
+
+  if (verb === "pull") {
+    if (pos.length !== 1) return usage();
+    return pull(pos[0], { repo: str(opt.repo), json: !!opt.json }, io);
+  }
+
+  if (verb === "verify") {
+    if (pos.length !== 1) return usage();
+    return verify(pos[0], { attestation: str(opt.attestation), key: str(opt.key), repo: str(opt.repo), json: !!opt.json }, io);
+  }
+
+  if (verb === "attest") {
+    if (pos.length !== 1) return usage();
+    return attest(pos[0], { key: str(opt.key), type: str(opt.type), audit: str(opt.audit), tier: str(opt.tier), out: str(opt.out), json: !!opt.json }, io);
+  }
+
+  if (verb === "repairs") {
+    const [sub, ...words] = pos;
+    return repairs(sub, words, { json: !!opt.json, server: str(opt.server) }, io);
+  }
+
+  if (verb === "dev") {
+    const [dir] = pos;
+    if (!dir) return usage();
+    const port = str(opt.port) ? Number(opt.port) : undefined;
+    if (port !== undefined && !(Number.isInteger(port) && port > 1023 && port < 65536)) { io.err("--port must be a number from 1024 to 65535"); return EXIT.usage; }
+    return dev(dir, { cwd: io.cwd, port, prepareOnly: !!opt["prepare-only"], keep: !!opt.keep, out: io.out, err: io.err });
+  }
+
+  if (verb === "publish") {
+    const [dir] = pos;
+    if (!dir) { io.err("usage: alta publish <dir>   (a dry run: nothing is sent)"); return EXIT.usage; }
+    const r = await publish(dir, { cwd: io.cwd });
+    io.out(opt.json ? JSON.stringify(r, null, 2) : formatPublish(r));
+    return r.ok ? EXIT.ok : EXIT.problems;
+  }
+
+  // schemas
+  const root = repoRoot();
+  const out = str(opt.out) ? at(str(opt.out)!) : root ? join(root, "docs", "standards", "schemas") : undefined;
+  if (!out) { io.err("give --out <dir>"); return EXIT.usage; }
+  const stale: string[] = [];
+  for (const [name, s] of Object.entries(SCHEMAS)) {
+    const file = join(out, `${name}.schema.json`), body = JSON.stringify(s, null, 2) + "\n";
+    if (opt.check) { if (!existsSync(file) || readFileSync(file, "utf8") !== body) stale.push(file); continue; }
+    mkdirSync(out, { recursive: true });
+    writeFileSync(file, body);
+  }
+  if (opt.check) { io.out(stale.length ? `stale: ${stale.join(", ")} (run alta schemas)` : "schemas up to date"); return stale.length ? EXIT.problems : EXIT.ok; }
+  io.out(`wrote ${Object.keys(SCHEMAS).length} schemas to ${out}`);
+  return EXIT.ok;
+}
+
+/** Writes a skeleton into a folder (alta chart new, alta new). */
+function scaffoldTo(genre: (typeof GENRES)[number], dir: string, o: { id?: string; kind?: string; branch?: string; template?: string; tool?: string; force?: boolean }, io: IO): number {
+  const at = (p: string) => resolve(io.cwd, p);
+  const id = o.id ?? basename(at(dir)).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32);
+  if (!ID_RE.test(id)) { io.err(`the id "${id}" is malformed: give one with --id (lower case letters, digits and dashes, 2 to 32 characters, starting with a letter)`); return EXIT.usage; }
+  let files;
+  try { files = scaffold(genre, { id, branch: o.branch, template: o.template, tool: o.tool, kind: o.kind }); } catch (e) { io.err((e as Error).message); return EXIT.usage; }
+  const taken = files.filter(f => existsSync(join(at(dir), f.path)));
+  if (taken.length && !o.force) { io.err(`not overwriting ${taken.map(f => join(dir, f.path)).join(", ")} (use --force)`); return EXIT.problems; }
+  for (const f of files) { mkdirSync(dirname(join(at(dir), f.path)), { recursive: true }); writeFileSync(join(at(dir), f.path), f.content); }
+  const next = genre === "chart" ? `\`alta lint ${dir}\`, then \`alta template ${dir}\`` : `\`alta lint ${dir}\`, then \`alta dev ${dir}\``;
+  io.out(`created ${files.map(f => join(dir, f.path)).join(", ")} (${genre}, id ${id})\nnext: edit the texts, then ${next}`);
+  return EXIT.ok;
+}

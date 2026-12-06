@@ -1,0 +1,152 @@
+// Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner chooses at install, how a value is
+// used elsewhere ("$<id>" as the whole string of a field) and the one-value conditions (`when`). Pure.
+//
+// A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
+
+import type { Text, Choice } from "../quests/standard";
+import { inputProblems, looksSecret, safePattern, type InputKind, type PlainInput } from "../runs/inputs";
+import { paramKind, paramValues, type ParamSpec } from "../runs/executors";
+import { needRefOf, provider, type NeedOf } from "./needs";
+
+export const VALUE_KINDS = ["text", "choice", "email", "path", "number", "boolean"] as const;
+export type ValueKind = (typeof VALUE_KINDS)[number];
+export const VALUE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** Keys of the engine's answers file a value may be prefilled from (`from: "answers.<key>"`). */
+export const ANSWER_KEYS = ["slug", "language", "timezone", "display_name", "channel", "embeddings", "default_model"] as const;
+/** Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the player's default provider of each need kind. */
+export const OWNER_KEYS = ["slug", "display_name", "language", "timezone", "mind", "channel"] as const;
+
+export interface Value {
+  kind: ValueKind;
+  label: Text;
+  hint?: Text;
+  required?: boolean;
+  default?: string | number | boolean;
+  from?: string;
+  min?: number; max?: number; pattern?: string;
+  choices?: Choice[];
+}
+
+/** A condition on one value, or on the provider a need is bound to: absent, always. */
+export type When = { value: string; is: (string | boolean)[] } | { need: string; is: string[] };
+/** The key of a need's binding in the chosen values ("need:mind" → "claude"). */
+export const needKey = (id: string) => `need:${id}`;
+
+const REF = /^\$([a-z][a-z0-9-]{0,31})$/;
+/** The value id of a reference ("$hour" → "hour"), or undefined when the string is not one. */
+export const refOf = (v: unknown): string | undefined => (typeof v === "string" ? REF.exec(v)?.[1] : undefined);
+export const isRef = (v: unknown) => refOf(v) !== undefined;
+
+/** The value as the input of a step (so a default is checked by the same rules as a player's answer). */
+export function valueInput(id: string, v: Value): PlainInput {
+  return { id, kind: v.kind, label: v.label, ...(v.hint ? { hint: v.hint } : {}), ...(v.required === false ? { required: false } : {}),
+    ...(v.min !== undefined ? { min: v.min } : {}), ...(v.max !== undefined ? { max: v.max } : {}), ...(v.pattern ? { pattern: v.pattern } : {}),
+    ...(v.choices ? { choices: v.choices } : {}) } as PlainInput;
+}
+
+/** Problems of one value declaration, each "values.<id>…: message (rule)". */
+export function valueProblems(id: string, v: Value): { rule: string; field: string; msg: string }[] {
+  const at = `values.${id}`;
+  const out: { rule: string; field: string; msg: string }[] = [];
+  const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
+  if (!VALUE_ID.test(id)) say("chart.value-kind", at, "a value id is 1 to 32 lower-case letters, digits and dashes, starting with a letter");
+  if (!v || typeof v !== "object") { say("chart.value-kind", at, "a value is an object"); return out; }
+  if ((v.kind as string) === "secret") { say("chart.value-kind", `${at}.kind`, "a value is never a secret: a secret is typed in the step that needs it"); return out; }
+  if (!(VALUE_KINDS as readonly string[]).includes(v.kind)) { say("chart.value-kind", `${at}.kind`, `unknown kind ${String(v.kind)} (${VALUE_KINDS.join(", ")})`); return out; }
+  if (!v.label || typeof v.label !== "object" || !v.label.en || !v.label.fr) say("chart.texts", `${at}.label`, "a label in English and French");
+  if (v.from !== undefined) {
+    const m = /^(answers|owner)\.([a-z_]+)$/.exec(String(v.from));
+    const keys: readonly string[] = m?.[1] === "answers" ? ANSWER_KEYS : OWNER_KEYS;
+    if (!m || !keys.includes(m[2])) say("chart.value-from", `${at}.from`, `from names answers.<${ANSWER_KEYS.join("|")}> or owner.<${OWNER_KEYS.join("|")}>`);
+  }
+  if (v.pattern !== undefined && (typeof v.pattern !== "string" || v.pattern.length > 200 || !v.pattern.startsWith("^") || !v.pattern.endsWith("$") || !safePattern(v.pattern))) say("chart.value-kind", `${at}.pattern`, "an anchored pattern (^…$), 200 characters at most");
+  if (v.kind === "choice" && (!Array.isArray(v.choices) || !v.choices.length)) say("chart.value-kind", `${at}.choices`, "a choice value lists its choices");
+  if (v.kind !== "choice" && v.choices !== undefined) say("chart.value-kind", `${at}.choices`, "only a choice value has choices");
+  if (v.default !== undefined) {
+    if (looksSecret(v.default)) say("chart.value-secret", `${at}.default`, "the default looks like a secret: a value is never a secret");
+    else {
+      // An empty text default of an optional value means "nothing chosen".
+      const empty = v.default === "" && v.required === false;
+      if (!empty) for (const x of inputProblems(valueInput(id, v), v.default)) say("chart.value-default", `${at}.default`, x);
+    }
+  }
+  return out;
+}
+
+/** Does a value of this declaration fit an executor's parameter? A closed list takes a choice inside it. */
+export function valueFits(v: Value, spec: ParamSpec): boolean {
+  const pk: InputKind = paramKind(spec), vs = paramValues(spec);
+  if (pk === "secret") return false;
+  if (vs) return v.kind === "choice" && !!v.choices?.length && v.choices.every(c => vs.includes(c.id));
+  return pk === v.kind || (pk === "text" && (v.kind === "choice" || v.kind === "email" || v.kind === "path"));
+}
+
+/** Problems of a `when` against the chart's values. */
+export function whenProblems(at: string, w: unknown, values: Record<string, Value>, needs: Record<string, NeedOf> = {}): string[] {
+  const n = w as { need?: unknown; is?: unknown };
+  if (n && typeof n === "object" && "need" in n) {
+    if (typeof n.need !== "string" || !Array.isArray(n.is) || !n.is.length || Object.keys(n).some(k => k !== "need" && k !== "is")) return [`${at}: when is { "need": "<id>", "is": [ "<provider>", … ] }`];
+    const need = needs[n.need];
+    if (!need) return [`${at}: when names an unknown need ${n.need}`];
+    return n.is.filter(x => provider(x)?.kind !== need.kind).map(x => `${at}: when: ${String(x)} is not a provider of a ${need.kind}`);
+  }
+  const o = w as { value: string; is: (string | boolean)[] };
+  if (!o || typeof o !== "object" || typeof o.value !== "string" || !Array.isArray(o.is) || !o.is.length) return [`${at}: when is { "value": "<id>", "is": [ … ] }, or { "need": "<id>", "is": [ … ] }`];
+  if (Object.keys(o).some(k => k !== "value" && k !== "is")) return [`${at}: when has only value and is (no and, or, not)`];
+  const v = values[o.value];
+  if (!v) return [`${at}: when names an unknown value ${o.value}`];
+  if (v.kind === "choice") {
+    const ids = new Set((v.choices ?? []).map(c => c.id));
+    return o.is.filter(x => !ids.has(String(x))).map(x => `${at}: when: ${o.value} has no choice ${String(x)}`);
+  }
+  if (v.kind === "boolean") return o.is.some(x => typeof x !== "boolean") ? [`${at}: when on a boolean value lists true or false`] : [];
+  return [`${at}: when names ${o.value}, a ${v.kind} value: only a choice or a boolean value can be tested`];
+}
+
+/** Does a condition hold for the chosen values? Absent: always. */
+export function holds(w: When | undefined, chosen: Record<string, unknown>): boolean {
+  if (!w) return true;
+  const v = "need" in w ? chosen[needKey(w.need)] : chosen[w.value];
+  return w.is.some(x => x === v || String(x) === String(v));
+}
+
+/** The chosen values with each value's default where nothing was chosen. */
+export function withDefaults(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  // The providers the needs are bound to ("need:<id>") go along.
+  for (const [k, v] of Object.entries(chosen)) if (k.startsWith("need:")) out[k] = v;
+  for (const [id, v] of Object.entries(values ?? {})) {
+    if (Object.hasOwn(chosen, id)) out[id] = chosen[id];
+    else if (v.default !== undefined) out[id] = v.default;
+    else if (v.kind === "choice") out[id] = (v.choices ?? []).find(c => c.recommended)?.id;
+  }
+  return out;
+}
+
+/**
+ * An argument table with every "$<id>" replaced by the chosen value, and every "need:<id>" by the engine's word of the
+ * provider that need is bound to (claude, codex, local, telegram, none); undefined when nothing was chosen.
+ */
+export function resolveRefs<T extends Record<string, unknown>>(args: T | undefined, chosen: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(args ?? {})) {
+    const r = refOf(v), n = needRefOf(v);
+    out[k] = n !== undefined ? provider(chosen[needKey(n)])?.word : r === undefined ? v : chosen[r];
+  }
+  return out;
+}
+
+/**
+ * Problems of the owner's values given at install (the release's `values`): every id known, every value as its input
+ * would take it, every required value there (after defaults). Never echoes a value back.
+ */
+export function chosenProblems(values: Record<string, Value> | undefined, chosen: Record<string, unknown>): string[] {
+  const defs = values ?? {}, p: string[] = [];
+  for (const k of Object.keys(chosen ?? {})) if (!Object.hasOwn(defs, k) && !k.startsWith("need:")) p.push(`${k}: not a value of this chart`);
+  const all = withDefaults(defs, chosen);
+  for (const [id, v] of Object.entries(defs)) {
+    if (all[id] === undefined || all[id] === "") { if (v.required !== false && v.kind !== "boolean") p.push(`${id}: a value is needed`); continue; }
+    for (const x of inputProblems(valueInput(id, v) as never, all[id])) p.push(`${id}: ${x}`);
+  }
+  return p;
+}

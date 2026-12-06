@@ -1,0 +1,53 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "workbench",
+      "uid": "core.workbench",
+      "act": 2,
+      "giver": "architect",
+      "title": { "en": "Set up your workbench", "fr": "Installe ton établi" },
+      "summary": { "en": "A folder for your projects, the tools you code with, and one automation that runs.", "fr": "Un dossier pour tes projets, les outils avec lesquels tu codes, et une automatisation qui tourne." },
+      "reward": { "xp": 50 },
+      "steps": [
+        {
+          "id": "projects",
+          "kind": "check",
+          "title": { "en": "A Projects folder in your home", "fr": "Un dossier Projects chez toi" },
+          "hint": { "en": "Create ~/Projects: the step turns green on its own.", "fr": "Crée ~/Projects : l'étape passe au vert toute seule." },
+          "check": { "type": "file", "path": "~/Projects" }
+        },
+        {
+          "id": "git",
+          "kind": "check",
+          "title": { "en": "Git is installed", "fr": "Git est installé" },
+          "check": { "type": "bin", "name": "git" }
+        },
+        {
+          "id": "editor",
+          "kind": "choice",
+          "title": { "en": "Which editor do you use?", "fr": "Quel éditeur utilises-tu ?" },
+          "choices": [
+            { "id": "vscode", "label": { "en": "VS Code", "fr": "VS Code" } },
+            { "id": "zed", "label": { "en": "Zed", "fr": "Zed" } },
+            { "id": "other", "label": { "en": "Another one", "fr": "Un autre" } }
+          ],
+          "saves": "answers.workbench.editor"
+        },
+        {
+          "id": "editor-known",
+          "kind": "check",
+          "title": { "en": "Your agent knows your editor", "fr": "Ton agent connaît ton éditeur" },
+          "check": { "type": "answer", "key": "answers.workbench.editor" }
+        },
+        {
+          "id": "one-automation",
+          "kind": "check",
+          "title": { "en": "At least one automation runs", "fr": "Au moins une automatisation tourne" },
+          "check": { "type": "world", "kind": "automation", "state": ["running"], "min": 1 }
+        }
+      ]
+    }
+  ]
+}

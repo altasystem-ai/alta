@@ -1,0 +1,27 @@
+{
+  "kinds": {
+    "core": { "label": "The Den", "gloss": "the heart of the reef: the main agent's memory glows here" },
+    "agent": { "label": "Reef keeper", "gloss": "one of the four core agents, on the current around the den" },
+    "module": { "label": "Coral colony", "gloss": "a module: one job the system does for you" },
+    "proposed": { "label": "Coral cutting", "gloss": "a module being built, not validated yet" },
+    "automation": { "label": "Jellyfish", "gloss": "an automation, pulsing at its own rhythm" },
+    "automation-orphan": { "label": "Drifting jellyfish", "gloss": "an automation no agent owns" },
+    "device": { "label": "Buoy", "gloss": "a physical device, floating at the surface" },
+    "account": { "label": "Harbour", "gloss": "an online account, a port at the surface" },
+    "interface": { "label": "Conch", "gloss": "a way to talk to your system" },
+    "market": { "label": "The Floating Market", "gloss": "the shared library and shop" },
+    "peer": { "label": "Neighbouring reef", "gloss": "another owner's system, seen from afar" }
+  },
+  "roles": {
+    "daemon": { "label": "The Claw", "creature": "claw", "gloss": "Earth · memory, the one you talk to" },
+    "architect": { "label": "Leafy seadragon", "creature": "seadragon", "gloss": "Wood · designs and grows the reef" },
+    "operator": { "label": "Pistol shrimp", "creature": "shrimp", "gloss": "Fire · runs the day, snaps into action" },
+    "reviewer": { "label": "Hermit crab", "creature": "hermit", "gloss": "Metal · inspects every shell before moving in" },
+    "guardian": { "label": "Ancient tortoise", "creature": "tortoise", "gloss": "Water · keeps the deep: secrets, backups, budgets" }
+  },
+  "avatar": { "label": "Your claw", "gloss": "it lives in the den and grows with your system" },
+  "level": { "label": "Molt", "gloss": "each molt, a new shell" },
+  "xp": { "label": "pearls", "gloss": "earned only when a quest is true on your machine" },
+  "edge": { "label": "The Surface", "gloss": "the real world: devices and accounts float up here" },
+  "world": { "label": "The Ocean", "gloss": "your whole system" }
+}

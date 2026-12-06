@@ -1,0 +1,45 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "landed",
+      "kind": "say",
+      "say": [
+        { "en": "Your video editor has arrived. It's waiting right here.", "fr": "Ton monteur vidéo est arrivé. Il attend juste ici." },
+        { "en": "Two things first: wake your assistant, then install the editor.", "fr": "Deux choses d'abord : réveiller ton assistant, puis installer le monteur." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open" },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "arrive", "kind": "quest", "quest": "core.arrive", "auto": "hosted" },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": { "en": "A name and a mind, and we can start editing.", "fr": "Un nom et un esprit, et on peut monter." },
+      "steps": {
+        "film": { "say": { "en": "You can skip the film.", "fr": "Tu peux passer le film." } }
+      }
+    },
+    {
+      "id": "show",
+      "kind": "tour",
+      "stops": [
+        { "walk": "module:video-editor", "say": { "en": "Here is your editor. It watches one folder: your rushes.", "fr": "Voici ton monteur. Il surveille un seul dossier : tes rushes." } }
+      ]
+    },
+    {
+      "id": "first-cut",
+      "kind": "quest",
+      "quest": "core.video-editor.first-cut",
+      "say": { "en": "Drop a few clips; I'll send the editor.", "fr": "Dépose quelques clips ; j'envoie le monteur." },
+      "steps": {
+        "cut": { "say": { "en": "The editor is on its way. Your teaser comes back here.", "fr": "Le monteur est en route. Ton teaser revient ici." } }
+      },
+      "done": { "en": "Your first teaser is ready.", "fr": "Ton premier teaser est prêt." },
+      "track": "core.video-editor.first-cut"
+    }
+  ]
+}

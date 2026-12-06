@@ -1,0 +1,161 @@
+// The base of the machine (engine/install-alta-os.sh), shared by the executors setup.brew, setup.alta-os and
+// setup.machine (setup.base, the Mac app's way with macOS's own password dialog, is server/exec/setup-base.mjs). The script installs only what the six parts need to run, in this order, and is re-runnable:
+//
+//   0 preflight   Apple silicon, an admin user, not root, 20 GB free, sudo once
+//   1 packages    Apple's Command Line Tools, Homebrew, git, python@3.13, node; the PATH block in ~/.zprofile
+//   2 Alta OS     the checkout it runs from (the one shipped with the game), else a clone, then `alta-step list`
+//
+// It needs the Mac's password (sudo: Homebrew and the Command Line Tools). Two ways, the card offers both:
+//
+// - `page` (no Terminal, nothing technical): the password is typed in the card (a `secret` input, `password`). It
+//   reaches this executor as the run's one-time Buffer (`ctx.secret("password")`), and goes to sudo through
+//   engine/scripts/install/alta-askpass, which reads it from a named pipe this server serves during the run
+//   (askpass.mjs: never argv, never the environment, never a file). The script runs here, without a window:
+//   `SUDO_ASKPASS=<helper> ALTA_ASKPASS_FIFO=<pipe> NONINTERACTIVE=1 install-alta-os.sh`, every sudo is `sudo -A`, the
+//   Command Line Tools come from `softwareupdate -i` (no GUI prompt). Its report streams into the run's journal as it
+//   comes, with a progress over its three steps. The Buffer is zeroed when the run ends, whatever happens.
+// - `terminal` (the fallback): a Terminal window runs the same script and sudo asks the password there; the game
+//   never sees it.
+//
+// Each of the four executors runs the same script: it does what is missing and skips the rest. Their cards differ
+// only by what they promise. Proof: `bin { name: "brew" }`, `bin { name: "python3.13" }`, `part`… (the step's check).
+//
+// Not an executor: the engine only loads the files its table names.
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { bin } from "../lib/bins.mjs";
+import { HOME, ROOT } from "../lib/paths.mjs";
+import { assertSandbox } from "../lib/sandbox.mjs";
+import { altaStep, baseScript } from "./alta.mjs";
+import { passwordLine, servePassword } from "./askpass.mjs";
+import { runProgram } from "./proc.mjs";
+import { openInTerminal } from "./terminal.mjs";
+
+const t = (en, fr) => ({ en, fr });
+const found = name => bin(name).includes("/");
+const BASE_TIMEOUT_MS = 90 * 60 * 1000;   // the Command Line Tools and Homebrew: up to an hour on a slow link
+
+export const PROMISES = {
+  "setup.brew": t("Homebrew, the package manager of the Mac (with Apple's command line tools)", "Homebrew, le gestionnaire de paquets du Mac (avec les outils en ligne de commande d'Apple)"),
+  "setup.alta-os": t("Alta OS itself, the engine that installs the rest", "Alta OS lui-même, le moteur qui installe le reste"),
+  "setup.machine": t("the checks of the machine (Apple silicon, an admin account, 20 GB free) and the base of the install", "les vérifications de la machine (Apple silicon, un compte admin, 20 Go libres) et la base de l'installation"),
+};
+
+/** The base script: a fake of the tests first (on the search path), else the one shipped with the game. */
+export function basePath() {
+  const p = bin("install-alta-os.sh");
+  if (p.includes("/")) return p;
+  const shipped = baseScript();
+  if (shipped) assertSandbox({ home: HOME, programs: [shipped] });
+  return shipped;
+}
+
+/** The SUDO_ASKPASS helper shipped with the engine (run by sudo, never by the server). */
+export function askpassPath() {
+  const p = join(ROOT, "engine", "scripts", "install", "alta-askpass");
+  return existsSync(p) ? p : null;
+}
+
+/** Can a Terminal window open here? A local machine with a terminal and a screen. */
+const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
+
+export function probeBase(env) {
+  return { script: !!basePath(), askpass: !!askpassPath(), terminal: terminalHere(env), brew: found("brew"), git: found("git"), python: found("python3.13"), engine: !!altaStep()?.cmd };
+}
+
+/** The run's password, once: a Buffer, or null. */
+function takePassword(ctx) {
+  const s = typeof ctx?.secret === "function" ? ctx.secret("password") : null;
+  if (s === null || s === undefined) return null;
+  return Buffer.isBuffer(s) ? s : Buffer.from(String(s), "utf8");
+}
+
+// The script's own step lines ("==> [02] Packages") and the share of the work done when one is seen; Homebrew's and
+// softwareupdate's lines move it a little inside the packages step.
+const STEPS = [[/==> \[01\] Preflight/, 5], [/==> \[02\] Packages/, 15], [/Command Line Tools/, 25], [/Homebrew|==> (Downloading|Installing|Pouring)/, 45], [/==> \[03\] Alta OS/, 85], [/Alta OS base installed/, 99]];
+
+/** Runs the script here, sudo fed through the askpass pipe. */
+async function runFromPage(buf, { signal, log, progress }) {
+  const path = basePath(), helper = askpassPath();
+  if (!path) return { ok: false, error: "install-alta-os.sh is not here" };
+  if (!helper) return { ok: false, error: "the password helper of the engine is missing" };
+  const line = passwordLine(buf);
+  if (!line) return { ok: false, error: "the password is empty or holds a line break" };
+  const served = await servePassword(line);
+  let pct = 0;
+  try {
+    const r = await runProgram(path, [], {
+      signal, timeoutMs: BASE_TIMEOUT_MS, lines: "both",
+      env: { SUDO_ASKPASS: helper, ALTA_ASKPASS_FIFO: served.fifo, NONINTERACTIVE: "1", HOMEBREW_NO_ANALYTICS: "1" },
+      onLine: l => {
+        log?.(l);
+        for (const [re, p] of STEPS) if (re.test(l) && p > pct) pct = p;
+        progress?.(pct, l);
+      },
+    });
+    const asked = served.reads();
+    log?.("base install ended", { exit: r.code, passwordAsked: asked });
+    if (r.code === 0) { progress?.(100, "done"); return { ok: true, way: "page" }; }
+    // Stopped in the preflight after sudo asked: the password was refused (the script's own line about it never
+    // reaches the journal: a line naming a password is dropped by the cleaner).
+    const refused = pct <= 5 && asked > 0;
+    return {
+      ok: false, way: "page",
+      error: r.timedOut ? "the base install took too long" : r.aborted ? "cancelled"
+        : refused ? "the Mac refused this password: try again"
+        : (r.stderrTail.filter(l => /FAIL/.test(l)).at(-1) ?? r.stderrTail.at(-1) ?? `install-alta-os.sh exited ${r.code}`),
+    };
+  } finally {
+    await served.stop();
+  }
+}
+
+export const make = id => ({
+  id,
+  validate(a) {
+    const p = [];
+    for (const k of Object.keys(a ?? {})) p.push(k === "password" ? "password is a secret: it is never given in args" : `unknown argument ${k}`);
+    return p;
+  },
+  probe(a, env) { return probeBase(env); },
+  plan(a, probe, env) {
+    const term = probe?.terminal ?? terminalHere(env);
+    const have = [probe.brew && "Homebrew", probe.git && "git", probe.python && "Python 3.13", probe.engine && "Alta OS"].filter(Boolean);
+    const already = { en: `Already here: ${have.join(", ") || "nothing yet"}.`, fr: `Déjà là : ${have.join(", ") || "rien pour l'instant"}.` };
+    const card = {
+      summary: "Run the base install of Alta OS (install-alta-os.sh), your Mac password given once",
+      title: t("Prepare the ground", "Prépare le terrain"),
+      body: {
+        en: `It installs ${PROMISES[id].en}. Type your Mac's password here: it goes from this page to your own server, then to the Mac's sudo through a private pipe, never into a file or a log, and is erased when the install ends. ${term ? "Or let a Terminal window ask for it. " : ""}${already.en}`,
+        fr: `Elle installe ${PROMISES[id].fr}. Tape ici le mot de passe de ton Mac : il va de cette page à ton propre serveur, puis au sudo du Mac par un tuyau privé, jamais dans un fichier ni un journal, et il est effacé à la fin de l'installation. ${term ? "Ou laisse une fenêtre Terminal te le demander. " : ""}${already.fr}`,
+      },
+      ways: term ? ["page", "terminal"] : ["page"],
+      secret: { input: "password", via: "askpass" },
+      command: "SUDO_ASKPASS=engine/scripts/install/alta-askpass NONINTERACTIVE=1 engine/install-alta-os.sh",
+      ...(term ? { terminalCommand: "engine/install-alta-os.sh" } : {}),
+      writes: ["Apple's Command Line Tools, Homebrew in /opt/homebrew, git, python@3.13, node, the PATH block of ~/.zprofile, and Alta OS"],
+      hosts: ["brew.sh", "github.com", "swscan.apple.com"],
+      reversible: false,
+      progress: true,
+      undo: { how: "none", text: t("Nothing is removed by the game; Homebrew and its packages stay.", "Le jeu ne retire rien ; Homebrew et ses paquets restent.") },
+    };
+    if (!probe.script) card.blocked = t("The base install script is not shipped with this copy of the game.", "Le script d'installation de base n'est pas fourni avec cette copie du jeu.");
+    else if (!probe.askpass && !term) card.blocked = t("The password helper of the engine is missing from this copy of the game.", "L'aide au mot de passe du moteur manque dans cette copie du jeu.");
+    return card;
+  },
+  async run(a, ctx = {}) {
+    const { log, env } = ctx;
+    const pw = takePassword(ctx);
+    try {
+      if (pw) return await runFromPage(pw, ctx);
+      if (!terminalHere(env) && env) return { ok: false, error: "type your Mac's password in the card: there is no Terminal window here" };
+      const path = basePath();
+      if (!path) return { ok: false, error: "install-alta-os.sh is not here" };
+      const r = await openInTerminal({ name: "install-alta-os.sh", path, args: [], banner: "Alta: the base install. Your Mac password is asked once here. Close this window when it is done.", log });
+      return { ...r, way: "terminal" };
+    } finally {
+      pw?.fill(0);
+    }
+  },
+});

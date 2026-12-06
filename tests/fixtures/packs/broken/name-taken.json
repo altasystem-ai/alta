@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "manifest.id": "space"
+ },
+ "reason": "id or name already used"
+}

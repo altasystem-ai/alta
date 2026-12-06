@@ -1,0 +1,2 @@
+alta             - charts  https://charts.altasystem.ai/index.json  never updated (alta repo update)
+community        - charts  https://charts.example.org/index.json  never updated (alta repo update)

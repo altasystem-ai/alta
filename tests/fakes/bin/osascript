@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+// A fake macOS `osascript` for the tests: stands for the password dialog of server/exec/askpass.sh (which runs it only
+// in the sandbox, named by WORLD_FAKE_OSASCRIPT). It shows nothing and runs no AppleScript. It logs whether the helper
+// had told the game that a dialog is open (`marked`: the file waiting.<the helper's pid> in WORLD_ASKPASS_DIR) and
+// whether the dialog text is the helper's own (`dialog`), waits like a player typing, then prints the fake password
+// (FAKE_SUDO_PASSWORD, default "fake-mac-password") on its standard output, as the real dialog's answer. Never logged.
+//
+//   FAKE_OSASCRIPT_DELAY_MS, or { "delayMs": n } in $WORLD_HOME/.fake-osascript.json   how long the player takes
+//   FAKE_OSASCRIPT_FAIL=all, or { "cancel": true } in that file                         the player presses Cancel
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+let ctl = {};
+try { ctl = JSON.parse(readFileSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
+const dir = process.env.WORLD_ASKPASS_DIR;
+const marked = !!dir && existsSync(join(dir, `waiting.${process.ppid}`));
+const dialog = argv.some(a => a.includes("with hidden answer"));
+const cancel = fails("osascript", "all") || ctl.cancel === true;
+logCall("osascript", [], { marked, dialog, cancel });
+await sleep(Number(ctl.delayMs ?? delayOf("osascript", "")));
+if (cancel) { process.stderr.write("execution error: User canceled. (-128)\n"); process.exit(1); }
+process.stdout.write((process.env.FAKE_SUDO_PASSWORD ?? "fake-mac-password") + "\n");

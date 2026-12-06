@@ -1,0 +1,94 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "do-it-chat",
+      "uid": "core.do-it.chat",
+      "act": 2,
+      "giver": "operator",
+      "title": { "en": "Talk from your phone", "fr": "Parle-lui depuis ton téléphone" },
+      "summary": { "en": "The game names your helper, connects Telegram and approves the pairing. You only do what is yours.", "fr": "Le jeu nomme ton assistant, branche Telegram et accepte l'appairage. Tu ne fais que ce qui est à toi." },
+      "reward": { "xp": 60 },
+      "steps": [
+        {
+          "id": "name",
+          "kind": "action",
+          "title": { "en": "Give your helper a name", "fr": "Donne un nom à ton assistant" },
+          "inputs": [
+            { "id": "name", "kind": "text", "max": 40, "label": { "en": "Its name", "fr": "Son nom" }, "saves": "answers.do-it.name" }
+          ],
+          "run": { "do": "setup.daemon-name", "args": { "name": { "input": "name" } } },
+          "check": { "type": "identity" }
+        },
+        {
+          "id": "bot",
+          "kind": "manual",
+          "human": "external",
+          "title": { "en": "Create a bot with BotFather", "fr": "Crée un bot avec BotFather" },
+          "hint": { "en": "In Telegram, write /newbot to @BotFather. It answers with a token.", "fr": "Dans Telegram, écris /newbot à @BotFather. Il répond avec un jeton." },
+          "provenBy": "connect"
+        },
+        {
+          "id": "connect",
+          "kind": "action",
+          "title": { "en": "Connect Telegram", "fr": "Branche Telegram" },
+          "inputs": [
+            { "id": "token", "kind": "secret", "label": { "en": "The bot's token", "fr": "Le jeton du bot" }, "hint": { "en": "Pasted once, sent to your machine only, never kept by the game.", "fr": "Collé une fois, envoyé à ta machine seulement, jamais gardé par le jeu." } }
+          ],
+          "run": { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" } } },
+          "check": { "type": "channel", "id": "telegram" }
+        },
+        {
+          "id": "pair",
+          "kind": "action",
+          "title": { "en": "Approve your phone", "fr": "Accepte ton téléphone" },
+          "inputs": [
+            { "id": "code", "kind": "text", "max": 16, "pattern": "^[A-Za-z0-9-]{1,16}$", "label": { "en": "The code the bot sent you", "fr": "Le code que le bot t'a envoyé" } }
+          ],
+          "run": { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" } } },
+          "check": { "type": "channel", "id": "telegram", "state": "paired" }
+        },
+        {
+          "id": "hello",
+          "kind": "manual",
+          "human": "device",
+          "title": { "en": "Say hello from your phone", "fr": "Dis bonjour depuis ton téléphone" },
+          "provenBy": "pair"
+        }
+      ]
+    },
+    {
+      "id": "do-it-voice",
+      "uid": "core.do-it.voice",
+      "act": 2,
+      "giver": "daemon",
+      "title": { "en": "Let it hear you", "fr": "Laisse-le t'entendre" },
+      "summary": { "en": "The microphone is yours to allow; the language is set by the game.", "fr": "Le micro, c'est à toi de l'autoriser ; la langue, le jeu la règle." },
+      "requires": ["core.do-it.chat"],
+      "reward": { "xp": 40 },
+      "steps": [
+        {
+          "id": "microphone",
+          "kind": "manual",
+          "human": "approve",
+          "os": ["macos"],
+          "title": { "en": "Allow the microphone", "fr": "Autorise le micro" },
+          "run": { "do": "mac.open-pane", "args": { "pane": "microphone" } },
+          "check": { "type": "permission", "name": "microphone" }
+        },
+        {
+          "id": "language",
+          "kind": "action",
+          "title": { "en": "Choose the language it listens for", "fr": "Choisis la langue qu'il écoute" },
+          "inputs": [
+            { "id": "locale", "kind": "choice", "label": { "en": "Language", "fr": "Langue" }, "default": "en-US",
+              "choices": [ { "id": "en-US", "label": { "en": "English", "fr": "Anglais" } }, { "id": "fr-FR", "label": { "en": "French", "fr": "Français" } } ] }
+          ],
+          "run": { "do": "openclaw.config-set", "args": { "path": "talk.speechLocale", "value": { "input": "locale" } } },
+          "check": { "type": "config", "path": "talk.speechLocale" }
+        }
+      ]
+    }
+  ]
+}

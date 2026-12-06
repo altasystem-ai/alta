@@ -1,0 +1,66 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "build-home",
+      "uid": "core.build-home",
+      "act": 1,
+      "giver": "daemon",
+      "title": { "en": "Build the home", "fr": "Construis la maison" },
+      "summary": { "en": "The memory, the agents, the map and the modules, one part at a time, each with its plan card.", "fr": "La mémoire, les agents, la carte et les modules, une partie à la fois, chacune avec sa carte de plan." },
+      "requires": ["core.wake"],
+      "reward": { "xp": 120 },
+      "steps": [
+        {
+          "id": "memory",
+          "kind": "action",
+          "title": { "en": "Build the memory", "fr": "Construis la mémoire" },
+          "host": "local",
+          "run": { "do": "setup.alta-apply", "args": { "part": "memory", "embeddings": "ollama" } },
+          "check": { "type": "part", "id": "memory" }
+        },
+        {
+          "id": "agents",
+          "kind": "action",
+          "title": { "en": "Bring in the agents", "fr": "Fais venir les agents" },
+          "host": "local",
+          "inputs": [
+            { "id": "slug", "kind": "text", "pattern": "^[a-z][a-z0-9]{0,31}$", "saves": "answers.home.slug",
+              "not": { "values": ["alta", "altasystem"], "why": { "en": "This name is kept for Alta itself. Pick another one, your first name for example.", "fr": "Ce nom est gardé pour Alta. Choisis-en un autre, ton prénom par exemple." } },
+              "label": { "en": "A short name for you (lowercase letters and digits)", "fr": "Un nom court pour toi (minuscules et chiffres)" } },
+            { "id": "timezone", "kind": "text", "required": false, "default": "Europe/Paris",
+              "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" } }
+          ],
+          "run": { "do": "setup.alta-apply", "args": { "part": "agents", "channel": "none", "slug": { "input": "slug" }, "timezone": { "input": "timezone" } } },
+          "check": { "type": "part", "id": "agents" }
+        },
+        {
+          "id": "map",
+          "kind": "action",
+          "title": { "en": "Draw the map", "fr": "Dessine la carte" },
+          "host": "local",
+          "run": { "do": "setup.alta-apply", "args": { "part": "map" } },
+          "check": { "type": "part", "id": "map" }
+        },
+        {
+          "id": "modules",
+          "kind": "action",
+          "title": { "en": "Add the modules", "fr": "Ajoute les modules" },
+          "host": "local",
+          "run": { "do": "setup.alta-apply", "args": { "part": "modules", "with": "sunrise,google,rhythms" } },
+          "check": { "type": "part", "id": "modules" }
+        },
+        {
+          "id": "google",
+          "kind": "action",
+          "title": { "en": "Connect your Google account", "fr": "Branche ton compte Google" },
+          "host": "local",
+          "inputs": [ { "id": "email", "kind": "email", "label": { "en": "Your Google address", "fr": "Ton adresse Google" } } ],
+          "run": { "do": "connector.connect", "args": { "id": "google", "email": { "input": "email" } } },
+          "check": { "type": "account", "service": "google", "scope": "gmail" }
+        }
+      ]
+    }
+  ]
+}

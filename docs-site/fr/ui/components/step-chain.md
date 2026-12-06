@@ -1,0 +1,75 @@
+---
+title: "alta-step-chain"
+type: "reference"
+description: "Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées."
+---
+
+
+# `<alta-step-chain>`
+
+Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées.
+
+[Tous les composants](/fr/ui/components/)
+
+## États
+
+La liste fermée que prend `data-state` sur l'élément.
+
+- <span id="state-idle"></span>`idle`
+- <span id="state-active"></span>`active`
+- <span id="state-complete"></span>`complete`
+
+## Autres attributs
+
+Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs est fermée.
+
+| Attribut | Sur | Valeurs |
+|---|---|---|
+| `data-state` | `step` | `done`, `current`, `next`, `locked`, `skipped` |
+| `data-kind` | `step` | `consent`, `value`, `signin`, `part`, `proof`, `require` |
+| `data-proof` | `step` | `machine`, `word` |
+| `data-open` | `step` | présent ou absent |
+| `data-fresh` | `step` | présent ou absent |
+| `data-state` | `proof` | `unread`, `checking`, `pass`, `fail`, `unverifiable`, `word`, `late` |
+| `data-state` | `progress` | `idle`, `starting`, `running`, `waiting`, `stopping`, `proving`, `done`, `failed`, `cancelled`, `lost`, `undoing`, `undone` |
+
+## Événements
+
+Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+
+- <span id="event-alta-step-open"></span>`alta-step-open`
+- <span id="event-alta-step-done"></span>`alta-step-done`
+- <span id="event-alta-chain-complete"></span>`alta-chain-complete`
+- <span id="event-alta-require-open"></span>`alta-require-open`
+
+## Parties
+
+Chaque nœud stylable, en `[data-part="…"]`.
+
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `require` · `confirm` · `check-row` · `check` · `check-note`
+
+## Emplacements
+
+Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+
+`step:<id>` · `after`
+
+## Dessine en lui-même
+
+[`<alta-narrator-line>`](/fr/ui/components/narrator-line) · [`<alta-plan-card>`](/fr/ui/components/plan-card) · [`<alta-agreement>`](/fr/ui/components/agreement) · [`<alta-run-progress>`](/fr/ui/components/run-progress) · [`<alta-proof-badge>`](/fr/ui/components/proof-badge) · [`<alta-signin>`](/fr/ui/components/signin) · [`<alta-choice-group>`](/fr/ui/components/choice-group) · [`<alta-values-form>`](/fr/ui/components/values-form) · [`<alta-secret-field>`](/fr/ui/components/secret-field)
+
+## Le styliser
+
+```css
+[data-aui="step-chain"][data-state="complete"] [data-part="list"] { /* … */ }
+```
+
+## Mots qu'il lit
+
+Clés des tables de textes (à surcharger sur `<alta-provider>`).
+
+`chain.`
+
+## Fichiers
+
+`packages/ui/src/elements/step-chain.ts` · `packages/ui/styles/components/chain.css`

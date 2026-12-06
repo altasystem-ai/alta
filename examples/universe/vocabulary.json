@@ -1,0 +1,27 @@
+{
+  "kinds": {
+    "core": { "label": "The Heart Loom", "gloss": "the centre of the hollow, where every thread is remembered" },
+    "agent": { "label": "Weaver", "gloss": "one of the four weavers around the heart loom" },
+    "module": { "label": "Workshop", "gloss": "a module: one craft the hollow practises for you" },
+    "proposed": { "label": "Sketch", "gloss": "a workshop drawn but not raised yet" },
+    "automation": { "label": "Spindle", "gloss": "an automation: it turns by itself at its hour" },
+    "automation-orphan": { "label": "Loose spindle", "gloss": "an automation no weaver looks after" },
+    "device": { "label": "Lantern post", "gloss": "a physical device, at the hedge" },
+    "account": { "label": "Ribbon gate", "gloss": "an online account" },
+    "interface": { "label": "Speaking thread", "gloss": "a way to talk to the hollow" },
+    "market": { "label": "Thread fair", "gloss": "the shared library and shop" },
+    "peer": { "label": "Neighbouring hollow", "gloss": "another owner's hollow" }
+  },
+  "roles": {
+    "daemon": { "label": "The Old Moth", "creature": "moth", "gloss": "memory: it keeps every pattern ever woven" },
+    "architect": { "label": "Pattern Fox", "creature": "fox", "gloss": "draws the patterns of new workshops" },
+    "operator": { "label": "Shuttle Wren", "creature": "wren", "gloss": "keeps the day's spindles turning" },
+    "reviewer": { "label": "Knot Owl", "creature": "owl", "gloss": "checks each knot before it holds" },
+    "guardian": { "label": "Badger Warden", "creature": "badger", "gloss": "guards the chests and the seals" }
+  },
+  "avatar": { "label": "The apprentice", "gloss": "you, learning the hollow" },
+  "level": { "label": "Rank", "gloss": "how fine your knotwork is" },
+  "xp": { "label": "thread", "gloss": "earned only when a quest is true on your machine" },
+  "edge": { "label": "The Hedge", "gloss": "the border with the real world: posts and gates" },
+  "world": { "label": "Loomhollow", "gloss": "your whole system" }
+}

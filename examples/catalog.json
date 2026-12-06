@@ -1,0 +1,12 @@
+{
+  "schema": "alta.catalog/0.2",
+  "generatedAt": "2026-12-05T10:00:00Z",
+  "charts": [
+    { "id": "evening-pack", "version": "1.0.0", "kind": "quest-pack", "price": "free", "sha256": "2dbf993c3dda19c462dd82445b53bb8750433506f4957a830727a61960ca4cc5", "path": "chart-data/evening-pack", "default": true, "origin": "alta" },
+    {
+      "id": "reading-log", "version": "0.2.0", "kind": "quest-pack", "price": "free", "sha256": "51ad8c0e12d8f39c3281693012a4ca4c0fee94cf674f3010087238317ce3cafa", "path": "chart-community/reading-log", "origin": "community",
+      "source": { "git": "https://git.example.org/someone/alta-reading-log", "ref": "v0.2.0", "commit": "3f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39", "sha256": "9c1e2a7f0b3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdd0" }
+    },
+    { "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "09b96b0634b9757288958d25496d8e65418c3066894798a7fb634ff6f6020379", "path": "chart-agent/video-editor", "origin": "alta" }
+  ]
+}

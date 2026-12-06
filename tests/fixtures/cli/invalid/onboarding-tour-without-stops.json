@@ -1,0 +1,47 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hello",
+      "kind": "say",
+      "say": [
+        {
+          "en": "Hello. Replace these lines with your guide's voice.",
+          "fr": "Bonjour. Remplace ces lignes par la voix de ton guide."
+        },
+        {
+          "en": "Each beat is one moment of the tutorial.",
+          "fr": "Chaque temps est un moment du tutoriel."
+        }
+      ]
+    },
+    {
+      "id": "get",
+      "kind": "quest",
+      "quest": "core.get",
+      "auto": "app-open",
+      "say": {
+        "en": "You brought it home: the proof is that you read me.",
+        "fr": "Tu l'as ramené chez toi : la preuve, tu me lis."
+      },
+      "done": {
+        "en": "Done.",
+        "fr": "Fait."
+      }
+    },
+    {
+      "id": "end",
+      "kind": "say",
+      "say": {
+        "en": "Now, on your own.",
+        "fr": "À toi de jouer."
+      },
+      "track": "core.install"
+    },
+    {
+      "id": "walk",
+      "kind": "tour"
+    }
+  ]
+}

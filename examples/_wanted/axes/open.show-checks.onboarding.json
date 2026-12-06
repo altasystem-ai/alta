@@ -1,0 +1,15 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "chooseUniverse": "first",
+  "beats": [
+    { "id": "what", "kind": "say", "say": { "en": "Pick a theme, or keep this one.", "fr": "Choisis un habillage, ou garde celui-ci." } },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "showCheck": "descriptor-and-raw",
+      "steps": { "name": { "say": { "en": "Check below.", "fr": "Vérification ci-dessous." }, "showCheck": true } }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "alta-author": {
+      "command": "alta",
+      "args": ["mcp", "--author", "--root", "/Users/you/my-content"]
+    }
+  }
+}

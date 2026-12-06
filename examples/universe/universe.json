@@ -1,0 +1,10 @@
+{
+  "id": "loomhollow",
+  "order": 9,
+  "name": "Loomhollow",
+  "tagline": "Every mind is a tapestry.",
+  "version": "0.1.0",
+  "languages": ["en", "fr"],
+  "fonts": { "display": "serif", "body": "rounded" },
+  "distinctive": ["loomhollow", "spindle", "bobbin", "shuttlewing", "knotwork", "moth"]
+}

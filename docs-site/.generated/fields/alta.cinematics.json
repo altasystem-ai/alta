@@ -1,0 +1,382 @@
+{
+ "schema": "alta.cinematics",
+ "title": "alta.cinematics/0.1: trailers and scenes",
+ "description": "The trailer and the scenes of a world, and when they play.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "shot",
+   "anchor": "shot",
+   "description": "A shot of a scene: a card, a pan, a line, an effect or a reveal.",
+   "fields": [
+    {
+     "name": "kind",
+     "anchor": "shot-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "What the shot is; each kind has its own fields.",
+     "values": [
+      "card",
+      "pan",
+      "line",
+      "fx",
+      "reveal"
+     ]
+    },
+    {
+     "name": "dur",
+     "anchor": "shot-dur",
+     "depth": 0,
+     "type": "number",
+     "required": true,
+     "description": "How long it lasts, in seconds (at most 30).",
+     "bounds": "more than 0 to 30"
+    },
+    {
+     "name": "title",
+     "anchor": "shot-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "A card's title.",
+     "when": "when `kind` is `card`"
+    },
+    {
+     "name": "text",
+     "anchor": "shot-text",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "A card's text, or what an agent says (`line`).",
+     "when": "when `kind` is `card` or `line`"
+    },
+    {
+     "name": "to",
+     "anchor": "shot-to",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Where a `pan` goes: an entity id, `centre`, `edge` or `wide`.",
+     "when": "when `kind` is `pan`"
+    },
+    {
+     "name": "zoom",
+     "anchor": "shot-zoom",
+     "depth": 0,
+     "type": "number",
+     "required": false,
+     "description": "The zoom of a pan, from 0.3 to 3.",
+     "bounds": "0.3 to 3",
+     "when": "when `kind` is `pan`"
+    },
+    {
+     "name": "who",
+     "anchor": "shot-who",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "The agent who speaks a `line`, by role.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ],
+     "when": "when `kind` is `line`"
+    },
+    {
+     "name": "name",
+     "anchor": "shot-name",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The effect: `burst`, `flash`, `rings` or `letterbox`.",
+     "values": [
+      "burst",
+      "flash",
+      "rings",
+      "letterbox"
+     ],
+     "when": "when `kind` is `fx`"
+    },
+    {
+     "name": "entity",
+     "anchor": "shot-entity",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The entity a `reveal` shows, by id.",
+     "when": "when `kind` is `reveal`"
+    }
+   ]
+  },
+  {
+   "object": "scene",
+   "anchor": "scene",
+   "description": "A scene: a video, a page or shots, and always a recap. A scene lasts at most 120 seconds.",
+   "fields": [
+    {
+     "name": "title",
+     "anchor": "scene-title",
+     "depth": 0,
+     "type": "text",
+     "required": true,
+     "description": "The scene's title."
+    },
+    {
+     "name": "recap",
+     "anchor": "scene-recap",
+     "depth": 0,
+     "type": "text[]",
+     "required": true,
+     "description": "The scene in a few lines: shown when it is skipped, and when nothing else can play.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "video",
+     "anchor": "scene-video",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A video: a path served by the game (`/…`) or an `https://` address.",
+     "bounds": "matches `^(/[^/]|https://)`"
+    },
+    {
+     "name": "page",
+     "anchor": "scene-page",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A page of the game to show in a frame, by path (`/…`).",
+     "bounds": "matches `^/[a-zA-Z0-9]`"
+    },
+    {
+     "name": "shots",
+     "anchor": "scene-shots",
+     "depth": 0,
+     "type": "shot[]",
+     "ref": "shot",
+     "required": false,
+     "description": "The shots, played in order."
+    }
+   ]
+  },
+  {
+   "object": "cinematics",
+   "anchor": "cinematics",
+   "description": "The trailer and the scenes of a world, and when they play.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "cinematics-schema",
+     "depth": 0,
+     "type": "\"alta.cinematics/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.cinematics/0.1`."
+    },
+    {
+     "name": "trailer",
+     "anchor": "cinematics-trailer",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The scene played as the world's trailer, by id."
+    },
+    {
+     "name": "quests",
+     "anchor": "cinematics-quests",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "Scenes for given quests, by quest uid."
+    },
+    {
+     "name": "quests.<id>.intro",
+     "anchor": "cinematics-quests-intro",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The scene played when the quest starts."
+    },
+    {
+     "name": "quests.<id>.outro",
+     "anchor": "cinematics-quests-outro",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The scene played when it is done."
+    },
+    {
+     "name": "types",
+     "anchor": "cinematics-types",
+     "depth": 0,
+     "type": "map of string",
+     "required": false,
+     "description": "The outro of every quest of a type, by quest type."
+    },
+    {
+     "name": "items",
+     "anchor": "cinematics-items",
+     "depth": 0,
+     "type": "map of string",
+     "required": false,
+     "description": "The scene played when a chart is added, by chart id."
+    },
+    {
+     "name": "scenes",
+     "anchor": "cinematics-scenes",
+     "depth": 0,
+     "type": "map of scene",
+     "ref": "scene",
+     "required": true,
+     "description": "The scenes, by id."
+    }
+   ]
+  }
+ ]
+}

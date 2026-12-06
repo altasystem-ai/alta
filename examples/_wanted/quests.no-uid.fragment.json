@@ -1,0 +1,32 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "forgot-uid",
+      "act": 1,
+      "giver": "daemon",
+      "title": { "en": "A quest without uid" },
+      "reward": { "xp": 10 },
+      "steps": [{ "id": "go", "kind": "manual", "title": { "en": "Go" } }]
+    },
+    {
+      "id": "twice",
+      "uid": "core.twice",
+      "act": 1,
+      "giver": "daemon",
+      "title": { "en": "Twice, first" },
+      "reward": { "xp": 10 },
+      "steps": [{ "id": "go", "kind": "manual", "title": { "en": "Go" } }]
+    },
+    {
+      "id": "twice",
+      "uid": "core.twice",
+      "act": 1,
+      "giver": "daemon",
+      "title": { "en": "Twice, second" },
+      "reward": { "xp": 10 },
+      "steps": [{ "id": "go", "kind": "manual", "title": { "en": "Go" } }]
+    }
+  ]
+}

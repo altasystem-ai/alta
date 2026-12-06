@@ -1,0 +1,228 @@
+// The JSON Schema of alta.chart/0.1 (an Agent Chart's chart.json), with a description on every field. It checks the
+// shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
+// a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
+
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES } from "../../../core/charts/chart";
+import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
+import { VALUE_KINDS } from "../../../core/charts/values";
+import { NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
+import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
+import { EXECUTOR_IDS } from "../../../core/runs/executors";
+import { AGENT_ROLES } from "../../../core/worldmodel/types";
+import { OSES } from "../../../core/platform/platform";
+
+type Schema = { [k: string]: unknown };
+const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
+const d = (description: string, s: Schema): Schema => ({ ...s, description });
+const obj = (properties: Record<string, Schema>, required: string[] = [], extra: Schema = {}): Schema => ({ type: "object", properties: { $comment: d("A note for people; ignored and never shown.", { type: "string" }), ...properties }, ...(required.length ? { required } : {}), additionalProperties: false, ...extra });
+const arr = (items: Schema, extra: Schema = {}): Schema => ({ type: "array", items, ...extra });
+const str = (extra: Schema = {}): Schema => ({ type: "string", ...extra });
+const text = (what: string) => d(`${what}, in English and French: { "en": …, "fr": … }.`, ref("text2"));
+
+const ID = "^[a-z][a-z0-9-]{1,40}$", PART = "^[a-z][a-z0-9-]{0,31}$", KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
+const SEMVER = "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$";
+const DURATION = "^\\d{1,4}(s|m|h|d)$";
+const literal = { anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }] };
+
+// Written inline (not in $defs): the docs page of the standard has one section per definition.
+const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, why, where, when, and what leaves the machine.", obj({
+    id: d("The service id, unique in the chart.", str({ pattern: "^[a-z][a-z0-9-]{1,31}$" })),
+    name: d("Its name, the brand (not translated), 1 to 60 characters.", str({ minLength: 1, maxLength: 60 })),
+    purpose: text("Why the chart talks to it, one sentence"),
+    homepage: d("Its web page, an `https://` address without credentials.", str({ pattern: "^https://" })),
+    hosts: d(`The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to ${MAX_HOSTS}.`, arr(str({ pattern: "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_HOSTS })),
+    phase: d(`When it is reached: ${SERVICE_PHASES.join(", ")} (install: a download once; run: while the chart works).`, arr({ enum: [...SERVICE_PHASES] }, { minItems: 1, uniqueItems: true })),
+    required: d("False: an optional extra; the chart works without it. Default true.", { type: "boolean" }),
+    account: d(`Does the owner need an account there: ${SERVICE_ACCOUNTS.join(", ")} (default none).`, { enum: [...SERVICE_ACCOUNTS] }),
+    signin: d("The sign-in of this chart that connects this account.", str({ pattern: PART })),
+    data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
+    when: d("Only when a value is one of a list.", ref("when")),
+}, ["id", "name", "purpose", "hosts", "phase"]));
+const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
+    id: d("The publisher id.", str({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" })),
+    name: d("Its name, 1 to 60 characters.", str({ minLength: 1, maxLength: 60 })),
+    url: d("Its web page, an `https://` address.", str({ pattern: "^https://" })),
+}, ["id", "name"]));
+
+export const CHART_DEFS: Record<string, Schema> = {
+  text2: d("A text in English and French.", { type: "object", properties: { en: d("The English text.", { type: "string", minLength: 1 }), fr: d("The French text.", { type: "string", minLength: 1 }) }, required: ["en", "fr"] }),
+  check: d("A read-only check of the closed list, such as { \"type\": \"bin\", \"name\": \"ffmpeg\" }.", { type: "object", properties: { type: d("The check type.", str()) }, required: ["type"] }),
+  when: d("A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is`.", { anyOf: [
+    obj({
+      value: d("The id of a choice or boolean value.", str({ pattern: PART })),
+      is: d("The choice ids (or true, false) for which it holds.", arr({ anyOf: [{ type: "string" }, { type: "boolean" }] }, { minItems: 1 })),
+    }, ["value", "is"]),
+    obj({
+      need: d("The id of a need of the chart.", str({ pattern: PART })),
+      is: d(`The providers for which it holds (${PROVIDER_IDS.join(", ")}).`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
+    }, ["need", "is"]),
+  ] }),
+  need: d("Something the chart needs (a mind, a channel), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
+    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
+    why: text("Why it needs it, shown on the consent screen (absent: the default sentence of its kind)"),
+    accept: d(`The providers allowed (absent: all of its kind): ${PROVIDER_IDS.join(", ")}.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
+    model: d("An exact model, provider/model (a mind only); excludes accept.", str({ pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$" })),
+    features: d(`What the provider must offer: a mind ${NEED_FEATURES.mind.join(", ")}; a channel ${NEED_FEATURES.channel.join(", ")}.`, arr({ enum: [...new Set([...NEED_FEATURES.mind, ...NEED_FEATURES.channel])] })),
+    prefer: d("The recommendation order when the player must choose.", arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
+    reuse: d("`ask`: always ask the player. Absent: reuse the player's own choice.", { enum: ["owner", "ask"] }),
+    optional: d("True: the chart works without it.", { type: "boolean" }),
+  })] }),
+  chartSource: d("Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.", obj({
+    git: d("The repository, an `https://` address without credentials.", str({ pattern: "^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$" })),
+    ref: d("The branch or tag it was read from.", str({ pattern: "^[A-Za-z0-9._/-]{1,100}$" })),
+    commit: d("The full commit (40 hexadecimal characters).", str({ pattern: "^[0-9a-f]{40}$" })),
+    sha256: d("The digest of the chart tree, printed by `alta package` (64 hexadecimal characters).", str({ pattern: "^[0-9a-f]{64}$" })),
+  }, ["git", "commit", "sha256"])),
+  value: d("Something the owner chooses at install; never a secret.", obj({
+    kind: d(`The kind of the value: ${VALUE_KINDS.join(", ")}.`, { enum: [...VALUE_KINDS] }),
+    label: text("The question the owner sees"),
+    hint: text("One sentence under the question"),
+    required: d("False: the owner may leave it empty. Default true.", { type: "boolean" }),
+    default: d("The value when the owner changes nothing.", literal),
+    from: d("Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the player's default provider).", str({ pattern: "^(answers|owner)\\.[a-z_]+$" })),
+    min: d("Text: shortest length; number: lowest value.", { type: "number" }),
+    max: d("Text: longest length; number: highest value.", { type: "number" }),
+    pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),
+    choices: d("A choice value: its choices, the shape of a choice step's.", arr({ type: "object", properties: { id: d("The choice id.", str()) }, required: ["id", "label"] }, { minItems: 1 })),
+  }, ["kind", "label"])),
+  signin: d("An account or a device the chart connects, proven by a read-only check.", obj({
+    use: d(`The connection executor: ${SIGNIN_EXECUTORS.join(", ")}.`, { enum: [...SIGNIN_EXECUTORS] }),
+    args: d("The executor's arguments, never a secret; a value is used as \"$<id>\".", { type: "object", additionalProperties: literal }),
+    proof: d("The read-only check that proves it; `signin.cli` is proven by { \"type\": \"signin\", \"tool\": … }.", ref("check")),
+    why: text("One sentence the consent screen shows"),
+    optional: d("True: the owner may skip it.", { type: "boolean" }),
+    when: d("Only when a value is one of a list.", ref("when")),
+    requires: d("Another sign-in first, as \"signin:<id>\".", arr(str({ pattern: "^signin:[a-z][a-z0-9-]{0,31}$" }))),
+  }, ["use", "proof", "why"])),
+  agent: d("One agent the chart creates.", obj({
+    id: d("The agent's id, unique in the chart.", str({ pattern: PART })),
+    name: text("Its name"),
+    emoji: d("Its emoji.", str({ maxLength: 8 })),
+    role: d(`Its role: ${AGENT_ROLES.join(", ")}.`, { enum: [...AGENT_ROLES] }),
+    domain: d("What it takes care of, in a few words.", str({ maxLength: 120 })),
+    files: d("The text files given to the agent, under agents/<id>/ (SOUL.md, AGENTS.md…); never run.", arr(str(), { minItems: 1 })),
+    model: d("Its mind: \"need:<id>\" (a mind need), or pinned: { \"from\": \"$<value>\" }, { \"decision\": \"<id>\" } or { \"id\": \"provider/model\" }.", { anyOf: [str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" }), { type: "object", properties: { from: d("A value reference.", str()), decision: d("A decision of the engine.", str()), id: d("A model id, provider/model.", str()) }, minProperties: 1, maxProperties: 1 }] }),
+    fallbacks: d("Models tried when the first one fails, provider/model.", arr(str())),
+    channel: d("Where it talks to the owner: \"need:<id>\" (a channel need), or pinned.", { anyOf: [str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" }), obj({ kind: d("`telegram`, `whatsapp` or `none`.", { enum: ["telegram", "whatsapp", "none"] }), session: d("The session it uses on that channel.", str()) }, ["kind"])] }),
+    permissions: d("What it may do: tools allowed and denied (deny wins), programs, channels.", obj({
+      tools: d("Tools it may and may not use.", obj({ allow: d("Allowed tools.", arr(str())), deny: d("Denied tools; deny always wins.", arr(str())) }, ["allow", "deny"])),
+      exec: d("Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only).", obj({ mode: d("`deny` or `allowlist`.", { enum: ["deny", "allowlist"] }), allow: d("The programs, each a file of the agent's folder.", arr(obj({ bin: d("The program's path in the agent's folder.", str()) }, ["bin"]))) }, ["mode"])),
+      channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp).", arr({ anyOf: [{ enum: ["telegram", "whatsapp"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
+    }, ["tools"])),
+    wake: d("Keys of the chart's automations that wake it.", arr(str({ pattern: KEY }))),
+    watch: d("Alta's five-function wiring (Alta's charts only).", { type: "object" }),
+    instance: d("Paths that are the owner's data, never shipped.", arr(str())),
+    when: d("Only when a value is one of a list.", ref("when")),
+  }, ["id", "name", "files", "model", "permissions"])),
+  automation: d("A scheduled message to an agent; always created off.", obj({
+    key: d("Its key, unique on the machine.", str({ pattern: KEY })),
+    title: text("Its name"),
+    agent: d("The agent it wakes: an agent of the chart, or main.", str()),
+    schedule: d("When: { cron, tz }, { daily: \"HH:MM\" }, { every: \"1h\" } or { trigger } (Alta's charts only).", { type: "object", properties: { cron: d("Five cron fields.", str()), tz: d("`owner`, or an IANA time zone.", str()), daily: d("HH:MM, or a value reference.", str()), every: d("A duration of 5m or more.", str({ pattern: DURATION })), trigger: d("The file `automations/<key>.trigger.js`.", str()) }, minProperties: 1 }),
+    message: d("The message file: automations/<key>.message.md.", str()),
+    spends: d("`none`, or `model`: a run may cost a model call.", { enum: ["none", "model"] }),
+    when: d("Only when a value is one of a list.", ref("when")),
+  }, ["key", "title", "agent", "schedule", "message", "spends"])),
+  service: d("A service the chart owns (one owner per service).", obj({
+    id: d("The service id.", str({ pattern: "^[a-z][a-z0-9-]{1,31}$" })),
+    label: d("The launchd label or the systemd unit, or one per system.", { anyOf: [str(), { type: "object", propertyNames: { enum: [...OSES] }, additionalProperties: str() }] }),
+    port: d("Its port on 127.0.0.1.", { type: "integer", minimum: 1, maximum: 65535 }),
+    health: d("How it is proven up; default { \"type\": \"service\", \"id\": … }.", ref("check")),
+    when: d("Only when a value is one of a list.", ref("when")),
+  }, ["id", "label"])),
+  hook: d("A point where the owner plugs their own commands or text.", obj({
+    kind: d(`Its kind: ${HOOK_KINDS.join(", ")}.`, { enum: [...HOOK_KINDS] }),
+    contract: d("The contract version: 1.", { const: 1 }),
+    doc: d("What the owner may put there.", str({ minLength: 1 })),
+    args: d("Its arguments.", {}), pattern: d("A pattern the filler matches.", str()), default: d("Its default.", {}), target: d("What it fills.", str()),
+    field: d("The field it fills.", str()), maxLines: d("At most this many lines.", { type: "integer" }), timeoutS: d("A command's time limit, in seconds.", { type: "integer" }),
+  }, ["kind", "contract", "doc"])),
+  part: d("One unit of work with plan, apply and check.", obj({
+    id: d("The part id, unique in the chart.", str({ pattern: PART })),
+    title: text("Its title on the plan card"),
+    do: d("The executor, from the closed list.", { enum: [...EXECUTOR_IDS] }),
+    args: d("Its arguments: literals, or \"$<value>\".", { type: "object", additionalProperties: literal }),
+    requires: d("Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first.", arr(str())),
+    when: d("Only when a value is one of a list.", ref("when")),
+    resources: d("What it needs of the machine.", ref("resources")),
+    undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
+    proof: d("The read-only checks that prove it.", arr(ref("check"))),
+  }, ["id", "do", "proof"])),
+  alive: d("A proof read on a period by the guard loop.", obj({
+    id: d("The proof id.", str({ pattern: PART })),
+    check: d("A cheap read-only check.", ref("check")),
+    every: d("Its period, 5m at least (default 15m).", str({ pattern: DURATION })),
+    grace: d("Failures in a row before it counts (default 2).", { type: "integer", minimum: 1, maximum: 20 }),
+    when: d("Only when a value is one of a list.", ref("when")),
+    repair: d("The repairs that may be tried, in order.", arr(str({ pattern: PART }))),
+  }, ["id", "check"])),
+  repair: d("A named fix from the closed list of repair kinds.", obj({
+    id: d("The repair id.", str({ pattern: PART })),
+    kind: d(`Its kind: ${REPAIR_KIND_IDS.join(", ")}.`, { enum: [...REPAIR_KIND_IDS] }),
+    args: d("Its arguments: literals only.", { type: "object", additionalProperties: literal }),
+    title: text("Its title"),
+    suggest: d("The author suggests allowing it; the box stays unticked.", { type: "boolean" }),
+  }, ["id", "kind"])),
+};
+
+export const CHART_ROOT: Schema = {
+  ...obj({
+    schema: d("The standard: `alta.chart/0.1`.", { const: "alta.chart/0.1" }),
+    id: d("The chart id, also the folder's name.", str({ pattern: ID })),
+    version: d("Its version, semver.", str({ pattern: SEMVER })),
+    kind: d(`What it installs: ${CHART_KINDS.join(", ")}.`, { enum: [...CHART_KINDS] }),
+    status: d("`ready` (default) or `draft` (refused at install).", { enum: ["ready", "draft"] }),
+    title: text("Its name"), summary: text("What it does, in a sentence"), why: text("Why someone would install it"),
+    author: d("Who made it.", str({ minLength: 1 })), license: d("Its license, e.g. `MIT`.", str({ minLength: 1 })),
+    price: d("`free` or `paid`; the amount lives in the catalog.", { enum: ["free", "paid"] }),
+    origin: d("`alta` (made by Alta) or `community` (from any git repository).", { enum: ["alta", "community"] }),
+    verified: d("Set by Alta's review only; never on a community chart.", { type: "boolean" }),
+    privacy: d("`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only.", { enum: ["personal", "shareable"] }),
+    source: d("Where a community chart comes from. Required on a community chart.", ref("chartSource")),
+    locality: d(`What it needs of the network at run time: ${LOCALITIES.join(", ")}. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a data chart.`, { enum: [...LOCALITIES] }),
+    external: d("The online services it talks to, each with its hosts, phase, account and the data that leaves the machine.", obj({
+      services: d(`The services, ${MAX_SERVICES} at most.`, arr(EXTERNAL_SERVICE, { maxItems: MAX_SERVICES })),
+    }, ["services"])),
+    publisher: PUBLISHER,
+    homepage: d("Its web page, an `https://` address without credentials.", str({ pattern: "^https://" })),
+    keywords: d("Words to find it, 8 at most.", arr(str({ pattern: "^[a-z0-9][a-z0-9-]{1,23}$" }), { maxItems: 8, uniqueItems: true })),
+    categories: d(`Where it is listed, 1 to 3 of: ${CHART_CATEGORIES.join(", ")}.`, arr({ enum: [...CHART_CATEGORIES] }, { minItems: 1, maxItems: 3, uniqueItems: true })),
+    icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
+    changes: text("What changed in this version, in plain words"),
+    support: d("Where it runs: systems, hosted, needs.", ref("support")),
+    resources: d("What it needs of the machine, like Kubernetes requests.", ref("resources")),
+    requires: d("What must be there first.", obj({
+      alta: d("The Alta OS version range.", str()), openclaw: d("The OpenClaw version range.", str()),
+      charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
+      skills: d("Quest skills of the game the player must have.", arr(str())),
+    })),
+    capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
+    needs: d("What it needs (a mind, a channel), by id; the kind comes from the id (`mind`, `channel`, `<kind>-<name>`).", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("need") }),
+    values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
+    signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
+    agents: d("The agents it creates.", arr(ref("agent"))),
+    skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr({ type: "object" })),
+    automations: d("Its automations, all created off.", arr(ref("automation"))),
+    services: d("Services it owns.", arr(ref("service"))),
+    uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
+    models: d("Local models it pulls (the targets of its model.pull repairs).", arr(str())),
+    hooks: d("The points where the owner plugs their own commands or text, by id.", { type: "object", additionalProperties: ref("hook") }),
+    package: d("Where its files come from: `chart` (default), alta-module (Alta's own scripts), openclaw-skill, or data.", { type: "object", properties: { type: d("The package type.", { enum: ["chart", "alta-module", "openclaw-skill", "data"] }) }, required: ["type"] }),
+    parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
+    proofs: d("How it is proven: installed, ready, alive.", obj({
+      installed: d("The checks that say its files and programs are there.", arr(ref("check"))),
+      ready: d("The checks that say it works once, end to end.", arr(ref("check"))),
+      alive: d("The checks that say it still works, read by the guard loop.", arr(ref("alive"))),
+    }, ["ready"])),
+    repairs: d("How some failures can be fixed; each may be allowed by the owner.", arr(ref("repair"))),
+    spawn: d("What appears on the map once it is installed.", { type: "object" }),
+    branch: d("Quests it brings (a quest-pack chart).", { type: "object" }),
+    universe: d("The universe pack it carries (a universe chart).", { type: "object" }),
+    scene: d("The scene played when it is installed.", { type: "object" }),
+    review: d("Alta's review notes.", { type: "object" }),
+  }, ["schema", "id", "version", "kind", "title", "summary", "author", "license", "price", "origin", "support", "capabilities", "parts", "proofs"]),
+  allOf: [
+    { if: { properties: { origin: { const: "community" } }, required: ["origin"] }, then: { required: ["source"] } },
+    { if: { properties: { kind: { enum: ["quest-pack", "universe", "cosmetic"] } }, required: ["kind"] }, then: { required: ["package"] } },
+  ],
+};

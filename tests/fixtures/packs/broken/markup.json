@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "copy.en.intro.0": "<b>Welcome</b>"
+ },
+ "reason": "no address, markup or url()"
+}

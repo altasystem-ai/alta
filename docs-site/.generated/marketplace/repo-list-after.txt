@@ -1,0 +1,2 @@
+alta             - charts  https://charts.altasystem.ai/index.json  never updated (alta repo update)
+community        3 charts  https://charts.example.org/index.json  updated 2026-12-05 09:00

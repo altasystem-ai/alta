@@ -1,0 +1,63 @@
+# The Mac app and its DMG: `npm run dist` (builds the game first) → dist-app/Alta World-<version>-arm64.dmg.
+# Apple silicon only, like Alta OS. `npm run dist` runs scripts/dist-mac.mjs, which builds with this file as is (ad hoc
+# signature, no notarization) when the Mac has no Developer ID identity, and adds the Developer ID identity, the
+# hardened runtime, build/entitlements.mac.plist and notarization on top of it when it has (docs/SIGNING.md).
+# An ad hoc DMG downloaded from the Internet is stopped by Gatekeeper once, then System Settings > Privacy & Security >
+# "Open Anyway".
+appId: ai.altasystem.world
+productName: Alta World
+copyright: Alta System
+directories:
+  output: dist-app
+  buildResources: build
+extraMetadata:
+  main: shell/main.cjs
+# The server reads dist/, content/ and universes/ with fs and runs programs: no asar for now (PLAN-DMG §4).
+asar: false
+files:
+  - package.json
+  - shell/main.cjs
+  - shell/capabilities.cjs
+  - server/**/*
+  - dist/**/*
+  - content/**/*
+  - universes/**/*
+  # Alta OS, carried for a blank Mac (its repository is private): copied to ~/alta_system/alta-os on first start.
+  - engine/**/*
+  - modules/**/*
+  - agents/**/*
+  - "!**/node_modules/**"
+  - "!**/__pycache__/**"
+  - "!**/.pytest_cache/**"
+  - "!**/*.ts"
+  - "!**/.DS_Store"
+  # The run engine loads the core's rules (core/runs, core/platform…) as TypeScript at run time (Node type stripping).
+  - core/**/*.ts
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  category: public.app-category.games
+  icon: build/icon.png
+  # Ad hoc signature ("-"): Apple silicon refuses an unsigned binary; no certificate is needed for this one.
+  # scripts/dist-mac.mjs replaces these four with the Developer ID ones when the Mac has the certificate.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  minimumSystemVersion: "13.0"
+  extendInfo:
+    NSMicrophoneUsageDescription: "A quest card can record your voice for a few seconds (you press the button). The sound stays on this Mac."
+    NSAppleEventsUsageDescription: "Alta asks another app to do something only when you agreed to a step that needs it (for example, quit an app so it can restart)."
+# Where releases go: GitHub Releases of the public repository, as a draft the owner reviews and publishes by hand.
+# Nothing is ever published from a local `npm run dist` (scripts/dist-mac.mjs passes --publish never); the owner
+# uploads the signed DMG to a draft release (docs/oss/RELEASE-PROCESS.md). The app has no in-app updater yet: its
+# update feed is the Releases page.
+publish:
+  - provider: github
+    owner: altasystem-ai
+    repo: alta
+    releaseType: draft
+dmg:
+  title: "Alta World"
+  artifactName: "Alta-World-${version}-arm64.${ext}"
+  writeUpdateInfo: false

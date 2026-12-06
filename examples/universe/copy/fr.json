@@ -1,0 +1,13 @@
+{
+  "ui.title": "Loomhollow",
+  "intro": [
+    "Chaque esprit est une tapisserie.",
+    "La tienne se tisse dans un creux, autour d'un métier-cœur qu'une vieille phalène ne quitte jamais.",
+    "Tout est vrai ici : chaque atelier, chaque fuseau, chaque portail tourne vraiment sur ta machine."
+  ],
+  "giver.daemon": "La Vieille Phalène remue sur le métier-cœur. « Je me souviens de chaque fil. Apporte-m'en d'autres. »",
+  "giver.architect": "Le Renard des Motifs déroule une esquisse. « Dis-moi ce qu'il te faut, je le dessine. »",
+  "giver.operator": "Le Troglodyte Navette se pose sur un fuseau. « La journée commence tôt. Préparons-la. »",
+  "giver.reviewer": "La Chouette des Nœuds tire deux fois sur un fil. « Rien ne tient avant que je l'aie éprouvé. »",
+  "giver.guardian": "Le Blaireau Gardien tapote un vieux coffre. « Ce que tu me confies reste ici. »"
+}

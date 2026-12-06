@@ -1,0 +1,93 @@
+{
+  "schema": "alta.game/0.2",
+  "branches": [
+    {
+      "id": "breaks",
+      "version": "0.1.0",
+      "title": { "en": "Breaks", "fr": "Pauses" },
+      "support": { "platforms": [{ "os": "macos", "min": "14" }, { "os": "linux" }], "hosted": "no" },
+      "acts": [
+        { "id": 1, "title": { "en": "Make room to rest", "fr": "Faire de la place pour se reposer" } }
+      ],
+      "skills": [
+        { "id": "breaks.pause", "title": { "en": "Regular pauses", "fr": "Pauses régulières" }, "agent": "operator" }
+      ],
+      "quests": [
+        {
+          "id": "stretch-timer",
+          "uid": "breaks.stretch-timer",
+          "act": 1,
+          "giver": "operator",
+          "main": true,
+          "title": { "en": "Set a stretch reminder", "fr": "Règle un rappel d'étirement" },
+          "summary": { "en": "Choose how often to stand up, and let the operator remind you.", "fr": "Choisis tous les combien te lever, et laisse l'opérateur te le rappeler." },
+          "requires": ["core.wake"],
+          "reward": { "xp": 50, "skills": ["breaks.pause"] },
+          "steps": [
+            {
+              "id": "how-often",
+              "kind": "choice",
+              "title": { "en": "How often do you want to stand up?", "fr": "Tous les combien veux-tu te lever ?" },
+              "choices": [
+                { "id": "hourly", "label": { "en": "Every hour", "fr": "Toutes les heures" } },
+                { "id": "twice", "label": { "en": "Twice a day", "fr": "Deux fois par jour" } }
+              ],
+              "saves": "answers.breaks.often"
+            },
+            {
+              "id": "turn-on",
+              "kind": "action",
+              "title": { "en": "Turn on the stretch reminder", "fr": "Active le rappel d'étirement" },
+              "run": { "do": "automation.enable", "args": { "key": "breaks-stretch" } },
+              "check": { "type": "automation", "key": "breaks-stretch", "enabled": true }
+            },
+            {
+              "id": "is-on",
+              "kind": "check",
+              "title": { "en": "The reminder is running", "fr": "Le rappel tourne" },
+              "check": { "type": "entity", "id": "automation:breaks-stretch", "state": ["running", "ok"] }
+            }
+          ]
+        },
+        {
+          "id": "break-log",
+          "uid": "breaks.break-log",
+          "act": 1,
+          "giver": "daemon",
+          "type": "daily",
+          "reset": { "every": "day", "at": "17:00" },
+          "title": { "en": "Log today's breaks", "fr": "Note les pauses du jour" },
+          "requires": ["breaks.stretch-timer"],
+          "reward": { "xp": 20 },
+          "steps": [
+            { "id": "write", "kind": "check", "title": { "en": "Write today's breaks in your log", "fr": "Écris les pauses du jour dans ton journal" }, "check": { "type": "file", "path": "~/Documents/breaks/today.md" } }
+          ]
+        },
+        {
+          "id": "walk-idea",
+          "uid": "breaks.walk-idea",
+          "act": 1,
+          "giver": "operator",
+          "type": "repeatable",
+          "repeat": { "cooldownS": 86400, "max": 10 },
+          "title": { "en": "Ask for a short walk idea", "fr": "Demande une idée de courte promenade" },
+          "requires": ["breaks.stretch-timer"],
+          "reward": { "xp": 15 },
+          "steps": [
+            {
+              "id": "ask",
+              "kind": "mission",
+              "title": { "en": "Send the operator for a walk idea", "fr": "Envoie l'opérateur chercher une idée de promenade" },
+              "mission": {
+                "agent": "operator",
+                "brief": { "en": "Suggest one ten-minute walk I could take today, in one line.", "fr": "Propose une promenade de dix minutes que je pourrais faire aujourd'hui, en une ligne." },
+                "editable": true,
+                "target": "automation:breaks-stretch"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

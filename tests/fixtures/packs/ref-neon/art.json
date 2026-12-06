@@ -1,0 +1,152 @@
+{
+  "schema": "alta.art/0.1",
+  "ground": {
+    "style": "grid",
+    "colors": [
+      "bg",
+      "#2a2660"
+    ],
+    "particles": {
+      "shape": "streak",
+      "count": 300,
+      "drift": [
+        0,
+        30
+      ],
+      "twinkle": true
+    }
+  },
+  "core": {
+    "shape": "poly",
+    "size": 70,
+    "fill": "accent",
+    "stroke": "ink",
+    "glow": 0.7,
+    "spin": 0.1,
+    "layers": [
+      {
+        "shape": "ring",
+        "size": 96,
+        "fill": "accent",
+        "glow": 0.2
+      },
+      {
+        "shape": "orb",
+        "size": 22,
+        "fill": "ink"
+      }
+    ]
+  },
+  "avatar": {
+    "shape": "spire",
+    "size": 18,
+    "fill": "ink",
+    "glow": 0.4
+  },
+  "agents": {
+    "architect": {
+      "shape": "crystal",
+      "size": 36,
+      "fill": "ok",
+      "glow": 0.4
+    },
+    "operator": {
+      "shape": "flame",
+      "size": 36,
+      "fill": "warn",
+      "glow": 0.4,
+      "wobble": 0.2
+    },
+    "reviewer": {
+      "shape": "gear",
+      "size": 36,
+      "fill": "ink",
+      "glow": 0.3
+    },
+    "guardian": {
+      "shape": "shell",
+      "size": 36,
+      "fill": "accent",
+      "glow": 0.4
+    }
+  },
+  "kinds": {
+    "module": {
+      "shape": "poly",
+      "size": 28,
+      "fill": "accent",
+      "sides": 6,
+      "glow": 0.2
+    },
+    "proposed": {
+      "shape": "poly",
+      "size": 24,
+      "fill": "mock",
+      "sides": 6
+    },
+    "automation": {
+      "shape": "orb",
+      "size": 9,
+      "fill": "ok",
+      "glow": 0.5
+    },
+    "automation-orphan": {
+      "shape": "orb",
+      "size": 8,
+      "fill": "muted",
+      "glow": 0.2
+    },
+    "device": {
+      "shape": "ring",
+      "size": 22,
+      "fill": "muted",
+      "sides": 4
+    },
+    "account": {
+      "shape": "ring",
+      "size": 22,
+      "fill": "accent"
+    },
+    "interface": {
+      "shape": "orb",
+      "size": 18,
+      "fill": "ink",
+      "glow": 0.5
+    },
+    "market": {
+      "shape": "star",
+      "size": 40,
+      "fill": "accent",
+      "sides": 5,
+      "glow": 0.5,
+      "spin": 0.05
+    },
+    "peer": {
+      "shape": "blob",
+      "size": 26,
+      "fill": "line",
+      "wobble": 0.4
+    }
+  },
+  "links": {
+    "flow": {
+      "style": "line",
+      "width": 1.2,
+      "color": "line"
+    },
+    "cycle": {
+      "style": "dots",
+      "width": 1,
+      "color": "muted"
+    },
+    "control": {
+      "style": "wave",
+      "width": 1.6,
+      "color": "accent"
+    }
+  },
+  "light": {
+    "vignette": 0.5,
+    "fog": 0.1
+  }
+}

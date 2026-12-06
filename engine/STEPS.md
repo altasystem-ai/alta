@@ -1,0 +1,167 @@
+# Alta OS in steps (engine/STEPS.md)
+
+Alta OS installs in six parts. Each part is its own command, run on purpose by the owner or by the game: nothing
+chains, there is no "all at once" mode. Every part has the same three modes and the same JSON answer.
+
+```
+engine/install-alta-os.sh                       the base only (once per machine)
+engine/scripts/install/alta-step list [--json]  the parts, their state, and every module and agent with its systems
+engine/scripts/install/alta-step <part> plan|apply|check [options]
+```
+
+Run `alta-step` with Python 3.11 or later (`python3.13` on a Mac; `install-alta-os.sh` prints the exact path).
+
+## 1. The base: `engine/install-alta-os.sh`
+
+Installs only what the steps need to run, then stops and prints the next command:
+
+| # | Step | macOS (Apple silicon) | Linux (systemd) |
+|---|---|---|---|
+| 0 | Preflight | arm64, admin user, not root, 20 GB free, `sudo -v` once (kept valid during the run) | systemd running (WSL2: `systemd=true`), not root, 20 GB free |
+| 1 | Packages | Homebrew (and the Command Line Tools), `git`, `python@3.13`, `node`; PATH block in `~/.zprofile` | `git`, `python3`, `unzip`, `nodejs` from Homebrew if present, else apt or dnf (`sudo -n`); PATH block in `~/.profile` |
+| 2 | Alta OS | this checkout when the script runs from one; otherwise a clone of `github.com/$ALTA_REPO` into `~/alta_system/alta-os` (pinned and verified clean when `ALTA_OS_SHA` is set), then `alta-step list` must answer | same |
+
+Without a Terminal (the game starts it), `SUDO_ASKPASS` names `engine/scripts/install/alta-askpass`: every `sudo` is
+`sudo -A` (the script's, Homebrew's installer with `NONINTERACTIVE=1`, apt or dnf), and the helper reads the password
+from a named pipe its caller serves for the length of the run (never a file, an argument or the environment). The
+Command Line Tools then install with `softwareupdate -i <label>`, as Homebrew's non-interactive path does (no window).
+
+No step is run, no window opens, nothing is signed in or hosted. Re-runnable. Exit 0 = the base is there, 1 = stopped
+(the FAIL line says why), 2 = usage. Environment: `ALTA_OS_DIR`, `ALTA_OS_SHA`, `ALTA_REPO`, `ALTA_MIN_FREE_GB`,
+`SKIP_NODE=1`, `ALTA_ALLOW_ROOT=1` (Linux container images only: a Dockerfile build that runs as root, no sudo, no
+systemd check). A future Linux Dockerfile can run it as is: `COPY . /opt/alta-os` then
+`RUN ALTA_ALLOW_ROOT=1 bash /opt/alta-os/engine/install-alta-os.sh`. Tests: `engine/install/tests/install-alta-os.sh`
+and `engine-pin.sh` (fakes only).
+
+## 2. The parts
+
+| Part | Requires | Sub-steps (ids accepted by `--steps`) | What it does |
+|---|---|---|---|
+| `machine` | - | H1 H2 H3 H4 H5 H6 R5 R6 S4 S1 S2 | machine name (only with `ALTA_COMPUTER_NAME`), power (never sleep on AC), CLI packages (H3), apps (H4), PATH directories, folders, OpenClaw app and CLI; the Engine commands in `~/.local/bin` (S4), workshop skills (S1), LaunchAgent templates lint (S2) |
+| `mind` | machine | R2 R3 R4 R7 R8 R9 R10 R11 R13 V1 | the Daemon's model (`--model local\|claude\|codex`), Claude Code and its sign-in, OpenClaw model provider (a `--model` given moves OpenClaw's default model to that mind even when another provider still answers: local by `openclaw models set ollama/<model>`, Claude or Codex by OpenClaw's sign-in, which needs a terminal, else a `openclaw_onboard` need), main agent, Gateway service, one live inference turn (R10, apply only: the one paid call), Telegram, 1Password (only on a saved yes), local voice (V1: whisper model about 550 MB, OpenClaw audio models, Talk voice) |
+| `memory` | machine, mind | R1, S3, X, G1 | Bun and gbrain (R1); native Postgres + pgvector, the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|cloud`), autopilot (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
+| `agents` | mind, memory | O1-O4, O6-O8, M1, agent steps 1-8 (not filterable) | owner and `~/.config/alta/system.toml` (repos stay on this machine unless the owner turns hosting on), the owner core repo, the main workspace, then operator, reviewer, guardian, architect (workspace, links, Gateway entry, exec approvals, topic, automations created disabled, probe, decisions). `--agent ID` and `--step N` narrow it |
+| `map` | agents | S5 | the system map: `alta-map collect` writes `~/.local/share/galaxy/system-map.json` (what the game reads) and its 15-min job; the vital signs (pulse) job |
+| `modules` | agents | W M2 M3 Y1 Y2 | packages and workflows chosen with `--with ID,...` (W, from the charts `modules/<id>/chart.json`), task boards (M2), module automations (M3), "Daemon · rhythm" turned on once (Y1), every automation turned on once then the install marker (Y2) |
+
+`--steps` takes ids of the part it is given to (a group id such as `S3` covers all its sub-steps); `agents` runs as a
+whole. A part's sub-steps run in the order above; in apply the part stops at its first FAIL.
+
+## 3. Command
+
+```
+alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
+                                  [--company] [--channel telegram|none] [--embeddings ollama|cloud]
+                                  [--model local|claude|codex] [--untested-platform] [--secrets-stdin]
+```
+
+- `plan` reads the live state and says what apply would do. Writes nothing (no paid model call either).
+- `apply` does it. Implies `--yes` (the caller asked the owner first: show the plan, then apply). Refused with
+  `blocked` while a required part has no successful apply recorded. One apply at a time (lock): `busy` otherwise.
+- `check` verifies; a difference is `drift`. Read-only.
+- Always non-interactive: nothing is read from the terminal. A question the run cannot answer is a `need`; answer it
+  in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,
+  timezone, default_model, telegram, channel, embeddings, hosting; no secret ever) and run the same command again.
+- `--with` takes module ids in `modules` and the add-on `supabase` in `memory`; anywhere else it is a usage error. `ALTA_HOSTING=later` is set when unset: the owner's repos stay on this machine.
+- The human report reaches stderr line by line while the part runs (alta-step streams alta-bootstrap's report), so a
+  caller can show live progress; the JSON object still comes once, at the end, on stdout.
+- `--secrets-stdin`: the only way a secret reaches a part from a program (the game). Standard input holds JSON lines
+  `{"name": N, "value": V}`, N one of `TELEGRAM_BOT_TOKEN` (agents, O8 topics), `OPENAI_API_KEY` or `VOYAGE_API_KEY`
+  (memory, cloud embeddings). alta-step reads them once and hands them to alta-bootstrap on its own standard input;
+  never in an argv, the environment, the answers file, a log or the report. The token stays in memory for O8; the
+  key is written into gbrain's own key file (`~/.gbrain/config.json`, mode 600, the place `gbrain config set` writes)
+  only when no key is ready. Another name, a line that is not JSON, or an empty or multi-line value: `usage` (64), the
+  value never echoed.
+- `--untested-platform` runs a part on a system it is not listed for (section 5): the future Linux image's tests.
+- `alta-step list [--json]` reads only: parts (requires, sub-steps, applied or not), modules and agents with their
+  platforms (from their charts) and whether this host can take them.
+
+The underlying engine command is `alta-bootstrap plan|apply|check --part <part> [--steps IDS] ...` (same options,
+human report, `--json` for its own object). Without `--part` it refuses (exit 64): there is no whole run any more.
+
+## 4. JSON answer (stdout, one object; the human report goes to stderr)
+
+`alta-step <part> <mode>`, schema `alta.step/1`:
+
+```json
+{
+  "schema": "alta.step/1",
+  "part": "memory",
+  "mode": "plan",
+  "status": "diff",
+  "exit": 0,
+  "host": {"os": "macos", "arch": "arm64"},
+  "requires": ["machine", "mind"],
+  "missing": [],
+  "platforms": {"os": ["macos"], "notes": {"linux": "..."}},
+  "steps": [{"kind": "DIFF", "where": "S3 postgres", "text": "install postgresql@18 + pgvector"}],
+  "need": null,
+  "needs": [],
+  "ask": [],
+  "summary": {"diff": 1, "fail": 0, "warn": 0},
+  "engine": {"root": "/Users/me/alta_system/alta-os", "version": "v0.1.0-3-gabc1234"}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `status` | `ok` nothing to do / done; `diff` plan found work; `drift` check found a difference; `need` an answer is missing (see `need`); `blocked` a required part is not applied (see `missing`); `unsupported` this host is not listed; `fail` a step failed; `busy` another apply runs; `usage` bad arguments; `engine` the engine itself did not answer |
+| `steps[]` | every report line: `kind` OK, DIFF, WARN, FAIL, NOTE, SKIP, NEED; `where` the sub-step; `text` |
+| `need` / `needs[]` | `{key, question, ...how to answer}`: the first, and all of them |
+| `ask[]` | owner values the plan would record, with their defaults (agents part) |
+| `requires` / `missing` | the parts this one needs / those without a successful apply |
+
+Exit codes: `0` ok or diff, `1` drift or fail, `2` engine, `3` need, `4` blocked, `5` unsupported, `64` usage,
+`75` busy. A successful apply writes `~/.local/state/alta/steps/<part>.json` (`{part, status: "ok", at, engine,
+summary}`): what `blocked` and `list` read. Nothing else is recorded between parts.
+
+`alta-step list --json`, schema `alta.steps/1`: `{schema, host, engine, parts: [{id, title, requires, steps, what,
+platforms, supported, applied: {at, engine} | null}], modules: [{id, kind, path, summary, platforms, supported, why}],
+agents: [...]}`.
+
+## 5. Platforms
+
+Every module chart (`modules/<id>/chart.json`) and the core agents' chart (`agents/chart.json`) declares where it
+works in `support`; `lib/alta_chart.py` turns it into the platforms table `lib/alta_platforms.py` checks:
+
+```json
+"support": {
+  "platforms": [{ "os": "macos", "arch": ["arm64"] }],
+  "needs": ["keychain"],
+  "notes": { "macos": { "en": "Tested on macOS (Apple silicon) only.", "fr": "Testé sur macOS (Apple silicon) seulement." } }
+},
+"package": { "type": "alta-module", "scripts": { "macos": { "install": "scripts/install.sh", "check": "scripts/check.sh" } } }
+```
+
+Rule: a system is listed only once its install and check passed there for real. Candidates go in `notes`.
+`engine/scripts/checks/alta-platforms-check` validates every manifest (exit 1 on a missing or invalid table;
+`engine/tests/test_manifests.py` proves a chart without a platform is refused). `alta-bootstrap` refuses a module
+this host is not listed for before any write (exit 65, `unsupported`), and runs that system's scripts.
+
+The parts themselves are listed for macOS only. `lib/alta_platform.py` has a Linux path (apt or dnf, systemd
+`--user` units, secret-tool) tested against fakes only (`engine/tests/test_platform_linux.py`): on Linux a part answers
+`unsupported` unless `--untested-platform` is given.
+
+Modules and agents today:
+
+| Module / agent | Systems | Arch | Needs | Why not elsewhere |
+|---|---|---|---|---|
+| briefing | macOS | any | - | Chrome headless path and tablet delivery are macOS; Linux not tried |
+| external-drive-ingest | macOS | any | local-device | diskutil, tmutil, launchd StartOnMount: macOS by design |
+| google | macOS | any | - | Linux candidate (no macOS call itself; its package keeps the token in the Keychain) |
+| ipad | macOS | any | local-device | iCloud Drive: macOS by design |
+| local-voice | macOS | arm64 | audio | MLX (Apple silicon only) |
+| people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
+| rhythms | macOS | any | - | Linux candidate, never run there |
+| sunrise | macOS | any | - | Linux candidate, never run there |
+| remarkable | macOS | any | - | needs the package remarkable |
+| package google (`google-tools`) | macOS | any | keychain | gog keeps the refresh token in the macOS Keychain |
+| package local-tts (`local-tts`) | macOS | arm64 | audio | MLX TTS server |
+| package remarkable (`remarkable-tools`) | macOS | any | - | rmapi + macOS `stat` + Homebrew |
+| agents operator, reviewer, guardian, architect | macOS | any | - | launchd jobs; the Linux path is tested against fakes only |
+
+## 6. Tests
+
+`zsh engine/tests/run.sh` (temporary HOME, fake binaries, no network; fails if the real `~/.openclaw`,
+`~/Library/LaunchAgents` or `~/.config/alta` changed). The contract above is `engine/tests/test_steps.py`; the parts
+inside `alta-bootstrap` are its `selftest`; the machine library is `engine/tests/test_bootstrap_machine.py`.

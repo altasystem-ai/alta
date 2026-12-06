@@ -1,0 +1,668 @@
+{
+ "schema": "alta.cinematics/0.1",
+ "trailer": "trailer",
+ "quests": {
+  "core.wake": {
+   "intro": "wake.intro",
+   "outro": "wake.outro"
+  },
+  "core.team": {
+   "intro": "team.intro",
+   "outro": "team.outro"
+  },
+  "core.voice": {
+   "intro": "voice.intro",
+   "outro": "voice.outro"
+  },
+  "core.mail": {
+   "intro": "mail.intro",
+   "outro": "mail.outro"
+  },
+  "core.backup": {
+   "intro": "backup.intro",
+   "outro": "backup.outro"
+  }
+ },
+ "types": {
+  "repair": "type.repair",
+  "daily": "type.daily"
+ },
+ "scenes": {
+  "trailer": {
+   "title": {
+    "en": "Alta World",
+    "fr": "Alta World"
+   },
+   "recap": [
+    {
+     "en": "Every mind is an ocean: yours has a reef, and in its den lives the Claw you talk to.",
+     "fr": "Chaque esprit est un océan : le tien a un récif, et dans son antre vit la Pince à qui tu parles."
+    },
+    {
+     "en": "Coral colonies are your modules, jellyfish your automations, buoys your devices.",
+     "fr": "Les colonies de corail sont tes modules, les méduses tes automatisations, les bouées tes appareils."
+    },
+    {
+     "en": "Four reef keepers work the current; every quest is real work, and nothing is written without your yes.",
+     "fr": "Quatre gardiens du récif travaillent le courant ; chaque quête est un vrai travail, et rien ne s'écrit sans ton accord."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "letterbox"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Every mind is an ocean.",
+      "fr": "Chaque esprit est un océan."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3.5,
+     "to": "wide",
+     "zoom": 0.6
+    },
+    {
+     "kind": "line",
+     "dur": 5,
+     "text": {
+      "fr": "Sous la surface, l'eau n'est jamais immobile. Quelque chose respire déjà.",
+      "en": "Below the surface, the water is never still. Something is already breathing."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "centre",
+     "zoom": 1.25
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Down here, in the den, I keep every trace the tide brings in.",
+      "fr": "Ici, dans l'antre, je garde chaque trace que la marée apporte."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "architect"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "architect",
+     "text": {
+      "en": "I sway, I sketch, and the reef grows a new colony.",
+      "fr": "Je me balance, je dessine, et le récif fait pousser une colonie."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "operator",
+     "text": {
+      "en": "Snap! The day starts now, and it starts on time.",
+      "fr": "Clac ! La journée commence maintenant, et à l'heure."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "reviewer"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Every shell gets checked before anyone moves in.",
+      "fr": "Chaque coquille est vérifiée avant qu'on s'y installe."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "Slowly. The deep keeps what you trust it with.",
+      "fr": "Doucement. Les profondeurs gardent ce que tu leur confies."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "One den. Four keepers. Your reef.",
+      "fr": "Un antre. Quatre gardiens. Ton récif."
+     },
+     "text": {
+      "en": "Every quest is real, down to the last shell.",
+      "fr": "Chaque quête est réelle, jusqu'à la dernière coquille."
+     }
+    },
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "card",
+     "dur": 4.5,
+     "title": {
+      "en": "Alta World",
+      "fr": "Alta World"
+     },
+     "text": {
+      "en": "Your system, alive under the waves.",
+      "fr": "Ton système, vivant sous les vagues."
+     }
+    }
+   ]
+  },
+  "wake.intro": {
+   "title": {
+    "en": "Something stirs in the den",
+    "fr": "Quelque chose bouge dans l'antre"
+   },
+   "recap": [
+    {
+     "en": "The Claw waits for a mind, then a name.",
+     "fr": "La Pince attend un esprit, puis un nom."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "centre",
+     "zoom": 1.4
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "…Bubbles. Light through the water. Hello?",
+      "fr": "… Des bulles. De la lumière dans l'eau. Bonjour ?"
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Choose the mind I'll think with, then name me.",
+      "fr": "Choisis l'esprit avec lequel je penserai, puis donne-moi un nom."
+     }
+    }
+   ]
+  },
+  "wake.outro": {
+   "title": {
+    "en": "The Claw is awake",
+    "fr": "La Pince est éveillée"
+   },
+   "recap": [
+    {
+     "fr": "Ta Pince a un nom et un esprit : celui que tu lui as choisi.",
+     "en": "Your Claw has a name and a mind: the one you chose for it."
+    },
+    {
+     "fr": "Sa mémoire reste dans l'antre, quel que soit son esprit.",
+     "en": "Its memory stays in the den, whatever mind it uses."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.8,
+     "name": "flash"
+    },
+    {
+     "kind": "pan",
+     "dur": 2,
+     "to": "centre",
+     "zoom": 1.5
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "{name}. It clicks nicely. I'll turn what matters into pearls.",
+      "fr": "{name}. Ça claque bien. Je changerai ce qui compte en perles."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "The den glows.",
+      "fr": "L'antre s'illumine."
+     },
+     "text": {
+      "en": "Your reef has a heart.",
+      "fr": "Ton récif a un cœur."
+     }
+    }
+   ]
+  },
+  "team.intro": {
+   "title": {
+    "en": "The current around the den",
+    "fr": "Le courant autour de l'antre"
+   },
+   "recap": [
+    {
+     "en": "Four reef keepers ride the current around the den.",
+     "fr": "Quatre gardiens du récif suivent le courant autour de l'antre."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Feel that current? Four keepers ride it, day and night.",
+      "fr": "Tu sens ce courant ? Quatre gardiens le suivent, jour et nuit."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "daemon",
+     "text": {
+      "en": "Come, swim with me. I'll introduce them.",
+      "fr": "Viens, nage avec moi. Je te les présente."
+     }
+    }
+   ]
+  },
+  "team.outro": {
+   "title": {
+    "en": "The keepers of the reef",
+    "fr": "Les gardiens du récif"
+   },
+   "recap": [
+    {
+     "en": "The seadragon grows, the shrimp runs the day, the crab checks, the tortoise protects.",
+     "fr": "Le dragon de mer feuillu fait grandir, la crevette-pistolet fait tourner la journée, le bernard-l'ermite vérifie, la tortue protège."
+    },
+    {
+     "en": "Each one will give you quests of its own.",
+     "fr": "Chacun te donnera ses propres quêtes."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "architect"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "operator"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "reviewer"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "guardian"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "The current is full. Now the reef can grow.",
+      "fr": "Le courant est complet. Le récif peut grandir."
+     }
+    }
+   ]
+  },
+  "voice.intro": {
+   "title": {
+    "en": "The conch",
+    "fr": "La conque"
+   },
+   "recap": [
+    {
+     "en": "Talk instead of typing; your voice is transcribed on your machine.",
+     "fr": "Parle au lieu de taper ; ta voix est transcrite sur ta machine."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "interface",
+     "zoom": 1.2
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Typing underwater is slow. Speak into the conch.",
+      "fr": "Taper sous l'eau, c'est lent. Parle dans la conque."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "Your words stay in the reef. Nothing drifts away.",
+      "fr": "Tes mots restent dans le récif. Rien ne dérive au loin."
+     }
+    }
+   ]
+  },
+  "voice.outro": {
+   "title": {
+    "en": "The conch answers",
+    "fr": "La conque répond"
+   },
+   "recap": [
+    {
+     "en": "Voice notes are transcribed locally; talk mode answers aloud.",
+     "fr": "Les notes vocales sont transcrites en local ; le mode conversation répond à voix haute."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "I heard you, clear as still water.",
+      "fr": "Je t'ai entendu, clair comme une eau calme."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "Speak, and the reef listens.",
+      "fr": "Parle, le récif écoute."
+     }
+    }
+   ]
+  },
+  "mail.intro": {
+   "title": {
+    "en": "Bottles in the current",
+    "fr": "Des bouteilles dans le courant"
+   },
+   "recap": [
+    {
+     "en": "The pistol shrimp reads your mail and calendar, read-only.",
+     "fr": "La crevette-pistolet lit ton courriel et ton agenda, en lecture seule."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Messages wash in all night. Let me sort them before you wake. Snap!",
+      "fr": "Les messages arrivent toute la nuit. Laisse-moi les trier avant ton réveil. Clac !"
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "You sign in yourself, at the harbour. No password in the chat.",
+      "fr": "Tu te connectes toi-même, au port. Aucun mot de passe dans le chat."
+     }
+    }
+   ]
+  },
+  "mail.outro": {
+   "title": {
+    "en": "The morning tide",
+    "fr": "La marée du matin"
+   },
+   "recap": [
+    {
+     "en": "Mail and calendar are connected, read-only.",
+     "fr": "Courriel et agenda sont connectés, en lecture seule."
+    },
+    {
+     "en": "Ask: what is waiting for me today?",
+     "fr": "Demande : qu'est-ce qui m'attend aujourd'hui ?"
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2.5,
+     "entity": "account"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Sorted! Your brief rides in with the morning tide.",
+      "fr": "Trié ! Ton brief arrive avec la marée du matin."
+     }
+    }
+   ]
+  },
+  "backup.intro": {
+   "title": {
+    "en": "The deep vault",
+    "fr": "Le coffre des profondeurs"
+   },
+   "recap": [
+    {
+     "en": "Keys in a vault, memory in an encrypted backup.",
+     "fr": "Les clés dans un coffre, la mémoire dans une sauvegarde chiffrée."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Storms come. Shells crack. Your memory must outlast them.",
+      "fr": "Les tempêtes viennent. Les coquilles se fendent. Ta mémoire doit leur survivre."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "My rule, old as the deep: nothing leaves without your yes.",
+      "fr": "Ma règle, vieille comme les profondeurs : rien ne sort sans ton accord."
+     }
+    }
+   ]
+  },
+  "backup.outro": {
+   "title": {
+    "en": "Safe in the deep",
+    "fr": "À l'abri dans les profondeurs"
+   },
+   "recap": [
+    {
+     "en": "Your keys are in a vault and your memory in an encrypted backup.",
+     "fr": "Tes clés sont dans un coffre et ta mémoire dans une sauvegarde chiffrée."
+    },
+    {
+     "en": "One file was restored to prove it works.",
+     "fr": "Un fichier a été restauré pour prouver que ça marche."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Done. Even if the reef is lost, it can grow back from this.",
+      "fr": "C'est fait. Même si le récif est perdu, il repoussera à partir de là."
+     }
+    }
+   ]
+  },
+  "type.repair": {
+   "title": {
+    "en": "The reef heals",
+    "fr": "Le récif guérit"
+   },
+   "recap": [
+    {
+     "en": "What was failing runs again.",
+     "fr": "Ce qui échouait tourne à nouveau."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Checked every shell. All sound again.",
+      "fr": "Chaque coquille vérifiée. Tout est sain."
+     }
+    }
+   ]
+  },
+  "type.daily": {
+   "title": {
+    "en": "The tide turns",
+    "fr": "La marée tourne"
+   },
+   "recap": [
+    {
+     "en": "A daily quest is done; it returns tomorrow.",
+     "fr": "Une quotidienne est faite ; elle revient demain."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 3,
+     "title": {
+      "en": "The tide turns.",
+      "fr": "La marée tourne."
+     },
+     "text": {
+      "en": "See you tomorrow.",
+      "fr": "À demain."
+     }
+    }
+   ]
+  }
+ }
+}

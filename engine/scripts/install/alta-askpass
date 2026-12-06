@@ -1,0 +1,15 @@
+#!/bin/sh
+# alta-askpass: the SUDO_ASKPASS helper of a base install started from the game (engine/install-alta-os.sh run with no
+# Terminal). sudo -A runs it each time it needs the password; it prints one line read from the named pipe
+# ALTA_ASKPASS_FIFO, which the caller (the game's own server) serves for the length of the install only.
+#
+# The password is never in a file, an argument or the environment: the pipe holds no data on disk, the caller writes
+# one line into it each time this helper opens it, then zeroes its copy when the install ends. The pipe must be a FIFO
+# owned by this user; anything else is refused (exit 1: sudo then says the password is wrong).
+# Shell builtins only (read, printf): no PATH needed, nothing else runs.
+f="${ALTA_ASKPASS_FIFO:-}"
+case "$f" in /*) ;; *) echo "alta-askpass: no password pipe" >&2; exit 1 ;; esac
+if [ ! -p "$f" ] || [ ! -O "$f" ]; then echo "alta-askpass: not a private password pipe" >&2; exit 1; fi
+line=""
+IFS= read -r line < "$f" || [ -n "$line" ] || exit 1
+printf '%s\n' "$line"

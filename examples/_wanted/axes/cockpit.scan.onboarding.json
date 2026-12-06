@@ -1,0 +1,13 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "scan",
+      "kind": "scan",
+      "say": { "en": "Here is what already runs, and what is off.", "fr": "Voici ce qui tourne déjà, et ce qui est éteint." },
+      "scan": { "group": ["running", "degraded", "error", "disabled"], "empty": { "en": "A new machine: everything is still to turn on.", "fr": "Machine neuve : tout est à allumer." } }
+    },
+    { "id": "fix", "kind": "say", "say": { "en": "Let's fix the first one.", "fr": "Réparons la première." }, "track": "repair.first" }
+  ]
+}

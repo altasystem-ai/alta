@@ -1,0 +1,156 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "remarkable",
+  "version": "0.2.0",
+  "kind": "module",
+  "title": {
+    "en": "reMarkable",
+    "fr": "reMarkable"
+  },
+  "summary": {
+    "en": "reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.",
+    "fr": "reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "remarkable-cloud",
+        "name": "reMarkable",
+        "purpose": {
+          "en": "Sends documents to your reMarkable and pulls your handwriting back, through its cloud.",
+          "fr": "Envoie des documents sur ta reMarkable et récupère ton écriture, par son cloud."
+        },
+        "homepage": "https://my.remarkable.com",
+        "hosts": [
+          "my.remarkable.com",
+          "*.cloud.remarkable.com",
+          "*.cloud.remarkable.engineering"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "files",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Tested on macOS (Apple silicon) only. Needs the package remarkable and a paired rmapi.",
+        "fr": "Testé sur macOS (Apple silicon) seulement. Il faut les outils reMarkable et un rmapi appairé."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "skills": [
+    {
+      "slug": "remarkable",
+      "path": "skills/remarkable"
+    },
+    {
+      "slug": "remarkable-redraw",
+      "path": "skills/remarkable-redraw"
+    }
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "files": {
+        "night_writes": "remarkable-night-writes.sh"
+      },
+      "packages": {
+        "remarkable-tools": {
+          "version": ">=0.2, <0.3",
+          "via": "~/.local/bin/rm-*.py, rm-deliver (scripts/install.sh of the package clone)"
+        }
+      },
+      "workflows": {},
+      "automations": {
+        "watcher": "reMarkable watcher: rm-watch.py every 2 min, an agent turn per change applies overlays/remarkable/remarkable-rules.md",
+        "night_writes": "reMarkable night writes: 03:00, exec ~/.local/bin/remarkable-night-writes.sh"
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "rmapi",
+            "how": "~/.local/bin/rmapi (ddvk fork), paired (package remarkable README)"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.config/remarkable/config.json",
+            "how": "package remarkable config (mode 600); scripts/install.sh moves a ~/.config/alta/remarkable.json over"
+          },
+          {
+            "name": "~/.local/share/rmc-venv",
+            "how": "python venv with rmc, rmscene, pymupdf (package remarkable README)"
+          }
+        ],
+        "devices": [
+          {
+            "name": "remarkable",
+            "how": "reMarkable tablet with cloud sync"
+          }
+        ],
+        "accounts": []
+      },
+      "description": "reMarkable in Alta: skills (send, pull, create, redraw), the watcher and night-writes automations, owner rules."
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "remarkable"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "remarkable"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "remarkable"
+      }
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+/* top bar */
+#topbar { top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 40px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); backdrop-filter: blur(8px); min-width: 420px; }
+.orb { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--accent); background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 40%, #000)); color: var(--panel); font: 800 19px var(--display); cursor: pointer; }
+.topmid { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.toprow { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--panelInk); }
+.toprow b { font-family: var(--display); }
+.toprow.small { font-size: 11px; color: var(--muted); }
+
+/* party frames */
+#party { top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; width: 236px; }
+.frame { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; text-align: left; width: 100%; font: inherit; color: var(--panelInk);
+  background: color-mix(in srgb, var(--panel) 84%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 12px; backdrop-filter: blur(8px); position: relative; }
+.frame:hover { border-color: var(--accent); }
+.frame.lead { padding: 10px 12px; }
+.portrait { width: 34px; height: 34px; border-radius: 50%; flex: none; border: 2px solid currentColor; background: radial-gradient(circle at 35% 35%, #fff8, transparent 60%), currentColor; }
+.frame.lead .portrait { width: 46px; height: 46px; }
+.frame .who { flex: 1; min-width: 0; }
+.frame .who b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--panelInk); }
+.frame.lead .who b { font: 700 17px var(--display); }
+.frame .who small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame .hp { margin-top: 4px; height: 5px; }
+.mark { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 900 14px var(--body); color: #1a1205; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+.mark.q { background: var(--muted); box-shadow: none; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+/* right column */
+#right { top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 300px; }
+#switch { display: flex; gap: 6px; }
+#switch button { font: 600 12px var(--body); padding: 7px 10px; border-radius: 10px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--panelInk); }
+#switch button[aria-pressed="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+#switch button kbd { opacity: .6; font-size: 10px; margin-right: 5px; }
+#tracker { width: 100%; max-height: calc(100vh - 330px); overflow: auto; }
+#tracker h4 { margin: 0 0 6px; font: 700 12px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.tq { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--panelInk); padding: 6px 4px; border-radius: 8px; cursor: pointer; font: inherit; }
+.tq:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tq b { font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.tq b span { color: var(--muted); font-weight: 500; font-size: 12px; }
+.tq small { display: block; font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.badge.live { background: color-mix(in srgb, var(--ok) 25%, transparent); color: var(--ok); }
+.badge.demo { background: color-mix(in srgb, var(--warn) 25%, transparent); color: var(--warn); }
+
+/* action bar */
+#actionbar { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); backdrop-filter: blur(8px); }
+.slot { width: 74px; height: 58px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--panelInk); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; font: 600 11px var(--body); }
+.slot:hover, .slot.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.slot .ic { font-size: 20px; line-height: 1; }
+.slot kbd { position: absolute; top: 3px; left: 5px; font-size: 9px; opacity: .6; }
+.slot .num { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--warn); color: #1a1205; font: 800 11px/18px var(--body); }
+#minimapBox { bottom: 14px; left: 12px; padding: 6px; }
+#minimap { display: block; width: 220px; height: 160px; cursor: pointer; border-radius: 8px; }
+#help { position: fixed; bottom: 82px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); text-shadow: 0 1px 3px rgba(0,0,0,.7); z-index: 9; pointer-events: none; }
+
+
+/* ---------------------------------------------------------------- a phone (< 720 px): the map first
+   The level as a pill, one line of the tracker, four tabs at the bottom. No party, minimap, state card, universe switch
+   or keyboard help: the team is on the map, the universe and the language are in Configure. */
+@media (max-width: 719px) {
+  #party, #minimapBox, #help, #switch { display: none !important; }
+  #topbar { top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; transform: none; min-width: 0; padding: 5px 14px 5px 5px; gap: 10px; }
+  #topbar .orb { width: 34px; height: 34px; font-size: 15px; }
+  #topbar .toprow { font-size: 12.5px; }
+  #topbar .toprow.small { display: none; }
+  /* One line whatever the language: the act's name gives way to the XP. */
+  #topbar .topmid { min-width: 0; }
+  #topbar .toprow { flex-wrap: nowrap; white-space: nowrap; gap: 8px; }
+  #topbar .toprow #actName { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #topbar .toprow #xpText { flex: none; }
+  #right { top: calc(60px + env(safe-area-inset-top)); left: 10px; right: 10px; width: auto; align-items: stretch; }
+  #tracker { max-height: none; overflow: visible; padding: 4px 8px; border-radius: 999px; }
+  #tracker h4, #tracker .qt-group, #tracker > small { display: none; }
+  #tracker .tq ~ .tq { display: none; }
+  #tracker .tq { padding: 6px 8px; }
+  #tracker .tq small, #tracker .tq .bar { display: none; }
+  #tracker .tq b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #actionbar { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-width: 1px 0 0; }
+  #actionbar .slot { width: auto; height: 54px; border: 0; background: none; font-size: 11px; }
+  #actionbar .slot.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  #actionbar .slot kbd { display: none; }
+  #actionbar .slot:not([data-slot="quests"]):not([data-slot="character"]):not([data-slot="skills"]):not([data-slot="openclaw"]) { display: none; }
+}
+/* the tracker: four lines, only the first with its next step and its bar */
+#tracker .tq ~ .tq small, #tracker .tq ~ .tq .bar { display: none; }
+#tracker .tq ~ .tq { padding: 4px; }

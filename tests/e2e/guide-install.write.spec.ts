@@ -1,0 +1,287 @@
+// The first launch on a blank machine, played in the guide as the owner would on the write server (capabilities on,
+// fake programs in a temporary home): the machine, OpenClaw, the mind and its sign-in, the name, then the home (memory,
+// team, map, modules), in the quest panel. Every step shows its plan card and the agreement, then proves itself: the
+// player never ticks anything. Then the first quests after the prologue (voice, mail, Telegram) reach their cards and
+// prove themselves with the fakes. Screenshots go to test-results/ (and to $WORLD_E2E_SHOTS when set).
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
+import { api, expect, freshChecks, openGame, openInRail, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+
+const HOME = process.env.WORLD_E2E_WRITE_HOME!;
+const SHOTS = process.env.WORLD_E2E_SHOTS;
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `test-results/${name}.png` });
+  if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); }
+}
+
+/** A blank machine for the fakes: no part applied, no sign-in, no name, no channel, no Google account. */
+function blankMachine() {
+  rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+    ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json", ".fake-openclaw-permissions.json", ".fake-openclaw-secrets.json"]) rmSync(join(HOME, f), { force: true });
+}
+
+/** A step of the quest panel, once it is the step to do now. */
+const now = (page: Page, id: string) => page.locator(`#rail [data-part="step"][aria-current="step"][data-step="${id}"]`);
+/** The step's form (`fill`, then sent), its plan card, the agreement, `then`; then the step proves itself. */
+async function doIt(page: Page, id: string, fill?: (step: Locator) => Promise<void>, shotName?: string, then?: (step: Locator) => Promise<void>) {
+  const s = now(page, id);
+  await expect(s, id).toBeVisible({ timeout: 20_000 });
+  await expect(s.locator('[data-part="game-body"]'), `${id}: no "I did it"`).toHaveCount(0);
+  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  const card = s.locator("alta-plan-card").first();
+  if (!then) await expect(card, id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  if (shotName) await shot(page, shotName);
+  await s.locator('alta-agreement [data-part="action"]').first().click();
+  if (then) await then(s);
+  await expect(railStep(page, id), `${id} proves itself`).toHaveAttribute("data-state", "done", { timeout: 40_000 });
+}
+/** A field of the step's form, by its input's id. */
+const field = (s: Locator, id: string) => s.locator(`[data-part="values"] [data-part="field"]:has([id$="-${id}"])`);
+
+/** The fake engine's switches, read at each call (tests/fakes/bin/alta-step): slower lines, a part that fails. */
+const engineSwitch = (o: { lineMs?: number; fail?: string } | null) => {
+  const f = join(HOME, ".fake-alta-step.json");
+  if (o) writeFileSync(f, JSON.stringify(o)); else rmSync(f, { force: true });
+};
+
+/** Continue to the next beat (the first click may only finish the narrator's line). */
+async function next(page: Page) {
+  const at = await page.locator("#gStep").textContent();
+  const go = page.locator("#gBtns .btn.primary");
+  await expect(go).toBeEnabled({ timeout: 20_000 });
+  for (let i = 0; i < 12 && (await page.locator("#gStep").textContent()) === at; i++) {
+    // The quest's closing scene may play first: skip it, read its recap, go on.
+    if (await page.locator("#cut").isVisible()) {
+      if (await page.locator("#cutSkip").isVisible()) await page.locator("#cutSkip").click({ timeout: 1500 }).catch(() => {});
+      const recap = page.locator(".cutRecap button.primary");
+      if (await recap.isVisible()) await recap.click({ timeout: 1500 }).catch(() => {});
+    } else if (await go.count() && await go.isEnabled()) await go.click({ timeout: 1500 }).catch(() => {});
+    await page.waitForTimeout(400);
+  }
+  await expect(page.locator("#gStep")).not.toHaveText(at ?? "");
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, name, memory, team, map, modules", async ({ page, request }) => {
+  test.setTimeout(240_000);
+  blankMachine();
+  await resetSave(request, "write");
+  const before = readCalls().length;
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
+  await freshChecks(request); // the machine as it is now, not the checks of the spec before
+  const errors = await openGame(page, "write", "nointro&guide");
+
+  // The film was seen; the base of the Mac is there (the fakes have Python): the machine is the first thing to do.
+  await expect(railStep(page, "film")).toHaveAttribute("data-state", "done");
+  await expect(railStep(page, "base")).toHaveAttribute("data-state", "done");
+  // The machine, slowly: its card lists what it installs; the run is one bar and one line in words, patched in place
+  // at each poll (the same nodes), its raw log folded.
+  engineSwitch({ lineMs: 400 });
+  const machine = now(page, "machine");
+  await expect(machine).toBeVisible({ timeout: 20_000 });
+  const mcard = machine.locator("alta-plan-card");
+  await expect(mcard.locator('[data-part="row"]')).toHaveCount(5, { timeout: 15_000 });
+  await expect(mcard.locator('[data-part="row"]').first()).toContainText("Command line tools");
+  // How long it takes is on the card itself.
+  await expect(mcard.locator('[data-chip="duration"]')).toHaveText("5 to 15 min");
+  await expect(machine.locator('alta-agreement [data-part="action"]')).toHaveText(/^Install/);
+  await shot(page, "guide-1-machine-card");
+  await machine.locator('alta-agreement [data-part="action"]').click();
+  const progress = machine.locator("alta-run-progress");
+  const line = progress.locator('[data-part="line"]');
+  await expect(line).not.toHaveText("", { timeout: 10_000 });
+  await progress.evaluate(n => { (n as any).__kept = 1; (n.querySelector('[data-part="bar"]') as any).__kept = 1; (n.querySelector('[data-part="line"]') as any).__kept = 1; });
+  const first = await line.textContent();
+  // Two polls later the line moved on: the same nodes, the log still folded.
+  await expect(line).not.toHaveText(first ?? "", { timeout: 10_000 });
+  expect(await progress.evaluate(n => [(n as any).__kept, (n.querySelector('[data-part="bar"]') as any).__kept, (n.querySelector('[data-part="line"]') as any).__kept, n.isConnected])).toEqual([1, 1, 1, true]);
+  await expect(progress.locator('[data-part="log-toggle"]')).toHaveAttribute("aria-expanded", "false");
+  expect(await line.textContent()).not.toMatch(/^(OK|DIFF|WARN|FAIL)\s/);
+  await expect(railStep(page, "machine"), "machine proves itself").toHaveAttribute("data-state", "done", { timeout: 40_000 });
+  engineSwitch(null);
+  // The mind first, right after the machine: the Daemon has no name yet.
+  const mind = now(page, "mind");
+  await expect(mind).toBeVisible();
+  await expect(page.locator("#gWho")).toHaveText("The Daemon");
+  await shot(page, "guide-2-mind-choice");
+  await mind.locator('[data-part="choice"][data-choice="claude"]').click();
+  // The sign-in in the player's own browser: the page shows Claude's link, the player pastes back its code.
+  await doIt(page, "signin-claude", undefined, undefined, async s => {
+    const signin = s.locator("alta-signin");
+    await expect(signin.locator('[data-part="link"]')).toBeVisible({ timeout: 15_000 });
+    await signin.locator('alta-secret-field[data-part="code-field"]').click();
+    await page.keyboard.type("good-code#fake-state");
+    await signin.locator('[data-part="submit"]').click();
+  });
+  await doIt(page, "connect-claude");
+  await doIt(page, "mind-ready", undefined, "guide-3-mind-card");
+  // Then, able to think, it asks for its name.
+  const name = now(page, "name");
+  await expect(name).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", /^I can think now\. So tell me: what do you want to call me\?/, { timeout: 15_000 });
+  await doIt(page, "name", async s => { await field(s, "name").locator("input").fill("Nova"); }, "guide-4-name-card");
+  // The narrator is its name from now on. The name went to OpenClaw's config (not IDENTITY.md, which the fakes do not
+  // make), and the identity check sees it there.
+  await expect(page.locator("#gWho")).toHaveText("Nova");
+  expect(existsSync(join(HOME, ".openclaw/workspace/IDENTITY.md"))).toBe(false);
+  await shot(page, "guide-5-named");
+  await next(page);
+
+  // The home: one card per part, in the engine's order.
+  await expect(page.locator("#rail h2")).toHaveText("Build its home");
+  await doIt(page, "memory");
+  // The team, once with a part that fails: the card says what blocked in words, not "run the command yourself".
+  engineSwitch({ fail: "agents" });
+  const agents = now(page, "agents");
+  await expect(agents).toBeVisible({ timeout: 20_000 });
+  // The field is the step's form; Enter sends it, and the plan comes.
+  const slug = field(agents, "slug").locator("input");
+  // A short name kept for Alta itself is refused in the field, before anything runs, in plain words.
+  await slug.fill("alta");
+  await slug.press("Enter");
+  await expect(field(agents, "slug").locator('[data-part="error"]')).toHaveText("This name is kept for Alta itself. Pick another one, your first name for example.");
+  // Nothing started: the run is still to come.
+  await expect(agents.locator('alta-run-progress:not([data-state="idle"])')).toHaveCount(0);
+  await shot(page, "guide-6-agents-kept-name");
+  await slug.fill("nova");
+  await slug.press("Enter");
+  await expect(agents.locator("alta-plan-card")).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await agents.locator('alta-agreement [data-part="action"]').click();
+  const aprog = agents.locator("alta-run-progress");
+  await expect(aprog).toHaveAttribute("data-state", "failed", { timeout: 20_000 });
+  // The program's own words: both lines it gave, each once, never a raw mark.
+  const lines = aprog.locator('[data-part="fail-line"]');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).not.toHaveText(/^(OK|FAIL)\s/);
+  await expect(aprog.getByText("run the command yourself")).toHaveCount(0);
+  // The narrator says why, in one sentence.
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", /It stopped here:.*failed \(FAKE_ALTA_STEP_FAIL\)/, { timeout: 10_000 });
+  await expect(aprog.locator('[data-part="retry"]')).toBeVisible();
+  await shot(page, "guide-6-agents-failed");
+  const failLine = await page.locator("#gSay").getAttribute("data-full");
+  engineSwitch(null);
+  await aprog.locator('[data-part="retry"]').click();
+  // Tried again: the failure leaves the narrator's bubble.
+  await expect(page.locator("#gSay")).not.toHaveAttribute("data-full", failLine ?? "");
+  // The values are kept.
+  await expect(slug).toHaveValue("nova");
+  await shot(page, "guide-6-agents-card");
+  const again = agents.locator('alta-agreement [data-part="action"]');
+  if (await again.isVisible().catch(() => false)) await again.click();
+  await expect(railStep(page, "agents"), "agents proves itself").toHaveAttribute("data-state", "done", { timeout: 40_000 });
+  await doIt(page, "map");
+  await doIt(page, "modules");
+  await expect.poll(() => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === (window as any).__world.rail)?.status)).toBe("done");
+  await shot(page, "guide-7-home-done");
+  await next(page);
+  // The tour of the team: the quest panel shows its quest.
+  await expect.poll(() => page.evaluate(() => (window as any).__world.rail)).toBe("core.team");
+
+  // What ran: the engine part by part, in order; the owner's short name went in the answers file, never in argv.
+  const steps = readCalls().slice(before).filter(c => c.bin === "alta-step" && c.argv[1] === "apply").map(c => c.argv[0]);
+  expect(steps).toEqual(["machine", "mind", "memory", "agents", "agents", "map", "modules"]);
+  const agentsCall = readCalls().slice(before).find(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply")!;
+  expect(agentsCall.argv).not.toContain("nova");
+  expect(readCalls().slice(before).some(c => c.bin === "openclaw" && c.argv.join(" ") === "agents set-identity --agent main --name Nova --json")).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+/** Opens a quest in the quest panel (after the prologue). */
+async function journal(page: Page, request: any, uid: string, save: Record<string, unknown> = {}) {
+  await resetSave(request, "write");
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "fr", introSeen: true, onb: { at: "done", done: true },
+    // The prologue played on this machine (first test): the film seen, the mind chosen.
+    seen: { "trailer:space": true }, answers: { "answers.wake.mind": "claude" }, ...save });
+  await freshChecks(request); // the machine as it is now, not the checks of the spec before
+  const errors = await openGame(page, "write");
+  await openInRail(page, uid);
+  return errors;
+}
+const jstep = (page: Page, id: string) => railStep(page, id);
+/** The step to do now in the quest panel: its form, the agreement; then the step proves itself. */
+async function jDoIt(page: Page, id: string, fill?: (s: Locator) => Promise<void>) {
+  const s = now(page, id);
+  await expect(s, id).toBeVisible({ timeout: 20_000 });
+  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  await expect(s.locator("alta-plan-card").first(), id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await s.locator('alta-agreement [data-part="action"]').first().click();
+  await expect.poll(() => stepState(page, id), { message: `${id} proves itself`, timeout: 40_000 }).toBe("done");
+}
+
+test("the voice quest: transcription, the settings to open, then the player's own yes proves itself", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  // The machine of the first test, before its voice: no audio models set in OpenClaw yet.
+  rmSync(join(HOME, ".fake-openclaw-config.json"), { force: true });
+  const errors = await journal(page, request, "core.voice");
+  await jDoIt(page, "local-transcription-ready");
+  // Only the player can say yes in macOS's window: the game opens the right setting in one click, then looks.
+  await expect.poll(() => stepState(page, "allow-the-microphone"), { timeout: 15_000 }).toBe("done"); // the fake Mac already allows the microphone
+  const speech = now(page, "allow-speech");
+  await expect(speech).toBeVisible({ timeout: 15_000 });
+  await expect(speech.locator('[data-part="declare"]')).toHaveCount(0);
+  await speech.locator('[data-part="one-click"]').click();
+  await expect(speech.locator('[data-part="said"]')).toBeVisible();
+  writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify(["microphone", "speechRecognition"]));
+  await expect.poll(() => stepState(page, "allow-speech"), { timeout: 20_000 }).toBe("done");
+  // Open Talk mode: proven by the permissions, never ticked by hand.
+  await expect.poll(() => stepState(page, "open-talk-mode")).toBe("done");
+  // "Say hello": the card holds a recorder; the agreement waits for a recording.
+  const hello = now(page, "say-hello-to");
+  await expect(hello.locator('[data-part="capture"]')).toBeVisible({ timeout: 15_000 });
+  await expect(hello.locator('alta-agreement [data-part="action"]')).toBeDisabled();
+  await shot(page, "voice-hello-card");
+  // The voice note stays the player's word: no proof can see it yet, and nothing to run.
+  await expect(jstep(page, "send-a-voice")).toHaveAttribute("data-kind", "proof");
+  expect(errors).toEqual([]);
+});
+
+test("the mail quest: the Google address in the card, then the account and its scopes prove themselves", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  rmSync(join(HOME, ".fake-google.json"), { force: true });
+  const errors = await journal(page, request, "core.mail");
+  await jDoIt(page, "connect-your-google", async s => { await field(s, "email").locator("input").fill("nova@example.com"); });
+  await expect.poll(() => stepState(page, "allow-gmail-read"), { timeout: 20_000 }).toBe("done");
+  await expect.poll(() => stepState(page, "allow-calendar"), { timeout: 20_000 }).toBe("done");
+  // The question to the Daemon: sent from the step, its answer proves it.
+  const ask = now(page, "ask-what-s");
+  await expect(ask.locator('[data-part="ask"]')).toBeVisible({ timeout: 15_000 });
+  await expect(ask.locator('[data-part="declare"]')).toHaveCount(0);
+  await shot(page, "mail-ask");
+  await ask.locator('[data-part="ask"] [data-part="send"]').click();
+  await expect.poll(() => stepState(page, "ask-what-s"), { timeout: 30_000 }).toBe("done");
+  // The address never comes back to the page, and is never in a program's argv but the connector's own.
+  expect(await page.content()).not.toContain("nova@example.com");
+  expect(errors).toEqual([]);
+});
+
+test("the Telegram quest: the bot token way, the pairing code, then the channel proves itself", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  for (const f of [".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"]) rmSync(join(HOME, f), { force: true });
+  const errors = await journal(page, request, "core.telegram");
+  // The player already wrote to the bot from their phone: a pairing request waits with its code.
+  writeFileSync(join(HOME, ".fake-openclaw-pairing.json"), JSON.stringify({ telegram: [{ code: "ABCD1234" }] }));
+  const bot = now(page, "create-your-bot");
+  await expect(bot).toBeVisible({ timeout: 15_000 });
+  await expect(bot.locator('[data-part="declare"]')).toHaveCount(0);
+  // The token field is a password field (<alta-secret-field>); empty, OpenClaw asks for it in a Terminal window instead.
+  await expect(bot.locator("alta-secret-field")).toHaveAttribute("data-state", "empty");
+  // The step's title says what it does: the card's own title is only for screen readers.
+  await expect(bot.locator("alta-plan-card")).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await expect(bot.locator('alta-plan-card [data-part="title"]')).toHaveAttribute("data-sr", "");
+  await shot(page, "telegram-bot-card");
+  // Empty, the action names the field to fill; the Terminal way stays open.
+  await expect(bot.locator('alta-agreement [data-part="action"]')).toHaveAttribute("aria-disabled", "true");
+  await bot.locator('alta-agreement [data-part="alternative"]').click();
+  await expect(bot.locator("alta-run-progress")).toHaveAttribute("data-state", /waiting|running|done|proving/, { timeout: 20_000 });
+  await expect.poll(() => readCalls().some(c => c.bin === "openclaw" && c.argv.join(" ") === "channels add --channel telegram"), { timeout: 10_000 }).toBe(true);
+  // The player types the token in OpenClaw's own window (the fake Terminal cannot type): the account appears.
+  writeFileSync(join(HOME, ".fake-openclaw-channels.json"), JSON.stringify({ telegram: ["default"] }));
+  await expect.poll(() => stepState(page, "create-your-bot"), { timeout: 40_000 }).toBe("done");
+  // The pairing code from the bot, typed in the card; the proof: no request waits any more.
+  await jDoIt(page, "send-it-a", async s => { await field(s, "code").locator("input").fill("ABCD1234"); });
+  expect(readCalls().some(c => c.bin === "openclaw" && c.argv.join(" ") === "pairing approve telegram ABCD1234")).toBe(true);
+  expect(errors).toEqual([]);
+});

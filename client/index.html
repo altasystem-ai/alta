@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <div id="fade"></div>
+
+  <!-- top centre: level and progress -->
+  <div id="topbar" class="hud">
+    <button id="lvlOrb" class="orb" title=""></button>
+    <div class="topmid">
+      <div class="toprow"><b id="actName"></b><span id="xpText"></span></div>
+      <div class="bar big"><i id="xpBar"></i></div>
+      <div class="toprow small"><span id="progText"></span><span id="skillText"></span></div>
+    </div>
+  </div>
+
+  <!-- left: the team (party frames) -->
+  <div id="party" class="hud"></div>
+
+  <!-- right: universe switch, quest tracker (the state card is in the Configure window) -->
+  <div id="right" class="hud">
+    <nav id="switch" aria-label="Universe"></nav>
+    <div class="card" id="tracker"></div>
+  </div>
+
+  <!-- bottom: action bar and minimap -->
+  <div id="actionbar" class="hud"></div>
+  <div id="minimapBox" class="hud card"><canvas id="minimap" width="220" height="160"></canvas></div>
+
+  <div id="tooltip" hidden></div>
+  <aside id="panel" hidden><button class="close" id="panelClose" aria-label="Close">×</button><div id="panelBody"></div></aside>
+  <section id="window" hidden><header id="winHead"></header><button class="close" id="winClose" aria-label="Close">×</button><div id="winBody"></div></section>
+  <div id="toasts"></div>
+  <div id="intro" hidden><div class="introBox"><h1 id="introTitle"></h1><div id="introLines"></div><button id="introGo">Enter</button></div></div>
+  <section id="guide" hidden>
+    <div class="gCard" role="dialog" aria-labelledby="gWho">
+      <div class="gHead">
+        <div class="gTop"><span id="gOrb" class="portrait" aria-hidden="true"></span><b id="gWho"></b><small id="gStep"></small></div>
+        <div class="gBubble"><p id="gSay" aria-hidden="true"></p><p id="gLive" class="sr" aria-live="polite"></p></div>
+      </div>
+      <div id="gOffline" class="gOffline" role="status" hidden></div>
+      <div id="gQuest"></div>
+      <div id="gBtns" class="btns"></div>
+    </div>
+  </section>
+  <section id="cut" hidden><div id="cutStage"></div><button id="cutSkip" class="btn">Skip</button></section>
+  <footer id="help"></footer>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

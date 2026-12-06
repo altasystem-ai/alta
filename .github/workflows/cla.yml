@@ -1,0 +1,40 @@
+# CLA: every commit of a pull request is by someone who signed CLA.md (scripts/ci/check-cla.mjs, signatures in
+# .github/cla/signatures.json, only e-mail digests). pull_request only: read-only token, no secret, no bot that writes.
+# Switched off until the owner sets the repository variable CLA_CHECK_ENABLED to "true" (and, while the repository
+# is private, CI_ON_PRIVATE). The merge queue gets an immediate pass: its commits were checked on their pull requests.
+name: cla
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cla:
+    name: cla
+    if: ${{ vars.CLA_CHECK_ENABLED == 'true' && (!github.event.repository.private || vars.CI_ON_PRIVATE == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge queue
+        if: ${{ github.event_name == 'merge_group' }}
+        run: echo "Checked on each pull request."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every author signed the CLA
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/check-cla.mjs "$BASE_SHA" "$HEAD_SHA"

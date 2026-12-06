@@ -1,0 +1,14 @@
+{
+  "schema": "alta.cinematics/0.1",
+  "trailer": "trailer",
+  "scenes": {
+    "trailer": {
+      "title": { "en": "Your machine, as a world", "fr": "Ta machine, comme un monde" },
+      "recap": [{ "en": "What you see is what really runs on your machine.", "fr": "Ce que tu vois est ce qui tourne vraiment sur ta machine." }],
+      "shots": [
+        { "kind": "card", "dur": 3, "title": { "en": "Your machine, as a world", "fr": "Ta machine, comme un monde" } },
+        { "kind": "pan", "dur": 2, "to": "centre", "zoom": 1.4 }
+      ]
+    }
+  }
+}

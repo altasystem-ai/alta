@@ -1,0 +1,13 @@
+{
+ "ui.title": "Emberwild",
+ "intro": [
+  "Every mind is a realm.",
+  "At its heart a keep, and coiled around its hearth, a wyrm that remembers.",
+  "Every hall, every beacon, every gate here is something real in your system."
+ ],
+ "giver.daemon": "Warmth spills from the keep. The Hearth Wyrm stirs: by day it listens, by night it chooses what to keep.",
+ "giver.architect": "The Barkfolk Mason unrolls a plan drawn on birch bark. \"Name the hall you need, and I shall raise it.\"",
+ "giver.operator": "Sparks leap as the Cinderkin Smith strikes the anvil. \"The day is forged early. Shall we start?\"",
+ "giver.reviewer": "The Ironveil Seer lifts a visor of fine mesh. \"Nothing leaves this realm unweighed.\"",
+ "giver.guardian": "The Tidewarden Elder leans on a staff of driftwood. \"The vaults hold what you entrust to them. Let us make sure.\""
+}

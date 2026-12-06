@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+// A fake `alta-step` (engine/scripts/install/alta-step, contract engine/STEPS.md) for the tests: the six parts of the
+// Alta install played in the test home, from a virgin machine to every part applied. It writes only in $WORLD_HOME:
+// the engine's own markers (~/.local/state/alta/steps/<part>.json, what `blocked` and `list` read) and its own state
+// (~/.fake-alta.json: the model, the owner, the modules). Same JSON answer (alta.step/1), same exit codes, the human
+// report on standard error, line by line (FAKE_ALTA_STEP_LINE_MS between lines, so a test sees the progress).
+//
+// What it asks, as the real engine does when it runs without a terminal (a `need`):
+//   mind     model (no --model and none recorded); claude_signin (claude chosen, the fake claude not signed in);
+//            openclaw_onboard (codex chosen, the fake codex not signed in)
+//   memory   embeddings_key (cloud embeddings)
+//   agents   slug (no answer); telegram (Telegram not skipped and no group); telegram_bot_token (a group is given:
+//            the topics need the token, and none came with --secrets-stdin)
+//   memory   embeddings_key, unless OPENAI_API_KEY or VOYAGE_API_KEY came with --secrets-stdin
+// --secrets-stdin: JSON lines {name, value} on standard input, names TELEGRAM_BOT_TOKEN, OPENAI_API_KEY, VOYAGE_API_KEY
+// (anything else: usage). The journal records the names, the byte count and whether a value was also in the argv or
+// the environment (`leak`), never a value.
+//   modules  usage error on a module that has no chart in modules/
+// The mind part sets OpenClaw's default model in the fake openclaw (R7) only when none is set, as the real engine does.
+// The answers file must be a JSON object of known keys, never a secret-looking key (else `usage`); the journal
+// (calls.jsonl) records its mode and its keys, never its values.
+//
+//   FAKE_ALTA_STEP_FAIL=<part>   apply of that part fails (FAIL line, exit 1)
+//   FAKE_ALTA_STEP_BUSY=1        another apply holds the lock (busy, 75)
+// The same switches from a file a running test server can be given: $WORLD_HOME/.fake-alta-step.json
+// { "fail": "<part>", "lineMs": <n> }.
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { logCall, readStdin, sleep } from "../lib/fake.mjs";
+
+const HOME = process.env.WORLD_HOME ?? process.env.HOME;
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const STATE = join(HOME, ".local", "state", "alta", "steps");
+const FAKE = join(HOME, ".fake-alta.json");
+const EXIT = { ok: 0, diff: 0, drift: 1, fail: 1, engine: 2, need: 3, blocked: 4, unsupported: 5, usage: 64, busy: 75 };
+const PARTS = {
+  machine: [], mind: ["machine"], memory: ["machine", "mind"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"],
+};
+const ANSWER_KEYS = ["slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel", "embeddings"];
+
+const argv = process.argv.slice(2);
+const read = (p, d) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return d; } };
+const fake = () => read(FAKE, {});
+const saveFake = s => writeFileSync(FAKE, JSON.stringify(s, null, 1) + "\n");
+const marker = p => { const m = read(join(STATE, `${p}.json`), null); return m?.status === "ok" ? m : null; };
+const workflows = () => {   // the module charts of the repository (modules/<id>/chart.json, kind module)
+  const dir = join(ROOT, "modules");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).sort().filter(d => read(join(dir, d, "chart.json"), null)?.kind === "module");
+};
+const SWITCH = (() => { try { return JSON.parse(readFileSync(join(HOME, ".fake-alta-step.json"), "utf8")); } catch { return {}; } })();
+const lineMs = Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);
+const failPart = SWITCH.fail ?? process.env.FAKE_ALTA_STEP_FAIL;
+const host = { os: "macos", arch: "arm64" };
+const engine = { root: "/fake/alta-os", version: "v0.0.0-fake" };
+
+function opts(rest) {
+  const o = { flags: {} };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--json" || a === "--company" || a === "--untested-platform" || a === "--secrets-stdin") o.flags[a] = true;
+    else if (["--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--model"].includes(a)) {
+      if (i + 1 >= rest.length || rest[i + 1].startsWith("--")) return { error: `${a} needs a value` };
+      o[a.slice(2)] = rest[++i];
+    } else return { error: `unknown argument ${a}` };
+  }
+  return o;
+}
+
+function answers(o) {
+  if (!o.answers) return { values: {}, log: null };
+  let st;
+  try { st = statSync(o.answers); } catch { return { error: `cannot read answers file ${o.answers}` }; }
+  const data = read(o.answers, null);
+  const log = { mode: (st.mode & 0o777).toString(8), keys: data && typeof data === "object" ? Object.keys(data).sort() : [] };
+  if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "answers file: expected an object", log };
+  const bad = Object.keys(data).filter(k => /token|password|secret|key$/i.test(k));
+  if (bad.length) return { error: `answers file: secret-looking keys refused (${bad.join(", ")})`, log };
+  const unknown = Object.keys(data).filter(k => !ANSWER_KEYS.includes(k));
+  if (unknown.length) return { error: `answers file: unknown keys ${unknown.join(", ")}`, log };
+  return { values: data, log };
+}
+
+async function say(kind, where, text, out) {
+  out.steps.push({ kind, where, text });
+  process.stderr.write(`  ${kind.padEnd(5)} ${where.padEnd(16)} ${text}\n`);
+  if (lineMs) await sleep(lineMs);
+}
+
+function emit(obj) {
+  obj.exit = EXIT[obj.status];
+  obj.summary = { diff: obj.steps.filter(s => s.kind === "DIFF").length, fail: obj.steps.filter(s => s.kind === "FAIL").length, warn: obj.steps.filter(s => s.kind === "WARN").length };
+  obj.need = obj.needs[0] ?? null;
+  process.stdout.write(JSON.stringify(obj) + "\n");
+  process.exit(obj.exit);
+}
+
+/** The sub-step lines of a part: [where, what it does, what was done]. */
+function lines(part, o, ans, st) {
+  const model = o.model ?? st.model;
+  switch (part) {
+    case "machine": return [
+      ["H1 name", "machine name left as it is", null], ["H2 power", "never sleep on AC power", "pmset -c sleep 0"],
+      ["H3 packages", "brew install git jq ripgrep node python@3.13 ollama whisper-cpp", "packages installed"],
+      ["H4 apps", "install Tailscale, Google Chrome, Obsidian", "apps installed"], ["H5 PATH", "~/.local/bin searchable", "PATH ready"],
+      ["H6 folders", "create ~/alta_system", "folders ready"], ["R5 OpenClaw app", "install OpenClaw.app", "OpenClaw.app installed"],
+      ["R6 openclaw", "install the openclaw command line", "openclaw installed"], ["S4 engine", "link the Engine commands into ~/.local/bin", "commands linked"],
+      ["S1 skills", "mirror the workshop skills", "skills mirrored"], ["S2 launchagents", "lint the LaunchAgent templates", "templates valid"],
+    ];
+    case "mind": return [
+      ["R2 model", model ? `your assistant thinks with ${model}` : "choose where your assistant thinks", model === "local" ? "downloading qwen3:4b in the background (log: ~/Library/Logs/alta-ollama-pull.log)" : `model ${model}`],
+      ["R3 claude code", "install Claude Code", "Claude Code installed"], ["R4 sign-in", "check the Claude Code sign-in", "signed in"],
+      ["R7 provider", "set OpenClaw's model provider", "provider set"], ["R8 main agent", "create the agent main", "agent main ready"],
+      ["R9 gateway", "install the Gateway service", "Gateway running"], ["R10 inference", "one live question (one paid call)", "it answered"],
+      ["R11 telegram", "later: your agent sets Telegram up with you", null], ["R13 1password", "not chosen", null],
+      ["V1 voice", "whisper model (about 550 MB), audio models, Talk voice", "local voice ready"],
+    ];
+    case "memory": return [
+      ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", "install postgresql@18 + pgvector", "Postgres running"],
+      ["S3 brain", "create the brain", "brain created"], ["S3 serve", "one shared gbrain serve (LaunchAgent)", "serve loaded"],
+      ["S3 embeddings", `embeddings: ${o.embeddings ?? "ollama"}`, "embeddings ready"], ["S3 autopilot", "install the autopilot", "autopilot on"],
+      ["X supabase", "add-on not asked", null], ["G1 gateway", "gbrain in the Gateway (one scoped token in ~/.openclaw/.env)", "mcp.servers.gbrain set"],
+    ];
+    case "agents": return [
+      ["O1 owner", `owner ${ans.slug ?? st.slug ?? "(asked)"}`, "owner recorded"], ["O2 group", "hosting later: the system stays on this machine", null],
+      ["O3 core repo", "the owner core repo", "core repo seeded"], ["O4 system.toml", "write ~/.config/alta/system.toml", "system.toml written"],
+      ["O6 language", `language ${ans.language ?? "from the system"}`, "language recorded"], ["O6 timezone", `timezone ${ans.timezone ?? "from the system"}`, "timezone recorded"],
+      ["M1 main", "Engine blocks in the main workspace", "main workspace ready"],
+      ["O7 telegram", "record the Telegram group or skip", "Telegram recorded"], ["O8 topics", "one topic per agent", "topics ready"],
+      ...["operator", "reviewer", "guardian", "architect"].flatMap((a, i) => [[`${i * 2 + 1} ${a}`, `workspace, links and Gateway entry of ${a}`, `${a} ready`], [`${i * 2 + 2} ${a}`, `automations of ${a} (created turned off)`, `${a} automations created`]]),
+    ];
+    case "map": return [["S5 map", "alta-map collect and its 15-min job; the pulse job", "system map written"]];
+    case "modules": return [
+      ...(o.with ? o.with.split(",") : []).map(w => [`W ${w}`, `install the module ${w}`, `${w} installed`]),
+      ["M2 boards", "task boards", "boards ready"], ["M3 automations", "module automations", "automations created"],
+      ["Y1 rhythm", "turn the rhythm on once", "rhythm on"], ["Y2 marker", "every automation on once, then the install marker", "install marker written"],
+    ];
+  }
+  return [];
+}
+
+/** The needs of a part, given the answers and the fake machine. */
+function needs(part, mode, o, ans, st) {
+  const n = [];
+  if (part === "mind") {
+    const model = o.model ?? st.model;
+    if (!model) n.push({ key: "model", question: "where your Daemon thinks: local, claude or codex", answer: "ALTA_MODEL=local|claude|codex" });
+    else if (mode === "apply" && model === "claude" && !existsSync(join(HOME, ".fake-claude-login"))) n.push({ key: "claude_signin", question: "sign in to Claude Code: run 'claude' once in Terminal" });
+    else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
+  }
+  if (part === "memory" && mode !== "check" && o.embeddings === "cloud" && !o.secrets.OPENAI_API_KEY && !o.secrets.VOYAGE_API_KEY) n.push({ key: "embeddings_key", question: "cloud embeddings chosen but no OpenAI/Voyage key is set for gbrain" });
+  if (part === "agents" && mode === "apply") {
+    const slug = o.slug ?? ans.slug ?? st.slug;
+    if (!slug) n.push({ key: "slug", question: "Owner slug: lowercase letters and digits, starting with a letter (e.g. the first name)", pattern: "^[a-z][a-z0-9]*$" });
+    const tg = o.channel === "none" || ans.channel === "none" ? "skip" : ans.telegram ?? st.telegram;
+    if (!tg) n.push({ key: "telegram", question: "Telegram group chat id (-100..., forum topics on), or no Telegram" });
+    else if (tg !== "skip" && !o.secrets.TELEGRAM_BOT_TOKEN) n.push({ key: "telegram_bot_token", question: "the Telegram bot token for this one run (never typed in a chat)" });
+  }
+  return n;
+}
+
+async function part(pid, rest) {
+  const mode = rest[0];
+  if (!["plan", "apply", "check"].includes(mode)) { process.stderr.write(`alta-step: ${pid} needs a mode: plan, apply or check\n`); process.exit(64); }
+  const o = opts(rest.slice(1));
+  o.secrets = {};
+  let secretLog = null;
+  if (o.flags?.["--secrets-stdin"]) {
+    const raw = await readStdin();
+    const names = [];
+    for (const l of raw.split("\n").filter(x => x.trim())) {
+      let j = null;
+      try { j = JSON.parse(l); } catch {}
+      if (!j || !["TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "VOYAGE_API_KEY"].includes(j.name) || typeof j.value !== "string" || !j.value.trim()) { o.error = "a line of the secrets on standard input is refused"; break; }
+      o.secrets[j.name] = j.value;
+      names.push(j.name);
+    }
+    const vals = Object.values(o.secrets);
+    secretLog = { names, stdinBytes: Buffer.byteLength(raw), leak: vals.some(v => argv.some(x => x.includes(v)) || Object.values(process.env).some(x => typeof x === "string" && x.includes(v))) };
+  }
+  const a = o.error ? { values: {}, log: null } : answers(o);
+  logCall("alta-step", argv, { ...(a.log ? { answers: a.log } : {}), ...(secretLog ? { secrets: secretLog } : {}) });
+  const out = { schema: "alta.step/1", part: pid, mode, status: null, exit: null, host, requires: PARTS[pid], missing: PARTS[pid].filter(r => !marker(r)),
+    platforms: { os: ["macos"], notes: {} }, steps: [], need: null, needs: [], ask: [], summary: {}, engine };
+  if (o.error || a.error) { out.status = "usage"; await say("FAIL", pid, o.error ?? a.error, out); return emit(out); }
+  if (o.with && !["memory", "modules"].includes(pid)) { out.status = "usage"; await say("FAIL", pid, "--with belongs to the modules part or the memory part", out); return emit(out); }
+  if (pid === "modules" && o.with) {
+    const known = workflows(), bad = o.with.split(",").filter(w => !known.includes(w));
+    if (bad.length) { out.status = "usage"; await say("FAIL", pid, `unknown module ${bad.join(", ")}`, out); return emit(out); }
+  }
+  if (mode === "apply" && out.missing.length) { out.status = "blocked"; await say("FAIL", pid, `apply ${pid} needs ${out.missing.join(", ")} applied first: alta-step ${out.missing[0]} apply`, out); return emit(out); }
+  if (mode === "apply" && process.env.FAKE_ALTA_STEP_BUSY === "1") { out.status = "busy"; await say("FAIL", pid, "another alta-bootstrap apply is running", out); return emit(out); }
+  const st = fake(), ans = a.values, done = !!marker(pid);
+  const ls = lines(pid, o, ans, st);
+  out.needs = needs(pid, mode, o, ans, st);
+  if (pid === "agents" && mode === "plan") {
+    if (!(ans.slug ?? st.slug)) out.ask.push({ key: "slug", question: "Owner slug", default: null });
+    if (!ans.telegram && o.channel !== "none") out.ask.push({ key: "telegram", question: "Telegram group chat id (-100...), or skip (--channel none)", default: "skip" });
+  }
+  if (mode === "check") {
+    for (const [where, what, did] of ls) await say(done ? (did ? "OK" : "SKIP") : "FAIL", where, done ? (did ?? what) : `missing: ${what}`, out);
+    out.status = done ? "ok" : "drift";
+    return emit(out);
+  }
+  if (mode === "plan") {
+    // O8: topics to create when a new Telegram group is given (as the real engine plans them: DIFF, the token asked at apply)
+    const newGroup = pid === "agents" && /^-100/.test(ans.telegram ?? "") && ans.telegram !== st.telegram && o.channel !== "none";
+    for (const [where, what, did] of ls) {
+      if (newGroup && where === "O8 topics") { await say("DIFF", where, what, out); continue; }
+      await say(done ? (did ? "OK" : "SKIP") : did ? "DIFF" : "SKIP", where, done ? (did ?? what) : what, out);
+    }
+    for (const n of out.needs) await say("NEED", n.key, n.question, out);
+    out.status = out.needs.length ? "need" : out.summary.diff || out.steps.some(s => s.kind === "DIFF") ? "diff" : "ok";
+    return emit(out);
+  }
+  // apply
+  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", embeddings_key: "S3 embeddings" };
+  const stopAt = out.needs.length ? STOP[out.needs[0].key] : null;
+  for (const [where, what, did] of ls) {
+    // O1: a short name kept for Alta System's own install (engine RESERVED_SLUGS), as the real engine refuses it.
+    const slug = o.slug ?? ans.slug ?? st.slug;
+    if (pid === "agents" && where === "O1 owner" && ["alta", "altasystem"].includes(slug) && !ans.company) {
+      await say("NEED", "company", `'${slug}' is reserved for Alta System's own install: is this that install? Otherwise choose another slug`, out);
+      await say("FAIL", where, `slug '${slug}' is reserved for Alta System's own install: choose another short name (your first name, for example)`, out);
+      out.status = "fail";
+      return emit(out);
+    }
+    if (stopAt && where === stopAt) {
+      for (const n of out.needs) await say("NEED", n.key, n.question, out);
+      out.status = "need";
+      return emit(out);
+    }
+    if (failPart === pid && where === ls[Math.floor(ls.length / 2)][0]) {
+      await say("FAIL", where, `${what}: failed (FAKE_ALTA_STEP_FAIL)`, out);
+      // A second blocking line, as the real engine gives several (one per sub-step it could not do).
+      const after = ls[Math.floor(ls.length / 2) + 1];
+      if (after) await say("FAIL", after[0], `${after[1]}: existing entries point elsewhere, never replaced (FAKE_ALTA_STEP_FAIL)`, out);
+      out.status = "fail";
+      return emit(out);
+    }
+    await say(did ? "OK" : "SKIP", where, did ?? what, out);
+    // The local model: the real engine waits for its background download (`ollama pull`), saying its percentage
+    // (engine/lib/alta_machine.py wait_pull). Plain lines, not report lines.
+    if (pid === "mind" && where === "R2 model" && (o.model ?? st.model) === "local") {
+      for (const l of ["waiting for qwen3:4b to finish downloading (log: ~/Library/Logs/alta-ollama-pull.log)", ...[12, 47, 88].map(p => `downloading the local model qwen3:4b: ${p}%`)]) {
+        process.stderr.write(`  ${l}\n`);
+        if (lineMs) await sleep(lineMs);
+      }
+    }
+  }
+  if (out.needs.length) { for (const n of out.needs) await say("NEED", n.key, n.question, out); out.status = "need"; return emit(out); }
+  const s = fake();
+  if (pid === "mind") s.model = o.model ?? s.model;
+  // R7, as the real engine (engine/lib/alta_machine.py r7_provider): OpenClaw's model provider is set up when none
+  // answers yet (the fake openclaw's default model, $WORLD_HOME/.fake-openclaw-models.json); one already set is kept,
+  // unless --model local asks for the local mind (models set ollama/…). Claude or Codex asked over another provider
+  // is OpenClaw's own sign-in: the game's "Connect OpenClaw" step does it before this part runs again.
+  if (pid === "mind" && s.model) {
+    const mf = join(HOME, ".fake-openclaw-models.json");
+    const m = read(mf, { defaultModel: null, resolvedDefault: null, auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } });
+    if (o.model === "local" && m.resolvedDefault && !String(m.resolvedDefault).startsWith("ollama/")) { m.defaultModel = m.resolvedDefault = "ollama/qwen3:4b"; writeFileSync(mf, JSON.stringify(m)); }
+    if (!m.resolvedDefault) {
+      if (s.model === "local") m.defaultModel = m.resolvedDefault = "ollama/qwen3:4b";
+      else if (s.model === "claude") {
+        m.auth.runtimeAuthRoutes = [...(m.auth.runtimeAuthRoutes ?? []).filter(r => r.provider !== "anthropic"), { provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }];
+        m.defaultModel = m.resolvedDefault = "anthropic/claude-opus-5-5";
+      } else if (s.model === "codex") {
+        m.auth.providersWithOAuth = [...new Set([...(m.auth.providersWithOAuth ?? []), "openai"])];
+        m.defaultModel = m.resolvedDefault = "openai/gpt-5.5";
+      }
+      writeFileSync(mf, JSON.stringify(m));
+    }
+  }
+  if (pid === "agents") { s.slug = o.slug ?? ans.slug ?? s.slug; s.telegram = o.channel === "none" ? "skip" : ans.telegram ?? s.telegram; }
+  if (pid === "modules" && o.with) s.modules = [...new Set([...(s.modules ?? []), ...o.with.split(",")])];
+  saveFake(s);
+  // V1 (local voice) sets OpenClaw's audio models, as the real engine does: written in the fake openclaw's config.
+  if (pid === "mind" && (!o.steps || o.steps.split(",").includes("V1"))) {
+    const cfg = join(HOME, ".fake-openclaw-config.json");
+    writeFileSync(cfg, JSON.stringify({ ...read(cfg, {}), "tools.media.models": [{ provider: "local", model: "whisper" }] }));
+  }
+  mkdirSync(STATE, { recursive: true });
+  writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {} }) + "\n");
+  // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.
+  const map = process.env.WORLD_MAP;
+  if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
+  if (map && pid === "modules" && o.with) {
+    const m = read(map, null);
+    if (m) {
+      m.installs = m.installs ?? [];
+      for (const w of o.with.split(",")) { const i = m.installs.find(x => x.module === w); if (i) i.state = "running"; else m.installs.push({ module: w, state: "running" }); }
+      writeFileSync(map, JSON.stringify(m, null, 1) + "\n");
+    }
+  }
+  out.status = "ok";
+  return emit(out);
+}
+
+function list() {
+  logCall("alta-step", argv);
+  const known = workflows();
+  const obj = { schema: "alta.steps/1", host, engine,
+    parts: Object.entries(PARTS).map(([id, requires]) => ({ id, title: id, requires, steps: [], what: "", platforms: { os: ["macos"] }, supported: true, applied: marker(id) ? { at: marker(id).at, engine: engine.version } : null })),
+    modules: known.map(id => ({ id, kind: "workflow", path: `modules/${id}`, summary: "", platforms: { os: ["macos"] }, supported: true, why: null })),
+    agents: ["architect", "guardian", "operator", "reviewer"].map(id => ({ id, kind: "agent", path: `agents/${id}`, supported: true, why: null })) };
+  process.stdout.write(JSON.stringify(obj) + "\n");
+  process.exit(0);
+}
+
+if (!argv.length || ["-h", "--help", "help"].includes(argv[0])) { process.stdout.write("alta-step (fake): list [--json] | <part> plan|apply|check [options]\n"); process.exit(argv.length ? 0 : 64); }
+if (argv[0] === "list") list();
+else if (Object.hasOwn(PARTS, argv[0])) await part(argv[0], argv.slice(1));
+else { process.stderr.write(`alta-step: unknown part ${argv[0]}\n`); process.exit(64); }

@@ -1,0 +1,40 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "first-errand",
+      "uid": "core.first-errand",
+      "act": 1,
+      "giver": "operator",
+      "title": { "en": "Send the operator on a first errand", "fr": "Envoie l'opérateur en première course" },
+      "summary": { "en": "Write what you want, send an agent, watch it go and come back with the answer.", "fr": "Écris ce que tu veux, envoie un agent, regarde-le partir et revenir avec la réponse." },
+      "requires": ["core.mail"],
+      "reward": { "xp": 40 },
+      "steps": [
+        {
+          "id": "errand",
+          "kind": "mission",
+          "title": { "en": "Ask for today's three most important mails", "fr": "Demande les trois mails les plus importants du jour" },
+          "mission": {
+            "agent": "operator",
+            "brief": { "en": "Read today's mail and tell me the three that matter most, one line each.", "fr": "Lis le courrier du jour et dis-moi les trois qui comptent le plus, une ligne chacun." },
+            "editable": true,
+            "target": "module:google"
+          }
+        },
+        {
+          "id": "second-opinion",
+          "kind": "mission",
+          "optional": true,
+          "title": { "en": "Ask the reviewer to double-check", "fr": "Demande au vérificateur de revérifier" },
+          "mission": {
+            "agent": "reviewer",
+            "brief": { "en": "Check the operator's list of important mails: did it miss anything?", "fr": "Vérifie la liste de mails importants de l'opérateur : a-t-il oublié quelque chose ?" },
+            "editable": false
+          }
+        }
+      ]
+    }
+  ]
+}

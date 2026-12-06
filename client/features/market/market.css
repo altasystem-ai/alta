@@ -1,0 +1,58 @@
+/* The catalogue window. Colours come from the active universe (CSS variables of the skin); spacing and radii from the
+   UI kit's tokens (packages/ui/styles/tokens.css), with the same numbers as fallbacks. */
+.mkt { flex: 1; }
+.mkt > * { max-width: 1040px; }
+.mktHead h3 { font-size: 20px; color: var(--panelInk); text-transform: none; letter-spacing: normal; }
+.mktBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--aui-space-3, 12px); margin: var(--aui-space-2, 8px) 0 var(--aui-space-4, 16px); }
+.mktField { display: flex; flex-direction: column; gap: var(--aui-space-1, 4px); min-width: 140px; }
+.mktSearch { flex: 1 1 240px; }
+.mktLabel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mktField input, .mktField select { font: 14px/1.4 var(--body); color: var(--panelInk); background: color-mix(in srgb, var(--panel) 80%, #000); border: 1px solid var(--line); border-radius: var(--aui-radius-sm, 8px); padding: 8px 10px; min-height: 38px; }
+.mktField input:focus-visible, .mktField select:focus-visible, .mktTick input:focus-visible, .mktCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mktTicks { display: flex; flex-wrap: wrap; gap: var(--aui-space-2, 8px) var(--aui-space-4, 16px); padding-bottom: 8px; }
+.mktTick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.mktTick input { width: 16px; height: 16px; accent-color: var(--accent); }
+.mktList { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--aui-space-3, 12px); }
+.mktCard { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--panelInk); cursor: pointer; padding: 12px 14px; border-radius: var(--aui-radius-md, 12px); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.mktCard:hover { border-color: var(--accent); }
+.mktCardHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mktName { font-size: 15px; }
+.mktVer { font: 12px var(--aui-font-mono, ui-monospace, monospace); color: var(--muted); }
+.mktBy { font-size: 12px; color: var(--muted); }
+.mktSummary { margin: 0; font-size: 13px; line-height: 1.45; }
+.mktBadges { display: flex; flex-wrap: wrap; gap: 6px; }
+.mktBadge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.mktBadge.loc.local, .mktBadge.audit.pass, .mktBadge.risk.low { border-color: var(--ok); color: var(--ok); }
+.mktBadge.loc.local-first, .mktBadge.audit.review, .mktBadge.audit.warn, .mktBadge.risk.medium, .mktBadge.audit.pending { border-color: var(--warn); color: var(--warn); }
+.mktBadge.loc.cloud { border-style: dashed; }
+.mktBadge.risk.high, .mktBadge.audit.malicious, .mktBadge.audit.error { border-color: var(--bad); color: var(--bad); }
+.mktBadge.have { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.mktWarn { color: var(--warn); font-size: 13px; }
+.mktCmds { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.mktCmd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mktCmd code { font: 13px var(--aui-font-mono, ui-monospace, monospace); padding: 6px 10px; border-radius: var(--aui-radius-sm, 8px); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow-wrap: anywhere; user-select: all; }
+.mktPage { display: flex; flex-direction: column; gap: var(--aui-space-3, 12px); }
+.mktBack { align-self: flex-start; }
+.mktHead h3 { margin: 0 0 2px; }
+.mktInstall { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: var(--aui-radius-md, 12px); border: 1px solid var(--line); }
+.mktInstall p { margin: 0; flex: 1 1 260px; font-size: 13px; }
+.mktInstall .mktCmd { flex-basis: 100%; }
+.mktWhy { color: var(--warn); }
+.mktOk { color: var(--ok); }
+.mktNote { color: var(--warn); }
+.mktGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--aui-space-3, 12px); }
+.mktSec { padding: 10px 14px; border-radius: var(--aui-radius-md, 12px); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.mktSec h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mktSec p { margin: 4px 0; font-size: 13px; }
+.mktLines { margin: 4px 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.mktFiles { font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 12px; }
+.mktHosts { display: block; color: var(--muted); font-size: 12px; }
+.mktVersions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mktVHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mktChanges { margin: 2px 0 0; font-size: 13px; }
+.mktReport { color: var(--accent); }
+@media (max-width: 560px) {
+  .mktField { min-width: 0; flex: 1 1 100%; }
+  .mktList, .mktGrid { grid-template-columns: 1fr; }
+  .mktInstall .btn.primary { flex: 1 1 100%; min-height: 44px; }
+}

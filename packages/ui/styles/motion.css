@@ -1,0 +1,41 @@
+/* Alta UI motion (docs/ui/DESIGN.md §5): named patterns, tokens only. Movement always follows a data-state change;
+   a flow never waits for it. Under reduced motion (the system setting, or data-motion="off" on an ancestor) there is
+   no movement at all: fades are capped at `instant`, keyframes are off, the unknown progress is a still stripe. */
+@layer aui.motion {
+  @keyframes aui-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes aui-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px); } }
+  @keyframes aui-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes aui-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @keyframes aui-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes aui-mark-fill { from { transform: scale(.6); opacity: .4; } to { transform: none; opacity: 1; } }
+  @keyframes aui-seal { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+  @keyframes aui-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* Enter: a part arriving (opacity and 8 px up). Exit: kept with data-exit until animationend. */
+  :where([data-aui]) :where([data-enter]),
+  :where([data-aui][data-enter]) { animation: aui-enter var(--aui-dur-base) var(--aui-ease-enter) both; }
+  :where([data-aui]) :where([data-exit]) { animation: aui-exit var(--aui-dur-fast) var(--aui-ease-exit) both; }
+
+  /* Waiting on a person: the mark pulses, no spinner. */
+  :where([data-aui]) :where([data-pulse]) { animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite; }
+
+  /* Unknown progress: a sweep on the bar only. */
+  :where([data-aui="run-progress"][data-progress="unknown"]) :where([data-part="bar-fill"]) {
+    animation: aui-sweep var(--aui-dur-sweep) linear infinite;
+  }
+
+  /* Success: the step mark fills (emphasis), the seal appears, in sequence. */
+  :where([data-aui="step-chain"]) :where([data-part="step"][data-state="done"][data-fresh]) :where([data-part="mark"]) {
+    animation: aui-mark-fill var(--aui-dur-mark) var(--aui-ease-emphasis) both;
+  }
+  :where([data-aui="proof-badge"][data-state="pass"][data-fresh]) :where([data-part="seal"]) {
+    animation: aui-seal var(--aui-dur-fast) var(--aui-ease-enter) var(--aui-dur-mark) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-aui]), :where([data-aui]) * { animation-name: none !important; scroll-behavior: auto !important; }
+    :where([data-aui="run-progress"][data-progress="unknown"]) :where([data-part="bar-fill"]) { transform: none; }
+  }
+  :where([data-motion="off"]) :where([data-aui]), :where([data-motion="off"]) :where([data-aui]) *,
+  :where([data-aui][data-motion="off"]), :where([data-aui][data-motion="off"]) * { animation-name: none !important; scroll-behavior: auto !important; }
+}

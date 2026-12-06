@@ -1,0 +1,33 @@
+{
+ "id": "claw",
+ "order": 2,
+ "name": "Alta World",
+ "tagline": "Every mind is an ocean.",
+ "version": "0.1.0",
+ "languages": [
+  "en",
+  "fr"
+ ],
+ "fonts": {
+  "display": "'Avenir Next', 'Trebuchet MS', sans-serif",
+  "body": "'Avenir Next', 'Helvetica Neue', sans-serif"
+ },
+ "distinctive": [
+  "claw",
+  "ocean",
+  "reef",
+  "coral",
+  "jellyfish",
+  "molt",
+  "pearl",
+  "buoy",
+  "conch",
+  "seadragon",
+  "hermit crab",
+  "pistol shrimp",
+  "tortoise",
+  "the den",
+  "surface",
+  "tide"
+ ]
+}

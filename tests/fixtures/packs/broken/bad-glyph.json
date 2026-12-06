@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "art.kinds.peer.shape": "sword"
+ },
+ "reason": "art.kinds.peer.shape unknown"
+}

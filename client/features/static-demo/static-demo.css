@@ -1,0 +1,6 @@
+/* The badge of the static demo (lot DM): bottom left, above the minimap, out of the way of the HUD. */
+#staticDemo { position: fixed; left: 14px; bottom: 196px; z-index: 30; max-width: 232px; padding: 6px 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--panelInk); border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  font: 12px/1.35 var(--body); pointer-events: none; backdrop-filter: blur(6px); }
+#staticDemo b { display: block; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+#staticDemo small { display: block; opacity: .8; }

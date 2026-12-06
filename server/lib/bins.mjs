@@ -1,0 +1,48 @@
+// Where the programs the server runs are found. An app started from the Finder gets PATH=/usr/bin:/bin:/usr/sbin:/sbin,
+// where `openclaw` (in /opt/homebrew/bin) cannot be found (PLAN-DMG §2.7). The search keeps the PATH the server was
+// started with first, so a server started from a terminal finds the very same programs as before, then adds a fixed
+// list of folders. In the Mac app (--packaged) the fixed list comes first: a Mac without the Command Line Tools has
+// /usr/bin/git and /usr/bin/python3, which only open Apple's "install the tools" dialog, and they must not hide the
+// real ones in /opt/homebrew/bin. WORLD_BIN_PATH replaces the whole list (tests); WORLD_OPENCLAW names the openclaw
+// program itself.
+// Children get the same PATH, so a program they run in turn is found the same way.
+
+import { accessSync, constants, statSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
+import { HOME } from "./paths.mjs";
+import { PACKAGED } from "./args.mjs";
+import { SANDBOX, assertSandbox } from "./sandbox.mjs";
+
+export const KNOWN = ["openclaw", "python3.13", "git", "brew", "claude"];
+
+// ~/.bun/bin: gbrain (the memory part installs it with Bun).
+export const EXTRA = [join(HOME, ".openclaw/bin"), join(HOME, ".local/bin"), join(HOME, ".bun/bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin"];
+const split = s => String(s ?? "").split(delimiter).filter(Boolean);
+
+/** The folders searched, in order. */
+export const BIN_PATH = process.env.WORLD_BIN_PATH !== undefined
+  ? split(process.env.WORLD_BIN_PATH)
+  : [...new Set(PACKAGED ? [...EXTRA, ...split(process.env.PATH)] : [...split(process.env.PATH), ...EXTRA])];
+
+const executable = p => { try { accessSync(p, constants.X_OK); return statSync(p).isFile(); } catch { return false; } };
+
+const found = new Map();
+/** Full path of a program, or its bare name when it is nowhere (running it then fails as it did before). */
+export function bin(name) {
+  if (name === "openclaw" && process.env.WORLD_OPENCLAW) { assertSandbox({ home: HOME, programs: [process.env.WORLD_OPENCLAW] }); return process.env.WORLD_OPENCLAW; }
+  if (found.has(name)) return found.get(name);
+  for (const dir of BIN_PATH) {
+    const p = join(dir, name);
+    // In the test sandbox (WORLD_SANDBOX=1) a program outside tests/fakes/ throws instead of running.
+    if (executable(p)) { assertSandbox({ home: HOME, programs: [p] }); found.set(name, p); return p; }
+  }
+  return name;
+}
+export const openclaw = () => bin("openclaw");
+
+/** Environment for a child process: the parent's, with the same PATH as the search. */
+// The folder of the node running the server comes last, so a node script among the programs (the test fakes) runs.
+// In the Mac app the server runs on Electron, which is no `node`: a test of the built app names the folder of a real
+// node for the fakes (WORLD_NODE_DIR, read only with the sandbox on).
+const NODE_DIR = SANDBOX && process.env.WORLD_NODE_DIR ? process.env.WORLD_NODE_DIR : dirname(process.execPath);
+export const childEnv = (extra = {}) => ({ ...process.env, PATH: [...new Set([...BIN_PATH, NODE_DIR])].join(delimiter), ...extra });

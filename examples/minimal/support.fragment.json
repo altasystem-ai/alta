@@ -1,0 +1,23 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "minimal-mic",
+      "uid": "core.minimal-mic",
+      "act": 2,
+      "giver": "daemon",
+      "title": { "en": "Let it hear you", "fr": "Laisse-le t'entendre" },
+      "reward": { "xp": 20 },
+      "support": { "platforms": [{ "os": "macos", "min": "14" }], "hosted": "no", "needs": ["audio"] },
+      "steps": [
+        {
+          "id": "mic",
+          "kind": "check",
+          "title": { "en": "The microphone is allowed", "fr": "Le micro est autorisé" },
+          "check": { "type": "permission", "name": "microphone" }
+        }
+      ]
+    }
+  ]
+}

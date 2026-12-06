@@ -1,0 +1,2 @@
+ok   morning-brief (chart)
+1 checked, 0 errors, 0 warnings

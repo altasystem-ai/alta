@@ -1,0 +1,120 @@
+// The server as the Mac app starts it (shell/main.cjs): a free port announced over IPC, --packaged, and the programs
+// found with the bare PATH of an app opened from the Finder. Plus the copy of Alta OS the app makes on first start.
+import { describe, expect, it, afterEach } from "vitest";
+import { fork, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { request } from "node:http";
+import { FAKES, ROOT, calls } from "./helpers/server";
+import { altaOsDir, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
+
+const SERVER = join(ROOT, "server", "server.mjs");
+const procs: ChildProcess[] = [];
+afterEach(() => { for (const p of procs.splice(0)) p.kill("SIGKILL"); });
+
+/** Forks the server with an IPC channel, as the app does; resolves with its announced address and its output. */
+function forkServer(args: string[], env: Record<string, string>) {
+  let out = "";
+  const p = fork(SERVER, args, { env, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+  procs.push(p);
+  p.stdout!.on("data", c => { out += c; });
+  p.stderr!.on("data", c => { out += c; });
+  return new Promise<{ port: number; url: string; out: () => string; proc: ChildProcess }>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`no world-ready: ${out}`)), 10000);
+    p.on("message", (m: any) => { if (m?.type === "world-ready") { clearTimeout(t); resolve({ port: m.port, url: m.url, out: () => out, proc: p }); } });
+    p.on("exit", code => { clearTimeout(t); reject(new Error(`exited ${code}: ${out}`)); });
+  });
+}
+
+const home = () => mkdtempSync(join(tmpdir(), "world-shell-"));
+const base = (h: string, extra: Record<string, string> = {}) => ({
+  WORLD_HOME: h, WORLD_SANDBOX: "1", FAKE_LOG: join(h, "calls.jsonl"), WORLD_BIN_PATH: join(FAKES, "bin"),
+  WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
+});
+
+describe("the server started by the Mac app", () => {
+  it("--port 0: the system picks a port, announced over IPC with the token; Host is checked against that port", async () => {
+    const h = home();
+    const s = await forkServer(["--port", "0", "--demo", "--packaged"], base(h));
+    expect(s.port).toBeGreaterThan(0);
+    const url = new URL(s.url);
+    expect(url.host).toBe(`127.0.0.1:${s.port}`);
+    const token = url.searchParams.get("t")!;
+    expect(token.length).toBeGreaterThan(20);
+    // the link with its token is never printed when the app listens
+    expect(s.out()).not.toContain(token);
+    const ok = await fetch(`http://127.0.0.1:${s.port}/api/game`, { headers: { "X-World-Token": token } });
+    expect(ok.status).toBe(200);
+    // fetch cannot set Host: a plain request does
+    const bad = await new Promise<number>(r => request({ host: "127.0.0.1", port: s.port, path: "/api/game", headers: { "X-World-Token": token, Host: "127.0.0.1:8790" } },
+      res => { res.resume(); r(res.statusCode!); }).end());
+    expect(bad).toBe(403);
+  });
+
+  it("ends when the app (its parent) goes away", async () => {
+    const s = await forkServer(["--port", "0", "--demo"], base(home()));
+    const gone = new Promise(r => s.proc.on("exit", r));
+    s.proc.disconnect();
+    await expect(gone).resolves.toBe(0);
+  });
+
+  it("with PATH=/usr/bin:/bin (an app opened from the Finder) it finds openclaw in ~/.local/bin", async () => {
+    const h = home();
+    mkdirSync(join(h, ".local", "bin"), { recursive: true });
+    symlinkSync(join(FAKES, "bin", "openclaw"), join(h, ".local", "bin", "openclaw"));
+    const env = base(h, { PATH: "/usr/bin:/bin" });
+    delete (env as any).WORLD_BIN_PATH; delete (env as any).WORLD_OPENCLAW;
+    // not the demo: the server asks openclaw for the gateway's port when it starts
+    const s = await forkServer(["--port", "0", "--packaged"], env);
+    for (let i = 0; i < 50 && !calls(h).length; i++) await new Promise(r => setTimeout(r, 100));
+    expect(calls(h).map(c => c.argv.join(" "))).toContain("config get gateway.port");
+    expect(s.out()).not.toMatch(/sandbox:/);
+  });
+
+  it("--packaged copies Alta OS (engine, modules, agents) to ~/alta_system/alta-os and names it to its children", async () => {
+    const h = home();
+    const s = await forkServer(["--port", "0", "--demo", "--packaged"], base(h));
+    const dir = join(h, "alta_system", "alta-os");
+    expect(s.out()).toContain("Alta OS: ~/alta_system/alta-os (copied)");
+    expect(existsSync(join(dir, "engine", "install-alta-os.sh"))).toBe(true);
+    expect(existsSync(join(dir, "engine", "scripts", "install", "alta-step"))).toBe(true);
+    expect(statSync(join(dir, "engine", "install-alta-os.sh")).mode & 0o111).not.toBe(0);
+    expect(existsSync(join(dir, "modules", "sunrise", "chart.json"))).toBe(true);
+    expect(existsSync(join(dir, "agents"))).toBe(true);
+  });
+});
+
+describe("ensureAltaOs", () => {
+  const root = () => {
+    const r = mkdtempSync(join(tmpdir(), "world-app-"));
+    for (const p of ["engine", "modules", "agents"]) { mkdirSync(join(r, p)); writeFileSync(join(r, p, "a.txt"), p); }
+    writeFileSync(join(r, "package.json"), JSON.stringify({ version: "1.0.0" }));
+    return r;
+  };
+  it("copies once, then leaves its own copy alone until the app changes", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("copied");
+    expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8"))).toMatchObject({ app: "1.0.0" });
+    writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+    writeFileSync(join(r, "package.json"), JSON.stringify({ version: "1.1.0" }));
+    writeFileSync(join(r, "engine", "a.txt"), "new");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");
+    expect(existsSync(join(dir, "engine", "kept.txt"))).toBe(true); // nothing is deleted
+  });
+  it("never touches a folder that is not its copy (an Alta OS checkout)", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    mkdirSync(join(dir, "engine"), { recursive: true });
+    writeFileSync(join(dir, "engine", "a.txt"), "theirs");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("theirs");
+    expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("theirs");
+    expect(existsSync(join(dir, MARKER))).toBe(false);
+  });
+  it("ALTA_OS_DIR (absolute) names the folder", () => {
+    expect(altaOsDir({ ALTA_OS_DIR: "/x/y" }, "/h")).toBe("/x/y");
+    expect(altaOsDir({ ALTA_OS_DIR: "rel" }, "/h")).toBe("/h/alta_system/alta-os");
+    expect(altaOsDir({}, "/h")).toBe("/h/alta_system/alta-os");
+  });
+});

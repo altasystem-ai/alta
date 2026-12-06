@@ -1,0 +1,2 @@
+created my-sign-in/quests.json (signin, id my-sign-in)
+next: edit the texts, then `alta lint my-sign-in`, then `alta dev my-sign-in`

@@ -1,0 +1,8 @@
+{
+  "_note": "Demo fixture: the probes of Maya's invented machine, as server/sources.mjs measures them on a real one. ok false opens a system quest.",
+  "probes": [
+    { "id": "openclaw", "ok": true },
+    { "id": "gateway", "ok": false },
+    { "id": "map", "ok": true }
+  ]
+}

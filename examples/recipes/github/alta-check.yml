@@ -1,0 +1,27 @@
+# .github/workflows/alta-check.yml: checks every content file of the repository on each push and pull request.
+name: alta lint
+on: [push, pull_request]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install alta
+        run: |
+          git clone --depth 1 https://github.com/altasystem-ai/alta.git "$RUNNER_TEMP/alta-os"
+          npm install --prefix "$RUNNER_TEMP/alta-os"
+          npm install --global "$RUNNER_TEMP/alta-os/tools/cli"
+      - name: Check the content
+        run: alta lint .
+      - name: Keep the report as JSON
+        if: failure()
+        run: alta lint . --json > alta-check.json || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: alta-check
+          path: alta-check.json

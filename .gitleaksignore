@@ -1,0 +1,8 @@
+# Findings gitleaks may ignore: each line is one fingerprint (commit:file:rule:line, or file:rule:line for
+# `gitleaks dir`), reviewed by hand. Only documented non-secrets go here: test fixtures whose value is fake on
+# purpose. Never a real credential: a real one is rotated first, then removed, and never ignored.
+#
+# The fake values that stay in the tree are allowed by value, with their reason, in .gitleaks.toml (App Store Connect
+# ids, the redactor's API key, the secret-field marker). The docs' example signing key is
+# derived at run time from a fixed seed (docs-site/scripts/gen-marketplace.mjs) and is never written: nothing to
+# ignore. This file holds fingerprints that a value rule cannot reach; none is needed today.

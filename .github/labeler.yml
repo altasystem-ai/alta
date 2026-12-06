@@ -1,0 +1,105 @@
+# Labels by path, applied by workflows/labeler.yml (actions/labeler). Labels by size and by author are set by the
+# same workflow without this file. Every label used here is listed in docs/oss/github-settings.proposed.md.
+
+area:engine:
+  - changed-files:
+      - any-glob-to-any-file:
+          - engine/**
+          - modules/**
+          - skills/**
+
+area:agents:
+  - changed-files:
+      - any-glob-to-any-file:
+          - agents/**
+
+area:game:
+  - changed-files:
+      - any-glob-to-any-file:
+          - client/**
+          - server/**
+          - content/**
+          - universes/**
+
+area:core:
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/**
+
+area:sdk-cli:
+  - changed-files:
+      - any-glob-to-any-file:
+          - packages/sdk/**
+          - tools/**
+
+area:ui-kit:
+  - changed-files:
+      - any-glob-to-any-file:
+          - packages/ui/**
+          - packages/ui-core/**
+
+area:desktop:
+  - changed-files:
+      - any-glob-to-any-file:
+          - shell/**
+          - build/**
+          - electron-builder.yml
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**
+          - docs-site/**
+          - rfcs/**
+          - "*.md"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - scripts/ci/**
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - package-lock.json
+          - "**/package.json"
+
+# A change to a standard: the standard pages, their validators and the closed lists.
+spec-change:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/standards/**
+          - core/charts/**
+          - core/runs/executors.ts
+          - packages/sdk/src/rules.ts
+
+# Same list as .github/security-paths.yml (checked by scripts/ci/check-workflows.mjs).
+security-sensitive:
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/runs/executors.ts
+          - core/runs/signin.ts
+          - server/checks/signin.mjs
+          - packages/sdk/src/signin.ts
+          - core/charts/chart.ts
+          - core/charts/repairs.ts
+          - server/exec/**
+          - server/lib/secrets.mjs
+          - server/lib/sandbox.mjs
+          - server/lib/caps.mjs
+          - server/http.mjs
+          - packages/ui/src/elements/secret-field.ts
+          - packages/ui-core/src/secret.ts
+          - server/routes/runs.mjs
+          - server/runs/engine.mjs
+          - server/charts/grants.mjs
+          - agents/**/exec-approvals.json
+          - agents/EXEC-APPROVALS-FLOOR.md
+          - engine/scripts/install/**
+          - engine/hooks/**
+          - .github/**
+          - scripts/ci/**
+          - .gitleaks.toml
+          - package-lock.json
+          - tests/fakes/**

@@ -1,0 +1,8 @@
+{
+ "schema": "alta.broken-pack/test",
+ "base": "ref-tide",
+ "set": {
+  "onboarding.beats.1.quest": "core.nowhere"
+ },
+ "reason": "onboarding:"
+}

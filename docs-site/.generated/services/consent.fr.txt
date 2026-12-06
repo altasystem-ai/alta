@@ -1,0 +1,15 @@
+Morning Brief demande : 1 agent(s) : Helper ; 3 connexion(s). Chaque changement montre sa propre carte avant de tourner.
+
+- Morning Brief pensera avec ton abonnement Claude · changer
+- Morning Brief t'écrira sur Telegram · changer
+
+Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
+- Il installe des programmes sur ta machine.
+- Il te demande de te connecter (Claude, Telegram).
+- Un agent écrit sur une messagerie (Telegram).
+- Un agent peut aller sur le réseau où il veut (message).
+- Il parle à des services en ligne quand il tourne (Claude, Telegram).
+
+A besoin de services en ligne pour marcher.
+- Claude : Il pense avec ton abonnement Claude : ce que tu demandes part chez Claude. Il faut un compte payant. Ce qui sort de ta machine : ce que tu demandes.
+- Telegram : Il t'écrit sur Telegram. Il faut un compte. Ce qui sort de ta machine : des messages.

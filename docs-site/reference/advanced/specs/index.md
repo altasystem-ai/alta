@@ -1,0 +1,39 @@
+---
+title: "Standards (posed in phase P0b, tag `v2-base`)"
+type: "reference"
+---
+
+# Standards (posed in phase P0b, tag `v2-base`)
+
+<p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/README.md"><code>docs/standards/README.md</code></a> · <code>npm run docs:gen</code></p>
+
+Status: **alpha**, every format below (decided on 2026-12-06): it can still change before its 1.0.
+
+One page per contract. Each page says where the types and the validator live and the rules the validator enforces.
+The code is the reference: a page that disagrees with its file is wrong, fix the page. Changing a contract means a
+new schema version, agreed by every lot that uses it.
+
+| Page | Schema | Code |
+|---|---|---|
+| [alta-game-0.3](alta-game-0.3) | `alta.game/0.3`, `alta.quests/0.3`: inputs, secrets, `human`, `provenBy`, new checks | [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard), [`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs) |
+| [alta-game-0.2](alta-game-0.2) | `alta.game/0.2`, `alta.quests/0.2` (read by 0.3) | [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard) |
+| [alta-onboarding-0.2](alta-onboarding-0.2) | `alta.onboarding/0.2` | [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) |
+| [alta-cinematics-0.1](alta-cinematics-0.1) | `alta.cinematics/0.1` | [`core/cinematics/cinematics.ts`](/reference/advanced/core-api/cinematics-cinematics) |
+| [alta-universe-0.1](alta-universe-0.1) | `alta.universe/0.1`, `alta.art/0.1` | [`core/universe/pack.ts`](/reference/advanced/core-api/universe-pack) |
+| [alta-chart-0.1](alta-chart-0.1) | `alta.chart/0.1` (Agent Charts), `alta.catalog/0.2`, `alta.license/0.2` | [`core/charts/`](https://github.com/altasystem-ai/alta/tree/main/core/charts) |
+| [alta-index-0.1](alta-index-0.1) | `alta.index/0.1` (a chart repository's index), `alta.repos/0.1` (the repositories a machine reads) | [`core/charts/index-format.ts`](/reference/advanced/core-api/charts-index-format), [`core/charts/repos.ts`](/reference/advanced/core-api/charts-repos) |
+| [alta-attestation-0.1](alta-attestation-0.1) | `alta.attestation/0.1`: DSSE envelopes and in-toto statements that say who signed which files of a chart, the index signature, the computed risk level | [`core/charts/attest.ts`](/reference/advanced/core-api/charts-attest), [`core/charts/risk.ts`](/reference/advanced/core-api/charts-risk), `tools/cli/src/{attest,verify}.ts` |
+| [platform](platform) | `Support`, `Host`, `PerOS` | [`core/platform/platform.ts`](/reference/advanced/core-api/platform-platform) |
+| [resources](resources) | `Resources`: what a step, a choice or an executor needs of the machine | [`core/platform/resources.ts`](/reference/advanced/core-api/platform-resources), [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs) |
+| [missions](missions) | mission request and states | [`core/missions/missions.ts`](/reference/advanced/core-api/missions-missions) |
+| [runs-routes-checks](runs-routes-checks) | executors, run engine, routes, checks | [`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors), [`server/runs/`](https://github.com/altasystem-ai/alta/tree/main/server/runs), [`server/routes/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/index.mjs), [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs) |
+| [hosted-mode](hosted-mode) | local and hosted modes, capabilities, sandbox | `server/lib/{mode,caps,sandbox}.mjs` |
+| [client-extension-points](client-extension-points) | registry and bus | `client/app/{registry,bus}.ts` |
+| [alta-control-0.1](alta-control-0.1) | what the open server expects from a host: signed header, world agent | [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs), [`server/routes/host.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/host.mjs) |
+| [alta-install-0.1](alta-install-0.1) | the single Alta OS install script | [`core/install/alta-os.ts`](/reference/advanced/core-api/install-alta-os) |
+| [test-fakes](test-fakes) | fake programs, e2e servers | [`tests/fakes/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes), [`tests/e2e/fixtures.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/e2e/fixtures.ts), `playwright.config.ts` |
+| UI components ([`docs/ui/DESIGN.md`](https://github.com/altasystem-ai/alta/blob/main/docs/ui/DESIGN.md), internal) | `@altasystem/ui-core`, `@altasystem/ui`: renders `alta.chart/0.1` and the quest standard; adds no field, no executor, no route | `packages/ui-core/`, `packages/ui/` |
+
+Common rules: neutral words only in `core/`, `content/`, `client/`, [`universes/_kit/`](https://github.com/altasystem-ai/alta/tree/main/universes/_kit) and
+[`tests/fakes/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) (say `entity`, never a word of one universe; [`tests/purity.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/purity.test.ts)); nothing downloaded adds to a
+closed list (executors, actions, check types, routes); nothing is run as code from a file.

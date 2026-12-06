@@ -1,0 +1,1805 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.universe.schema.json",
+  "title": "alta.universe/0.1: a universe pack (data only)",
+  "$ref": "#/$defs/universe",
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "fill": {
+      "anyOf": [
+        {
+          "enum": [
+            "bg",
+            "bg2",
+            "ink",
+            "muted",
+            "accent",
+            "ok",
+            "warn",
+            "bad",
+            "mock",
+            "panel",
+            "panelInk",
+            "line"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      ],
+      "description": "A colour: a key of the palette (`accent`, `ink`…) or `#rrggbb`."
+    },
+    "glyph": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "enum": [
+            "orb",
+            "ring",
+            "poly",
+            "star",
+            "crystal",
+            "blob",
+            "spire",
+            "shell",
+            "leaf",
+            "flame",
+            "drop",
+            "gear"
+          ],
+          "description": "The shape, from the closed list."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 120,
+          "description": "The size, 8 to 120."
+        },
+        "fill": {
+          "$ref": "#/$defs/fill",
+          "description": "The fill colour."
+        },
+        "stroke": {
+          "$ref": "#/$defs/fill",
+          "description": "The outline colour."
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12,
+          "description": "The number of sides of a polygon, 3 to 12."
+        },
+        "glow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much it glows, 0 to 1."
+        },
+        "spin": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "How it turns, -1 to 1."
+        },
+        "wobble": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "How it wobbles, -1 to 1."
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/layer"
+          },
+          "maxItems": 3,
+          "description": "Up to three layers drawn over it."
+        }
+      },
+      "required": [
+        "shape",
+        "size",
+        "fill"
+      ],
+      "description": "How a thing of the map is drawn: a shape, a size and colours, with up to three layers."
+    },
+    "layer": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "enum": [
+            "orb",
+            "ring",
+            "poly",
+            "star",
+            "crystal",
+            "blob",
+            "spire",
+            "shell",
+            "leaf",
+            "flame",
+            "drop",
+            "gear"
+          ],
+          "description": "The shape, from the closed list."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 120,
+          "description": "The size, 8 to 120."
+        },
+        "fill": {
+          "$ref": "#/$defs/fill",
+          "description": "The fill colour."
+        },
+        "stroke": {
+          "$ref": "#/$defs/fill",
+          "description": "The outline colour."
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12,
+          "description": "The number of sides of a polygon, 3 to 12."
+        },
+        "glow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much it glows, 0 to 1."
+        },
+        "spin": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "How it turns, -1 to 1."
+        },
+        "wobble": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "How it wobbles, -1 to 1."
+        }
+      },
+      "required": [
+        "shape",
+        "size",
+        "fill"
+      ],
+      "not": {
+        "required": [
+          "layers"
+        ]
+      },
+      "description": "A layer drawn over a glyph (a layer has no layers)."
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "line",
+            "dash",
+            "dots",
+            "wave"
+          ],
+          "description": "The line's style, from the closed list."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 8,
+          "description": "The line's width, 0.5 to 8."
+        },
+        "color": {
+          "$ref": "#/$defs/fill",
+          "description": "The line's colour."
+        }
+      },
+      "required": [
+        "style",
+        "width",
+        "color"
+      ],
+      "description": "How a link between two things is drawn."
+    },
+    "art": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "alta.art/0.1",
+          "description": "The standard: `alta.art/0.1`."
+        },
+        "ground": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "enum": [
+                "void",
+                "gradient",
+                "bands",
+                "grid",
+                "noise"
+              ],
+              "description": "The ground's style, from the closed list."
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fill"
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Its colours, 1 to 6."
+            },
+            "particles": {
+              "type": "object",
+              "properties": {
+                "shape": {
+                  "enum": [
+                    "dot",
+                    "streak",
+                    "flake",
+                    "bubble",
+                    "leaf",
+                    "ember"
+                  ],
+                  "description": "Their shape, from the closed list."
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1500,
+                  "description": "How many, 0 to 1500."
+                },
+                "drift": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -50,
+                    "maximum": 50
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Their drift, `[x, y]`, each -50 to 50."
+                },
+                "twinkle": {
+                  "type": "boolean",
+                  "description": "`true`: they twinkle."
+                }
+              },
+              "required": [
+                "shape",
+                "count",
+                "drift"
+              ],
+              "description": "Particles drifting over the ground."
+            }
+          },
+          "required": [
+            "style",
+            "colors"
+          ],
+          "description": "The ground of the map."
+        },
+        "core": {
+          "$ref": "#/$defs/glyph",
+          "description": "How the core of the world is drawn."
+        },
+        "avatar": {
+          "$ref": "#/$defs/glyph",
+          "description": "How the player's avatar is drawn."
+        },
+        "agents": {
+          "type": "object",
+          "properties": {
+            "architect": {
+              "$ref": "#/$defs/glyph",
+              "description": "How the architect is drawn."
+            },
+            "operator": {
+              "$ref": "#/$defs/glyph",
+              "description": "How the operator is drawn."
+            },
+            "reviewer": {
+              "$ref": "#/$defs/glyph",
+              "description": "How the reviewer is drawn."
+            },
+            "guardian": {
+              "$ref": "#/$defs/glyph",
+              "description": "How the guardian is drawn."
+            }
+          },
+          "required": [
+            "architect",
+            "operator",
+            "reviewer",
+            "guardian"
+          ],
+          "description": "How each agent is drawn, by role."
+        },
+        "kinds": {
+          "type": "object",
+          "properties": {
+            "module": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `module` is drawn."
+            },
+            "proposed": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `proposed` is drawn."
+            },
+            "automation": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `automation` is drawn."
+            },
+            "automation-orphan": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `automation-orphan` is drawn."
+            },
+            "device": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `device` is drawn."
+            },
+            "account": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `account` is drawn."
+            },
+            "interface": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `interface` is drawn."
+            },
+            "market": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `market` is drawn."
+            },
+            "peer": {
+              "$ref": "#/$defs/glyph",
+              "description": "How a thing of kind `peer` is drawn."
+            }
+          },
+          "required": [
+            "module",
+            "proposed",
+            "automation",
+            "automation-orphan",
+            "device",
+            "account",
+            "interface",
+            "market",
+            "peer"
+          ],
+          "description": "How each kind of thing of the map is drawn."
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "flow": {
+              "$ref": "#/$defs/link",
+              "description": "A link that carries data."
+            },
+            "cycle": {
+              "$ref": "#/$defs/link",
+              "description": "A link that comes back on a schedule."
+            },
+            "control": {
+              "$ref": "#/$defs/link",
+              "description": "A link that gives orders."
+            }
+          },
+          "required": [
+            "flow",
+            "cycle",
+            "control"
+          ],
+          "description": "How the links are drawn."
+        },
+        "light": {
+          "type": "object",
+          "properties": {
+            "vignette": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How dark the edges are, 0 to 1."
+            },
+            "fog": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How much fog, 0 to 1."
+            }
+          },
+          "description": "The light over the map."
+        }
+      },
+      "required": [
+        "schema",
+        "ground",
+        "core",
+        "avatar",
+        "agents",
+        "kinds",
+        "links"
+      ],
+      "description": "The art direction of a universe: its ground, how each thing is drawn, its links and its light."
+    },
+    "universe": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "alta.universe/0.1",
+          "description": "The standard: `alta.universe/0.1`."
+        },
+        "manifest": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,31}$",
+              "description": "The universe's id: lowercase letters, digits and dashes."
+            },
+            "order": {
+              "type": "number",
+              "description": "Where it comes in the list of universes."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Its name; it must not be taken."
+            },
+            "tagline": {
+              "type": "string",
+              "description": "One line that says what it is."
+            },
+            "version": {
+              "type": "string",
+              "description": "Its version."
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The languages of its texts."
+            },
+            "fonts": {
+              "type": "object",
+              "properties": {
+                "display": {
+                  "enum": [
+                    "grotesk",
+                    "serif",
+                    "mono",
+                    "rounded"
+                  ],
+                  "description": "The font of the titles."
+                },
+                "body": {
+                  "enum": [
+                    "grotesk",
+                    "serif",
+                    "mono",
+                    "rounded"
+                  ],
+                  "description": "The font of the texts."
+                }
+              },
+              "required": [
+                "display",
+                "body"
+              ],
+              "description": "Its fonts, from the closed list (grotesk, serif, mono, rounded)."
+            },
+            "distinctive": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 4,
+              "description": "At least four words of its own, none of them a neutral word of the game."
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "fonts",
+            "distinctive"
+          ],
+          "description": "Who the universe is."
+        },
+        "vocabulary": {
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "type": "object",
+              "properties": {
+                "core": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `core`."
+                },
+                "agent": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `agent`."
+                },
+                "module": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `module`."
+                },
+                "proposed": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `proposed`."
+                },
+                "automation": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `automation`."
+                },
+                "automation-orphan": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `automation-orphan`."
+                },
+                "device": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `device`."
+                },
+                "account": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `account`."
+                },
+                "interface": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `interface`."
+                },
+                "market": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `market`."
+                },
+                "peer": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "description": "The universe's word for a thing of kind `peer`."
+                }
+              },
+              "required": [
+                "core",
+                "agent",
+                "module",
+                "proposed",
+                "automation",
+                "automation-orphan",
+                "device",
+                "account",
+                "interface",
+                "market",
+                "peer"
+              ],
+              "description": "A word for each kind of thing of the map."
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "daemon": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    },
+                    "creature": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The creature this agent is in the universe."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "creature"
+                  ],
+                  "description": "The universe's word and creature for the daemon."
+                },
+                "architect": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    },
+                    "creature": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The creature this agent is in the universe."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "creature"
+                  ],
+                  "description": "The universe's word and creature for the architect."
+                },
+                "operator": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    },
+                    "creature": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The creature this agent is in the universe."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "creature"
+                  ],
+                  "description": "The universe's word and creature for the operator."
+                },
+                "reviewer": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    },
+                    "creature": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The creature this agent is in the universe."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "creature"
+                  ],
+                  "description": "The universe's word and creature for the reviewer."
+                },
+                "guardian": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The word, as the player reads it."
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "description": "A short explanation of the word."
+                    },
+                    "creature": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The creature this agent is in the universe."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "creature"
+                  ],
+                  "description": "The universe's word and creature for the guardian."
+                }
+              },
+              "required": [
+                "daemon",
+                "architect",
+                "operator",
+                "reviewer",
+                "guardian"
+              ],
+              "description": "A word and a creature for each agent."
+            },
+            "avatar": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The word, as the player reads it."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "A short explanation of the word."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "description": "Its word for the player's avatar."
+            },
+            "level": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The word, as the player reads it."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "A short explanation of the word."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "description": "Its word for a level."
+            },
+            "xp": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The word, as the player reads it."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "A short explanation of the word."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "description": "Its word for experience."
+            },
+            "edge": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The word, as the player reads it."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "A short explanation of the word."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "description": "Its word for a link between two things."
+            },
+            "world": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The word, as the player reads it."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "A short explanation of the word."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "description": "Its word for the world."
+            }
+          },
+          "required": [
+            "kinds",
+            "roles",
+            "avatar",
+            "level",
+            "xp",
+            "edge",
+            "world"
+          ],
+          "description": "The universe's words for the things of the game."
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "bg": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The background."
+            },
+            "bg2": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The second background."
+            },
+            "ink": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The text."
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The quiet text."
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The accent."
+            },
+            "ok": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "What works."
+            },
+            "warn": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "What needs a look."
+            },
+            "bad": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "What is broken."
+            },
+            "mock": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "What is only shown (a demo)."
+            },
+            "panel": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The panels' background."
+            },
+            "panelInk": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The panels' text."
+            },
+            "line": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The lines."
+            }
+          },
+          "required": [
+            "bg",
+            "bg2",
+            "ink",
+            "muted",
+            "accent",
+            "ok",
+            "warn",
+            "bad",
+            "mock",
+            "panel",
+            "panelInk",
+            "line"
+          ],
+          "description": "Its colours, each `#rrggbb`."
+        },
+        "copy": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "object",
+              "description": "The texts in English."
+            },
+            "fr": {
+              "type": "object",
+              "description": "The texts in French."
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "description": "Its texts, by language; English is required."
+        },
+        "art": {
+          "$ref": "#/$defs/art",
+          "description": "Its art direction."
+        },
+        "skin": {
+          "type": "object",
+          "properties": {
+            "radius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 24,
+              "description": "The corner radius of the panels, 0 to 24."
+            },
+            "border": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "description": "The border width, 0 to 3."
+            },
+            "panelAlpha": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How opaque the panels are, 0 to 1."
+            },
+            "font": {
+              "enum": [
+                "grotesk",
+                "serif",
+                "mono",
+                "rounded"
+              ],
+              "description": "The font of the panels."
+            },
+            "caps": {
+              "type": "boolean",
+              "description": "`true`: titles in capitals."
+            }
+          },
+          "required": [
+            "radius",
+            "border",
+            "panelAlpha",
+            "font"
+          ],
+          "description": "The look of its panels."
+        },
+        "onboarding": {
+          "$ref": "#/$defs/onboarding",
+          "description": "Its guide: the same beats and quests as the neutral guide, in its words."
+        },
+        "cinematics": {
+          "$ref": "#/$defs/cinematics",
+          "description": "Its trailer and scenes."
+        }
+      },
+      "required": [
+        "schema",
+        "manifest",
+        "vocabulary",
+        "palette",
+        "copy",
+        "art",
+        "onboarding"
+      ],
+      "description": "A universe: the words, colours, art and texts that dress the same game. Data only: no code, no address."
+    },
+    "beat": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The beat's id, unique in the file; the player's place in the guide is saved under it."
+        },
+        "kind": {
+          "enum": [
+            "say",
+            "quest",
+            "tour"
+          ],
+          "description": "`say` (lines), `quest` (the guide follows a quest) or `tour` (it walks the map)."
+        },
+        "say": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          ],
+          "description": "What the narrator says: one text, or several in turn."
+        },
+        "quest": {
+          "type": "string",
+          "description": "The quest the beat follows, by uid. Required on a `quest` beat."
+        },
+        "auto": {
+          "enum": [
+            "app-open",
+            "hosted"
+          ],
+          "description": "A proof the game gives by itself: `app-open` (the app is open) or `hosted` (the world runs hosted)."
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "say": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says on this step."
+              },
+              "sayDone": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says once it is done."
+              },
+              "input": {
+                "type": "object",
+                "properties": {
+                  "saves": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9.\\-_]{0,79}$",
+                    "description": "Where the answer is kept."
+                  },
+                  "placeholder": {
+                    "$ref": "#/$defs/text",
+                    "description": "The grey text in the empty field."
+                  },
+                  "ask": {
+                    "$ref": "#/$defs/text",
+                    "description": "The question above the field."
+                  }
+                },
+                "required": [
+                  "saves"
+                ],
+                "description": "A field the guide shows on this step; the answer is kept."
+              },
+              "setup": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.\\-]{0,63}$",
+                "description": "The id of a setup plan the step shows."
+              },
+              "cutscene": {
+                "type": "string",
+                "description": "A scene to play on this step, by id (from the cinematics)."
+              }
+            }
+          },
+          "description": "What the guide says and does on each step of its quest, by step id."
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "walk": {
+                "type": "string",
+                "description": "Where the avatar walks, by entity id."
+              },
+              "say": {
+                "$ref": "#/$defs/text",
+                "description": "What the narrator says there."
+              },
+              "tick": {
+                "type": "string",
+                "description": "A step of the beat's quest this stop completes, by step id."
+              }
+            },
+            "required": [
+              "walk"
+            ]
+          },
+          "description": "The stops of a `tour` beat, at least one."
+        },
+        "done": {
+          "$ref": "#/$defs/text",
+          "description": "What the narrator says when the beat is over."
+        },
+        "track": {
+          "type": "string",
+          "description": "The quest the journal tracks after this beat, by uid."
+        },
+        "wait": {
+          "enum": [
+            "done",
+            "started"
+          ],
+          "description": "`done`: wait for the quest to be done; `started`: go on once it is started."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "quest"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "quest"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "tour"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "stops"
+            ],
+            "properties": {
+              "stops": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "description": "A beat of the guide: a line, a quest to play, or a tour of the map."
+    },
+    "onboarding": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "enum": [
+            "alta.onboarding/0.1",
+            "alta.onboarding/0.2"
+          ],
+          "description": "The standard: `alta.onboarding/0.2` (0.1 is still read)."
+        },
+        "narrator": {
+          "type": "string",
+          "description": "Who speaks, by agent role."
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/beat"
+          },
+          "minItems": 1,
+          "description": "The beats, in order, at least one."
+        },
+        "cutscenes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/textRequired",
+                "description": "The scene's title."
+              },
+              "recap": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/textRequired"
+                },
+                "minItems": 1,
+                "description": "The scene in a few lines, shown when it is skipped."
+              },
+              "video": {
+                "type": "string",
+                "pattern": "^(/|https://)",
+                "description": "A video to play: a path served by the game (`/…`) or an `https://` address."
+              }
+            },
+            "required": [
+              "title",
+              "recap"
+            ]
+          },
+          "description": "Short scenes the guide plays, by id."
+        }
+      },
+      "required": [
+        "schema",
+        "beats"
+      ],
+      "description": "The guide: the beats a new player goes through, over the first quests."
+    },
+    "shot": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "card",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "title": {
+              "$ref": "#/$defs/text",
+              "description": "A card's title."
+            },
+            "text": {
+              "$ref": "#/$defs/text",
+              "description": "A card's text, or what an agent says (`line`)."
+            }
+          },
+          "required": [
+            "kind",
+            "dur"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "title"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pan",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "to": {
+              "type": "string",
+              "description": "Where a `pan` goes: an entity id, `centre`, `edge` or `wide`."
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3,
+              "description": "The zoom of a pan, from 0.3 to 3."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "line",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "who": {
+              "enum": [
+                "daemon",
+                "architect",
+                "operator",
+                "reviewer",
+                "guardian"
+              ],
+              "description": "The agent who speaks a `line`, by role."
+            },
+            "text": {
+              "$ref": "#/$defs/textRequired",
+              "description": "A card's text, or what an agent says (`line`)."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fx",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "name": {
+              "enum": [
+                "burst",
+                "flash",
+                "rings",
+                "letterbox"
+              ],
+              "description": "The effect: `burst`, `flash`, `rings` or `letterbox`."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "reveal",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "entity": {
+              "type": "string",
+              "description": "The entity a `reveal` shows, by id."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "entity"
+          ]
+        }
+      ],
+      "description": "A shot of a scene: a card, a pan, a line, an effect or a reveal."
+    },
+    "dur": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 30,
+      "description": "A duration in seconds, more than 0 and at most 30."
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/textRequired",
+          "description": "The scene's title."
+        },
+        "recap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/textRequired"
+          },
+          "minItems": 1,
+          "description": "The scene in a few lines: shown when it is skipped, and when nothing else can play."
+        },
+        "video": {
+          "type": "string",
+          "pattern": "^(/[^/]|https://)",
+          "description": "A video: a path served by the game (`/…`) or an `https://` address."
+        },
+        "page": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9]",
+          "description": "A page of the game to show in a frame, by path (`/…`)."
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shot"
+          },
+          "description": "The shots, played in order."
+        }
+      },
+      "required": [
+        "title",
+        "recap"
+      ],
+      "description": "A scene: a video, a page or shots, and always a recap. A scene lasts at most 120 seconds."
+    },
+    "cinematics": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "alta.cinematics/0.1",
+          "description": "The standard: `alta.cinematics/0.1`."
+        },
+        "trailer": {
+          "type": "string",
+          "description": "The scene played as the world's trailer, by id."
+        },
+        "quests": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "intro": {
+                "type": "string",
+                "description": "The scene played when the quest starts."
+              },
+              "outro": {
+                "type": "string",
+                "description": "The scene played when it is done."
+              }
+            }
+          },
+          "description": "Scenes for given quests, by quest uid."
+        },
+        "types": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "campaign",
+              "daily",
+              "repeatable",
+              "instant",
+              "repair",
+              "system",
+              "personal"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The outro of every quest of a type, by quest type."
+        },
+        "items": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,40}$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The scene played when a chart is added, by chart id."
+        },
+        "scenes": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9.\\-_]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/scene"
+          },
+          "description": "The scenes, by id."
+        }
+      },
+      "required": [
+        "schema",
+        "scenes"
+      ],
+      "description": "The trailer and the scenes of a world, and when they play."
+    }
+  },
+  "description": "A universe: the words, colours, art and texts that dress the same game. Data only: no code, no address."
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hi",
+      "kind": "say",
+      "say": [
+        { "en": "Hi. I'm your agent, and I already run.", "fr": "Salut. Je suis ton agent, et je tourne déjà." },
+        { "en": "Three steps and I can answer you.", "fr": "Trois étapes et je peux te répondre." },
+        { "en": "The clock is running. Let's go.", "fr": "Le chrono tourne. On y va." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open" },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "arrive", "kind": "quest", "quest": "core.arrive", "auto": "hosted", "say": { "en": "Your hosted world just lit up. The proof: you're reading me.", "fr": "Ton monde hébergé vient de s'allumer. La preuve : tu me lis." } },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": { "en": "Next step: a name, a mind, a sign-in.", "fr": "Étape suivante : un nom, un esprit, une connexion." },
+      "steps": {
+        "film": { "say": { "en": "Skip the film if you're in a hurry.", "fr": "Passe le film si tu es pressé·e." } },
+        "name": {
+          "say": { "en": "Name your agent.", "fr": "Nomme ton agent." },
+          "sayDone": { "en": "{name} is ready.", "fr": "{name} est prêt." },
+          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
+        },
+        "mind": { "say": { "en": "Pick the model that thinks for your agent.", "fr": "Choisis le modèle qui pense pour ton agent." } },
+        "signin-claude": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } },
+        "signin-codex": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } }
+      },
+      "done": { "en": "Your agent works. Ask it anything.", "fr": "Ton agent marche. Demande-lui ce que tu veux." },
+      "track": "core.team"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+ "ui.title": "Alta Galaxy",
+ "intro": [
+  "Every mind is a universe.",
+  "At its centre, a light: the Daemon.",
+  "Every planet, every pulsar here is something real in your system."
+ ],
+ "giver.daemon": "The sun burns steady. The Daemon listens by day, and by night it chooses what to keep.",
+ "giver.architect": "The Architect's world turns slowly, scaffolds glinting. \"What should we build?\"",
+ "giver.operator": "The Operator flares. \"The day runs through me. Let's set it up.\"",
+ "giver.reviewer": "The Reviewer rings like struck metal. \"Nothing ships before I check it.\"",
+ "giver.guardian": "The Guardian's ocean world is calm. \"Secrets, backups, budgets: I keep them.\"",
+ "vocab.level": "Level"
+}

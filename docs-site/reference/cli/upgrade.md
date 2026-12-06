@@ -1,0 +1,90 @@
+---
+title: "alta upgrade"
+type: "reference"
+split: true
+aside: false
+outline: [2,2]
+description: "alta upgrade: a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand."
+---
+
+
+# `alta upgrade`
+
+A new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand.
+
+<div class="alta-api">
+<div class="alta-api-text">
+
+## Usage {#usage}
+
+<div class="alta-usage">
+
+```text
+alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
+```
+
+</div>
+
+## Arguments {#arguments}
+
+<div class="alta-params">
+
+| Name | | Description |
+|---|---|---|
+| `chart` | **required** | The id of an installed chart. |
+
+</div>
+
+## Options {#options}
+
+<div class="alta-params">
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `--values` | *string* |  | A JSON file with the values to change; the others stay as the release has them. |
+| `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
+| `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
+| `--server` | *string* | *Default: http://127.0.0.1:8790* | The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
+
+</div>
+
+## Exit codes {#exit-codes}
+
+<div class="alta-params is-compact">
+
+| Name | Description |
+|---|---|
+| `0` | ok |
+| `1` | problems found |
+| `2` | bad usage |
+| `3` | not in this version |
+
+</div>
+
+</div>
+<div class="alta-api-code">
+
+## Examples {#examples}
+
+<ToolTabs>
+<template #cli>
+
+<p class="alta-api-caption">Upgrade a release</p>
+
+```sh [Terminal]
+alta upgrade morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+</template>
+</ToolTabs>
+
+</div>
+</div>
+
+## See also
+
+- [alta install](/reference/cli/install)
+- [alta status](/reference/cli/status)

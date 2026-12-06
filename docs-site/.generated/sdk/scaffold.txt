@@ -1,0 +1,2 @@
+chart, quest-pack, onboarding, cinematics, universe, mission, signin
+quests.json alta.quests/0.3 true

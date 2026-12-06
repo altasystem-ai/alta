@@ -1,0 +1,24 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "scan",
+      "kind": "say",
+      "say": [
+        { "en": "I've read your machine. Here is what already runs, and what is off.", "fr": "J'ai lu ta machine. Voici ce qui tourne déjà, et ce qui est éteint." },
+        { "en": "Green runs. Amber is degraded. Red is broken. Grey is off.", "fr": "Vert : ça tourne. Ambre : dégradé. Rouge : en panne. Gris : éteint." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open" },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "arrive", "kind": "quest", "quest": "core.arrive", "auto": "hosted" },
+    {
+      "id": "fix",
+      "kind": "say",
+      "say": { "en": "Repairs appear as quests by themselves. Start with the first one in your journal.", "fr": "Les réparations apparaissent seules comme des quêtes. Commence par la première de ton journal." },
+      "track": "core.wake"
+    }
+  ]
+}

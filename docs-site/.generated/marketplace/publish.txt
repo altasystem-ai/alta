@@ -1,0 +1,21 @@
+ready to publish (dry run: nothing sent)
+  repository: ~/my-charts (folder morning-brief)
+  remote: https://git.example.org/you/my-charts.git
+  commit: 367162a590cd8cfe9441453303c8a067a8806788 (pushed)
+  source:
+    {
+      "git": "https://git.example.org/you/my-charts.git",
+      "commit": "367162a590cd8cfe9441453303c8a067a8806788",
+      "sha256": "41ed48cb79cf57bb77603bdfea8319aa34ff8a41096fe668d60a608e327d91bc"
+    }
+  pointer for a charts repository (sources/morning-brief.json):
+    {
+      "git": "https://git.example.org/you/my-charts.git",
+      "commit": "367162a590cd8cfe9441453303c8a067a8806788",
+      "path": "morning-brief",
+      "sha256": "41ed48cb79cf57bb77603bdfea8319aa34ff8a41096fe668d60a608e327d91bc"
+    }
+  1. Nothing was sent: publishing is a dry run in this version.
+  2. Put this source in your chart.json (origin "community"); the content is in the folder morning-brief of the repository, commit and push.
+  3. When the store imports it, it clones this commit, recomputes the tree digest and refuses any difference.
+  4. To list it in a charts repository, open a pull request there that adds sources/morning-brief.json with the pointer above; its review builds the index entry (see https://docs.altasystem.ai/reference/advanced/specs/alta-index-0.1).

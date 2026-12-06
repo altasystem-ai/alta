@@ -1,0 +1,29 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-human",
+      "uid": "core.fx-human.one",
+      "act": 1,
+      "giver": "daemon",
+      "title": {
+        "en": "Fx",
+        "fr": "Fx"
+      },
+      "reward": {
+        "xp": 20
+      },
+      "steps": [
+        {
+          "id": "read",
+          "kind": "manual",
+          "title": {
+            "en": "Read",
+            "fr": "Lis"
+          }
+        }
+      ]
+    }
+  ]
+}

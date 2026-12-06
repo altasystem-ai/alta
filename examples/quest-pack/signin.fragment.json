@@ -1,0 +1,41 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "second-mind",
+      "uid": "core.second-mind",
+      "act": 2,
+      "giver": "daemon",
+      "title": { "en": "A second mind", "fr": "Un second esprit" },
+      "summary": { "en": "Sign in to ChatGPT too, and let OpenClaw think with it.", "fr": "Connecte-toi aussi à ChatGPT, et laisse OpenClaw penser avec." },
+      "requires": ["core.wake"],
+      "reward": { "xp": 60 },
+      "steps": [
+        {
+          "id": "sign-in",
+          "kind": "action",
+          "title": { "en": "Sign in to ChatGPT (Codex)", "fr": "Connecte-toi à ChatGPT (Codex)" },
+          "hint": { "en": "In your own browser: type there the code shown here", "fr": "Dans ton propre navigateur : tape là-bas le code affiché ici" },
+          "run": { "do": "signin.cli", "args": { "tool": "codex", "flow": "device-code", "hosts": "auth.openai.com" } },
+          "check": { "type": "signin", "tool": "codex" }
+        },
+        {
+          "id": "connect",
+          "kind": "action",
+          "title": { "en": "Connect OpenClaw to ChatGPT", "fr": "Branche OpenClaw sur ChatGPT" },
+          "host": "local",
+          "run": { "do": "setup.openai-signin", "args": {} },
+          "check": { "type": "model", "mind": "codex" }
+        },
+        {
+          "id": "film",
+          "kind": "check",
+          "optional": true,
+          "title": { "en": "Watch the film again", "fr": "Revois le film" },
+          "check": { "type": "seen", "key": "trailer" }
+        }
+      ]
+    }
+  ]
+}

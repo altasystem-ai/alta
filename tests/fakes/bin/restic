@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// A fake `restic` for the tests: only its presence matters (the backup executors check it is installed; the fake
+// alta-backup does the work). `version` answers like the real one; anything else is logged and refused.
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("restic", argv);
+if (argv[0] === "version") { process.stdout.write("restic 0.20.0 compiled with go1.25 on darwin/arm64\n"); process.exit(0); }
+process.stderr.write("fake restic: only version\n");
+process.exit(1);

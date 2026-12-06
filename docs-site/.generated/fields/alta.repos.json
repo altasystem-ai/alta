@@ -1,0 +1,239 @@
+{
+ "schema": "alta.repos",
+ "title": "alta.repos/0.1: the repositories a machine reads charts from (repos.json)",
+ "description": "The repositories a machine reads charts from, kept by `alta repo add` and `alta repo remove`.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "repos",
+   "anchor": "repos",
+   "description": "The repositories a machine reads charts from, kept by `alta repo add` and `alta repo remove`.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "repos-schema",
+     "depth": 0,
+     "type": "\"alta.repos/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.repos/0.1`."
+    },
+    {
+     "name": "repos",
+     "anchor": "repos-repos",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The repositories."
+    },
+    {
+     "name": "repos.name",
+     "anchor": "repos-repos-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its name on this machine.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `unsigned` is `true`"
+    },
+    {
+     "name": "repos.url",
+     "anchor": "repos-repos-url",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The `https://` address of its `index.json`.",
+     "bounds": "matches `^(https://|http://127\\.0\\.0\\.1[:/])\\S+$`",
+     "when": "when `unsigned` is `true`"
+    },
+    {
+     "name": "repos.added",
+     "anchor": "repos-repos-added",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When it was added.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$`",
+     "when": "when `unsigned` is `true`"
+    },
+    {
+     "name": "repos.key",
+     "anchor": "repos-repos-key",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The repository's public key: its index must be signed with it.",
+     "when": "when `unsigned` is `true`"
+    },
+    {
+     "name": "repos.key.alg",
+     "anchor": "repos-repos-key-alg",
+     "depth": 2,
+     "type": "\"ed25519\"",
+     "required": true,
+     "description": "`ed25519`, the only algorithm."
+    },
+    {
+     "name": "repos.key.public",
+     "anchor": "repos-repos-key-public",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The 32-byte public key in base64.",
+     "bounds": "matches `^[A-Za-z0-9+/]{43}=$`",
+     "when": "when `alg` is `ed25519`"
+    },
+    {
+     "name": "repos.unsigned",
+     "anchor": "repos-repos-unsigned",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true`: added with `--insecure-unsigned`, its index is not signed."
+    }
+   ]
+  }
+ ]
+}

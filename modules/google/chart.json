@@ -1,0 +1,146 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "google",
+  "version": "0.2.0",
+  "kind": "module",
+  "title": {
+    "en": "Google mail and calendar",
+    "fr": "Mail et agenda Google"
+  },
+  "summary": {
+    "en": "Gmail and Google Calendar for every agent, whatever the model: read mail, drafts, events (alta-google MCP).",
+    "fr": "Gmail et Google Agenda pour chaque agent, quel que soit le modèle : lire les mails, les brouillons, les événements."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "alta-google-client",
+        "name": "Alta",
+        "purpose": {
+          "en": "Gives the Google sign-in its app identity, once, on a new Mac (you can bring your own instead).",
+          "fr": "Donne à la connexion Google son identité d'app, une fois, sur un nouveau Mac (tu peux apporter la tienne)."
+        },
+        "hosts": [
+          "os.altasystem.ai"
+        ],
+        "phase": [
+          "run"
+        ],
+        "data": [
+          "identifiers"
+        ]
+      },
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Reads your Gmail and Google Calendar for the agents (read only by default).",
+          "fr": "Lit ton Gmail et ton Google Agenda pour les agents (lecture seule par défaut)."
+        },
+        "homepage": "https://myaccount.google.com/permissions",
+        "hosts": [
+          "accounts.google.com",
+          "*.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "calendar",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Tested on macOS (Apple silicon) only. Linux candidate (the workflow itself has no macOS call; its package google keeps the token in the macOS Keychain).",
+        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (le module lui-même n'appelle pas macOS ; ses outils Google gardent le jeton dans le trousseau macOS)."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "workflows": {},
+      "packages": {
+        "google-tools": {
+          "version": ">=0.2, <0.3",
+          "used_for": "alta-google over gog: OAuth, Keychain token, the MCP server every agent calls"
+        }
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "alta-google",
+            "how": "package google (installed first by alta-bootstrap)"
+          }
+        ],
+        "accounts": [
+          {
+            "name": "Google (Gmail, Calendar)",
+            "how": "alta-google connect, from the onboarding's Operator step or the Daemon"
+          }
+        ]
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "google"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "google"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "google"
+      }
+    ]
+  }
+}

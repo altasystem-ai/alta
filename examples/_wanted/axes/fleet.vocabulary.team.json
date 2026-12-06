@@ -1,0 +1,18 @@
+{
+  "schema": "alta.overlay/0.1",
+  "universe": "space",
+  "id": "team",
+  "vocabulary": {
+    "kinds": {
+      "module": { "label": "Hire", "gloss": "an agent or a module that works for you" },
+      "agent": { "label": "Team member" }
+    },
+    "roles": {
+      "daemon": { "label": "Team lead", "creature": "lead" }
+    }
+  },
+  "copy": {
+    "en": { "quest": "Mission", "quests": "Missions" },
+    "fr": { "quest": "Mission", "quests": "Missions" }
+  }
+}

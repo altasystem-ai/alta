@@ -1,0 +1,46 @@
+// Executor agent.message: sends a prepared message to an agent, `openclaw agent --agent X --message-file - --json`.
+// The text goes on stdin (openclaw 2026.12.2 reads `--message-file -`), never in argv: an instruction can be private
+// and argv is visible to every process of the machine (`ps`). It changes the live system (a session of the agent):
+// capability `ask`, refused unless the owner started the server with --allow-ask (or in a hosted world).
+
+import { spawn } from "node:child_process";
+import { childEnv, openclaw } from "../lib/bins.mjs";
+
+export const AGENTS = new Set(["main", "architect", "operator", "reviewer", "guardian"]);
+export const MAX_TEXT = 4000;
+export const TIMEOUT_MS = 180000;
+
+function parse(stdout) {
+  let reply = String(stdout).trim();
+  try { const j = JSON.parse(reply); reply = j.reply ?? j.text ?? j.message ?? j.result?.text ?? reply; } catch {}
+  return String(typeof reply === "string" ? reply : JSON.stringify(reply)).slice(0, 8000);
+}
+
+export default {
+  id: "agent.message",
+  validate(a) {
+    const p = [];
+    if (!AGENTS.has(a?.agent)) p.push("unknown agent");
+    if (typeof a?.text !== "string" || !a.text.trim()) p.push("text needed");
+    else if (a.text.length > MAX_TEXT) p.push(`text longer than ${MAX_TEXT}`);
+    return p;
+  },
+  probe() { return { program: openclaw() }; },
+  plan(a) {
+    return { summary: `Send a message to the agent ${a.agent}`, writes: ["a session of this agent in OpenClaw"], chars: a.text.length, reversible: false };
+  },
+  run(a, { signal, log }) {
+    return new Promise(resolve => {
+      let out = "", size = 0, settled = false;
+      const end = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
+      const child = spawn(openclaw(), ["agent", "--agent", a.agent, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "ignore"], signal });
+      const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: "the agent did not answer" }); }, TIMEOUT_MS);
+      child.stdout.on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
+      child.on("error", () => end({ ok: false, error: "the agent did not answer" }));
+      child.on("close", code => end(code === 0 ? { ok: true, reply: parse(out) } : { ok: false, error: "the agent did not answer" }));
+      child.stdin.on("error", () => {});
+      child.stdin.end(a.text.trim());
+      log?.("sent", { agent: a.agent, chars: a.text.length });
+    });
+  },
+};

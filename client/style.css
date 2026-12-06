@@ -1,0 +1,12 @@
+/* The interface's styles, one file per area under styles/, in cascade order (a universe's skin.css comes after). */
+@import "./styles/base.css";
+@import "./styles/hud.css";
+@import "./styles/panel.css";
+@import "./styles/window.css";
+@import "./styles/quest.css";
+@import "./styles/overlays.css";
+@import "./styles/config.css";
+@import "./styles/guide.css";
+@import "./styles/cutscene.css";
+@import "./styles/fx.css";
+@import "./styles/rail.css";

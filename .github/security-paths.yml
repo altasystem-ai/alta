@@ -1,0 +1,48 @@
+# Security-sensitive paths.
+#
+# A pull request that touches one of these paths gets the label "security-sensitive" (workflows/labeler.yml) and
+# needs two maintainer approvals instead of one (workflows/review-gate.yml, job "security-approvals").
+# Why each path is here is written next to it. The same list is repeated, word for word, under "security-sensitive"
+# in .github/labeler.yml and as owner lines in .github/CODEOWNERS; scripts/ci/check-workflows.mjs fails when the
+# three drift apart.
+#
+# Globs: "**" is any number of folders, "*" is any name inside one folder. No braces: CODEOWNERS does not read them.
+paths:
+  # The closed list of executors: what a chart or a quest may run on the player's machine.
+  - core/runs/executors.ts
+  # Sign-ins: the step, its read-only check and its SDK rules.
+  - core/runs/signin.ts
+  - server/checks/signin.mjs
+  - packages/sdk/src/signin.ts
+  # Chart admission: floors, decisions and repairs that stand between a downloaded file and the executors.
+  - core/charts/chart.ts
+  - core/charts/repairs.ts
+  # The server side of every executor, and the server's secrets, sandbox and capability gates.
+  - server/exec/**
+  - server/lib/secrets.mjs
+  - server/lib/sandbox.mjs
+  - server/lib/caps.mjs
+  # Token, Host and Origin checks of the local server.
+  - server/http.mjs
+  # The path of a secret typed in the page: the field, its client, the route that receives it, the engine that hands
+  # it to the executor.
+  - packages/ui/src/elements/secret-field.ts
+  - packages/ui-core/src/secret.ts
+  - server/routes/runs.mjs
+  - server/runs/engine.mjs
+  # What an installed chart has been granted.
+  - server/charts/grants.mjs
+  # What each core agent may execute without asking, and the floor no agent goes below.
+  - agents/**/exec-approvals.json
+  - agents/EXEC-APPROVALS-FLOOR.md
+  # The engine installer and its hooks run on the owner's machine with the owner's rights.
+  - engine/scripts/install/**
+  - engine/hooks/**
+  # CI, review and release: a change here changes what is checked and who can merge.
+  - .github/**
+  - scripts/ci/**
+  - .gitleaks.toml
+  # Dependencies: a new or changed package runs code at install and at build time.
+  - package-lock.json
+  # The fake programs the tests run instead of real ones: a weakened fake hides a real write.
+  - tests/fakes/**

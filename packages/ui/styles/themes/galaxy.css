@@ -1,0 +1,67 @@
+/* The `galaxy` theme: the game's look (docs/ui/DESIGN.md §4.2). Every value is an alias to a variable the game
+   already has (client/styles/base.css, then each universe's palette and skin.css), with a fallback, so the three
+   universes keep dressing the components with no change and the theme also works outside the game. Dark only.
+   Durations are never set here (reduced motion would lose to the theme). */
+@layer aui.theme {
+  [data-aui-theme="galaxy"] {
+    color-scheme: dark;
+    --aui-color-ink: var(--panelInk, var(--ink, #f3f1ec));
+    --aui-color-ink-soft: color-mix(in srgb, var(--panelInk, #f3f1ec) 78%, var(--panel, #0b0c10));
+    --aui-color-muted: var(--muted, #8d8a84);
+    --aui-color-canvas: var(--bg, #000000);
+    --aui-color-surface: color-mix(in srgb, var(--panel, #0b0c10) 94%, transparent);
+    --aui-color-surface-2: color-mix(in srgb, var(--panelInk, #f3f1ec) 6%, var(--panel, #0b0c10));
+    --aui-color-raised: color-mix(in srgb, var(--panelInk, #f3f1ec) 4%, var(--panel, #0b0c10));
+    --aui-color-line: color-mix(in srgb, var(--panelInk, #f3f1ec) 11%, var(--panel, #0b0c10));
+    --aui-color-line-strong: color-mix(in srgb, var(--panelInk, #f3f1ec) 42%, var(--panel, #0b0c10));
+    --aui-color-accent: var(--accent, #f0cf8a);
+    --aui-color-accent-ink: var(--bg, #000000);
+    --aui-color-ok: var(--q-proof, var(--ok, #8fd69a));
+    --aui-color-warn: var(--q-word, var(--warn, #f0cf8a));
+    /* Lifted toward the ink: a failure sentence is read, and some palettes have a deep red. */
+    --aui-color-bad: color-mix(in srgb, var(--bad, #ff8a5c) 72%, var(--panelInk, #f3f1ec));
+    --aui-color-info: var(--accent, #f0cf8a);
+    --aui-color-focus: var(--accent, #f0cf8a);
+    --aui-color-scrim: rgba(0, 0, 0, .6);
+
+    --aui-font-body: var(--body, system-ui, -apple-system, sans-serif);
+    --aui-font-display: var(--display, var(--body, system-ui, -apple-system, sans-serif));
+    --aui-font-voice: var(--display, var(--body, system-ui, -apple-system, sans-serif));
+    --aui-title-weight: var(--aui-weight-light);
+
+    --aui-radius-sm: 6px;
+    --aui-radius-md: var(--q-step-radius, 12px);
+    --aui-radius-lg: var(--q-radius, 16px);
+    --aui-shadow-1: none;
+    --aui-shadow-2: 0 24px 64px rgba(0, 0, 0, .55);
+    --aui-glow: var(--q-glow, 0 0 18px color-mix(in srgb, var(--accent, #f0cf8a) 40%, transparent));
+    --aui-blur: 16px;
+
+    --aui-condition-needs-input: var(--aui-color-accent);
+    --aui-condition-planned: var(--aui-color-accent);
+    --aui-condition-running: var(--aui-color-accent);
+
+    --aui-action-bg: var(--aui-color-accent);
+    --aui-action-ink: var(--aui-color-accent-ink);
+    --aui-action-radius: var(--aui-radius-pill);
+    --aui-action-quiet-ink: var(--aui-color-ink);
+    --aui-action-quiet-line: var(--aui-color-line-strong);
+    --aui-field-bg: color-mix(in srgb, var(--panelInk, #f3f1ec) 5%, var(--panel, #0b0c10));
+    --aui-field-line: var(--aui-color-line-strong);
+    --aui-field-radius: var(--aui-radius-sm);
+    --aui-card-bg: var(--aui-color-raised);
+    --aui-card-line: var(--aui-color-line);
+    --aui-card-shadow: none;
+    --aui-chip-bg: color-mix(in srgb, var(--panelInk, #f3f1ec) 7%, var(--panel, #0b0c10));
+    --aui-chip-ink: var(--aui-color-ink-soft);
+    --aui-step-mark-size: 10px;
+    --aui-step-mark-radius: 3px;
+    --aui-rail-bg: color-mix(in srgb, var(--panel, #0b0c10) 92%, transparent);
+    --aui-rail-ink: var(--aui-color-ink);
+    --aui-rail-line: var(--aui-color-line);
+    --aui-seal-bg: var(--aui-color-ok);
+    --aui-seal-ink: var(--bg, #000000);
+    --aui-choice-radius: var(--q-step-radius, 12px);
+    --aui-bubble-radius: var(--q-bubble-radius, 14px);
+  }
+}

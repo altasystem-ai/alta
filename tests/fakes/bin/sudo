@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// A fake `sudo` for the tests. Never runs anything as root, never runs the command it is given (it only logs it).
+//
+//   sudo -A -v | sudo -A <cmd…>   runs $SUDO_ASKPASS like the real one (the real engine/scripts/install/alta-askpass in
+//                                 the tests), and compares the line it prints with FAKE_SUDO_PASSWORD (default
+//                                 "fake-mac-password"). Logs `askpass: "ok" | "wrong" | "failed"` and whether the
+//                                 password was anywhere in its own environment or argv (`leak`), never the password.
+//   sudo -n <cmd…>                no password: succeeds (a timestamp is taken as valid), logs only.
+// FAKE_SUDO_FAIL=all: every call fails.
+import { spawnSync } from "node:child_process";
+import { fails, logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const expected = process.env.FAKE_SUDO_PASSWORD ?? "fake-mac-password";
+const leak = Object.values(process.env).some(v => typeof v === "string" && v.includes(expected)) || argv.some(a => a.includes(expected));
+if (fails("sudo", argv[0] ?? "")) { logCall("sudo", argv, { failed: true }); process.exit(1); }
+if (argv[0] === "-A") {
+  const helper = process.env.SUDO_ASKPASS;
+  if (!helper) { logCall("sudo", argv, { askpass: "failed", leak }); process.stderr.write("sudo: no askpass program specified\n"); process.exit(1); }
+  const r = spawnSync(helper, ["[sudo] password:"], { encoding: "utf8", timeout: 10000 });
+  const line = String(r.stdout ?? "").replace(/\n$/, "");
+  const askpass = r.status !== 0 ? "failed" : line === expected ? "ok" : "wrong";
+  logCall("sudo", argv, { askpass, leak });
+  if (askpass !== "ok") { process.stderr.write("sudo: a password is required\n"); process.exit(1); }
+  process.exit(0);
+}
+logCall("sudo", argv, { leak });
+process.exit(0);

@@ -1,0 +1,146 @@
+/* The `alta` theme: the Alta System look (docs/ui/DESIGN.md §4.2). Values copied from the Alta System design system,
+   tokens.json version 2 (5 December 2026); every source value and what it feeds is listed in
+   docs/ui/alta-theme-source.md. Black, white and cream; radius 0 everywhere; no shadow, no blur, no gradient; 1 px
+   hairlines; Hanken Grotesk for the interface, Newsreader for the guide's voice (named, never bundled). Statuses are
+   monochrome: a word and a mark in ink, and only a failure takes `critical`. Jour (light) by default, Nuit (dark)
+   with data-aui-scheme="dark" or, without a scheme, the system's dark mode. Durations are never set here. */
+@layer aui.theme {
+  [data-aui-theme="alta"] {
+    color-scheme: light;
+    --aui-color-ink: #0a0a0a;
+    --aui-color-ink-soft: #48443e;
+    --aui-color-muted: #67625a;
+    --aui-color-canvas: #f5f1e8;
+    --aui-color-surface: #ffffff;
+    --aui-color-surface-2: #ebe4d6;
+    --aui-color-raised: #ffffff;
+    --aui-color-line: #dcd5c7;
+    --aui-color-line-strong: #847e74;
+    --aui-color-accent: #0a0a0a;
+    --aui-color-accent-ink: #f5f1e8;
+    --aui-color-ok: #0a0a0a;
+    --aui-color-warn: #48443e;
+    --aui-color-bad: #a3261b;
+    --aui-color-info: #0a0a0a;
+    --aui-color-focus: #0a0a0a;
+    --aui-color-scrim: rgba(10, 10, 10, .4);
+
+    --aui-font-body: "Hanken Grotesk", "SF Pro Text", -apple-system, system-ui, sans-serif;
+    --aui-font-display: "Hanken Grotesk", "SF Pro Display", -apple-system, system-ui, sans-serif;
+    --aui-font-voice: Newsreader, "Iowan Old Style", Georgia, serif;
+    --aui-title-weight: var(--aui-weight-light);
+    --aui-tracking-eyebrow: .16em;
+
+    --aui-radius-sm: 0px;
+    --aui-radius-md: 0px;
+    --aui-radius-lg: 0px;
+    --aui-radius-pill: 0px;
+    --aui-shadow-1: none;
+    --aui-shadow-2: none;
+    --aui-glow: none;
+    --aui-blur: 0px;
+    --aui-target: 48px;
+
+    /* Monochrome statuses: the shape of the mark and the word carry the state. */
+    --aui-condition-unknown: #67625a;
+    --aui-condition-unsupported: #67625a;
+    --aui-condition-blocked: #67625a;
+    --aui-condition-needs-input: #0a0a0a;
+    --aui-condition-planned: #0a0a0a;
+    --aui-condition-running: #0a0a0a;
+    --aui-condition-ready: #0a0a0a;
+    --aui-condition-drifted: #48443e;
+    --aui-condition-repairing: #48443e;
+    --aui-condition-failed: #a3261b;
+
+    --aui-action-bg: #0a0a0a;
+    --aui-action-ink: #f5f1e8;
+    --aui-action-quiet-ink: #0a0a0a;
+    --aui-action-quiet-line: #0a0a0a;
+    --aui-field-bg: #ffffff;
+    --aui-field-line: #847e74;
+    --aui-card-bg: #ffffff;
+    --aui-card-line: #dcd5c7;
+    --aui-card-shadow: none;
+    --aui-chip-bg: #ebe4d6;
+    --aui-chip-ink: #48443e;
+    --aui-step-mark-size: 10px;
+    --aui-step-mark-radius: 0px;
+    --aui-rail-bg: #ffffff;
+    --aui-rail-ink: #0a0a0a;
+    --aui-rail-line: #dcd5c7;
+    --aui-rail-pad: 36px;
+    --aui-seal-bg: #0a0a0a;
+    --aui-seal-ink: #f5f1e8;
+    --aui-ease-emphasis: var(--aui-ease-standard);
+  }
+
+  /* Nuit */
+  [data-aui-theme="alta"][data-aui-scheme="dark"],
+  [data-aui-scheme="dark"] [data-aui-theme="alta"]:not([data-aui-scheme="light"]) {
+    color-scheme: dark;
+    --aui-color-ink: #f5f1e8;
+    --aui-color-ink-soft: #bdb7ac;
+    --aui-color-muted: #918c82;
+    --aui-color-canvas: #0a0a09;
+    --aui-color-surface: #141412;
+    --aui-color-surface-2: #1f1e1b;
+    --aui-color-raised: #141412;
+    --aui-color-line: #2a2925;
+    --aui-color-line-strong: #77726a;
+    --aui-color-accent: #f5f1e8;
+    --aui-color-accent-ink: #0a0a09;
+    --aui-color-ok: #f5f1e8;
+    --aui-color-warn: #bdb7ac;
+    --aui-color-bad: #f08a7e;
+    --aui-color-info: #f5f1e8;
+    --aui-color-focus: #f5f1e8;
+    --aui-color-scrim: rgba(0, 0, 0, .64);
+    --aui-condition-unknown: #918c82;
+    --aui-condition-unsupported: #918c82;
+    --aui-condition-blocked: #918c82;
+    --aui-condition-needs-input: #f5f1e8;
+    --aui-condition-planned: #f5f1e8;
+    --aui-condition-running: #f5f1e8;
+    --aui-condition-ready: #f5f1e8;
+    --aui-condition-drifted: #bdb7ac;
+    --aui-condition-repairing: #bdb7ac;
+    --aui-condition-failed: #f08a7e;
+    --aui-action-bg: #f5f1e8;
+    --aui-action-ink: #0a0a09;
+    --aui-action-quiet-ink: #f5f1e8;
+    --aui-action-quiet-line: #f5f1e8;
+    --aui-field-bg: #141412;
+    --aui-field-line: #77726a;
+    --aui-card-bg: #141412;
+    --aui-card-line: #2a2925;
+    --aui-chip-bg: #1f1e1b;
+    --aui-chip-ink: #bdb7ac;
+    --aui-rail-bg: #141412;
+    --aui-rail-ink: #f5f1e8;
+    --aui-rail-line: #2a2925;
+    --aui-seal-bg: #f5f1e8;
+    --aui-seal-ink: #0a0a09;
+  }
+}
+
+/* Nuit when the page gives no scheme and the system is dark. */
+@layer aui.theme {
+  @media (prefers-color-scheme: dark) {
+    [data-aui-theme="alta"]:not([data-aui-scheme]) {
+      color-scheme: dark;
+      --aui-color-ink: #f5f1e8; --aui-color-ink-soft: #bdb7ac; --aui-color-muted: #918c82; --aui-color-canvas: #0a0a09;
+      --aui-color-surface: #141412; --aui-color-surface-2: #1f1e1b; --aui-color-raised: #141412; --aui-color-line: #2a2925;
+      --aui-color-line-strong: #77726a; --aui-color-accent: #f5f1e8; --aui-color-accent-ink: #0a0a09; --aui-color-ok: #f5f1e8;
+      --aui-color-warn: #bdb7ac; --aui-color-bad: #f08a7e; --aui-color-info: #f5f1e8; --aui-color-focus: #f5f1e8;
+      --aui-color-scrim: rgba(0, 0, 0, .64);
+      --aui-condition-unknown: #918c82; --aui-condition-unsupported: #918c82; --aui-condition-blocked: #918c82;
+      --aui-condition-needs-input: #f5f1e8; --aui-condition-planned: #f5f1e8; --aui-condition-running: #f5f1e8;
+      --aui-condition-ready: #f5f1e8; --aui-condition-drifted: #bdb7ac; --aui-condition-repairing: #bdb7ac; --aui-condition-failed: #f08a7e;
+      --aui-action-bg: #f5f1e8; --aui-action-ink: #0a0a09; --aui-action-quiet-ink: #f5f1e8; --aui-action-quiet-line: #f5f1e8;
+      --aui-field-bg: #141412; --aui-field-line: #77726a; --aui-card-bg: #141412; --aui-card-line: #2a2925;
+      --aui-chip-bg: #1f1e1b; --aui-chip-ink: #bdb7ac; --aui-rail-bg: #141412; --aui-rail-ink: #f5f1e8; --aui-rail-line: #2a2925;
+      --aui-seal-bg: #f5f1e8; --aui-seal-ink: #0a0a09;
+    }
+  }
+}

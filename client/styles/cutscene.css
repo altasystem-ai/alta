@@ -1,0 +1,13 @@
+/* cutscenes */
+#cut { position: fixed; inset: 0; z-index: 70; background: #000; display: grid; place-items: center; animation: fadeIn .6s ease; }
+@keyframes fadeIn { from { opacity: 0; } }
+#cutStage { width: min(980px, 92vw); }
+#cutStage video { width: 100%; border-radius: 12px; }
+#cutSkip { position: fixed; right: 26px; bottom: 26px; color: #ddd; border-color: #ffffff33; }
+.cutCard { text-align: center; color: #f3f1ec; }
+.cutCard h1 { font: 300 42px var(--body); margin: 0 0 30px; animation: fadeIn 1.2s ease; }
+.cutCard p { font: 300 22px/1.5 var(--body); color: #d9d6cf; max-width: 760px; margin: 14px auto; animation: fadeIn 1.2s ease; }
+.cutRecap { max-width: 640px; margin: 0 auto; color: #f3f1ec; background: #0b0c10; border: 1px solid #ffffff22; border-radius: 18px; padding: 26px 30px; }
+.cutRecap small { color: var(--accent); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; }
+.cutRecap li { margin: 10px 0; line-height: 1.5; color: #d9d6cf; }
+

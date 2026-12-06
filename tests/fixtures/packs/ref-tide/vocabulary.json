@@ -1,0 +1,95 @@
+{
+  "kinds": {
+    "core": {
+      "label": "Pearl Grotto",
+      "gloss": "the heart of the world: the one you talk to"
+    },
+    "agent": {
+      "label": "Keeper",
+      "gloss": "one of the four around the heart"
+    },
+    "module": {
+      "label": "Lagoon",
+      "gloss": "a module: one thing the world can do"
+    },
+    "proposed": {
+      "label": "Sandbar",
+      "gloss": "a module not validated yet"
+    },
+    "automation": {
+      "label": "Current",
+      "gloss": "an automation: a job that runs by itself"
+    },
+    "automation-orphan": {
+      "label": "Drifting current",
+      "gloss": "an automation nobody owns"
+    },
+    "device": {
+      "label": "Buoy",
+      "gloss": "a device linked to the system"
+    },
+    "account": {
+      "label": "Harbour gate",
+      "gloss": "an online account"
+    },
+    "interface": {
+      "label": "Conch",
+      "gloss": "a way to talk to the system"
+    },
+    "market": {
+      "label": "The Tide Market",
+      "gloss": "the shared library and shop"
+    },
+    "peer": {
+      "label": "Far shoal",
+      "gloss": "another owner's world"
+    }
+  },
+  "roles": {
+    "daemon": {
+      "label": "The Pearl",
+      "gloss": "Earth · memory, the one you talk to",
+      "creature": "nautilus"
+    },
+    "architect": {
+      "label": "Coral Builder",
+      "gloss": "Wood · builds what is missing",
+      "creature": "polyp"
+    },
+    "operator": {
+      "label": "Current Runner",
+      "gloss": "Fire · runs the day",
+      "creature": "dolphin"
+    },
+    "reviewer": {
+      "label": "Deep Reader",
+      "gloss": "Metal · checks every work",
+      "creature": "squid"
+    },
+    "guardian": {
+      "label": "Reef Warden",
+      "gloss": "Water · guards the keys and the backups",
+      "creature": "turtle"
+    }
+  },
+  "avatar": {
+    "label": "The diver",
+    "gloss": "you, walking your own world"
+  },
+  "level": {
+    "label": "Depth",
+    "gloss": "how far you have come"
+  },
+  "xp": {
+    "label": "pearls",
+    "gloss": "earned only when a quest is true on your machine"
+  },
+  "edge": {
+    "label": "The Open Water",
+    "gloss": "the border with the real world: devices and accounts"
+  },
+  "world": {
+    "label": "Nulysri",
+    "gloss": "your whole system"
+  }
+}

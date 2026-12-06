@@ -1,0 +1,26 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "rushes",
+      "uid": "core.rushes",
+      "act": 1,
+      "giver": "operator",
+      "title": { "en": "Drop your rushes", "fr": "Dépose tes rushes" },
+      "reward": { "xp": 20 },
+      "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] },
+      "steps": [
+        {
+          "id": "drop",
+          "kind": "check",
+          "title": { "en": "A clip is in the rushes folder", "fr": "Un clip est dans le dossier de rushes" },
+          "check": {
+            "macos": { "type": "file", "path": "~/Movies/Alta/inbox" },
+            "linux": { "type": "file", "path": "~/Videos/Alta/inbox" }
+          }
+        }
+      ]
+    }
+  ]
+}

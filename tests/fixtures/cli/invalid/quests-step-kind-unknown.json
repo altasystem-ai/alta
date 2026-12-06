@@ -1,0 +1,126 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-step-welcome",
+      "uid": "core.fx-step.welcome",
+      "act": 1,
+      "giver": "daemon",
+      "main": false,
+      "title": {
+        "en": "Fx Step: first steps",
+        "fr": "Fx Step : premiers pas"
+      },
+      "summary": {
+        "en": "Replace this text: what the player learns here.",
+        "fr": "Remplace ce texte : ce que le joueur apprend ici."
+      },
+      "reward": {
+        "xp": 40
+      },
+      "steps": [
+        {
+          "id": "read",
+          "kind": "teleport",
+          "title": {
+            "en": "Read what this pack is about",
+            "fr": "Lire de quoi parle ce pack"
+          }
+        },
+        {
+          "id": "pick",
+          "kind": "choice",
+          "title": {
+            "en": "Pick a pace",
+            "fr": "Choisir un rythme"
+          },
+          "saves": "fx-step.pace",
+          "choices": [
+            {
+              "id": "calm",
+              "label": {
+                "en": "Calm",
+                "fr": "Calme"
+              }
+            },
+            {
+              "id": "busy",
+              "label": {
+                "en": "Busy",
+                "fr": "Soutenu"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fx-step-daily",
+      "uid": "core.fx-step.daily",
+      "act": 1,
+      "giver": "operator",
+      "type": "daily",
+      "reset": {
+        "every": "day",
+        "at": "04:00"
+      },
+      "requires": [
+        "core.fx-step.welcome"
+      ],
+      "title": {
+        "en": "Daily round",
+        "fr": "Ronde du jour"
+      },
+      "summary": {
+        "en": "Proven by the machine: at least one automation runs.",
+        "fr": "Prouvée par la machine : au moins une automatisation tourne."
+      },
+      "reward": {
+        "xp": 20
+      },
+      "steps": [
+        {
+          "id": "look",
+          "kind": "check",
+          "title": {
+            "en": "One automation runs",
+            "fr": "Une automatisation tourne"
+          },
+          "check": {
+            "type": "world",
+            "kind": "automation",
+            "state": [
+              "running"
+            ],
+            "min": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx-step-instant",
+      "uid": "core.fx-step.instant",
+      "act": 1,
+      "giver": "daemon",
+      "type": "instant",
+      "title": {
+        "en": "A quick one",
+        "fr": "Une rapide"
+      },
+      "reward": {
+        "xp": 15
+      },
+      "steps": [
+        {
+          "id": "done",
+          "kind": "manual",
+          "title": {
+            "en": "Say it is done",
+            "fr": "Dire que c'est fait"
+          }
+        }
+      ]
+    }
+  ]
+}

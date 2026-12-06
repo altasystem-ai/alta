@@ -1,0 +1,76 @@
+# Modules (Alta OS)
+
+Every optional Alta module, and the packages they use. Each folder is one chart: `<id>/chart.json`
+(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module` or
+`package`. A client turns each module on or off; the list they choose from is the set of module charts here.
+`alta-bootstrap --with <id>` (or `alta-step modules`) installs one, with what it requires, from this checkout. The
+contract with the Engine is [`INTERFACE.md`](INTERFACE.md); the Engine reads the charts with
+`engine/lib/alta_chart.py`. The packages `google-tools`, `remarkable-tools` and `local-tts` are named so no id is
+used twice (`google` and `remarkable` are modules).
+
+## Taxonomy
+
+Alta System has six kinds of things. The question that sorts them: does **every** client have it, and is it Alta glue
+or a standalone piece?
+
+| Kind | Where | Who has it | What it is |
+|---|---|---|---|
+| **Engine (core)** | Alta OS (this repository) | every client | What every Alta system runs: bootstrap, the core agents (operator, reviewer, memory, guardian, architect), checks, hooks (`alta-hook`), backup, views. No optional workflow ships inside the Engine. |
+| **Modules** | `modules/<id>/` (this folder) | the clients who turn them on | Alta glue around packages, apps and the Engine: skills, commands, automations, owner hook points. Each declares its dependencies. Versioned together by this repo's tags. |
+| **Apps** | `alta-system/apps/<id>` | per device | A program installed on a device (e.g. `android-app`). A workflow may name the apps it needs. |
+| **Agent templates** | `alta-system/agents/<id>` | per client choice | An optional agent (charter, tools, automations), pinned by tag (e.g. `video-editor`, `project-manager`). The core agents live in the Engine. |
+| **Internal tools** | `alta-system/tools/<id>` | the Alta team only | Shared tools for the Alta team and operations. **Never installed at a client.** |
+
+Rules that follow:
+
+- A workflow may depend on packages, other workflows, apps and agent templates. A package never depends on a
+  workflow or on Alta.
+- Owner-specific values never live here. A workflow reads them through the Engine's `alta-hook` (params and hook
+  points declared in its `chart.json`), filled in the owner's core repo (`overlays/<id>/values.json` and
+  `hooks.json`). This repo is shipped to
+  every client: no owner name, chat id, path or secret.
+- The module charts of this folder are the list.
+
+## Layout
+
+```
+INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
+<id>/chart.json           the chart: kind module or package, version, requires.charts, values, hooks, support,
+                          package.scripts (install / check / checkArgs / selftest per OS)
+<id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
+<id>/scripts/check.sh     read-only, offline; prints OK / WARN / FAIL lines then END; exit 0 = no FAIL
+<id>/tests/selftest.sh    temp HOME, no network
+tests/charts-check.py     the charts against the folders (ids, versions, requirements, packages, scripts, cycles)
+tests/run.sh              charts check + every selftest
+```
+
+(The former `tests/bootstrap-fresh-home.sh`, a network test against the private GitLab repo, was not imported: the
+fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`, offline.)
+
+## Modules
+
+| id | status | depends on |
+|---|---|---|
+| `sunrise` | ready | none |
+| `ipad` | ready | none |
+| `people-digest` | ready | none |
+| `remarkable` | ready | package `remarkable-tools` 0.2.2 |
+| `briefing` (with the morning podcast) | ready | module `sunrise`, package `remarkable-tools`; optional `people-digest`, `health-watch`, `plaud-pull` |
+| `external-drive-ingest` | ready | Python 3; macOS StartOnMount LaunchAgent imports external storage media, no private packages |
+| `rhythms` | ready (needs an Engine with `alta-rhythm`) | none; the Engine's automation "Daemon · rhythm" runs its skills |
+
+`draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
+
+## Working on this repo
+
+- Branch `build/<date>-<topic>`, never push `main`: the Reviewer merges (R-054).
+- Run `tests/run.sh` (with `ALTA_ENGINE=<engine checkout>` for the workflows that need `alta-hook`) and the secret scan
+  (`gitleaks detect --no-banner`, plus `agent-precommit.sh --scan-text` from the Engine) before every push.
+- A new module: add `<id>/` with the files above (`alta chart new` writes a chart to start from), then run
+  `alta lint --repo` and `tests/run.sh`.
+
+### Bundled local speech synthesis
+
+The package `local-tts` is in this folder, like `remarkable-tools`: bootstrap runs it from here, never clones it.
+See [local-tts](local-tts/README.md) for install, configuration and offline selftest. The TTS server, model weights
+and owner reference audio are not included.

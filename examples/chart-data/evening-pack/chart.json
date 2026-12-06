@@ -1,0 +1,196 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "evening-pack",
+  "version": "1.0.0",
+  "kind": "quest-pack",
+  "title": {
+    "en": "Evening routine",
+    "fr": "Routine du soir"
+  },
+  "summary": {
+    "en": "Two small quests to close the day: review, then rest.",
+    "fr": "Deux petites quêtes pour finir la journée : le bilan, puis le repos."
+  },
+  "why": {
+    "en": "A day that ends cleanly starts the next one well.",
+    "fr": "Une journée bien finie fait bien commencer la suivante."
+  },
+  "author": "Alta",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "verified": true,
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "requires": {
+    "skills": [
+      "core.mind"
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "data"
+  },
+  "parts": [
+    {
+      "id": "add",
+      "do": "item.data",
+      "undo": "none",
+      "proof": []
+    }
+  ],
+  "proofs": {
+    "ready": []
+  },
+  "spawn": {
+    "entity": {
+      "id": "module:evening-pack",
+      "kind": "module",
+      "name": "evening-pack",
+      "role": "daemon"
+    }
+  },
+  "branch": {
+    "id": "evening-pack",
+    "version": "1.0.0",
+    "item": "evening-pack",
+    "title": {
+      "en": "Evening routine",
+      "fr": "Routine du soir"
+    },
+    "acts": [
+      {
+        "id": 1,
+        "title": {
+          "en": "Close the day",
+          "fr": "Finir la journée"
+        }
+      }
+    ],
+    "skills": [
+      {
+        "id": "evening-pack.calm",
+        "title": {
+          "en": "Calm evenings",
+          "fr": "Soirées calmes"
+        },
+        "agent": "daemon"
+      }
+    ],
+    "quests": [
+      {
+        "id": "review",
+        "uid": "evening-pack.review",
+        "act": 1,
+        "giver": "daemon",
+        "type": "daily",
+        "reset": {
+          "every": "day",
+          "at": "17:00"
+        },
+        "title": {
+          "en": "Ask for the day's summary",
+          "fr": "Demande le résumé de la journée"
+        },
+        "reward": {
+          "xp": 20
+        },
+        "steps": [
+          {
+            "id": "ask",
+            "kind": "mission",
+            "title": {
+              "en": "Ask your assistant what happened today",
+              "fr": "Demande à ton assistant ce qui s'est passé aujourd'hui"
+            },
+            "mission": {
+              "agent": "daemon",
+              "brief": {
+                "en": "Summarise my day in five lines.",
+                "fr": "Résume ma journée en cinq lignes."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "wind-down",
+        "uid": "evening-pack.wind-down",
+        "act": 1,
+        "giver": "guardian",
+        "title": {
+          "en": "Wind down",
+          "fr": "Décroche"
+        },
+        "requires": [
+          "evening-pack.review"
+        ],
+        "reward": {
+          "xp": 30,
+          "skills": [
+            "evening-pack.calm"
+          ]
+        },
+        "steps": [
+          {
+            "id": "silence",
+            "kind": "choice",
+            "title": {
+              "en": "When should notifications stop?",
+              "fr": "Quand les notifications doivent-elles s'arrêter ?"
+            },
+            "choices": [
+              {
+                "id": "21",
+                "label": {
+                  "en": "9 pm",
+                  "fr": "21 h"
+                }
+              },
+              {
+                "id": "22",
+                "label": {
+                  "en": "10 pm",
+                  "fr": "22 h"
+                }
+              }
+            ],
+            "saves": "answers.evening.silence"
+          }
+        ]
+      }
+    ]
+  },
+  "scene": {
+    "title": {
+      "en": "The evening routine arrives",
+      "fr": "La routine du soir arrive"
+    },
+    "recap": [
+      {
+        "en": "Two quests to close the day are now in your journal.",
+        "fr": "Deux quêtes pour finir la journée sont dans ton journal."
+      }
+    ],
+    "shots": [
+      {
+        "kind": "pan",
+        "dur": 2,
+        "to": "edge"
+      },
+      {
+        "kind": "reveal",
+        "dur": 2,
+        "entity": "module:evening-pack"
+      }
+    ]
+  }
+}

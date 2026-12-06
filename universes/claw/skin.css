@@ -1,0 +1,17 @@
+/* The reef's quest card (ONBOARDING-V2 §5.9): round shapes, water light, coral for what is to do, sea-green seals.
+   Only the --q-* variables of client/styles/base.css and a few touches of the card. Loaded only in this universe. */
+:root {
+  --q-radius: 24px; --q-step-radius: 20px; --q-bubble-radius: 22px; --q-node: 14px;
+  --q-frame: color-mix(in srgb, #0c4a63 55%, var(--panel));
+  --q-edge: color-mix(in srgb, var(--accent) 60%, #2f7c93);
+  --q-glow: 0 0 22px color-mix(in srgb, #5ce1b5 30%, transparent), 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  --q-proof: #5ce1b5; --q-word: #f2c14e;
+  --q-card: color-mix(in srgb, #0c4a63 35%, var(--panel));
+}
+#guide .gCard {
+  background: radial-gradient(120% 80% at 50% -10%, #0c4a63cc, transparent 60%), color-mix(in srgb, var(--panel) 92%, transparent);
+  border-color: color-mix(in srgb, #2f7c93 70%, transparent);
+}
+#guide .gBubble { background: color-mix(in srgb, #0c4a63 45%, var(--panel)); }
+.qMiles .node { border-radius: 50%; }
+.qMiles .node.now { box-shadow: 0 0 0 4px color-mix(in srgb, #5ce1b5 25%, transparent), 0 0 14px #5ce1b588; }

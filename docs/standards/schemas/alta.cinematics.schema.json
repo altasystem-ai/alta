@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.cinematics.schema.json",
+  "title": "alta.cinematics/0.1: trailers and scenes",
+  "$ref": "#/$defs/cinematics",
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "shot": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "card",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "title": {
+              "$ref": "#/$defs/text",
+              "description": "A card's title."
+            },
+            "text": {
+              "$ref": "#/$defs/text",
+              "description": "A card's text, or what an agent says (`line`)."
+            }
+          },
+          "required": [
+            "kind",
+            "dur"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "title"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pan",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "to": {
+              "type": "string",
+              "description": "Where a `pan` goes: an entity id, `centre`, `edge` or `wide`."
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3,
+              "description": "The zoom of a pan, from 0.3 to 3."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "line",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "who": {
+              "enum": [
+                "daemon",
+                "architect",
+                "operator",
+                "reviewer",
+                "guardian"
+              ],
+              "description": "The agent who speaks a `line`, by role."
+            },
+            "text": {
+              "$ref": "#/$defs/textRequired",
+              "description": "A card's text, or what an agent says (`line`)."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fx",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "name": {
+              "enum": [
+                "burst",
+                "flash",
+                "rings",
+                "letterbox"
+              ],
+              "description": "The effect: `burst`, `flash`, `rings` or `letterbox`."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "reveal",
+              "description": "What the shot is; each kind has its own fields."
+            },
+            "dur": {
+              "$ref": "#/$defs/dur",
+              "description": "How long it lasts, in seconds (at most 30)."
+            },
+            "entity": {
+              "type": "string",
+              "description": "The entity a `reveal` shows, by id."
+            }
+          },
+          "required": [
+            "kind",
+            "dur",
+            "entity"
+          ]
+        }
+      ],
+      "description": "A shot of a scene: a card, a pan, a line, an effect or a reveal."
+    },
+    "dur": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 30,
+      "description": "A duration in seconds, more than 0 and at most 30."
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/textRequired",
+          "description": "The scene's title."
+        },
+        "recap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/textRequired"
+          },
+          "minItems": 1,
+          "description": "The scene in a few lines: shown when it is skipped, and when nothing else can play."
+        },
+        "video": {
+          "type": "string",
+          "pattern": "^(/[^/]|https://)",
+          "description": "A video: a path served by the game (`/…`) or an `https://` address."
+        },
+        "page": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9]",
+          "description": "A page of the game to show in a frame, by path (`/…`)."
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shot"
+          },
+          "description": "The shots, played in order."
+        }
+      },
+      "required": [
+        "title",
+        "recap"
+      ],
+      "description": "A scene: a video, a page or shots, and always a recap. A scene lasts at most 120 seconds."
+    },
+    "cinematics": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "alta.cinematics/0.1",
+          "description": "The standard: `alta.cinematics/0.1`."
+        },
+        "trailer": {
+          "type": "string",
+          "description": "The scene played as the world's trailer, by id."
+        },
+        "quests": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "intro": {
+                "type": "string",
+                "description": "The scene played when the quest starts."
+              },
+              "outro": {
+                "type": "string",
+                "description": "The scene played when it is done."
+              }
+            }
+          },
+          "description": "Scenes for given quests, by quest uid."
+        },
+        "types": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "campaign",
+              "daily",
+              "repeatable",
+              "instant",
+              "repair",
+              "system",
+              "personal"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The outro of every quest of a type, by quest type."
+        },
+        "items": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,40}$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The scene played when a chart is added, by chart id."
+        },
+        "scenes": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9.\\-_]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/scene"
+          },
+          "description": "The scenes, by id."
+        }
+      },
+      "required": [
+        "schema",
+        "scenes"
+      ],
+      "description": "The trailer and the scenes of a world, and when they play."
+    }
+  },
+  "description": "The trailer and the scenes of a world, and when they play."
+}

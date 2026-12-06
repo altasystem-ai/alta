@@ -1,0 +1,75 @@
+// Fake `openclaw channels …`, in the shapes OpenClaw 2026.12.2 prints (read on the owner's Mac, `channels list --json`:
+// `{ chat: { <id>: { label, installed, origin, accounts: ["default"] } } }`). Accounts live in
+// $WORLD_HOME/.fake-openclaw-channels.json (first filled from FAKE_OPENCLAW_CHANNELS, a comma list of channel ids), and a
+// channel whose bot token is set in the fake config (`channels.<id>.botToken`, a SecretRef) has its default account,
+// as the real one reads its config. Never the real OpenClaw.
+//   channels list [--json] [--all]
+//   channels add --channel telegram (--token T | --token-file F | --use-env)   non-interactive add; --token-file is kept
+//                                                    as a path in the config (`channels.telegram.tokenFile`), like the real one
+//   channels add --channel telegram                  guided setup: needs a terminal; FAKE_OPENCLAW_GUIDED=1 plays the
+//                                                    player who typed the token in it
+//   channels login --channel whatsapp                links WhatsApp (the player scanned the QR code)
+//   channels remove --channel <id> [--delete]
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { values } from "./config.mjs";
+
+const LABELS = { telegram: "Telegram", whatsapp: "WhatsApp" };
+const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-channels.json") : null);
+function state(env) {
+  const f = file(env);
+  if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  return Object.fromEntries(String(env.FAKE_OPENCLAW_CHANNELS ?? "").split(",").filter(Boolean).map(id => [id, ["default"]]));
+}
+const save = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
+const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
+function configWrite(env, patch) {
+  if (!env.WORLD_HOME) return;
+  const f = join(env.WORLD_HOME, ".fake-openclaw-config.json");
+  const s = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
+  writeFileSync(f, JSON.stringify({ ...s, ...patch }));
+}
+
+function accounts(env) {
+  const s = state(env), cfg = values(env);
+  for (const id of Object.keys(LABELS)) {
+    if ((cfg[`channels.${id}.botToken`] || cfg[`channels.${id}.tokenFile`]) && !(s[id] ?? []).includes("default")) s[id] = [...(s[id] ?? []), "default"];
+  }
+  return s;
+}
+
+export default async ({ argv, env }) => {
+  const [sub] = argv;
+  const channel = opt(argv, "--channel") ?? (argv[1] && !argv[1].startsWith("--") ? argv[1] : undefined);
+  if (sub === "list") {
+    const s = accounts(env);
+    const ids = argv.includes("--all") ? Object.keys(LABELS) : Object.keys(s).filter(id => s[id]?.length);
+    const chat = Object.fromEntries(ids.map(id => [id, { accounts: s[id] ?? [], label: LABELS[id] ?? id, installed: !!s[id]?.length || id === "telegram",
+      origin: s[id]?.length ? "configured" : id === "telegram" ? "available" : "installable" }]));
+    return { stdout: argv.includes("--json") ? JSON.stringify({ chat }) + "\n" : ids.map(id => `${LABELS[id] ?? id}: ${(s[id] ?? []).length} account(s)`).join("\n") + "\n" };
+  }
+  if (!channel || !LABELS[channel]) return { code: 1, stderr: "fake openclaw: unknown channel\n" };
+  const s = state(env);
+  if (sub === "add") {
+    if (opt(argv, "--token-file")) configWrite(env, { [`channels.${channel}.tokenFile`]: opt(argv, "--token-file") });
+    else if (opt(argv, "--token")) configWrite(env, { [`channels.${channel}.botToken`]: { source: "store", provider: "default", id: "FAKE_CHANNEL_TOKEN" } });
+    else if (argv.includes("--use-env")) { if (!env.TELEGRAM_BOT_TOKEN) return { code: 1, stderr: "Telegram requires token or --token-file (or --use-env).\n" }; }
+    else if (env.FAKE_OPENCLAW_GUIDED !== "1") return { code: 1, stderr: "Guided setup requires an interactive terminal.\n" };
+    s[channel] = [...new Set([...(s[channel] ?? []), "default"])];
+    save(env, s);
+    return { stdout: `Added ${LABELS[channel]} account default\n` };
+  }
+  if (sub === "login") {
+    if (channel !== "whatsapp") return { code: 1, stderr: `${LABELS[channel]} does not use channels login\n` };
+    s[channel] = [...new Set([...(s[channel] ?? []), "default"])];
+    save(env, s);
+    return { stdout: "Linked WhatsApp account default\n" };
+  }
+  if (sub === "remove") {
+    s[channel] = [];
+    save(env, s);
+    configWrite(env, { [`channels.${channel}.botToken`]: null, [`channels.${channel}.tokenFile`]: null });
+    return { stdout: `${argv.includes("--delete") ? "Deleted" : "Disabled"} ${LABELS[channel]} account default\n` };
+  }
+  return { code: 2, stderr: "fake openclaw: unknown channels command\n" };
+};

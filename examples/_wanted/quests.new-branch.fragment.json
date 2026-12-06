@@ -1,0 +1,16 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "garden",
+  "create": { "version": "0.1.0", "title": { "en": "Garden", "fr": "Jardin" }, "acts": [{ "id": 1, "title": { "en": "Sow", "fr": "Semer" } }] },
+  "quests": [
+    {
+      "id": "water",
+      "uid": "garden.water",
+      "act": 1,
+      "giver": "operator",
+      "title": { "en": "Water reminder", "fr": "Rappel d'arrosage" },
+      "reward": { "xp": 20 },
+      "steps": [{ "id": "on", "kind": "check", "title": { "en": "The reminder is on", "fr": "Le rappel est actif" }, "check": { "type": "automation", "key": "garden-water", "enabled": true } }]
+    }
+  ]
+}

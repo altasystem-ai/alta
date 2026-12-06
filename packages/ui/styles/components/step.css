@@ -1,0 +1,200 @@
+/* The step's core components (docs/ui/COMPONENTS.md §3 to §6, §11): <alta-plan-card>, <alta-agreement>,
+   <alta-run-progress>, <alta-proof-badge>, <alta-condition>. Tokens only, :where() only, in @layer aui.base.
+   The look follows the approved rail: no box around a plan, hairline rows, one primary action with its cost beside
+   it, everything else in words. */
+@layer aui.base {
+  /* ------------------------------------------------------------------ condition */
+  :where([data-aui="condition"]) {
+    --aui-c: var(--aui-condition-unknown);
+    display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--aui-space-2);
+    font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); line-height: 20px;
+  }
+  :where([data-aui="condition"]) :where([data-part="mark"]) {
+    flex: none; align-self: center; width: 8px; height: 8px; border-radius: var(--aui-step-mark-radius);
+    background: var(--aui-c); transition: background-color var(--aui-dur-base) var(--aui-ease-standard);
+  }
+  /* The shape speaks too: hollow when nothing is decided, a bar when it is stuck, a ring when it moves. */
+  :where([data-aui="condition"]):where([data-state="unknown"], [data-state="planned"], [data-state="needs-input"]) :where([data-part="mark"]) {
+    background: transparent; box-shadow: inset 0 0 0 1.5px var(--aui-c);
+  }
+  :where([data-aui="condition"]):where([data-state="blocked"], [data-state="unsupported"]) :where([data-part="mark"]) { height: 2px; width: 10px; }
+  :where([data-aui="condition"]):where([data-state="running"], [data-state="repairing"]) :where([data-part="mark"]) {
+    animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite;
+  }
+  :where([data-aui="condition"]) :where([data-part="word"]) { color: var(--aui-color-ink); font-weight: var(--aui-weight-medium); }
+  :where([data-aui="condition"]):where([data-state="failed"]) :where([data-part="word"]) { color: var(--aui-color-bad); }
+  :where([data-aui="condition"]) :where([data-part="reason"]) { color: var(--aui-color-ink-soft); }
+  :where([data-aui="condition"]) :where([data-part="since"]) { color: var(--aui-color-muted); font-size: var(--aui-text-xs); }
+  :where([data-aui="condition"][data-size="tag"]) {
+    padding: 2px var(--aui-space-2) 2px 7px; border: var(--aui-border) solid var(--aui-color-line);
+    border-radius: var(--aui-chip-radius); font-size: var(--aui-text-xs); line-height: 18px;
+  }
+  :where([data-aui="condition"][data-size="dot"]) { gap: 0; }
+  :where([data-aui="condition"][data-size="line"]) { display: flex; }
+  :where([data-aui="condition"][data-size="line"]) :where([data-part="action"]) { margin-left: auto; }
+  :where([data-aui="condition"][data-state="unknown"]) { --aui-c: var(--aui-condition-unknown); }
+  :where([data-aui="condition"][data-state="unsupported"]) { --aui-c: var(--aui-condition-unsupported); }
+  :where([data-aui="condition"][data-state="blocked"]) { --aui-c: var(--aui-condition-blocked); }
+  :where([data-aui="condition"][data-state="needs-input"]) { --aui-c: var(--aui-condition-needs-input); }
+  :where([data-aui="condition"][data-state="planned"]) { --aui-c: var(--aui-condition-planned); }
+  :where([data-aui="condition"][data-state="running"]) { --aui-c: var(--aui-condition-running); }
+  :where([data-aui="condition"][data-state="ready"]) { --aui-c: var(--aui-condition-ready); }
+  :where([data-aui="condition"][data-state="drifted"]) { --aui-c: var(--aui-condition-drifted); }
+  :where([data-aui="condition"][data-state="repairing"]) { --aui-c: var(--aui-condition-repairing); }
+  :where([data-aui="condition"][data-state="failed"]) { --aui-c: var(--aui-condition-failed); }
+
+  /* ------------------------------------------------------------------ proof badge */
+  :where([data-aui="proof-badge"]) {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-1) var(--aui-space-3);
+    font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
+  }
+  :where([data-aui="proof-badge"]) :where([data-part="seal"]) {
+    flex: none; display: grid; place-items: center; width: 20px; height: 20px;
+    border-radius: var(--aui-radius-pill); box-shadow: inset 0 0 0 1.5px var(--aui-color-line-strong);
+    transition: background-color var(--aui-dur-base) var(--aui-ease-standard), box-shadow var(--aui-dur-base) var(--aui-ease-standard);
+  }
+  :where([data-aui="proof-badge"]) :where([data-part="seal"]) > span { width: 6px; height: 6px; border-radius: var(--aui-radius-pill); background: transparent; }
+  :where([data-aui="proof-badge"][data-state="checking"], [data-aui="proof-badge"][data-state="late"]) :where([data-part="seal"]) > span { background: var(--aui-color-ink-soft); }
+  :where([data-aui="proof-badge"][data-state="pass"]) :where([data-part="seal"]) { background: var(--aui-seal-bg); box-shadow: none; }
+  /* The tick, drawn with two borders: no icon font, no image. */
+  :where([data-aui="proof-badge"][data-state="pass"]) :where([data-part="seal"]) > span {
+    width: 5px; height: 9px; margin-top: -2px; border-radius: 0; background: none;
+    border-right: 2px solid var(--aui-seal-ink); border-bottom: 2px solid var(--aui-seal-ink); transform: rotate(45deg);
+  }
+  :where([data-aui="proof-badge"][data-state="word"]) :where([data-part="seal"]) { box-shadow: inset 0 0 0 1.5px var(--aui-color-ok); }
+  :where([data-aui="proof-badge"][data-state="fail"]) :where([data-part="seal"]) { box-shadow: inset 0 0 0 1.5px var(--aui-color-bad); }
+  :where([data-aui="proof-badge"][data-state="fail"]) :where([data-part="seal"]) > span { width: 8px; height: 1.5px; border-radius: 0; background: var(--aui-color-bad); }
+  :where([data-aui="proof-badge"][data-state="unverifiable"]) :where([data-part="seal"]) { box-shadow: inset 0 0 0 1.5px var(--aui-color-muted); }
+  :where([data-aui="proof-badge"][data-state="pass"]) :where([data-part="label"]) { color: var(--aui-color-ink); font-weight: var(--aui-weight-medium); }
+  :where([data-aui="proof-badge"]) :where([data-part="detail"]) { flex-basis: 100%; padding-left: 32px; color: var(--aui-color-muted); font-size: var(--aui-text-xs); }
+
+  /* ------------------------------------------------------------------ plan card */
+  :where([data-aui="plan-card"]) { display: flex; flex-direction: column; gap: var(--aui-space-4); min-width: 0; }
+  :where([data-aui="plan-card"]) :where([data-part="title"]) {
+    font-family: var(--aui-font-display); font-size: var(--aui-text-lg); font-weight: var(--aui-weight-normal);
+    line-height: var(--aui-leading-tight); letter-spacing: -.005em; color: var(--aui-color-ink);
+  }
+  :where([data-aui="plan-card"][data-state="planning"]) :where([data-part="title"]),
+  :where([data-aui="plan-card"][data-state="idle"]) :where([data-part="title"]) { font-size: var(--aui-text-md); color: var(--aui-color-muted); }
+  :where([data-aui="plan-card"]) :where([data-part="rows"]) { border-top: var(--aui-border) solid var(--aui-color-line); font-size: var(--aui-text-sm); }
+  :where([data-aui="plan-card"]) :where([data-part="row"]) {
+    display: flex; align-items: baseline; gap: var(--aui-space-4); padding: 11px 0;
+    border-bottom: var(--aui-border) solid var(--aui-color-line);
+  }
+  :where([data-aui="plan-card"]) :where([data-part="row-name"]) { color: var(--aui-color-ink); min-width: 0; }
+  :where([data-aui="plan-card"]) :where([data-part="row-what"]) { margin-left: auto; color: var(--aui-color-muted); text-align: right; }
+  :where([data-aui="plan-card"]) :where([data-part="row"][data-done]) :where([data-part="row-name"]) { color: var(--aui-color-muted); }
+  :where([data-aui="plan-card"]) :where([data-part="row-mark"]) {
+    flex: none; align-self: center; width: 4px; height: 8px; margin: -2px 2px 0 1px;
+    border-right: 1.5px solid var(--aui-color-muted); border-bottom: 1.5px solid var(--aui-color-muted); transform: rotate(45deg);
+  }
+  :where([data-aui="plan-card"]) :where([data-part="skeleton"]) { display: flex; flex-direction: column; border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="plan-card"]) :where([data-part="skeleton"]) > i {
+    display: block; height: 42px; border-bottom: var(--aui-border) solid var(--aui-color-line);
+    background: linear-gradient(90deg, transparent 0 0, var(--aui-color-surface-2) 0 38%, transparent 38%) no-repeat 0 50% / 100% 10px;
+    animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite;
+  }
+  :where([data-aui="plan-card"]) :where([data-part="skeleton"]) > i:nth-child(2) { background-size: 70% 10px; animation-delay: var(--aui-dur-slow); }
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-3) var(--aui-space-4); margin-top: var(--aui-space-1); }
+  :where([data-aui="plan-card"]) :where([data-part="cost"]) { display: inline-flex; flex-wrap: wrap; align-items: baseline; color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
+  /* The cost is plain facts beside the action, a middle dot between them. */
+  :where([data-aui="plan-card"]) :where([data-part="cost"]) :where([data-chip]) { padding: 0; background: none; color: inherit; font-size: inherit; border-radius: 0; }
+  :where([data-aui="plan-card"]) :where([data-part="cost"]) :where([data-chip] + [data-chip])::before { content: "·"; margin: 0 var(--aui-space-2); }
+  :where([data-aui="plan-card"]) :where([data-part="blocked"], [data-part="stale"], [data-part="missing"], [data-part="already"], [data-part="unavailable"], [data-part="error"], [data-part="note"]) {
+    font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); padding-left: var(--aui-space-3);
+    border-left: 2px solid var(--aui-color-line-strong);
+  }
+  :where([data-aui="plan-card"]) :where([data-part="blocked"], [data-part="error"]) { border-left-color: var(--aui-color-bad); color: var(--aui-color-ink); }
+  :where([data-aui="plan-card"]) :where([data-part="install-first"], [data-part="retry"]) { align-self: flex-start; }
+  :where([data-aui="plan-card"]) :where([data-part="details-toggle"]) { align-self: flex-start; margin-top: calc(-1 * var(--aui-space-1)); }
+  :where([data-aui="plan-card"]) :where([data-part="details"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-4); padding: var(--aui-space-4) 0 0;
+    border-top: var(--aui-border) solid var(--aui-color-line); font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
+  }
+  :where([data-aui="plan-card"]) :where([data-part="details"]) :where(ul) { display: flex; flex-direction: column; gap: var(--aui-space-1); margin-top: var(--aui-space-2); }
+  :where([data-aui="plan-card"]) :where([data-wrap="command"]) { display: grid; grid-template-columns: 1fr auto; gap: var(--aui-space-2) var(--aui-space-3); align-items: center; }
+  :where([data-aui="plan-card"]) :where([data-wrap="command"]) > p { grid-column: 1 / -1; }
+  :where([data-aui="plan-card"]) :where([data-part="command"]) {
+    display: block; padding: var(--aui-space-3); overflow-x: auto; white-space: pre; color: var(--aui-color-ink);
+    background: var(--aui-color-surface-2); border-radius: var(--aui-radius-sm);
+  }
+  :where([data-aui="plan-card"]) :where([data-part="undo"]) { color: var(--aui-color-muted); }
+
+  /* ------------------------------------------------------------------ agreement */
+  :where([data-aui="agreement"]) { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-3) var(--aui-space-4); }
+  :where([data-aui="agreement"][data-state="agreed"]:not([mode="consent"])) { display: none; }
+  :where([data-aui="agreement"]) :where([data-part="action"][aria-busy="true"]) { cursor: progress; }
+  :where([data-aui="agreement"]) :where([data-part="action"][aria-busy="true"])::before {
+    content: ""; width: 6px; height: 6px; border-radius: var(--aui-radius-pill); background: currentColor;
+    animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite;
+  }
+  :where([data-aui="agreement"]) :where([data-part="note"]) { flex-basis: 100%; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="agreement"][data-state="refused"]) :where([data-part="note"]) { color: var(--aui-color-ink); padding-left: var(--aui-space-3); border-left: 2px solid var(--aui-color-bad); }
+  :where([data-aui="agreement"][data-state="refused"], [data-aui="agreement"][data-state="declined"]) :where([data-part="note"]) { order: -1; }
+  :where([data-aui="agreement"][mode="consent"]) { display: flex; flex-direction: column; align-items: stretch; gap: var(--aui-space-5); }
+  :where([data-aui="agreement"]) :where([data-part="summary"]) { display: flex; flex-direction: column; gap: var(--aui-space-2); }
+  :where([data-aui="agreement"]) :where([data-part="title"]) { font-family: var(--aui-font-display); font-size: var(--aui-text-xl); font-weight: var(--aui-title-weight); letter-spacing: var(--aui-tracking-title); line-height: var(--aui-leading-tight); }
+  :where([data-aui="agreement"]) :where([data-part="lead"]) { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
+  :where([data-aui="agreement"]) :where([data-part="asks"]) { border-top: var(--aui-border) solid var(--aui-color-line); max-height: 360px; overflow: auto; }
+  :where([data-aui="agreement"]) :where([data-part="ask"]) {
+    display: grid; grid-template-columns: minmax(8em, 11em) 1fr; gap: var(--aui-space-1) var(--aui-space-4); padding: var(--aui-space-3) 0;
+    border-bottom: var(--aui-border) solid var(--aui-color-line); font-size: var(--aui-text-sm);
+  }
+  :where([data-aui="agreement"]) :where([data-part="ask-kind"]) { color: var(--aui-color-muted); grid-row: span 2; }
+  :where([data-aui="agreement"]) :where([data-part="ask-name"]) { color: var(--aui-color-ink); font-weight: var(--aui-weight-medium); }
+  :where([data-aui="agreement"]) :where([data-part="ask-why"]) { grid-column: 2; color: var(--aui-color-ink-soft); }
+  :where([data-aui="agreement"]) :where([data-part="ask"]) :where([data-chip="new"]) { grid-column: 2; justify-self: start; }
+  :where([data-aui="agreement"]) :where([data-part="actions"]) { display: flex; align-items: center; gap: var(--aui-space-4); }
+
+  /* ------------------------------------------------------------------ run progress */
+  :where([data-aui="run-progress"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); min-width: 0; }
+  :where([data-aui="run-progress"][data-state="idle"]) { display: none; }
+  :where([data-aui="run-progress"]) :where([data-part="live"]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aui-space-3); }
+  :where([data-aui="run-progress"]) :where([data-part="live"]) :where([data-part="device"]) { flex-basis: 100%; margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="run-progress"]) :where([data-part="live"]) :where([data-part="code"]) { font: 600 var(--aui-text-lg, 18px)/1.3 var(--aui-font-mono); letter-spacing: .08em; color: var(--aui-color-ink); }
+  :where([data-aui="run-progress"]) :where([data-part="head"]) { display: flex; align-items: baseline; gap: var(--aui-space-3); }
+  :where([data-aui="run-progress"]) :where([data-part="mark"]) {
+    flex: none; align-self: center; width: 8px; height: 8px; border-radius: var(--aui-step-mark-radius);
+    background: var(--aui-condition-running);
+  }
+  :where([data-aui="run-progress"]):where([data-state="running"], [data-state="starting"]) :where([data-part="mark"]) { animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite; }
+  :where([data-aui="run-progress"]):where([data-state="done"], [data-state="proving"]) :where([data-part="mark"]) { background: var(--aui-condition-ready); }
+  :where([data-aui="run-progress"]):where([data-state="failed"]) :where([data-part="mark"]) { background: var(--aui-condition-failed); }
+  :where([data-aui="run-progress"]):where([data-state="cancelled"], [data-state="undone"], [data-state="lost"]) :where([data-part="mark"]) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--aui-color-muted); }
+  :where([data-aui="run-progress"]) :where([data-part="line"]) { flex: 1; min-width: 0; font-size: var(--aui-text-md); color: var(--aui-color-ink); }
+  :where([data-aui="run-progress"]) :where([data-part="percent"]) { color: var(--aui-color-muted); font-size: var(--aui-text-sm); font-variant-numeric: tabular-nums; }
+  :where([data-aui="run-progress"]) :where([data-part="bar"]) {
+    position: relative; height: 2px; overflow: hidden; background: var(--aui-color-line); border-radius: var(--aui-radius-pill);
+  }
+  :where([data-aui="run-progress"]) :where([data-part="bar-fill"]) {
+    position: absolute; inset: 0 auto 0 0; width: var(--aui-progress, 0%); background: var(--aui-color-accent); border-radius: inherit;
+    transition: width var(--aui-dur-progress) var(--aui-ease-standard);
+  }
+  :where([data-aui="run-progress"][data-progress="unknown"]) :where([data-part="bar-fill"]) { width: 40%; }
+  :where([data-aui="run-progress"]) :where([data-part="waiting"]) { display: flex; gap: var(--aui-space-3); }
+  :where([data-aui="run-progress"]) :where([data-part="fail"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-2); padding-left: var(--aui-space-3);
+    border-left: 2px solid var(--aui-color-bad);
+  }
+  :where([data-aui="run-progress"]) :where([data-part="fail-title"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); letter-spacing: .02em; }
+  :where([data-aui="run-progress"]) :where([data-part="fail-line"]) { color: var(--aui-color-bad); font-size: var(--aui-text-sm); }
+  :where([data-aui="run-progress"]) :where([data-part="needs"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="run-progress"]) :where([data-part="note"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="run-progress"]) :where([data-part="bottom"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-2) var(--aui-space-5); }
+  :where([data-aui="run-progress"]) :where([data-part="foot"]) { display: flex; align-items: center; gap: var(--aui-space-4); }
+  :where([data-aui="run-progress"]) :where([data-part="log"]) {
+    display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; padding: var(--aui-space-3);
+    background: var(--aui-color-surface-2); border-radius: var(--aui-radius-sm);
+    font-family: var(--aui-font-mono); font-size: var(--aui-text-code); color: var(--aui-color-ink-soft); overscroll-behavior: contain;
+  }
+  :where([data-aui="run-progress"]) :where([data-part="log-line"][data-mark="fail"]) { color: var(--aui-color-bad); }
+  :where([data-aui="run-progress"]) :where([data-part="log-line"][data-mark="ok"]) { color: var(--aui-color-ink); }
+
+  /* ------------------------------------------------------------------ the plan card's foot (after the agreement's own rules) */
+  /* In the foot the agreement's pieces sit with the cost: the action, the cost beside it, the other way under. */
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) > :where([data-aui="agreement"]) { display: contents; }
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) :where([data-part="cost"]) { order: 1; }
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) :where([data-part="alternative"], [data-part="decline"]) { order: 2; }
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) :where([data-part="alternative"]) { flex-basis: 100%; justify-content: flex-start; }
+  :where([data-aui="plan-card"]) :where([data-part="foot"]) :where([data-part="note"]) { order: 3; }
+}

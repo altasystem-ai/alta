@@ -1,0 +1,107 @@
+# The checks of a pull request to the charts repository (REVIEWING.md). No secret, a read-only token, and the
+# checking tools always come from the base branch: a pull request cannot change the rules it is checked against.
+# The pull request's files are data here: nothing in them is run.
+name: pr
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The alta command line, pinned. Change it in a pull request of its own, reviewed by a moderator.
+  ALTA_CLI_VERSION: "0.3.0"
+
+jobs:
+  checks:
+    name: ownership, lint, digests, audit
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Base branch (the rules and the tools)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Pull request (data only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install the alta command line (pinned, no install scripts)
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/alta" "@altasystem/cli@$ALTA_CLI_VERSION"
+      - name: Fetch the pointers this pull request changes, and their base version
+        run: |
+          node base/tools/checkout-sources.mjs --repo head --out "$RUNNER_TEMP/checkouts" --changed-from base
+          node base/tools/checkout-sources.mjs --repo base --out "$RUNNER_TEMP/base-checkouts" --changed-from head || true
+      - name: What this pull request may change, and by whom
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          CHARTS_MODERATORS: ${{ vars.CHARTS_MODERATORS }}
+        run: |
+          node base/tools/check-pr.mjs --base base --head head --author "$PR_AUTHOR" \
+            --checkouts "$RUNNER_TEMP/checkouts" --base-checkouts "$RUNNER_TEMP/base-checkouts" \
+            --stage "$RUNNER_TEMP/stage" --dirs-out "$RUNNER_TEMP/dirs.txt"
+      - name: Lint, strict (schema, floors, privacy of a shareable chart, locality floor)
+        run: |
+          if [ ! -s "$RUNNER_TEMP/dirs.txt" ]; then echo "no chart changed"; exit 0; fi
+          xargs "$RUNNER_TEMP/alta/node_modules/.bin/alta" lint --strict < "$RUNNER_TEMP/dirs.txt"
+      - name: Digests (a pointer's content at its commit equals its sha256) and the index entry
+        run: |
+          if [ ! -s "$RUNNER_TEMP/dirs.txt" ]; then echo "no chart changed"; exit 0; fi
+          "$RUNNER_TEMP/alta/node_modules/.bin/alta" repo index "$RUNNER_TEMP/stage" --checkouts "$RUNNER_TEMP/checkouts" \
+            --commit "$GITHUB_SHA" --out "$RUNNER_TEMP/index.json"
+      - name: Text audit (file types and heuristics; findings name the file and the rule, never the text)
+        run: |
+          if [ ! -s "$RUNNER_TEMP/dirs.txt" ]; then echo "no chart changed"; exit 0; fi
+          xargs node base/tools/audit-text.mjs --summary < "$RUNNER_TEMP/dirs.txt" >> "$GITHUB_STEP_SUMMARY"
+          xargs node base/tools/audit-text.mjs --fail-on error < "$RUNNER_TEMP/dirs.txt"
+
+  locality:
+    # Charts that say "local" or "local-first": installed against the fake programs in a container with no network,
+    # then their ready proofs. It needs the container image of the fakes, which does not exist yet: the job stays off
+    # until a moderator sets the repository variable LOCALITY_TEST_ENABLED to true.
+    name: locality test (network off)
+    needs: checks
+    if: ${{ vars.LOCALITY_TEST_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Base branch (the rules and the tools)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Pull request (data only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Fetch the pointers this pull request changes
+        run: node base/tools/checkout-sources.mjs --repo head --out "$RUNNER_TEMP/checkouts" --changed-from base
+      - name: Install and prove each local chart with the network off
+        env:
+          FAKES_IMAGE: ${{ vars.LOCALITY_FAKES_IMAGE }}
+        run: |
+          test -n "$FAKES_IMAGE" || { echo "LOCALITY_FAKES_IMAGE is not set: the image of the fakes is needed"; exit 1; }
+          node base/tools/check-pr.mjs --base base --head head --author "-" --moderators "-" \
+            --checkouts "$RUNNER_TEMP/checkouts" --dirs-out "$RUNNER_TEMP/dirs.txt" || true
+          while read -r dir; do
+            [ -n "$dir" ] || continue
+            docker run --rm --network none --read-only --tmpfs /tmp -v "$dir:/chart:ro" "$FAKES_IMAGE" prove-local /chart
+          done < "$RUNNER_TEMP/dirs.txt"

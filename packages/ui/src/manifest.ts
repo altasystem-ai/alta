@@ -1,0 +1,215 @@
+// The public API of the library, one entry per component (docs/ui/DESIGN.md §2.5): its tag, its states (the closed
+// list `data-state` takes), its other data attributes and their values, its events, its parts and slots, the string
+// keys it reads and its files. The Tailwind variants, the registry of `alta ui add` and the docs reference are
+// generated from it; tests/ui-contract.test.ts checks the CSS, the strings and the elements against it.
+
+export interface ComponentEntry {
+  /** `plan-card`: written on `data-aui`. */
+  name: string;
+  tag: `alta-${string}`;
+  mvp: boolean;
+  /** The closed list of `data-state` on the host. */
+  states: readonly string[];
+  /** Other attributes, each with its closed list (`data-kind`, `data-size`…), on the host or on a part (`part:attr`). */
+  data?: Readonly<Record<string, readonly string[]>>;
+  /** Event names, `alta-…`. */
+  events: readonly string[];
+  parts: readonly string[];
+  slots?: readonly string[];
+  /** Components it draws inside itself (its stylesheet may place their parts). */
+  nests?: readonly string[];
+  /** Prefixes of the string keys it reads (`plan.`). */
+  strings: readonly string[];
+  /** Its files, relative to packages/ui. */
+  files: readonly string[];
+}
+
+/**
+ * The chart conditions as `data-condition` writes them. This file imports nothing (packages/ui/gen.mjs reads it with
+ * Node alone), so the list is written here and tests/ui-contract.test.ts checks it equals CONDITION_WORDS of
+ * @altasystem/ui-core (and, at the chart merge, the core's CONDITION_STATES).
+ */
+export const CONDITIONS = ["unknown", "unsupported", "blocked", "needs-input", "planned", "running", "ready", "drifted", "repairing", "failed"] as const;
+export const THEMES = ["galaxy", "alta"] as const;
+
+export const MANIFEST: ComponentEntry[] = [
+  {
+    name: "provider", tag: "alta-provider", mvp: true, states: [], events: [], parts: [], strings: [],
+    data: { "aui-theme": ["galaxy", "alta"], "aui-scheme": ["light", "dark"], motion: ["off"] },
+    files: ["src/elements/provider.ts"],
+  },
+  {
+    name: "plan-card", tag: "alta-plan-card", mvp: true,
+    states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "error"],
+    data: { going: [""], "row:done": [""], "chip:chip": ["size", "duration", "resource"] },
+    events: ["alta-plan", "alta-plan-error", "alta-details-toggle", "alta-install-first"],
+    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo"],
+    slots: ["before-rows", "after-cost", "actions"],
+    nests: ["agreement"],
+    strings: ["plan.", "ui.details", "ui.copy", "ui.copied"],
+    files: ["src/elements/plan-card.ts", "styles/components/step.css"],
+  },
+  {
+    name: "agreement", tag: "alta-agreement", mvp: true,
+    states: ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"],
+    data: { "ask:ask": ["capability", "permission", "signin", "service", "repair"], "ask:new": [""] },
+    events: ["alta-agree", "alta-agreed", "alta-decline", "alta-refused"],
+    parts: ["action", "again", "alternative", "decline", "note", "summary", "title", "lead", "asks", "ask", "ask-kind", "ask-name", "ask-why", "actions"],
+    slots: ["before-action", "legal"],
+    strings: ["agree.", "secret.unavailable", "run.retry"],
+    files: ["src/elements/agreement.ts", "styles/components/step.css"],
+  },
+  {
+    name: "run-progress", tag: "alta-run-progress", mvp: true,
+    states: ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"],
+    data: { progress: ["known", "unknown"], job: [""], "log-line:mark": ["ok", "warn", "fail", "todo", "note"] },
+    events: ["alta-run-state", "alta-run-done", "alta-run-failed", "alta-cancel", "alta-undo", "alta-retry", "alta-show-dialog"],
+    parts: ["head", "mark", "line", "percent", "bar", "bar-fill", "live", "device", "code", "copy", "link", "waiting", "show", "fail", "fail-title", "fail-line", "needs", "note", "bottom", "foot", "stop", "undo", "retry", "log-toggle", "log", "log-line"],
+    strings: ["run."],
+    files: ["src/elements/run-progress.ts", "styles/components/step.css"],
+  },
+  {
+    name: "proof-badge", tag: "alta-proof-badge", mvp: true,
+    states: ["unread", "checking", "pass", "fail", "unverifiable", "word", "late"],
+    data: { role: ["installed", "ready", "alive"], fresh: [""] },
+    events: ["alta-proof", "alta-check"],
+    parts: ["seal", "mark", "label", "detail", "recheck"],
+    strings: ["proof."],
+    files: ["src/elements/proof-badge.ts", "styles/components/step.css"],
+  },
+  {
+    name: "condition", tag: "alta-condition", mvp: true,
+    states: CONDITIONS,
+    data: { size: ["dot", "tag", "line"], reason: [] },
+    events: ["alta-condition-action"],
+    parts: ["mark", "word", "reason", "since", "action"],
+    strings: ["condition.", "reason."],
+    files: ["src/elements/condition.ts", "styles/components/step.css"],
+  },
+  {
+    name: "secret-field", tag: "alta-secret-field", mvp: true,
+    states: ["empty", "filled", "invalid", "sending", "sent", "unavailable"],
+    data: { focus: [""] },
+    events: ["alta-secret-change", "alta-secret-enter"],
+    // Shadow parts (::part()), inside a closed shadow root.
+    parts: ["label", "input", "hint", "error", "reveal"],
+    strings: ["secret."],
+    files: ["src/elements/secret-field.ts"],
+  },
+  {
+    name: "choice-group", tag: "alta-choice-group", mvp: true,
+    states: ["idle", "picking", "picked", "locked"],
+    data: { columns: ["1", "2", "3"], "choice:state": ["available", "recommended", "picked", "dimmed", "off"], "choice:off": ["resources", "host", "os", "hosted"], "choice:short": [] },
+    events: ["alta-pick", "alta-picked", "alta-choice-off"],
+    parts: ["group", "choice", "medallion", "choice-text", "choice-label", "choice-hint", "choice-why", "tag", "tick", "note"],
+    slots: ["choice:<id>"],
+    strings: ["choice."],
+    files: ["src/elements/choice-group.ts", "styles/components/forms.css"],
+  },
+  {
+    name: "resource-gate", tag: "alta-resource-gate", mvp: true,
+    states: ["ok", "short", "unmeasured"],
+    data: { as: ["sentence", "chips"], "chip:key": ["cpu", "memory", "disk", "gpu", "arch"], "chip:short": [""] },
+    events: [],
+    parts: ["sentence", "chip"],
+    strings: ["gate."],
+    files: ["src/elements/resource-gate.ts", "styles/components/forms.css"],
+  },
+  {
+    name: "values-form", tag: "alta-values-form", mvp: true,
+    states: ["pristine", "editing", "invalid", "valid", "submitting", "submitted"],
+    data: { "field:kind": ["text", "choice", "email", "path", "number", "boolean", "secret"], "field:state": ["empty", "filled", "invalid", "prefilled"], "field:required": [""] },
+    events: ["alta-values-change", "alta-values-valid", "alta-values-submit"],
+    parts: ["form", "field", "label", "control", "hint", "error", "optional", "prefilled-note", "submit"],
+    slots: ["field:<id>"],
+    nests: ["choice-group", "secret-field"],
+    strings: ["values.", "ui.optional"],
+    files: ["src/elements/values-form.ts", "styles/components/forms.css"],
+  },
+  {
+    name: "signin", tag: "alta-signin", mvp: true,
+    states: ["idle", "planning", "ready", "starting", "waiting", "checking", "proving", "done", "failed", "expired", "cancelled", "blocked", "unavailable"],
+    data: {
+      kind: ["link-code", "device-code", "email-link", "secret", "tool-browser"], wait: ["link", "code", "device", "email", "tool"],
+      problem: ["refused", "incomplete", "local", "address", "verification"], block: ["screen", "missing", "first", "card"],
+      "kind:state": ["picked"], "kind:index": [],
+    },
+    events: ["alta-signin-state", "alta-open-link", "alta-signin-done", "alta-signin-failed", "alta-signin-switch"],
+    parts: [
+      "why", "tool", "title", "product", "kind-switch", "kind", "lead", "link-row", "link", "link-host", "device", "code", "copy",
+      "code-form", "code-row", "code-field", "submit", "problem", "timer", "foot", "stop", "email", "terminal", "show-window",
+      "alternative", "progress", "proof", "plan", "agreement", "note", "again",
+    ],
+    slots: ["help", "after"],
+    nests: ["plan-card", "agreement", "proof-badge", "secret-field"],
+    strings: ["signin.", "ui.copy", "ui.copied"],
+    files: ["src/elements/signin.ts", "styles/components/signin.css"],
+  },
+  {
+    name: "step-chain", tag: "alta-step-chain", mvp: true,
+    states: ["idle", "active", "complete"],
+    data: {
+      "step:state": ["done", "current", "next", "locked", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
+      "step:proof": ["machine", "word"], "step:open": [""], "step:fresh": [""],
+      "proof:state": ["unread", "checking", "pass", "fail", "unverifiable", "word", "late"],
+      "progress:state": ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"],
+    },
+    events: ["alta-step-open", "alta-step-done", "alta-chain-complete", "alta-require-open"],
+    parts: [
+      "list", "step", "track", "mark", "connector", "step-main", "step-head", "step-words", "step-title", "step-value", "step-seal",
+      "step-body", "step-why", "locked-reason", "values", "plan", "progress", "proof", "signin", "choices", "consent", "require",
+      "confirm", "check-row", "check", "check-note",
+    ],
+    slots: ["step:<id>", "after"],
+    nests: ["narrator-line", "plan-card", "agreement", "run-progress", "proof-badge", "signin", "choice-group", "values-form", "secret-field"],
+    strings: ["chain."],
+    files: ["src/elements/step-chain.ts", "styles/components/chain.css"],
+  },
+  {
+    name: "narrator-line", tag: "alta-narrator-line", mvp: true,
+    states: ["idle", "typing", "said"],
+    data: { tone: ["plain", "good", "warn"], "text:typing": [""] },
+    events: ["alta-said"],
+    parts: ["avatar", "main", "head", "speaker", "bubble", "text", "caret"],
+    slots: ["avatar", "actions"],
+    strings: ["narrator."],
+    files: ["src/elements/narrator-line.ts", "styles/components/chain.css"],
+  },
+  {
+    name: "unlock-tags", tag: "alta-unlock-tags", mvp: true,
+    states: ["locked", "partial", "unlocked"],
+    data: { "tag:state": ["locked", "unlocked"], "tag:kind": ["skill", "agent", "automation", "chart", "quest"] },
+    events: ["alta-unlock-open"],
+    parts: ["label", "list", "tag", "tag-text", "tag-button", "tag-mark", "more"],
+    strings: ["unlock."],
+    files: ["src/elements/unlock-tags.ts", "styles/components/chain.css"],
+  },
+  {
+    name: "achievement-toast", tag: "alta-achievement-toast", mvp: true,
+    states: ["hidden", "entering", "shown", "leaving"],
+    data: { kind: ["proof", "quest", "chart"] },
+    events: ["alta-toast-shown", "alta-toast-closed"],
+    parts: ["icon", "body", "heading", "text", "close"],
+    strings: ["toast.", "ui.close"],
+    files: ["src/elements/achievement-toast.ts", "styles/components/chain.css"],
+  },
+  {
+    name: "quest-rail", tag: "alta-quest-rail", mvp: true,
+    states: ["collapsed", "normal", "wide", "full"],
+    data: {
+      layout: ["side", "sheet"], sheet: ["peek", "half", "full"], dragging: [""], empty: [""], side: ["end", "start"],
+      placement: ["fixed", "inline"], "size-button:size": ["normal", "wide", "full"],
+    },
+    events: ["alta-rail-size", "alta-rail-toggle"],
+    parts: [
+      "handle", "header", "top", "eyebrow", "progress", "progress-text", "progress-bar", "progress-fill", "controls", "sizes",
+      "size-button", "collapse", "title", "body", "empty", "chain", "footer", "tags", "tab", "tab-ring", "tab-title", "sheet-grip",
+    ],
+    slots: ["header-extra", "body", "footer", "empty"],
+    nests: ["step-chain", "unlock-tags"],
+    strings: ["rail."],
+    files: ["src/elements/quest-rail.ts", "styles/components/rail.css"],
+  },
+];
+
+export const byName = (name: string) => MANIFEST.find(c => c.name === name);

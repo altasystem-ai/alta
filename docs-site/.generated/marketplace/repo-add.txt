@@ -1,0 +1,2 @@
+added community (https://charts.example.org/index.json); nothing was downloaded
+next: alta repo update community

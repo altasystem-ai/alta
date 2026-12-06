@@ -1,0 +1,116 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "remarkable-tools",
+  "version": "0.2.2",
+  "kind": "package",
+  "title": {
+    "en": "reMarkable tools",
+    "fr": "Outils reMarkable"
+  },
+  "summary": {
+    "en": "reMarkable cloud toolkit: watcher, annotation pull, redraws, write queue, new notebooks, rm-send, and the deliver backend.",
+    "fr": "La boîte à outils du cloud reMarkable : observateur, récupération des annotations, redessins, file d'écriture, envoi."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "remarkable-cloud",
+        "name": "reMarkable",
+        "purpose": {
+          "en": "Sends documents to your reMarkable and pulls your handwriting back, through its cloud.",
+          "fr": "Envoie des documents sur ta reMarkable et récupère ton écriture, par son cloud."
+        },
+        "homepage": "https://my.remarkable.com",
+        "hosts": [
+          "my.remarkable.com",
+          "*.cloud.remarkable.com",
+          "*.cloud.remarkable.engineering"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "files",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "rmapi (ddvk fork) and Python; uses macOS stat and Homebrew. Tested on macOS (Apple silicon) only.",
+        "fr": "rmapi (version ddvk) et Python ; utilise stat de macOS et Homebrew. Testé sur macOS (Apple silicon) seulement."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "files": {
+        "deliver": "rm-deliver",
+        "send": "rm-send.py",
+        "pull_annotations": "rm-pull-annotations.py"
+      },
+      "provides": {
+        "deliver": 1
+      },
+      "requires": {
+        "bins": [
+          "rmapi"
+        ],
+        "devices": [
+          "remarkable"
+        ]
+      },
+      "config": {
+        "file": "~/.config/remarkable/config.json",
+        "env": [
+          "RM_DATA_DIR",
+          "RM_RMC_PYTHON",
+          "RM_REPORT_DIR",
+          "RM_SEND_REQUESTER"
+        ]
+      },
+      "description": "reMarkable cloud toolkit: watcher, annotation pull, redraws, write queue, new notebooks, rm-send, and the deliver backend."
+    }
+  },
+  "parts": [],
+  "proofs": {
+    "ready": [],
+    "installed": [
+      {
+        "type": "bin",
+        "name": "rm-deliver"
+      }
+    ]
+  }
+}

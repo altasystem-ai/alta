@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// A fake `gog` (gogcli, Google's command line that alta-google drives) for the tests: only what the game reads.
+//   auth credentials list --json   {"clients": [...]}: one client, or none when $WORLD_HOME/.fake-gog-no-client exists
+//                                  (a fresh Mac where Google's sign-in has no OAuth client yet)
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("gog", argv);
+if (argv.slice(0, 3).join(" ") === "auth credentials list") {
+  const none = existsSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-gog-no-client"));
+  process.stdout.write(JSON.stringify({ clients: none ? [] : [{ name: "default", client_id: "fake.apps.googleusercontent.com" }] }) + "\n");
+  process.exit(0);
+}
+process.stdout.write("gog 0.0.0-fake\n");

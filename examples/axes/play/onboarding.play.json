@@ -1,0 +1,60 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "tale",
+      "kind": "say",
+      "say": [
+        { "en": "Long before you came, the realm slept under ash.", "fr": "Bien avant ta venue, le royaume dormait sous la cendre." },
+        { "en": "The guildhalls were dark, the beacons cold, the gates shut.", "fr": "Les halles étaient sombres, les fanaux froids, les portes closes." },
+        { "en": "Only the Hearth Wyrm kept dreaming, coiled around the last embers.", "fr": "Seul le Wyrm du Foyer rêvait encore, lové autour des dernières braises." },
+        { "en": "Tonight, a wanderer crosses the Outer Marches. That wanderer is you.", "fr": "Cette nuit, un voyageur franchit les Marches. Ce voyageur, c'est toi." },
+        { "en": "Everything you light here truly comes alive.", "fr": "Tout ce que tu allumes ici prend vraiment vie." }
+      ]
+    },
+    { "id": "arrive", "kind": "quest", "quest": "core.get", "auto": "app-open", "say": { "en": "You found the road to the realm.", "fr": "Tu as trouvé la route du royaume." } },
+    { "id": "enter", "kind": "quest", "quest": "core.install", "auto": "app-open", "say": { "en": "The gate opened before you.", "fr": "La porte s'est ouverte devant toi." } },
+    { "id": "kindle", "kind": "quest", "quest": "core.launch", "auto": "app-open", "say": { "en": "And the first ember caught.", "fr": "Et la première braise a pris." } },
+    { "id": "gate", "kind": "quest", "quest": "core.arrive", "auto": "hosted", "say": { "en": "The realm lit up for you.", "fr": "Le royaume s'est allumé pour toi." } },
+    {
+      "id": "wyrm",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": [
+        { "en": "Now, wanderer, wake the Hearth Wyrm.", "fr": "Maintenant, voyageur, éveille le Wyrm du Foyer." },
+        { "en": "It has forgotten its own name. Give it one.", "fr": "Il a oublié son propre nom. Donne-lui-en un." }
+      ],
+      "steps": {
+        "film": { "say": { "en": "Listen first to the song of the realm.", "fr": "Écoute d'abord le chant du royaume." } },
+        "name": {
+          "say": { "en": "What name will the Wyrm carry?", "fr": "Quel nom portera le Wyrm ?" },
+          "sayDone": { "en": "{name}… The Wyrm repeats it, and its eyes open.", "fr": "{name}… Le Wyrm le répète, et ses yeux s'ouvrent." },
+          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name of power", "fr": "Un nom de pouvoir" } }
+        },
+        "mind": { "say": { "en": "Choose the spirit that will think through it.", "fr": "Choisis l'esprit qui pensera à travers lui." } },
+        "signin-claude": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } },
+        "signin-codex": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } }
+      },
+      "done": { "en": "The Wyrm stretches. The realm remembers it is alive.", "fr": "Le Wyrm s'étire. Le royaume se souvient qu'il est vivant." }
+    },
+    {
+      "id": "wardens",
+      "kind": "tour",
+      "quest": "core.team",
+      "stops": [
+        { "walk": "agent:architect", "say": { "en": "The Barkfolk Mason raises the halls you dream of.", "fr": "Le Maçon d'Écorce élève les halles dont tu rêves." }, "tick": "architect-builds-what" },
+        { "walk": "agent:operator", "say": { "en": "The Cinderkin Smith keeps the day's forge burning.", "fr": "Le Forgeron de Cendre garde la forge du jour allumée." }, "tick": "operator-runs-your" },
+        { "walk": "agent:reviewer", "say": { "en": "The Ironveil Seer weighs every work before it leaves.", "fr": "La Voyante d'Ironveil pèse chaque ouvrage avant qu'il parte." }, "tick": "reviewer-checks-every" },
+        { "walk": "agent:guardian", "say": { "en": "The Tidewarden Elder guards the vaults and the seals.", "fr": "L'Ancien des Marées garde les caveaux et les sceaux." }, "tick": "guardian-secrets-and" }
+      ],
+      "done": { "en": "Four wardens, one realm: yours.", "fr": "Quatre gardiens, un royaume : le tien." }
+    },
+    {
+      "id": "onward",
+      "kind": "say",
+      "say": { "en": "Your first deed awaits: give the Wyrm the key to your letters.", "fr": "Ton premier exploit t'attend : confie au Wyrm la clé de tes lettres." },
+      "track": "core.mail"
+    }
+  ]
+}

@@ -1,0 +1,1238 @@
+[
+ {
+  "id": "file.found",
+  "summary": "The path given to `alta lint` does not exist."
+ },
+ {
+  "id": "file.json",
+  "summary": "The file is not valid JSON."
+ },
+ {
+  "id": "file.shape",
+  "summary": "The file is JSON but not the shape its schema expects."
+ },
+ {
+  "id": "file.object",
+  "summary": "The document is not a JSON object."
+ },
+ {
+  "id": "file.schema",
+  "summary": "The `schema` field is missing or names an unknown standard."
+ },
+ {
+  "id": "env.game",
+  "summary": "The check needs the game to compare against, and none was found."
+ },
+ {
+  "id": "env.chart-folder",
+  "summary": "A chart was checked without its folder, so the files it names are not checked."
+ },
+ {
+  "id": "env.neutral-words",
+  "summary": "The list of neutral words was not given, so universe words cannot be checked."
+ },
+ {
+  "id": "core",
+  "summary": "A problem the rule table does not know yet: the validator's message is printed as is."
+ },
+ {
+  "id": "game.schema",
+  "summary": "A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read)."
+ },
+ {
+  "id": "quests.schema",
+  "summary": "A quest file must say `alta.quests/0.3` (0.2 is still read)."
+ },
+ {
+  "id": "game.v3-field",
+  "summary": "`inputs`, `human`, `provenBy` and references in `run.args` need version 0.3 of the standard."
+ },
+ {
+  "id": "game.branches",
+  "summary": "A game file needs a `branches` list."
+ },
+ {
+  "id": "quests.branch",
+  "summary": "The quests are added to a branch the game does not have."
+ },
+ {
+  "id": "branch.id",
+  "summary": "A branch id is missing or used twice."
+ },
+ {
+  "id": "branch.reserved-id",
+  "summary": "Ids that start with `_` are reserved for the game."
+ },
+ {
+  "id": "branch.daily-xp-cap",
+  "summary": "The daily quests of one branch give too much experience in total."
+ },
+ {
+  "id": "quest.uid",
+  "summary": "A quest `uid` is missing or used twice."
+ },
+ {
+  "id": "quest.uid-prefix",
+  "summary": "A quest `uid` must start with the id of its branch."
+ },
+ {
+  "id": "quest.uid-taken",
+  "summary": "This quest `uid` is already used by the game."
+ },
+ {
+  "id": "quest.type",
+  "summary": "The quest `type` is not one the game knows."
+ },
+ {
+  "id": "quest.steps",
+  "summary": "A quest needs at least one step."
+ },
+ {
+  "id": "quest.reward",
+  "summary": "A quest needs a reward in experience."
+ },
+ {
+  "id": "quest.daily-reset",
+  "summary": "A daily quest must say when it resets, and only a daily quest has a `reset`."
+ },
+ {
+  "id": "quest.reset",
+  "summary": "The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`."
+ },
+ {
+  "id": "quest.repeat",
+  "summary": "`repeat` only belongs on a repeatable quest."
+ },
+ {
+  "id": "quest.machine-proof",
+  "summary": "This kind of quest must be proven by the machine, not only declared."
+ },
+ {
+  "id": "quest.repeatable-xp",
+  "summary": "A repeatable quest gives too much experience."
+ },
+ {
+  "id": "quest.instant",
+  "summary": "An instant quest has exactly one step and a small reward."
+ },
+ {
+  "id": "quest.origin",
+  "summary": "A repair or personal quest must say where it comes from."
+ },
+ {
+  "id": "quest.repair-proof",
+  "summary": "A repair quest is proven by a check of the entity it repairs."
+ },
+ {
+  "id": "quest.personal-xp",
+  "summary": "A personal quest gives too much experience."
+ },
+ {
+  "id": "step.id",
+  "summary": "A step `id` is missing or malformed."
+ },
+ {
+  "id": "step.kind",
+  "summary": "The step's `kind` is missing or misspelled."
+ },
+ {
+  "id": "step.per-os",
+  "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the quest supports."
+ },
+ {
+  "id": "step.os",
+  "summary": "The step names a system the game does not know."
+ },
+ {
+  "id": "step.open-https",
+  "summary": "A link step opens something other than an https address."
+ },
+ {
+  "id": "step.run-executor",
+  "summary": "The step runs an executor that is not in the closed list."
+ },
+ {
+  "id": "step.run-os",
+  "summary": "The executor does not run on one of the systems of the step."
+ },
+ {
+  "id": "step.mission-brief",
+  "summary": "A mission step needs written instructions."
+ },
+ {
+  "id": "step.mission-kind",
+  "summary": "`mission` only belongs on a step of kind `mission`."
+ },
+ {
+  "id": "check.type",
+  "summary": "The check names a type the game does not know, so the step could never be proven."
+ },
+ {
+  "id": "check.entity",
+  "summary": "An entity check is malformed."
+ },
+ {
+  "id": "check.world",
+  "summary": "A world check names an unknown kind of entity."
+ },
+ {
+  "id": "check.signin",
+  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, practice), or `mind` (claude or codex), not both."
+ },
+ {
+  "id": "signin.tool",
+  "summary": "`signin.cli` names a tool that is not in the closed table of sign-in tools of this version."
+ },
+ {
+  "id": "signin.flow",
+  "summary": "The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`)."
+ },
+ {
+  "id": "signin.hosts",
+  "summary": "A flow that shows a link must declare the hosts its link may point at, each one a host the tool itself uses; a flow without a link takes no hosts."
+ },
+ {
+  "id": "signin.token",
+  "summary": "The `secret` flow takes the token from a secret input of the step, and only that flow takes a token."
+ },
+ {
+  "id": "signin.proof",
+  "summary": "A sign-in step is proven by a `signin` check of the same tool, never by the run alone."
+ },
+ {
+  "id": "check.model",
+  "summary": "A `model` check must name the mind OpenClaw should think with."
+ },
+ {
+  "id": "check.seen",
+  "summary": "A `seen` check must name a scene key."
+ },
+ {
+  "id": "step.manual-reason",
+  "summary": "In 0.3 a manual step says why only the player can do it, so \"I did it\" never stays on a step the machine could do."
+ },
+ {
+  "id": "step.human",
+  "summary": "`human` is not one of the reasons the standard knows."
+ },
+ {
+  "id": "step.proven-by",
+  "summary": "`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check."
+ },
+ {
+  "id": "step.run-card",
+  "summary": "A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card)."
+ },
+ {
+  "id": "step.inputs",
+  "summary": "`inputs` is malformed: not a list, an input id malformed or repeated, a label without English, or inputs on a step that runs nothing."
+ },
+ {
+  "id": "step.input-kind",
+  "summary": "An input has an unknown kind, a field its kind does not take, a default of another kind, or does not fit the executor argument it feeds."
+ },
+ {
+  "id": "step.input-ref",
+  "summary": "A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved."
+ },
+ {
+  "id": "step.input-not",
+  "summary": "`not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only."
+ },
+ {
+  "id": "step.input-secret",
+  "summary": "A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret."
+ },
+ {
+  "id": "check.bin",
+  "summary": "A `bin` check must name a program."
+ },
+ {
+  "id": "check.permission",
+  "summary": "A `permission` check must name a permission of the OpenClaw app."
+ },
+ {
+  "id": "check.channel",
+  "summary": "A `channel` check must name a channel, and its `state` is configured or paired."
+ },
+ {
+  "id": "check.account",
+  "summary": "An `account` check must name a service it knows, and a scope of that service."
+ },
+ {
+  "id": "check.backup",
+  "summary": "A `backup` check takes `maxAgeHours` (a number of hours) and `restoreTested` (true)."
+ },
+ {
+  "id": "check.host",
+  "summary": "A `host` check must say the mode: local or hosted."
+ },
+ {
+  "id": "check.part",
+  "summary": "A `part` check must name a part of the Alta install."
+ },
+ {
+  "id": "choice.recommended",
+  "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine)."
+ },
+ {
+  "id": "choice.host",
+  "summary": "A choice names a host the game does not know."
+ },
+ {
+  "id": "choice.off",
+  "summary": "A choice's `off` names an unknown host, or gives its reason without English and French."
+ },
+ {
+  "id": "resources.field",
+  "summary": "`resources` is not an object of known resources, or is empty."
+ },
+ {
+  "id": "resources.cpu",
+  "summary": "`resources.cpu` is not a number of cores."
+ },
+ {
+  "id": "resources.memory",
+  "summary": "`resources.memory` is not a quantity of memory."
+ },
+ {
+  "id": "resources.disk",
+  "summary": "`resources.disk` is not a quantity of free disk."
+ },
+ {
+  "id": "resources.gpu",
+  "summary": "`resources.gpu` only takes `true`."
+ },
+ {
+  "id": "resources.arch",
+  "summary": "`resources.arch` is not a list of processor families."
+ },
+ {
+  "id": "choice.none-on-host",
+  "summary": "On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on."
+ },
+ {
+  "id": "step.run-args",
+  "summary": "The step gives its executor an argument it does not take, or a value outside its list."
+ },
+ {
+  "id": "mission.agent",
+  "summary": "The mission is sent to an agent that does not exist."
+ },
+ {
+  "id": "mission.text",
+  "summary": "The mission's instructions are empty or too long."
+ },
+ {
+  "id": "support",
+  "summary": "The `support` block is malformed."
+ },
+ {
+  "id": "support.platforms",
+  "summary": "`support.platforms` is missing or names an unknown system."
+ },
+ {
+  "id": "support.hosted",
+  "summary": "The `hosted` value does not match the systems or the notes."
+ },
+ {
+  "id": "support.needs",
+  "summary": "`support.needs` names an unknown need."
+ },
+ {
+  "id": "support.notes",
+  "summary": "A note is given for a system that is not supported."
+ },
+ {
+  "id": "onboarding.schema",
+  "summary": "An onboarding file must say `alta.onboarding/0.2`."
+ },
+ {
+  "id": "onboarding.beats",
+  "summary": "The onboarding needs a `beats` list."
+ },
+ {
+  "id": "onboarding.v2-field",
+  "summary": "This field needs version 0.2 of the standard."
+ },
+ {
+  "id": "onboarding.cutscene-quest",
+  "summary": "A cutscene is attached to a quest that does not exist."
+ },
+ {
+  "id": "onboarding.cutscene-recap",
+  "summary": "A cutscene needs a title and a text recap."
+ },
+ {
+  "id": "onboarding.cutscene-video",
+  "summary": "The cutscene's video is not a served path or an https address."
+ },
+ {
+  "id": "beat.id",
+  "summary": "A beat id is missing or used twice."
+ },
+ {
+  "id": "beat.kind",
+  "summary": "The beat's `kind` is not one the guide knows."
+ },
+ {
+  "id": "beat.quest",
+  "summary": "The beat names a quest that does not exist."
+ },
+ {
+  "id": "beat.track",
+  "summary": "The beat tracks a quest that does not exist."
+ },
+ {
+  "id": "beat.auto",
+  "summary": "The beat waits for a proof the game does not know."
+ },
+ {
+  "id": "beat.tour-stops",
+  "summary": "A tour beat needs stops."
+ },
+ {
+  "id": "beat.wait",
+  "summary": "The beat's `wait` is malformed."
+ },
+ {
+  "id": "beat.setup-id",
+  "summary": "A setup id is malformed."
+ },
+ {
+  "id": "beat.scene",
+  "summary": "The beat plays a scene that does not exist."
+ },
+ {
+  "id": "beat.input-saves",
+  "summary": "The place an input is saved to is malformed."
+ },
+ {
+  "id": "cinematics.schema",
+  "summary": "A cinematics file must say `alta.cinematics/0.1`."
+ },
+ {
+  "id": "cinematics.scenes",
+  "summary": "The file needs a `scenes` object."
+ },
+ {
+  "id": "cinematics.scene-ref",
+  "summary": "A trailer, quest or type points at a scene that does not exist."
+ },
+ {
+  "id": "cinematics.quest-ref",
+  "summary": "A scene is attached to a quest that does not exist."
+ },
+ {
+  "id": "cinematics.type",
+  "summary": "A scene is attached to an unknown quest type."
+ },
+ {
+  "id": "cinematics.item-id",
+  "summary": "A scene is attached to a malformed chart id."
+ },
+ {
+  "id": "scene.id",
+  "summary": "A scene id is malformed."
+ },
+ {
+  "id": "scene.title",
+  "summary": "A scene needs a title."
+ },
+ {
+  "id": "scene.recap",
+  "summary": "A scene needs a text recap, shown when the player skips it."
+ },
+ {
+  "id": "scene.video",
+  "summary": "The scene's video is not a served path or an https address."
+ },
+ {
+  "id": "scene.page",
+  "summary": "The scene's page is malformed."
+ },
+ {
+  "id": "scene.shots",
+  "summary": "The scene's `shots` are malformed."
+ },
+ {
+  "id": "scene.length",
+  "summary": "The scene is too long."
+ },
+ {
+  "id": "scene.shape",
+  "summary": "The scene is malformed."
+ },
+ {
+  "id": "shot.kind",
+  "summary": "A shot's `kind` is unknown."
+ },
+ {
+  "id": "shot.dur",
+  "summary": "A shot's duration is out of bounds."
+ },
+ {
+  "id": "shot.text",
+  "summary": "A line shot needs its text."
+ },
+ {
+  "id": "shot.name",
+  "summary": "An effect shot names an unknown effect."
+ },
+ {
+  "id": "shot.to",
+  "summary": "A pan shot needs where to go."
+ },
+ {
+  "id": "shot.zoom",
+  "summary": "A shot's zoom is out of bounds."
+ },
+ {
+  "id": "shot.entity",
+  "summary": "A reveal shot needs the entity it reveals."
+ },
+ {
+  "id": "shot.title",
+  "summary": "A card shot needs a title."
+ },
+ {
+  "id": "shot.shape",
+  "summary": "A shot is malformed."
+ },
+ {
+  "id": "universe.schema",
+  "summary": "A universe pack must say `alta.universe/0.1`."
+ },
+ {
+  "id": "universe.size",
+  "summary": "The pack is too large."
+ },
+ {
+  "id": "universe.no-address",
+  "summary": "A universe holds data only: no address, markup or `url()`."
+ },
+ {
+  "id": "universe.manifest",
+  "summary": "The pack has no manifest."
+ },
+ {
+  "id": "universe.purity",
+  "summary": "A distinctive word of the universe is a neutral word of the game."
+ },
+ {
+  "id": "universe.distinctive",
+  "summary": "A universe needs at least four distinctive words."
+ },
+ {
+  "id": "universe.fonts",
+  "summary": "A font is not one of the four families."
+ },
+ {
+  "id": "universe.name-taken",
+  "summary": "Another universe already uses this id or name."
+ },
+ {
+  "id": "universe.denylist",
+  "summary": "The name is refused."
+ },
+ {
+  "id": "universe.skin",
+  "summary": "The skin is malformed."
+ },
+ {
+  "id": "universe.copy",
+  "summary": "A translation of the texts is missing."
+ },
+ {
+  "id": "universe.renderer",
+  "summary": "A hand-written universe folder needs its renderer."
+ },
+ {
+  "id": "universe.vocabulary",
+  "summary": "The vocabulary misses a word or has a malformed one."
+ },
+ {
+  "id": "universe.palette",
+  "summary": "A colour of the palette is missing or malformed."
+ },
+ {
+  "id": "art.schema",
+  "summary": "The art file must say `alta.art/0.1`."
+ },
+ {
+  "id": "art.ground",
+  "summary": "The ground is malformed."
+ },
+ {
+  "id": "art.core",
+  "summary": "The glyph of the core is malformed."
+ },
+ {
+  "id": "art.avatar",
+  "summary": "The glyph of the avatar is malformed."
+ },
+ {
+  "id": "art.agents",
+  "summary": "A glyph of an agent is missing or malformed."
+ },
+ {
+  "id": "art.kinds",
+  "summary": "A glyph of an entity kind is missing or malformed."
+ },
+ {
+  "id": "art.links",
+  "summary": "A link style is missing or malformed."
+ },
+ {
+  "id": "art.light",
+  "summary": "The light is out of bounds."
+ },
+ {
+  "id": "art.shape",
+  "summary": "A glyph's shape is unknown."
+ },
+ {
+  "id": "art.size",
+  "summary": "A glyph's size is out of bounds."
+ },
+ {
+  "id": "art.fill",
+  "summary": "A fill colour is malformed."
+ },
+ {
+  "id": "art.stroke",
+  "summary": "A stroke colour is malformed."
+ },
+ {
+  "id": "art.sides",
+  "summary": "A polygon's number of sides is out of bounds."
+ },
+ {
+  "id": "art.glow",
+  "summary": "A glow is out of bounds."
+ },
+ {
+  "id": "art.spin",
+  "summary": "A spin is out of bounds."
+ },
+ {
+  "id": "art.wobble",
+  "summary": "A wobble is out of bounds."
+ },
+ {
+  "id": "art.layers",
+  "summary": "A glyph has too many layers or a malformed one."
+ },
+ {
+  "id": "art.style",
+  "summary": "A style is unknown."
+ },
+ {
+  "id": "art.colors",
+  "summary": "A list of colours is malformed."
+ },
+ {
+  "id": "art.particles",
+  "summary": "The particles are malformed."
+ },
+ {
+  "id": "chart.schema",
+  "summary": "An Agent Chart must say `alta.chart/0.1`."
+ },
+ {
+  "id": "chart.unknown-key",
+  "summary": "A key the object does not have (a typo is never ignored)."
+ },
+ {
+  "id": "chart.id",
+  "summary": "The chart id is malformed, reserved, or differs from the folder name."
+ },
+ {
+  "id": "chart.version",
+  "summary": "The version is not semver."
+ },
+ {
+  "id": "chart.kind",
+  "summary": "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not)."
+ },
+ {
+  "id": "chart.status",
+  "summary": "`status` is not ready or draft."
+ },
+ {
+  "id": "chart.texts",
+  "summary": "A text is missing its English or its French."
+ },
+ {
+  "id": "chart.author",
+  "summary": "The chart needs an author."
+ },
+ {
+  "id": "chart.license",
+  "summary": "The chart needs a license."
+ },
+ {
+  "id": "chart.price",
+  "summary": "The price is malformed, or the chart carries its amount."
+ },
+ {
+  "id": "chart.origin",
+  "summary": "The origin is unknown."
+ },
+ {
+  "id": "chart.community-source",
+  "summary": "A community chart needs a pinned source."
+ },
+ {
+  "id": "chart.community-verified",
+  "summary": "A community chart cannot say it is verified."
+ },
+ {
+  "id": "chart.source",
+  "summary": "The source is malformed."
+ },
+ {
+  "id": "chart.source-placeholder",
+  "summary": "The source still holds placeholders (zeros)."
+ },
+ {
+  "id": "chart.privacy",
+  "summary": "`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy."
+ },
+ {
+  "id": "chart.privacy-secret",
+  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token)."
+ },
+ {
+  "id": "chart.privacy-token",
+  "summary": "A shareable chart holds a long token-shaped string (letters and digits mixed, 32 characters or more)."
+ },
+ {
+  "id": "chart.privacy-home-path",
+  "summary": "A shareable chart holds an absolute path in someone's home folder (`/Users/<name>`, `/home/<name>`)."
+ },
+ {
+  "id": "chart.privacy-email",
+  "summary": "A shareable chart holds an e-mail address."
+ },
+ {
+  "id": "chart.privacy-keyword",
+  "summary": "A shareable chart holds a word of your private keyword list (`~/.config/alta/privacy-keywords.txt`)."
+ },
+ {
+  "id": "chart.locality",
+  "summary": "`locality` is not `local`, `local-first` or `cloud`, or a data chart says it (or lists online services)."
+ },
+ {
+  "id": "chart.locality-required",
+  "summary": "The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise)."
+ },
+ {
+  "id": "chart.locality-floor",
+  "summary": "The chart says it is more local than what it names allows: an executor, a sign-in, a model or a channel reaches the network."
+ },
+ {
+  "id": "chart.locality-local",
+  "summary": "`local`, but a service is used at run time."
+ },
+ {
+  "id": "chart.locality-first",
+  "summary": "`local-first`, but a service is required at run time, or nothing uses the network at run time."
+ },
+ {
+  "id": "chart.locality-cloud",
+  "summary": "`cloud`, but no service is required at run time (a warning)."
+ },
+ {
+  "id": "external.service",
+  "summary": "An online service is malformed: its id, name, purpose (English and French), phase or account; an id used twice; more than 24 services."
+ },
+ {
+  "id": "external.hosts",
+  "summary": "A host of a service is not a lower-case host name, or has a port, a path, an IP address, a second wildcard, or a wildcard on a public suffix."
+ },
+ {
+  "id": "external.homepage",
+  "summary": "A service's homepage is not an https address, or carries credentials."
+ },
+ {
+  "id": "external.signin",
+  "summary": "A service names no sign-in of this chart, or a sign-in reaches hosts no service covers."
+ },
+ {
+  "id": "external.undeclared",
+  "summary": "Something the chart names reaches the network (a part, a repair, a model, a channel, a skill download) and no service covers its phase and hosts."
+ },
+ {
+  "id": "external.data",
+  "summary": "A run-time service does not say what leaves the machine, or `data` is malformed."
+ },
+ {
+  "id": "external.when",
+  "summary": "A service's `when` names an unknown value or a choice that value does not have."
+ },
+ {
+  "id": "chart.publisher",
+  "summary": "`publisher` is malformed, or holds an e-mail address."
+ },
+ {
+  "id": "chart.homepage",
+  "summary": "`homepage` is not an https address, or carries credentials."
+ },
+ {
+  "id": "chart.keywords",
+  "summary": "`keywords` has more than 8 words, a malformed word, or a word twice."
+ },
+ {
+  "id": "chart.categories",
+  "summary": "`categories` is empty, has more than 3, a duplicate, or a word outside the list."
+ },
+ {
+  "id": "chart.icon",
+  "summary": "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB."
+ },
+ {
+  "id": "chart.changes",
+  "summary": "`changes` is missing its English or its French."
+ },
+ {
+  "id": "chart.license-spdx",
+  "summary": "`license` is not an SPDX identifier or expression (a warning)."
+ },
+ {
+  "id": "chart.path",
+  "summary": "A path is absolute, has `..`, leaves the folder, or names a file the folder does not have."
+ },
+ {
+  "id": "chart.size",
+  "summary": "A file or the whole chart is too large."
+ },
+ {
+  "id": "chart.no-template",
+  "summary": "chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating."
+ },
+ {
+  "id": "chart.render-name",
+  "summary": "An agent file holds a render mark (a name between double braces) that is not a render name."
+ },
+ {
+  "id": "chart.value-kind",
+  "summary": "A value has an unknown kind, is a secret, or is malformed."
+ },
+ {
+  "id": "chart.value-secret",
+  "summary": "A value's default looks like a secret."
+ },
+ {
+  "id": "chart.value-from",
+  "summary": "`from` names an unknown key."
+ },
+ {
+  "id": "chart.need-kind",
+  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says."
+ },
+ {
+  "id": "chart.need-accept",
+  "summary": "`accept` or `prefer` names a provider that is not of the need's kind."
+ },
+ {
+  "id": "chart.need-feature",
+  "summary": "`features` names something no provider of that kind can offer."
+ },
+ {
+  "id": "chart.need-pin",
+  "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`."
+ },
+ {
+  "id": "chart.need-unreachable",
+  "summary": "No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning)."
+ },
+ {
+  "id": "chart.need-instead",
+  "summary": "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand."
+ },
+ {
+  "id": "chart.need-default",
+  "summary": "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`."
+ },
+ {
+  "id": "chart.value-default",
+  "summary": "A default does not fit its own kind, pattern or bounds."
+ },
+ {
+  "id": "chart.ref-unknown",
+  "summary": "`$name` is not a value of the chart, or `need:<id>` is not one of its needs."
+ },
+ {
+  "id": "chart.ref-kind",
+  "summary": "The value's kind does not fit the argument it feeds."
+ },
+ {
+  "id": "chart.when",
+  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind."
+ },
+ {
+  "id": "chart.range",
+  "summary": "A version range is not in the grammar."
+ },
+ {
+  "id": "chart.requires-cycle",
+  "summary": "Charts require each other, or a chart requires itself."
+ },
+ {
+  "id": "chart.capabilities",
+  "summary": "`capabilities` differs from what the named executors need, or holds forge or pay."
+ },
+ {
+  "id": "chart.tools-floor",
+  "summary": "A community agent is allowed a tool of the floor list."
+ },
+ {
+  "id": "chart.exec-alta",
+  "summary": "An exec allowlist outside Alta's own charts, or a program outside the agent's folder."
+ },
+ {
+  "id": "chart.signin-use",
+  "summary": "A sign-in does not use a connection executor."
+ },
+ {
+  "id": "chart.signin-secret",
+  "summary": "A sign-in writes a secret argument."
+ },
+ {
+  "id": "chart.signin-hosted",
+  "summary": "A required sign-in cannot be done hosted, though the chart says it works hosted."
+ },
+ {
+  "id": "chart.agent",
+  "summary": "An agent lacks files, a model or permissions, or names a missing file."
+ },
+ {
+  "id": "chart.automation",
+  "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have."
+ },
+ {
+  "id": "chart.automation-enabled",
+  "summary": "An automation asks to be created on."
+ },
+ {
+  "id": "chart.trigger-alta",
+  "summary": "A trigger file outside Alta's own charts."
+ },
+ {
+  "id": "service.owner",
+  "summary": "A service, label or port is owned twice, or `uses` names a service nothing owns."
+ },
+ {
+  "id": "chart.hook",
+  "summary": "A hook point has an unknown kind, or no doc."
+ },
+ {
+  "id": "chart.scripts-alta",
+  "summary": "Scripts that are run, outside Alta's own charts."
+ },
+ {
+  "id": "chart.data-only",
+  "summary": "A data chart runs something other than `item.data`, or asks for a capability."
+ },
+ {
+  "id": "chart.part-id",
+  "summary": "A part id is missing or used twice."
+ },
+ {
+  "id": "chart.part-executor",
+  "summary": "A part runs an executor that is not in the closed list."
+ },
+ {
+  "id": "chart.part-os",
+  "summary": "The executor does not run on a listed system, or not hosted where the chart says ok."
+ },
+ {
+  "id": "chart.part-args",
+  "summary": "Arguments the executor refuses."
+ },
+ {
+  "id": "chart.part-secret",
+  "summary": "A part writes a secret argument."
+ },
+ {
+  "id": "chart.part-requires",
+  "summary": "`requires` names an unknown part or sign-in."
+ },
+ {
+  "id": "chart.part-cycle",
+  "summary": "Parts require each other."
+ },
+ {
+  "id": "chart.part-proof",
+  "summary": "A part that writes has no proof."
+ },
+ {
+  "id": "chart.part-undo",
+  "summary": "`undo` promises more than the executor can undo."
+ },
+ {
+  "id": "chart.proof-ready",
+  "summary": "`proofs.ready` is missing or empty for an agent, a team or a module."
+ },
+ {
+  "id": "chart.proof-check",
+  "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine."
+ },
+ {
+  "id": "chart.alive-every",
+  "summary": "An alive period under 5 minutes, a bad duration, or a bad grace."
+ },
+ {
+  "id": "chart.alive-cost",
+  "summary": "An alive check of a type that is not cheap."
+ },
+ {
+  "id": "chart.quest-uid",
+  "summary": "A quest of the chart does not carry the chart id in its uid, or is already in the game."
+ },
+ {
+  "id": "chart.quest-override",
+  "summary": "The chart's quests do not fit the game, or a fragment removes or adds a step."
+ },
+ {
+  "id": "chart.spawn",
+  "summary": "The entity the chart adds to the world is malformed."
+ },
+ {
+  "id": "chart.resources-unreachable",
+  "summary": "No reference machine the chart supports can meet its resources."
+ },
+ {
+  "id": "repair.kind",
+  "summary": "Unknown repair kind, or a malformed repair."
+ },
+ {
+  "id": "repair.target",
+  "summary": "The repair's target is not declared by this chart."
+ },
+ {
+  "id": "repair.owner",
+  "summary": "A restart of a service the chart only uses."
+ },
+ {
+  "id": "repair.args",
+  "summary": "A repair holds a value reference, a secret, or an argument its kind does not take."
+ },
+ {
+  "id": "repair.proof",
+  "summary": "An alive proof names a repair the chart does not have."
+ },
+ {
+  "id": "catalog.schema",
+  "summary": "A catalog must say `alta.catalog/0.2`."
+ },
+ {
+  "id": "catalog.date",
+  "summary": "`generatedAt` is malformed."
+ },
+ {
+  "id": "catalog.charts",
+  "summary": "The catalog needs a `charts` list."
+ },
+ {
+  "id": "catalog.signature",
+  "summary": "A remote catalog must be signed."
+ },
+ {
+  "id": "catalog.entry-id",
+  "summary": "An entry id is malformed or listed twice."
+ },
+ {
+  "id": "catalog.entry-version",
+  "summary": "An entry version is not semver."
+ },
+ {
+  "id": "catalog.entry-kind",
+  "summary": "An entry kind is unknown."
+ },
+ {
+  "id": "catalog.entry-sha256",
+  "summary": "An entry digest is malformed."
+ },
+ {
+  "id": "catalog.entry-path",
+  "summary": "An entry path is not the relative path of a chart folder."
+ },
+ {
+  "id": "catalog.entry-amount",
+  "summary": "A paid entry needs an amount and a currency; a free one has none."
+ },
+ {
+  "id": "catalog.entry-price",
+  "summary": "An entry price is malformed."
+ },
+ {
+  "id": "catalog.entry-default",
+  "summary": "`default` is malformed, or a community chart is installed by default."
+ },
+ {
+  "id": "catalog.entry-source",
+  "summary": "A community entry has no pinned source, or its source is malformed."
+ },
+ {
+  "id": "catalog.entry-shape",
+  "summary": "An entry is malformed."
+ },
+ {
+  "id": "license.schema",
+  "summary": "A license must say `alta.license/0.2`."
+ },
+ {
+  "id": "license.chart",
+  "summary": "The license names no chart, or a malformed one."
+ },
+ {
+  "id": "license.version",
+  "summary": "The license version is malformed."
+ },
+ {
+  "id": "license.holder",
+  "summary": "The license has no holder."
+ },
+ {
+  "id": "license.issuedAt",
+  "summary": "The issue date is malformed."
+ },
+ {
+  "id": "license.signature",
+  "summary": "The license is not signed."
+ },
+ {
+  "id": "license.match",
+  "summary": "The license is for another chart or another major version."
+ },
+ {
+  "id": "index.schema",
+  "summary": "An index must say `alta.index/0.1`."
+ },
+ {
+  "id": "index.date",
+  "summary": "`generatedAt` is not an ISO date."
+ },
+ {
+  "id": "index.repo",
+  "summary": "The `repo` block is missing or malformed: id, title in English and French, https url and report address, tier official or community."
+ },
+ {
+  "id": "index.publisher",
+  "summary": "A publisher is malformed: its id, name, url or tier (an official publisher only in an official repository)."
+ },
+ {
+  "id": "index.publisher-key",
+  "summary": "A publisher key is not `{ id, alg: \"ed25519\", public: base64 }`, or its `revoked` date is malformed."
+ },
+ {
+  "id": "index.charts",
+  "summary": "The index has no `charts` object."
+ },
+ {
+  "id": "index.chart",
+  "summary": "A chart entry is malformed: its id, kind, title and summary in English and French, its lists of words, `replacedBy`, or it has no versions."
+ },
+ {
+  "id": "index.chart-publisher",
+  "summary": "A chart names a publisher the index does not list."
+ },
+ {
+  "id": "index.version",
+  "summary": "A version is not semver, is listed twice, is out of order (newest first), has no `created` date, or a later version has no `changes` in English and French."
+ },
+ {
+  "id": "index.digest",
+  "summary": "A version's `digest` is not a 64-character sha256."
+ },
+ {
+  "id": "index.archive",
+  "summary": "A version's archive is malformed: its https url, its 64-character sha256, its size in bytes."
+ },
+ {
+  "id": "index.source",
+  "summary": "A version's source is missing or malformed: https git address, full 40-character commit, ref, relative path."
+ },
+ {
+  "id": "index.price",
+  "summary": "The price is malformed, or a community repository lists a paid chart (paid charts are not open yet)."
+ },
+ {
+  "id": "index.locality",
+  "summary": "`locality`, `localityRange` or `localityCheck` has a value outside its closed list."
+ },
+ {
+  "id": "index.services",
+  "summary": "A service of a version is malformed: id and name, host names, phase install or run, required true or false, account none, free or paid."
+ },
+ {
+  "id": "index.risk",
+  "summary": "`risk` is not low, medium or high."
+ },
+ {
+  "id": "index.audit",
+  "summary": "A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date."
+ },
+ {
+  "id": "index.attestations",
+  "summary": "An attestation is not `{ type: publish, review or provenance, url: https }`."
+ },
+ {
+  "id": "index.withdrawn",
+  "summary": "`withdrawn` is not `{ at: ISO date, reason: en and fr }`."
+ },
+ {
+  "id": "index.version-shape",
+  "summary": "A version is malformed: its license, capabilities or support (copied from the chart)."
+ },
+ {
+  "id": "repos.schema",
+  "summary": "A repositories file must say `alta.repos/0.1`."
+ },
+ {
+  "id": "repos.list",
+  "summary": "The repositories file has no `repos` list."
+ },
+ {
+  "id": "repos.entry",
+  "summary": "A repository is malformed: its name (reserved, taken, malformed), its `added` date, `unsigned`, or a key it does not take."
+ },
+ {
+  "id": "repos.url",
+  "summary": "A repository address is not https, or carries a user name or password."
+ },
+ {
+  "id": "repos.key",
+  "summary": "A repository key is not `{ alg: \"ed25519\", public: the 32-byte key in base64 }`."
+ },
+ {
+  "id": "attest.envelope",
+  "summary": "The attestation is not a DSSE envelope: its payloadType, payload or signatures are missing or malformed."
+ },
+ {
+  "id": "attest.statement",
+  "summary": "The payload is not an in-toto Statement v1 with a subject, a known predicateType and a predicate."
+ },
+ {
+  "id": "attest.subject",
+  "summary": "The attestation is about another chart, another version or of another type."
+ },
+ {
+  "id": "attest.digest",
+  "summary": "The files' tree digest is not the one the attestation signed: a file changed, or was added or removed."
+ },
+ {
+  "id": "attest.key",
+  "summary": "There is no key to check the signature against."
+ },
+ {
+  "id": "attest.signature",
+  "summary": "No trusted key verifies the signature."
+ },
+ {
+  "id": "attest.revoked",
+  "summary": "The signature was made by a key its publisher revoked."
+ }
+]

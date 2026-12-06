@@ -1,0 +1,412 @@
+{
+ "schema": "alta.onboarding",
+ "title": "alta.onboarding/0.2 (reads 0.1): the guide",
+ "description": "The guide: the beats a new player goes through, over the first quests.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "beat",
+   "anchor": "beat",
+   "description": "A beat of the guide: a line, a quest to play, or a tour of the map.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "beat-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The beat's id, unique in the file; the player's place in the guide is saved under it."
+    },
+    {
+     "name": "kind",
+     "anchor": "beat-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`say` (lines), `quest` (the guide follows a quest) or `tour` (it walks the map).",
+     "values": [
+      "say",
+      "quest",
+      "tour"
+     ]
+    },
+    {
+     "name": "say",
+     "anchor": "beat-say",
+     "depth": 0,
+     "type": "text | text[]",
+     "required": false,
+     "description": "What the narrator says: one text, or several in turn."
+    },
+    {
+     "name": "quest",
+     "anchor": "beat-quest",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The quest the beat follows, by uid. Required on a `quest` beat."
+    },
+    {
+     "name": "auto",
+     "anchor": "beat-auto",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "A proof the game gives by itself: `app-open` (the app is open) or `hosted` (the world runs hosted).",
+     "values": [
+      "app-open",
+      "hosted"
+     ]
+    },
+    {
+     "name": "steps",
+     "anchor": "beat-steps",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "What the guide says and does on each step of its quest, by step id."
+    },
+    {
+     "name": "steps.<id>.say",
+     "anchor": "beat-steps-say",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What the narrator says on this step."
+    },
+    {
+     "name": "steps.<id>.sayDone",
+     "anchor": "beat-steps-saydone",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What the narrator says once it is done."
+    },
+    {
+     "name": "steps.<id>.input",
+     "anchor": "beat-steps-input",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "A field the guide shows on this step; the answer is kept."
+    },
+    {
+     "name": "steps.<id>.input.saves",
+     "anchor": "beat-steps-input-saves",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Where the answer is kept.",
+     "bounds": "matches `^[a-z0-9][a-z0-9.\\-_]{0,79}$`"
+    },
+    {
+     "name": "steps.<id>.input.placeholder",
+     "anchor": "beat-steps-input-placeholder",
+     "depth": 2,
+     "type": "text",
+     "required": false,
+     "description": "The grey text in the empty field."
+    },
+    {
+     "name": "steps.<id>.input.ask",
+     "anchor": "beat-steps-input-ask",
+     "depth": 2,
+     "type": "text",
+     "required": false,
+     "description": "The question above the field."
+    },
+    {
+     "name": "steps.<id>.setup",
+     "anchor": "beat-steps-setup",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The id of a setup plan the step shows.",
+     "bounds": "matches `^[a-z0-9][a-z0-9.\\-]{0,63}$`"
+    },
+    {
+     "name": "steps.<id>.cutscene",
+     "anchor": "beat-steps-cutscene",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A scene to play on this step, by id (from the cinematics)."
+    },
+    {
+     "name": "stops",
+     "anchor": "beat-stops",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The stops of a `tour` beat, at least one."
+    },
+    {
+     "name": "stops.walk",
+     "anchor": "beat-stops-walk",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Where the avatar walks, by entity id."
+    },
+    {
+     "name": "stops.say",
+     "anchor": "beat-stops-say",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What the narrator says there."
+    },
+    {
+     "name": "stops.tick",
+     "anchor": "beat-stops-tick",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A step of the beat's quest this stop completes, by step id."
+    },
+    {
+     "name": "done",
+     "anchor": "beat-done",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "What the narrator says when the beat is over."
+    },
+    {
+     "name": "track",
+     "anchor": "beat-track",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The quest the journal tracks after this beat, by uid."
+    },
+    {
+     "name": "wait",
+     "anchor": "beat-wait",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "`done`: wait for the quest to be done; `started`: go on once it is started.",
+     "values": [
+      "done",
+      "started"
+     ]
+    }
+   ]
+  },
+  {
+   "object": "onboarding",
+   "anchor": "onboarding",
+   "description": "The guide: the beats a new player goes through, over the first quests.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "onboarding-schema",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The standard: `alta.onboarding/0.2` (0.1 is still read).",
+     "values": [
+      "alta.onboarding/0.1",
+      "alta.onboarding/0.2"
+     ]
+    },
+    {
+     "name": "narrator",
+     "anchor": "onboarding-narrator",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Who speaks, by agent role."
+    },
+    {
+     "name": "beats",
+     "anchor": "onboarding-beats",
+     "depth": 0,
+     "type": "beat[]",
+     "ref": "beat",
+     "required": true,
+     "description": "The beats, in order, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "cutscenes",
+     "anchor": "onboarding-cutscenes",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "Short scenes the guide plays, by id."
+    },
+    {
+     "name": "cutscenes.<id>.title",
+     "anchor": "onboarding-cutscenes-title",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "The scene's title."
+    },
+    {
+     "name": "cutscenes.<id>.recap",
+     "anchor": "onboarding-cutscenes-recap",
+     "depth": 1,
+     "type": "text[]",
+     "required": true,
+     "description": "The scene in a few lines, shown when it is skipped.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "cutscenes.<id>.video",
+     "anchor": "onboarding-cutscenes-video",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A video to play: a path served by the game (`/…`) or an `https://` address.",
+     "bounds": "matches `^(/|https://)`"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "capture.label": "Recorder",
+ "capture.record": "Record",
+ "capture.again": "Record again",
+ "capture.stop": "Stop",
+ "capture.level": "Sound level",
+ "capture.hint": "Up to {s} s. The recording stays on this machine and is deleted once used.",
+ "capture.read": "Read this aloud:",
+ "capture.sending": "Sending the recording…",
+ "capture.sent": "Recorded {s} s. You can agree now, or record again.",
+ "capture.short": "That was too short. Record a little longer.",
+ "capture.tooBig": "That recording is too large. Record a shorter one.",
+ "capture.refused": "The recording was refused: 30 seconds and 2 MB at most.",
+ "capture.notHere": "This card no longer takes a recording. Close it and open it again.",
+ "capture.denied": "The microphone is not allowed for this page. Allow it in the browser (and in System Settings, Privacy, Microphone), then try again.",
+ "capture.noMic": "No microphone was found on this machine.",
+ "capture.failed": "The recording did not work. Try again.",
+ "capture.heard": "I heard: “{text}”",
+ "capture.nothing": "I heard nothing. Try again, a little louder."
+}

@@ -1,0 +1,30 @@
+:root {
+  --bg: #000; --bg2: #111; --ink: #fff; --muted: #aaa; --accent: #f80; --ok: #6c6; --warn: #fc4; --bad: #f44; --mock: #f2a93b;
+  --panel: #111; --panelInk: #fff; --line: #555; --display: sans-serif; --body: sans-serif;
+  --c-daemon: #f0cf8a; --c-architect: #7ccf6b; --c-operator: #ff6a3d; --c-reviewer: #d9def2; --c-guardian: #4fb3ff;
+  /* The quest card (ONBOARDING-V2 §5.9): a universe's skin.css may change any of these. */
+  --q-radius: 18px; --q-step-radius: 14px; --q-bubble-radius: 16px; --q-node: 12px; --q-seal: none;
+  --q-frame: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  --q-edge: color-mix(in srgb, var(--accent) 55%, var(--line));
+  --q-glow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  --q-proof: var(--ok); --q-word: var(--warn);
+  --q-card: color-mix(in srgb, var(--panelInk) 4%, var(--panel));
+  --q-edge-width: 1px;
+}
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--body); }
+canvas#world { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: crosshair; }
+canvas#world.pointer { cursor: pointer; }
+button { font-family: var(--body); }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s ease; z-index: 60; }
+#fade.on { opacity: 1; }
+.hud { position: fixed; z-index: 10; }
+.card { background: color-mix(in srgb, var(--panel) 84%, transparent); color: var(--panelInk); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0,0,0,.28); }
+.card.small { font-size: 12px; line-height: 1.5; }
+.bar { height: 7px; background: color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 4px; overflow: hidden; }
+.bar.big { height: 9px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .6s ease; border-radius: 4px; }
+.bar.ok i { background: var(--ok); }
+

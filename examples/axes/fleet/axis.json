@@ -1,0 +1,8 @@
+{
+  "id": "fleet",
+  "universe": "space",
+  "onboarding": "fleet",
+  "overlay": "team",
+  "trailer": "trailer-team",
+  "track": "core.team"
+}

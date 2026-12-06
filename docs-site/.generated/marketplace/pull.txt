@@ -1,0 +1,3 @@
+pulled sky-notes 0.1.0 from community into ~/.local/share/alta/charts/community/sky-notes
+  archive sha256 and tree digest match the index; alta lint passes
+next: alta install sky-notes (through the machine's server, with your yes)

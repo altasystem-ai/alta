@@ -1,0 +1,93 @@
+// "Wake your Daemon" played whole in the harness: the real quest's steps (content/branches.json), a fake client that
+// plans each step with its own card, runs it, signs in and proves it. Nothing talks to a server.
+import type { PlanCard } from "../../../core/runs/card";
+import type { Host } from "../../../core/platform/platform";
+import { REF_HOSTS } from "../../../core/platform/platform";
+import type { RunView, Target, UnlockItem } from "../../ui-core/src/index";
+import { BASE_CARD, createFakeClient, signinCard, type FakeClient, type Scenario } from "../../ui-core/src/testing/fake-client";
+import { BIG_MAC, WAKE } from "./wake";
+
+const L = (en: string, fr: string) => ({ en, fr });
+/** A Mac of 64 GB with a screen and a Terminal: every kind of sign-in is offered. */
+export const LOCAL_MAC: Host = { ...BIG_MAC, has: [...REF_HOSTS.local.has] };
+
+const CARDS: Record<string, PlanCard> = {
+  base: BASE_CARD,
+  machine: {
+    title: L("Bring in OpenClaw and its tools", "Fais venir OpenClaw et ses outils"),
+    items: [
+      { name: "OpenClaw", what: L("your Daemon's home", "la maison de ton Daemon") },
+      { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
+      { name: L("Its folders", "Ses dossiers"), what: L("in ~/Daemon", "dans ~/Daemon") },
+    ],
+    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), progress: true, ways: ["page", "terminal"],
+  },
+  "connect-claude": {
+    title: L("Let OpenClaw think with Claude", "Laisse OpenClaw penser avec Claude"),
+    items: [{ name: "OpenClaw", what: L("uses your Claude account", "utilise ton compte Claude") }], duration: L("1 min", "1 min"), ways: ["page"],
+  },
+  "mind-ready": {
+    title: L("Give it a mind", "Donne-lui un esprit"),
+    items: [
+      { name: L("Its main agent", "Son agent principal"), what: L("the one you talk to", "celui à qui tu parles") },
+      { name: L("The service", "Le service"), what: L("keeps it running", "le fait tourner") },
+      { name: L("Transcription", "Transcription"), what: L("on this Mac", "sur ce Mac") },
+    ],
+    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), progress: true, ways: ["page"],
+  },
+  name: {
+    title: L("Name your Daemon", "Nomme ton Daemon"),
+    items: [{ name: L("OpenClaw's settings", "Les réglages d'OpenClaw"), what: L("its name", "son nom") }], duration: L("a few seconds", "quelques secondes"), ways: ["page"],
+  },
+};
+
+/** A fake client that knows each step of the quest: its card, its run, its sign-in, its proof. */
+export function questClient(o: { slow?: boolean } = {}): FakeClient {
+  let planned = "";
+  const runStep: Record<string, string> = {};
+  const going = (id: string, p: number, label: string): RunView => ({ id, executor: "setup", state: "running", progress: { percent: p, label }, log: [{ at: "", msg: label }] });
+  const ok = (id: string): RunView => ({ id, executor: "setup", state: "ok", progress: { percent: 100 }, result: { ok: true } });
+  const sc: Scenario = {
+    plan: (t: Target, n) => {
+      planned = "step" in t ? t.step : "";
+      const card = planned.startsWith("signin-") ? signinCard(planned.slice(7), planned === "signin-codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
+      return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
+    },
+    views: (n, id, c) => {
+      const step = (runStep[id] ??= planned);
+      const k = o.slow ? 2 : 1;
+      if (step === "signin-claude") {
+        const live = (phase: "starting" | "link" | "code" | "checking") => ({ id, executor: "signin.cli", state: "running" as const, live: { flow: "link-code", phase, label: L("Claude", "Claude"), product: "Claude Code", url: "https://claude.ai/oauth/authorize?code=true&client_id=demo", host: "claude.ai" } });
+        if (n < 1) return live("starting");
+        if (c.codes < 1) return live(n < 2 ? "link" : "code");
+        return c.sinceCode <= 1 ? live("checking") : ok(id);
+      }
+      if (n < 1 * k) return going(id, 10, "Starting");
+      if (n < 2 * k) return going(id, 55, step === "base" ? "Installing Git and Python 3.13" : "Working");
+      return ok(id);
+    },
+    proofs: ["pass"],
+  };
+  return createFakeClient(sc, { page: location.href });
+}
+
+/** The quest as the chain takes it. */
+export const WAKE_INPUT = { id: WAKE.uid, title: WAKE.title, steps: WAKE.steps as never[] };
+
+/** What finishing the quest gives (the approved rail's tags). */
+export const WAKE_UNLOCKS: UnlockItem[] = [
+  { kind: "quest", id: "core.home", label: L("Build its home", "Construis sa maison") },
+  { kind: "skill", id: "core.memory", label: L("Memory", "Mémoire") },
+  { kind: "agent", id: "core.team", label: L("The team", "L'équipe") },
+];
+
+/** A step chain on the Wake quest, with these steps already done and these answers. */
+export function wakeChain(o: { done?: string[]; answers?: Record<string, unknown>; client?: FakeClient } = {}): HTMLElement {
+  const chain = document.createElement("alta-step-chain") as HTMLElement & { quest?: unknown; done?: string[]; answers?: Record<string, unknown>; client?: unknown; host?: unknown };
+  chain.client = o.client ?? questClient();
+  chain.host = LOCAL_MAC;
+  chain.answers = o.answers ?? {};
+  chain.done = o.done ?? [];
+  chain.quest = WAKE_INPUT;
+  return chain;
+}

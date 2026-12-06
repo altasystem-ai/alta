@@ -1,0 +1,7 @@
+{
+  "agent": "video-editor",
+  "text": "Cut a 30-second teaser from the clips in my rushes folder.",
+  "quest": "core.video-editor.first-cut",
+  "step": "cut",
+  "target": "module:video-editor"
+}

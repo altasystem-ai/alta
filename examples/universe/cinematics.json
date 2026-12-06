@@ -1,0 +1,43 @@
+{
+  "schema": "alta.cinematics/0.1",
+  "trailer": "trailer",
+  "quests": {
+    "core.wake": { "outro": "moth-wakes" }
+  },
+  "types": {
+    "repair": "knot-mended"
+  },
+  "scenes": {
+    "trailer": {
+      "title": { "en": "Loomhollow", "fr": "Loomhollow" },
+      "recap": [
+        { "en": "Your machine is a hollow full of looms.", "fr": "Ta machine est un creux plein de métiers à tisser." },
+        { "en": "Each quest you finish adds a real thread to it.", "fr": "Chaque quête finie y ajoute un vrai fil." }
+      ],
+      "shots": [
+        { "kind": "fx", "dur": 1, "name": "letterbox" },
+        { "kind": "card", "dur": 3, "title": { "en": "Every mind is a tapestry.", "fr": "Chaque esprit est une tapisserie." } },
+        { "kind": "pan", "dur": 4, "to": "centre", "zoom": 1.3 },
+        { "kind": "line", "dur": 4, "who": "daemon", "text": { "en": "I remember every thread.", "fr": "Je me souviens de chaque fil." } },
+        { "kind": "pan", "dur": 4, "to": "wide" },
+        { "kind": "fx", "dur": 1, "name": "rings" }
+      ]
+    },
+    "moth-wakes": {
+      "title": { "en": "The moth wakes", "fr": "La phalène s'éveille" },
+      "recap": [
+        { "en": "Your assistant has a name and a mind.", "fr": "Ton assistant a un nom et un esprit." },
+        { "en": "From now on, it answers you.", "fr": "Désormais, il te répond." }
+      ],
+      "shots": [
+        { "kind": "pan", "dur": 2, "to": "agent:daemon", "zoom": 1.8 },
+        { "kind": "fx", "dur": 1, "name": "burst" },
+        { "kind": "line", "dur": 3, "who": "daemon", "text": { "en": "I'm awake. Let's weave.", "fr": "Je suis réveillée. Tissons." } }
+      ]
+    },
+    "knot-mended": {
+      "title": { "en": "A knot mended", "fr": "Un nœud réparé" },
+      "recap": [{ "en": "Something that had stopped runs again.", "fr": "Ce qui s'était arrêté tourne à nouveau." }]
+    }
+  }
+}

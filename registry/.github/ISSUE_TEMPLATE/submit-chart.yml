@@ -1,0 +1,71 @@
+name: Submit a chart
+description: Ask for a chart to be listed when you cannot open a pull request yourself. A pull request is faster (PUBLISHING.md).
+title: "Submit: "
+labels: ["submission", "needs-moderator"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The usual way is a pull request that adds sources/<id>.json or charts/<id>/ (PUBLISHING.md). Use this form
+        when you cannot: a moderator opens the pull request for you, and the same checks run on it.
+        Your chart must pass `alta lint --strict` and say `"privacy": "shareable"` if it is an agent, team, module,
+        package or skill chart.
+  - type: input
+    id: chart
+    attributes:
+      label: Chart id
+      placeholder: evening-walk
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: git
+    attributes:
+      label: Git address of your repository (https)
+      placeholder: https://github.com/you/evening-walk
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Full commit (40 hex characters)
+      description: The commit the chart is pinned to. Not a branch or a tag.
+    validations:
+      required: true
+  - type: input
+    id: path
+    attributes:
+      label: Folder of the chart in that repository
+      description: Leave empty if chart.json is at the root.
+  - type: input
+    id: digest
+    attributes:
+      label: Tree digest (sha256)
+      description: What `alta package <folder>` prints as the tree digest.
+    validations:
+      required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: Publisher id
+      description: Your id in publishers/. New publishers get one with their first chart.
+      placeholder: your-name
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I wrote this chart or have the right to share it under its licence.
+          required: true
+        - label: It holds no secret, token, personal data or home path, and its external.services lists every online service it uses.
+          required: true
+        - label: I read MODERATION.md and accept that a moderator may withdraw it.
+          required: true

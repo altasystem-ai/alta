@@ -1,0 +1,22 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "automation-down",
+      "uid": "core.automation-down",
+      "act": 1,
+      "giver": "guardian",
+      "type": "repair",
+      "origin": { "kind": "entity", "ref": "{entity.id}" },
+      "target": "{entity.id}",
+      "title": { "en": "{entity.name} stopped", "fr": "{entity.name} s'est arrêté" },
+      "reward": { "xp": 40 },
+      "steps": [
+        { "id": "restart", "kind": "action", "title": { "en": "Turn it back on", "fr": "Rallume-le" }, "run": { "do": "automation.enable", "args": { "key": "{entity.name}" } } },
+        { "id": "healthy", "kind": "check", "title": { "en": "It runs again", "fr": "Il tourne à nouveau" }, "check": { "type": "entity", "id": "{entity.id}", "state": ["running", "ok"] } }
+      ],
+      "for": { "kind": "automation", "state": ["error", "degraded"] }
+    }
+  ]
+}

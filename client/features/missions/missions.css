@@ -1,0 +1,31 @@
+/* Missions (lot M): the form, the state of a mission, the board, the party badges. Colours come from the universe
+   (CSS variables of the skin) and the agents' own colours. */
+.mform { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.mform .mlabel { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 4px; }
+.mpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.magent { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--panelInk); font-size: 12px; cursor: pointer; }
+.magent.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.magent.away { opacity: .5; }
+.mdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; margin-right: 6px; vertical-align: middle; }
+.magent .mdot { margin-right: 0; }
+.mtext { width: 100%; min-height: 76px; resize: vertical; font: 13px/1.45 var(--body); color: var(--panelInk); background: color-mix(in srgb, var(--panel) 80%, #000); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.mtext:read-only { opacity: .85; }
+.mform .gloss { margin: 4px 0 0; font-size: 12px; }
+.mwhy { color: var(--warn) !important; }
+.mstate { margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.mstate > b { display: flex; align-items: center; font-size: 13px; font-weight: 600; }
+.mstate.out { border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); }
+.mstate.failed > b { color: var(--bad); }
+.mclock { display: block; font: 600 18px var(--display); font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.mreply { max-height: 260px; overflow: auto; }
+.masked summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.mtextShown { white-space: pre-wrap; font-size: 12px; color: var(--muted); padding: 4px 0 0 8px; }
+.mhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mboard { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; }
+.mwrap.col.wide { max-width: 980px; }
+.mcol { min-width: 0; }
+.mcol h3 { margin-top: 4px; }
+.mcard { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin-bottom: 12px; }
+.badge.mission-out { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--panelInk); animation: mpulse 1.6s ease-in-out infinite; }
+.badge.mission-back { background: var(--ok); color: var(--panel); }
+@keyframes mpulse { 50% { opacity: .55; } }

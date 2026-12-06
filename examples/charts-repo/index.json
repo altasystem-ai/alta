@@ -1,0 +1,220 @@
+{
+  "schema": "alta.index/0.1",
+  "generatedAt": "2026-12-06T03:19:23Z",
+  "repo": {
+    "id": "example",
+    "title": {
+      "en": "Example charts",
+      "fr": "Charts d'exemple"
+    },
+    "url": "https://charts.example.org/index.json",
+    "tier": "community",
+    "report": "https://charts.example.org/report"
+  },
+  "publishers": {
+    "quiet-lab": {
+      "name": "Quiet Lab",
+      "url": "https://quiet-lab.example.org",
+      "tier": "verified"
+    },
+    "someone": {
+      "name": "Someone",
+      "tier": "community"
+    }
+  },
+  "charts": {
+    "night-reading": {
+      "publisher": "someone",
+      "kind": "quest-pack",
+      "title": {
+        "en": "Night reading",
+        "fr": "Lecture du soir"
+      },
+      "summary": {
+        "en": "One quest a night: read ten pages before sleep.",
+        "fr": "Une quête par soir : lis dix pages avant de dormir."
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "created": "2026-12-06T03:19:23Z",
+          "digest": "fed38a31d93945ec285794bb4d346a70015f8dc5204cb9213829e58ee0be45f2",
+          "source": {
+            "git": "https://git.example.org/alta/charts",
+            "commit": "3333333333333333333333333333333333333333",
+            "path": "charts/night-reading"
+          },
+          "license": "MIT",
+          "price": "free",
+          "locality": "local",
+          "localityCheck": "linted",
+          "services": [],
+          "capabilities": [],
+          "support": {
+            "platforms": [
+              {
+                "os": "macos"
+              },
+              {
+                "os": "linux"
+              },
+              {
+                "os": "windows"
+              }
+            ],
+            "hosted": "ok"
+          },
+          "audit": {
+            "status": "pass",
+            "at": "2026-12-05T00:00:00Z",
+            "by": "example review"
+          },
+          "risk": "low"
+        }
+      ]
+    },
+    "sky-notes": {
+      "publisher": "quiet-lab",
+      "kind": "agent",
+      "title": {
+        "en": "Sky notes",
+        "fr": "Notes du ciel"
+      },
+      "summary": {
+        "en": "An agent that keeps short notes of what you ask it to remember.",
+        "fr": "Un agent qui garde de courtes notes de ce que tu lui demandes de retenir."
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "created": "2026-12-06T03:19:23Z",
+          "digest": "f74392a9d849e5f89ed992850d4bca37b112fb23105050e01263d0b4350fca0c",
+          "source": {
+            "git": "https://git.example.org/quiet-lab/sky-notes",
+            "commit": "1111111111111111111111111111111111111111",
+            "ref": "v0.1.0"
+          },
+          "license": "MIT",
+          "price": "free",
+          "locality": "cloud",
+          "localityCheck": "linted",
+          "services": [],
+          "needs": [
+            {
+              "id": "mind",
+              "kind": "mind",
+              "providers": [
+                "claude",
+                "codex",
+                "local"
+              ],
+              "local": true
+            }
+          ],
+          "capabilities": [
+            "install"
+          ],
+          "support": {
+            "platforms": [
+              {
+                "os": "macos"
+              },
+              {
+                "os": "linux"
+              }
+            ],
+            "hosted": "ok"
+          },
+          "requires": {
+            "charts": [
+              {
+                "id": "alta-os",
+                "version": ">=0.1.0 <1.0.0"
+              }
+            ]
+          },
+          "audit": {
+            "status": "pass",
+            "at": "2026-12-05T00:00:00Z",
+            "by": "example review"
+          },
+          "localityRange": {
+            "best": "local-first",
+            "worst": "cloud"
+          },
+          "risk": "medium"
+        }
+      ]
+    },
+    "tea-timer": {
+      "publisher": "quiet-lab",
+      "kind": "agent",
+      "title": {
+        "en": "Tea timer",
+        "fr": "Minuteur à thé"
+      },
+      "summary": {
+        "en": "An agent that reminds you when your tea is ready.",
+        "fr": "Un agent qui te prévient quand ton thé est prêt."
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "created": "2026-12-06T03:19:23Z",
+          "digest": "f76f225f7ab7124852f36614a952666202d5e2153e3dd4f79a8221239c0e755a",
+          "source": {
+            "git": "https://git.example.org/quiet-lab/tea-timer",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "license": "MIT",
+          "price": "free",
+          "locality": "cloud",
+          "localityCheck": "linted",
+          "services": [],
+          "needs": [
+            {
+              "id": "mind",
+              "kind": "mind",
+              "providers": [
+                "claude",
+                "codex",
+                "local"
+              ],
+              "local": true
+            }
+          ],
+          "capabilities": [
+            "install"
+          ],
+          "support": {
+            "platforms": [
+              {
+                "os": "macos"
+              },
+              {
+                "os": "linux"
+              }
+            ],
+            "hosted": "ok"
+          },
+          "requires": {
+            "charts": [
+              {
+                "id": "alta-os",
+                "version": ">=0.1.0 <1.0.0"
+              }
+            ]
+          },
+          "audit": {
+            "status": "pending"
+          },
+          "localityRange": {
+            "best": "local-first",
+            "worst": "cloud"
+          },
+          "risk": "medium"
+        }
+      ]
+    }
+  }
+}

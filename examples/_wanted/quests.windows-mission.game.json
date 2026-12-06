@@ -1,0 +1,25 @@
+{
+  "schema": "alta.game/0.2",
+  "langs": ["en"],
+  "branches": [
+    {
+      "id": "everywhere",
+      "version": "0.1.0",
+      "title": { "en": "Everywhere" },
+      "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }, { "os": "windows" }] },
+      "acts": [{ "id": 1, "title": { "en": "One" } }],
+      "skills": [],
+      "quests": [
+        {
+          "id": "ask",
+          "uid": "everywhere.ask",
+          "act": 1,
+          "giver": "daemon",
+          "title": { "en": "Ask something" },
+          "reward": { "xp": 10 },
+          "steps": [{ "id": "go", "kind": "mission", "title": { "en": "Send the assistant" }, "mission": { "brief": { "en": "Hello?" } } }]
+        }
+      ]
+    }
+  ]
+}

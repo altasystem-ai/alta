@@ -1,0 +1,62 @@
+# Review gate: a pull request labelled "security-sensitive" needs approvals from two different maintainers.
+#
+# The ruleset asks for one approval and a code owner's review on every pull request; this check adds the second
+# approval for the paths of .github/security-paths.yml. It reads labels and reviews through the API with a read-only
+# token, checks out nothing and uses no secret. The merge queue gets an immediate pass (the pull request was gated
+# before it entered the queue). Required check name: "security-approvals".
+name: review-gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-approvals:
+    name: security-approvals
+    if: ${{ !github.event.repository.private || vars.CI_ON_PRIVATE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Two maintainer approvals when security-sensitive
+        if: ${{ github.event_name != 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NEEDED: "2"
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | join(" ")')
+          case " $labels " in
+            *" security-sensitive "*) ;;
+            *) echo "Not security-sensitive: the ruleset's single approval applies."; exit 0 ;;
+          esac
+          # The latest review of each maintainer, on the current head commit, that approves.
+          approvers=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews" --jq '.[]' | jq -s --arg sha "$HEAD_SHA" '
+            map(select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR"))
+            | map(select(.state != "COMMENTED"))
+            | group_by(.user.login) | map(max_by(.submitted_at))
+            | map(select(.state == "APPROVED" and .commit_id == $sha)) | length')
+          echo "Maintainer approvals on $HEAD_SHA: $approvers (needed: $NEEDED)"
+          if [ "$approvers" -lt "$NEEDED" ]; then
+            echo "::error title=Second approval needed::This pull request touches security-sensitive paths (.github/security-paths.yml): it needs approvals from $NEEDED maintainers on its latest commit."
+            exit 1
+          fi
+      - name: Merge queue
+        if: ${{ github.event_name == 'merge_group' }}
+        run: echo "Gated on the pull request."

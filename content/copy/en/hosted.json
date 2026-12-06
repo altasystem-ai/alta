@@ -1,0 +1,15 @@
+{
+  "hosted.pill.free": "Free world · {left} left",
+  "hosted.pill.keep": "Keep it",
+  "hosted.pill.paid": "Your world",
+  "hosted.panel.title": "Keep this world",
+  "hosted.panel.gloss": "This free world ends in {left}. Keep it: it stays as it is, with your agents and what they learned, on a machine sized for what you run. You pay on a secure payment page; your card never reaches the game.",
+  "hosted.panel.paid": "This world is yours. It no longer ends, and it runs on its own machine.",
+  "hosted.panel.month": "{price} a month",
+  "hosted.panel.size": "{cpu} CPU · {mem} GB memory · {disk} GB disk",
+  "hosted.panel.choose": "Keep it with this one",
+  "hosted.panel.opening": "Opening the payment page…",
+  "hosted.panel.none": "Keeping a world opens soon.",
+  "hosted.panel.error": "The payment page did not open: {why}",
+  "hosted.back.kept": "Thank you. Your world is being moved to its new machine: it comes back in a minute."
+}

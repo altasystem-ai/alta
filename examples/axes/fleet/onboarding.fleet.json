@@ -1,0 +1,46 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hire",
+      "kind": "say",
+      "say": [
+        { "en": "Welcome to your company. It's empty for now.", "fr": "Bienvenue dans ton entreprise. Elle est vide pour l'instant." },
+        { "en": "Every team needs a lead first. That's me, once you wake me.", "fr": "Toute équipe commence par sa cheffe. C'est moi, une fois réveillée." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open" },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "arrive", "kind": "quest", "quest": "core.arrive", "auto": "hosted", "say": { "en": "Your company just opened its doors. The proof: you're reading me.", "fr": "Ton entreprise vient d'ouvrir ses portes. La preuve : tu me lis." } },
+    {
+      "id": "lead",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": { "en": "Wake your team lead.", "fr": "Réveille ta cheffe d'équipe." },
+      "steps": {
+        "name": {
+          "say": { "en": "What's your team lead called?", "fr": "Comment s'appelle ta cheffe d'équipe ?" },
+          "sayDone": { "en": "{name} takes the lead.", "fr": "{name} prend la tête." },
+          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
+        },
+        "mind": { "say": { "en": "Choose how your lead thinks.", "fr": "Choisis comment pense ta cheffe." } }
+      },
+      "done": { "en": "Your lead is on duty. Now, the first hires.", "fr": "Ta cheffe est en poste. Maintenant, les premières recrues." }
+    },
+    {
+      "id": "team",
+      "kind": "tour",
+      "quest": "core.team",
+      "stops": [
+        { "walk": "agent:architect", "say": { "en": "Your architect builds the tools you ask for.", "fr": "Ton architecte construit les outils que tu demandes." }, "tick": "architect-builds-what" },
+        { "walk": "agent:operator", "say": { "en": "Your operator runs the day.", "fr": "Ton opérateur fait tourner la journée." }, "tick": "operator-runs-your" },
+        { "walk": "agent:reviewer", "say": { "en": "Your reviewer checks every piece of work.", "fr": "Ton vérificateur contrôle chaque travail." }, "tick": "reviewer-checks-every" },
+        { "walk": "agent:guardian", "say": { "en": "Your guardian keeps the secrets and the backups.", "fr": "Ton gardien garde les secrets et les sauvegardes." }, "tick": "guardian-secrets-and" }
+      ],
+      "done": { "en": "Four hires, one lead. Give them their first mission.", "fr": "Quatre recrues, une cheffe. Donne-leur leur première mission." },
+      "track": "core.mail"
+    }
+  ]
+}

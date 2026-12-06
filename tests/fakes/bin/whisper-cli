@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// A fake whisper.cpp for the tests: `whisper-cli -m <model> -f <file> -l <lang> -nt -np` prints FAKE_WHISPER_HEARD
+// (default "Bonjour !") as the real one prints a transcript without timestamps. Exit 1 when the model or the file is
+// missing. Logged like every fake (calls.jsonl); nothing is transcribed.
+import { existsSync } from "node:fs";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const opt = n => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
+logCall("whisper-cli", argv);
+await sleep(delayOf("whisper-cli", "run"));
+if (fails("whisper-cli", "run")) process.exit(1);
+if (!existsSync(opt("-m") ?? "") || !existsSync(opt("-f") ?? "")) { process.stderr.write("error: failed to open\n"); process.exit(1); }
+process.stdout.write(`\n ${process.env.FAKE_WHISPER_HEARD ?? "Bonjour !"}\n`);

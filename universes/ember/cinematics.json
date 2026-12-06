@@ -1,0 +1,668 @@
+{
+ "schema": "alta.cinematics/0.1",
+ "trailer": "trailer",
+ "quests": {
+  "core.wake": {
+   "intro": "wake.intro",
+   "outro": "wake.outro"
+  },
+  "core.team": {
+   "intro": "team.intro",
+   "outro": "team.outro"
+  },
+  "core.voice": {
+   "intro": "voice.intro",
+   "outro": "voice.outro"
+  },
+  "core.mail": {
+   "intro": "mail.intro",
+   "outro": "mail.outro"
+  },
+  "core.backup": {
+   "intro": "backup.intro",
+   "outro": "backup.outro"
+  }
+ },
+ "types": {
+  "repair": "type.repair",
+  "daily": "type.daily"
+ },
+ "scenes": {
+  "trailer": {
+   "title": {
+    "en": "Emberwild",
+    "fr": "Emberwild"
+   },
+   "recap": [
+    {
+     "en": "Every mind is a realm: at its heart a keep, where the Hearth Wyrm sleeps and remembers.",
+     "fr": "Chaque esprit est un royaume : en son cœur un donjon, où le Wyrm du Foyer dort et se souvient."
+    },
+    {
+     "en": "Guildhalls are your modules, beacons your automations, watchtowers your devices.",
+     "fr": "Les maisons de guilde sont tes modules, les balises tes automatisations, les tours de guet tes appareils."
+    },
+    {
+     "en": "Four wardens walk the ring road; every quest is real work, and nothing is written without your yes.",
+     "fr": "Quatre gardiens parcourent la route circulaire ; chaque quête est un vrai travail, et rien ne s'écrit sans ton accord."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "letterbox"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "Every mind is a realm.",
+      "fr": "Chaque esprit est un royaume."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3.5,
+     "to": "wide",
+     "zoom": 0.6
+    },
+    {
+     "kind": "line",
+     "dur": 5,
+     "text": {
+      "en": "Long before you came, the realm slept. Its beacons were cold, its halls unbuilt.",
+      "fr": "Bien avant ta venue, le royaume dormait. Ses balises étaient froides, ses halls à bâtir."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "centre",
+     "zoom": 1.25
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Coiled around the hearth, I dream of everything you will tell me.",
+      "fr": "Lové autour du foyer, je rêve de tout ce que tu me diras."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "architect"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "architect",
+     "text": {
+      "en": "Bark and plan: name the hall, and I shall raise it.",
+      "fr": "Écorce et plan : nomme le hall, je l'élèverai."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "operator",
+     "text": {
+      "en": "The forge never cools. The day is struck at dawn.",
+      "fr": "La forge ne refroidit jamais. Le jour se frappe à l'aube."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "reviewer"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Nothing leaves this realm unweighed.",
+      "fr": "Rien ne quitte ce royaume sans être pesé."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "The vaults keep what you entrust them. Seal by seal.",
+      "fr": "Les caveaux gardent ce que tu leur confies. Sceau après sceau."
+     }
+    },
+    {
+     "kind": "pan",
+     "dur": 3,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 4,
+     "title": {
+      "en": "One keep. Four wardens. Your realm.",
+      "fr": "Un donjon. Quatre gardiens. Ton royaume."
+     },
+     "text": {
+      "en": "Every quest is a real deed.",
+      "fr": "Chaque quête est un vrai exploit."
+     }
+    },
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "card",
+     "dur": 4.5,
+     "title": {
+      "en": "Emberwild",
+      "fr": "Emberwild"
+     },
+     "text": {
+      "en": "Light the first beacon.",
+      "fr": "Allume la première balise."
+     }
+    }
+   ]
+  },
+  "wake.intro": {
+   "title": {
+    "en": "The wyrm stirs",
+    "fr": "Le wyrm remue"
+   },
+   "recap": [
+    {
+     "en": "The Hearth Wyrm waits for a mind, then a name.",
+     "fr": "Le Wyrm du Foyer attend un esprit, puis un nom."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "centre",
+     "zoom": 1.4
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "…Warmth. Embers. Who walks into my keep?",
+      "fr": "… De la chaleur. Des braises. Qui entre dans mon donjon ?"
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Choose the mind I shall think with, traveller, then give me a name.",
+      "fr": "Choisis l'esprit avec lequel je penserai, voyageur, puis donne-moi un nom."
+     }
+    }
+   ]
+  },
+  "wake.outro": {
+   "title": {
+    "en": "The hearth is lit",
+    "fr": "Le foyer est allumé"
+   },
+   "recap": [
+    {
+     "fr": "Ton Wyrm du Foyer a un nom et un esprit : celui que tu lui as choisi.",
+     "en": "Your Hearth Wyrm has a name and a mind: the one you chose for it."
+    },
+    {
+     "fr": "Sa mémoire reste dans le donjon, quel que soit son esprit.",
+     "en": "Its memory stays in the keep, whatever mind it uses."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.8,
+     "name": "flash"
+    },
+    {
+     "kind": "pan",
+     "dur": 2,
+     "to": "centre",
+     "zoom": 1.5
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "{name}. A name fit for old songs. I shall remember it, and all the rest.",
+      "fr": "{name}. Un nom digne des vieux chants. Je m'en souviendrai, et de tout le reste."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "The hearth is lit.",
+      "fr": "Le foyer est allumé."
+     },
+     "text": {
+      "en": "Your realm has a heart.",
+      "fr": "Ton royaume a un cœur."
+     }
+    }
+   ]
+  },
+  "team.intro": {
+   "title": {
+    "en": "The ring road",
+    "fr": "La route circulaire"
+   },
+   "recap": [
+    {
+     "en": "Four wardens keep the ring road around the keep.",
+     "fr": "Quatre gardiens tiennent la route circulaire autour du donjon."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "wide",
+     "zoom": 0.7
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "A road rings my keep. Four wardens walk it, each sworn to one craft.",
+      "fr": "Une route encercle mon donjon. Quatre gardiens la parcourent, chacun voué à un métier."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "daemon",
+     "text": {
+      "en": "Come. You should know their faces.",
+      "fr": "Viens. Tu dois connaître leurs visages."
+     }
+    }
+   ]
+  },
+  "team.outro": {
+   "title": {
+    "en": "The wardens are sworn",
+    "fr": "Les gardiens ont prêté serment"
+   },
+   "recap": [
+    {
+     "en": "The Mason builds, the Smith runs the day, the Seer weighs every work, the Elder guards the vaults.",
+     "fr": "Le Maçon bâtit, le Forgeron fait tourner la journée, la Voyante pèse chaque ouvrage, l'Ancien garde les caveaux."
+    },
+    {
+     "en": "Each one will give you quests of its own.",
+     "fr": "Chacun te donnera ses propres quêtes."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "architect"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "operator"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "reviewer"
+    },
+    {
+     "kind": "reveal",
+     "dur": 2,
+     "entity": "guardian"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "The road is guarded. Now the realm can grow.",
+      "fr": "La route est gardée. Le royaume peut grandir."
+     }
+    }
+   ]
+  },
+  "voice.intro": {
+   "title": {
+    "en": "The speaking stone",
+    "fr": "La pierre qui parle"
+   },
+   "recap": [
+    {
+     "en": "Talk instead of typing; your voice is transcribed on your machine.",
+     "fr": "Parle au lieu de taper ; ta voix est transcrite sur ta machine."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "interface",
+     "zoom": 1.2
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "daemon",
+     "text": {
+      "en": "Quills are slow. Lay your hand on the speaking stone, and talk.",
+      "fr": "Les plumes sont lentes. Pose ta main sur la pierre qui parle, et parle."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "What is spoken here stays within these walls.",
+      "fr": "Ce qui se dit ici reste entre ces murs."
+     }
+    }
+   ]
+  },
+  "voice.outro": {
+   "title": {
+    "en": "The stone answers",
+    "fr": "La pierre répond"
+   },
+   "recap": [
+    {
+     "en": "Voice notes are transcribed locally; talk mode answers aloud.",
+     "fr": "Les notes vocales sont transcrites en local ; le mode conversation répond à voix haute."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4,
+     "who": "daemon",
+     "text": {
+      "en": "Your voice reached the hearth. I heard every word.",
+      "fr": "Ta voix a atteint le foyer. J'ai entendu chaque mot."
+     }
+    },
+    {
+     "kind": "card",
+     "dur": 3.5,
+     "title": {
+      "en": "Speak, and the realm listens.",
+      "fr": "Parle, le royaume écoute."
+     }
+    }
+   ]
+  },
+  "mail.intro": {
+   "title": {
+    "en": "The messenger's satchel",
+    "fr": "La besace du messager"
+   },
+   "recap": [
+    {
+     "en": "The Cinderkin Smith reads your mail and calendar, read-only.",
+     "fr": "Le Forgeron Cendrin lit ton courriel et ton agenda, en lecture seule."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "operator",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Letters pile up at the gate. Let me sort them while the forge heats.",
+      "fr": "Les lettres s'entassent à la porte. Laisse-moi les trier pendant que la forge chauffe."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "You open the gate yourself. No password crosses the chat.",
+      "fr": "Tu ouvres la porte toi-même. Aucun mot de passe ne passe par le chat."
+     }
+    }
+   ]
+  },
+  "mail.outro": {
+   "title": {
+    "en": "The morning is forged",
+    "fr": "Le matin est forgé"
+   },
+   "recap": [
+    {
+     "en": "Mail and calendar are connected, read-only.",
+     "fr": "Courriel et agenda sont connectés, en lecture seule."
+    },
+    {
+     "en": "Ask: what is waiting for me today?",
+     "fr": "Demande : qu'est-ce qui m'attend aujourd'hui ?"
+    }
+   ],
+   "shots": [
+    {
+     "kind": "reveal",
+     "dur": 2.5,
+     "entity": "account"
+    },
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "operator",
+     "text": {
+      "en": "Done and quenched. Your brief waits by the hearth at dawn.",
+      "fr": "Forgé et trempé. Ton brief t'attend près du foyer à l'aube."
+     }
+    }
+   ]
+  },
+  "backup.intro": {
+   "title": {
+    "en": "The sealed vaults",
+    "fr": "Les caveaux scellés"
+   },
+   "recap": [
+    {
+     "en": "Keys in a vault, memory in an encrypted backup.",
+     "fr": "Les clés dans un coffre, la mémoire dans une sauvegarde chiffrée."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "pan",
+     "dur": 2.5,
+     "to": "guardian",
+     "zoom": 1.3
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Floods rise. Towers fall. A realm's memory must outlive them both.",
+      "fr": "Les crues montent. Les tours tombent. La mémoire d'un royaume doit leur survivre."
+     }
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "guardian",
+     "text": {
+      "en": "The old law holds: nothing leaves without your yes.",
+      "fr": "La vieille loi tient : rien ne sort sans ton accord."
+     }
+    }
+   ]
+  },
+  "backup.outro": {
+   "title": {
+    "en": "Under seal",
+    "fr": "Sous scellé"
+   },
+   "recap": [
+    {
+     "en": "Your keys are in a vault and your memory in an encrypted backup.",
+     "fr": "Tes clés sont dans un coffre et ta mémoire dans une sauvegarde chiffrée."
+    },
+    {
+     "en": "One file was restored to prove it works.",
+     "fr": "Un fichier a été restauré pour prouver que ça marche."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 0.6,
+     "name": "flash"
+    },
+    {
+     "kind": "fx",
+     "dur": 1.2,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 4.5,
+     "who": "guardian",
+     "text": {
+      "en": "Sealed. Should the keep burn, the realm can rise again from this.",
+      "fr": "Scellé. Si le donjon brûle, le royaume pourra renaître de ceci."
+     }
+    }
+   ]
+  },
+  "type.repair": {
+   "title": {
+    "en": "The beacon burns again",
+    "fr": "La balise brûle à nouveau"
+   },
+   "recap": [
+    {
+     "en": "What was failing runs again.",
+     "fr": "Ce qui échouait tourne à nouveau."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "rings"
+    },
+    {
+     "kind": "line",
+     "dur": 3.5,
+     "who": "reviewer",
+     "text": {
+      "en": "Weighed and found sound.",
+      "fr": "Pesé, et trouvé solide."
+     }
+    }
+   ]
+  },
+  "type.daily": {
+   "title": {
+    "en": "Another day kept",
+    "fr": "Un jour de plus tenu"
+   },
+   "recap": [
+    {
+     "en": "A daily quest is done; it returns tomorrow.",
+     "fr": "Une quotidienne est faite ; elle revient demain."
+    }
+   ],
+   "shots": [
+    {
+     "kind": "fx",
+     "dur": 1,
+     "name": "burst"
+    },
+    {
+     "kind": "card",
+     "dur": 3,
+     "title": {
+      "en": "Another day kept.",
+      "fr": "Un jour de plus tenu."
+     },
+     "text": {
+      "en": "See you tomorrow.",
+      "fr": "À demain."
+     }
+    }
+   ]
+  }
+ }
+}

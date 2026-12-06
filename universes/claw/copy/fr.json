@@ -1,0 +1,25 @@
+{
+ "ui.title": "Alta World",
+ "vocab.level": "Mue",
+ "vocab.avatar": "Ton claw",
+ "vocab.role.daemon": "Le Claw",
+ "vocab.role.daemon.gloss": "Terre · la mémoire, celui à qui tu parles",
+ "vocab.role.architect": "Dragon de mer feuillu",
+ "vocab.role.architect.gloss": "Bois · dessine et fait pousser le récif",
+ "vocab.role.operator": "Crevette-pistolet",
+ "vocab.role.operator.gloss": "Feu · fait tourner la journée, claque et agit",
+ "vocab.role.reviewer": "Bernard-l'ermite",
+ "vocab.role.reviewer.gloss": "Métal · inspecte chaque coquille avant d'y entrer",
+ "vocab.role.guardian": "Vieille tortue",
+ "vocab.role.guardian.gloss": "Eau · garde les profondeurs : secrets, sauvegardes, budgets",
+ "intro": [
+  "Chaque esprit est un océan.",
+  "Le tien a un récif, et dans sa tanière vit un claw.",
+  "Tout ici est réel : chaque corail, chaque méduse, chaque bouée fait partie de ton système."
+ ],
+ "giver.daemon": "La tanière luit doucement. La mémoire de ton claw bourdonne : les traces du jour dans le sable, ce qui compte devient perle.",
+ "giver.architect": "Le dragon de mer feuillu ondule comme une algue. « Dis-moi quoi faire pousser, je dessine le plan. »",
+ "giver.operator": "Clac ! La crevette-pistolet se retourne. « La journée commence tôt. On la prépare ? »",
+ "giver.reviewer": "Le bernard-l'ermite tapote deux fois une coquille. « Rien n'entre avant que je l'aie vérifié. »",
+ "giver.guardian": "La vieille tortue ouvre un œil. « Les profondeurs gardent ce que tu leur confies. Assurons-nous qu'elles le font. »"
+}

@@ -1,0 +1,283 @@
+// Executor pkg.install { pkg }: installs one program the game needs, with Homebrew or with the maker's own installer.
+// Capability `install` (--allow-install), a plan card and the player's agreement. The package is a key of the closed
+// table below, never a name from the page or a quest file; the argv is built from that table only (`brew install
+// [--cask] <token>`, spawn, no shell). Undo: the card shows the command that removes it (the game does not run it).
+// The proof is the `bin { name }` check of the program the package puts on the PATH.
+//
+// Claude Code comes from Anthropic's own installer, not from Homebrew. Homebrew's cask `claude-code` marks the binary
+// it installs with com.apple.quarantine, and on a blank macOS 27 the first run of that binary was refused by
+// Gatekeeper ("“claude” Not Opened", spctl: "rejected, source=Unnotarized Developer ID"): a player is stuck at
+// the sign-in. Anthropic's recommended install (code.claude.com/docs/en/setup, December 2026) is
+// `curl -fsSL https://claude.ai/install.sh | bash`: the script (bootstrap.sh) downloads the binary with curl, checks
+// its SHA-256 against the release manifest and runs `claude install`, which puts it in ~/.local/share/claude/versions
+// with the launcher ~/.local/bin/claude. curl sets no quarantine, so Gatekeeper has nothing to stop; no Homebrew, no
+// admin password, and it keeps itself up to date. Here, as AGENTS.md §2 wants: /usr/bin/curl writes the script to a
+// private temporary folder (HTTPS only, redirects too), then /bin/bash runs that file, both with a constant argv; no
+// shell string. ~/.local/bin is on the server's own search path (lib/bins.mjs), so the proof finds `claude` even when
+// the PATH the server was started with does not have it. In the test sandbox `curl` and `bash` are the fakes of
+// tests/fakes/bin. The xattr is never stripped: nothing is quarantined to begin with.
+//
+// The Homebrew names were read with `brew info --json=v2 <name>` on macOS 27.2 with Homebrew 7.0.19 (December 2026):
+//   claude       script https://claude.ai/install.sh → claude (~/.local/bin); the cask claude-code is not used (above)
+//   codex        cask  codex                → codex         (no formula of that name)
+//   ollama       formula ollama             → ollama
+//   whisper-cpp  formula whisper.cpp        → whisper-cli   (`whisper-cpp` is only its old name)
+//   gogcli       formula openclaw/tap/gogcli → gog          (the tap OpenClaw's Google module uses)
+//   ffmpeg       formula ffmpeg             → ffmpeg
+//   restic       formula restic             → restic        (the backup module's engine; 0.20.0)
+//   wacli        formula openclaw/tap/wacli → wacli         (WhatsApp CLI for people-digest; 0.26.1, same tap as gog;
+//                                                            people-digest finds it with WACLI_BIN or ~/.local/bin)
+//   rmapi        no Homebrew package (the ddvk/rmapi client installs itself in ~/.local/bin): the card is blocked
+//                and says how, the run refuses.
+// A cask exists on macOS only: on another system (a hosted world runs Linux) the plan answers 409 before the card.
+// Linux for the formulas is not tried yet (Homebrew on Linux).
+//
+// The run streams Homebrew's own step lines (`==> …`) into the run's log and turns them into a rough percentage.
+// Nothing else of the output is kept. In the test sandbox `brew` is the fake of tests/fakes/bin.
+
+import { spawn } from "node:child_process";
+import { accessSync, constants, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bin, childEnv } from "../lib/bins.mjs";
+import { HOME } from "../lib/paths.mjs";
+import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
+import { programPath } from "./terminal.mjs";
+import { run as read } from "../checks/run.mjs";
+
+const MAC = ["macos"], MAC_LINUX = ["macos", "linux"];
+
+/** pkg → how Homebrew installs it. The keys are the `pkg` values of the executor table (server/runs/registry.mjs). */
+export const PACKAGES = {
+  claude: { what: { en: "the Claude command line", fr: "la ligne de commande de Claude" }, label: "Claude Code", kind: "script", bin: "claude", os: MAC,
+    script: { url: "https://claude.ai/install.sh", maker: "Anthropic", dest: ".local/bin", undo: "rm -f ~/.local/bin/claude && rm -rf ~/.local/share/claude" } },
+  codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "cask", token: "codex", bin: "codex", os: MAC },
+  ollama: { what: { en: "runs models on this machine", fr: "fait tourner des modèles ici" }, label: "Ollama", kind: "formula", token: "ollama", bin: "ollama", os: MAC_LINUX },
+  "whisper-cpp": { what: { en: "turns speech into text", fr: "transforme la voix en texte" }, label: "whisper.cpp", kind: "formula", token: "whisper.cpp", bin: "whisper-cli", os: MAC_LINUX },
+  gogcli: { what: { en: "reaches your Google account", fr: "accède à ton compte Google" }, label: "gog (Google command line)", kind: "formula", token: "openclaw/tap/gogcli", bin: "gog", os: MAC },
+  ffmpeg: { what: { en: "converts sound and video", fr: "convertit le son et la vidéo" }, label: "FFmpeg", kind: "formula", token: "ffmpeg", bin: "ffmpeg", os: MAC_LINUX },
+  restic: { what: { en: "makes your backups", fr: "fait tes sauvegardes" }, label: "restic (backups)", kind: "formula", token: "restic", bin: "restic", os: MAC_LINUX },
+  wacli: { what: { en: "reads your WhatsApp", fr: "lit ton WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", bin: "wacli", os: MAC },
+  rmapi: { what: { en: "reaches your reMarkable", fr: "accède à ta reMarkable" }, label: "rmapi (reMarkable cloud)", kind: null, token: null, bin: "rmapi", os: MAC_LINUX,
+    how: { en: "rmapi has no Homebrew package. Install it from its own page (github.com/ddvk/rmapi), then come back.",
+      fr: "rmapi n'a pas de paquet Homebrew. Installe-le depuis sa propre page (github.com/ddvk/rmapi), puis reviens." } },
+};
+
+const kindFlag = p => (p.kind === "cask" ? ["--cask"] : ["--formula"]);
+/** The constant argv of each command, from the table only. */
+export const argv = {
+  install: p => ["install", ...kindFlag(p), p.token],
+  uninstall: p => ["uninstall", ...kindFlag(p), p.token],
+  info: p => ["info", "--json=v2", ...kindFlag(p), p.token],
+  // A maker's installer: curl writes it to `file` (a private temporary path made by the server), bash runs that file.
+  download: (p, file) => ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", file, p.script.url],
+  script: (_p, file) => [file],
+};
+const shown = a => ["brew", ...a].join(" ");
+/** What a person would type for the same install, as the maker's page says it. */
+const shownScript = p => `curl -fsSL ${p.script.url} | bash`;
+const viaBrew = p => p.kind === "cask" || p.kind === "formula";
+
+/** curl and bash: the system's own ones (not Homebrew's, which may not be there yet); the fakes in the test sandbox. */
+export function scriptPrograms() {
+  if (!SANDBOX) return { curl: "/usr/bin/curl", bash: "/bin/bash" };
+  const curl = bin("curl"), bash = bin("bash");
+  if (!curl.includes("/") || !bash.includes("/")) throw new Error("the fake curl or bash is missing");
+  assertSandbox({ home: HOME, programs: [curl, bash] });
+  return { curl, bash };
+}
+const executable = f => { try { accessSync(f, constants.X_OK); return statSync(f).isFile(); } catch { return false; } };
+/** Where the maker's installer puts the program (~/.local/bin/claude), looked at directly. */
+export const scriptTarget = p => join(HOME, p.script.dest, p.bin);
+
+// Homebrew's step lines and the share of the work done when one is seen.
+const STAGES = [[/^==> (Fetching|Downloading)/, 20], [/^==> (Pouring|Installing|Linking|Moving|Artifacts)/, 70], [/^==> (Caveats|Summary)/, 90], [/^🍺/, 95]];
+const SHOWN_LINE = /^(==> |🍺|Error:|Warning:)/;
+const clean = l => l.replace(/\x1b\[[0-9;]*m/g, "").replace(/[^\x20-\x7e -￿]/g, "").slice(0, 200);
+
+/** The card of a maker's installer (Claude Code): no Homebrew, nothing in /opt/homebrew, no admin password. */
+function planScript(p, probe) {
+  const command = shownScript(p), where = `~/${p.script.dest}/${p.bin}`, host = new URL(p.script.url).host;
+  return {
+    summary: `Run ${p.script.maker}'s installer: ${command}`,
+    title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+    body: {
+      en: `${p.script.maker}'s own installer (${host}) downloads ${p.label}, checks it, and puts it in your home folder (${where}). No Homebrew, no Mac password, and it keeps itself up to date. It adds the ${p.bin} command.`,
+      fr: `L'installeur d'${p.script.maker} lui-même (${host}) télécharge ${p.label}, le vérifie et le range dans ton dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac, et il se met à jour tout seul. Ça ajoute la commande ${p.bin}.`,
+    },
+    command,
+    writes: [`${p.label} in ~/.local/bin and ~/.local/share/claude, by ${p.script.maker}'s installer`],
+    reversible: true,
+    undo: { how: "command", command: p.script.undo, text: { en: `To remove it later: ${p.script.undo}`, fr: `Pour l'enlever plus tard : ${p.script.undo}` } },
+    progress: true,
+    items: [{ name: p.label, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
+    duration: { en: "1 to 5 min", fr: "1 à 5 min" },
+    ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
+    ...(probe && !probe.tools ? {
+      blocked: { en: "This machine has no curl or bash, which the installer needs.", fr: "Cette machine n'a pas curl ou bash, dont l'installeur a besoin." },
+    } : {}),
+  };
+}
+
+/** Runs a program, its lines (cleaned) to `line`; resolves with its exit code (-1 when it could not start). */
+function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
+  return new Promise(resolve => {
+    let tail = "", child;
+    try { child = spawn(file, args, { stdio: ["ignore", "pipe", "pipe"], env, cwd }); } catch { resolve(-1); return; }
+    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
+    const onAbort = () => child.kill("SIGTERM");
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const take = chunk => {
+      const lines = (tail + chunk).split(/\r?\n/);
+      tail = lines.pop() ?? "";
+      for (const raw of lines) { const l = clean(raw.trim()); if (l) line(l); }
+    };
+    child.stdout.setEncoding("utf8").on("data", take);
+    child.stderr.setEncoding("utf8").on("data", take);
+    child.on("error", () => { clearTimeout(timer); resolve(-1); });
+    child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c ?? -1); });
+  });
+}
+
+// The installer's own lines (Anthropic's: "Setting up Claude Code...", "✔ Claude Code successfully installed!",
+// "Version: …", "Location: …") and the share of the work done when one is seen.
+const SCRIPT_STAGES = [[/setting up|installing/i, 60], [/successfully installed|installation complete/i, 95]];
+
+/** The maker's installer: download the script to a private file, then bash runs that file. */
+async function runScript(a, p, { signal, log, progress }) {
+  let tools;
+  try { tools = scriptPrograms(); } catch (e) { return { ok: false, error: e.message, pkg: a.pkg }; }
+  const dir = mkdtempSync(join(tmpdir(), "alta-install-"));
+  const file = join(dir, "install.sh");
+  // HOME is the server's home (WORLD_HOME in tests): the installer writes only under it.
+  const env = childEnv({ HOME, NO_COLOR: "1" });
+  delete env.ELECTRON_RUN_AS_NODE;
+  try {
+    log(`downloading ${p.script.url}`);
+    progress(5);
+    const got = await spawnLines(tools.curl, argv.download(p, file), { env, cwd: dir, signal, timeoutMs: 6 * 60 * 1000, line: l => log(l) });
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    let text = "";
+    try { if (statSync(file).size <= 1024 * 1024) text = readFileSync(file, "utf8"); } catch {}
+    if (got !== 0 || !text.startsWith("#!")) return { ok: false, error: `the installer of ${p.label} could not be downloaded from ${new URL(p.script.url).host}`, pkg: a.pkg };
+    progress(30);
+    log(`running ${p.script.maker}'s installer`);
+    let pct = 30;
+    const code = await spawnLines(tools.bash, argv.script(p, file), { env, cwd: dir, signal, timeoutMs: 20 * 60 * 1000,
+      line: l => { log(l); for (const [re, n] of SCRIPT_STAGES) if (re.test(l) && n > pct) { pct = n; progress(n); } } });
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    if (code !== 0) return { ok: false, error: `the installer of ${p.label} stopped (exit ${code})`, pkg: a.pkg };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  progress(100);
+  const found = executable(scriptTarget(p)) || !!programPath(p.bin);
+  log(found ? `${p.bin} is installed` : `${p.bin} was not found after the install`);
+  return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
+}
+
+const err = (status, error, extra) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+
+export default {
+  id: "pkg.install",
+  validate(a) {
+    const keys = Object.keys(a ?? {});
+    if (keys.length !== 1 || keys[0] !== "pkg") return ["pkg is the only argument"];
+    return Object.hasOwn(PACKAGES, a.pkg) ? [] : [`pkg must be one of ${Object.keys(PACKAGES).join(", ")}`];
+  },
+
+  /** Read only: is Homebrew there, is the program already there, and which version Homebrew would install. */
+  async probe(a, env) {
+    const p = PACKAGES[a.pkg];
+    const os = env?.host?.os;
+    if (os && !p.os.includes(os)) throw err(409, "unsupported", { reason: "os", detail: `${p.label} installs only on ${p.os.join(", ")} here` });
+    if (p.kind === "script") {
+      // Nothing downloaded to plan: only whether curl and bash are there, and whether the program already is.
+      let tools = false;
+      try { const t = scriptPrograms(); tools = executable(t.curl) && executable(t.bash); } catch {}
+      return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(scriptTarget(p)), version: null };
+    }
+    const brew = programPath("brew");
+    const installed = !!programPath(p.bin);
+    let version = null;
+    if (brew && viaBrew(p)) {
+      const r = await read(brew, argv.info(p), 20000);
+      try { const d = JSON.parse(r.out); version = (p.kind === "cask" ? d.casks?.[0]?.version : d.formulae?.[0]?.versions?.stable) ?? null; } catch {}
+      if (typeof version !== "string" || !/^[0-9A-Za-z.,_+-]{1,40}$/.test(version)) version = null;
+    }
+    return { brew: !!brew, installed, version };
+  },
+
+  plan(a, probe) {
+    const p = PACKAGES[a.pkg];
+    if (p.kind === "script") return planScript(p, probe);
+    if (!viaBrew(p)) {
+      return { summary: `${p.label} cannot be installed by the game`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+        body: p.how, writes: [], reversible: false, blocked: p.how };
+    }
+    const command = shown(argv.install(p)), undo = shown(argv.uninstall(p));
+    const v = probe?.version ? ` ${probe.version}` : "";
+    return {
+      summary: `Run ${command}`,
+      title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+      body: {
+        en: `Homebrew downloads and installs ${p.label}${v} on this machine (${command}). It adds the ${p.bin} command. It can take a few minutes; you can follow it here.`,
+        fr: `Homebrew télécharge et installe ${p.label}${v} sur cette machine (${command}). Ça ajoute la commande ${p.bin}. Ça peut prendre quelques minutes ; tu peux suivre ici.`,
+      },
+      command,
+      writes: [`${p.label}${v}, installed by Homebrew`],
+      reversible: true,
+      undo: { how: "command", command: undo, text: { en: `To remove it later: ${undo}`, fr: `Pour l'enlever plus tard : ${undo}` } },
+      progress: true,
+      items: [{ name: `${p.label}${v}`, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
+      duration: { en: "1 to 5 min", fr: "1 à 5 min" },
+      ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
+      ...(probe && !probe.brew ? {
+        blocked: { en: "Homebrew is not installed on this machine (the brew command was not found). Install Homebrew first, then come back.",
+          fr: "Homebrew n'est pas installé sur cette machine (la commande brew est introuvable). Installe d'abord Homebrew, puis reviens." },
+      } : {}),
+    };
+  },
+
+  async run(a, ctx) {
+    const { signal, log } = ctx;
+    const progress = typeof ctx.progress === "function" ? ctx.progress : () => {};
+    const p = PACKAGES[a.pkg];
+    if (p.kind === "script") return runScript(a, p, { signal, log, progress });
+    if (!viaBrew(p)) return { ok: false, error: `${p.label} has no Homebrew package` };
+    const brew = programPath("brew");
+    if (!brew) return { ok: false, error: "Homebrew is not installed on this machine" };
+    log(`running ${shown(argv.install(p))}`);
+    progress(5);
+    let pct = 5, tail = "";
+    const code = await new Promise(resolve => {
+      const child = spawn(brew, argv.install(p), {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: childEnv({ NONINTERACTIVE: "1", HOMEBREW_NO_COLOR: "1", HOMEBREW_NO_ENV_HINTS: "1" }),
+      });
+      const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60 * 1000);
+      const onAbort = () => child.kill("SIGTERM");
+      signal?.addEventListener("abort", onAbort, { once: true });
+      const take = chunk => {
+        const lines = (tail + chunk).split(/\r?\n/);
+        tail = lines.pop() ?? "";
+        for (const raw of lines) {
+          const l = clean(raw.trim());
+          if (!SHOWN_LINE.test(l)) continue;
+          log(l);
+          for (const [re, n] of STAGES) if (re.test(l) && n > pct) { pct = n; progress(n); }
+        }
+      };
+      child.stdout.setEncoding("utf8").on("data", take);
+      child.stderr.setEncoding("utf8").on("data", take);
+      child.on("error", () => { clearTimeout(timer); resolve(-1); });
+      child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c ?? -1); });
+    });
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    if (code !== 0) return { ok: false, error: `Homebrew could not install ${p.label}`, pkg: a.pkg };
+    progress(100);
+    const found = !!programPath(p.bin);
+    log(found ? `${p.bin} is installed` : `${p.bin} was not found after the install`);
+    return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
+  },
+};

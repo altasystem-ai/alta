@@ -1,0 +1,25 @@
+{
+  "schema": "alta.game/0.1",
+  "langs": ["en"],
+  "branches": [
+    {
+      "id": "old",
+      "version": "0.1.0",
+      "title": { "en": "Old" },
+      "acts": [{ "id": 1, "title": { "en": "One" } }],
+      "skills": [],
+      "quests": [
+        {
+          "id": "tick",
+          "uid": "old.tick",
+          "act": 1,
+          "giver": "daemon",
+          "type": "instant",
+          "title": { "en": "A 0.2 type in a 0.1 file" },
+          "reward": { "xp": 10 },
+          "steps": [{ "id": "go", "kind": "manual", "title": { "en": "Go" } }]
+        }
+      ]
+    }
+  ]
+}

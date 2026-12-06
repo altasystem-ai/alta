@@ -1,0 +1,2 @@
+wrote ./public/index.json: 3 charts, 3 archives
+  nothing is installable until a review sets its audit (moderation.json); sign index.json before serving it

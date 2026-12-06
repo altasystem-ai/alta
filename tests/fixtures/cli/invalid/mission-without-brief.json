@@ -1,0 +1,41 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-mission-mission",
+      "uid": "core.fx-mission.mission",
+      "act": 1,
+      "giver": "architect",
+      "title": {
+        "en": "Fx Mission: send an agent",
+        "fr": "Fx Mission : envoyer un agent"
+      },
+      "summary": {
+        "en": "An agent goes out with written instructions and comes back with its answer.",
+        "fr": "Un agent part avec des consignes écrites et revient avec sa réponse."
+      },
+      "reward": {
+        "xp": 30
+      },
+      "steps": [
+        {
+          "id": "brief",
+          "kind": "manual",
+          "title": {
+            "en": "Read the brief",
+            "fr": "Lire les consignes"
+          }
+        },
+        {
+          "id": "send",
+          "kind": "mission",
+          "title": {
+            "en": "Send the architect",
+            "fr": "Envoyer l'architecte"
+          }
+        }
+      ]
+    }
+  ]
+}

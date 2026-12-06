@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenes</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <!-- The standalone scene player: plays an alta.cinematics/0.1 file without the game (the site's waiting room, a
+       preview, a world being made). Options in the address: ?u=<world>&scene=<id>&lang=fr&name=<name>&autoplay&speed=2
+       or ?src=<same-origin path of a cinematics file>; a file can also be dropped on the page. -->
+  <main id="pick">
+    <h1 id="pickTitle"></h1>
+    <p id="pickNote" class="note"></p>
+    <div class="row"><select id="world" aria-label="World"></select><select id="scene" aria-label="Scene"></select>
+      <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></div>
+    <div class="row"><button id="play" class="btn primary"></button><label class="btn file"><span id="openLabel"></span><input id="file" type="file" accept=".json,application/json" hidden></label></div>
+    <p id="problems" class="problems" hidden></p>
+  </main>
+  <section id="cut" hidden><div id="cutStage"></div><button id="cutSkip" class="btn">Skip</button></section>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

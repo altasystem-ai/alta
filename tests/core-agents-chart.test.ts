@@ -1,0 +1,107 @@
+// The core agents' chart (agents/chart.json, id core-agents) against the files the engine really reads: the
+// automation templates of agents/<id>/automation/ and the exec approvals of agents/<id>/exec-approvals.json. The chart
+// declares what the standard has fields for; the engine still installs from its own files, so the two must agree.
+// What is not declared yet, and why: docs/oss/CORE-AGENTS-CHART-GAP.md.
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, type Chart } from "../core/charts/chart";
+import { localityFloor, localityOf, localityRange } from "../core/charts/external";
+import { readChartFolder } from "../packages/sdk/src/node";
+
+const ROOT = join(import.meta.dirname, "..");
+const AGENTS = join(ROOT, "agents");
+const chart = JSON.parse(readFileSync(join(AGENTS, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const ids: string[] = chart.agents!.map(a => a.id);
+const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+
+/** The engine's automation templates: [agent id, file name without .json]. */
+const templates = ids.flatMap(aid => {
+  const d = join(AGENTS, aid, "automation");
+  return existsSync(d) ? readdirSync(d).filter(f => f.endsWith(".json")).sort().map(f => [aid, f.slice(0, -5)] as const) : [];
+});
+/** The Architect wakes on the improve loop's automations, which the chart alta-os owns (engine/templates/automations/improve/). */
+const OWNED_ELSEWHERE: Record<string, string[]> = { architect: ["alta:improve:daily", "alta:improve:weekly", "alta:improve:monthly"] };
+
+describe("core-agents passes alta lint", () => {
+  it("no error and no warning, with its files", () => {
+    expect(chartProblems(chart, { files: readChartFolder(AGENTS), folder: "agents" } as never)).toEqual([]);
+  });
+  it("needs a mind and a channel, and is as local as their providers: local-first with a local mind and no channel, cloud with Telegram", () => {
+    expect(Object.keys(chart.needs ?? {})).toEqual(["mind", "channel"]);
+    expect(chart.locality).toBe("local-first");
+    expect(localityFloor(chart as never).level).toBe("local-first");
+    expect(localityOf(chart as never, { "need:mind": "local", "need:channel": "world" })).toBe("local-first");
+    expect(localityOf(chart as never, { "need:mind": "local", "need:channel": "telegram" })).toBe("cloud");
+    expect(localityRange(chart as never)).toEqual({ best: "local-first", worst: "cloud" });
+    expect(chart.external?.services ?? []).toEqual([]);
+  });
+  it("ready proves each agent; the engine's part marker is the installed proof", () => {
+    expect(chart.proofs!.ready).toEqual(ids.map(id => ({ type: "agent", id })));
+    expect(chart.proofs!.installed).toEqual([{ type: "part", id: "agents" }]);
+  });
+});
+
+describe("automations: the chart declares every engine template, and only those", () => {
+  const declared = (chart.automations ?? []) as any[];
+  it("one declaration per template file, key <agent>-<file>", () => {
+    expect(declared.map(a => a.key).sort()).toEqual(templates.map(([aid, slug]) => `${aid}-${slug}`).sort());
+  });
+  for (const [aid, slug] of templates) it(`${aid}/automation/${slug}.json`, () => {
+    const t = json(join(AGENTS, aid, "automation", `${slug}.json`));
+    const a = declared.find(x => x.key === `${aid}-${slug}`);
+    expect(a, "declared").toBeTruthy();
+    expect(a.agent).toBe(aid);
+    expect(t.agentId).toBe(aid);
+    expect(a.title.en).toBe(t.displayName);
+    expect(t.enabled).toBe(false);
+    if (t.trigger) {
+      expect(a.schedule).toEqual({ trigger: `automations/${a.key}.trigger.js` });
+      expect(t.trigger.script).toBe(`@${slug}.trigger.js`);
+    } else {
+      expect(t.schedule.kind).toBe("cron");
+      expect(a.schedule).toEqual({ cron: t.schedule.expr, tz: "owner" });
+    }
+    expect(t.payload.message).toBe(`@${slug}.message.md`);
+    expect(t.payload.kind).toBe("agentTurn");
+    expect(a.spends).toBe("model");
+    // the declared files are the engine's files (links inside the chart folder), not copies that could drift
+    for (const ext of [".message.md", ...(t.trigger ? [".trigger.js"] : [])]) {
+      expect(realpathSync(join(AGENTS, "automations", `${a.key}${ext}`))).toBe(realpathSync(join(AGENTS, aid, "automation", `${slug}${ext}`)));
+    }
+  });
+  it("each agent's wake names exactly its own declared automations", () => {
+    for (const a of chart.agents!) expect([...(a.wake ?? [])].sort(), a.id).toEqual(declared.filter(x => x.agent === a.id).map(x => x.key).sort());
+  });
+  it("the engine block's wake list names the same automations (by title), plus only what alta-os owns", () => {
+    for (const a of chart.agents! as any[]) {
+      const old: string[] = a.engine?.wake?.automations ?? [];
+      const mine = declared.filter(x => x.agent === a.id).map(x => x.title.en);
+      expect([...old].sort(), a.id).toEqual([...mine, ...(OWNED_ELSEWHERE[a.id] ?? [])].sort());
+    }
+    for (const k of Object.values(OWNED_ELSEWHERE).flat()) {
+      const [, mod, slug] = k.split(":");
+      expect(existsSync(join(ROOT, "engine", "templates", "automations", mod, `${slug}.json`)), k).toBe(true);
+    }
+  });
+});
+
+describe("exec: permissions.exec.allow and agents/<id>/exec-approvals.json agree", () => {
+  for (const a of chart.agents! as any[]) it(a.id, () => {
+    const ex = json(join(AGENTS, a.id, "exec-approvals.json"));
+    expect(a.permissions.exec.mode).toBe("allowlist");
+    expect([ex.mode, ex.ask, ex.askFallback]).toEqual(["allowlist", "off", "deny"]);
+    const entries = (ex.allow as any[]).map(e => (typeof e === "string" ? { pattern: e } : e));
+    // the approvals entries that are a literal file of the agent's own folder: what the chart's bin list can say
+    const own = entries.filter(e => !e.argPattern && e.pattern.startsWith(`{{agents}}/${a.id}/`) && !e.pattern.includes("*"))
+      .map(e => e.pattern.slice(`{{agents}}/${a.id}/`.length));
+    const bins = (a.permissions.exec.allow ?? []).map((b: any) => b.bin);
+    expect([...bins].sort()).toEqual([...own].sort());
+    for (const b of bins) {
+      expect(existsSync(join(AGENTS, a.id, b)), b).toBe(true);
+      expect(entries.some(e => e.pattern === `~/.local/bin/${b}` && !e.argPattern), `~/.local/bin/${b}`).toBe(true);
+    }
+    // nothing of the agent's own folder is allowed by a path the chart does not name (a wildcard only with argPattern)
+    for (const e of entries) if (e.pattern.startsWith("{{agents}}/") && e.pattern.includes("*")) expect(e.argPattern, e.pattern).toBeTruthy();
+  });
+});

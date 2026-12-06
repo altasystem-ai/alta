@@ -1,0 +1,165 @@
+// Installing an Agent Chart through the server (docs/standards/alta-chart-0.1.md §15), in a temporary home with the
+// fakes: the catalog offers examples/chart-agent, admission writes the release record only, the game then holds the
+// install quest, each of its steps is planned and run like any quest step, and the chart's proofs turn green. Then
+// the remove quest undoes it, and the release goes to the archive.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chartToQuests } from "../core/charts/quests";
+import { checkFragment } from "../core/quests/standard";
+import { sandboxEnv } from "./helpers/server";
+import { main } from "../tools/cli/src/main";
+
+const ROOT = join(import.meta.dirname, "..");
+const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
+const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+
+describe("chartToQuests", () => {
+  for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio"]) it(`${p}: a valid fragment`, () => {
+    const f = chartToQuests(chartOf(p), { removing: true, values: p.endsWith("studio") ? { folder: "~/Drafts" } : {} });
+    expect(checkFragment(f, game0)).toEqual([]);
+    const install = f.quests[0];
+    expect(install.uid).toBe(`core.${chartOf(p).id}.install`);
+    expect(install.steps[0]).toMatchObject({ id: "consent", kind: "choice" });
+  });
+  it("resolves values into literal arguments, asks a pairing code at its step, and fills the chart of agent.create", () => {
+    const f = chartToQuests(chartOf("tests/fixtures/charts/pinned-brief"), { values: { hour: "06:45" } });
+    const steps = f.quests[0].steps as any[];
+    expect(steps.find(s => s.id === "signin-telegram-pairing")).toMatchObject({ inputs: [{ id: "code", kind: "text" }], run: { args: { channel: "telegram", code: { input: "code" } } } });
+    expect(steps.find(s => s.id === "signin-telegram")).toMatchObject({ inputs: [{ id: "token", kind: "secret" }] });
+    expect(steps.find(s => s.id === "part-agent").run.args).toEqual({ agent: "brief", chart: "morning-brief" });
+    expect(steps.find(s => s.id === "requires-alta-os")).toMatchObject({ check: { type: "chart", id: "alta-os" } });
+    expect(f.quests).toHaveLength(1);
+  });
+});
+
+describe("the server installs a chart", () => {
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  const base = `http://127.0.0.1:${port}`;
+  const H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  let proc: any;
+  const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  // "Check again" runs the checks at most once every 2 s.
+  const game = async () => { await new Promise(r => setTimeout(r, 2100)); return (await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json()); };
+  const quest = (g: any, uid: string) => g.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);
+  const checkOf = (g: any, c: any) => g.checks[JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}))];
+  /** Plans a step of the game and runs it with the owner's yes. */
+  async function runStep(uid: string, step: string, values: Record<string, unknown> = {}) {
+    const p = await post("/api/runs/plan", { quest: uid, step, values });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const r = await post("/api/runs/run", { planId: p.body.planId, agree: true });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    for (let i = 0; i < 100; i++) {
+      const v = await (await fetch(`${base}/api/runs/${r.body.id}`, { headers: H })).json();
+      if (v.state !== "running") return v;
+      await new Promise(res => setTimeout(res, 50));
+    }
+    throw new Error("the run did not end");
+  }
+
+  beforeAll(async () => {
+    proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install", "--allow-setup"], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    proc.stdout.on("data", (c: Buffer) => { out += c; }); proc.stderr.on("data", (c: Buffer) => { out += c; });
+    for (let i = 0; i < 160 && !/World server on/.test(out); i++) await new Promise(r => setTimeout(r, 50));
+    if (!/World server on/.test(out)) throw new Error(out);
+  });
+  afterAll(() => proc?.kill());
+
+  it("from zero to green, then removed", async () => {
+    const list = (await (await fetch(`${base}/api/charts`, { headers: H })).json()).charts;
+    const ve = list.find((c: any) => c.id === "video-editor");
+    expect(ve).toMatchObject({ version: "0.2.0", kind: "agent", installable: { ok: true } });
+    expect(ve.installed).toBeUndefined();
+
+    expect((await post("/api/charts/install", { id: "video-editor", values: { nope: 1 } })).status).toBe(400);
+    const a = await post("/api/charts/install", { id: "video-editor", values: { rushes: "~/Movies/Alta/inbox" } });
+    expect(a.status, JSON.stringify(a.body)).toBe(200);
+    expect(a.body.quest).toBe("core.video-editor.install");
+    const rel = join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json");
+    expect(statSync(rel).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(readFileSync(rel, "utf8"))).toMatchObject({ chart: "video-editor", version: "0.2.0", values: { rushes: "~/Movies/Alta/inbox" } });
+
+    let g = await game();
+    expect(g.charts).toEqual({ "video-editor": "0.2.0" });
+    const q = quest(g, "core.video-editor.install");
+    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "part-agent", "part-watch", "ready-1"]);
+    expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
+
+    const agent = await runStep("core.video-editor.install", "part-agent");
+    expect(agent.state, JSON.stringify(agent)).toBe("ok");
+    const watch = await runStep("core.video-editor.install", "part-watch");
+    expect(watch.state, JSON.stringify(watch)).toBe("ok");
+    g = await game();
+    expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("pass");
+    expect(existsSync(join(env.WORLD_HOME, ".openclaw/workspace-editor/SOUL.md"))).toBe(true);
+
+    expect((await post("/api/charts/forget", { id: "video-editor" })).status).toBe(409);
+    const rm = await post("/api/charts/remove", { id: "video-editor" });
+    expect(rm.body.quest).toBe("core.video-editor.remove");
+    g = await game();
+    expect(quest(g, "core.video-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
+    expect((await runStep("core.video-editor.remove", "undo-watch")).state).toBe("ok");
+    expect((await runStep("core.video-editor.remove", "undo-agent")).state).toBe("ok");
+    g = await game();
+    expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
+    expect((await post("/api/charts/forget", { id: "video-editor" })).status).toBe(200);
+    expect(existsSync(rel)).toBe(false);
+    const archive = join(env.WORLD_HOME, ".local/share/archive");
+    expect(readdirSync(archive).length).toBeGreaterThan(0);
+    expect((await game()).charts).toEqual({});
+  }, 40000);
+
+  it("alta install, status, upgrade, uninstall: the same, from a terminal", async () => {
+    const was = { token: process.env.WORLD_TOKEN, home: process.env.WORLD_HOME };
+    process.env.WORLD_TOKEN = "test-token";
+    process.env.WORLD_HOME = env.WORLD_HOME;
+    const alta = async (...argv: string[]) => {
+      let out = "", err = "";
+      const code = await main(argv, { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: ROOT });
+      return { code, out, err };
+    };
+    try {
+      const d = mkdtempSync(join(tmpdir(), "alta-values-"));
+      writeFileSync(join(d, "values.json"), JSON.stringify({ rushes: "~/Movies/Alta/inbox" }));
+      // It requires alta-os: refused before anything is recorded.
+      const early = await alta("install", "video-editor", "--server", base, "--yes");
+      expect(early.code).toBe(1);
+      expect(early.err).toMatch(/requires alta-os, not installed here: alta install alta-os, first/);
+      expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      // alta-os as an installed release (its own chart comes with the engine).
+      const os = join(env.WORLD_HOME, ".local/state/alta/charts/alta-os");
+      mkdirSync(os, { recursive: true });
+      writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
+      const plan = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base);
+      expect(plan.code, plan.err).toBe(0);
+      expect(plan.out).toMatch(/parts:\n {2}agent +agent\.create/);
+      expect(plan.out).toMatch(/Nothing changed/);
+      expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+
+      const inst = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base, "--yes");
+      expect(inst.code, inst.out + inst.err).toBe(0);
+      expect(inst.out).toMatch(/revision 1: recorded/);
+      expect(inst.out).toMatch(/part-agent: /);
+      expect(inst.out).toMatch(/ok {6}agent editor/);
+      expect((await alta("install", "video-editor", "--server", base)).err).toMatch(/alta upgrade video-editor/);
+      expect((await alta("status")).out).toMatch(/video-editor +0\.2\.0 +1 /);
+
+      const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
+      expect(up.code, up.out + up.err).toBe(0);
+      expect(up.out).toMatch(/revision 1 \(0\.2\.0\) → revision 2/);
+      expect(up.out).toMatch(/part-agent: already there/);
+      expect(JSON.parse(readFileSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
+
+      const un = await alta("uninstall", "video-editor", "--server", base, "--yes");
+      expect(un.code, un.out + un.err).toBe(0);
+      expect(un.out).toMatch(/uninstalled, its record archived/);
+      expect((await alta("status")).out).not.toMatch(/video-editor/);
+    } finally {
+      for (const [k, v] of [["WORLD_TOKEN", was.token], ["WORLD_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
+  }, 60000);
+});

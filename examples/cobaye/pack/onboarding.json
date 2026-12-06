@@ -1,0 +1,17 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "beats": [
+    {
+      "id": "hi",
+      "kind": "say",
+      "say": [
+        { "en": "You sink into a quiet mere. Something old breathes below.", "fr": "Tu t'enfonces dans un étang calme. Quelque chose de vieux respire en dessous." },
+        { "en": "Let's grow your heart reef.", "fr": "Faisons pousser ton récif-cœur." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open" },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open" },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open" },
+    { "id": "wake", "kind": "quest", "quest": "core.wake", "wait": "done", "track": "core.wake" }
+  ]
+}

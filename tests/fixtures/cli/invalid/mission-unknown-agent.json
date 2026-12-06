@@ -1,0 +1,49 @@
+{
+  "schema": "alta.quests/0.2",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "fx-agent-mission",
+      "uid": "core.fx-agent.mission",
+      "act": 1,
+      "giver": "architect",
+      "title": {
+        "en": "Fx Agent: send an agent",
+        "fr": "Fx Agent : envoyer un agent"
+      },
+      "summary": {
+        "en": "An agent goes out with written instructions and comes back with its answer.",
+        "fr": "Un agent part avec des consignes écrites et revient avec sa réponse."
+      },
+      "reward": {
+        "xp": 30
+      },
+      "steps": [
+        {
+          "id": "brief",
+          "kind": "manual",
+          "title": {
+            "en": "Read the brief",
+            "fr": "Lire les consignes"
+          }
+        },
+        {
+          "id": "send",
+          "kind": "mission",
+          "title": {
+            "en": "Send the architect",
+            "fr": "Envoyer l'architecte"
+          },
+          "mission": {
+            "agent": "wizard",
+            "editable": true,
+            "brief": {
+              "en": "List three things I could automate this week, in one line each.",
+              "fr": "Liste trois choses que je pourrais automatiser cette semaine, une ligne chacune."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

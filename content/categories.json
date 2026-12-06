@@ -1,0 +1,10 @@
+{
+  "google": "account",
+  "gmail": "account",
+  "calendar": "account",
+  "telegram": "interface",
+  "voice": "interface",
+  "remarkable": "device",
+  "ipad": "device",
+  "external-drive-ingest": "device"
+}

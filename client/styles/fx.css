@@ -1,0 +1,40 @@
+/* celebrations (client/fx.ts) */
+#sparks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 65; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 66; }
+.fx-quest { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); text-align: center; animation: qIn .6s cubic-bezier(.2,.9,.3,1.3); padding: 26px 70px; }
+/* A dark halo behind the banner: the world's own labels never show through the title. */
+.fx-quest::before { content: ""; position: absolute; inset: -40px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(0,0,0,.82), rgba(0,0,0,.55) 60%, transparent); }
+.fx-quest small { display: block; font: 500 13px var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+.fx-quest b { display: block; font: 400 38px var(--display); color: #fff; text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 70%, transparent); margin: 6px 0; }
+.fx-quest span { font: 500 20px var(--body); color: var(--accent); }
+.fx-ring { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 2px solid var(--accent); animation: ring 1.4s ease-out forwards; }
+@keyframes ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+@keyframes qIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.7); } }
+.fx-quest.out, .fx-level.out { transition: opacity .45s, transform .45s; opacity: 0; transform: translate(-50%, -60%); }
+.fx-fly { position: absolute; transform: translate(-50%, -50%); font: 600 22px var(--body); color: var(--accent); text-shadow: 0 0 14px var(--accent); transition: left .8s cubic-bezier(.5,0,.2,1), top .8s cubic-bezier(.5,0,.2,1), opacity .8s, transform .8s; }
+.fx-glow { box-shadow: 0 0 22px var(--accent); }
+.fx-level { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+.fx-level b { display: block; font: 300 140px/1 var(--display); color: #fff; text-shadow: 0 0 60px var(--accent); animation: lvIn .9s cubic-bezier(.2,.9,.3,1.4); }
+.fx-level small { display: block; font: 500 18px var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); margin-top: 8px; }
+@keyframes lvIn { from { transform: scale(.2); opacity: 0; } }
+.fx-flash { position: fixed; inset: -50vh -50vw; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 55%); animation: flash 1.6s ease-out forwards; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.fx-rings i { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px; border-radius: 50%; border: 1px solid var(--accent); animation: ring 1.8s ease-out forwards; }
+.fx-rings i:nth-child(2) { animation-delay: .25s; } .fx-rings i:nth-child(3) { animation-delay: .5s; }
+.fx-pop { animation: pop .8s ease 3; }
+@keyframes pop { 50% { transform: scale(1.25); box-shadow: 0 0 40px var(--accent); } }
+.btn.primary:disabled { background: color-mix(in srgb, var(--ink) 25%, transparent); color: var(--panelInk); box-shadow: none; }
+/* Reduced motion: the banners appear and leave without moving; no ring, flash or flight (client/fx.ts). */
+@media (prefers-reduced-motion: reduce) {
+  .fx-quest, .fx-level b { animation: none; }
+  .fx-ring, .fx-flash, .fx-rings, .fx-fly { display: none; }
+  .fx-quest.out, .fx-level.out { transition: opacity .15s; transform: translate(-50%, -50%); }
+  .fx-pop { animation: none; }
+}
+/* While the guide's card is open the banner sits just above it (client/fx.ts), smaller: the narrator's line stays readable. */
+.fx-quest.above { padding: 10px 40px; }
+.fx-quest.above b { font-size: 28px; margin: 2px 0; }
+.fx-quest.above span { font-size: 16px; }
+.fx-quest.above::before { inset: -16px -40px; }
+/* No ring over the card: the ring is for the open map. */
+.fx-quest.above .fx-ring { display: none; }

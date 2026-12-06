@@ -1,0 +1,23 @@
+.col.wide { width: 100%; max-width: 820px; margin: 0 auto; padding: 22px 26px; }
+.stat.link { text-align: left; cursor: pointer; color: var(--panelInk); font: inherit; border: 1px solid var(--line); }
+.stat.link:hover:not(:disabled) { border-color: var(--accent); }
+.stat.link:disabled { opacity: .45; cursor: not-allowed; }
+.stats:has(.link) { grid-template-columns: repeat(3, 1fr); margin: 14px 0; }
+iframe.embed { width: 100%; height: 100%; border: 0; background: #000; }
+
+.cfgDisplay { margin: 0 0 16px; }
+.cfgDisplay .btn.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+@media (max-width: 719px) { .stats:has(.link) { grid-template-columns: 1fr 1fr; } .col.wide { padding: 16px; } }
+#window #stateCard { margin: 0 0 16px; max-width: 420px; }
+
+/* The Daemon's mind (client/windows/mind.ts): what it thinks with, its proof, "Change". */
+#window .cfgMind { margin: 0 0 12px; max-width: 520px; }
+.cfgMindRow { display: flex; align-items: center; gap: 12px; }
+.cfgMindText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cfgMindText .k { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.cfgMindVal { font-size: 15px; }
+.cfgMindProof > span { display: inline-block; overflow-wrap: anywhere; }
+.cfgMindChange { flex: none; }
+.cfgEmbed { display: flex; flex-direction: column; height: 100%; }
+.cfgEmbed > .cfgMind { margin: 10px 12px; max-width: none; }
+.cfgEmbed > iframe.embed { flex: 1; height: auto; min-height: 0; }

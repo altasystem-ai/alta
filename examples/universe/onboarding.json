@@ -1,0 +1,49 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    {
+      "id": "hello",
+      "kind": "say",
+      "say": [
+        { "en": "Hush. You found the hollow.", "fr": "Chut. Tu as trouvé le creux." },
+        { "en": "Every thread here is woven on your own machine.", "fr": "Chaque fil ici est tissé sur ta propre machine." },
+        { "en": "Let's count the threads you already brought.", "fr": "Comptons les fils que tu as déjà apportés." }
+      ]
+    },
+    { "id": "get", "kind": "quest", "quest": "core.get", "auto": "app-open", "say": { "en": "You carried Alta home.", "fr": "Tu as porté Alta jusque chez toi." } },
+    { "id": "install", "kind": "quest", "quest": "core.install", "auto": "app-open", "say": { "en": "You gave it a corner of the hollow.", "fr": "Tu lui as donné un coin du creux." } },
+    { "id": "launch", "kind": "quest", "quest": "core.launch", "auto": "app-open", "say": { "en": "And you lit the lantern.", "fr": "Et tu as allumé la lanterne." } },
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "say": { "en": "Now wake the Old Moth. It needs a name and a mind.", "fr": "Maintenant, réveille la Vieille Phalène. Il lui faut un nom et un esprit." },
+      "steps": {
+        "film": { "say": { "en": "First, the tale of the hollow.", "fr": "D'abord, le récit du creux." }, "cutscene": "trailer" },
+        "name": {
+          "say": { "en": "What will you call me?", "fr": "Comment vas-tu m'appeler ?" },
+          "sayDone": { "en": "{name}. I'll keep it.", "fr": "{name}. Je le garde." },
+          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
+        },
+        "mind": { "say": { "en": "Choose how I think.", "fr": "Choisis comment je pense." } },
+        "signin-claude": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } },
+        "signin-codex": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } }
+      },
+      "done": { "en": "I'm awake. Thank you.", "fr": "Je suis réveillée. Merci." }
+    },
+    {
+      "id": "team",
+      "kind": "tour",
+      "quest": "core.team",
+      "stops": [
+        { "walk": "agent:architect", "say": { "en": "The Pattern Fox draws what you need.", "fr": "Le Renard des Motifs dessine ce qu'il te faut." }, "tick": "architect-builds-what" },
+        { "walk": "agent:operator", "say": { "en": "The Shuttle Wren keeps the day turning.", "fr": "Le Troglodyte Navette fait tourner la journée." }, "tick": "operator-runs-your" },
+        { "walk": "agent:reviewer", "say": { "en": "The Knot Owl tests every knot.", "fr": "La Chouette des Nœuds éprouve chaque nœud." }, "tick": "reviewer-checks-every" },
+        { "walk": "agent:guardian", "say": { "en": "The Badger Warden keeps the chests.", "fr": "Le Blaireau Gardien veille sur les coffres." }, "tick": "guardian-secrets-and" }
+      ],
+      "done": { "en": "That's your circle of weavers.", "fr": "Voilà ton cercle de tisserands." }
+    },
+    { "id": "next", "kind": "say", "say": { "en": "Next, teach me your voice.", "fr": "Ensuite, apprends-moi ta voix." }, "track": "core.voice" }
+  ]
+}

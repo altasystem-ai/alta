@@ -1,0 +1,133 @@
+---
+title: "alta search"
+type: "reference"
+split: true
+aside: false
+outline: [2,2]
+description: "alta search: the charts of this machine's folders and of the repositories added, from their cached indexes; reads nothing from the network."
+---
+
+
+# `alta search`
+
+The charts of this machine's folders and of the repositories added, from their cached indexes; reads nothing from the network.
+
+<p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
+
+<div class="alta-api">
+<div class="alta-api-text">
+
+## Usage {#usage}
+
+<div class="alta-usage">
+
+```text
+alta search [<words>] [--locality local|local-first|cloud] [--kind <kind>] [--tier official|verified|community] [--free] [--fits] [--repo <name>] [--json]
+```
+
+</div>
+
+## Arguments {#arguments}
+
+<div class="alta-params">
+
+| Nom | | Description |
+|---|---|---|
+| `words` | *facultatif* | Words found in the id, the title, the summary or the keywords. |
+
+</div>
+
+## Options {#options}
+
+<div class="alta-params">
+
+| Nom | Type | Défaut | Description |
+|---|---|---|---|
+| `--locality` | *string* |  | local: works with the network off (also a chart that can be local, shown as "local possible"); local-first; cloud. A chart that does not say is never listed by this filter. |
+| `--kind` | *string* |  | One kind of chart (agent, team, module, package, skill, quest-pack…). |
+| `--tier` | *string* |  | official, verified or community: the publisher's. |
+| `--free` | *flag* |  | Free charts only. |
+| `--fits` | *flag* |  | Charts that support this machine only. |
+| `--repo` | *string* |  | One repository only (a name of alta repo list). |
+| `--json` | *flag* |  | Print the result (alta.search/1) as JSON. |
+
+</div>
+
+## Codes de sortie {#exit-codes}
+
+<div class="alta-params is-compact">
+
+| Nom | Description |
+|---|---|
+| `0` | ok |
+| `1` | problèmes trouvés |
+| `2` | mauvais usage |
+| `3` | pas dans cette version |
+
+</div>
+
+</div>
+<div class="alta-api-code">
+
+## Exemples {#examples}
+
+<ToolTabs>
+<template #cli>
+
+<p class="alta-api-caption">Find a chart</p>
+
+```sh [Terminal]
+alta search brief
+```
+
+```text [Sortie]
+CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
+briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
+people-digest            0.1.0      module      local           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
+sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
+```
+
+<p class="alta-api-caption">Charts that run with the network off</p>
+
+```sh [Terminal]
+alta search --locality local
+```
+
+```text [Sortie]
+CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
+external-drive-ingest    0.2.1      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
+local-voice              0.1.0      module      local           modules        Your Daemon's own voice, made and spoken on your Mac (Qwen3-TTS, local): a preset, a voice you describe, or yours.
+people-digest            0.1.0      module      local           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
+rhythms                  0.1.0      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to you.
+sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
+alta-os                  0.5.0      system      local           engine         The base of Alta: the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.
+```
+
+</template>
+<template #json>
+
+<p class="alta-api-caption">For a script</p>
+
+```sh [Terminal]
+alta search --kind agent --json
+```
+
+```json [Sortie]
+{
+  "schema": "alta.search/1",
+  "charts": []
+}
+```
+
+</template>
+</ToolTabs>
+
+</div>
+</div>
+
+## Voir aussi
+
+- [Trouver et installer un chart](/fr/marketplace/find-and-install)
+- [alta pull](/fr/reference/cli/pull)
+- [alta repo](/fr/reference/cli/repo)

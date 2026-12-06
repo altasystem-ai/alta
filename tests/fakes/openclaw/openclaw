@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// A fake `openclaw` for the tests: one file per command in commands/ (auto-loaded), a journal of every call
+// (../lib/fake.mjs). It never touches the real OpenClaw. Add a command: drop commands/<name>.mjs exporting
+// `default async ({ argv, stdin, env }) => ({ code, stdout, stderr })`.
+
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+const cmd = argv[0] ?? "";
+const reads = argv.some((a, i) => a === "-" && argv[i - 1]?.endsWith("-file"));
+const stdin = reads ? await readStdin() : "";
+logCall("openclaw", argv, { stdinBytes: Buffer.byteLength(stdin) });
+await sleep(delayOf("openclaw", cmd));
+if (fails("openclaw", cmd)) { process.stderr.write(`fake openclaw: ${cmd} fails (FAKE_OPENCLAW_FAIL)\n`); process.exit(1); }
+const file = join(dirname(realpathSync(fileURLToPath(import.meta.url))), "commands", `${cmd.replace(/[^a-z0-9-]/g, "")}.mjs`);
+if (!cmd || !existsSync(file)) { process.stderr.write(`fake openclaw: unknown command ${cmd}\n`); process.exit(2); }
+const r = await (await import(pathToFileURL(file).href)).default({ argv: argv.slice(1), stdin, env: process.env });
+if (r.stdout) process.stdout.write(r.stdout);
+if (r.stderr) process.stderr.write(r.stderr);
+process.exit(r.code ?? 0);

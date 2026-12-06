@@ -1,0 +1,857 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.index.schema.json",
+  "title": "alta.index/0.1: the index of a charts repository (index.json)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.index/0.1",
+      "description": "The standard: `alta.index/0.1`."
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$",
+      "description": "When it was built, as an ISO date (and time)."
+    },
+    "repo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "Its id, the default name a machine gives it with `alta repo add`."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "description": "In English."
+            },
+            "fr": {
+              "type": "string",
+              "description": "In French."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "description": "Its name, in English and French."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+          "description": "The `https://` address of this `index.json`."
+        },
+        "tier": {
+          "enum": [
+            "official",
+            "community"
+          ],
+          "description": "`official` (Alta's own repository) or `community`."
+        },
+        "report": {
+          "type": "string",
+          "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+          "description": "Where a person reports a problem with a chart, an `https://` address."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url",
+        "tier",
+        "report"
+      ],
+      "description": "The repository this index belongs to."
+    },
+    "publishers": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{1,38}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The publisher's name, as people see it."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+            "description": "Their page, an `https://` address."
+          },
+          "tier": {
+            "enum": [
+              "official",
+              "verified",
+              "community"
+            ],
+            "description": "`official`, `verified` or `community`. An official publisher only in an official repository."
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The key's id."
+                },
+                "alg": {
+                  "const": "ed25519",
+                  "description": "`ed25519`, the only algorithm."
+                },
+                "public": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9+/_-]+={0,2}$",
+                  "description": "The public key in base64."
+                },
+                "revoked": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$",
+                  "description": "When the publisher revoked it: a signature by a revoked key is refused."
+                }
+              },
+              "required": [
+                "id",
+                "alg",
+                "public"
+              ]
+            },
+            "description": "Their public keys, to check what they sign (`alta verify --repo`)."
+          }
+        },
+        "required": [
+          "name",
+          "tier"
+        ]
+      },
+      "description": "The publishers, by id: who signs and answers for the charts."
+    },
+    "charts": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{1,40}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "publisher": {
+            "type": "string",
+            "description": "The publisher, one of `publishers`."
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "team",
+              "module",
+              "package",
+              "skill",
+              "system",
+              "quest-pack",
+              "universe",
+              "cosmetic"
+            ],
+            "description": "The chart's kind."
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "description": "In English."
+              },
+              "fr": {
+                "type": "string",
+                "description": "In French."
+              }
+            },
+            "required": [
+              "en",
+              "fr"
+            ],
+            "description": "Its title, in English and French."
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "description": "In English."
+              },
+              "fr": {
+                "type": "string",
+                "description": "In French."
+              }
+            },
+            "required": [
+              "en",
+              "fr"
+            ],
+            "description": "One sentence on what it does, in English and French."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Its categories, copied from the chart."
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Its search words, copied from the chart."
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+            "description": "Its icon, an `https://` address."
+          },
+          "homepage": {
+            "type": "string",
+            "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+            "description": "Its home page, an `https://` address."
+          },
+          "deprecated": {
+            "type": "boolean",
+            "description": "`true`: its publisher no longer maintains it."
+          },
+          "replacedBy": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The chart that replaces it, by id."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,40}$"
+            },
+            "description": "Former ids of this chart."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$",
+                  "description": "The version (semver)."
+                },
+                "created": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$",
+                  "description": "When this version entered the index."
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "The tree digest of the chart folder (`alta package`)."
+                },
+                "archive": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+                      "description": "Its `https://` address."
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "The sha256 of the archive file."
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Its size in bytes."
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "sha256",
+                    "size"
+                  ],
+                  "description": "The archive `alta pull` downloads."
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "git": {
+                      "type": "string",
+                      "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+                      "description": "The repository, an `https://` address without credentials."
+                    },
+                    "commit": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}$",
+                      "description": "The full commit (40 hexadecimal characters)."
+                    },
+                    "ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._/-]{1,100}$",
+                      "description": "The tag or branch it was taken from."
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+                      "description": "The chart's folder in that repository, if not its root."
+                    }
+                  },
+                  "required": [
+                    "git",
+                    "commit"
+                  ],
+                  "description": "Where the chart's files come from: a git repository pinned on a full commit."
+                },
+                "license": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its licence, copied from the chart."
+                },
+                "price": {
+                  "enum": [
+                    "free",
+                    "paid"
+                  ],
+                  "description": "`free` or `paid`. A community repository lists free charts only."
+                },
+                "pricing": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "enum": [
+                        "one-time",
+                        "subscription"
+                      ],
+                      "description": "`one-time` or `subscription`."
+                    },
+                    "amount": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "The amount, a positive number."
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "Its currency, three capital letters, e.g. `EUR`."
+                    },
+                    "interval": {
+                      "enum": [
+                        "month",
+                        "year"
+                      ],
+                      "description": "`month` or `year`, for a subscription."
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "amount",
+                    "currency"
+                  ],
+                  "description": "The price of a paid version."
+                },
+                "locality": {
+                  "enum": [
+                    "local",
+                    "local-first",
+                    "cloud"
+                  ],
+                  "description": "What it needs of the network: `local`, `local-first` or `cloud`. Absent: not declared."
+                },
+                "localityRange": {
+                  "type": "object",
+                  "properties": {
+                    "best": {
+                      "enum": [
+                        "local",
+                        "local-first",
+                        "cloud"
+                      ],
+                      "description": "The most local level a choice of values gives."
+                    },
+                    "worst": {
+                      "enum": [
+                        "local",
+                        "local-first",
+                        "cloud"
+                      ],
+                      "description": "The least local level a choice of values gives."
+                    }
+                  },
+                  "required": [
+                    "best",
+                    "worst"
+                  ],
+                  "description": "The most and the least local level over every choice of values."
+                },
+                "localityCheck": {
+                  "enum": [
+                    "declared",
+                    "linted",
+                    "tested"
+                  ],
+                  "description": "How far the locality was checked: `declared`, `linted` (recomputed from the chart) or `tested`."
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "The need's id in the chart."
+                      },
+                      "kind": {
+                        "enum": [
+                          "mind",
+                          "channel"
+                        ],
+                        "description": "`mind` or `channel`."
+                      },
+                      "providers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The providers it may be bound to."
+                      },
+                      "local": {
+                        "type": "boolean",
+                        "description": "True: one of them keeps everything on the machine."
+                      },
+                      "optional": {
+                        "type": "boolean",
+                        "description": "True: the chart works without it."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "providers",
+                      "local"
+                    ]
+                  },
+                  "description": "What it needs (a mind, a channel): the providers each may be bound to."
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The service's id in the chart."
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Its name, as people know it."
+                      },
+                      "hosts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(\\*\\.)?[a-z0-9.-]+$"
+                        },
+                        "description": "The host names it reaches."
+                      },
+                      "phase": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "install",
+                            "run"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "When: `install`, `run`, or both."
+                      },
+                      "required": {
+                        "type": "boolean",
+                        "description": "`false`: an optional extra."
+                      },
+                      "account": {
+                        "enum": [
+                          "none",
+                          "free",
+                          "paid"
+                        ],
+                        "description": "`none`, `free` or `paid`: the account it needs."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "hosts",
+                      "phase",
+                      "required",
+                      "account"
+                    ]
+                  },
+                  "description": "The online services it declares."
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The capabilities its parts need, copied from the chart."
+                },
+                "risk": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "description": "`low`, `medium` or `high`, computed from the chart, never declared."
+                },
+                "support": {
+                  "type": "object",
+                  "properties": {
+                    "platforms": {
+                      "type": "array",
+                      "description": "The platforms, as the chart lists them."
+                    }
+                  },
+                  "required": [
+                    "platforms"
+                  ],
+                  "description": "The systems it supports, copied from the chart."
+                },
+                "resources": {
+                  "description": "What it needs of the machine, copied from the chart."
+                },
+                "requires": {
+                  "description": "The charts it requires, copied from the chart."
+                },
+                "audit": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "pass",
+                        "review",
+                        "warn",
+                        "malicious",
+                        "pending",
+                        "error"
+                      ],
+                      "description": "`pass`, `review`, `warn`, `malicious`, `pending` or `error`."
+                    },
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$",
+                      "description": "When the review was made."
+                    },
+                    "by": {
+                      "type": "string",
+                      "description": "Who or what made it."
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "description": "The review of this version. Nothing is installable while it is `pending`."
+                },
+                "attestations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "publish",
+                          "review",
+                          "provenance"
+                        ],
+                        "description": "`publish`, `review` or `provenance`."
+                      },
+                      "url": {
+                        "type": "string",
+                        "pattern": "^https://[^/@\\s]+(/\\S*)?$",
+                        "description": "Where it is, an `https://` address."
+                      },
+                      "keyid": {
+                        "type": "string",
+                        "description": "The id of the key that signed it."
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "url"
+                    ]
+                  },
+                  "description": "Signed statements about this version (`alta attest`)."
+                },
+                "changes": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "description": "In English."
+                    },
+                    "fr": {
+                      "type": "string",
+                      "description": "In French."
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "fr"
+                  ],
+                  "description": "What changed in this version, in English and French."
+                },
+                "withdrawn": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$",
+                      "description": "When."
+                    },
+                    "reason": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "In English."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "In French."
+                        }
+                      },
+                      "required": [
+                        "en",
+                        "fr"
+                      ],
+                      "description": "Why, in English and French."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "reason"
+                  ],
+                  "description": "The repository withdrew this version: it is no longer installable."
+                }
+              },
+              "required": [
+                "version",
+                "created",
+                "digest",
+                "source",
+                "license",
+                "price",
+                "localityCheck",
+                "services",
+                "capabilities",
+                "support",
+                "audit"
+              ]
+            },
+            "minItems": 1,
+            "description": "Its versions, newest first."
+          }
+        },
+        "required": [
+          "publisher",
+          "kind",
+          "title",
+          "summary",
+          "versions"
+        ]
+      },
+      "description": "The charts, by id."
+    }
+  },
+  "required": [
+    "schema",
+    "generatedAt",
+    "repo",
+    "publishers",
+    "charts"
+  ],
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "The index of a charts repository: every version of every chart, with its digest, source, locality and review. `alta repo index` writes it."
+}

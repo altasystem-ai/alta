@@ -1,0 +1,15 @@
+{
+  "schema": "alta.onboarding/0.2",
+  "narrator": "daemon",
+  "beats": [
+    { "id": "tale", "kind": "say", "say": { "en": "A wanderer crosses the Outer Marches.", "fr": "Un voyageur franchit les Marches." } },
+    {
+      "id": "who",
+      "kind": "say",
+      "say": { "en": "What is your name, wanderer?", "fr": "Quel est ton nom, voyageur ?" },
+      "input": { "saves": "answers.avatar.name", "placeholder": { "en": "Your name", "fr": "Ton nom" } },
+      "sayDone": { "en": "Welcome, {name}.", "fr": "Bienvenue, {name}." }
+    },
+    { "id": "wyrm", "kind": "quest", "quest": "core.wake" }
+  ]
+}

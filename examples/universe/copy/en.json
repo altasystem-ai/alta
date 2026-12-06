@@ -1,0 +1,13 @@
+{
+  "ui.title": "Loomhollow",
+  "intro": [
+    "Every mind is a tapestry.",
+    "Yours is woven in a hollow, around a heart loom an old moth never leaves.",
+    "Everything here is real: each workshop, each spindle, each gate is something running on your machine."
+  ],
+  "giver.daemon": "The Old Moth stirs on the heart loom. \"I remember every thread. Bring me new ones.\"",
+  "giver.architect": "The Pattern Fox unrolls a sketch. \"Tell me what you need; I'll draw it.\"",
+  "giver.operator": "The Shuttle Wren lands on a spindle. \"The day starts early. Let's get it ready.\"",
+  "giver.reviewer": "The Knot Owl tugs a thread twice. \"Nothing holds before I've tested it.\"",
+  "giver.guardian": "The Badger Warden pats an old chest. \"What you trust me with stays here.\""
+}

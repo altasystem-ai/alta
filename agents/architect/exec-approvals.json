@@ -1,0 +1,100 @@
+{
+  "mode": "allowlist",
+  "ask": "off",
+  "askFallback": "deny",
+  "allow": [
+    {
+      "pattern": "~/.local/bin/alta-os-check"
+    },
+    {
+      "pattern": "{{engine}}/scripts/checks/alta-os-check"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/*/*/scripts/checks/alta-os-check"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C \\S+ (status|log|diff|show|rev-parse|merge-base|ls-files|ls-tree|cat-file|for-each-ref|shortlog|blame|worktree list|branch (--list|--merged|--no-merged|--show-current))( (?!.*--output)(?!.*--ext-diff).*)?$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C \\S+ worktree add -b arch/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+ \\S*/\\.local/share/worktrees/\\S+ main$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C \\S*/\\.local/share/worktrees/\\S+ add(?!.* (-f|--force)( |$)) .+$"
+    },
+    {
+      "pattern": "/usr/bin/git",
+      "argPattern": "^-C \\S*/\\.local/share/worktrees/\\S+ commit(?!.* (-n|--no-verify|--amend|--no-gpg-sign)( |$)) (-q )?-m .+ -m Agent: architect$"
+    },
+    {
+      "pattern": "~/.local/bin/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/agents/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{agents}}/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/tools/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{os_repo}}/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "{{engine}}/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/agents/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/scripts/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/tools/*/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "~/.local/share/worktrees/**/views/*",
+      "argPattern": "^(selftest|check|--help)$"
+    },
+    {
+      "pattern": "python3",
+      "argPattern": "^-I \\S+/scripts/checks/depmap\\.py( --json)?$"
+    },
+    {
+      "pattern": "~/.local/bin/decision-cache.py",
+      "argPattern": "^(lookup|due|check)( .*)?$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/run/decision-cache.py",
+      "argPattern": "^(lookup|due|check)( .*)?$"
+    },
+    {
+      "pattern": "~/.local/bin/alta-improve",
+      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/improve/alta-improve",
+      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
+    }
+  ]
+}

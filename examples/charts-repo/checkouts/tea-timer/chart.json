@@ -1,0 +1,115 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "tea-timer",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Tea timer",
+    "fr": "Minuteur à thé"
+  },
+  "summary": {
+    "en": "An agent that reminds you when your tea is ready.",
+    "fr": "Un agent qui te prévient quand ton thé est prêt."
+  },
+  "author": "quiet-lab",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "shareable",
+  "locality": "local-first",
+  "source": {
+    "git": "https://git.example.org/quiet-lab/tea-timer",
+    "commit": "2222222222222222222222222222222222222222",
+    "sha256": "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "helper",
+      "name": {
+        "en": "Helper",
+        "fr": "Helper"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "read",
+            "message"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "exec",
+            "browser"
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "helper"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "helper"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "helper"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "helper"
+        },
+        "every": "1h"
+      }
+    ]
+  }
+}

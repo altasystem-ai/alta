@@ -1,0 +1,130 @@
+// The computed risk level of a chart (core/charts/risk.ts): one test per rule, the levels of Alta's example charts,
+// and the consent step that shows the level and its reasons in English and French.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { riskOf, RISK_RULES, RISK_WORDS, type RiskRuleId } from "../core/charts/risk";
+import { chartToQuests } from "../core/charts/quests";
+import type { Chart } from "../core/charts/chart";
+
+const ROOT = join(__dirname, "..");
+const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8")) as Chart;
+/** A bare agent chart that asks for nothing. */
+const base = (more: Record<string, unknown> = {}) => ({
+  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
+  ...more,
+}) as never;
+const agentWith = (perm: Record<string, unknown>, extra: Record<string, unknown> = {}) => base({ agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] }, ...perm }, ...extra }] });
+const rules = (c: never) => riskOf(c).reasons.map(r => r.rule);
+
+describe("riskOf: one rule at a time", () => {
+  it("nothing asked: low, no reason", () => {
+    expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
+  });
+  const cases: [RiskRuleId, never, "high" | "medium"][] = [
+    ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }), "high"],
+    ["risk.tools-floor", agentWith({ tools: { allow: ["terminal"], deny: [] } }), "high"],
+    ["risk.setup", base({ capabilities: ["setup"], parts: [{ id: "cfg", do: "openclaw.config-set", proof: [] }] }), "high"],
+    ["risk.repair-grant", base({ capabilities: ["setup"], repairs: [{ id: "restart", kind: "service.restart", args: { id: "x" } }] }), "high"],
+    ["risk.cloud-model", base({
+      locality: "cloud", automations: [{ key: "daily", title: { en: "D", fr: "D" }, agent: "a", schedule: { daily: "08:00" }, message: "go", spends: "model" }],
+      external: { services: [{ id: "llm", name: "LLM", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["prompts", "files"] }] },
+    }), "high"],
+    ["risk.install", base({ capabilities: ["install"] }), "medium"],
+    ["risk.signin", base({ capabilities: ["setup"], signins: { gh: { use: "signin.cli", args: { tool: "gh" }, proof: { type: "signin", tool: "gh" }, why: { en: "w", fr: "w" } } } }), "medium"],
+    ["risk.channel", agentWith({}, { channel: { kind: "telegram" } }), "medium"],
+    ["risk.net-tool", agentWith({ tools: { allow: ["web_fetch"], deny: [] } }), "medium"],
+    ["risk.run-service", base({ external: { services: [{ id: "api", name: "API", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["none"] }] } }), "medium"],
+  ];
+  for (const [rule, chart, level] of cases) {
+    it(`${rule} → ${level}`, () => {
+      const r = riskOf(chart);
+      expect(r.level).toBe(level);
+      // A model spending data online implies a run-time service: that second reason comes with it.
+      expect(r.reasons.map(x => x.rule)).toEqual(rule === "risk.cloud-model" ? [rule, "risk.run-service"] : [rule]);
+      expect(r.reasons[0].en).toMatch(/\.$/);
+      expect(r.reasons[0].fr).toMatch(/\.$/);
+      expect(r.reasons[0].fr).not.toBe(r.reasons[0].en);
+    });
+  }
+  it("every rule of the table has its case, and its level", () => {
+    expect(cases.map(c => c[0]).sort()).toEqual(RISK_RULES.map(r => r.id).sort());
+    for (const [rule, , level] of cases) expect(RISK_RULES.find(r => r.id === rule)!.level).toBe(level);
+  });
+
+  it("the limits of each rule", () => {
+    // cloud-model needs all three: a model spend, a cloud locality, data beyond prompts.
+    const auto = [{ key: "daily", title: { en: "D", fr: "D" }, agent: "a", schedule: { daily: "08:00" }, message: "go", spends: "model" }];
+    const svc = (data: string[]) => ({ services: [{ id: "llm", name: "LLM", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data }] });
+    expect(rules(base({ locality: "cloud", automations: auto, external: svc(["prompts"]) }))).toEqual(["risk.run-service"]);
+    expect(rules(base({ locality: "local-first", automations: auto, external: { services: [{ ...svc(["files"]).services[0], required: false }] } }))).toEqual(["risk.run-service"]);
+    expect(rules(base({ locality: "cloud", automations: [{ ...auto[0], spends: "none" }], external: svc(["files"]) }))).toEqual(["risk.run-service"]);
+    // An optional sign-in is not a required one; a sign-in alone needs setup and stays medium.
+    const si = { use: "signin.cli", args: { tool: "gh" }, proof: { type: "signin", tool: "gh" }, why: { en: "w", fr: "w" } };
+    expect(rules(base({ capabilities: ["setup"], signins: { gh: { ...si, optional: true } } }))).toEqual([]);
+    // A repair that is always asked does not make a chart high.
+    expect(rules(base({ repairs: [{ id: "again", kind: "automation.rerun", args: { key: "daily" } }] }))).toEqual([]);
+    // A service used only to install is not a run-time service; a channel "none" is no channel.
+    expect(rules(base({ external: { services: [{ id: "dl", name: "DL", purpose: { en: "p", fr: "p" }, hosts: ["x.example.com"], phase: ["install"] }] } }))).toEqual([]);
+    expect(rules(agentWith({}, { channel: { kind: "none" } }))).toEqual([]);
+    // Channels the agent may write to, and a channel sign-in.
+    expect(rules(agentWith({ channels: ["telegram"] }))).toEqual(["risk.channel"]);
+  });
+
+  it("several reasons: the highest level wins, every reason is kept in order", () => {
+    const r = riskOf(agentWith({ tools: { allow: ["web_search", "computer"], deny: [] } }));
+    expect(r.level).toBe("high");
+    expect(r.reasons.map(x => x.rule)).toEqual(["risk.tools-floor", "risk.net-tool"]);
+    expect(r.reasons[0].en).toContain("computer");
+  });
+
+  it("a data chart is always low, whatever it says", () => {
+    expect(riskOf({ ...(base({ capabilities: ["install", "setup"] }) as object), kind: "quest-pack" } as never)).toEqual({ level: "low", reasons: [] });
+  });
+
+  it("tables can be given (a test or a future build)", () => {
+    expect(rules(agentWith({ tools: { allow: ["web_fetch"], deny: [] } }) as never)).toEqual(["risk.net-tool"]);
+    expect(riskOf(agentWith({ tools: { allow: ["web_fetch"], deny: [] } }), { netTools: [] }).level).toBe("low");
+  });
+});
+
+describe("riskOf on Alta's example charts", () => {
+  const expected: [string, "low" | "medium" | "high"][] = [
+    ["engine/chart.json", "high"],                                   // service restarts may run under a grant
+    ["examples/chart-agent/morning-brief/chart.json", "high"],       // a model called on schedule, files leave the machine
+    ["examples/chart-agent/video-editor/chart.json", "medium"],
+    ["examples/chart-community/reading-log/chart.json", "low"],
+    ["examples/chart-data/evening-pack/chart.json", "low"],
+    ["examples/charts-repo/charts/night-reading/chart.json", "low"],
+    ["examples/charts-repo/checkouts/sky-notes/chart.json", "medium"],
+  ];
+  for (const [file, level] of expected) it(`${file}: ${level}`, () => expect(riskOf(read(file)).level).toBe(level));
+
+  it("the committed fixture index carries the computed level of each chart", () => {
+    const index = JSON.parse(readFileSync(join(ROOT, "examples/charts-repo/index.json"), "utf8"));
+    expect(index.charts["night-reading"].versions[0].risk).toBe("low");
+    expect(index.charts["sky-notes"].versions[0].risk).toBe("medium");
+    expect(index.charts["tea-timer"].versions[0].risk).toBe(riskOf(read("examples/charts-repo/checkouts/tea-timer/chart.json")).level);
+  });
+});
+
+describe("the consent step shows the level and its reasons", () => {
+  it("in English and French", () => {
+    const c = read("examples/chart-agent/morning-brief/chart.json");
+    const consent = chartToQuests(c).quests[0].steps[0] as unknown as { id: string; hint: { en: string; fr: string } };
+    expect(consent.id).toBe("consent");
+    // The consent step shows the risk of the providers bound (with no choice of the owner: Claude, Telegram).
+    const r = riskOf(c, {}, { mind: "claude", channel: "telegram" });
+    expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs you to sign in (Claude, ChatGPT, Telegram).");
+    expect(consent.hint.en).toContain(RISK_WORDS.high.en);
+    expect(consent.hint.fr).toContain(RISK_WORDS.high.fr);
+    for (const x of r.reasons) { expect(consent.hint.en).toContain(`- ${x.en}`); expect(consent.hint.fr).toContain(`- ${x.fr}`); }
+    expect(consent.hint.fr).toContain("Risque : élevé");
+  });
+  it("a low chart says low, with no reason line", () => {
+    const consent = chartToQuests(read("examples/chart-community/reading-log/chart.json")).quests[0].steps[0] as unknown as { hint: { en: string; fr: string } };
+    expect(consent.hint.en).toContain(RISK_WORDS.low.en);
+    expect(consent.hint.fr).toContain(RISK_WORDS.low.fr);
+  });
+});

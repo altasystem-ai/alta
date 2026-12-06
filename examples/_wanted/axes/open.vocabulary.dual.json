@@ -1,0 +1,12 @@
+{
+  "schema": "alta.overlay/0.1",
+  "universe": "claw",
+  "id": "dual",
+  "labels": "world-and-technical",
+  "vocabulary": {
+    "kinds": {
+      "module": { "label": "Reef (module)" },
+      "automation": { "label": "Jellyfish (automation)" }
+    }
+  }
+}

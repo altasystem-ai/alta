@@ -1,0 +1,1032 @@
+{
+ "schema": "alta.index",
+ "title": "alta.index/0.1: the index of a charts repository (index.json)",
+ "description": "The index of a charts repository: every version of every chart, with its digest, source, locality and review. `alta repo index` writes it.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "index",
+   "anchor": "index",
+   "description": "The index of a charts repository: every version of every chart, with its digest, source, locality and review. `alta repo index` writes it.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "index-schema",
+     "depth": 0,
+     "type": "\"alta.index/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.index/0.1`."
+    },
+    {
+     "name": "generatedAt",
+     "anchor": "index-generatedat",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When it was built, as an ISO date (and time).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$`"
+    },
+    {
+     "name": "repo",
+     "anchor": "index-repo",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The repository this index belongs to."
+    },
+    {
+     "name": "repo.id",
+     "anchor": "index-repo-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id, the default name a machine gives it with `alta repo add`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "repo.title",
+     "anchor": "index-repo-title",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Its name, in English and French."
+    },
+    {
+     "name": "repo.title.en",
+     "anchor": "index-repo-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "repo.title.fr",
+     "anchor": "index-repo-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    },
+    {
+     "name": "repo.url",
+     "anchor": "index-repo-url",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The `https://` address of this `index.json`.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "repo.tier",
+     "anchor": "index-repo-tier",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`official` (Alta's own repository) or `community`.",
+     "values": [
+      "official",
+      "community"
+     ]
+    },
+    {
+     "name": "repo.report",
+     "anchor": "index-repo-report",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Where a person reports a problem with a chart, an `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "publishers",
+     "anchor": "index-publishers",
+     "depth": 0,
+     "type": "map of object",
+     "required": true,
+     "description": "The publishers, by id: who signs and answers for the charts."
+    },
+    {
+     "name": "publishers.<id>.name",
+     "anchor": "index-publishers-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The publisher's name, as people see it."
+    },
+    {
+     "name": "publishers.<id>.url",
+     "anchor": "index-publishers-url",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Their page, an `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "publishers.<id>.tier",
+     "anchor": "index-publishers-tier",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`official`, `verified` or `community`. An official publisher only in an official repository.",
+     "values": [
+      "official",
+      "verified",
+      "community"
+     ]
+    },
+    {
+     "name": "publishers.<id>.keys",
+     "anchor": "index-publishers-keys",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "Their public keys, to check what they sign (`alta verify --repo`)."
+    },
+    {
+     "name": "publishers.<id>.keys.id",
+     "anchor": "index-publishers-keys-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The key's id.",
+     "when": "when `alg` is `ed25519`"
+    },
+    {
+     "name": "publishers.<id>.keys.alg",
+     "anchor": "index-publishers-keys-alg",
+     "depth": 2,
+     "type": "\"ed25519\"",
+     "required": true,
+     "description": "`ed25519`, the only algorithm."
+    },
+    {
+     "name": "publishers.<id>.keys.public",
+     "anchor": "index-publishers-keys-public",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The public key in base64.",
+     "bounds": "matches `^[A-Za-z0-9+/_-]+={0,2}$`",
+     "when": "when `alg` is `ed25519`"
+    },
+    {
+     "name": "publishers.<id>.keys.revoked",
+     "anchor": "index-publishers-keys-revoked",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "When the publisher revoked it: a signature by a revoked key is refused.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$`",
+     "when": "when `alg` is `ed25519`"
+    },
+    {
+     "name": "charts",
+     "anchor": "index-charts",
+     "depth": 0,
+     "type": "map of object",
+     "required": true,
+     "description": "The charts, by id."
+    },
+    {
+     "name": "charts.<id>.publisher",
+     "anchor": "index-charts-publisher",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The publisher, one of `publishers`."
+    },
+    {
+     "name": "charts.<id>.kind",
+     "anchor": "index-charts-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The chart's kind.",
+     "values": [
+      "agent",
+      "team",
+      "module",
+      "package",
+      "skill",
+      "system",
+      "quest-pack",
+      "universe",
+      "cosmetic"
+     ]
+    },
+    {
+     "name": "charts.<id>.title",
+     "anchor": "index-charts-title",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Its title, in English and French."
+    },
+    {
+     "name": "charts.<id>.title.en",
+     "anchor": "index-charts-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "charts.<id>.title.fr",
+     "anchor": "index-charts-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    },
+    {
+     "name": "charts.<id>.summary",
+     "anchor": "index-charts-summary",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "One sentence on what it does, in English and French."
+    },
+    {
+     "name": "charts.<id>.summary.en",
+     "anchor": "index-charts-summary-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "charts.<id>.summary.fr",
+     "anchor": "index-charts-summary-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    },
+    {
+     "name": "charts.<id>.categories",
+     "anchor": "index-charts-categories",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Its categories, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.keywords",
+     "anchor": "index-charts-keywords",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Its search words, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.icon",
+     "anchor": "index-charts-icon",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its icon, an `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "charts.<id>.homepage",
+     "anchor": "index-charts-homepage",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its home page, an `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "charts.<id>.deprecated",
+     "anchor": "index-charts-deprecated",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: its publisher no longer maintains it."
+    },
+    {
+     "name": "charts.<id>.replacedBy",
+     "anchor": "index-charts-replacedby",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The chart that replaces it, by id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "charts.<id>.aliases",
+     "anchor": "index-charts-aliases",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Former ids of this chart."
+    },
+    {
+     "name": "charts.<id>.versions",
+     "anchor": "index-charts-versions",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "Its versions, newest first.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "charts.<id>.versions.version",
+     "anchor": "index-charts-versions-version",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The version (semver).",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`"
+    },
+    {
+     "name": "charts.<id>.versions.created",
+     "anchor": "index-charts-versions-created",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "When this version entered the index.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$`"
+    },
+    {
+     "name": "charts.<id>.versions.digest",
+     "anchor": "index-charts-versions-digest",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The tree digest of the chart folder (`alta package`).",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    },
+    {
+     "name": "charts.<id>.versions.archive",
+     "anchor": "index-charts-versions-archive",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The archive `alta pull` downloads."
+    },
+    {
+     "name": "charts.<id>.versions.archive.url",
+     "anchor": "index-charts-versions-archive-url",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "Its `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "charts.<id>.versions.archive.sha256",
+     "anchor": "index-charts-versions-archive-sha256",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The sha256 of the archive file.",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    },
+    {
+     "name": "charts.<id>.versions.archive.size",
+     "anchor": "index-charts-versions-archive-size",
+     "depth": 3,
+     "type": "integer",
+     "required": true,
+     "description": "Its size in bytes.",
+     "bounds": "at least 1"
+    },
+    {
+     "name": "charts.<id>.versions.source",
+     "anchor": "index-charts-versions-source",
+     "depth": 2,
+     "type": "object",
+     "required": true,
+     "description": "Where the chart's files come from: a git repository pinned on a full commit."
+    },
+    {
+     "name": "charts.<id>.versions.source.git",
+     "anchor": "index-charts-versions-source-git",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The repository, an `https://` address without credentials.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "charts.<id>.versions.source.commit",
+     "anchor": "index-charts-versions-source-commit",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The full commit (40 hexadecimal characters).",
+     "bounds": "matches `^[0-9a-f]{40}$`"
+    },
+    {
+     "name": "charts.<id>.versions.source.ref",
+     "anchor": "index-charts-versions-source-ref",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The tag or branch it was taken from.",
+     "bounds": "matches `^[A-Za-z0-9._/-]{1,100}$`"
+    },
+    {
+     "name": "charts.<id>.versions.source.path",
+     "anchor": "index-charts-versions-source-path",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The chart's folder in that repository, if not its root.",
+     "bounds": "matches `^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`"
+    },
+    {
+     "name": "charts.<id>.versions.license",
+     "anchor": "index-charts-versions-license",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Its licence, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.versions.price",
+     "anchor": "index-charts-versions-price",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`free` or `paid`. A community repository lists free charts only.",
+     "values": [
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.pricing",
+     "anchor": "index-charts-versions-pricing",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The price of a paid version."
+    },
+    {
+     "name": "charts.<id>.versions.pricing.model",
+     "anchor": "index-charts-versions-pricing-model",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`one-time` or `subscription`.",
+     "values": [
+      "one-time",
+      "subscription"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.pricing.amount",
+     "anchor": "index-charts-versions-pricing-amount",
+     "depth": 3,
+     "type": "number",
+     "required": true,
+     "description": "The amount, a positive number.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "charts.<id>.versions.pricing.currency",
+     "anchor": "index-charts-versions-pricing-currency",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "Its currency, three capital letters, e.g. `EUR`.",
+     "bounds": "matches `^[A-Z]{3}$`"
+    },
+    {
+     "name": "charts.<id>.versions.pricing.interval",
+     "anchor": "index-charts-versions-pricing-interval",
+     "depth": 3,
+     "type": "enum",
+     "required": false,
+     "description": "`month` or `year`, for a subscription.",
+     "values": [
+      "month",
+      "year"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.locality",
+     "anchor": "index-charts-versions-locality",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "What it needs of the network: `local`, `local-first` or `cloud`. Absent: not declared.",
+     "values": [
+      "local",
+      "local-first",
+      "cloud"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.localityRange",
+     "anchor": "index-charts-versions-localityrange",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The most and the least local level over every choice of values."
+    },
+    {
+     "name": "charts.<id>.versions.localityRange.best",
+     "anchor": "index-charts-versions-localityrange-best",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "The most local level a choice of values gives.",
+     "values": [
+      "local",
+      "local-first",
+      "cloud"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.localityRange.worst",
+     "anchor": "index-charts-versions-localityrange-worst",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "The least local level a choice of values gives.",
+     "values": [
+      "local",
+      "local-first",
+      "cloud"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.localityCheck",
+     "anchor": "index-charts-versions-localitycheck",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "How far the locality was checked: `declared`, `linted` (recomputed from the chart) or `tested`.",
+     "values": [
+      "declared",
+      "linted",
+      "tested"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.needs",
+     "anchor": "index-charts-versions-needs",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "What it needs (a mind, a channel): the providers each may be bound to."
+    },
+    {
+     "name": "charts.<id>.versions.needs.id",
+     "anchor": "index-charts-versions-needs-id",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The need's id in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "charts.<id>.versions.needs.kind",
+     "anchor": "index-charts-versions-needs-kind",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`mind` or `channel`.",
+     "values": [
+      "mind",
+      "channel"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.needs.providers",
+     "anchor": "index-charts-versions-needs-providers",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The providers it may be bound to."
+    },
+    {
+     "name": "charts.<id>.versions.needs.local",
+     "anchor": "index-charts-versions-needs-local",
+     "depth": 3,
+     "type": "boolean",
+     "required": true,
+     "description": "True: one of them keeps everything on the machine."
+    },
+    {
+     "name": "charts.<id>.versions.needs.optional",
+     "anchor": "index-charts-versions-needs-optional",
+     "depth": 3,
+     "type": "boolean",
+     "required": false,
+     "description": "True: the chart works without it."
+    },
+    {
+     "name": "charts.<id>.versions.services",
+     "anchor": "index-charts-versions-services",
+     "depth": 2,
+     "type": "object[]",
+     "required": true,
+     "description": "The online services it declares."
+    },
+    {
+     "name": "charts.<id>.versions.services.id",
+     "anchor": "index-charts-versions-services-id",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The service's id in the chart."
+    },
+    {
+     "name": "charts.<id>.versions.services.name",
+     "anchor": "index-charts-versions-services-name",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "Its name, as people know it."
+    },
+    {
+     "name": "charts.<id>.versions.services.hosts",
+     "anchor": "index-charts-versions-services-hosts",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The host names it reaches."
+    },
+    {
+     "name": "charts.<id>.versions.services.phase",
+     "anchor": "index-charts-versions-services-phase",
+     "depth": 3,
+     "type": "enum[]",
+     "required": true,
+     "description": "When: `install`, `run`, or both.",
+     "values": [
+      "install",
+      "run"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "charts.<id>.versions.services.required",
+     "anchor": "index-charts-versions-services-required",
+     "depth": 3,
+     "type": "boolean",
+     "required": true,
+     "description": "`false`: an optional extra."
+    },
+    {
+     "name": "charts.<id>.versions.services.account",
+     "anchor": "index-charts-versions-services-account",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`none`, `free` or `paid`: the account it needs.",
+     "values": [
+      "none",
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.capabilities",
+     "anchor": "index-charts-versions-capabilities",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "The capabilities its parts need, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.versions.risk",
+     "anchor": "index-charts-versions-risk",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "`low`, `medium` or `high`, computed from the chart, never declared.",
+     "values": [
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.support",
+     "anchor": "index-charts-versions-support",
+     "depth": 2,
+     "type": "object",
+     "required": true,
+     "description": "The systems it supports, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.versions.support.platforms",
+     "anchor": "index-charts-versions-support-platforms",
+     "depth": 3,
+     "type": "any[]",
+     "required": true,
+     "description": "The platforms, as the chart lists them."
+    },
+    {
+     "name": "charts.<id>.versions.resources",
+     "anchor": "index-charts-versions-resources",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "What it needs of the machine, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.versions.requires",
+     "anchor": "index-charts-versions-requires",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The charts it requires, copied from the chart."
+    },
+    {
+     "name": "charts.<id>.versions.audit",
+     "anchor": "index-charts-versions-audit",
+     "depth": 2,
+     "type": "object",
+     "required": true,
+     "description": "The review of this version. Nothing is installable while it is `pending`."
+    },
+    {
+     "name": "charts.<id>.versions.audit.status",
+     "anchor": "index-charts-versions-audit-status",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`pass`, `review`, `warn`, `malicious`, `pending` or `error`.",
+     "values": [
+      "pass",
+      "review",
+      "warn",
+      "malicious",
+      "pending",
+      "error"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.audit.at",
+     "anchor": "index-charts-versions-audit-at",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "When the review was made.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$`"
+    },
+    {
+     "name": "charts.<id>.versions.audit.by",
+     "anchor": "index-charts-versions-audit-by",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "Who or what made it."
+    },
+    {
+     "name": "charts.<id>.versions.attestations",
+     "anchor": "index-charts-versions-attestations",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "Signed statements about this version (`alta attest`)."
+    },
+    {
+     "name": "charts.<id>.versions.attestations.type",
+     "anchor": "index-charts-versions-attestations-type",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`publish`, `review` or `provenance`.",
+     "values": [
+      "publish",
+      "review",
+      "provenance"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.attestations.url",
+     "anchor": "index-charts-versions-attestations-url",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "Where it is, an `https://` address.",
+     "bounds": "matches `^https://[^/@\\s]+(/\\S*)?$`"
+    },
+    {
+     "name": "charts.<id>.versions.attestations.keyid",
+     "anchor": "index-charts-versions-attestations-keyid",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The id of the key that signed it."
+    },
+    {
+     "name": "charts.<id>.versions.changes",
+     "anchor": "index-charts-versions-changes",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "What changed in this version, in English and French."
+    },
+    {
+     "name": "charts.<id>.versions.changes.en",
+     "anchor": "index-charts-versions-changes-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "charts.<id>.versions.changes.fr",
+     "anchor": "index-charts-versions-changes-fr",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    },
+    {
+     "name": "charts.<id>.versions.withdrawn",
+     "anchor": "index-charts-versions-withdrawn",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The repository withdrew this version: it is no longer installable."
+    },
+    {
+     "name": "charts.<id>.versions.withdrawn.at",
+     "anchor": "index-charts-versions-withdrawn-at",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "When.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$`"
+    },
+    {
+     "name": "charts.<id>.versions.withdrawn.reason",
+     "anchor": "index-charts-versions-withdrawn-reason",
+     "depth": 3,
+     "type": "object",
+     "required": true,
+     "description": "Why, in English and French."
+    },
+    {
+     "name": "charts.<id>.versions.withdrawn.reason.en",
+     "anchor": "index-charts-versions-withdrawn-reason-en",
+     "depth": 4,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "charts.<id>.versions.withdrawn.reason.fr",
+     "anchor": "index-charts-versions-withdrawn-reason-fr",
+     "depth": 4,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+// HTTP of the game server, with the security model of Alta's onboarding server.py: exact Host, a random token sent
+// back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
+// lib/mode.mjs), exact Origin and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/)
+// served as static files.
+
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { DIST } from "./lib/paths.mjs";
+import { CAPS } from "./lib/caps.mjs";
+import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
+
+export const TOKEN = process.env.WORLD_TOKEN ?? randomBytes(24).toString("base64url");
+
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon",
+  ".mp4": "video/mp4", ".webm": "video/webm" };
+
+export function send(res, code, body = "", type = "application/json") {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
+  res.writeHead(code, {
+    "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  });
+  res.end(buf);
+}
+
+function tokenOk(req) {
+  const got = Buffer.from(String(req.headers["x-world-token"] ?? ""));
+  const want = Buffer.from(TOKEN);
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export async function readBody(req, limit = 64 * 1024) {
+  let size = 0; const parts = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error("too large"), { status: 413 }); parts.push(c); }
+  try { return JSON.parse(Buffer.concat(parts).toString("utf8") || "{}"); } catch { throw Object.assign(new Error("bad json"), { status: 400 }); }
+}
+
+/** A route path ("/api/runs/:id", or a prefix) as a matcher returning its parameters, or null. */
+export function matcher(path, prefix = false) {
+  const names = [];
+  const re = new RegExp("^" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_, n) => { names.push(n); return "([A-Za-z0-9._-]{1,120})"; }) + (prefix ? "" : "$"));
+  return pathname => { const m = re.exec(pathname); return m ? Object.fromEntries(names.map((n, i) => [n, m[i + 1]])) : null; };
+}
+
+/**
+ * The request handler. `routes`: [{ method, path, prefix?, cap?, handler(req, res, url, params) }], matched in order,
+ * after the common checks. A route whose capability is off answers 403; an API path that no route takes answers 404.
+ */
+export function handler(routes) {
+  const table = routes.map(r => ({ ...r, match: matcher(r.path, r.prefix) }));
+  return async (req, res) => {
+    try {
+      if (!hostOk(req.headers.host)) return send(res, 403, { error: "host" });
+      // Hosted: nothing is served without the gateway's signature, static files included.
+      if (HOSTED && !signedOk(req)) return send(res, 403, { error: "gateway" });
+      const url = new URL(req.url, `http://${req.headers.host}`);
+      if (url.pathname.startsWith("/api/")) {
+        if (!HOSTED && !tokenOk(req)) return send(res, 403, { error: "token" });
+        if (req.method === "POST") {
+          if (!originOk(String(req.headers.origin ?? ""), req.headers.host)) return send(res, 403, { error: "origin" });
+          if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
+        }
+        for (const r of table) {
+          if (r.method !== req.method) continue;
+          const params = r.match(url.pathname);
+          if (!params) continue;
+          if (r.cap && !CAPS[r.cap]) return send(res, 403, { error: `${r.cap} is turned off; it needs the owner's go-ahead (start with --allow-${r.cap})`, cap: r.cap });
+          return await r.handler(req, res, url, params);
+        }
+        return send(res, 404, { error: "not found" });
+      }
+      if (req.method !== "GET") return send(res, 405, "");
+      let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+      if (path === "/" || path === "") path = "/index.html";
+      const file = join(DIST, path);
+      if (!file.startsWith(DIST)) return send(res, 403, "");
+      if (!existsSync(file)) return send(res, 404, "not found", "text/plain");
+      return send(res, 200, await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
+    } catch (e) {
+      if (e?.status === 413 || e?.status === 400) return send(res, e.status, { error: e.message });
+      return send(res, 500, { error: "server error" });
+    }
+  };
+}

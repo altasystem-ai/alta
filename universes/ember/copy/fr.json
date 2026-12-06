@@ -1,0 +1,25 @@
+{
+ "ui.title": "Emberwild",
+ "vocab.level": "Renommée",
+ "vocab.avatar": "Le voyageur",
+ "vocab.role.daemon": "La Wyrm de l'Âtre",
+ "vocab.role.daemon.gloss": "Terre · la mémoire, lovée autour de l'âtre",
+ "vocab.role.architect": "Maçon Sylvécorce",
+ "vocab.role.architect.gloss": "Bois · trace les plans et élève les halles",
+ "vocab.role.operator": "Forgeron Cendrin",
+ "vocab.role.operator.gloss": "Feu · garde la forge du jour allumée",
+ "vocab.role.reviewer": "Voyante Voile-de-Fer",
+ "vocab.role.reviewer.gloss": "Métal · pèse chaque ouvrage avant qu'il parte",
+ "vocab.role.guardian": "Ancien Gardemarée",
+ "vocab.role.guardian.gloss": "Eau · garde les coffres, les sceaux et les trésors",
+ "intro": [
+  "Chaque esprit est un royaume.",
+  "En son cœur un donjon, et lové autour de son âtre, une wyrm qui se souvient.",
+  "Chaque halle, chaque fanal, chaque porte ici est une chose réelle de ton système."
+ ],
+ "giver.daemon": "La chaleur déborde du donjon. La Wyrm de l'Âtre remue : le jour elle écoute, la nuit elle choisit ce qu'elle garde.",
+ "giver.architect": "Le Maçon Sylvécorce déroule un plan tracé sur de l'écorce de bouleau. « Nomme la halle qu'il te faut, je l'élève. »",
+ "giver.operator": "Les étincelles jaillissent sous le marteau du Forgeron Cendrin. « La journée se forge tôt. On commence ? »",
+ "giver.reviewer": "La Voyante Voile-de-Fer relève une visière de fine maille. « Rien ne quitte ce royaume sans être pesé. »",
+ "giver.guardian": "L'Ancien Gardemarée s'appuie sur un bâton de bois flotté. « Les coffres gardent ce que tu leur confies. Vérifions-le. »"
+}

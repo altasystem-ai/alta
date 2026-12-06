@@ -1,0 +1,2 @@
+CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
+sky-notes                0.1.0      agent       cloud           community      An agent that keeps short notes of what you ask it to remember.

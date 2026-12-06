@@ -1,0 +1,509 @@
+# Alta UI: the catalogue
+
+Architecture: `DESIGN.md`. Bound to `alta.chart/0.1`.
+
+Conventions for every entry:
+
+- **Tag** `<alta-…>`, light DOM (except `alta-secret-field`). The host carries `data-aui="<name>"` and `data-state`.
+- **States** are closed lists. A state is one word on `data-state`; orthogonal facts are their own attributes.
+- **Events** are `CustomEvent`s, bubbling, named `alta-…`; `detail` never holds a secret. *(c)* = cancelable.
+- **Props**: `attr` = attribute and property; `prop` = property only (rich data). Every element also takes
+  `client`, `lang`, `strings`, `classes`, `store` (a machine created by the page) from `AltaElement`.
+- **Parts** are `data-part` names. **Slots** are children with `data-slot`.
+- **MVP** = needed to replace the game's floating quest card by the rail.
+
+| # | Component | Tag | Renders (chart) | MVP |
+|---|---|---|---|---|
+| 1 | QuestRail | `alta-quest-rail` | the install quest of a chart (`chartToQuests`) | yes |
+| 2 | StepChain | `alta-step-chain` | consent, values, `signins`, `parts`, `proofs.ready` as steps | yes |
+| 3 | PlanCard | `alta-plan-card` | a part's `plan` (the executor's `PlanCard`) | yes |
+| 4 | Agreement | `alta-agreement` | the owner's yes on a plan; the consent step ("What this asks for") | yes |
+| 5 | RunProgress | `alta-run-progress` | a part's `apply`, and its job | yes |
+| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed|ready|alive`, `signins.*.proof` | yes |
+| 7 | SignIn | `alta-signin` | `signins.<id>` (`use`, `args.tool`, `args.flow`) | yes |
+| 8 | SecretField | `alta-secret-field` | a secret input of an executor; never a chart value | yes |
+| 9 | ChoiceGroup + ResourceGate | `alta-choice-group`, `alta-resource-gate` | `values.<id>` of kind `choice`, `Choice.resources`, `Choice.off` | yes |
+| 10 | ValuesForm | `alta-values-form` | `values` | yes (text, email, number, boolean, path, choice) |
+| 11 | ConditionBadge | `alta-condition` | `Condition { state, reason }` of a part, sign-in, proof, release | yes |
+| 12 | UnlockTags | `alta-unlock-tags` | what the chart gives: capabilities → skills, `requires` it satisfies for others | yes |
+| 13 | NarratorLine | `alta-narrator-line` | a step's `why`, a sign-in's `why`, generated or overridden quest text | yes |
+| 14 | AchievementToast | `alta-achievement-toast` | a proof that turned `Ready` | yes |
+| 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | after the chart work lands |
+| 16 | Provider | `alta-provider` | nothing: gives `client`, `lang`, `host`, theme to its descendants | yes |
+
+Renderers besides the game read the same components: a chart's page in the store, the docs' live examples, a future
+web console. The game's vocabulary on top of them: part → quest step, proof → achievement, `requires` → talent tree,
+capability → skill.
+
+---
+
+## 1. QuestRail `alta-quest-rail` (MVP)
+
+**Purpose.** The shell of the right-side panel: it holds a header, a `StepChain` and `UnlockTags`, and manages its
+own size. It knows nothing about runs.
+
+**Renders.** One quest view (`QuestView` of `core/quests/standard.ts`; for a chart, the fragment `chartToQuests`
+returns): eyebrow (the chart's `kind` or the quest's branch), progress (steps proven / steps), `title`.
+
+**States** (`data-state`, the size): `collapsed | normal | wide | full`. Plus `data-layout="side" | "sheet"` (sheet
+under 720 CSS px, or when its container is that narrow), `data-sheet="peek" | "half" | "full"` in sheet layout,
+`data-dragging` while the handle moves, `data-empty` when there is no quest.
+
+**Events.** `alta-rail-size` `{ size, width }` (after every change; the game moves its camera with it),
+`alta-rail-toggle` `{ collapsed }`.
+
+**Props.** `size` attr; `width` attr (px, the `normal` width, default 380, kept between 320 and 560; `wide` =
+`min(720px, 50vw)`, `full` = the viewport); `persist` attr (a `localStorage` key for size and width; nothing else is
+stored); `quest` prop (`QuestView`); `eyebrow`, `heading` attrs when used without a quest; `side` attr
+(`end` default, `start`).
+
+**Parts.** `root`, `handle` (the resize separator), `header`, `eyebrow`, `progress`, `progress-fill`,
+`progress-text`, `title`, `sizes` (the size control: normal / wide / full), `size-button`, `collapse`, `body`
+(scrolls), `footer`, `tab` (what is left when collapsed: a progress ring and the title, vertical), `sheet-grip`.
+**Slots.** `header-extra`, `body` (default: the step chain), `footer` (default: unlock tags), `empty`.
+
+**Accessibility.** `<aside>` with `aria-label` (the quest's title). `handle`: `role="separator"`,
+`aria-orientation="vertical"`, `tabindex="0"`, `aria-valuemin|max|now` in px, `aria-valuetext` ("Normal, 380
+pixels"); Left/Right 16 px, with Shift 64 px, Home/End min/max, Enter or double click resets to 380. `sizes` is a
+`radiogroup`. `collapse` is a button with `aria-expanded` and `aria-controls`. `full` is a `dialog` with
+`aria-modal="true"`, focus kept inside, Escape returns to the previous size and to the button that opened it.
+Collapsed content is `inert`. Sheet: the grip is a button that cycles peek → half → full (dragging is an extra, never
+the only way); the page behind is not inert at `peek` and `half`. Shortcut offered to the page, not bound by the
+library: `rail.toggle()`, `rail.focusCurrent()`.
+
+**Game.** Replaces `#guide`'s floating card and the quest window. `client/hud` listens to `alta-rail-size` and sets
+`--rail-w` so the world's centre and the HUD move out from under it. Collapsed by default during a cutscene.
+
+## 2. StepChain `alta-step-chain` (MVP)
+
+**Purpose.** The vertical list of a quest's steps: done steps folded with a filled square, the current one open
+with its content, the next ones outlined. It decides which step is open and hosts the right component in it.
+
+**Renders.** Each step of the fragment: consent → `Agreement` (consent mode); value → `ChoiceGroup` or
+`ValuesForm`; sign-in → `SignIn`; part → `PlanCard` + `Agreement` + `RunProgress` + `ProofBadge`; `proofs.ready` →
+`ProofBadge` with its check button; "Install … first" (`requires.charts`) → a link row to that chart's quest.
+
+**States.** Host: `idle | active | complete`. Each `step` part: `data-state="done | current | next | locked |
+skipped"`, `data-condition` (the step's chart condition, section 11), `data-kind="consent | value | signin | part |
+proof | require"`, `data-open` on the one that is unfolded, `data-proof="machine | word"` (proven by a check, or by
+the owner's word: the hollow mark of today).
+
+**Events.** `alta-step-open` `{ step }`, `alta-step-done` `{ step, proof }`, `alta-chain-complete` `{ quest }`;
+everything the inner components emit bubbles through.
+
+**Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
+step the person reopened to read), `answers` prop, `host` prop.
+
+**Parts.** `list`, `step`, `mark` (the square), `connector` (the line between marks), `step-head`, `step-title`,
+`step-value` (the chosen answer, shown on a folded step), `step-seal`, `step-body`, `step-why`, `locked-reason`.
+**Slots.** `step:<id>` replaces one step's body; `after`.
+
+**Accessibility.** `<ol>`; the current step has `aria-current="step"`; each head is a button with `aria-expanded`
+when the step can be reopened; Up/Down move between heads, Enter opens. A locked step says what must come first
+(`reason.PartFirst`, `reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
+action only if focus was in the chain; the live region says "Step 3 of 6 done: …".
+
+**Game.** The quest step list of the rail (replaces `stepRow` in `client/quests/steps.ts`, used by the guide and
+the journal alike). A part is a quest step.
+
+## 3. PlanCard `alta-plan-card` (MVP)
+
+**Purpose.** Shows what a run would do before anything is written: title, the short list of what is installed or
+changed, cost chips, and the details folded away.
+
+**Renders.** `PlanCard` of `core/runs/card.ts` as returned by `POST /api/runs/plan` (a part's `plan` mode):
+`title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
+`already`, `missing`, `ways`. The cost row also shows the part's `resources` against the machine when short.
+
+**States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | error`.
+`stale`: a value changed since the plan (the card must be seen again before a yes). `missing`: a program must be
+installed first (the card offers that plan). `unavailable`: the executor is not in this server's version or its
+capability is off (`reason.CapabilityOff`).
+
+**Events.** `alta-plan` `{ planId, executor }`, `alta-plan-error` `{ code }`, `alta-details-toggle` `{ open }`,
+`alta-install-first` `{ executor, args }` *(c)*.
+
+**Props.** `quest` + `step` attrs, or `executor` attr + `args` prop; `values` prop; `plan` prop (give a plan
+instead of asking for one); `details` attr (`closed` default, `open`); `max-items` attr (12).
+
+**Parts.** `root`, `title`, `rows`, `row`, `row-mark`, `row-name`, `row-what`, `cost`, `chip` (with
+`data-chip="duration | size | resource"`), `details`, `details-toggle`, `body`, `command`, `writes`, `undo`,
+`blocked`, `already`, `missing`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
+
+**Accessibility.** `role="group"` labelled by its title; rows are a list; "already there" is said in text, not only
+by a tick; details is a real disclosure (`button[aria-expanded]`); the command is a `<code>` block reachable by
+keyboard, with a copy button; `blocked` is announced when it appears.
+
+**Game.** The body of the current step in the rail: the plan rows and the cost line of the approved mock.
+
+## 4. Agreement `alta-agreement` (MVP)
+
+**Purpose.** The owner's yes. Two modes. `plan`: the primary action under a plan card ("Install", "Sign in",
+"Turn on"), which sends the agreement and nothing else. `consent`: the first step of an install, "What this asks
+for", with a list to read and an explicit approval.
+
+**Renders.** `plan` mode: the agreement of `POST /api/runs/run` for one `planId`. `consent` mode: the chart's
+`capabilities`, each agent's `permissions`, `signins` (with `why`), `services`, and `repairs` (through
+`RepairGrants`); on an update, only what `widens()` reports, marked "new".
+
+**States.** `idle | ready | invalid | agreeing | agreed | declined | refused | disabled`. `invalid`: a required
+field or secret is missing (the button says what). `refused`: the server said no (409 busy, capability off).
+
+**Events.** `alta-agree` *(c)* `{ planId, executor, way? }` (before sending), `alta-agreed` `{ runId }`,
+`alta-decline`, `alta-refused` `{ code }`.
+
+**Props.** `mode` attr (`plan` | `consent`), `plan` prop, `verb` attr (a string key; default from the executor),
+`way` attr (`page` | `terminal`), `secrets` prop (a map of name → `alta-secret-field` element: handed to the client,
+never read here), `disabled` attr, `chart` prop and `previous` prop (consent mode; `previous` for an update),
+`require-read` attr (consent: the action is enabled once the list was scrolled to its end or focused through).
+
+**Parts.** `root`, `summary`, `asks`, `ask` (`data-ask="capability | permission | signin | service | repair"`,
+`data-new`), `ask-name`, `ask-why`, `action` (primary), `decline`, `alternative` (the other way: "In a Terminal
+window instead"), `note`. **Slots.** `before-action`, `legal`.
+
+**Accessibility.** The action is a `<button>`; its name is the verb plus the object ("Install Ollama"), never "OK".
+While `agreeing` it is `aria-disabled` with `aria-busy`, not removed. Enter in a field does not agree by itself
+when a secret field is empty. Consent: the list is a `<dl>`-like list read before the button in DOM order; nothing
+is pre-ticked.
+
+**Game.** The primary button of the current step; the consent step of every chart install.
+
+## 5. RunProgress `alta-run-progress` (MVP)
+
+**Purpose.** Shows a run going, then how it ended: a progress line, the last activity in words, a stop button, the
+log folded away, and on failure the FAIL lines.
+
+**Renders.** `RunView` (`GET /api/runs/:id`): `state`, `progress { percent, label }`, `log`, `result` (`fails`,
+`needs`, `job`, `window`), `undo`. A job (`job: true` executors) keeps the same view after the run answered:
+`running | done | failed | unknown`.
+
+**States.** `idle | starting | running | waiting | stopping | proving | done | failed | cancelled | lost | undoing |
+undone`. `waiting`: the run waits on the person (a system dialog: `GET /api/runs/waiting`; a Terminal window).
+`proving`: the run ended, the proof is being read (a run is never green by itself). `lost`: a job the server lost at
+restart (`JobLost`): the proof decides. Plus `data-progress="known | unknown"`, `data-job` when a job goes on.
+
+**Events.** `alta-run-state` `{ id, state }`, `alta-run-done` `{ id }`, `alta-run-failed` `{ id, reasons: string[] }`
+(keys, not program output), `alta-cancel` *(c)*, `alta-undo` *(c)*, `alta-retry`, `alta-show-dialog`.
+
+**Props.** `run` attr (an id to follow), `view` prop (a `RunView` given by the page), `log` attr (`closed` | `open`
+| `none`), `poll` attr (ms, default 1000; 3000 for a job).
+
+**Parts.** `root`, `bar`, `bar-fill`, `percent`, `line` (the activity sentence), `mark`, `stop`, `log`,
+`log-toggle`, `log-line` (`data-mark="ok | warn | fail | todo | note"`), `fail`, `fail-line`, `needs`, `undo`,
+`retry`, `waiting` (the system-dialog notice and its "Show it" button).
+
+**Accessibility.** `bar` is `role="progressbar"` with `aria-valuenow` (absent when unknown) and `aria-valuetext`
+(the sentence). `line` lives in a polite status region, throttled. A failure is `role="alert"` with the FAIL lines
+as a list. "Stop" is always reachable and named ("Stop the install"). The log is a disclosure; it does not steal
+scroll or focus as lines arrive.
+
+**Game.** The progress of the current step; the world's entity shows the same store (`Running` → the entity
+"working").
+
+## 6. ProofBadge `alta-proof-badge` (MVP)
+
+**Purpose.** Says whether a thing is proven, by what, and lets the person ask for the check again.
+
+**Renders.** A `Check` result with its role: a part's `proof` (role `installed`), `proofs.ready`, `proofs.alive`
+(with `every`, `grace`), a sign-in's `proof`.
+
+**States.** `unread | checking | pass | fail | unverifiable | word | late`. `word`: declared by the owner, no check
+(the hollow mark). `late`: the run is done and the proof has not turned green yet (it keeps looking, and says so).
+Plus `data-role="installed | ready | alive"`.
+
+**Events.** `alta-proof` `{ step, result }`, `alta-check` *(c)* (the person asked to check again).
+
+**Props.** `result` attr, `role` attr, `label` attr (three words at most: "Signed in", "Service answers"),
+`detail` prop (folded: the check's type and what it read, never a secret, an account or a model name),
+`recheck` attr (shows the button).
+
+**Parts.** `root`, `seal`, `mark`, `label`, `detail`, `recheck`. **Accessibility.** The result is text
+("Proven by the machine", "On your word", "Not seen yet"), the mark is `aria-hidden`. A change to `pass` is
+announced once.
+
+**Game.** The seal of a step. A proof that turns `pass` is an achievement: the rail raises an `AchievementToast`.
+
+## 7. SignIn `alta-signin` (MVP)
+
+**Purpose.** Connects an account or a device, in the way its kind needs, and ends on a proof, never on "I am done".
+
+**Renders.** `signins.<id>`: `use` (`signin.cli` and the other connection executors), `args.tool`, `args.flow`,
+`args.hosts`, `why`, `optional`, `proof`. While it runs: `SigninLive` (`phase`, `url`, `host`, `code`, `problem`).
+
+**Kinds** (`data-kind`, the closed list `SIGNIN_FLOWS`):
+
+| Kind | What the component shows | Secret |
+|---|---|---|
+| `link-code` | the link (host shown in full, opens in a new tab), then a `SecretField` for the code to paste, sent with `POST /api/runs/input` | the code: page → server → program's stdin |
+| `device-code` | a short code in large type with a copy button, and the link of the provider's page | none passes through |
+| `email-link` | "Open the link in the e-mail you just received", the address domain if the tool gives it, a resend after the wait | none |
+| `secret` | a `SecretField` for the key, collected with the agreement | the key: with `POST /api/runs/run` |
+| `tool-browser` | "A Terminal window is open: follow the tool there", a button to bring it forward | stays in the tool |
+
+**States.** `idle | planning | ready | starting | waiting | checking | proving | done | failed | expired |
+cancelled | blocked | unavailable`. In `waiting`, `data-wait="link | code | device | email | tool"`. `blocked`:
+`tool-browser` in a hosted world or without a screen (`FLOW_NEEDS`), the tool is not installed (offers its install
+plan), a sign-in that must come first. `expired`: the tool's `minutes` passed. A wrong code stays in `waiting` with
+`data-problem` and the field emptied.
+
+**Events.** `alta-signin-state` `{ id, state, wait? }`, `alta-open-link` *(c)* `{ host }` (never the full URL in the
+event), `alta-signin-done` `{ id }`, `alta-signin-failed` `{ id, reason }`, `alta-signin-switch` `{ kind }`.
+
+**Props.** `signin` attr (the id in the chart) with `quest` + `step`, or `tool` + `flow` + `hosts` attrs;
+`kinds` prop (the flows this host can offer, the first being the default; a switcher appears when there are
+several); `why` prop.
+
+**Parts.** `root`, `why`, `tool` (name and product), `kind-switch`, `link`, `link-host`, `code` (the device code),
+`copy`, `code-field` (the `alta-secret-field`), `submit`, `problem`, `timer`, `email`, `terminal`, `show-window`,
+`alternative`, `progress`, `proof`. **Slots.** `help`, `after`.
+
+**Accessibility.** The link is a real `<a target="_blank" rel="noopener noreferrer">` whose text names the host; it
+is drawn only if `isAllowedLink()` accepts it. The device code is one `<output>` spelled character by character for
+screen readers (`aria-label` with spaces), with a copy button that confirms in the live region. The remaining time
+is text, updated each minute. A problem with a pasted code is `role="alert"` and focus returns to the field. The
+kind switcher is a `radiogroup`.
+
+**Game.** A sign-in step of the rail (replaces the live panel of `client/quests/run.ts`). An account connected is a
+key item of the quest.
+
+## 8. SecretField `alta-secret-field` (MVP)
+
+**Purpose.** The only place a secret may be typed. `DESIGN.md` §7 lists what it guarantees and how it is tested.
+
+**Renders.** A `SecretInput` (`core/runs/inputs.ts`): `label`, `hint`, `required`, length bounds. Never a chart
+value (`chart.value-kind` refuses `secret`).
+
+**States.** `empty | filled | invalid | sending | sent | unavailable`. `sent`: taken and cleared (shows "Sent,
+nothing is kept here"). `unavailable`: this server does not take secrets typed in the page; the tool's own login is
+offered.
+
+**Events.** `alta-secret-change` `{ filled, lengthOk }`, `alta-secret-enter` (Enter pressed in the field; the flow
+decides). Nothing carries the value. There is no `value` property.
+
+**Props.** `label`, `hint` attrs; `required` attr; `min`, `max` attrs (default max `SECRET_MAX`); `reveal` attr
+(allows the press-and-hold "show" button; off by default); `sink` attr (`agreement` | `input`), read by the flow.
+Methods: `clear()`, `focus()`. (`takeSecret` is not a method: it is private to `@altasystem/ui-core`.)
+
+**Parts** (shadow parts, `::part()`): `label`, `input`, `hint`, `error`, `reveal`. Host attributes for styling:
+`data-state`, `data-focus`.
+
+**Accessibility.** The label is inside the shadow root and tied to the input; the host forwards `focus()` and
+`aria-describedby` text (hint, error) is rendered inside too. The error says what is wrong without repeating
+anything typed ("This is required", "Too long"). No character count is announced.
+
+**Game.** Inside `SignIn` (kinds `secret`, `link-code`) and inside the plan card of an executor with a secret
+argument (replaces the secret branch of `client/quests/inputs.ts`).
+
+## 9. ChoiceGroup `alta-choice-group` and ResourceGate `alta-resource-gate` (MVP)
+
+**Purpose.** One answer among a few, as cards. A choice this machine cannot take stays visible, greyed, with the
+reason in a sentence.
+
+**Renders.** A `values.<id>` of kind `choice` (and a quest's `choice` step): `Choice { id, label, hint,
+recommended, resources, host, off }`. `ResourceGate` compares `resources` to the machine (`missing()`), and writes
+`shortText()`: "Needs 16 GB of memory (this machine: 8 GB)." `Choice.off` gives its own `why`.
+
+**States.** Group: `idle | picking | picked | locked`. Each `choice` part: `data-state="available | recommended |
+picked | dimmed | off"`, and when off `data-off="resources | host | os | hosted"` with `data-short="memory disk"`
+(the keys that are short). `ResourceGate` alone: `ok | short | unmeasured` (a resource that was not measured is
+never refused).
+
+**Events.** `alta-pick` *(c)* `{ id }` (at the click), `alta-picked` `{ id }` (after the pick pause),
+`alta-choice-off` `{ id, reason }` (the person tried a greyed one: the reason is read out).
+
+**Props.** `choices` prop, `value` attr, `host` prop, `label` attr, `columns` attr (`auto` | 1 | 2 | 3), `locked`
+attr. `ResourceGate`: `resources` prop, `machine` prop, `as` attr (`sentence` | `chips`).
+
+**Parts.** `group`, `choice`, `medallion`, `choice-label`, `choice-hint`, `choice-why` (the greyed reason), `tag`
+(recommended), `tick`; gate: `root`, `sentence`, `chip` (`data-key`, `data-short`).
+**Slots.** `choice:<id>` adds content inside one card.
+
+**Accessibility.** `radiogroup` labelled by the question; one tab stop, arrows move, Space or Enter picks (today's
+behaviour in `client/quests/choices.ts`, kept). A greyed card is `aria-disabled="true"`, focusable, described by
+its reason; it is never removed and never only lighter in colour: it carries a lock mark and the sentence. The
+recommended one is first in DOM order and says "Recommended" in text.
+
+**Game.** A choice step of the rail (the mind, the channel…). A choice with `resources` is a branch of the talent
+tree the machine cannot reach yet.
+
+## 10. ValuesForm `alta-values-form` (MVP for the kinds a first chart uses)
+
+**Purpose.** Asks what the owner chooses at install, from the chart's `values` schema, with the core's own rules
+said in plain words next to each field.
+
+**Renders.** `values: { <id>: Value }`: kinds `text`, `choice` (delegates to `ChoiceGroup`, or a select past 6
+choices), `email`, `path`, `number`, `boolean`; `label`, `hint`, `required`, `default`, `from` (prefilled from the
+owner's answers), `min`, `max`, `pattern`; `when` hides a value whose condition does not hold. Also renders a quest
+step's `inputs` (`Input[]`), where a `secret` input becomes an `alta-secret-field`.
+
+**States.** `pristine | editing | invalid | valid | submitting | submitted`. Each `field` part: `data-kind`,
+`data-state="empty | filled | invalid | prefilled"`, `data-required`.
+
+**Events.** `alta-values-change` `{ values }` (plain values only), `alta-values-valid` `{ valid }`,
+`alta-values-submit` `{ values }`. A value that looks like a secret (`looksSecret`) is refused in the field with
+its sentence and never emitted.
+
+**Props.** `schema` prop (the chart's `values`, or `Input[]`), `values` prop, `answers` prop (for `from`), `host`
+prop, `show` attr (`all` | `required`), `submit` attr (`button` | `none`: none when a plan card's agreement is the
+submit).
+
+**Parts.** `form`, `field`, `label`, `control`, `hint`, `error`, `optional`, `prefilled-note`, `submit`.
+**Slots.** `field:<id>` replaces one control (it must dispatch `alta-field-value`).
+
+**Accessibility.** Real `<label>`s; errors tied with `aria-describedby` and `aria-invalid`, shown after the field
+was left or on submit, not while typing the first character; on submit, focus goes to the first invalid field and
+the status region says how many. `email` uses `type="email"`, `number` uses `inputmode="decimal"`; `path` explains
+the `~/` rule in its hint. No field is cleared on an error.
+
+**Game.** The form of a step that asks before it acts (replaces `client/quests/inputs.ts`), and the "change a
+value" quest of an installed chart.
+
+## 11. ConditionBadge `alta-condition` (MVP)
+
+**Purpose.** The single state word of a part, a sign-in, a proof or a release, with its reason.
+
+**Renders.** `Condition { state, reason?, since, detail? }` (section 14 of the standard).
+
+**States** (the standard's list, lower-cased on `data-state`): `unknown | unsupported | blocked | needs-input |
+planned | running | ready | drifted | repairing | failed`. `data-reason` holds the reason's id (`ResourcesShort`,
+`SigninFirst`, `CapabilityOff`, `ServiceOwned`, `JobLost`, `RepairGaveUp`, …: the closed list).
+
+**Events.** `alta-condition-action` `{ action: "open-repair" | "open-step" | "retry" }` when its optional button is
+used.
+
+**Props.** `state` attr, `reason` attr, `since` attr (ISO), `detail` attr, `subject` attr (what it is about, for
+the label), `size` attr (`dot` | `tag` | `line`: a dot, a word, or the word with its reason sentence and "since").
+
+**Parts.** `root`, `mark`, `word`, `reason`, `since`, `action`.
+
+**Accessibility.** Always a word, never only a colour; `dot` size carries the word as its accessible name. `since`
+is a `<time>`. `running` and `repairing` never use an alert role; `failed` and `drifted` are announced once when
+they appear.
+
+**Game.** The mark of each step in the chain, the tag on an installed chart's panel, the colour of an entity in the
+world (grey, locked, amber "fixing", green, red).
+
+## 12. UnlockTags `alta-unlock-tags` (MVP)
+
+**Purpose.** "Unlocks": what finishing this gives, as tags at the bottom of the rail.
+
+**Renders.** The skills and capabilities the chart brings (`skills`, the agents it creates, `automations`), the
+charts that `require` it and become installable, the quest skills of `alta.game` it grants.
+
+**States.** `locked | partial | unlocked`. Each `tag`: `data-state="locked | unlocked"`, `data-kind="skill | agent
+| automation | chart | quest"`.
+
+**Events.** `alta-unlock-open` `{ kind, id }` (a tag was activated).
+
+**Props.** `items` prop (`{ kind, id, label, unlocked }[]`), `label` attr (default "Unlocks"), `max` attr (then
+"+3").
+
+**Parts.** `root`, `label`, `list`, `tag`, `tag-mark`, `more`. **Accessibility.** A list with a visible heading;
+each tag is a link or a button only if it leads somewhere, otherwise plain text; locked is said in text ("after
+this quest").
+
+**Game.** The bottom of the rail. `requires` drawn as the talent tree's next nodes; a capability as a skill.
+
+## 13. NarratorLine `alta-narrator-line` (MVP)
+
+**Purpose.** One line said by the guide (the Daemon in the game, nobody in a plain console): why this step, what
+just happened.
+
+**Renders.** A step's or a sign-in's `why`, the quest text generated by `chartToQuests` or replaced by the chart's
+`quests/` fragment, a repair's ledger sentence ("Ollama had stopped. I restarted it.").
+
+**States.** `idle | typing | said`. `data-tone="plain | good | warn"`.
+
+**Events.** `alta-said` (the line is fully shown).
+
+**Props.** `text` prop (`Text`), `speaker` attr, `avatar` attr (an image URL of the page's own origin), `typing`
+attr (`auto` | `off`; off under reduced motion), `vars` prop (`{name}` replacement).
+
+**Parts.** `root`, `avatar`, `speaker`, `bubble`, `text`, `caret`. **Slots.** `avatar`, `actions`.
+
+**Accessibility.** The whole sentence is in the DOM at once (the typing effect is visual, by clip), so a screen
+reader reads it once; it is in the rail's polite region only when it is news (after a state change), not on every
+redraw.
+
+**Game.** The Daemon's bubble at the top of the current step (today's `gBubble`).
+
+## 14. AchievementToast `alta-achievement-toast` (MVP)
+
+**Purpose.** Marks a proof turning green: a short, non-blocking notice.
+
+**Renders.** A proof (`installed`, `ready`) that passed: its label, the chart's title, what it unlocked.
+
+**States.** `hidden | entering | shown | leaving`. `data-kind="proof | quest | chart"`.
+
+**Events.** `alta-toast-shown`, `alta-toast-closed` `{ by: "timer" | "person" }`, `alta-toast-open` (activated).
+
+**Props.** `heading` attr, `text` attr, `icon` attr, `duration` attr (ms, default 5000; paused on hover and focus;
+`0` = stays), `queue` (static: `AltaToast.show({…})` shows them one at a time).
+
+**Parts.** `root`, `icon`, `heading`, `text`, `close`. **Accessibility.** `role="status"`, never `alert`, never
+takes focus; has a close button; does not cover the rail's primary action (it sits at the top of the rail, or at
+the bottom on a sheet); under reduced motion it appears and disappears without moving.
+
+**Game.** A proof is an achievement: the toast, and the world's own effect (`client/fx.ts`) started from the same
+`alta-step-done` event.
+
+## 15. RepairGrants `alta-repair-grants` (after the chart work lands)
+
+**Purpose.** "Repairs I allow": one unticked box per repair the chart declares and that may be granted, with what
+it does; the list of what is already allowed, when, and its last uses; one switch to pause everything.
+
+**Renders.** `repairs[]` (`id`, `kind`, `title`, `suggest`) joined with `alta.grants/0.1` (`grants[]`, `paused`),
+the kinds of `REPAIR_KINDS` with their "may be granted" column, and the ledger lines for "last used".
+
+**States.** Host: `idle | loading | ready | saving | paused | off | error`. `off`: the machine was started without
+the `repair` capability (everything is asked; said in one sentence). Each `repair` part: `data-state="unticked |
+granted | void | never"`. `void`: a new chart version changed that repair, the box is unticked again and says so.
+`never`: a kind that can never be granted (`part.reapply`, `signin.again`, `channel.pair`): listed, no box, "always
+asked". `data-suggested` when the author suggests it (words only: the box stays unticked). `data-spends` when it
+may cost a model call (`automation.rerun`).
+
+**Events.** `alta-grant` *(c)* `{ chart, repair, on }`, `alta-granted` `{ chart, repair, on }`,
+`alta-repairs-pause` `{ paused }`.
+
+**Props.** `chart` prop, `grants` prop, `ledger` prop, `mode` attr (`consent`: boxes only, nothing sent until the
+consent's yes; `panel`: each tick is sent at once), `capability` attr (`on` | `off`).
+
+**Parts.** `root`, `heading`, `list`, `repair`, `box`, `repair-title`, `repair-does`, `suggested`, `warning`,
+`granted-on`, `last-used`, `void-note`, `never-note`, `pause`, `off-note`. No "allow all" part exists.
+
+**Accessibility.** Real checkboxes, each labelled by what the repair does and described by its warning; nothing is
+ticked by default, and a tick is never made by a keyboard shortcut or by "select all". `pause` is a switch
+(`role="switch"`). A box that became void is announced when the panel opens.
+
+**Game.** Inside the consent step of an install, on an installed chart's panel, and on the Guardian's panel (with
+its counter "3 repairs allowed"). The repair quest's two buttons ("Repair" / "Repair, and do it alone next time")
+are an `Agreement` plus one box of this component.
+
+## 16. Provider `alta-provider` (MVP)
+
+Gives its descendants a `client`, a `lang`, the `host` (the machine: OS, hosted, `machine` measures), `strings`,
+`classes`, and sets `data-aui-theme` / `data-aui-scheme` / `data-motion`. No look, no state, `display: contents`.
+The game puts one around the rail; the docs put one, with a fake client, around every live example.
+
+---
+
+## How the pieces sit in the rail
+
+```
+alta-provider (client, lang, host, theme = galaxy)
+└─ alta-quest-rail            size: collapsed | normal | wide | full; sheet on a phone
+   ├─ header                  eyebrow · progress · title · size control
+   ├─ alta-step-chain
+   │  ├─ step done            ■ title · chosen value · seal (alta-proof-badge)
+   │  ├─ step current         ■ alta-narrator-line
+   │  │                         alta-values-form | alta-choice-group | alta-signin
+   │  │                         alta-plan-card  (rows, cost)
+   │  │                           └─ alta-agreement (primary action)   [alta-secret-field]
+   │  │                         alta-run-progress → alta-proof-badge
+   │  └─ step next            □ title · alta-condition (locked, reason)
+   ├─ alta-unlock-tags
+   └─ alta-achievement-toast
+```
+
+One `runMachine` store per step is created by the chain and given to the plan card, the agreement, the progress and
+the proof, so the four always agree on the state.

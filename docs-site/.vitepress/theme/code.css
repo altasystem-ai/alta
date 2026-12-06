@@ -1,0 +1,56 @@
+/* Code: a dark panel in both modes, 13.5 px, a label bar with the copy button, folded beyond 40 lines (12 on a phone).
+   A terminal block shows its `$` prompt; the output that follows it joins the same panel, in a dimmer ink. */
+.vp-doc div[class*='language-'] { border-radius: 12px; margin: 20px 0; background: var(--alta-code-bg) !important; border: 1px solid var(--alta-code-line); }
+.vp-doc div[class*='language-'] pre { padding: 18px 0; background: transparent !important; }
+.vp-doc div[class*='language-'] code { padding: 0 20px; color: var(--alta-code-ink); font-weight: 450; }
+.vp-doc div[class*='language-'] > span.lang { display: none; }
+.vp-doc div[class*='language-'] > button.copy { opacity: 1; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 8px; background-size: 16px; }
+html:not(.dark) .vp-doc div[class*='language-'] { box-shadow: var(--alta-shadow-sm); }
+
+.alta-code { margin: 20px 0; border: 1px solid var(--alta-code-line); border-radius: 12px; overflow: hidden; background: var(--alta-code-bg); position: relative; }
+html:not(.dark) .alta-code { border-color: #0c0e12; box-shadow: var(--alta-shadow); }
+.alta-code > div[class*='language-'] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; position: static; }
+.alta-code-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 52px 0 16px; border-bottom: 1px solid var(--alta-code-line); background: var(--alta-code-head); }
+.alta-code-label { font: 500 12.5px var(--vp-font-family-base); letter-spacing: .01em; color: var(--alta-code-muted); }
+.alta-code.is-file .alta-code-label { font-family: var(--vp-font-family-mono); font-size: 12px; }
+.alta-code.is-terminal .alta-code-head::before { content: ""; width: 14px; height: 14px; flex: none; background: var(--alta-code-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6.5 8 3 11.5M8.5 11.5H13'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6.5 8 3 11.5M8.5 11.5H13'/%3E%3C/svg%3E") center / contain no-repeat; }
+.alta-code > div[class*='language-'] > button.copy { position: absolute; top: 4px; right: 6px; width: 32px; height: 32px; border-color: transparent; background-color: transparent; }
+.alta-code > div[class*='language-'] > button.copy:hover { background-color: #ffffff14; }
+
+/* Terminal: a prompt that is never copied; the command in full ink. */
+.alta-code.is-terminal .line:not(:empty)::before { content: "$ "; color: var(--alta-code-prompt); user-select: none; }
+.alta-code.is-terminal .line span { color: var(--alta-code-ink) !important; }
+
+/* Output: no copy button, a dimmer ink; right after a terminal block it joins the same panel. */
+.alta-code.is-output > div[class*='language-'] > button.copy, .alta-code.is-sortie > div[class*='language-'] > button.copy { display: none; }
+.alta-code.is-output .alta-code-head, .alta-code.is-sortie .alta-code-head { min-height: 32px; background: transparent; border-bottom: 0; padding-top: 6px; }
+.alta-code.is-output .alta-code-label, .alta-code.is-sortie .alta-code-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7380; }
+.alta-code.is-output pre, .alta-code.is-sortie pre { padding-top: 4px !important; }
+.alta-code.is-output code, .alta-code.is-sortie code { color: #b7bfcb !important; }
+.alta-code.is-output .line span, .alta-code.is-sortie .line span { color: #b7bfcb !important; }
+.alta-code.is-terminal:has(+ .alta-code.is-output), .alta-code.is-terminal:has(+ .alta-code.is-sortie) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; box-shadow: none; }
+.alta-code.is-terminal:has(+ .alta-code.is-output) pre, .alta-code.is-terminal:has(+ .alta-code.is-sortie) pre { padding-bottom: 12px; }
+.alta-code.is-terminal + .alta-code.is-output, .alta-code.is-terminal + .alta-code.is-sortie { margin-top: 0; border-top: 1px dashed var(--alta-code-line); border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* Outputs wrap: a reader compares them with their terminal, they never scroll sideways. */
+.alta-code.is-output pre, .alta-code.is-sortie pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.alta-code.is-output code, .alta-code.is-sortie code { display: block; white-space: pre-wrap; }
+
+.alta-code-unfold { display: none; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--alta-code-line); font: 600 13px var(--vp-font-family-base); color: var(--alta-code-prompt); background: var(--alta-code-head); cursor: pointer; min-height: 44px; }
+.alta-code-unfold:hover { color: #fff; }
+.alta-code.fold-d pre { max-height: calc(40 * 1.7 * 13.5px + 36px); overflow: hidden; -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+.alta-code.fold-d .alta-code-unfold { display: block; }
+@media (max-width: 640px) {
+  .alta-code.fold-m pre { max-height: calc(12 * 1.7 * 13.5px + 36px); overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .alta-code.fold-m .alta-code-unfold { display: block; }
+}
+
+/* Highlighted lines */
+.vp-doc div[class*='language-'] .highlighted { background: #8ec8ff14 !important; box-shadow: inset 2px 0 0 var(--alta-code-prompt); }
+.vp-doc div[class*='language-'] .highlighted.error { background: #ff9b8514 !important; }
+
+/* Scrollbars inside the panel stay discreet. */
+.vp-doc div[class*='language-'] pre::-webkit-scrollbar { height: 8px; }
+.vp-doc div[class*='language-'] pre::-webkit-scrollbar-thumb { background: #ffffff1f; border-radius: 8px; }

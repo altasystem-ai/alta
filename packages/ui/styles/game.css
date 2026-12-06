@@ -1,0 +1,3 @@
+/* The game's bundle: the library's styles and the theme of the game's look (client/styles/rail.css imports this). */
+@import "./index.css";
+@import "./themes/galaxy.css";

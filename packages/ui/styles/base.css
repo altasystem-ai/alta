@@ -1,0 +1,84 @@
+/* Alta UI structure and states (docs/ui/DESIGN.md §4). Tokens only: no colour, duration or radius literal here
+   (tests/ui-tokens.test.ts). Every selector is wrapped in :where() (specificity 0), so one class of a page wins;
+   everything is in @layer aui.base, so any unlayered CSS wins too. Components are styled by data-aui, data-part and
+   data-state, never by tag name or by a class a page might own. */
+@layer aui.base {
+  /* ------------------------------------------------------------------ shared */
+  :where([data-aui]) {
+    box-sizing: border-box;
+    font-family: var(--aui-font-body);
+    font-size: var(--aui-text-md);
+    line-height: var(--aui-leading);
+    color: var(--aui-color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  :where([data-aui]) *, :where([data-aui]) *::before, :where([data-aui]) *::after { box-sizing: border-box; }
+  :where([data-aui]) :where(p, ul, ol, dl, dd, h1, h2, h3, h4, figure) { margin: 0; }
+  :where([data-aui]) :where(ul, ol) { padding: 0; list-style: none; }
+  :where([data-aui]) :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  :where([data-aui]) :where(button) { cursor: pointer; }
+  :where([data-aui]) :where(a) { color: inherit; }
+  :where([data-aui]) :where([hidden]) { display: none !important; }
+  :where([data-aui]) :where(:focus-visible), :where([data-aui]:focus-visible) {
+    outline: var(--aui-focus-width) solid var(--aui-color-focus);
+    outline-offset: 2px;
+  }
+  :where([data-aui]) :where(.aui-sr, [data-sr]) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* Primary action: one per step. Quiet action: a hairline. Link action: words only. */
+  :where([data-aui]) :where([data-part="action"], [data-part="submit"], [data-variant="primary"]) {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--aui-space-2);
+    min-height: var(--aui-action-height); padding: 0 var(--aui-space-5);
+    border: var(--aui-border) solid var(--aui-action-line); border-radius: var(--aui-action-radius);
+    background: var(--aui-action-bg); color: var(--aui-action-ink);
+    font-weight: var(--aui-weight-medium); font-size: var(--aui-text-md); letter-spacing: .005em; white-space: nowrap;
+    transition: background-color var(--aui-dur-fast) var(--aui-ease-standard), color var(--aui-dur-fast) var(--aui-ease-standard), opacity var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui]) :where([data-part="action"], [data-part="submit"], [data-variant="primary"]):hover {
+    background: color-mix(in srgb, var(--aui-action-bg) 86%, var(--aui-color-canvas));
+  }
+  :where([data-aui]) :where([data-part="action"], [data-part="submit"], [data-variant="primary"]):active { transform: translateY(1px); }
+  :where([data-aui]) :where([aria-disabled="true"], :disabled):where([data-part="action"], [data-part="submit"], [data-variant="primary"]) {
+    background: var(--aui-color-surface-2); color: var(--aui-color-muted); cursor: not-allowed; transform: none;
+  }
+  :where([data-aui]) :where([data-variant="quiet"]) {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--aui-space-2);
+    min-height: var(--aui-action-height); padding: 0 var(--aui-space-4);
+    border: var(--aui-border) solid var(--aui-action-quiet-line); border-radius: var(--aui-action-radius);
+    background: var(--aui-action-quiet-bg); color: var(--aui-action-quiet-ink); font-weight: var(--aui-weight-medium);
+    transition: background-color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui]) :where([data-variant="quiet"]):hover { background: color-mix(in srgb, var(--aui-color-ink) 6%, transparent); }
+  :where([data-aui]) :where([data-variant="link"]) {
+    display: inline-flex; align-items: center; gap: var(--aui-space-1); min-height: 32px; padding: 0;
+    border: 0; background: none; color: var(--aui-color-ink-soft); font-size: var(--aui-text-sm);
+    text-decoration: underline; text-decoration-color: var(--aui-color-line-strong); text-underline-offset: 3px;
+    transition: color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui]) :where([data-variant="link"]):hover { color: var(--aui-color-ink); text-decoration-color: currentColor; }
+
+  /* An eyebrow: the small capitals above a title. A chip: a fact in a tag. */
+  :where([data-aui]) :where([data-eyebrow]) {
+    font-size: var(--aui-text-2xs); font-weight: var(--aui-weight-strong); letter-spacing: var(--aui-tracking-eyebrow);
+    text-transform: uppercase; color: var(--aui-color-muted); line-height: 16px;
+  }
+  :where([data-aui]) :where([data-part="chip"], [data-chip]) {
+    display: inline-flex; align-items: center; gap: var(--aui-space-1); padding: 3px var(--aui-space-2);
+    border-radius: var(--aui-chip-radius); background: var(--aui-chip-bg); color: var(--aui-chip-ink);
+    font-size: var(--aui-text-xs); line-height: 18px; white-space: nowrap;
+  }
+  /* A disclosure ("Details"). */
+  :where([data-aui]) :where([data-part="details-toggle"], [data-part="log-toggle"]) {
+    display: inline-flex; align-items: center; gap: var(--aui-space-2); padding: var(--aui-space-1) 0; border: 0;
+    background: none; color: var(--aui-color-muted); font-size: var(--aui-text-sm);
+  }
+  :where([data-aui]) :where([data-part="details-toggle"], [data-part="log-toggle"])::before {
+    content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg); transition: transform var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui]) :where([data-part="details-toggle"], [data-part="log-toggle"])[aria-expanded="true"]::before { transform: rotate(45deg); }
+  :where([data-aui]) :where([data-part="details-toggle"], [data-part="log-toggle"]):hover { color: var(--aui-color-ink); }
+  :where([data-aui]) :where(code, pre, [data-part="command"]) { font-family: var(--aui-font-mono); font-size: var(--aui-text-code); }
+}

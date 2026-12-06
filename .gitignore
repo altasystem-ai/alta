@@ -1,0 +1,23 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.claude/
+dist-app/
+# Signing material never lives in the repository (docs/SIGNING.md: it goes to ~/.alta-signing, outside it).
+*.p8
+*.p12
+*.pfx
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+AuthKey_*
+.alta-signing/
+
+# Never commit: OAuth client files, Supabase CLI cache, Python caches (openness audit)
+modules/*/config/client.json
+**/client.json
+supabase/.temp/
+__pycache__/
+*.pyc

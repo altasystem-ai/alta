@@ -1,0 +1,138 @@
+// The closed table of executors (PLAN-V2 §3.3): id → file in server/exec/, with its capability, the systems it runs
+// on, whether it runs in a hosted world, what the host must offer, and whether it writes to OpenClaw or Alta. A file
+// not on disk is "not in this version". The core keeps the same list (core/runs/executors.ts): tests compare every
+// field of every row but `file` and `lot`.
+//
+// alta.game/0.3 fields (see the core's file): `args` (what a step may give: a closed list, or the kind of a value),
+// `card` ("none": one click, only when the executor writes nothing), `undo`, `secret` (how a secret reaches the
+// program: its own login, the game page, or a Terminal window), `capture` (the card records sound), `installs` (what
+// installs a missing program) and `progress`. Every row of the plan is declared here once; each later change only adds
+// the executor's file.
+
+const MAC_LINUX = ["macos", "linux"];
+const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
+
+const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
+const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
+const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
+const CONFIG_PATHS = ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"];
+const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
+const CHANNELS = ["telegram", "whatsapp"];
+const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "practice"];
+const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"];
+
+export const EXECUTORS = [
+  { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
+  { id: "item.data", file: "item-data.mjs", cap: null, os: ["macos", "linux", "windows"], hosted: true, writes: false, lot: "S1" },
+  { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
+  { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" } } },
+  // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
+  // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
+  // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a pipe the
+  // server serves, server/exec/askpass.mjs), or asked by sudo in a Terminal window the player watches.
+  { ...setup("setup.base", false, ["macos"]), needs: ["gui", "sudo"], undo: "none", progress: true, secret: { via: ["tool"] }, resources: { disk: "20Gi" } },
+  ...["setup.brew", "setup.alta-os", "setup.machine"].map(id => ({
+    ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), needs: ["sudo"], undo: "none", progress: true,
+    secret: { via: ["page", "terminal"] }, args: { password: { kind: "secret", required: false } },
+  })),
+  // A Terminal window on the player's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
+  // world (has: []) answers 409 before any probe.
+  { ...setup("setup.claude-signin", true, MAC_LINUX), file: "setup-signin.mjs", needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
+  { ...setup("setup.openai-signin", true, MAC_LINUX), file: "setup-signin.mjs", needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
+  { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
+    args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
+  { ...setup("setup.daemon-name", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40 } } },
+  ...["setup.alta-plan", "setup.alta-apply", "setup.alta-check"].map(id => ({
+    ...setup(id, true, MAC_LINUX), file: "setup-alta.mjs", lot: "E", writes: id === "setup.alta-apply",
+    ...(id === "setup.alta-apply" ? { undo: "command", progress: true, secret: { via: ["page"] } } : {}),
+    args: {
+      part: ALTA_PARTS,
+      steps: { kind: "text", pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
+      model: { kind: "choice", values: ["local", "claude", "codex"], required: false },
+      channel: { kind: "choice", values: ["telegram", "none"], required: false },
+      embeddings: { kind: "choice", values: ["ollama", "cloud"], required: false },
+      // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
+      with: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
+      slug: { kind: "text", pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
+      group: { kind: "text", pattern: "^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$", required: false },
+      company: { kind: "boolean", required: false },
+      display_name: { kind: "text", max: 80, required: false },
+      language: { kind: "text", max: 40, required: false },
+      timezone: { kind: "text", pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", required: false },
+      telegram: { kind: "text", pattern: "^(-100[0-9]{5,20}|skip)$", required: false },
+      default_model: { kind: "text", pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", required: false },
+      // apply only: the secrets a part may need, handed to the engine on its standard input (alta-step --secrets-stdin).
+      ...(id === "setup.alta-apply" ? {
+        telegram_token: { kind: "secret", required: false },
+        embeddings_key: { kind: "secret", required: false },
+        embeddings_provider: { kind: "choice", values: ["openai", "voyage"], required: false },
+      } : {}),
+    },
+  })),
+  // Sign-in with a tool's own command line (core/runs/signin.ts holds the closed table of tools, the same ids as
+  // SIGNIN_TOOLS here): a link shown in the page, a code asked while it runs (`asks`), a token, or a Terminal window.
+  // llm.signin is the same run for packs written before signin.cli.
+  { id: "llm.signin", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "D2/H5", args: { mind: ["claude", "codex"] },
+    undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code", installs: { pkgArg: "mind" } },
+  { id: "signin.cli", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "L", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
+    installs: { pkgArg: "tool" },
+    args: { tool: SIGNIN_TOOLS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: "^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$", max: 2000, required: false },
+      token: { kind: "secret", required: false } } },
+  { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
+  { id: "openclaw.config-set", file: "openclaw-config.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
+    args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
+  { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
+  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["openclaw", "alta"] } },
+  { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
+  { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
+    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+  { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",
+    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },
+  { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "prefs.set", file: "prefs-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "E", undo: "auto",
+    args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },
+  { id: "backup.init", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
+    args: { connector: ["local-disk", "r2"], target: { kind: "path", required: false },
+      endpoint: { kind: "text", pattern: "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$", required: false },
+      bucket: { kind: "text", pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", required: false },
+      key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
+  { id: "backup.run", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.restore-test", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "tablet.pair", file: "tablet-pair.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", undo: "command", secret: { via: ["page", "terminal"] },
+    installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
+  { id: "voice.hear", file: "voice-hear.mjs", cap: "ask", os: ["macos"], hosted: false, writes: false, lot: "V", needs: ["audio"], capture: "audio", args: {} },
+  { id: "voice.make", file: "voice-make.mjs", cap: "install", os: ["macos"], hosted: false, writes: true, lot: "V", needs: ["audio"], capture: "audio", undo: "auto", progress: true,
+    installs: { workflow: "local-voice" },
+    args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
+  { id: "voice.say", file: "voice-say.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "V", needs: ["audio"], card: "none", args: { line: ["hello"] } },
+  { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
+  // Agent Charts (docs/standards/alta-chart-0.1.md §19): agents of a chart, and the repairs a grant may run.
+  { id: "agent.create", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "archive",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  { id: "service.restart", file: "service-restart.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto",
+    args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
+  { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
+    args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
+  { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
+  // No real command verified yet: in the list, its file comes when one is.
+  { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
+  { id: "gateway.recover", file: "gateway-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
+  { id: "openclaw.read", file: "openclaw-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lot: "A", card: "none", args: { what: ["update", "memory"] } },
+];
+
+export const executorInfo = id => EXECUTORS.find(e => e.id === id) ?? null;
+
+/** Can this executor run on this host? Decided before any probe. */
+export function unsupported(info, host) {
+  if (!info.os.includes(host.os)) return { reason: "os", detail: `only on ${info.os.join(", ")}` };
+  if (host.mode === "hosted" && !info.hosted) return { reason: "hosted", detail: "not available in a hosted world" };
+  const missing = (info.needs ?? []).filter(n => !host.has.includes(n));
+  if (missing.length) return { reason: "needs", detail: `needs ${missing.join(", ")}` };
+  return null;
+}

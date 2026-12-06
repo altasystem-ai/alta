@@ -1,0 +1,2 @@
+quests true 0
+false step.kind quests[0].steps[0].kind

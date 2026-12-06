@@ -1,0 +1,2 @@
+CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
+night-reading            1.0.0      quest-pack  local           community      One quest a night: read ten pages before sleep.
