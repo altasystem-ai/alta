@@ -43,7 +43,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs",
+      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);

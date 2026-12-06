@@ -2,7 +2,7 @@
 // statuses, and the rule that a finding never quotes what it found. Runs on temporary copies of an example chart.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-ignore: plain ESM script
@@ -166,5 +166,20 @@ describe("moderation for the index build", () => {
     const md = summary([{ folder: "charts/x", status: "warn", files: 1, findings: [{ file: "A.md", line: 2, rule: "undeclared-host", level: "warn", says: RULES["undeclared-host"].says }] }]);
     expect(md).toContain("| `charts/x` | warn | 1 |");
     expect(md).toContain("- `A.md` line 2: undeclared-host (warn)");
+  });
+});
+
+describe("the tools run in the charts repository, outside this one", () => {
+  it("needs.mjs is the build of core/charts/needs.ts of today (node scripts/registry-needs.mjs)", () => {
+    expect(() => execFileSync(process.execPath, [join(process.cwd(), "scripts", "registry-needs.mjs"), "--check"], { encoding: "utf8" })).not.toThrow();
+  });
+  it("import nothing outside registry/: a copy of the template alone audits a chart", () => {
+    const copy = join(realpathSync(mkdtempSync(join(tmpdir(), "alta-registry-copy-"))), "registry");
+    cpSync(REG, copy, { recursive: true });
+    for (const f of readdirSync(join(copy, "tools")).filter(f => f.endsWith(".mjs"))) {
+      expect(readFileSync(join(copy, "tools", f), "utf8"), f).not.toMatch(/from\s+"\.\.\//);
+    }
+    const out = execFileSync(process.execPath, [join(copy, "tools", "audit-text.mjs"), join(copy, "charts", "note-keeper")], { encoding: "utf8", cwd: copy });
+    expect(out).toMatch(/^pass\s/);
   });
 });
