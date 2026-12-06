@@ -44,9 +44,11 @@ export function pulledRoots() {
   return readdirSync(r).filter(n => !n.startsWith(".") && RP.repoNameProblem(n) === undefined).sort().map(n => join(r, n)).filter(d => { try { return statSync(d).isDirectory(); } catch { return false; } });
 }
 
-/** The repositories added, with their cached index when it is there and valid. */
+/** The repositories added, with their cached index when it is there and valid. No repos.json yet: the official
+ *  catalogue only (`alta`, DEFAULT_REPO), as `alta repo update` reads it, so the index that command fetched shows here. */
 export function repositories() {
-  const doc = readJson(join(base(), ".config/alta/repos.json"));
+  const file = join(base(), ".config/alta/repos.json");
+  const doc = existsSync(file) ? readJson(file) : RP.defaultRepos();
   if (!doc || RP.checkRepos(doc, rules()).length) return [];
   return doc.repos.map(r => {
     const dir = join(base(), ".cache/alta/repos", r.name);
