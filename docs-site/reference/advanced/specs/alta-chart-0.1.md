@@ -493,7 +493,7 @@ Rules:
 ## 6. Support and resources
 
 `support` is the `Support` of [platform](platform), unchanged. `resources` is the block of
-[resources](resources), written like Kubernetes requests:
+[resources](resources):
 
 ```json
 "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi", "gpu": true, "arch": ["arm64"] }
@@ -1373,7 +1373,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 
 ## 20. Command line
 
-The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository.
+The words are the ones package managers use: a chart, its values, a release and its revision, a repository.
 
 ```
 alta chart new <dir> [--kind agent|team|module|skill|quest-pack|universe]

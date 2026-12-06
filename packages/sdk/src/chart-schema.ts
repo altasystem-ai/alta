@@ -196,7 +196,7 @@ export const CHART_ROOT: Schema = {
     icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
     changes: text("What changed in this version, in plain words"),
     support: d("Where it runs: systems, hosted, needs.", ref("support")),
-    resources: d("What it needs of the machine, like Kubernetes requests.", ref("resources")),
+    resources: d("What it needs of the machine (resources, any subset).", ref("resources")),
     requires: d("What must be there first.", obj({
       alta: d("The Alta OS version range.", str()),
       runtime: d("The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`).", { type: "object", propertyNames: { pattern: RUNTIME_ID.source }, additionalProperties: str() }),

@@ -6,7 +6,7 @@
   {
    "object": "resources",
    "anchor": "resources",
-   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "description": "What it needs of the machine, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
    "fields": [
     {
      "name": "cpu",
@@ -23,7 +23,7 @@
      "depth": 0,
      "type": "number | string",
      "required": false,
-     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "description": "Total memory, a quantity with a binary or decimal suffix: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
      "bounds": "more than 0"
     },
     {

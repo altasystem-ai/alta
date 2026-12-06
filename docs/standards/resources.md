@@ -8,7 +8,7 @@ Code: `core/platform/resources.ts` (types, parsing, `missing`, `shortText`), `co
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
 ```ts
-interface Resources {          // any subset, written like Kubernetes resources
+interface Resources {          // any subset
   cpu?: number | string;       // cores: 4, "4", "500m" (half a core); at most 1024
   memory?: number | string;    // total memory: bytes, or "16Gi", "512Mi" (binary), "16G" (decimal)
   disk?: number | string;      // free space on the volume of the player's home

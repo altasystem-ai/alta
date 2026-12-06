@@ -29,7 +29,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |
 | [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 15 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
 | [`core/platform/platform.ts`](./platform-platform) | 28 | Compatibility by operating system (PLAN-V2 §2.6): |
-| [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
+| [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine (docs/standards/ resources.md): |
 | [`core/quests/sources/common.ts`](./quests-sources-common) | 8 | Shared by the quest sources (lot Q2): |
 | [`core/quests/sources/index.ts`](./quests-sources-index) | 6 | Generated quests (lot Q2): |
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |

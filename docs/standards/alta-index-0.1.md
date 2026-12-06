@@ -15,8 +15,8 @@ only when asked (`alta repo update`), searches them offline (`alta search`) and 
 (`alta pull`). Installing stays what it is: the machine's server, its plan cards and the owner's yes
 ([alta-chart-0.1](alta-chart-0.1.md) §15).
 
-It follows Helm's chart repository (`index.yaml`: every version of every chart, with its digest and its URLs) and
-Artifact Hub's repository metadata (who publishes, where to report), in JSON, with what an agent package needs to be
+It lists every version of every chart, with its digest and its URLs, and the repository's metadata (who publishes,
+where to report), in JSON, with what an agent package needs to be
 judged before install: locality, services, capabilities, an audit status.
 
 ## 1. Relation to `alta.catalog/0.2`

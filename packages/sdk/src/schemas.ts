@@ -40,7 +40,7 @@ const isType = (t: string): Schema => ({ properties: { type: { const: t } }, req
 
 // ---------------------------------------------------------------- shared definitions
 
-/** A quantity of bytes as Kubernetes writes it (core/platform/resources.ts parseBytes). */
+/** A quantity of bytes with a binary or decimal suffix (core/platform/resources.ts parseBytes). */
 const QUANTITY = "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$";
 
 const COMMON: Record<string, Schema> = {

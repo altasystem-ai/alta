@@ -1,4 +1,4 @@
-// What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/
+// What a step, a choice or an executor needs of the machine (docs/standards/
 // resources.md): `{ cpu: 4, memory: "16Gi", disk: "20Gi", gpu: true, arch: ["arm64"] }`, any subset. The server
 // measures the machine read only (Host.machine, server/lib/mode.mjs); `missing()` says what falls short, and
 // `shortText()` says it to the player in one line ("Needs 16 GB of memory (this machine: 8 GB)"). A resource the server

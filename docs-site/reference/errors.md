@@ -476,13 +476,13 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 `resources.memory` is not a quantity of memory.
 
-**Fix:** Write a quantity like Kubernetes: `"16Gi"`, `"512Mi"` (binary) or `"16G"` (decimal).
+**Fix:** Write a quantity with a binary or decimal suffix: `"16Gi"`, `"512Mi"` (binary) or `"16G"` (decimal).
 
 ### `resources.disk` {#resources-disk}
 
 `resources.disk` is not a quantity of free disk.
 
-**Fix:** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the player's home.
+**Fix:** Write a quantity with a binary or decimal suffix: `"20Gi"`, the free space needed on the volume of the player's home.
 
 ### `resources.gpu` {#resources-gpu}
 
