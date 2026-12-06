@@ -35,7 +35,7 @@ grep -q "add-generic-password -U -s alta-backup-r2 -a access-key-id .* -w $KID" 
 ! grep -q -e $KID -e $SEC $H/security.argv && [[ $out != *$SEC* && $out != *$KID* ]] \
   && ok "no key in any argv of security, nor in the answer" || ko "a key leaked: $(cat $H/security.argv)"
 Y=$H/.config/alta/backup/r2.yaml
-[[ -f $Y && $(stat -f %Lp $Y) == 600 ]] && grep -q 'endpoint: "https://acc123.r2.cloudflarestorage.com"' $Y && grep -q 'bucket: "alta-backup-test"' $Y \
+[[ -f $Y && $(stat -c %a $Y 2>/dev/null || stat -f %Lp $Y) == 600 ]] && grep -q 'endpoint: "https://acc123.r2.cloudflarestorage.com"' $Y && grep -q 'bucket: "alta-backup-test"' $Y \
   && ! grep -q -e $KID -e $SEC $Y && ok "r2.yaml: endpoint and bucket, mode 600, no key" || ko "r2.yaml: $(cat $Y 2>&1)"
 print "# mine" >> $Y
 out=$(lines $KID $SEC | r2 --endpoint https://other.example.com --bucket other-bucket); rc=$?
