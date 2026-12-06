@@ -46,8 +46,18 @@ export async function ocJson(args, opts) {
   try { return { ...r, json: JSON.parse(r.out) }; } catch { return { ...r, json: null }; }
 }
 
-/** The first line of an error, for the run's result (never used on a command that was given a secret). */
-export const why = (r, fallback) => (r.aborted ? "cancelled" : (r.err.trim().split("\n").find(Boolean) ?? "").slice(0, 200) || fallback);
+/**
+ * The line of a program's error output that says what went wrong, for the run's result (never used on a command that
+ * was given a secret): a line naming an error first ("Error: node:sqlite is unavailable"), else the first line that is
+ * not Node's own noise (a "(node:123) …Warning", a stack frame, the file and caret of a thrown error).
+ */
+export function errorLine(err) {
+  const lines = String(err ?? "").split("\n").map(l => l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim()).filter(Boolean);
+  const noise = l => /^\(node:\d+\)|^at\s|^\^+$|^(?:file|node):\S*$|^(?:file|node):\S+:\d+$|^Node\.js v\d/.test(l);
+  const said = lines.filter(l => !noise(l));
+  return (said.find(l => /\b[A-Za-z]*Error\b|\berror:|\bunavailable\b|\brequires?\b/i.test(l)) ?? said[0] ?? "").slice(0, 200);
+}
+export const why = (r, fallback) => (r.aborted ? "cancelled" : errorLine(r.err) || fallback);
 
 /** A card's words in both languages. */
 export const say = (en, fr) => ({ en, fr });

@@ -228,6 +228,21 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
   });
 });
 
+describe("a plan on a busy machine", () => {
+  let s: Running;
+  // Every OpenClaw command takes 3 s (a loaded VM, a Gateway starting): the checks of the game wait for it, a plan never.
+  beforeAll(async () => { s = await startServer(["--allow-setup"], { FAKE_OPENCLAW_DELAY_MS: "3000" }); });
+  afterAll(() => s?.stop());
+  it("a step's plan answers without waiting for a round of checks", async () => {
+    const H = { "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" };
+    const t0 = Date.now();
+    const r = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H, body: JSON.stringify({ quest: "core.wake", step: "signin-claude", values: {} }) });
+    expect(r.status).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(2500);
+    expect(calls(s.home).filter(c => c.bin === "openclaw")).toEqual([]);
+  });
+});
+
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
     expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs"]);

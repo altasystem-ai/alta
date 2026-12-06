@@ -28,14 +28,17 @@ import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 export const NAME = /^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,39}$/u;
 const setArgs = name => ["agents", "set-identity", "--agent", "main", "--name", name, "--json"];
 
-/** The name of main now: a string ("" when none), or null when OpenClaw did not answer. */
-async function nameNow(signal) {
+/** The name of main now: a string ("" when none), or null when OpenClaw did not answer (`said`: its error line). */
+async function nameNow(signal, said) {
   const r = await ocJson(["agents", "list", "--json"], { signal, timeout: 20000 });
   const list = Array.isArray(r.json) ? r.json : Array.isArray(r.json?.agents) ? r.json.agents : null;
-  if (!r.ok || !list) return null;
+  if (!r.ok || !list) { said?.(r); return null; }
   const main = list.find(x => x?.id === "main");
   return main ? String(main.identityName ?? "") : "";
 }
+
+/** A command that failed: its own error line in the run's log, as an "Error:" line the page shows (core/runs/card.ts). */
+const failed = (r, fallback, log) => { const w = why(r, fallback); if (!r.aborted) log?.(/^Error:/.test(w) ? w : `Error: ${w}`); return w; };
 
 const clean = a => String(a.name).trim();
 
@@ -89,11 +92,12 @@ export default {
     };
   },
   async run(a, { signal, log } = {}) {
-    const before = await nameNow(signal);
-    if (before === null) return { ok: false, error: "openclaw agents list did not answer" };
+    let error = "openclaw agents list did not answer";
+    const before = await nameNow(signal, r => { error = failed(r, error, log); });
+    if (before === null) return { ok: false, error };
     const r = await oc(setArgs(clean(a)), { signal, timeout: 30000 });
     log?.(r.ok ? "name set" : "name not set");
-    if (!r.ok) return { ok: false, error: why(r, "openclaw agents set-identity failed") };
+    if (!r.ok) return { ok: false, error: failed(r, "openclaw agents set-identity failed", log) };
     // The config has the name: IDENTITY.md follows. A failure there leaves the config named (the proof holds).
     let identityMd = null;
     try { identityMd = await writeIdentityMd(clean(a), log); } catch { log?.("IDENTITY.md not written"); }

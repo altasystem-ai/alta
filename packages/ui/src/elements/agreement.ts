@@ -72,7 +72,7 @@ export class AltaAgreement extends AltaElement {
     this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? (empty?.label ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome")) : verb);
     // Never removed while it works: disabled for the hand, still reachable and named.
     this.attr(action, "aria-disabled", off ? "true" : null);
-    this.attr(action, "aria-busy", busy ? "true" : null);
+    this.attr(action, "aria-busy", busy || s?.state === "planning" ? "true" : null);
 
     let alternative: HTMLButtonElement | null = null;
     const ways = s?.plan?.card.ways ?? [];
@@ -91,8 +91,10 @@ export class AltaAgreement extends AltaElement {
     const noteKey: StringKey | null =
       state === "refused" ? (s?.refusal === "busy" ? "agree.refused.busy" : s?.refusal === "capability" ? "agree.refused.capability" : "agree.refused")
       : state === "declined" ? "agree.declined"
-      : s?.secretsComing ? "secret.unavailable" : null;
-    if (noteKey) { note = this.node("note", "p", "note", state === "refused" ? { role: "alert" } : {}); this.text(note, this.t(noteKey)); }
+      : s?.secretsComing ? "secret.unavailable"
+      // The plan is still being read (a busy machine can take a while): said, never a silent greyed button.
+      : s?.state === "planning" ? "agree.preparing" : null;
+    if (noteKey) { note = this.node("note", "p", "note", state === "refused" ? { role: "alert" } : noteKey === "agree.preparing" ? { role: "status" } : {}); this.text(note, this.t(noteKey)); }
     let again: HTMLButtonElement | null = null;
     if (state === "refused" || state === "declined") {
       again = this.button("again", "again", () => this.storeOf?.send({ type: "plan" }));

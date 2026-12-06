@@ -65,6 +65,9 @@ export function signinCells(p: Params) {
 export function signinLive(p: Params): HTMLElement {
   const scenario = p.q.get("scenario") ?? "signin-link";
   const client = createFakeClient(scenario, { executor: "signin.cli" });
+  // `&slow=<ms>`: the plan answers late (a busy machine), so the wait before the button turns on is seen.
+  const slow = Number(p.q.get("slow") ?? 0);
+  if (slow > 0) { const plan = client.plan.bind(client); client.plan = t => new Promise(r => setTimeout(r, slow)).then(() => plan(t)); }
   const flow = (p.q.get("flow") ?? { "signin-device": "device-code", "signin-email": "email-link", "signin-secret": "secret", "signin-tool": "tool-browser" }[scenario] ?? "link-code") as SigninFlow;
   const tool = p.q.get("tool") ?? (flow === "device-code" || flow === "secret" ? "codex" : flow === "email-link" ? "practice" : "claude");
   // `&expire`: the clock jumps 16 minutes at each reading, so the link expires at the second.

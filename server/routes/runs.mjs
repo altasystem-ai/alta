@@ -9,7 +9,7 @@
 // in a response. The body of an agreement is 16 KB at most.
 
 import { readBody, send } from "../http.mjs";
-import { game } from "../game.mjs";
+import { quests } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
@@ -23,7 +23,8 @@ const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
 /** The step `step` of the quest `quest` in this server's game (never a step sent by the page). */
 async function findStep(quest, step) {
   if (typeof quest !== "string" || !ID.test(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
-  const { game: g } = await game();
+  // The quests only: a plan never waits for the checks of the whole game (GET /api/game runs them).
+  const { g } = await quests();
   for (const b of g?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === quest) {
     const s = (q.steps ?? []).find(x => x.id === step);
     if (s) return s;

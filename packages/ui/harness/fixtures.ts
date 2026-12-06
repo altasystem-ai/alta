@@ -41,7 +41,7 @@ export const FIXTURES: Record<string, Mount> = {
   "secret-step"(provider, p) {
     stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, secretStep(p)));
   },
-  /** A sign-in played live: ?c=signin-live&scenario=signin-link|signin-link-wrong|signin-device|signin-email|signin-secret|signin-tool|signin-expire */
+  /** A sign-in played live: ?c=signin-live&scenario=signin-link|signin-link-wrong|signin-device|signin-email|signin-secret|signin-tool|signin-expire (&slow=<ms>: the plan answers late) */
   "signin-live"(provider, p) {
     stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, signinLive(p)));
   },

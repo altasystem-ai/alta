@@ -44,6 +44,18 @@ test("link and code: a real link to the tool's host, the code pasted once, then 
   expect(page.url()).not.toContain(CODE);
 });
 
+test("a plan that answers late: the button says it is getting ready, then turns on", async ({ page }) => {
+  await open(page, "c=signin-live&scenario=signin-link&slow=1500");
+  const button = page.getByRole("button", { name: "Sign in", exact: true });
+  await expect(signin(page)).toHaveAttribute("data-state", "planning");
+  await expect(page.getByRole("status")).toHaveText("Getting it ready… the button turns on in a moment.");
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(signin(page)).toHaveAttribute("data-state", "ready", { timeout: 10_000 });
+  await expect(page.getByText("Getting it ready…")).toHaveCount(0);
+  await expect(button).not.toHaveAttribute("aria-disabled", "true");
+});
+
 test("a wrong code: said as an alert, the field emptied and focused again", async ({ page }) => {
   await open(page, "c=signin-live&scenario=signin-link-wrong");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

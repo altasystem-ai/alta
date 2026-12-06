@@ -78,7 +78,12 @@ let freshAt = 0;
  */
 export function freshen() { if (Date.now() - freshAt > 2000) { freshAt = Date.now(); checkCache.at = 0; forgetModels(); forgetChannels(); forgetNodes(); } }
 
-export async function game() {
+/**
+ * The game's quests as this server serves them: the game file (or its snapshot), the quest fragments and the installed
+ * charts merged in. Files only, no check: a plan of a step (routes/runs.mjs) never waits for a round of checks, each of
+ * which may run the runtime's own program (slow on a busy machine).
+ */
+export async function quests() {
   const w = await world();
   let g, gameSource;
   try {
@@ -91,6 +96,11 @@ export async function game() {
   // The installed Agent Charts: each becomes its install (and, when asked, remove) quest (docs/standards/alta-chart-0.1.md §15).
   const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(describeHost()), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
+  return { w, g, gameSource, frags, charts };
+}
+
+export async function game() {
+  const { w, g, gameSource, frags, charts } = await quests();
   const bridges = await readJson(BRIDGES);
   const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid))]);
   if (!checkCache.value || checkCache.key !== key || Date.now() - checkCache.at > 20000) {

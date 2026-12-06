@@ -40,6 +40,7 @@ export const en = {
   "agree.verb.signin": "Sign in",
   "agree.verb.turnOn": "Turn on",
   "agree.verb.open": "Open",
+  "agree.preparing": "Getting it ready… the button turns on in a moment.",
   "agree.agreeing": "Starting…",
   "agree.agreed": "Started",
   "agree.fill": "Fill in {field} first",
