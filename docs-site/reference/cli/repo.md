@@ -91,7 +91,7 @@ alta repo list
 modules         12 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
-alta             - charts  https://charts.altasystem.ai/index.json  never updated (alta repo update)
+alta             - charts  https://registry.altasystem.ai/index.json  never updated (alta repo update)
 ```
 
 <p class="alta-api-caption">Add a repository, with its public key</p>

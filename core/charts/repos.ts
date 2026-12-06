@@ -16,7 +16,7 @@ export const emptyRepos = (): Repos => ({ schema: REPOS_SCHEMA, repos: [] });
  *  removable like any other (the file written then no longer holds it). Nothing is fetched until the owner types
  *  `alta repo update`. TODO(owner): pin the index key (`key: { alg: "ed25519", public }`) once the official key exists
  *  (docs/oss/DECISIONS.md, D7); until then `alta repo update` refuses its index (no key to check it with). */
-export const DEFAULT_REPO: RepoEntry = { name: "alta", url: "https://charts.altasystem.ai/index.json", added: "2026-12-06T00:00:00Z" };
+export const DEFAULT_REPO: RepoEntry = { name: "alta", url: "https://registry.altasystem.ai/index.json", added: "2026-12-06T00:00:00Z" };
 export const defaultRepos = (): Repos => ({ schema: REPOS_SCHEMA, repos: [{ ...DEFAULT_REPO }] });
 
 /** Why a repository name cannot be used (undefined = it can). */

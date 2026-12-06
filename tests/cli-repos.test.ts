@@ -96,7 +96,7 @@ describe("a repository served on 127.0.0.1", () => {
   it("the catalogue Alta runs (alta) is known by default, listed, and removable; nothing is fetched", async () => {
     const f = join(home, ".config/alta/repos.json");
     expect(existsSync(f)).toBe(false);
-    expect((await alta(["repo", "list"])).out).toMatch(/alta +- charts +https:\/\/charts\.altasystem\.ai\/index\.json/);
+    expect((await alta(["repo", "list"])).out).toMatch(/alta +- charts +https:\/\/registry\.altasystem\.ai\/index\.json/);
     const rm = await alta(["repo", "remove", "alta"]);
     expect(rm.code, rm.err).toBe(EXIT.ok);
     expect(JSON.parse(readFileSync(f, "utf8")).repos).toEqual([]);

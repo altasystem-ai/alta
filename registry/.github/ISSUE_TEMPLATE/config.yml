@@ -2,7 +2,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem privately
-    url: https://github.com/altasystem-ai/charts/security/advisories/new
+    url: https://github.com/altasystem-ai/registry/security/advisories/new
     about: A harmful chart you would rather not describe in public. Only moderators read it.
   - name: A problem with Alta itself (the game, alta, the standards)
     url: https://github.com/altasystem-ai/alta/issues
