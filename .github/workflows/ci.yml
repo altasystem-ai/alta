@@ -133,8 +133,6 @@ jobs:
     if: ${{ needs.preflight.outputs.engine == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    # The engine suite is written for macOS (BSD tools). The Linux run is informative until it is proven green there.
-    continue-on-error: ${{ matrix.os == 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
