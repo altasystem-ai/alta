@@ -12,6 +12,8 @@ const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const text = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const PACKAGES = { "packages/sdk": "@altasystem/sdk", "packages/ui-core": "@altasystem/ui-core", "packages/ui": "@altasystem/ui", "tools/cli": "@altasystem/cli" } as const;
+/** Opened to npm (no `"private"`): the CLI first, published by hand once (scripts/publish-cli.sh), then by release.yml. */
+const PUBLISHED = new Set<string>(["@altasystem/cli"]);
 /** In the tests the examples run on the sources (vitest compiles them), so no build is needed and none is raced. */
 const SOURCE: Record<string, string> = {
   "@altasystem/sdk": "packages/sdk/src/index.ts",
@@ -47,7 +49,8 @@ describe("the package manifests", () => {
   for (const [dir, name] of Object.entries(PACKAGES)) it(name, () => {
     const pkg = json(`${dir}/package.json`);
     expect(pkg.name).toBe(name);
-    expect(pkg.private).toBe(true); // ready to publish, not published
+    if (PUBLISHED.has(name)) expect(pkg.private).toBeUndefined();
+    else expect(pkg.private).toBe(true); // ready to publish, not published
     expect(pkg.license).toBe("Apache-2.0");
     expect(text(`${dir}/LICENSE`)).toBe(text("LICENSES/Apache-2.0.txt"));
     expect(pkg.version).toMatch(/^0\.\d+\.\d+$/);
@@ -74,7 +77,7 @@ describe("the package manifests", () => {
   });
   it("the CLI ships its bundle and its bin, not its sources", () => {
     const pkg = json("tools/cli/package.json");
-    expect(pkg.bin).toEqual({ alta: "./bin/alta.mjs" });
+    expect(pkg.bin).toEqual({ alta: "bin/alta.mjs" }); // without "./": npm 11 drops such a bin entry at publish
     expect(pkg.files).toEqual(["bin", "dist/alta.js", "README.md", "LICENSE", "CHANGELOG.md"]);
   });
 });

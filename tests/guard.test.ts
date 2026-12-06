@@ -2,11 +2,11 @@
 // a round reads the alive proofs, asks while nothing is granted or the machine switch is off, runs only a granted
 // repair, counts success only when the proof passes again, and writes the Guardian's ledger. Then the same through the
 // server's API and `alta repairs`, and `server.mjs --guard-once` as the job runs it.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sandboxEnv } from "./helpers/server";
+import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -103,20 +103,16 @@ describe("the guard loop", () => {
 });
 
 describe("through the server and alta repairs", () => {
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const base = `http://127.0.0.1:${port}`;
-  const H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
-  let proc: any;
+  // The port is the one the system picks: base and Origin are known once the server listens.
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const cli = async (...argv: string[]) => { const out: string[] = [], err: string[] = []; const code = await main([...argv, "--server", base], { out: s => out.push(s), err: s => err.push(s), cwd: ROOT }); return { code, out: out.join("\n"), err: err.join("\n") }; };
   beforeAll(async () => {
-    proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install"], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "";
-    proc.stdout.on("data", (c: Buffer) => { out += c; }); proc.stderr.on("data", (c: Buffer) => { out += c; });
-    for (let i = 0; i < 160 && !/World server on/.test(out); i++) await new Promise(r => setTimeout(r, 50));
-    if (!/World server on/.test(out)) throw new Error(out);
+    srv = await launchServer(["--allow-install"], { env });
+    base = srv.base;
+    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
-  afterAll(() => proc?.kill());
+  afterAll(() => srv?.stop());
 
   it("the install plan lists the repairs, every box unticked; a box the owner ticks becomes a grant", async () => {
     const t = await post("/api/charts/template", { id: "alta-os" });
