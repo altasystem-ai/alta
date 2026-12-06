@@ -50,6 +50,7 @@
     "electron@45.6.1": true
   },
   "overrides": {
+    "tar": "^8.0.2",
     "app-builder-lib": {
       "minimatch": "^11.0.10",
       "@electron/asar": "^4.3.4",
