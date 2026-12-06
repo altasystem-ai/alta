@@ -7,7 +7,7 @@ that draws your real machine as a world: every quest is a real setup step, and i
 proves it is done.
 
 - Docs: [docs.altasystem.ai](https://docs.altasystem.ai)
-- Chart catalogue: [charts.altasystem.ai](https://charts.altasystem.ai) (its sources: [altasystem-ai/charts](https://github.com/altasystem-ai/charts))
+- Chart catalogue: [registry.altasystem.ai](https://registry.altasystem.ai) (its sources: [altasystem-ai/registry](https://github.com/altasystem-ai/registry))
 - Code: [github.com/altasystem-ai/alta](https://github.com/altasystem-ai/alta)
 
 ![The game in demo state: the tracked quests panel, with a campaign quest and two daily quests](docs-site/public/shots/quickstart-game.png)

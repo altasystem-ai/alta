@@ -49,7 +49,7 @@ alta repo list
 
 <Step title="Récupère les index" id="update">
 
-`alta repo update` récupère l'index de chaque dépôt, ou de celui que tu nommes (ici, celui que tu viens d'ajouter). Ta machine connaît aussi dès le départ le catalogue que tient Alta, `alta` (`https://charts.altasystem.ai/index.json`) : `alta repo remove alta` l'enlève. Il n'envoie rien sur toi ni sur ta machine : une requête par index, avec seulement `alta-cli/<version>` comme user agent, et il ne redemande l'index que s'il a changé.
+`alta repo update` récupère l'index de chaque dépôt, ou de celui que tu nommes (ici, celui que tu viens d'ajouter). Ta machine connaît aussi dès le départ le catalogue que tient Alta, `alta` (`https://registry.altasystem.ai/index.json`) : `alta repo remove alta` l'enlève. Il n'envoie rien sur toi ni sur ta machine : une requête par index, avec seulement `alta-cli/<version>` comme user agent, et il ne redemande l'index que s'il a changé.
 
 ```sh [Terminal]
 alta repo update community

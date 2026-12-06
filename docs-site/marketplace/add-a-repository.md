@@ -49,7 +49,7 @@ alta repo list
 
 <Step title="Fetch the indexes" id="update">
 
-`alta repo update` fetches the index of every repository, or of the one you name (here, the one you just added). Your machine also knows the catalogue Alta runs, `alta` (`https://charts.altasystem.ai/index.json`), from the start: `alta repo remove alta` takes it away. It sends nothing about you or your machine: one request per index, with only `alta-cli/<version>` as its user agent, and it asks for the index again only if it changed.
+`alta repo update` fetches the index of every repository, or of the one you name (here, the one you just added). Your machine also knows the catalogue Alta runs, `alta` (`https://registry.altasystem.ai/index.json`), from the start: `alta repo remove alta` takes it away. It sends nothing about you or your machine: one request per index, with only `alta-cli/<version>` as its user agent, and it asks for the index again only if it changed.
 
 ```sh [Terminal]
 alta repo update community

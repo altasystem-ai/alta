@@ -45,7 +45,7 @@ publisher.
 
 ## Docs, catalogue and Mac app (prepared, not run)
 
-Hosts: docs at https://docs.altasystem.ai, the charts catalogue at https://charts.altasystem.ai (its
+Hosts: docs at https://docs.altasystem.ai, the charts catalogue at https://registry.altasystem.ai (its
 `index.json` is the default repository `alta` of `alta repo`), the game's site at https://world.altasystem.ai
 (os.altasystem.ai redirects there), the worlds on `*.altaworlds.com`. DNS is the owner's.
 
@@ -54,10 +54,10 @@ Hosts: docs at https://docs.altasystem.ai, the charts catalogue at https://chart
   `docs-deploy` (deployment branch `main` only) with the secrets `CLOUDFLARE_API_TOKEN` (a token limited to
   "Cloudflare Pages: Edit" on that account) and `CLOUDFLARE_ACCOUNT_ID`; then set the repository variable
   `DOCS_DEPLOY_ENABLED` to `true`. The job runs only on a push to `main` of the public repository.
-- **Catalogue** (`registry/.github/workflows/index.yml`, in `altasystem-ai/charts`): create the Pages project
-  `alta-charts` and its domain `charts.altasystem.ai`; in the environment `index-signing` (branch `main` only), add
+- **Catalogue** (`registry/.github/workflows/index.yml`, in `altasystem-ai/registry`): create the Pages project
+  `alta-charts` and its domain `registry.altasystem.ai`; in the environment `index-signing` (branch `main` only), add
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` next to `CHARTS_INDEX_SIGNING_KEY`; set the variables
-  `CHARTS_INDEX_URL=https://charts.altasystem.ai/index.json`, `CHARTS_ARCHIVES_URL=https://charts.altasystem.ai/archives`,
+  `CHARTS_INDEX_URL=https://registry.altasystem.ai/index.json`, `CHARTS_ARCHIVES_URL=https://registry.altasystem.ai/archives`,
   `CHARTS_INDEX_KEY_ID`, then `CHARTS_INDEX_ENABLED=true`. Once the official key exists (D7), pin its public half in
   `DEFAULT_REPO` (`core/charts/repos.ts`): until then `alta repo update alta` refuses the index.
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local

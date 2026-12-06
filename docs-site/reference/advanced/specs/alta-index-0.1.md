@@ -160,7 +160,7 @@ The base folder is the home folder; `ALTA_HOME` replaces it (tests), then `WORLD
 | `~/.cache/alta/repos/<name>/index.json` (+ `index.json.sig`, `meta.json`: date, ETag, signature state) | `alta.index/0.1` | `alta repo update` |
 | `~/.local/share/alta/charts/<repo>/<id>/` | a chart folder, its digest checked | `alta pull` |
 
-With no `repos.json` yet, a machine knows one repository: `alta`, `https://charts.altasystem.ai/index.json` (the
+With no `repos.json` yet, a machine knows one repository: `alta`, `https://registry.altasystem.ai/index.json` (the
 catalogue Alta runs). It is listed and removable like any other; nothing is fetched until `alta repo update`.
 
 A repository name is `^[a-z][a-z0-9-]{1,31}$`, and not one of the names of the local folders (`modules`, `agents`,

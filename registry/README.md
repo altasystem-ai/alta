@@ -10,9 +10,9 @@ anything happens.
 ## Use it
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/charts/main/index-key.pub
+curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/registry/main/index-key.pub
 alta repo remove alta     # alta knows this catalogue by default, as "alta", without its key: add it again with it
-alta repo add alta https://charts.altasystem.ai/index.json --key index-key.pub
+alta repo add alta https://registry.altasystem.ai/index.json --key index-key.pub
 alta repo update alta
 alta search notes
 alta pull note-keeper
@@ -55,7 +55,7 @@ Audit statuses: `pass`, `warn` and `review` can be installed (`warn` and `review
 | `repo.json` | this repository's block of the index | moderators |
 | `CODEOWNERS` | who reviews what; one line per chart ties it to its publisher | moderators |
 | `tools/` | the checks the pull requests and the index run | moderators |
-| `index.json`, `index.json.sig`, `archives/` | built and signed on the main branch by CI, served by Cloudflare Pages (project `alta-charts`, https://charts.altasystem.ai); never in a pull request | CI only |
+| `index.json`, `index.json.sig`, `archives/` | built and signed on the main branch by CI, served by Cloudflare Pages (project `alta-charts`, https://registry.altasystem.ai); never in a pull request | CI only |
 
 The format is `alta.index/0.1`, described in Alta's standards (`docs/standards/alta-index-0.1.md` in Alta's
 repository).

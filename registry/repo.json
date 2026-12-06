@@ -4,8 +4,8 @@
     "en": "Alta community charts",
     "fr": "Charts de la communauté Alta"
   },
-  "url": "https://charts.altasystem.ai/index.json",
+  "url": "https://registry.altasystem.ai/index.json",
   "tier": "community",
-  "report": "https://github.com/altasystem-ai/charts/issues/new?template=report-chart.yml",
-  "git": "https://github.com/altasystem-ai/charts"
+  "report": "https://github.com/altasystem-ai/registry/issues/new?template=report-chart.yml",
+  "git": "https://github.com/altasystem-ai/registry"
 }
