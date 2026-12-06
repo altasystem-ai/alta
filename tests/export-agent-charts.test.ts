@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { APACHE_FOLDER, FILES, exportFiles, exportTo, rewriteLinks, SOURCE_REPO } from "../scripts/export-agent-charts.mjs";
+import { APACHE_FOLDERS, FILES, exportFiles, exportTo, rewriteLinks, SOURCE_REPO } from "../scripts/export-agent-charts.mjs";
 
 const dirs: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), "agent-charts-")); dirs.push(d); return d; };
@@ -10,11 +10,13 @@ afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, f
 
 describe("export-agent-charts", () => {
   it("exports only Apache-2.0 files of the standard, with README, LICENSE and NOTICE", () => {
-    for (const [src] of FILES) expect(src.startsWith(APACHE_FOLDER)).toBe(true);
+    for (const [src] of FILES) expect(APACHE_FOLDERS.some((f: string) => src.startsWith(f)), src).toBe(true);
     const paths = exportFiles().map(([p]: [string]) => p);
     expect(paths).toEqual([...paths].sort());
     expect(paths).toContain("spec/alta-chart-0.1.md");
     expect(paths).toContain("schemas/alta.chart.schema.json");
+    expect(paths).toContain("conformance/expect.json");
+    expect(paths).toContain("conformance/hello/chart.json");
     for (const p of ["README.md", "LICENSE", "NOTICE"]) expect(paths).toContain(p);
     const files = new Map<string, string>(exportFiles());
     expect(files.get("LICENSE")).toMatch(/Apache License\s+Version 2\.0, January 2004[\s\S]*END OF TERMS AND CONDITIONS/);

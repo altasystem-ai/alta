@@ -2,8 +2,8 @@
 // Exports the Agent Charts standard (alta.chart and the formats around it) to a folder, as the public repository
 // altasystem-ai/agent-charts holds it. While the format is 0.x the standard is changed here, in this repository; that
 // repository is a copy made by this script.
-//   - copies an explicit list of files, all under docs/standards/ (Apache-2.0, see LICENSE): nothing else of this
-//     repository goes out;
+//   - copies an explicit list of files, all under docs/standards/ or runtimes/conformance/ (both Apache-2.0, each with
+//     the Apache-2.0 text as its LICENSE, see the root LICENSE): nothing else of this repository goes out;
 //   - rewrites a relative link to a page that is not exported into a link to that page in altasystem-ai/alta;
 //   - adds README.md, LICENSE (the full Apache-2.0 text) and NOTICE.
 // Deterministic: the same sources give the same bytes (no date, no commit id, files written in a fixed order).
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SOURCE_REPO = "https://github.com/altasystem-ai/alta";
 
-/** What is exported: [path in this repository, path in the export]. Every source is under docs/standards/ (Apache-2.0). */
+/** What is exported: [path in this repository, path in the export]. Every source is under an APACHE_FOLDERS folder. */
 export const FILES = [
   ["docs/standards/alta-chart-0.1.md", "spec/alta-chart-0.1.md"],
   ["docs/standards/alta-index-0.1.md", "spec/alta-index-0.1.md"],
@@ -27,9 +27,24 @@ export const FILES = [
   ["docs/standards/schemas/alta.index.schema.json", "schemas/alta.index.schema.json"],
   ["docs/standards/schemas/alta.repos.schema.json", "schemas/alta.repos.schema.json"],
   ["docs/standards/schemas/alta.runtime.schema.json", "schemas/alta.runtime.schema.json"],
+  ["runtimes/conformance/expect.json", "conformance/expect.json"],
+  ["runtimes/conformance/hello/chart.json", "conformance/hello/chart.json"],
+  ["runtimes/conformance/hello/agents/hello/SOUL.md", "conformance/hello/agents/hello/SOUL.md"],
+  ["runtimes/conformance/hello/agents/hello/AGENTS.md", "conformance/hello/agents/hello/AGENTS.md"],
+  ["runtimes/conformance/clock/chart.json", "conformance/clock/chart.json"],
+  ["runtimes/conformance/clock/agents/clock/SOUL.md", "conformance/clock/agents/clock/SOUL.md"],
+  ["runtimes/conformance/clock/agents/clock/AGENTS.md", "conformance/clock/agents/clock/AGENTS.md"],
+  ["runtimes/conformance/clock/automations/clock-daily.message.md", "conformance/clock/automations/clock-daily.message.md"],
+  ["runtimes/conformance/drill/chart.json", "conformance/drill/chart.json"],
+  ["runtimes/conformance/drill/agents/caller/SOUL.md", "conformance/drill/agents/caller/SOUL.md"],
+  ["runtimes/conformance/drill/agents/caller/AGENTS.md", "conformance/drill/agents/caller/AGENTS.md"],
+  ["runtimes/conformance/drill/agents/runner/SOUL.md", "conformance/drill/agents/runner/SOUL.md"],
+  ["runtimes/conformance/drill/agents/runner/AGENTS.md", "conformance/drill/agents/runner/AGENTS.md"],
+  ["runtimes/conformance/drill/automations/drill-daily.message.md", "conformance/drill/automations/drill-daily.message.md"],
 ];
 export const LICENSE_SOURCE = "LICENSES/Apache-2.0.txt";
-export const APACHE_FOLDER = "docs/standards/";
+/** The folders an exported file may come from: each is Apache-2.0 and carries the Apache-2.0 text as its LICENSE. */
+export const APACHE_FOLDERS = ["docs/standards/", "runtimes/conformance/"];
 
 /** Rewrites the relative Markdown links of `text` (a file at `from` in this repository) for its place `to` in the export. */
 export function rewriteLinks(text, from, to) {
@@ -71,6 +86,7 @@ of the project and is announced in the changelog of [Alta OS](${SOURCE_REPO}).
 | [spec/alta-attestation-0.1.md](spec/alta-attestation-0.1.md) | \`alta.attestation/0.1\`, who signed which files of a chart, the index signature, the risk level |
 | [spec/alta-runtime-0.1.md](spec/alta-runtime-0.1.md) | \`alta.runtime/0.1\`, the manifest of a runtime adapter: its verbs, capabilities, degradation |
 | [schemas/](schemas/) | the JSON Schemas of these formats |
+| [conformance/](conformance/) | the conformance charts of \`alta.runtime/0.1\` and the results a runtime must give on them |
 
 The specifications name the code that implements them (\`core/charts/\`, \`core/runtimes/\`, ...): those paths are in
 [Alta OS](${SOURCE_REPO}), the reference implementation. A link to a page that is not part of the standard points
@@ -79,10 +95,11 @@ there too.
 ### Runtime conformance
 
 \`alta.runtime/0.1\` comes with three conformance charts (\`hello\`, \`clock\`, \`drill\`) and the results a runtime must
-give on each: the capabilities it computes and the state that follows (ok, degraded or blocked). They are run with
-\`alta runtime test <id>\` against an adapter, with fakes, and need the Alta OS repository (its dispatcher and adapters),
-so they are not copied here: see [runtimes/conformance/](${SOURCE_REPO}/tree/main/runtimes/conformance) and section 11
-of [the runtime specification](spec/alta-runtime-0.1.md).
+give on each: the capabilities it computes and the state that follows (ok, degraded or blocked). They are in
+[conformance/](conformance/), with the expected results in [conformance/expect.json](conformance/expect.json), under
+the same Apache-2.0 licence as the rest of this repository: copy them into an adapter's tests. They are run with
+\`alta runtime test <id>\` against an adapter, with fakes, which needs [Alta OS](${SOURCE_REPO}) (its dispatcher); see
+section 11 of [the runtime specification](spec/alta-runtime-0.1.md).
 
 ## Links
 
@@ -106,19 +123,23 @@ Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). The names and l
 export const NOTICE = `Agent Charts
 Copyright 2026 Cervantes Technology (Alta System)
 
-This product includes material developed by Alta System, exported from ${SOURCE_REPO} (docs/standards/).
+This product includes material developed by Alta System, exported from ${SOURCE_REPO} (docs/standards/ and
+runtimes/conformance/).
 Redistributors keep this file (Apache License 2.0, section 4(d)).
 `;
 
 /** Every file of the export, [path, contents], in the order they are written. */
 export function exportFiles(root = ROOT) {
   const out = [];
+  const apache = readFileSync(join(root, LICENSE_SOURCE), "utf8");
   for (const [src, dst] of FILES) {
-    if (!src.startsWith(APACHE_FOLDER)) throw new Error(`${src} is not under ${APACHE_FOLDER} (Apache-2.0)`);
+    const folder = APACHE_FOLDERS.find(f => src.startsWith(f));
+    if (!folder) throw new Error(`${src} is not under ${APACHE_FOLDERS.join(" or ")} (Apache-2.0)`);
+    if (readFileSync(join(root, folder, "LICENSE"), "utf8") !== apache) throw new Error(`${folder}LICENSE is not the Apache-2.0 text`);
     const text = readFileSync(join(root, src), "utf8");
     out.push([dst, src.endsWith(".md") ? rewriteLinks(text, src, dst) : text]);
   }
-  out.push(["LICENSE", readFileSync(join(root, LICENSE_SOURCE), "utf8")]);
+  out.push(["LICENSE", apache]);
   out.push(["NOTICE", NOTICE]);
   out.push(["README.md", README]);
   return out.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
