@@ -28,9 +28,12 @@ export async function openGame(page: Page, s: ServerName = "demo", query = "noin
 /** Evaluates an expression with `w` = window.__world. */
 export const W = (page: Page, fn: string) => page.evaluate(`(() => { const w = window.__world; return ${fn}; })()`) as Promise<any>;
 
+/** One API call on a fresh connection: a socket kept alive past the server's idle timeout (5 s in Node) may be closed by
+ * the server just as the next call reuses it (ECONNRESET, seen after the 6 s fake password dialog). */
 export async function api(request: APIRequestContext, s: ServerName, method: "GET" | "POST", path: string, data?: unknown) {
-  const r = method === "GET" ? await request.get(`${SERVERS[s].base}${path}`, { headers: headers(s) })
-    : await request.post(`${SERVERS[s].base}${path}`, { headers: headers(s), data: data ?? {} });
+  const h = { ...headers(s), Connection: "close" };
+  const r = method === "GET" ? await request.get(`${SERVERS[s].base}${path}`, { headers: h })
+    : await request.post(`${SERVERS[s].base}${path}`, { headers: h, data: data ?? {} });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 

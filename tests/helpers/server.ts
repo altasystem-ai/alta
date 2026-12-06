@@ -30,28 +30,39 @@ export function calls(home: string): { bin: string; argv: string[]; stdinBytes?:
 
 export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string; stop(): void }
 
-export async function startServer(args: string[] = [], env: Record<string, string> = {}): Promise<Running> {
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const e = sandboxEnv(undefined, env);
+/** The line the server prints once it listens, with the port it really got (`--port 0`: the system picks a free one). */
+const LISTENING = /World server on 127\.0\.0\.1:(\d+)/;
+
+/**
+ * Starts a game server on a port the system picks (`--port 0`, never a port drawn at random that another test file
+ * may hold) and waits for the line that names the real port. `args` come after `--port 0`; `script` and `cwd` serve a
+ * staged copy of the server (`alta dev`). Refused with the server's output if it ends or says nothing in time.
+ */
+export async function launchServer(args: string[], opts: { env: Record<string, string>; home?: string; script?: string; cwd?: string; timeoutMs?: number }): Promise<Running> {
+  const proc = spawn(process.execPath, [opts.script ?? join(ROOT, "server/server.mjs"), "--port", "0", ...args], { cwd: opts.cwd, env: { ...process.env, ...opts.env }, stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
-  const proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--demo", "--port", String(port), ...args], { env: { ...process.env, ...e }, stdio: ["ignore", "pipe", "pipe"] });
-  proc.stdout!.on("data", c => { out += c; });
-  proc.stderr!.on("data", c => { out += c; });
-  const ok = await new Promise<boolean>(resolve => {
-    const t = setTimeout(() => resolve(false), 8000);
-    const check = () => { if (/World server on/.test(out)) { clearTimeout(t); resolve(true); } };
-    proc.stdout!.on("data", check);
-    proc.on("exit", () => { clearTimeout(t); resolve(false); });
+  const port = await new Promise<number | undefined>(resolve => {
+    const t = setTimeout(() => resolve(undefined), opts.timeoutMs ?? 8000);
+    const read = (c: Buffer) => { out += c; const m = LISTENING.exec(out); if (m) { clearTimeout(t); resolve(Number(m[1])); } };
+    proc.stdout!.on("data", read);
+    proc.stderr!.on("data", read);
+    proc.on("exit", () => { clearTimeout(t); resolve(undefined); });
   });
-  if (!ok) { proc.kill(); throw new Error(`server did not start: ${out}`); }
-  return { port, home: e.WORLD_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+  if (port === undefined) { proc.kill(); throw new Error(`server did not start: ${out}`); }
+  return { port, home: opts.home ?? opts.env.WORLD_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+}
+
+export async function startServer(args: string[] = [], env: Record<string, string> = {}): Promise<Running> {
+  const e = sandboxEnv(undefined, env);
+  return launchServer(["--demo", ...args], { env: e, home: e.WORLD_HOME });
 }
 
 /** Runs the server and waits for it to exit (for refusals at start). */
 export function runServer(args: string[], env: Record<string, string>): Promise<{ code: number | null; out: string }> {
   return new Promise(resolve => {
     let out = "";
-    const p = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", "20999", ...args], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    // `--port 0`: should a refusal fail and the server start, it holds no port another test file uses.
+    const p = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", "0", ...args], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
     p.stdout!.on("data", c => { out += c; }); p.stderr!.on("data", c => { out += c; });
     const t = setTimeout(() => p.kill(), 5000);
     p.on("exit", code => { clearTimeout(t); resolve({ code, out }); });

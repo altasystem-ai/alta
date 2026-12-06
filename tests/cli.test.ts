@@ -1,7 +1,7 @@
 // The `alta` command (tools/cli, lot K1): new then check is green for every genre; every invalid example names its
 // field and rule; pack is deterministic; dev plays the content in a sandboxed copy of the game; publish sends nothing;
 // no verb writes to the machine. Nothing here reads the real home, calls a real program (git is a fake) or the network.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import dns from "node:dns";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -15,6 +15,7 @@ import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publ
 import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/dev";
 import { GENRES, treeDigest, unpack } from "../packages/sdk/src/index";
 import { readTree } from "../packages/sdk/src/node";
+import { launchServer } from "./helpers/server";
 
 const ROOT = join(__dirname, "..");
 const FIX = join(ROOT, "tests", "fixtures", "cli");
@@ -254,22 +255,17 @@ describe("alta dev", () => {
     const js = readdirSync(join(stage.dir, "dist", "assets")).filter(f => f.endsWith(".js")).map(f => readFileSync(join(stage.dir, "dist", "assets", f), "utf8")).join("\n");
     expect(js).toContain("velmorn"); // the pack's own words are in the built client
     // Serve it as `alta dev` does, and read the game.
-    const port = 21000 + Math.floor(Math.random() * 9000);
+    // On a port the system picks, read from the line the server prints.
     const env = stageEnv(stage.dir, "test-token");
-    const proc = spawn(process.execPath, [join(stage.dir, "server", "server.mjs"), "--demo", "--port", String(port)], { cwd: stage.dir, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    const srv = await launchServer(["--demo"], { env, script: join(stage.dir, "server", "server.mjs"), cwd: stage.dir, timeoutMs: 10000 });
+    const port = srv.port;
     try {
-      let out = "";
-      await new Promise<void>((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error(`server did not start: ${out}`)), 10000);
-        const on = (c: Buffer) => { out += c; if (/World server on/.test(out)) { clearTimeout(t); resolve(); } };
-        proc.stdout!.on("data", on); proc.stderr!.on("data", on);
-      });
       const g = await (await fetch(`http://127.0.0.1:${port}/api/game`, { headers: { "x-world-token": "test-token" } })).json();
       const uids = g.game.branches.flatMap((b: any) => b.quests.map((q: any) => q.uid));
       expect(uids).toEqual(expect.arrayContaining(["core.night-owls.welcome", "core.night-owls.round"]));
       expect((await fetch(`http://127.0.0.1:${port}/index.html`)).status).toBe(200);
       expect(env.WORLD_HOME.startsWith(stage.dir)).toBe(true);
-    } finally { proc.kill(); }
+    } finally { srv.stop(); }
   }, 60000);
   it("refuses invalid content and stages nothing", async () => {
     const d = tmp();
