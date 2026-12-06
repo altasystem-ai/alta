@@ -2396,8 +2396,8 @@
         "fr": "Connecte-toi à Claude"
        },
        "hint": {
-        "en": "In your own browser, with your own account: no key is kept by the game",
-        "fr": "Dans ton propre navigateur, avec ton propre compte : le jeu ne garde aucune clé"
+        "en": "You sign in in your own browser, with your own account",
+        "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
        },
        "when": {
         "answer": "answers.wake.mind",
@@ -2451,8 +2451,8 @@
         "fr": "Connecte-toi à ChatGPT (Codex)"
        },
        "hint": {
-        "en": "In your own browser, with your own account: no key is kept by the game",
-        "fr": "Dans ton propre navigateur, avec ton propre compte : le jeu ne garde aucune clé"
+        "en": "You sign in in your own browser, with your own account",
+        "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
        },
        "when": {
         "answer": "answers.wake.mind",
