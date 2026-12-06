@@ -85,7 +85,7 @@ task-board, lifecycle, agent-operator and agent-guardian also need the catalogue
 
    ```sh
    mkdir -p ~/alta_system/altasystem-ai
-   git clone https://github.com/alta-system-os/alta ~/alta_system/alta-system/os
+   git clone https://github.com/altasystem-ai/alta ~/alta_system/alta-system/os
    cd ~/alta_system/alta-system/os
    ```
 

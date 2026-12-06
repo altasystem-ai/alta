@@ -20,7 +20,7 @@ pin=$(git -C "$T/upstream" rev-parse HEAD)
 printf 'v2\n' > "$T/upstream/README"
 git -C "$T/upstream" -c commit.gpgSign=false commit -q -am newest
 newest=$(git -C "$T/upstream" rev-parse HEAD)
-git config --global "url.file://$T/upstream.insteadOf" https://github.com/alta-system-os/alta-os.git
+git config --global "url.file://$T/upstream.insteadOf" https://github.com/altasystem-ai/alta.git
 
 {
   printf '%s\n' 'set -u' 'die() { echo "FAIL $*" >&2; exit 1; }' 'ok() { echo "OK $*"; }'
@@ -75,7 +75,7 @@ git -C "$clean" remote set-url origin https://github.com/another/engine.git
 reject wrong-origin "$clean" "$newest" "" "Existing Alta OS checkout must be clean"
 head_is "$pin" "wrong-origin checkout was modified"
 reject wrong-origin-same-pin "$clean" "$pin" "" "Existing Alta OS checkout must be clean"
-git -C "$clean" remote set-url origin https://github.com/alta-system-os/alta-os.git
+git -C "$clean" remote set-url origin https://github.com/altasystem-ai/alta.git
 
 printf 'mine\n' > "$clean/README"
 reject modified "$clean" "$newest" "" "has local changes: README. Nothing was changed. Commit or stash"
@@ -105,7 +105,7 @@ printf 'PASS refusals leave the checkout as it was\n'
 # An earlier unpinned install (no ALTA_OS_SHA: a clone of the default branch): a full clone on main moves to the pin, detached,
 # and its branch stays.
 cloned="$T/cloned/engine"
-git clone -q https://github.com/alta-system-os/alta-os.git "$cloned"
+git clone -q https://github.com/altasystem-ai/alta.git "$cloned"
 branch=$(git -C "$cloned" symbolic-ref --short HEAD)
 ALTA_OS_SHA="$pin" ENGINE_DIR="$cloned" bash "$T/probe.sh" >/dev/null
 [ "$(git -C "$cloned" rev-parse HEAD)" = "$pin" ] || fail "branch checkout did not move to the pin"

@@ -13,7 +13,7 @@ result into Opus, MP3 or WAV.
 Requirements: bash, ffmpeg (with ffprobe), jq, curl, bc, and a running OpenAI-compatible TTS server.
 
 ```
-git clone https://github.com/alta-system-os/alta.git
+git clone https://github.com/altasystem-ai/alta.git
 cd alta/packages/local-tts
 scripts/install.sh --dry-run     # show what it would do
 scripts/install.sh               # link tts-synth.sh into ~/.local/bin, report missing requirements

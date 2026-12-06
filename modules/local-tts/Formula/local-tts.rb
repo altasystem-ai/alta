@@ -2,8 +2,8 @@
 #   brew install --HEAD local-tts
 class LocalTts < Formula
   desc "Turn a long text into one audio file with a local OpenAI-compatible TTS server"
-  homepage "https://github.com/alta-system-os/alta/tree/main/packages/local-tts"
-  head "https://github.com/alta-system-os/alta.git", branch: "main"
+  homepage "https://github.com/altasystem-ai/alta/tree/main/modules/local-tts"
+  head "https://github.com/altasystem-ai/alta.git", branch: "main"
 
   depends_on "ffmpeg"
   depends_on "jq"

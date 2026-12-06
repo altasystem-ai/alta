@@ -1,7 +1,7 @@
 # engine/ : the Alta OS engine
 
 The scripts that install and run an owner's Alta system on a machine. Imported (files only, no git history) from the
-Alta OS repository (`alta-system-os/alta`, folder `os/`), and here under the Functional Source License 1.1,
+earlier private Alta OS repository, and here under the Functional Source License 1.1,
 Apache 2.0 Future License (FSL-1.1-ALv2, `LICENSE`).
 The game (client/, server/, core/) is the interface; it drives this engine.
 

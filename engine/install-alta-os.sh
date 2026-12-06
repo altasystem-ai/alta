@@ -20,7 +20,7 @@
 # Environment:
 #   ALTA_OS_DIR=<dir>    where the clone goes (default ~/alta_system/alta-os; ignored when run from a checkout)
 #   ALTA_OS_SHA=<sha>    full 40-hex commit to pin the clone to (detached, verified clean). Unset: the default branch
-#   ALTA_REPO=<owner/name> (default alta-system-os/alta-os)    ALTA_MIN_FREE_GB=20
+#   ALTA_REPO=<owner/name> (default altasystem-ai/alta)    ALTA_MIN_FREE_GB=20
 #   ALTA_ALLOW_ROOT=1    container images only (a Linux Dockerfile whose build runs as root): no sudo then
 #   SKIP_NODE=1          do not install node (a machine that only runs the engine)
 #   SUDO_ASKPASS=<helper> no Terminal (the game): every sudo is sudo -A, the helper engine/scripts/install/alta-askpass
@@ -66,7 +66,7 @@ SUDO="sudo -n"; [ "$AS_ROOT" = 1 ] && SUDO=""
 # ---------- Alta OS pin ----------
 # ALTA_OS_SHA: an immutable commit, never a branch or tag. Unset: the default branch (no Alta OS release is pinned yet).
 ENGINE_SHA="${ALTA_OS_SHA:-}"
-ALTA_REPO="${ALTA_REPO:-alta-system-os/alta-os}"
+ALTA_REPO="${ALTA_REPO:-altasystem-ai/alta}"
 ENGINE_URL="https://github.com/$ALTA_REPO.git"
 pilot_validate() {
   [ -z "$ENGINE_SHA" ] || [[ "$ENGINE_SHA" =~ ^[0-9a-f]{40}$ ]] || die "ALTA_OS_SHA must be a full 40-character lowercase commit SHA."

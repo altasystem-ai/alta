@@ -20,7 +20,7 @@ anything itself here (no terminal): you ask the questions in chat, write them to
 - Write nothing outside: `~/alta_system/`, `~/.config/alta/`, and what `alta-bootstrap apply` writes.
 
 ## Paths
-- Engine: `ENGINE=~/alta_system/alta-system/os` (public repo `github.com/alta-system-os/alta`)
+- Engine: `ENGINE=~/alta_system/alta-system/os` (public repo `github.com/altasystem-ai/alta`)
 - Script: `"$PY" "$ENGINE/scripts/install/alta-bootstrap"`, with `PY` = a Python 3.11+ (`python3.13`, never `/usr/bin/python3`, 3.9)
 - Answers file (no secrets, mode 600): `~/.config/alta/onboarding-answers.json`
 - Progress: the answers file plus `~/.config/alta/system.toml` (written by apply). There is no other state.
@@ -71,7 +71,7 @@ The repository is public: no account or sign-in is needed.
 ```bash
 ENGINE=~/alta_system/alta-os     # the Alta OS checkout (engine/install-alta-os.sh puts it there)
 if [ -d "$ENGINE/.git" ]; then git -C "$ENGINE" pull --ff-only --quiet
-else mkdir -p "${ENGINE%/*}" && git clone --quiet https://github.com/alta-system-os/alta-os "$ENGINE"; fi
+else mkdir -p "${ENGINE%/*}" && git clone --quiet https://github.com/altasystem-ai/alta "$ENGINE"; fi
 ```
 A failed clone is the network: tell the owner, then retry.
 
