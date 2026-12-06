@@ -24,7 +24,7 @@ while (( $# )); do
   shift
 done
 REAL_HOME=$HOME
-T=$(mktemp -d -t alta-engine-tests)
+T=$(mktemp -d "${TMPDIR:-/tmp}/alta-engine-tests.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 fingerprint() {
   { stat -f '%N %m %z' "$REAL_HOME/.openclaw/openclaw.json" 2>/dev/null

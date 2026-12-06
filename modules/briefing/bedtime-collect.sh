@@ -18,7 +18,7 @@ TZV=$(param timezone); LANGV=$(param language); LANGV=${LANGV:-English}
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
 D=$(tzdate +%Y-%m-%d); T=$(tzdate -v+1d +%Y-%m-%d)
 O=~/.local/share/bedtime-briefing/$D
-[ $DRY = 1 ] && O=$(mktemp -d -t bedtime-briefing-dry)
+[ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/bedtime-briefing-dry.XXXXXX")
 mkdir -p $O; F=$O/inputs.md
 {
 echo "# Bedtime inputs $D"

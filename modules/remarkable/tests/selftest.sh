@@ -6,7 +6,7 @@
 set -u
 ROOT=${0:A:h:h}; f=0
 say() { print -r -- "$1 $2"; [[ $1 == FAIL ]] && f=$((f+1)); return 0; }
-T=$(mktemp -d -t remarkable-wf-selftest); T=${T:A}; trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/remarkable-wf-selftest.XXXXXX"); T=${T:A}; trap 'rm -rf "$T"' EXIT
 H=$T/home; mkdir -p $H/.config/alta $H/skills $H/bin
 print -r -- '{"folders": {"inbox": "/Inbox"}, "default": "inbox"}' > $H/.config/alta/remarkable.json; chmod 600 $H/.config/alta/remarkable.json
 out=$(HOME=$H ALTA_DATA_COLLECTION= zsh $ROOT/scripts/install.sh --link-dir $H/bin --skills-dir $H/skills 2>&1); rc=$?

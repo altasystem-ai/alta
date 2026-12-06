@@ -15,7 +15,7 @@ E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' 
 [[ -x $E/scripts/run/alta-rhythm ]] || E=${ROOT:h:h}
 say() { print -r -- "$1 $2"; [[ $1 == FAIL ]] && f=$((f+1)); return 0; }
 if [[ ! -x $E/scripts/run/alta-rhythm ]]; then say FAIL "no Engine with scripts/run/alta-rhythm (set ALTA_ENGINE)"; print "END selftest fail=$f"; exit 1; fi
-T=$(mktemp -d -t rhythms-selftest.XXXXXX); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/rhythms-selftest.XXXXXX"); trap 'rm -rf "$T"' EXIT
 H=$T/home; S=$T/skills
 mkdir -p $H/.local/bin $H/.config/alta $S $T/core/overlays/rhythms
 ln -s $E/scripts/run/alta-rhythm $H/.local/bin/alta-rhythm

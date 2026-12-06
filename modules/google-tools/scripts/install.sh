@@ -35,7 +35,7 @@ else
   if [[ -n $brew ]]; then print "INSTALL gog (brew install openclaw/tap/gogcli)"
     # brew can exit 1 for a side issue (a caveat, a cleanup) once gog is in place: judge by gog itself, and on a real
     # failure say what brew said (its progress bars stripped)
-    blog=$(mktemp -t alta-gog); run $brew install openclaw/tap/gogcli >/dev/null 2>$blog || true
+    blog=$(mktemp "${TMPDIR:-/tmp}/alta-gog.XXXXXX"); run $brew install openclaw/tap/gogcli >/dev/null 2>$blog || true
     if (( ! DRY )) && [[ ! -x ${brew:h}/gog ]]; then
       print "FAIL gog install: $(tr '\r' '\n' < $blog | grep -E '^(Error|Warning|==>)' | tail -3 | tr '\n' ' ')"; rc=1
     elif (( ! DRY )); then print "OK gog installed at ${brew:h}/gog"; fi

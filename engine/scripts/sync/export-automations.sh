@@ -17,7 +17,7 @@ set -euo pipefail
 SELF=${0:A}; ENGINE=${SELF:h:h:h}
 case ${1:-} in -h|--help) sed -n 2,14p "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 if [[ ${1:-} == --selftest ]]; then
-  T=$(mktemp -d -t export-autos-selftest); trap 'rm -rf "$T"' EXIT
+  T=$(mktemp -d "${TMPDIR:-/tmp}/export-autos-selftest.XXXXXX"); trap 'rm -rf "$T"' EXIT
   mkdir -p "$T/agents/x-priv" "$T/agents/x-open" "$T/repo/automations" "$T/repo/skills/demo-skill"
   print '{"schema": "alta.chart/0.1", "id": "x-priv", "kind": "agent", "agents": [{"id": "priv-agent"}]}' > "$T/agents/x-priv/chart.json"
   print 'not an agent repo (no chart.json): open-agent is not private' > "$T/agents/x-open/README.md"
@@ -106,7 +106,7 @@ _res=$(/usr/bin/python3 -I "$ENGINE/lib/alta_owner.py" "$ENGINE") || exit 2
 OS_REPO=${${(f)_res}[1]#os_repo$'\t'}
 export PATH="$HOME/.openclaw/bin:/opt/homebrew/bin:$PATH"
 DST="$OS_REPO/automations"; mkdir -p "$DST"
-TMP=$(mktemp -t oc-automations); trap 'rm -f "$TMP"' EXIT
+TMP=$(mktemp "${TMPDIR:-/tmp}/oc-automations.XXXXXX"); trap 'rm -f "$TMP"' EXIT
 if [[ -n ${ALTA_AUTOMATIONS_LIST:-} ]]; then cat "$ALTA_AUTOMATIONS_LIST" > "$TMP"; else openclaw automations list --all --json > "$TMP"; fi
 /usr/bin/python3 -I - "$TMP" "$DST" "${1:-}" "$ENGINE/lib" "$OS_REPO" <<'PY'
 import json, os, sys, glob

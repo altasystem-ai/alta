@@ -8,7 +8,7 @@ set -u
 E=${0:A:h:h}
 AB=$E/scripts/backup/alta-backup
 PY=${ALTA_PYTHON:-$(command -v python3.13 || command -v python3)}
-T=$(mktemp -d -t alta-backup-r2); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/alta-backup-r2.XXXXXX"); trap 'rm -rf "$T"' EXIT
 pass=0; failn=0
 ok() { print "ok   $1"; pass=$((pass+1)); }
 ko() { print "FAIL $1"; failn=$((failn+1)); }
