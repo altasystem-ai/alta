@@ -167,6 +167,9 @@ cat > "$G/brew-install.sh" <<EOF
 #!/bin/bash
 # fake Homebrew installer: what the real one checks first (NONINTERACTIVE, sudo -A when SUDO_ASKPASS is set)
 echo "installer NONINTERACTIVE=\${NONINTERACTIVE:-} ASKPASS=\${SUDO_ASKPASS:+set}" >> "\$HOME/brew.calls"
+# FAKE_WAIT_KEEPALIVE: the install waits (5 s at most) for the keepalive's first refresh, started in the background
+# at the preflight; without it a fast run can end before that loop ever ran (seen on a loaded CI runner).
+if [ -n "\${FAKE_WAIT_KEEPALIVE:-}" ]; then for i in \$(seq 50); do [ -f "\$HOME/keepalive.calls" ] && break; sleep 0.1; done; fi
 sudo -A -v || exit 1
 cp "$G/brew.real" "$G/bin/brew"
 EOF
@@ -214,7 +217,7 @@ if [ -x /usr/bin/script ] && [ "$(uname -s)" = Darwin ]; then
   rm -f "$G/stop" "$G/home/sudo.calls" "$G/home/keepalive.calls" "$G/home/clt.installed"; rm -f "$G/bin/brew"
   serve & SERVE=$!
   out="$(cd "$TMP" && HOME="$G/home" ALTA_BREW="$G/bin/brew" ALTA_BREW_INSTALLER="$G/brew-install.sh" ALTA_SOFTWAREUPDATE="$G/bin/softwareupdate" \
-    SUDO_ASKPASS="$E/scripts/install/alta-askpass" ALTA_ASKPASS_FIFO="$G/pw.fifo" FAKE_SUDO_PASSWORD='c0rrect horse' FAKE_ROOT="$G" \
+    SUDO_ASKPASS="$E/scripts/install/alta-askpass" ALTA_ASKPASS_FIFO="$G/pw.fifo" FAKE_SUDO_PASSWORD='c0rrect horse' FAKE_ROOT="$G" FAKE_WAIT_KEEPALIVE=1 \
     PATH="$G/bin:/usr/bin:/bin" /usr/bin/script -q /dev/null /bin/bash "$SRC" 2>&1 </dev/null)"; rc=$?
   touch "$G/stop"; kill "$SERVE" 2>/dev/null; wait "$SERVE" 2>/dev/null; exec 9<>"$G/pw.fifo"; exec 9>&-
   [ "$rc" = 0 ] && grep -q '^sudo -n true$' "$G/home/keepalive.calls" 2>/dev/null && grep -q 'Alta OS base installed' <<<"$out" \
