@@ -50,8 +50,8 @@ const emptyRepos = (): Repos => …
 
 The official catalogue, known by default to a machine that has no repos.json yet: listed by `alta repo list`,
  removable like any other (the file written then no longer holds it). Nothing is fetched until the owner types
- `alta repo update`. TODO(owner): pin the index key (`key: { alg: "ed25519", public }`) once the official key exists
- (docs/oss/DECISIONS.md, D7); until then `alta repo update` refuses its index (no key to check it with).
+ `alta repo update`. Its index is checked with the registry's index key (docs/oss/DECISIONS.md, D7), whose public
+ half is `index-key.pub` in altasystem-ai/registry (keyid 42c1dda7b7a8c181, created 2026-12-06).
 
 ```ts
 const DEFAULT_REPO: RepoEntry
