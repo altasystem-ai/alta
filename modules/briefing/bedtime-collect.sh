@@ -16,7 +16,10 @@ param() { "$HK" param briefing "$1" 2>/dev/null; }
 skiplog() { mkdir -p ~/.local/share/briefing; print -r -- "$(date +%Y-%m-%dT%H:%M:%S%z) briefing.tool:$1 missing $2" >> ~/.local/share/briefing/hooks.log; }
 TZV=$(param timezone); LANGV=$(param language); LANGV=${LANGV:-English}
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
-D=$(tzdate +%Y-%m-%d); T=$(tzdate -v+1d +%Y-%m-%d)
+# tzday N: the date N calendar days away in that zone (date's -v of BSD and -d of GNU differ: Python, the same everywhere)
+tzday() { set -- python3 -I -c 'import datetime as d, sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$1"
+          if [ -n "$TZV" ]; then TZ="$TZV" "$@"; else "$@"; fi; }
+D=$(tzdate +%Y-%m-%d); T=$(tzday 1)
 O=~/.local/share/bedtime-briefing/$D
 [ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/bedtime-briefing-dry.XXXXXX")
 mkdir -p $O; F=$O/inputs.md

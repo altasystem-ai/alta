@@ -28,10 +28,13 @@ while (( $# )); do
 done
 run() { if (( DRY )); then print "  would run: ${(q)@}"; else "$@"; fi }
 rc=0
-gog=$(command -v gog || true); for g in /opt/homebrew/bin/gog /usr/local/bin/gog; do [[ -z $gog && -x $g ]] && gog=$g; done
+# gog: $ALTA_GOG (as alta-google finds it; tests: a fake), then PATH, then Homebrew's prefixes (macOS, Linuxbrew)
+LB=/home/linuxbrew/.linuxbrew/bin
+gog=${ALTA_GOG:-}; [[ -n $gog && -x $gog ]] || gog=$(command -v gog || true)
+for g in /opt/homebrew/bin/gog /usr/local/bin/gog $LB/gog; do [[ -z $gog && -x $g ]] && gog=$g; done
 if [[ -n $gog ]]; then print "KEEP gog at $gog"
 else
-  brew=$(command -v brew || true); for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [[ -z $brew && -x $b ]] && brew=$b; done
+  brew=$(command -v brew || true); for b in /opt/homebrew/bin/brew /usr/local/bin/brew $LB/brew; do [[ -z $brew && -x $b ]] && brew=$b; done
   if [[ -n $brew ]]; then print "INSTALL gog (brew install openclaw/tap/gogcli)"
     # brew can exit 1 for a side issue (a caveat, a cleanup) once gog is in place: judge by gog itself, and on a real
     # failure say what brew said (its progress bars stripped)

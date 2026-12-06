@@ -84,7 +84,10 @@ with tempfile.TemporaryDirectory() as tmp:
     stub.chmod(0o755)
     result = subprocess.check_output(['/bin/sh', str(entry / 'external-drive-auto.sh'), '/Volumes/My Card'], text=True)
     assert result.splitlines() == ['--mount-event', '/Volumes/My Card']
-    installed = Path.home() / 'Library/LaunchAgents/ai.altasystem.external-drive-ingest.plist'
+    # where this platform keeps the rendered plist (~/Library/LaunchAgents on macOS; Linux: its systemd units' source)
+    sys.path.insert(0, str(ROOT.parents[1] / 'engine' / 'lib'))
+    import alta_platform
+    installed = Path(alta_platform.user_services_dir()) / 'ai.altasystem.external-drive-ingest.plist'
     job = plistlib.loads(installed.read_bytes())
     assert job['StartOnMount'] is True
     assert job['ProgramArguments'] == [str(Path.home() / '.local/bin/external-drive-auto.sh')]
