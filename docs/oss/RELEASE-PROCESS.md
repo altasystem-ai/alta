@@ -53,8 +53,8 @@ publisher.
 ## Docs, catalogue and Mac app (prepared, not run)
 
 Hosts: docs at https://docs.altasystem.ai, the charts catalogue at https://registry.altasystem.ai (its
-`index.json` is the default repository `alta` of `alta repo`), the game's site at https://world.altasystem.ai
-(os.altasystem.ai redirects there), the worlds on `*.altaworlds.com`. DNS is the owner's.
+`index.json` is the default repository `alta` of `alta repo`), the game's site at https://world.altasystem.ai,
+the worlds on `*.altaworlds.com`. DNS is the owner's.
 
 - **Docs** (`.github/workflows/docs-deploy.yml`, `docs-site/wrangler.toml`): create the Cloudflare Pages project
   `alta-docs` and its custom domain `docs.altasystem.ai`; in `altasystem-ai/alta`, create the environment

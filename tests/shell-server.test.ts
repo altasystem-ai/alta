@@ -118,3 +118,23 @@ describe("ensureAltaOs", () => {
     expect(altaOsDir({}, "/h")).toBe("/h/alta_system/alta-os");
   });
 });
+
+describe("the Mac app's files (electron-builder.yml)", () => {
+  it("hold every top folder the server and the core import from", async () => {
+    const { parseYaml } = await import("../scripts/ci/yaml-lite.mjs");
+    const { readdirSync } = await import("node:fs");
+    const { dirname, relative, resolve } = await import("node:path");
+    const files: string[] = parseYaml(readFileSync(join(ROOT, "electron-builder.yml"), "utf8"), "electron-builder.yml").files;
+    const packed = new Set(files.filter(f => !f.startsWith("!")).map(f => f.split("/")[0]));
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e =>
+      e.name === "node_modules" ? [] : e.isDirectory() ? walk(join(d, e.name)) : /\.(mjs|ts)$/.test(e.name) ? [join(d, e.name)] : []);
+    const missing = new Set<string>();
+    for (const f of [...walk(join(ROOT, "server")), ...walk(join(ROOT, "core"))]) {
+      for (const m of readFileSync(f, "utf8").matchAll(/(?:from|import)\s*\(?\s*"(\.\.?\/[^"]+)"/g)) {
+        const top = relative(ROOT, resolve(dirname(f), m[1])).split("/")[0];
+        if (!packed.has(top)) missing.add(`${top} (imported by ${relative(ROOT, f)})`);
+      }
+    }
+    expect([...missing]).toEqual([]);
+  });
+});

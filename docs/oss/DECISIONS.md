@@ -24,6 +24,8 @@ the owner creates that repository. This repository stays private as the archive.
 GitHub organisation **`altasystem-ai`**: the code in `altasystem-ai/alta`, the charts catalogue in
 `altasystem-ai/charts`. Hosts: docs at `docs.altasystem.ai`, the catalogue at `charts.altasystem.ai`, the game's site
 at `world.altasystem.ai` (`os.altasystem.ai` redirects there), the worlds on `*.altaworlds.com`.
+Since then (2026-12-06): the charts repository is `altasystem-ai/registry`, served at `registry.altasystem.ai`; `os.altasystem.ai`
+is Alta OS's own address.
 
 Left out of the snapshot (the opening checklist):
 - `cloud/` and `marketing/` (private, D2);

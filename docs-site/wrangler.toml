@@ -9,7 +9,7 @@
 #   3. npx wrangler pages deploy docs-site/.vitepress/dist --project-name alta-docs --branch main
 #   4. Cloudflare dashboard > Pages > alta-docs > Custom domains: add docs.altasystem.ai
 #      (a CNAME to alta-docs.pages.dev in the altasystem.ai zone).
-#   5. On world.altasystem.ai (the game's site; os.altasystem.ai redirects there), redirect /docs and /docs/* to https://docs.altasystem.ai/:splat
+#   5. On world.altasystem.ai (the game's site), redirect /docs and /docs/* to https://docs.altasystem.ai/:splat
 #      with a 301 (a Cloudflare redirect rule, or the host's own redirect table).
 # Or (instead of the workflow) connect the Pages project to the git repository (build command `npm run docs:build`, output directory
 # `docs-site/.vitepress/dist`, Node 22 or later) so that each push to main publishes.
