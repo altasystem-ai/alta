@@ -101,7 +101,7 @@ npx playwright test --trace off      # demo and write servers on a temporary hom
 ## Licence
 
 Two licences, by folder ([LICENSE](LICENSE) has the map): the standard (`docs/standards/`), `core/`, the SDK, the
-CLI and the UI kit are under **Apache-2.0**; the engine (Alta OS), its modules and agents, the server, the game
+CLI, the UI kit and the runtime conformance charts (`runtimes/conformance/`) are under **Apache-2.0**; the engine (Alta OS), its modules and agents, the server, the game
 (Alta World) and the desktop app are under the **Functional Source License** (FSL-1.1-ALv2): free for any use but
 offering them as a competing commercial product or service, and each version becomes Apache-2.0 two years after its
 release. Why: [docs/oss/LICENSING.md](docs/oss/LICENSING.md). The names and logos are not licensed by the code licence: [TRADEMARKS.md](TRADEMARKS.md).
