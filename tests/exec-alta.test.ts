@@ -258,7 +258,11 @@ describe("Google: connector.connect and the account check", () => {
 });
 
 describe("backups: backup.init, backup.run, backup.restore-test and the backup check", () => {
-  const volume = readdirSync("/Volumes").find(v => { try { return statSync(join("/Volumes", v)).isDirectory(); } catch { return false; } });
+  // A disk by its /Volumes name. In the sandbox /Volumes/<name> is a folder of the test home (server/exec/args.mjs), and
+  // the fake alta-backup keeps its repository there too: no real disk is needed, and the test runs where there is no
+  // /Volumes (Linux).
+  const volume = "AltaTestDisk";
+  mkdirSync(join(home, "Volumes", volume), { recursive: true });
   it("r2 without its bucket and keys is blocked; nothing ran", async () => {
     const p = await engine.plan("backup.init", { connector: "r2" });
     expect(p.card.blocked.en).toMatch(/R2/);
@@ -292,7 +296,7 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     // r2.yaml now there: the next card needs no key and asks none
     expect((await engine.plan("backup.init", a)).card.secret).toBeUndefined();
   });
-  it.runIf(!!volume)("a disk: password, the disk recorded, the repository; a backup; a restore test; the proofs", async () => {
+  it("a disk: password, the disk recorded, the repository; a backup; a restore test; the proofs", async () => {
     expect((await check({ type: "backup", maxAgeHours: 26 })).status).toBe("fail");
     const init = await play("backup.init", { connector: "local-disk", target: `/Volumes/${volume}` });
     expect(init.run.state).toBe("ok");

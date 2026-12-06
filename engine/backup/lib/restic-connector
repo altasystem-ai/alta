@@ -1,4 +1,4 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """restic-connector <init|backup|verify [--deep]|restore-test|prune|status> : shared restic implementation of the
 Alta backup connector contract (types restic-local and restic-s3). Called by alta-backup, never directly by cron.
 
@@ -13,6 +13,11 @@ Contract (public, see 06-deployment/modules/backup.md section "Connector interfa
 Never prints, logs or passes a secret as an argument: the restic password is read by restic itself through
 RESTIC_PASSWORD_COMMAND (Keychain) or RESTIC_PASSWORD_FILE; S3 keys go through the child environment only."""
 import datetime as dt, glob, hashlib, json, os, random, shutil, subprocess, sys, tempfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_python  # noqa: E402  Python 3.11+: re-runs this script under one when started by an older one
+sys.path.pop(0)
+alta_python.require(__file__, "restic-connector")
 
 HOME = os.path.expanduser("~")
 RESTIC = shutil.which("restic", path="/opt/homebrew/bin:/usr/local/bin:/usr/bin") or "restic"

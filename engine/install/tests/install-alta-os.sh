@@ -7,6 +7,7 @@
 #   3. sudo: asked once, keepalive never prompts, HOMEBREW_SUDO_CHECKED after sudo -v
 #   4. macOS packages: only git, python@3.13, node (SKIP_NODE=1: no node); the rest belongs to the steps
 #   5. Linux packages: git, python3, unzip, nodejs via sudo -n apt-get (one update); PATH block once in ~/.profile
+#      with Linuxbrew (ALTA_BREW, never the host's own): git, python@3.13, unzip, node from brew, no sudo
 #   6. preflight: root refused (ALTA_ALLOW_ROOT=1 on Linux only), Windows refused, Linux needs systemd
 #   7. a whole run from this checkout on a faked Mac: no clone, alta-step list answered, next command printed
 #   8. no Terminal (SUDO_ASKPASS): sudo -A through engine/scripts/install/alta-askpass fed by a FIFO, Command Line Tools
@@ -77,7 +78,8 @@ printf '#!/bin/bash\necho "apt-get $*" >> "$CALLS"\n' > "$L/bin/apt-get"; chmod 
 { cat "$TMP/prelude.sh"; echo 'OS=Linux; SUDO="sudo -n"'
   slice '# Idempotent block' '# ---------- 0. Preflight'; awk 'index($0,"linux_packages() {")==1{f=1} f{print} f&&/^}$/{exit}' "$SRC"
   echo 'printf "keep me\n" > "$HOME/.profile"; linux_packages; linux_packages; echo "BREW=$BREW_BIN"'; } > "$TMP/linux.sh"
-out="$(HOME="$L/home" CALLS="$L/calls" PATH="$L/bin" /bin/bash "$TMP/linux.sh" 2>&1)"
+# ALTA_BREW points at no brew: the case of a machine without Linuxbrew, even on a host that has one (a CI runner)
+out="$(HOME="$L/home" CALLS="$L/calls" ALTA_BREW="$L/no-brew" PATH="$L/bin" /bin/bash "$TMP/linux.sh" 2>&1)"
 prof="$(cat "$L/home/.profile")"
 [ "$(grep -c '^sudo -n apt-get update' "$L/calls")" = 1 ] && grep -q 'apt-get install -y -q git$' "$L/calls" \
   && grep -q 'apt-get install -y -q python3$' "$L/calls" && grep -q 'apt-get install -y -q unzip$' "$L/calls" \
@@ -85,6 +87,16 @@ prof="$(cat "$L/home/.profile")"
   && [ "$(grep -c '>>> alta-system >>>' <<<"$prof")" = 1 ] && grep -q '^keep me$' <<<"$prof" && ! grep -q 'brew shellenv' <<<"$prof" \
   && ok "Linux: git, python3, unzip and nodejs via sudo -n apt-get (one update), PATH block once in ~/.profile" \
   || { bad "Linux packages"; echo "$out"; cat "$L/calls"; echo "$prof"; }
+# Linuxbrew there (ALTA_BREW: the faked brew of 4.): it is the manager, python@3.13 from it, no sudo, no apt-get
+mkdir -p "$L/home-brew"
+out="$(HOME="$L/home-brew" CALLS="$L/calls-brew" ALTA_BREW="$M/bin/brew" PATH="$L/bin" /bin/bash "$TMP/linux.sh" 2>&1)"
+inst="$(grep '^brew install' "$L/calls-brew" | sed 's/brew install --quiet //' | tr '\n' ' ')"
+prof="$(cat "$L/home-brew/.profile")"
+[ "$inst" = "git python@3.13 unzip node git python@3.13 unzip node " ] && grep -q 'packages from brew' <<<"$out" \
+  && ! grep -q '^sudo\|^apt-get' "$L/calls-brew" && grep -q "BREW=$M/bin/brew" <<<"$out" \
+  && [ "$(grep -c "^eval \"\$($M/bin/brew shellenv)\"$" <<<"$prof")" = 1 ] \
+  && ok "Linux with Homebrew: brew installs git, python@3.13, unzip and node, no sudo; its shellenv in ~/.profile" \
+  || { bad "Linux packages (Homebrew)"; echo "$out"; cat "$L/calls-brew"; echo "$prof"; }
 
 # --- 6. preflight (whole script up to the packages, with faked uname/id/sudo/df)
 P="$TMP/pre"; mkdir -p "$P/bin" "$P/home"
@@ -167,6 +179,9 @@ cat > "$G/brew-install.sh" <<EOF
 #!/bin/bash
 # fake Homebrew installer: what the real one checks first (NONINTERACTIVE, sudo -A when SUDO_ASKPASS is set)
 echo "installer NONINTERACTIVE=\${NONINTERACTIVE:-} ASKPASS=\${SUDO_ASKPASS:+set}" >> "\$HOME/brew.calls"
+# FAKE_WAIT_KEEPALIVE: the install waits (5 s at most) for the keepalive's first refresh, started in the background
+# at the preflight; without it a fast run can end before that loop ever ran (seen on a loaded CI runner).
+if [ -n "\${FAKE_WAIT_KEEPALIVE:-}" ]; then for i in \$(seq 50); do [ -f "\$HOME/keepalive.calls" ] && break; sleep 0.1; done; fi
 sudo -A -v || exit 1
 cp "$G/brew.real" "$G/bin/brew"
 EOF
@@ -214,7 +229,7 @@ if [ -x /usr/bin/script ] && [ "$(uname -s)" = Darwin ]; then
   rm -f "$G/stop" "$G/home/sudo.calls" "$G/home/keepalive.calls" "$G/home/clt.installed"; rm -f "$G/bin/brew"
   serve & SERVE=$!
   out="$(cd "$TMP" && HOME="$G/home" ALTA_BREW="$G/bin/brew" ALTA_BREW_INSTALLER="$G/brew-install.sh" ALTA_SOFTWAREUPDATE="$G/bin/softwareupdate" \
-    SUDO_ASKPASS="$E/scripts/install/alta-askpass" ALTA_ASKPASS_FIFO="$G/pw.fifo" FAKE_SUDO_PASSWORD='c0rrect horse' FAKE_ROOT="$G" \
+    SUDO_ASKPASS="$E/scripts/install/alta-askpass" ALTA_ASKPASS_FIFO="$G/pw.fifo" FAKE_SUDO_PASSWORD='c0rrect horse' FAKE_ROOT="$G" FAKE_WAIT_KEEPALIVE=1 \
     PATH="$G/bin:/usr/bin:/bin" /usr/bin/script -q /dev/null /bin/bash "$SRC" 2>&1 </dev/null)"; rc=$?
   touch "$G/stop"; kill "$SERVE" 2>/dev/null; wait "$SERVE" 2>/dev/null; exec 9<>"$G/pw.fifo"; exec 9>&-
   [ "$rc" = 0 ] && grep -q '^sudo -n true$' "$G/home/keepalive.calls" 2>/dev/null && grep -q 'Alta OS base installed' <<<"$out" \

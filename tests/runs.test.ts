@@ -306,8 +306,13 @@ describe("the server, local mode", () => {
     const plan = await q.json();
     expect(plan.planId).toBeTruthy();
     const run = await (await fetch(`${s.base}/api/runs/run`, { method: "POST", headers: H(s), body: JSON.stringify({ planId: plan.planId, agree: true }) })).json();
-    await new Promise(r => setTimeout(r, 400));
-    expect((await (await fetch(`${s.base}/api/runs/${run.id}`, { headers: H(s) })).json()).state).toBe("ok");
+    // The run ends on its own: wait for its end (a slow machine takes more than a fixed pause), then it is "ok".
+    let state = "running";
+    for (let i = 0; i < 100 && state === "running"; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      state = (await (await fetch(`${s.base}/api/runs/${run.id}`, { headers: H(s) })).json()).state;
+    }
+    expect(state).toBe("ok");
   });
   it("the old write path stays refused", async () => {
     expect((await fetch(`${s.base}/api/quests/core.wake/run`, { method: "POST", headers: H(s), body: "{}" })).status).toBe(403);

@@ -56,6 +56,6 @@ rm $LOC $T/node
 t "no place at all: SUNRISE_UNKNOWN no location, exit 0" eval 'out=$(sr 2026-06-21) && [[ $out == "SUNRISE_UNKNOWN no location"* ]]'
 print '{"name": "NoTz", "lat": 0.0, "lon": 0.0}' > $LOC
 t "no tz in the place: local time (TZ=UTC here), equator ~06:0x" eval 'out=$(sr 2026-03-20) && [[ $out == "SUNRISE 2026-03-20 06:0"* ]]'
-t "default date: today or tomorrow" eval 'out=$(sr) && d=$(TZ=UTC date +%F) && d2=$(TZ=UTC date -v+1d +%F) && [[ $out == "SUNRISE $d "* || $out == "SUNRISE $d2 "* ]]'
+t "default date: today or tomorrow" eval 'out=$(sr) && d=$(TZ=UTC date +%F) && d2=$(TZ=UTC /usr/bin/python3 -I -c "import datetime as d; print(d.date.today() + d.timedelta(days=1))") && [[ $out == "SUNRISE $d "* || $out == "SUNRISE $d2 "* ]]'
 print "selftest: $pass passed, $failn failed"
 (( failn == 0 ))

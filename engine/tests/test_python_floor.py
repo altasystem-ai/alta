@@ -12,7 +12,8 @@ ENGINE = os.path.realpath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname
 NEW_MODULES = ("tomllib",)   # stdlib modules that Python 3.9 does not have
 SYSTEM_PY = re.compile(r"^#!\s*(?:/usr/bin/env\s+-S\s+)?/usr/bin/python3(?:\s|$)")
 TOP_IMPORT = re.compile(r"^(?:import\s+[^#\n]*\b(%s)\b|from\s+(%s)\s+import)" % ("|".join(NEW_MODULES), "|".join(NEW_MODULES)), re.M)
-GUARD = re.compile(r"sys\.version_info\s*<\s*\(3,\s*1[1-9]\)")
+# a version test, or lib/alta_python.require() (re-runs the script under a Python 3.11+)
+GUARD = re.compile(r"sys\.version_info\s*<\s*\(3,\s*1[1-9]\)|\balta_python\.require\(")
 
 files = subprocess.run(["git", "-C", ENGINE, "ls-files"], capture_output=True, text=True, check=True).stdout.split()
 bad = []

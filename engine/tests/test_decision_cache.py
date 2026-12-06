@@ -1,7 +1,7 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """Unit tests for scripts/run/decision-cache.py (fixture registries in a temp dir, no network, no writes outside it).
 
-Run: /opt/homebrew/bin/python3 -I -m unittest discover -s tests -p 'test_decision_cache.py' -v   (from the repo root)
+Run: python3 -I -m unittest discover -s tests -p 'test_decision_cache.py' -v   (Python 3.11+, from the engine root)
   or: tests/test_decision_cache.py"""
 import contextlib
 import importlib.util
@@ -15,6 +15,10 @@ import textwrap
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "lib"))
+import alta_python  # noqa: E402  the script under test needs Python 3.11+ (tomllib)
+sys.path.pop(0)
+alta_python.require(__file__)
 SCRIPT = os.path.join(REPO, "scripts", "run", "decision-cache.py")
 spec = importlib.util.spec_from_file_location("decision_cache", SCRIPT)
 dc = importlib.util.module_from_spec(spec)

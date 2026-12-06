@@ -11,7 +11,7 @@ export ALTA_WORKFLOWS=${ALTA_WORKFLOWS:-${ROOT:h}}   # alta-hook finds briefing/
 say() { print -r -- "$1 $2"; [[ $1 == FAIL ]] && f=$((f+1)); return 0; }
 out=$(zsh $ROOT/briefing-selftest.sh 2>&1); rc=$?
 (( rc == 0 )) && say OK "briefing-selftest.sh ($(print -r -- $out | grep -c '^PASS') PASS)" || { say FAIL "briefing-selftest.sh rc=$rc"; print -r -- $out | grep '^FAIL' | head -5; }
-T=$(mktemp -d -t briefing-pkg-selftest); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/briefing-pkg-selftest.XXXXXX"); trap 'rm -rf "$T"' EXIT
 mkdir -p $T/home/.local/bin $T/home/.config/alta $T/core/overlays; print -r -- fakeowner-private-word > $T/home/.config/alta/privacy-keywords.txt
 print -r -- $'schema = 1\nowner = "fakeowner"' > $T/system.toml
 v=$(HOME=$T/home ALTA_OS_REPO=$T/core ALTA_SYSTEM_TOML=$T/system.toml $ALTA_ENGINE/scripts/run/alta-hook param briefing journal_folder 2>&1)

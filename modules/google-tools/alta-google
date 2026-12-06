@@ -17,7 +17,7 @@ Nothing goes through an Alta server. Sending mail is never exposed.
 Client (highest first): --client FILE, $ALTA_GOOGLE_CLIENT, <config>/client.json, config/client.json of this package,
 then Alta's Desktop client fetched once from $ALTA_GOOGLE_CLIENT_URL (default https://os.altasystem.ai/api/google-client,
 kept out of git) into <config>/client.json; handed to gog only when gog has no OAuth client yet (or with --client). Config dir: ${XDG_CONFIG_HOME:-~/.config}/alta/google.
-gog binary: $ALTA_GOG, then PATH, /opt/homebrew/bin, /usr/local/bin.
+gog binary: $ALTA_GOG, then PATH, /opt/homebrew/bin, /usr/local/bin, /home/linuxbrew/.linuxbrew/bin.
 Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected.
 """
 import argparse, json, os, re, shutil, subprocess, sys, time
@@ -66,7 +66,8 @@ def account():
 # ---------------------------------------------------------------- gog
 
 def gog_bin():
-    for p in (os.environ.get("ALTA_GOG"), shutil.which("gog"), "/opt/homebrew/bin/gog", "/usr/local/bin/gog"):
+    for p in (os.environ.get("ALTA_GOG"), shutil.which("gog"), "/opt/homebrew/bin/gog", "/usr/local/bin/gog",
+              "/home/linuxbrew/.linuxbrew/bin/gog"):
         if p and os.access(p, os.X_OK):
             return p
     return None

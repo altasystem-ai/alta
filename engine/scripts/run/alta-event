@@ -1,4 +1,4 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """alta-event: emit, list, show, replay and check events of the Engine `events` module (journal first, three routes).
 
 Usage:
@@ -60,12 +60,12 @@ import sys
 import tempfile
 import uuid
 
-try:
-    import tomllib
-except ImportError:  # pragma: no cover
-    sys.exit("FAIL alta-event needs Python >= 3.11 (tomllib); run it with /opt/homebrew/bin/python3")
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (tomllib): re-runs this script under one when started by an older one
+sys.path.pop(0)
+alta_python.require(__file__, "alta-event")
+import tomllib  # noqa: E402
 HOME = os.path.expanduser("~")
 MAX_DEPTH = 5
 DEFAULT_DATA_BYTES = 8 * 1024

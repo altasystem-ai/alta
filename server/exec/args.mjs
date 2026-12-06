@@ -10,6 +10,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { executorInfo } from "../runs/registry.mjs";
 import { HOME } from "../lib/paths.mjs";
+import { SANDBOX } from "../lib/sandbox.mjs";
 
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
@@ -45,8 +46,12 @@ export function pathProblems(v, what = "path") {
   return [];
 }
 
-/** The real place of a path given as `~/…` or `/Volumes/…` (the player's home is the server's HOME). */
-export const resolvePath = v => (v.startsWith("~/") ? join(HOME, v.slice(2)) : v);
+/**
+ * The real place of a path given as `~/…` or `/Volumes/…` (the player's home is the server's HOME). In the test sandbox
+ * the disks are folders of the test home (`<HOME>/Volumes/<name>`): a test never looks at the machine's real disks, and
+ * runs the same where there is no /Volumes (Linux).
+ */
+export const resolvePath = v => (v.startsWith("~/") ? join(HOME, v.slice(2)) : SANDBOX && v.startsWith("/Volumes/") ? join(HOME, v.slice(1)) : v);
 
 /** `must`: "dir" or "file" or "exist", checked on the resolved path. */
 export function pathIs(v, must) {

@@ -373,8 +373,10 @@ def security_bin():
     return os.environ.get("ALTA_PLATFORM_SECURITY", "/usr/bin/security")
 
 
-def secret_exists(service):
-    rc, _, _ = run([security_bin(), "find-generic-password", "-s", service], timeout=30)
+def secret_exists(service, account=None):
+    """The keychain item SERVICE (and ACCOUNT when given) exists. Attributes only: no -w/-g, the secret is never read."""
+    rc, _, _ = run([security_bin(), "find-generic-password", "-s", service] + (["-a", account] if account else []),
+                   timeout=30)
     return rc == 0
 
 
@@ -955,8 +957,9 @@ if NAME == "linux":
     def security_bin():
         return os.environ.get("ALTA_PLATFORM_SECURITY", "secret-tool")
 
-    def secret_exists(service):
-        rc, _, _ = run([security_bin(), "lookup", "service", service], timeout=30)   # output discarded, never shown
+    def secret_exists(service, account=None):
+        rc, _, _ = run([security_bin(), "lookup", "service", service] + (["account", account] if account else []),
+                       timeout=30)   # output discarded, never shown
         return rc == 0
 
     def secret_mark(service):

@@ -1,0 +1,13 @@
+# actionlint configuration for this repository's workflows (https://github.com/rhysd/actionlint).
+# In the Alta repository it is read by the "workflows" lane of ci.yml (actionlint -config-file).
+self-hosted-runner:
+  labels: []
+# Repository variables the workflows read. All are optional; each workflow says what its variables do.
+config-variables:
+  - CHARTS_INDEX_ENABLED
+  - CHARTS_INDEX_URL
+  - CHARTS_ARCHIVES_URL
+  - CHARTS_INDEX_KEY_ID
+  - CHARTS_MODERATORS
+  - LOCALITY_TEST_ENABLED
+  - LOCALITY_FAKES_IMAGE

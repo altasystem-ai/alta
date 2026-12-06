@@ -1,4 +1,4 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """decision-cache.py lookup <id|text> | due [--within N] | check [--offline]
 
 Decision cache (design: architect/plans/2026-11-24-decision-cache.md). A decision such as "which model or voice
@@ -31,13 +31,11 @@ import shlex
 import subprocess
 import sys
 
-try:
-    import tomllib
-except ImportError:  # Python < 3.11
-    sys.exit("FAIL decision-cache: needs Python >= 3.11 (tomllib); run with /opt/homebrew/bin/python3")
-
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (tomllib): re-runs this script under one when started by an older one
+alta_python.require(__file__, "decision-cache")
+import tomllib  # noqa: E402
 import alta_owner  # noqa: E402  owner OS repo: env, then ~/.config/alta/system.toml, then this checkout
 # decisions/registry.toml and architect/rules-registry.md are owner data: in an Engine checkout they live in the owner
 # OS repo (system.toml os_repo), never next to this script.

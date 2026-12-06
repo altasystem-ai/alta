@@ -133,8 +133,6 @@ jobs:
     if: ${{ needs.preflight.outputs.engine == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    # The engine suite is written for macOS (BSD tools). The Linux run is informative until it is proven green there.
-    continue-on-error: ${{ matrix.os == 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -166,7 +164,8 @@ jobs:
       # The tests drive Google Chrome (channel "chrome"), which the GitHub-hosted Ubuntu image ships.
       - run: google-chrome --version
       - run: npm run build
-      - run: npx playwright test --trace off --project demo --project write
+      # The Electron shell test (tests/e2e/shell.spec.ts) opens a window: on Linux it needs a display, a virtual one here.
+      - run: xvfb-run --auto-servernum npx playwright test --trace off --project demo --project write
 
   secrets:
     name: secrets
@@ -227,7 +226,8 @@ jobs:
       - run: '"$RUNNER_TEMP/bin/actionlint" -color'
       # The charts repository template's workflows (registry/.github/workflows) are read here too: they never run in
       # this repository, only once registry/ is copied into its own.
-      - run: '"$RUNNER_TEMP/bin/actionlint" -color registry/.github/workflows/*.yml'
+      # With their own configuration (registry/.github/actionlint.yaml): the variables they read are the registry's.
+      - run: '"$RUNNER_TEMP/bin/actionlint" -color -config-file registry/.github/actionlint.yaml registry/.github/workflows/*.yml'
       - run: '"$RUNNER_TEMP/bin/zizmor" --offline --config .github/zizmor.yml .github/workflows registry/.github/workflows'
 
   deps:

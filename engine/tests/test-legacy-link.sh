@@ -14,7 +14,7 @@ for v in ${(k)parameters[(I)GIT_*]}; do unset $v; done
 SRC=${0:A:h:h}
 # Owner OS repo content under test: an Engine checkout (marker .alta-engine) ships this file but not that content.
 if [[ -e "$SRC/.alta-engine" && ! -e "$SRC/MANIFEST.yaml" ]]; then print "SKIP test-legacy-link: needs MANIFEST.yaml of the owner OS repo, not part of an Engine checkout"; exit 0; fi
-T=$(mktemp -d -t legacy-link); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/legacy-link.XXXXXX"); trap 'rm -rf "$T"' EXIT
 pass=0; failn=0
 ok() { print "ok   $1"; pass=$((pass+1)); }
 ko() { print "FAIL $1"; failn=$((failn+1)); }

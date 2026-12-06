@@ -17,7 +17,7 @@ skiplog() { mkdir -p ~/.local/share/briefing; print -r -- "$(date +%Y-%m-%dT%H:%
 TZV=$(param timezone); LANGV=$(param language); LANGV=${LANGV:-English}
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
 D=$(tzdate +%Y-%m-%d); O=~/.local/share/morning-briefing/$D
-[ $DRY = 1 ] && O=$(mktemp -d -t morning-briefing-dry)
+[ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/morning-briefing-dry.XXXXXX")
 mkdir -p $O; F=$O/inputs.md
 {
 echo "# Inputs $D"

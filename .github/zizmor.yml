@@ -8,3 +8,14 @@ rules:
       # pull_request_target (label "ai-review") and issue_comment ("/review" by a maintainer); checks out only the
       # default branch's review instructions, runs no PR code; off until AI_REVIEW_ENABLED.
       - ai-review.yml
+  artipacked:
+    ignore:
+      # The version job of release.yml keeps the checkout's credentials on purpose: the Changesets action pushes the
+      # "changeset-release/main" branch with them. Its publish job sets persist-credentials: false.
+      - release.yml:36
+  adhoc-packages:
+    ignore:
+      # The registry template's workflows (registry/.github/workflows) install the alta command line at a pinned
+      # version (ALTA_CLI_VERSION), install scripts off, into a temporary prefix: that repository has no lockfile.
+      - index.yml
+      - pr.yml

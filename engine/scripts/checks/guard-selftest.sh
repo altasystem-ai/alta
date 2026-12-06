@@ -11,7 +11,7 @@
 set -uo pipefail
 ROOT=${0:A:h:h:h}
 VERBOSE=${1:-}
-T=$(mktemp -d -t guard-selftest)
+T=$(mktemp -d "${TMPDIR:-/tmp}/guard-selftest.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 pass=0; failn=0
 ok()  { pass=$((pass+1)); [[ "$VERBOSE" == -v ]] && echo "PASS $*"; return 0; }
