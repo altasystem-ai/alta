@@ -45,8 +45,12 @@ chk "alta-os-check: exit 0, 0 FAIL" [ $rc -eq 0 ] ; grep -q ' 0 FAIL' "$T/oschec
 (cd /tmp && "$E/scripts/checks/alta-lock" check >/dev/null 2>&1); chk "alta-lock check exit 0" [ $? -eq 0 ]
 # The check wants a restic on its PATH (which ends with ~/.local/bin): a fake one in the temporary HOME, so the test
 # does not depend on the machine having restic (a CI runner has none). Removed right after: section 4 fills ~/.local/bin.
+# The secret store is a fake too (ALTA_PLATFORM_SECURITY: `security` on macOS, `secret-tool` on Linux): "no item".
 mkdir -p "$HOME/.local/bin"; print -r -- '#!/bin/sh' > "$HOME/.local/bin/restic"; chmod +x "$HOME/.local/bin/restic"
-(cd /tmp && "$E/scripts/backup/alta-backup" check >/dev/null 2>&1); chk "alta-backup check exit 0 (offline)" [ $? -eq 0 ]
+print -r -- '#!/bin/sh
+exit 44' > "$T/fake-security"; chmod +x "$T/fake-security"
+(cd /tmp && ALTA_PLATFORM_SECURITY="$T/fake-security" "$E/scripts/backup/alta-backup" check >"$T/backup-check.txt" 2>&1); rc=$?
+chk "alta-backup check exit 0 (offline)" [ $rc -eq 0 ]; (( rc )) && tail -5 "$T/backup-check.txt"
 rm -f "$HOME/.local/bin/restic"; rmdir "$HOME/.local/bin" 2>/dev/null
 (/usr/bin/python3 -I "$E/scripts/checks/depmap.py" --json >/dev/null 2>&1); chk "depmap runs against the owner repo" [ $? -eq 0 ]
 out=$(zsh "$E/scripts/checks/agent-prepush-test.sh" 2>&1); chk "agent-prepush-test (push guard)" [ $? -eq 0 ]

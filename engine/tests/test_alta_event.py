@@ -1,7 +1,7 @@
-#!/usr/bin/env -S /opt/homebrew/bin/python3 -I
+#!/usr/bin/python3 -I
 """Unit tests for scripts/run/alta-event (Engine module `events`). Temp dirs only: no network, no Gateway, no real cards.
 
-Run: /opt/homebrew/bin/python3 -I -m unittest discover -s tests -p 'test_alta_event.py' -v   (from the repo root)
+Run: python3 -I -m unittest discover -s tests -p 'test_alta_event.py' -v   (Python 3.11+, from the engine root)
   or: tests/test_alta_event.py
 Ported from the PR #10 scripts/test_alta_event.py (alta-brain-setup PR #10); the Gateway, token and setup tests left
 with the transport they tested.
@@ -16,6 +16,10 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "lib"))
+import alta_python  # noqa: E402  the script under test needs Python 3.11+ (tomllib)
+sys.path.pop(0)
+alta_python.require(__file__)
 SCRIPT = os.path.join(REPO, "scripts", "run", "alta-event")
 _loader = importlib.machinery.SourceFileLoader("alta_event", SCRIPT)
 _spec = importlib.util.spec_from_loader("alta_event", _loader)
