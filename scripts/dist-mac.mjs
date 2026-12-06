@@ -9,8 +9,8 @@
 // No secret is printed. The .p8 key is never read here: its path goes to Apple's notarytool, which reads it.
 // Usage: node scripts/dist-mac.mjs [--dir]   (--dir: the .app only, no DMG, no notarization)
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, childEnv, decide, describeKeyFile, findIdentities, loadSigningEnv } from "./signing-lib.mjs";
 
@@ -28,6 +28,25 @@ if (plan.mode === "error") {
   process.exit(1);
 }
 console.log(LINES[plan.mode]);
+
+// The signing keychain. When the identity lives in a keychain of its own (~/.alta-signing/signing-2.keychain-db, its
+// password in keychain-2-pass next to it, mode 600; docs/SIGNING.md), it is unlocked here, so that codesign never
+// opens a password window. A wrong password stops the build instead of asking.
+if (plan.mode !== "adhoc") unlockSigningKeychain();
+
+function unlockSigningKeychain() {
+  const dir = join(homedir(), ".alta-signing");
+  const keychain = join(dir, "signing-2.keychain-db");
+  const passFile = join(dir, "keychain-2-pass");
+  if (!existsSync(keychain) || !existsSync(passFile)) return;
+  const pass = readFileSync(passFile, "utf8").trim();
+  const r = spawnSync("/usr/bin/security", ["unlock-keychain", "-p", pass, keychain], { stdio: ["ignore", "ignore", "pipe"] });
+  if (r.status !== 0) {
+    console.error(`Signing: stopped. ${keychain} did not unlock with ${passFile} (docs/SIGNING.md).`);
+    process.exit(1);
+  }
+  console.log("Signing keychain unlocked.");
+}
 
 // The repository's electron-builder.yml stays the ad hoc build; a Developer ID build adds these on top of it.
 const ENT = join(ROOT, "build", "entitlements.mac.plist");
