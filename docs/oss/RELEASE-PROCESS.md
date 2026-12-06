@@ -8,6 +8,13 @@ desktop app and the docs site keep their own version and `CHANGELOG.md` and are 
 Today nothing is published: every package has `"private": true`, the version job is off, and the publish job is
 unreachable. This page says how it works once the owner switches it on, and what to switch.
 
+**The CLI first, by hand.** npm lets a package name its trusted publisher only once the package exists, so the first
+version of `@altasystem/cli` (the one `registry`'s CI installs) is published by the owner from their own Terminal:
+`bash scripts/publish-cli.sh` (try `--dry-run` first). It runs from an up-to-date, clean `main`, builds, runs the
+CLI's tests, shows the package, logs in to npm only if needed, asks, then publishes; npm asks for the 2FA code itself
+and no token goes through the script. Without CI there is no provenance statement for that version. The next
+versions go through `release.yml` once the CLI's trusted publisher is set (step 3 below).
+
 ## How a change becomes a release
 
 1. **In the pull request**: the contributor adds a changeset (`npm run changeset`, see `.changeset/README.md`). CI's
