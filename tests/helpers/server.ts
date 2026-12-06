@@ -8,11 +8,16 @@ import { join } from "node:path";
 export const ROOT = join(__dirname, "..", "..");
 export const FAKES = join(ROOT, "tests", "fakes");
 
-/** Environment of a sandboxed server or engine: temporary home, fake programs only. */
+/**
+ * Environment of a sandboxed server or engine: temporary home, fake programs only. The host is a Mac
+ * (WORLD_HOST_OS, read only in the sandbox) whatever machine runs the tests, so the Mac flows the tests describe (a
+ * Terminal window through the fake `open`, the executors and charts listed for macOS) run the same on a Linux runner.
+ */
 export function sandboxEnv(home = mkdtempSync(join(tmpdir(), "world-test-")), extra: Record<string, string> = {}) {
   return {
     WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
-    FAKE_LOG: join(home, "calls.jsonl"), WORLD_TOKEN: "test-token", WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ...extra,
+    FAKE_LOG: join(home, "calls.jsonl"), WORLD_TOKEN: "test-token", WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1",
+    WORLD_HOST_OS: "macos", ...extra,
   };
 }
 

@@ -17,7 +17,7 @@ test("the app opens the game, locks it to its origin, plays the guide and leaves
   test.setTimeout(120_000);
   const home = mkdtempSync(join(tmpdir(), "world-shell-e2e-"));
   const env = {
-    ...process.env, WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_FAKES_DIR: FAKES,
+    ...process.env, WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_HOST_OS: "macos", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_FAKES_DIR: FAKES,
     WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"), WORLD_SHELL_HIDDEN: "1",
     WORLD_NODE_DIR: dirname(process.execPath),
   } as Record<string, string>;

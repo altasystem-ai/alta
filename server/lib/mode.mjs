@@ -15,6 +15,7 @@ import { existsSync, statfsSync } from "node:fs";
 import { arch, availableParallelism, platform, release, totalmem } from "node:os";
 import { flag, PORT } from "./args.mjs";
 import { HOME } from "./paths.mjs";
+import { PLATFORM } from "./sandbox.mjs";
 
 export const HOSTED = flag("--hosted") || process.env.WORLD_MODE === "hosted";
 export const MODE = HOSTED ? "hosted" : "local";
@@ -102,9 +103,9 @@ export function machineOf(env = process.env, home = HOME, read = { cpus: availab
   return m;
 }
 
-/** What this host offers (core/platform Host). WORLD_HOST_HAS replaces the list (tests). */
+/** What this host offers (core/platform Host). WORLD_HOST_HAS replaces the list, WORLD_HOST_OS the system (tests). */
 export function describeHost() {
-  const os = platform() === "darwin" ? "macos" : platform() === "win32" ? "windows" : "linux";
+  const os = PLATFORM === "darwin" ? "macos" : PLATFORM === "win32" ? "windows" : "linux";
   const dflt = HOSTED ? [] : os === "macos" ? ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] : ["gui", "audio", "terminal", "local-device", "sudo"];
   const has = process.env.WORLD_HOST_HAS !== undefined ? process.env.WORLD_HOST_HAS.split(",").filter(Boolean) : dflt;
   const tier = tierOf(), axis = axisOf(), arm = armOf(), item = itemOf();
