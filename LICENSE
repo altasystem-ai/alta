@@ -13,6 +13,7 @@ Apache License 2.0 (SPDX: Apache-2.0), LICENSES/Apache-2.0.txt
   - packages/ui/             @altasystem/ui
   - tools/cli/               @altasystem/cli (the `alta` command)
   - modules/local-tts/, modules/remarkable-tools/
+  - runtimes/conformance/   the conformance charts every runtime adapter is tested against
   - examples/                examples and templates authors copy, except that each example chart is under the
                              licence its chart.json declares (MIT for most; two say LicenseRef-Proprietary on
                              purpose, as samples of a private chart)

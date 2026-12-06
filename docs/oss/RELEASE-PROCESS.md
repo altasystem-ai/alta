@@ -58,8 +58,9 @@ Hosts: docs at https://docs.altasystem.ai, the charts catalogue at https://regis
   `alta-charts` and its domain `registry.altasystem.ai`; in the environment `index-signing` (branch `main` only), add
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` next to `CHARTS_INDEX_SIGNING_KEY`; set the variables
   `CHARTS_INDEX_URL=https://registry.altasystem.ai/index.json`, `CHARTS_ARCHIVES_URL=https://registry.altasystem.ai/archives`,
-  `CHARTS_INDEX_KEY_ID`, then `CHARTS_INDEX_ENABLED=true`. Once the official key exists (D7), pin its public half in
-  `DEFAULT_REPO` (`core/charts/repos.ts`): until then `alta repo update alta` refuses the index.
+  `CHARTS_INDEX_KEY_ID`, then `CHARTS_INDEX_ENABLED=true`. The official key (D7) exists since 2026-12-06: the
+  private half is `CHARTS_INDEX_SIGNING_KEY`, the public half `index-key.pub` in the registry, pinned in `DEFAULT_REPO`
+  (`core/charts/repos.ts`).
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local
   `npm run dist` never publishes (`--publish never`). To publish a release, on the owner's Mac with the Developer ID
   identity: `npm run dist` (signed and notarized), then
