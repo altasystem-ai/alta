@@ -104,8 +104,8 @@
         },
         "signin-claude": {
           "say": {
-            "fr": "Connecte-toi à Claude avec ton propre compte. Aucune clé ne passe par ici.",
-            "en": "Sign in to Claude with your own account. No key passes through here."
+            "fr": "Connecte-toi à Claude avec ton propre compte.",
+            "en": "Sign in to Claude with your own account."
           }
         },
         "connect-claude": {
@@ -116,8 +116,8 @@
         },
         "signin-codex": {
           "say": {
-            "fr": "Connecte-toi à ChatGPT avec ton propre compte. Aucune clé ne passe par ici.",
-            "en": "Sign in to ChatGPT with your own account. No key passes through here."
+            "fr": "Connecte-toi à ChatGPT avec ton propre compte.",
+            "en": "Sign in to ChatGPT with your own account."
           }
         },
         "connect-codex": {
