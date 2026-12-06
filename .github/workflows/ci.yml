@@ -166,7 +166,8 @@ jobs:
       # The tests drive Google Chrome (channel "chrome"), which the GitHub-hosted Ubuntu image ships.
       - run: google-chrome --version
       - run: npm run build
-      - run: npx playwright test --trace off --project demo --project write
+      # The Electron shell test (tests/e2e/shell.spec.ts) opens a window: on Linux it needs a display, a virtual one here.
+      - run: xvfb-run --auto-servernum npx playwright test --trace off --project demo --project write
 
   secrets:
     name: secrets
