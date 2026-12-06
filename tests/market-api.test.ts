@@ -65,3 +65,25 @@ describe("/api/market", () => {
     expect(list.map((c: any) => c.id)).toContain("night-reading");
   });
 });
+
+describe("/api/market without repos.json", () => {
+  let bare: Running; let h = "";
+  beforeAll(async () => {
+    h = mkdtempSync(join(tmpdir(), "alta-market-default-"));
+    // What `alta repo update` leaves on a machine that added no repository: the official catalogue's cache only.
+    const index = JSON.parse(readFileSync(join(FIXTURE, "index.json"), "utf8"));
+    mkdirSync(join(h, ".cache/alta/repos/alta"), { recursive: true });
+    writeFileSync(join(h, ".cache/alta/repos/alta/index.json"), JSON.stringify(index));
+    writeFileSync(join(h, ".cache/alta/repos/alta/meta.json"), JSON.stringify({ updatedAt: "2026-12-06T01:00:00Z", signature: "verified" }));
+    bare = await startServer([], { WORLD_HOME: h });
+  }, 20000);
+  afterAll(() => { bare?.stop(); rmSync(h, { recursive: true, force: true }); });
+
+  it("reads the official catalogue, as the alta command does", async () => {
+    const r = await fetch(bare.base + "/api/market", { headers: H });
+    const body = await r.json();
+    expect(r.status).toBe(200);
+    expect(body.repos).toEqual([expect.objectContaining({ name: "alta", url: "https://registry.altasystem.ai/index.json", charts: 3 })]);
+    expect(body.charts.map((c: any) => c.id)).toContain("night-reading");
+  });
+});
