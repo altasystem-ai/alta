@@ -5,9 +5,10 @@
 // it may do). Pure: no disk, no network.
 
 import type { Chart, ChartKind } from "./chart";
-import { DATA_KINDS, SIGNIN_EXECUTORS, TOOLS_FLOOR } from "./chart";
-import { localityOf, localityRange, NET_TOOLS } from "./external";
-import { candidates, needService, needsOf, provider, type Provider } from "./needs";
+import { DATA_KINDS, SIGNIN_EXECUTORS } from "./chart";
+import { localityOf, localityRange } from "./external";
+import { netTools as runtimeNetTools, toolsFloor } from "../runtimes/tools";
+import { candidates, needService, needsOf, provider, siteService, sitesOf, type Provider } from "./needs";
 import { grantable } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
 
@@ -21,6 +22,7 @@ export const RISK_RULES = [
   { id: "risk.setup", level: "high" },
   { id: "risk.repair-grant", level: "high" },
   { id: "risk.cloud-model", level: "high" },
+  { id: "risk.owner-browser", level: "high" },
   { id: "risk.install", level: "medium" },
   { id: "risk.signin", level: "medium" },
   { id: "risk.channel", level: "medium" },
@@ -54,14 +56,18 @@ type Loose = Partial<Chart> & { external?: { services?: { phase?: unknown; data?
 export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>): Risk {
   const c = chart as Loose;
   if ((DATA_KINDS as readonly string[]).includes(c.kind as ChartKind)) return { level: "low", reasons: [] };
-  const floor = tables.toolsFloor ?? TOOLS_FLOOR;
-  const net = tables.netTools ?? NET_TOOLS;
+  const floor = tables.toolsFloor ?? toolsFloor();
+  const net = tables.netTools ?? runtimeNetTools();
   const canGrant = tables.grantable ?? grantable;
   const agents = Array.isArray(c.agents) ? c.agents : [];
   const caps = Array.isArray(c.capabilities) ? (c.capabilities as string[]) : [];
   // The providers each need goes with: the bound one, else every one it may take (the worst case).
   const needProviders = Object.values(needsOf(c)).map(n => ({ n, ps: (bindings ? [provider(bindings[n.id])].filter((p): p is Provider => !!p) : candidates(n)) }));
-  const needSvc = needProviders.flatMap(({ n, ps }) => ps.map(p => needService(n.id, p, n.optional)).filter(x => !!x).slice(0, 1)) as unknown as { id?: unknown; phase?: unknown; data?: unknown; need?: unknown; name?: unknown }[];
+  const needSvc = needProviders.flatMap(({ n, ps }) => [
+    ...ps.map(p => needService(n.id, p, n.optional)).filter(x => !!x).slice(0, 1),
+    // A browser's sites are online services whichever browser is bound.
+    ...(ps.length ? sitesOf(n).map((s, i) => siteService(n.id, s, i, n.optional)) : []),
+  ]) as unknown as { id?: unknown; phase?: unknown; data?: unknown; need?: unknown; name?: unknown }[];
   const services = [...(Array.isArray(c.external?.services) ? c.external!.services! : []), ...needSvc];
   const runServices = services.filter(s => Array.isArray(s?.phase) && (s.phase as unknown[]).includes("run"));
   const allowed = (a: (typeof agents)[number]) => (Array.isArray(a?.permissions?.tools?.allow) ? a.permissions.tools.allow : []);
@@ -80,7 +86,10 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   // changes the machine's settings, or a setup no sign-in and no repair explains.
   const capOf = tables.capOf ?? ((ex: unknown) => EXECUTORS.find(e => e.id === ex)?.cap ?? undefined);
   const setupParts = (Array.isArray(c.parts) ? c.parts : []).filter(p => capOf(p?.do) === "setup").map(p => p.id);
-  const needSignins = needProviders.filter(({ n, ps }) => !n.optional && ps.some(p => p.signins.length)).flatMap(({ ps }) => ps.filter(p => p.signins.length).map(providerName));
+  const needSignins = [
+    ...needProviders.filter(({ n, ps }) => !n.optional && ps.some(p => p.signins.length)).flatMap(({ ps }) => ps.filter(p => p.signins.length).map(providerName)),
+    ...needProviders.filter(({ n, ps }) => !n.optional && ps.length).flatMap(({ n }) => sitesOf(n)),
+  ];
   const explained = Object.keys(c.signins ?? {}).length > 0 || (Array.isArray(c.repairs) && c.repairs.length > 0) || needProviders.some(({ ps }) => ps.some(p => p.signins.length));
   if (setupParts.length) say("risk.setup", `It changes the settings of your machine (${list(setupParts)}).`, `Il change les réglages de ta machine (${list(setupParts)}).`);
   else if (caps.includes("setup") && !explained) say("risk.setup", "It changes the settings of your machine.", "Il change les réglages de ta machine.");
@@ -97,6 +106,10 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
     if (cloud && data.length) say("risk.cloud-model", `Automations call an online model on their own (${list(spends)}), and more than prompts leaves your machine (${data.join(", ")}).`,
       `Des automatismes appellent un modèle en ligne tout seuls (${list(spends)}), et plus que des requêtes sort de ta machine (${data.join(", ")}).`);
   }
+
+  // The extension that drives the owner's own Chrome reaches every site they are signed in to.
+  const ownBrowser = needProviders.filter(({ ps }) => ps.some(p => p.optIn && p.kind === "browser")).map(({ n }) => n.id);
+  if (ownBrowser.length) say("risk.owner-browser", `An agent may drive your own Chrome, with every site you are signed in to (${list(ownBrowser)}).`, `Un agent peut piloter ton propre Chrome, avec chaque site où tu es connecté (${list(ownBrowser)}).`);
 
   if (caps.includes("install")) say("risk.install", "It installs programs on your machine.", "Il installe des programmes sur ta machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];

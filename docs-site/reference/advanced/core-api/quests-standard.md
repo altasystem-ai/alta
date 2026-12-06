@@ -117,7 +117,7 @@ type HumanReason = (typeof HUMAN_REASONS)[number];
 
 ### `PERMISSIONS` <Badge type="info" text="const" />
 
-Permissions of the OpenClaw app on this Mac a `permission` check reads.
+Permissions of the runtime's app on this Mac a `permission` check reads.
 
 ```ts
 const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const

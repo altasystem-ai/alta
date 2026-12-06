@@ -31,6 +31,8 @@ import { server, type Server } from "./net";
 import { remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
+import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
+import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 
 export interface ChartIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 type Json = Record<string, any>;
@@ -73,7 +75,7 @@ export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: 
   const req = of("requires-");
   if (req.length) lines.push("requires:", ...req.map(s => `  ${String(s.id).slice(9)}${s.check?.range ? ` ${s.check.range}` : ""}`));
   const si = of("signin-");
-  if (si.length) lines.push("sign-ins:", ...si.map(s => `  ${String(s.id).slice(7).padEnd(20)} ${s.run?.do ?? ""}${(s.inputs ?? []).length ? `  (asks: ${(s.inputs as Json[]).map(i => i.id).join(", ")})` : ""}`));
+  if (si.length) lines.push("sign-ins:", ...si.map(s => `  ${String(s.id).slice(7).padEnd(20)} ${s.run?.do ?? (s.kind === "manual" ? `by you: ${(s.title as Json)?.en ?? ""}` : "")}${(s.inputs ?? []).length ? `  (asks: ${(s.inputs as Json[]).map(i => i.id).join(", ")})` : ""}`));
   const parts = of("part-");
   if (parts.length) lines.push("parts:", ...parts.map(s => {
     const id = String(s.id).slice(5), u = undo.get(id);
@@ -114,7 +116,7 @@ export function parseBinds(xs: string[] | string | undefined): { picked?: Record
   return list.length ? { picked } : {};
 }
 
-export function template(dir: string, o: { host?: string; values?: string; renderer?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): number {
+export function template(dir: string, o: { host?: string; values?: string; renderer?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean; runtime?: string }, io: ChartIO): number {
   const at = resolve(io.cwd, dir);
   const { chart, error } = load(at);
   if (!chart) { io.err(error!); return 2; }
@@ -123,6 +125,7 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   const host = (o.host ?? "local") as RefHostId;
   if (!REF_HOST_IDS.includes(host)) { io.err(`--host: one of ${REF_HOST_IDS.join(", ")}`); return 2; }
   if (o.renderer !== undefined && o.renderer !== "game") { io.err("--renderer: game (the only renderer besides the plain plan)"); return 2; }
+  if (o.runtime !== undefined && !RUNTIME_IDS.includes(o.runtime)) { io.err(`--runtime: one of ${RUNTIME_IDS.join(", ")} (alta runtime list)`); return 2; }
   const v = readValues(o.values, io);
   if (!v.values) { io.err(v.error!); return 2; }
   const vp = chosenProblems(chart.values as never, v.values);
@@ -138,8 +141,14 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   }
   const can = installability(chart, REF_HOSTS[host], world);
   const fragment = chartToQuests(chart, { values, removing: true, bindings });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
-  io.out((o.renderer === "game" ? gameLines(fragment) : planLines(chart, values, fragment, can, host, bindings)).join("\n").replace(/\n+$/, ""));
+  // The runtime it installs on (alta-runtime §5): the one picked with --runtime, else the one the rules choose. The
+  // runtime chart itself installs its own runtime: no runtime block.
+  const rt = chart.kind === "runtime" || chart.kind === "quest-pack" || chart.kind === "universe" ? undefined
+    : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
+  const plan = o.renderer === "game" ? gameLines(fragment) : planLines(chart, values, fragment, can, host, bindings);
+  if (rt && o.renderer !== "game") plan.splice(1, 0, ...runtimeLines(chart as never, rt));
+  io.out(plan.join("\n").replace(/\n+$/, ""));
   return 0;
 }
 

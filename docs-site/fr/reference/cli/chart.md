@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, or pins a release at its version."
+description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version."
 ---
 
 
 # `alta chart`
 
-Creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, or pins a release at its version.
+Creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ Creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, 
 <div class="alta-usage">
 
 ```text
-alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | pin <chart> --reason <text> | unpin <chart>
+alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart>
 ```
 
 </div>
@@ -33,8 +33,8 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 
 | Nom | | Description |
 |---|---|---|
-| `new|inspect|pin|unpin` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. |
-| `dir|id|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. pin, unpin: an installed chart. |
+| `new|inspect|plan|pin|unpin` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. |
+| `dir|id|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. |
 
 </div>
 
@@ -51,7 +51,13 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 | `--file` | *string* |  | inspect: print one text file of the chart (a path inside it). |
 | `--versions` | *flag* |  | inspect: the versions in the cached indexes, the ones kept here for a rollback, and the installed one. |
 | `--reason` | *string* |  | pin: why this version stays, one line; shown each time an upgrade is skipped. |
-| `--json` | *flag* |  | Print the result (alta.inspect/1) as JSON. |
+| `--runtime` | *string* |  | plan: the runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose. |
+| `--values` | *string* |  | plan: a JSON file with the values the owner chooses. |
+| `--bind` | *string* |  | plan: the provider of each need, need=provider, comma separated. |
+| `--local-only` | *flag* |  | plan: only providers that keep everything on the machine. |
+| `--host` | *string* | *Défaut: local* | plan: the machine, one of local, hosted-free, hosted-paid. |
+| `--renderer` | *string* |  | plan: game, the same as the game renders it. |
+| `--json` | *flag* |  | Print the result (alta.inspect/1; plan: alta.template/1) as JSON. |
 | `--server` | *string* | *Défaut: http://127.0.0.1:8790* | The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 
 </div>
@@ -117,10 +123,10 @@ locality:     local-first
 risk:         medium
   - It installs programs on your machine.
   - It needs you to sign in (Claude, ChatGPT).
-  - An agent may reach the network where it chooses (message).
+  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        helper (Helper): files SOUL.md, AGENTS.md; tools read, message, never write, edit, exec, browser
+agent:        helper (Helper): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
 requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
 ready when:   agent helper
@@ -146,19 +152,53 @@ locality:     local-first
 risk:         medium
   - It installs programs on your machine.
   - It needs you to sign in (Claude, ChatGPT).
-  - An agent may reach the network where it chooses (message).
+  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        helper (Helper): files SOUL.md, AGENTS.md; tools read, message, never write, edit, exec, browser
+agent:        helper (Helper): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
 requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
 ready when:   agent helper
 
-files (4, tree digest 5868a4d8874b1e4ac8b42810aac8e877074190f3efd288e96183e68a2263f322):
+files (4, tree digest 2b8ec31bea431d90e933d1b57de9da8d070913fbca375c4083fac0413feef9ea):
   README.md                                    138  cf99df079af0
   agents/helper/AGENTS.md                       94  ebdf78bbcf13
   agents/helper/SOUL.md                        132  e076ab815e8e
-  chart.json                                  2042  e0cfa7213726
+  chart.json                                  2064  0ddf04c01a08
+```
+
+<p class="alta-api-caption">Plan its install on a runtime</p>
+
+```sh [Terminal]
+alta chart plan my-agent --runtime openclaw
+```
+
+```text [Sortie]
+my-agent 0.1.0 (agent) on local: installable
+runtime: My Agent will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, permissions.tools
+  result: ok
+needs:
+  My Agent will think with your Claude subscription · change
+risk:
+  Risk: medium. Read why below before you agree.
+  - It installs programs on your machine.
+  - It needs you to sign in (Claude).
+  - An agent may reach the network where it chooses (channel.send).
+  - It talks to online services while it runs (Claude).
+network:
+  Needs online services to work.
+  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+requires:
+  alta-os
+sign-ins:
+  need-claude          signin.cli
+parts:
+  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+proofs:
+  agent helper
+repairs (none allowed until you say so):
+  need-claude-again    signin.again       (always asked)
 ```
 
 <p class="alta-api-caption">Keep a release at its version</p>

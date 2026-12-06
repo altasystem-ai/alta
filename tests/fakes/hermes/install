@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// The fake of Hermes' installer (scripts/install.sh of v0.23.6): it checks the argv the adapter must pass, then makes
+// the fake hermes "installed" ($HERMES_HOME/hermes-agent/) and prints the lines the real one prints. No network.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+const argv = process.argv.slice(2);
+logCall("hermes-install", argv);
+if (argv.join(" ") !== "--non-interactive --skip-computer-use") { process.stderr.write(`fake installer: unexpected argv ${argv.join(" ")}\n`); process.exit(2); }
+if (process.env.FAKE_HERMES_INSTALL_FAIL) { process.stderr.write("✗ git clone failed; no checkout published\n"); process.exit(1); }
+const HH = process.env.HERMES_HOME ?? join(process.env.HOME, ".hermes");
+mkdirSync(join(HH, "hermes-agent"), { recursive: true });
+mkdirSync(join(HH, "profiles"), { recursive: true });
+writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ schemaVersion: 2, displayVersion: process.env.FAKE_HERMES_VERSION ?? "0.23.6", baseVersion: "0.23.6" }));
+process.stdout.write("→ Installing the latest stable release (v0.23.6)\n✓ Hermes Agent cloned\n✓ uv ready\n✓ Hermes Agent install complete. Run: hermes\n");

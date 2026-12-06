@@ -54,7 +54,7 @@
           "host": "local",
           "os": ["macos"],
           "title": { "en": "Open OpenClaw", "fr": "Ouvre OpenClaw" },
-          "run": { "do": "app.open", "args": { "app": "openclaw" } },
+          "run": { "do": "app.open", "args": { "app": "runtime" } },
           "optional": true
         }
       ]

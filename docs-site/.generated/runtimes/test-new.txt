@@ -1,0 +1,17 @@
+ok   -      manifest                 my-runtime passes the rules of alta.runtime/0.1
+ok   hello  lint                     passes alta lint
+ok   hello  capabilities             agent.persistent, agent.files, permissions.tools
+ok   hello  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   hello  case without schedule    skipped: my-runtime lacks more than that
+ok   hello  case without agent.files blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   clock  lint                     passes alta lint
+ok   clock  capabilities             agent.persistent, agent.files, schedule (optional), permissions.tools
+ok   clock  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   clock  case without schedule    skipped: my-runtime lacks more than that
+ok   drill  lint                     passes alta lint
+ok   drill  capabilities             agent.persistent, agent.files, schedule, channel, multi-agent, permissions.tools
+ok   drill  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   drill  case without schedule    blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   drill  case without multi-agent blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   -      adapter                  skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)
+conformant: 0 failed, 16 checked

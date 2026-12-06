@@ -5,6 +5,6 @@ Morning Brief asks for: 1 agent(s): Helper. Each change shows its own card befor
 
 Risk: medium. Read why below before you agree.
 - It installs programs on your machine.
-- An agent may reach the network where it chooses (message).
+- An agent may reach the network where it chooses (channel.send).
 
 Works with the network off. Some extras use online services.

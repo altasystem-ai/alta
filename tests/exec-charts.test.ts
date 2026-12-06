@@ -1,5 +1,5 @@
 // The executors and checks Agent Charts add (docs/standards/alta-chart-0.1.md §19): agent.create, agent.archive,
-// service.restart, model.pull, signin.refresh, gateway.recover, and the checks agent, chart, service { id }, automation
+// service.restart, model.pull, signin.refresh, runtime.recover, and the checks agent, chart, service { id }, automation
 // { ranWithinHours }. Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
 // launches the exact argv, the proof passes afterwards, and what is replaced goes to the archive.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -34,7 +34,7 @@ function install(id: string, chart: any, files: Record<string, string>, release:
 const WRITER = {
   schema: "alta.chart/0.1", id: "writing-desk", version: "1.2.0", kind: "agent",
   agents: [{ id: "writer", name: { en: "Writer", fr: "Plume" }, files: ["AGENTS.md", "SOUL.md"], model: { from: "$model" },
-    permissions: { tools: { allow: ["read", "write"], deny: ["exec"] } } }],
+    permissions: { tools: { allow: ["fs.read", "fs.write"], deny: ["shell.run"] } } }],
 };
 
 beforeEach(() => { for (const f of [".fake-openclaw-agents.json", ".fake-openclaw-config.json", ".fake-ollama.json", ".fake-launchctl.json"]) rmSync(join(home, f), { force: true }); });
@@ -151,11 +151,11 @@ describe("signin.refresh", () => {
   });
 });
 
-describe("gateway.recover", () => {
+describe("runtime.recover", () => {
   it("runs the engine's pulse.py gateway-recover", async () => {
     const e = engine();
     const n0 = calls(home).length;
-    const r = await e.run((await e.plan("gateway.recover", {})).planId, { agree: true, wait: true });
+    const r = await e.run((await e.plan("runtime.recover", {})).planId, { agree: true, wait: true });
     expect(r.state, JSON.stringify(r)).toBe("ok");
     const py = calls(home).slice(n0).find(c => c.bin === "python3.13");
     expect(py?.argv.at(-1)).toBe("gateway-recover");

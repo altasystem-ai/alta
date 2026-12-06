@@ -7,7 +7,7 @@ Risk: medium. Read why below before you agree.
 - It installs programs on your machine.
 - It needs you to sign in (Claude, Telegram).
 - An agent writes on a messaging channel (Telegram).
-- An agent may reach the network where it chooses (message).
+- An agent may reach the network where it chooses (channel.send).
 - It talks to online services while it runs (Claude, Telegram).
 
 Needs online services to work.

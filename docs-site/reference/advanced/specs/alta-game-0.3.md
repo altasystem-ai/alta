@@ -108,7 +108,7 @@ the result (what the player heard, read or was told); a state of the machine has
 
 ```json
 { "id": "see-your-first", "kind": "action", "title": { "en": "See your first check", "fr": "Vois ta première vérification" },
-  "run": { "do": "openclaw.read", "args": { "what": "update" } },
+  "run": { "do": "runtime.read", "args": { "what": "update" } },
   "check": { "type": "seen", "key": "read:core.updates.see-your-first" } }
 ```
 

@@ -1,0 +1,20 @@
+ok   -      manifest                 openclaw passes the rules of alta.runtime/0.1
+ok   hello  lint                     passes alta lint
+ok   hello  capabilities             agent.persistent, agent.files, permissions.tools
+ok   hello  on openclaw              ok
+ok   hello  case on openclaw         ok
+ok   hello  case without schedule    ok
+ok   hello  case without agent.files blocked (Needs agent files; OpenClaw cannot give an agent its files.)
+ok   clock  lint                     passes alta lint
+ok   clock  capabilities             agent.persistent, agent.files, schedule (optional), permissions.tools
+ok   clock  on openclaw              ok
+ok   clock  case on openclaw         ok
+ok   clock  case without schedule    degraded without automations[0]
+ok   drill  lint                     passes alta lint
+ok   drill  capabilities             agent.persistent, agent.files, schedule, channel, multi-agent, permissions.tools
+ok   drill  on openclaw              ok
+ok   drill  case on openclaw         ok
+ok   drill  case without schedule    blocked (Needs schedules; OpenClaw cannot run them.)
+ok   drill  case without multi-agent blocked (Needs agents that talk to each other; OpenClaw cannot connect them.)
+ok   -      adapter                  skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)
+conformant: 0 failed, 19 checked

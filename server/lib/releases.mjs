@@ -7,7 +7,9 @@
 //              the charts `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
-//              render, removing? }: the current revision; a release replaced or removed goes to the archive first
+//              render, removing?, runtime? }: the current revision; a release replaced or removed goes to the archive
+//              first. `runtime` { id, version?, adapter } is the runtime the chart is bound to (alta-runtime §9): written
+//              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback.
 //   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
 //              §14, ReleaseRecord in core/charts/catalog.ts); never rewritten, moved to the archive with the release
 //   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
@@ -20,11 +22,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
-import { archiveSlot, carriesFor, CHART_ID, inside, release, releaseBindings, releasePath, STATE, world } from "./charts.mjs";
+import { archiveSlot, carriesFor, CHART_ID, release, releaseBindings, releasePath, STATE, world } from "./charts.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
-import { agentTexts as renderAgentTexts } from "../exec/agent-chart.mjs";
+import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
+import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 
 const C = await core("charts/chart.ts");
 const Q = await core("charts/quests.ts");
@@ -229,7 +232,15 @@ function sourceOf(r) {
 /** The text files an agent of a chart gets in its workspace, as agent.create writes them: { path in the workspace → text }. */
 const agentTexts = (folder, entry, render) => renderAgentTexts(folder, entry, render).files;
 
-const workspaceOf = agent => join(HOME, ".openclaw", `workspace-${agent}`);
+/**
+ * Where the bound runtime keeps an agent's files (its verb `locate`): path in the chart → absolute path, for the files
+ * present; null when it keeps none on disk (or its folders are not there).
+ */
+function locatedFiles(agent, chartId) {
+  const l = locate(boundRuntime(chartId), agent);
+  if (!l || ![l.home, l.work].some(d => existsSync(d))) return null;
+  return new Map(l.files.filter(f => typeof f?.path === "string" && typeof f?.at === "string").map(f => [f.path, f.at]));
+}
 
 /**
  * The agent files of an installed release that are no longer what it wrote: { state: "same" | "edited" | "unknown",
@@ -243,12 +254,12 @@ export function editedFiles(r) {
   const render = { home: HOME, ...(r.render ?? {}) };
   const files = [];
   for (const a of c?.agents ?? []) {
-    const ws = workspaceOf(a.id);
-    if (!existsSync(ws)) continue;
+    const at = locatedFiles(a.id, r.chart);
+    if (!at) continue;
     for (const [rel, want] of Object.entries(agentTexts(src, a, render))) {
-      const p = inside(ws, rel);
-      if (!p) continue;
-      const have = existsSync(p) ? readFileSync(p, "utf8") : null;
+      const p = at.get(rel);
+      let have = null;
+      try { have = p ? readFileSync(p, "utf8") : null; } catch {}
       if (have !== want) files.push({ agent: a.id, file: rel, state: have === null ? "missing" : "changed" });
     }
   }
@@ -320,7 +331,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
  * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  */
-export function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
+export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(id) }), grants);
   for (const s of c.services ?? []) {
@@ -329,10 +340,14 @@ export function admit({ id, values = {}, grants = [], replaceEdited = false, bin
   }
   const before = release(id);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
+  // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the world's; its
+  // version read now (detect, read only), the adapter's version from its manifest.
+  const runtime = await runtimeRecord(before?.runtime?.id ?? boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
-  const rec = record(id, before, { version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install" });
+  const rec = record(id, before, { version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
+    ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: now });
   for (const g of allow) grantRepair(id, g);   // the boxes the owner ticked in the plan, none by default
@@ -373,7 +388,8 @@ export function rollback({ id, revision, replaceEdited = false }, host) {
   const { r, target, folder } = rollbackOf(id, revision);
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   guardRevision(r, c, "rollback", replaceEdited === true);
-  const rec = record(id, r, { version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision });
+  const rec = record(id, r, { version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
+    ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, version: c.version, revision: rec.revision, from: target.revision, quest: `core.${id}.rollback` };
 }
 
@@ -416,15 +432,15 @@ export function forget(id) {
   return { ok: true, chart: id };
 }
 
-/** The quests of every installed chart, as fragments. */
-export function chartFragments() {
+/** The quests of every installed chart, as fragments, bound for this host (absent: any host). */
+export function chartFragments(host) {
   const have = installed(), out = [];
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push(Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r), carries: carriesFor(id) }));
+    out.push(Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id) }));
   }
   return out;
 }

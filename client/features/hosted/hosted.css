@@ -13,3 +13,7 @@
 .hosted-plan p { margin: 0; }
 .hosted-plan .btn { margin-top: auto; }
 .hosted-price { font-weight: 600; color: var(--accent); }
+.hosted-browser { gap: 8px; }
+.hosted-browser-go { display: flex; gap: 6px; flex: 1 1 240px; }
+.hosted-browser-go input { flex: 1; min-width: 0; }
+.hosted-browser-view { width: 100%; height: min(70vh, 720px); border: 1px solid var(--line); border-radius: 10px; background: #000; }

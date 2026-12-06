@@ -25,6 +25,7 @@ const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { executorInfo } = await import("../server/runs/registry.mjs" as any);
 const audio = await import("../server/lib/audio.mjs" as any);
 const hear = await import("../server/exec/voice-hear.mjs" as any);
+const { helpers } = await import("../server/runtimes/index.mjs" as any);
 const make = await import("../server/exec/voice-make.mjs" as any);
 const say = await import("../server/exec/voice-say.mjs" as any);
 const capture = await import("../server/routes/capture.mjs" as any);
@@ -63,7 +64,7 @@ describe("the closed tables", () => {
   });
   it("every argv is built here: whisper-cli, openclaw infer, local-voice", () => {
     expect(hear.argv.whisper("/m.bin", "/r.wav", "fr")).toEqual(["-m", "/m.bin", "-f", "/r.wav", "-l", "fr", "-nt", "-np"]);
-    expect(hear.argv.infer("/r.wav")).toEqual(["infer", "audio", "transcribe", "--file", "/r.wav", "--json"]);
+    expect(helpers().transcriber.argv.infer("/r.wav")).toEqual(["infer", "audio", "transcribe", "--file", "/r.wav", "--json"]);
     expect(make.argv.preset({ mode: "preset", preset: "ryan" }, "en")).toEqual(["preset", "ryan", "--lang", "en"]);
     expect(make.argv.design({ mode: "design", description: "a warm voice; rm -rf ~" }, "fr")).toEqual(["design", "a warm voice; rm -rf ~", "--lang", "fr"]);
     expect(make.argv.clone({ mode: "clone" }, "en", "/r.wav")).toEqual(["clone", "/r.wav", "--lang", "en"]);

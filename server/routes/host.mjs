@@ -6,6 +6,9 @@
 //   GET  /api/host/plans    the paid plans a free world can become (sizes, prices, what each runs), from the control plane
 //   POST /api/host/checkout { plan }: the payment page's address (the provider's page; the card never reaches the
 //                           game). The page goes there, and comes back to the world once paid.
+//   GET  /api/host/browser  { ui }: where the agent's own browser is shown live (same origin, the VM's front), or null
+//   POST /api/host/browser/open { url }: opens an https page in that browser (a new tab, in front), so the player
+//                           signs in there themselves. Nothing they type passes through the game or its server.
 import { readBody, send } from "../http.mjs";
 import { HOSTED } from "../lib/mode.mjs";
 
@@ -14,6 +17,17 @@ const DETAIL = /^[a-z0-9][a-z0-9._:-]{0,63}$/;
 const local = url => /^http:\/\/127\.0\.0\.1:\d{2,5}\/[a-z]+$/.test(url ?? "");
 const agent = path => { const u = process.env.ALTA_EVENTS_URL; return HOSTED && local(u) ? u.replace(/\/[a-z]+$/, path) : null; };
 const PLAN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const browserUi = () => (HOSTED && /^\/[a-z]+\/$/.test(process.env.WORLD_BROWSER_UI ?? "") && local(`${process.env.ALTA_BROWSER_CDP ?? ""}/json`) ? process.env.WORLD_BROWSER_UI : null);
+
+/** An https address a person could type (no credentials in it, no local host), else null. */
+export function pageUrl(s) {
+  if (typeof s !== "string" || s.length > 2048) return null;
+  let u;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s.trim()) ? s.trim() : `https://${s.trim()}`); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[|0\.)/i.test(u.hostname) || !u.hostname.includes(".")) return null;
+  return u.href;
+}
 
 /** Sends an event to the world agent; never throws, never in local mode. Also used by the server itself (ask). */
 export async function hostEvent(type, value, detail) {
@@ -69,6 +83,24 @@ export default [
         if (!r.ok || typeof j.url !== "string" || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):\d+\/)/.test(j.url)) return send(res, r.ok ? 502 : r.status, { error: j.error ?? "payments are not open yet" });
         return send(res, 200, { url: j.url });
       } catch { return send(res, 502, { error: "payments are not reachable" }); }
+    },
+  },
+  {
+    method: "GET", path: "/api/host/browser", handler: async (req, res) => send(res, 200, { ui: browserUi() }),
+  },
+  {
+    method: "POST", path: "/api/host/browser/open", handler: async (req, res) => {
+      if (!browserUi()) return send(res, 409, { error: "this world has no browser" });
+      const b = await readBody(req, 4096);
+      const url = pageUrl(b?.url);
+      if (!url) return send(res, 400, { error: "an https address" });
+      const cdp = process.env.ALTA_BROWSER_CDP;
+      try {
+        const r = await fetch(`${cdp}/json/new?${encodeURIComponent(url)}`, { method: "PUT" });
+        const t = await r.json();
+        if (/^[A-Za-z0-9-]{1,64}$/.test(t?.id ?? "")) await fetch(`${cdp}/json/activate/${t.id}`).catch(() => {});
+        return send(res, r.ok ? 200 : 502, r.ok ? { ok: true } : { error: "the browser did not open it" });
+      } catch { return send(res, 502, { error: "the browser is not running" }); }
     },
   },
 ];

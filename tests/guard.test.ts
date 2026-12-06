@@ -82,7 +82,7 @@ describe("the guard loop", () => {
     G.setPaused(false);
     G.revokeRepair("alta-os", "restart-ollama");
     expect(G.readGrants().grants).toEqual([]);
-    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ["recover-gateway", true, false], ...NEED_REPAIRS]);
+    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
   });
   it("a grant whose repair changed in a new version is void", () => {
     G.grantRepair("alta-os", "restart-ollama");
@@ -121,7 +121,7 @@ describe("through the server and alta repairs", () => {
   it("the install plan lists the repairs, every box unticked; a box the owner ticks becomes a grant", async () => {
     const t = await post("/api/charts/template", { id: "alta-os" });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
-    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ["recover-gateway", true, false], ...NEED_REPAIRS]);
+    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
     expect((await post("/api/charts/install", { id: "alta-os", grants: ["nope"] })).status).toBe(400);
     const a = await post("/api/charts/install", { id: "alta-os", grants: ["restart-ollama"] });
     expect(a.status, JSON.stringify(a.body)).toBe(200);

@@ -35,9 +35,9 @@ package, workflow or argument; patterns are anchored.
 
 Active in this version: `agent.message` ([`server/exec/agent-message.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/agent-message.mjs)), `signin.cli` and its alias `llm.signin`
 ([`server/exec/signin-cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/signin-cli.mjs)), `setup.claude-signin` and `setup.openai-signin` ([`server/exec/setup-signin.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/setup-signin.mjs)), and
-the OpenClaw executors (see [OpenClaw executors](#openclaw-executors)): `openclaw.config-set`, `channel.connect`,
+the runtime's executors, routed to the adapter of the bound runtime ([alta-runtime-0.1](alta-runtime-0.1) §4; today OpenClaw, see [OpenClaw executors](#openclaw-executors)): `runtime.config-set`, `channel.connect`,
 `channel.pair-approve`, `skill.install`, `automation.enable`, `automation.disable`, `automation.run`,
-`setup.daemon-name`, `openclaw.read`, and the voice executors `voice.hear`, `voice.make`, `voice.say` (see Recordings and voices).
+`setup.daemon-name`, `runtime.read`, and the voice executors `voice.hear`, `voice.make`, `voice.say` (see Recordings and voices).
 Declared, file to come (an absent file is "not in this version"):
 
 | Executor | Cap | OS | Hosted | Writes | Card | Undo | Arguments |
@@ -52,9 +52,9 @@ Declared, file to come (an absent file is "not in this version"):
 | `setup.daemon-name` | setup | macOS, Linux | yes | yes | plan | auto | `name` (text, 40) |
 | `setup.alta-plan`, `setup.alta-apply`, `setup.alta-check` | setup | macOS, Linux | yes | apply only | plan | command (apply) | `part` (the 6 parts), `steps`, `model`, `channel`, `embeddings`, `with` (modules, or `supabase` for memory); the answers `slug`, `group`, `company` (boolean), `display_name`, `language`, `timezone`, `telegram` (`-100…` or `skip`), `default_model`; apply only: `telegram_token` and `embeddings_key` (secret, way `page`), `embeddings_provider` (openai, voyage) |
 | `pkg.install` | install | macOS, Linux | yes | yes | plan | command | `pkg`: claude, codex, ollama, whisper-cpp, gogcli, rmapi, ffmpeg, restic, wacli. Homebrew for all but `claude`, which comes from Anthropic's own installer (`claude.ai/install.sh`, downloaded to a private file by `curl`, then run by `/bin/bash`; no quarantine, no admin password, `~/.local/bin/claude`) |
-| `openclaw.config-set` | setup | macOS, Linux | yes | yes | plan | auto | `path` (closed list, never a credential), `value` (text) |
+| `runtime.config-set` | setup | macOS, Linux | yes | yes | plan | auto | `path` (closed list, never a credential), `value` (text) |
 | `mac.open-pane` | – | macOS | no | no | none | – | `pane`: microphone, speech, accessibility, screen, notifications, full-disk |
-| `app.open` | – | macOS | no | no | none | – | `app`: openclaw, alta |
+| `app.open` | – | macOS | no | no | none | – | `app`: runtime (the bound runtime's app), alta |
 | `channel.connect` | setup | macOS, Linux | yes | yes | plan | command | `channel`: telegram, whatsapp; `token` (secret) |
 | `channel.pair-approve` | setup | macOS, Linux | yes | yes | plan | none (OpenClaw has no command to take an approval back) | `channel`, `code` (text, 16, never starting with `-`) |
 | `connector.connect` | setup | macOS | no | yes | plan | command | `id`: google; `email` (email) |
@@ -66,14 +66,14 @@ Declared, file to come (an absent file is "not in this version"):
 | `voice.make` | install | macOS | no | yes | plan, records | auto | `mode`: preset, design, clone; `preset`, `description` |
 | `voice.say` | – | macOS | no | no | none | – | `line`: hello |
 | `memory.import` | setup | macOS | no | yes | plan | none | `source`: obsidian; `path` |
-| `openclaw.read` | – | macOS, Linux | yes | no | none | – | `what`: update, memory |
+| `runtime.read` | – | macOS, Linux | yes | no | none | – | `what`: update, memory |
 | `agent.create` | install | macOS, Linux | yes | yes | plan | archive | `chart` (an installed chart's id), `agent` (an agent of that chart, never `main`) |
 | `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `agent` |
 | `service.restart` | setup | macOS, Linux | yes | yes | plan | none | `id`: a service of the services registry. A repair (`repair: "auto"`) |
 | `model.pull` | install | macOS, Linux | yes | yes | plan (job) | none | `model`: an Ollama model name. A repair |
 | `signin.refresh` | setup | macOS, Linux | yes | yes | plan | none | `tool`: a sign-in tool whose row has `refresh`. A repair |
 | `channel.reconnect` | setup | macOS, Linux | yes | yes | plan | none | `channel`. A repair; not in this version (no real command verified yet) |
-| `gateway.recover` | setup | macOS, Linux | yes | yes | plan | none | none. A repair |
+| `runtime.recover` | setup | macOS, Linux | yes | yes | plan | none | none. A repair |
 
 ### Agent Charts executors
 
@@ -90,7 +90,7 @@ executor may run under the owner's standing grant (alta.grants/0.1, capability `
 | `service.restart { id }` | the label from the registry (`~/.local/state/alta/services/<id>.json`, never from the arguments): `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>` | blocked when the service is not registered | `service { id }` |
 | `model.pull { model }` | `ollama list`, then `ollama pull <model>`; its percentages are the progress | `already` when the model is listed | the step's check |
 | `signin.refresh { tool }` | the tool's own `refresh` argv ([`core/runs/signin.ts`](/reference/advanced/core-api/runs-signin); only `practice` has one today) | | `signin { tool }` |
-| `gateway.recover` | `python3.13 <engine>/scripts/run/pulse.py gateway-recover`: the engine's own checks; exit 3 is a refusal that changed nothing | blocked when the engine or Python 3.13 is missing | the step's check |
+| `runtime.recover` | `python3.13 <engine>/scripts/run/pulse.py gateway-recover`: the engine's own checks; exit 3 is a refusal that changed nothing | blocked when the engine or Python 3.13 is missing | the step's check |
 
 An executor file exports `default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
 … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }`, where `ctx` is

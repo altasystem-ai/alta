@@ -1,0 +1,3 @@
+created runtimes/my-runtime/runtime.json, runtimes/my-runtime/adapter.mjs, runtimes/my-runtime/adapter.test.mjs, runtimes/my-runtime/runtime-my-runtime/chart.json
+next: fill runtime.json honestly (a capability it cannot enforce stays "none"), write detect, then each verb's plan first;
+      `alta runtime test my-runtime` runs the conformance charts; add the manifest to core/runtimes/registry.ts when it passes

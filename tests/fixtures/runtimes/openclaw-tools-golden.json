@@ -1,0 +1,342 @@
+{
+ "$comment": "The tools OpenClaw received for each agent of each chart of the repository before the Alta tools (alta-runtime §6): nativeLists on the openclaw manifest must give exactly these.",
+ "charts": {
+  "agents/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "exec",
+     "sessions_send",
+     "message",
+     "workboard_list",
+     "workboard_read",
+     "workboard_create",
+     "workboard_comment"
+    ],
+    "deny": [
+     "read",
+     "write",
+     "edit",
+     "apply_patch",
+     "process",
+     "browser",
+     "computer",
+     "automations",
+     "gateway",
+     "openclaw",
+     "secrets",
+     "sessions_spawn",
+     "sessions_create",
+     "skill_workshop",
+     "gbrain__remember",
+     "gbrain__forget",
+     "workboard_complete",
+     "workboard_move",
+     "workboard_block",
+     "workboard_dispatch",
+     "workboard_claim",
+     "canvas",
+     "nodes",
+     "terminal"
+    ]
+   },
+   "agents[1]": {
+    "allow": [
+     "read",
+     "exec",
+     "sessions_send",
+     "message",
+     "workboard_list",
+     "workboard_read",
+     "workboard_create",
+     "workboard_comment",
+     "workboard_block"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "apply_patch",
+     "process",
+     "browser",
+     "computer",
+     "automations",
+     "gateway",
+     "openclaw",
+     "secrets",
+     "sessions_spawn",
+     "sessions_create",
+     "skill_workshop",
+     "gbrain__remember",
+     "gbrain__forget",
+     "workboard_complete",
+     "workboard_move",
+     "canvas",
+     "nodes"
+    ]
+   },
+   "agents[2]": {
+    "allow": [
+     "read",
+     "exec",
+     "sessions_send",
+     "message",
+     "sessions_spawn",
+     "agents_wait",
+     "workboard_list",
+     "workboard_read",
+     "workboard_create",
+     "workboard_comment",
+     "workboard_block",
+     "workboard_move"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "apply_patch",
+     "process",
+     "browser",
+     "computer",
+     "automations",
+     "gateway",
+     "openclaw",
+     "secrets",
+     "sessions_create",
+     "skill_workshop",
+     "gbrain__remember",
+     "gbrain__forget",
+     "workboard_complete",
+     "canvas",
+     "nodes"
+    ]
+   },
+   "agents[3]": {
+    "allow": [
+     "read",
+     "write",
+     "edit",
+     "apply_patch",
+     "exec",
+     "sessions_send",
+     "message",
+     "workboard_list",
+     "workboard_read",
+     "workboard_create",
+     "workboard_comment",
+     "workboard_block",
+     "workboard_move"
+    ],
+    "deny": [
+     "process",
+     "browser",
+     "computer",
+     "automations",
+     "gateway",
+     "openclaw",
+     "secrets",
+     "sessions_spawn",
+     "sessions_create",
+     "skill_workshop",
+     "gbrain__remember",
+     "gbrain__forget",
+     "workboard_complete",
+     "canvas",
+     "nodes",
+     "terminal"
+    ]
+   }
+  },
+  "docs-site/.generated/chart-quickstart/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "examples/chart-agent/morning-brief/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "message",
+     "gbrain__recall",
+     "browser"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec"
+    ]
+   }
+  },
+  "examples/chart-agent/video-editor/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "write",
+     "message"
+    ],
+    "deny": [
+     "browser",
+     "secrets",
+     "exec"
+    ]
+   }
+  },
+  "examples/chart-team/studio/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "write",
+     "sessions_send"
+    ],
+    "deny": [
+     "exec",
+     "browser",
+     "secrets"
+    ]
+   },
+   "agents[1]": {
+    "allow": [
+     "read",
+     "sessions_send",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "exec",
+     "browser",
+     "secrets"
+    ]
+   }
+  },
+  "examples/charts-repo/checkouts/sky-notes/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "examples/charts-repo/checkouts/tea-timer/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "registry/charts/note-keeper/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "runtimes/conformance/clock/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "runtimes/conformance/drill/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message",
+     "sessions_send"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   },
+   "agents[1]": {
+    "allow": [
+     "read",
+     "sessions_send"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "runtimes/conformance/hello/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "message"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "tests/fixtures/charts/pinned-brief/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "message",
+     "gbrain__recall"
+    ],
+    "deny": [
+     "write",
+     "edit",
+     "exec",
+     "browser"
+    ]
+   }
+  },
+  "tests/fixtures/cli/invalid/video-editor/chart.json": {
+   "agents[0]": {
+    "allow": [
+     "read",
+     "write",
+     "message"
+    ],
+    "deny": [
+     "browser",
+     "secrets",
+     "exec"
+    ]
+   }
+  }
+ }
+}

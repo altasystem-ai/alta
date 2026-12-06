@@ -105,7 +105,7 @@ def chart_for(name, aid, display):
         "capabilities": ["install"],
         "agents": [{"id": aid, "name": {"en": display, "fr": display}, "domain": domain, "files": list(DEFAULT_FILES),
                     "model": {"decision": f"{aid}-model"},
-                    "permissions": {"tools": {"allow": ["read", "message"], "deny": ["exec", "browser"]}},
+                    "permissions": {"tools": {"allow": ["fs.read", "channel.send"], "deny": ["shell.run", "web.browse"]}},
                     "instance": []}],
         "parts": [{"id": "agent", "do": "agent.create", "args": {"agent": aid}, "undo": "archive",
                    "proof": [{"type": "agent", "id": aid}]}],

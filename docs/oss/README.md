@@ -29,6 +29,7 @@ The secrets and openness audits run before the opening are kept by the maintaine
 - [SECURITY-MODEL.md](SECURITY-MODEL.md): what protects a person's machine, from the closed lists to the consent step.
 - [THREAT-MODEL.md](THREAT-MODEL.md): the threats, one table per kind, and the known limits.
 - [CORE-AGENTS-CHART-GAP.md](CORE-AGENTS-CHART-GAP.md): what the core agents' chart declares, and what it does not yet.
+- [BROWSER-LIVE-SIGNIN.md](BROWSER-LIVE-SIGNIN.md): how a hosted world will show its agent's browser live, so the owner signs in to a site (design, not built).
 
 ## 5. Marketplace
 

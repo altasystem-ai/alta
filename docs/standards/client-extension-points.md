@@ -22,7 +22,7 @@ it registers.
 ## Registry
 
 ```ts
-registerWindowTab(t: { id, order, key?, icon, label(), slot?, render(body, arg?), badge?() })
+registerWindowTab(t: { id, order, key?, icon, label(), slot?, render(body, arg?), badge?(), when?() })
 registerPanel(type: string, render: (box: HTMLElement, arg: unknown) => void)
 registerEntityAction(fn: (e: Entity) => { label, primary?, run() } | null)
 registerStepKind(kind: string, render: (ctx: { view, step, locked, refresh() }) => HTMLElement | null)
@@ -41,7 +41,8 @@ registerUniverse(u: Universe)
 Rules: an id is registered once; the core's tabs (`quests`, `character`, `skills`, `openclaw`), panels and keys
 (`CORE_KEYS`) cannot be taken. A quest source returns a branch whose id starts with `_` (reserved for generated
 branches); a source that throws, or returns another id, is left out with a warning. Its branch is merged into the
-game and played by the core like any other.
+game and played by the core like any other. A tab with `when()` shows (in the window, the action bar and its key)
+only while it returns true, for example a hosted world only.
 
 ## Bus
 

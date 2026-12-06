@@ -86,7 +86,7 @@ interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
-  /** Writes to OpenClaw or Alta (false: only the game's own folder, or nothing). */
+  /** Writes to the runtime or Alta (false: only the game's own folder, or nothing). */
   writes: boolean;
   /**
    * The arguments a quest step may give in `run.args`. Absent: the executor's own validation decides at run time
@@ -171,10 +171,10 @@ const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as 
 
 ### `CONFIG_PATHS` <Badge type="info" text="const" />
 
-OpenClaw settings a step may change (`openclaw.config-set`); never a path that holds a credential.
+Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential.
 
 ```ts
-const CONFIG_PATHS = ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"] as const
+const CONFIG_PATHS: readonly string[]
 ```
 
 ### `PANES` <Badge type="info" text="const" />
@@ -187,7 +187,7 @@ const PANES = ["microphone", "speech", "accessibility", "screen", "notifications
 
 ### `CHANNELS` <Badge type="info" text="const" />
 
-Chat channels of OpenClaw a step may connect.
+Chat channels a step may connect (through the bound runtime).
 
 ```ts
 const CHANNELS = ["telegram", "whatsapp"] as const

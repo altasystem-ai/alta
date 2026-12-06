@@ -1,0 +1,423 @@
+# alta.runtime/0.1: the runtime and its adapter
+
+Code: `core/runtimes/` (`runtime.ts` types and `checkRuntime`, `registry.ts` the table of adapters, read from
+`registry.gen.ts` that `npm run runtimes:gen` writes from `runtimes/*/runtime.json` (a test fails when it is stale: an
+adapter is added without editing core), `tools.ts` the Alta tools and `translateTools`, `capabilities.ts`
+`requiredCapabilities` and `degrade`, `select.ts` `bindRuntime`, `locality.ts`), `server/runtimes/` (the dispatcher: an
+abstract executor or check goes to the adapter of the runtime its chart is bound to), `runtimes/<id>/` (one folder per
+adapter: its manifest `runtime.json`, its code, its tests, its chart `runtime-<id>`), `engine/lib/alta_runtime.py` (the
+engine's reader), `docs/standards/schemas/alta.runtime.schema.json` (the manifest's JSON Schema, from the SDK). Tests: `tests/runtimes*.test.ts`, `tests/runtime-purity.test.ts`, `engine/tests/test_runtimes.py`.
+
+Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
+and is announced in the changelog.
+
+A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
+talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1.md)) never names
+one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the player
+chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
+the same way, with no change to any chart.
+
+## 1. Words
+
+| Word | Meaning |
+|---|---|
+| runtime | the program that runs agents (one per target at a time) |
+| target | a machine a release is installed on, by its id; today always `local`, this machine (section 3.1) |
+| adapter | the code that speaks to one runtime through the verbs of section 3; it is in the closed list, never downloaded |
+| manifest | the adapter's `runtime.json`: what it is, what it can do, what it provides |
+| capability | one thing a chart may ask of a runtime, from a closed list (section 2.1) |
+| level | how a runtime offers a capability: `native`, `assisted` or `none` |
+| degradation | what an install does when the runtime lacks a capability the chart asks for (section 5) |
+| runtime chart | the chart of kind `runtime` that installs a runtime and proves it alive (`runtime-<id>`) |
+
+## 2. The manifest (`runtimes/<id>/runtime.json`)
+
+```
+Runtime {
+  schema: "alta.runtime/0.1"
+  id: ^[a-z][a-z0-9-]{1,31}$            the adapter's id; also the runtime's word in charts (requires.runtime, accept)
+  title: Text                           en and fr
+  adapter: semver                       the version of the adapter's own code
+  runtime: Range                        the versions of the runtime program this adapter speaks to (alta-chart §7)
+  chart: "runtime-<id>"                 the chart that installs it
+  hosts: { platforms: Platform[], hosted: "ok" | "no" }    where it runs: the `Support` of platform.md
+  local: boolean                        true: it runs on the machine and needs no online service of its own
+  capabilities: { <capability>: "native" | "assisted" | "none" }   every capability of the closed list, none left out
+  provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a it can use
+  repairs: RepairKind[]                 the repair kinds it carries out (alta-chart §13)
+  tools: {                              how it gives the Alta tools (section 6)
+    map: { <Alta tool>: Unit | Unit[] } the runtime's own units that give each tool; a tool left out: the runtime has none
+    always?: AltaTool[]                 inner tools it gives every agent and cannot take away
+    mcp?: string                        how it names an MCP tool, with {server} and {tool}; absent, no MCP tool maps
+  }
+  bin?: string[]                        folders where the runtime keeps the programs it installs (`~/` allowed)
+  installHosts?: string[]               the hosts its installer reaches (`runtime.install`, `runtime.update`; https, one leading "*." allowed)
+  settings?: string[]                   the runtime settings a step may change (`runtime.config-set`), never a credential
+  extension?: "x-<id>"                  the key of its private block in a chart (alta-chart §9); default "x-<id>"
+}
+```
+
+Rules (`checkRuntime`, rule ids `runtime.*`):
+
+| Id | Says |
+|---|---|
+| `runtime.schema` | `schema` must be `alta.runtime/0.1`; `title` in English and French, `local` a boolean, `installHosts`, `settings` and `extension` well formed |
+| `runtime.id` | malformed id, or `chart` is not `runtime-<id>` |
+| `runtime.version` | `adapter` is not semver, or `runtime` is not a range |
+| `runtime.hosts` | `hosts` is not a `Support` block (platform.md) |
+| `runtime.capabilities` | a capability missing, unknown, or a level that is not `native`, `assisted` or `none` |
+| `runtime.provides` | a provider that is not of its kind in `PROVIDERS` |
+| `runtime.repairs` | a repair kind that is not in `REPAIR_KINDS` |
+| `runtime.tools` | `map` names a tool that is not an Alta tool, a unit that is not a word, or `always` a tool that is not inner (section 6) |
+| `runtime.unknown-key` | a key the object does not have |
+
+### 2.1 Capabilities (closed, `RUNTIME_CAPABILITIES`)
+
+| Capability | The runtime can |
+|---|---|
+| `agent.persistent` | keep an agent between turns, with its own identity and memory |
+| `agent.files` | give an agent the text files of its chart (its workspace) |
+| `skills` | install a skill and give it to an agent |
+| `schedule` | run an automation on a schedule (cron, daily, every) |
+| `channel` | let an agent write and be written to on a chat channel |
+| `browser` | let an agent drive a browser |
+| `mcp` | connect an agent to an MCP server |
+| `multi-agent` | let agents of one chart talk to each other |
+| `permissions.tools` | allow and deny each tool, per agent; deny always wins |
+| `exec.allowlist` | let an agent run only the programs of a list, and refuse every other |
+| `mind.choice` | let each agent think with its own mind |
+| `mind.local` | think with a model on the machine |
+
+Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
+that fires an automation, a file the adapter keeps in step); `none`, it cannot.
+
+### 2.2 The adapter `openclaw` (today)
+
+| Field | Value |
+|---|---|
+| `runtime` | `>=2026.11.0` |
+| `local` | `true` (the Gateway runs on the machine) |
+| `capabilities` | every one `native` |
+| `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `world`; browser: the providers of the browser need |
+| `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
+| `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
+
+## 3. The verbs
+
+An adapter answers twelve verbs. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
+in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
+has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
+`apply` (after the owner's yes) and `check` (reads, returns proofs).
+
+| Verb | Writes | Input | Output |
+|---|---|---|---|
+| `describe` | no | `{}` | the manifest |
+| `detect` | no | `{}` | `{ present: boolean, version?: string, inRange?: boolean, healthy?: boolean, detail: string }` |
+| `runtime.install` | yes | `{ version?: Range }` | plan: `PlanCard`; apply: `Result`; check: `Proof[]` |
+| `runtime.update` | yes | `{ version: Range }` | same |
+| `agent.render` | yes | `RenderInput` (below) | same |
+| `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
+| `locate` | no | `{ agent }` | `{ home, work, files: { path, at }[] }`: where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
+| `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once" }` | same |
+| `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
+| `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
+| `send` | yes | `{ agent, text }` (the text arrives on standard input of the runtime, never in argv) | `Result` |
+
+`RenderInput` is everything the runtime needs, resolved by the server from the installed chart and its release, so an
+adapter never reads Alta's files and can run in another process:
+
+```
+RenderInput {
+  chart: string, agent: string
+  name?: Text                                   the agent's name
+  files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
+  model?: string                                the model id its mind resolves to; absent, the runtime's default
+  tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
+                                                when the chart gives the agent no permissions (the runtime's default)
+  exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }   a chart's `deny` is an allowlist with no program
+  skills?: { id, dir? }[]                       skills to give it: `dir` an absolute folder the server unpacked; no
+                                                `dir`, `id` is a reference the runtime fetches from its own hub
+  automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
+                                                its automations, created off; `text` the message, render marks replaced,
+                                                trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
+                                                zone. One the game does not create (no schedule: a runtime's own block,
+                                                §7) is not in the list
+}
+```
+
+The server builds it (`server/runtimes/render-input.mjs`, `renderInput({ chart, agent })`) when a step `agent.create
+{ chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,
+error }` instead, so the plan card says why and `apply` refuses. `locate` answers at once (not a promise) in an
+adapter of the server's process: the server reads agent files synchronously.
+
+A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills }` with `files` and `tools` absent: the
+adapter changes nothing else. `automation.set` names the agent because a runtime may keep its schedules per agent;
+the adapter keeps its own map from `(chart, key)` to the runtime's job.
+
+`PlanCard` and `Result` are the shapes of the executors' cards and runs ([runs-routes-checks](runs-routes-checks.md)):
+`{ title, why, command, writes[], undo, note? }` and `{ ok, error?, job? }`.
+
+**`planIntegrity`.** A writing verb's `plan` also returns `planIntegrity`: the sha256 of the canonical JSON (object
+keys sorted at every depth) of `{ card, probe }`, the plan card and the live state it was drawn from. `apply` may take
+it back in its input: it then plans again, and when the fresh `planIntegrity` differs it changes nothing and answers
+`{ ok: false, error: "the state changed since the plan; plan again" }`. Optional for now: an `apply` without it runs
+as before.
+
+### 3.1 Targets
+
+A chart never says where it runs. A **target** is a machine a release is installed on, named by an id (`^[a-z][a-z0-9-]{0,31}$`);
+`local` is this machine, and today the only one. The format is written so that one release can later span several
+targets (a cluster), with no change to a chart:
+
+- Every verb gets its target in its context (`ctx.target`, never in the JSON input, beside the run's signal and
+  secrets); absent, `local`. An answer that concerns a machine may name it (`target`); absent, it is the target the
+  verb was called with. The dispatcher refuses any target but `local` today (`RuntimeTarget`).
+- `detect`, proofs, repairs, conditions, the release's `runtime` record and its version are **per target**.
+- The rules written "on a machine" (one apply at a time, one owner per service, the services registry, the guard loop,
+  jobs) hold **per target**.
+- Locality (§5.4) and resources (alta-chart §6) are computed per target, from that target's runtime and host.
+
+Rules, for every adapter:
+
+- **Idempotent.** `apply` twice is `apply` once. `plan` after `apply` says there is nothing to do.
+- **Nothing is deleted.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`.
+- **No secret, no account, no model name** in any answer, any `detail`, any card. A secret never travels in a verb's
+  JSON input: the dispatcher hands it in `ctx.secrets` (`{ <name>: value }`, the run's secrets), and the adapter writes
+  it to the program's standard input or the runtime's own secret store (a file of mode 0600), never argv, never a log
+  (AGENTS.md §2).
+- **`alive` proofs cost nothing**: a `check` of a type marked `cheap` reads local state or the runtime's own status
+  command, never a model call, never the network beyond `127.0.0.1` (a version read from the install, not from a
+  command that looks for updates). Whether an agent answers costs a turn: it is never an `alive` proof.
+- **Long work is a job** (alta-chart §11, "Jobs"): `runtime.install` and `runtime.update` are executors with `job: true`;
+  an adapter whose install takes more than a few seconds answers `apply` with `{ ok: true, job }` and the job's file
+  says the rest; a quick one may still answer `{ ok: true }`.
+- **Closed lists.** An adapter accepts only the inputs above; it never runs anything a chart names as code (the `x-<id>`
+  block is data the adapter reads, section 7).
+
+## 4. Routing
+
+The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks.md). Those that
+act on the runtime are **abstract**: the server's dispatcher (`server/runtimes/`) sends them to the adapter of the
+runtime the release is bound to on that target (section 5; outside a chart, the target's runtime: the one recorded
+for the world, else the first of the registry that is installed, else the first of the registry. No runtime id is
+written in the dispatcher).
+
+| Executor or check | Verb |
+|---|---|
+| `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
+| `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
+| `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default) |
+| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
+| `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
+| `agent.message` | `send` |
+| `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `settings` of its manifest; read only |
+| repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
+| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
+| checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
+
+The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
+their fields. A check the bound adapter does not answer is `unverifiable`, never `pass`.
+
+## 5. Choosing the runtime
+
+### 5.1 The need `runtime`
+
+A chart of kind `agent` or `team` needs a runtime, whether it says so or not: `needs.runtime` is implicit. Written, it
+narrows the choice:
+
+```
+needs: { runtime: { accept?: string[], prefer?: string[], why?: Text, reuse?: "ask" } }
+```
+
+`accept` and `prefer` name runtime ids of the registry (`chart.runtime`; another key, or the need on a chart without an
+agent, is `chart.need-runtime`). There is one runtime per target: the
+player's runtime is reused like their mind (alta-chart §4a, rule 4), and the consent step says it in one line: "Morning
+brief will run on OpenClaw" / « Point du matin tournera sur OpenClaw ».
+
+`bindRuntime(chart, world, host?, registry = RUNTIMES, bindings?)` (pure, `core/runtimes/select.ts`; `world` is
+`{ runtime?, versions? }`, the runtime installed and the version `detect` read of each), the first rule that applies:
+
+1. **Candidates**: runtimes of the registry, in `accept`, that run on this host, whose version range meets
+   `requires.runtime.<id>` (alta-chart §7), and that `degrade` does not block (section 5.3).
+2. **None**: `Blocked`, reason `RuntimeLacks` (a runtime exists but lacks a capability; the sentence names it) or
+   `RuntimeMissing` (no runtime fits at all).
+3. **The world's runtime** (the one already installed, `owner.runtime`) is a candidate: bound, no question. When the
+   world has a runtime that is not a candidate, the chart is `Blocked` with that runtime's reason (`RuntimeLacks` when
+   it lacks a capability, else `RuntimeMissing`): one runtime per target, a chart never brings a second one there.
+4. **Otherwise** the first by `prefer`, then by the registry's order; its runtime chart is installed first, as a
+   requirement (alta-chart §7).
+
+**Changing runtime** is never a repair, an upgrade or a background change: it is a new install of each chart, with its
+consent step.
+
+### 5.2 Required capabilities, computed
+
+`requiredCapabilities(chart, bindings?)` (pure, `core/runtimes/capabilities.ts`) reads what the chart names, as
+`localityFloor` does. Each entry says where it comes from and whether that source is optional.
+
+| The chart names | Capability |
+|---|---|
+| an agent (kind `agent`, `team`, or any `agents[]`) | `agent.persistent`, `permissions.tools` |
+| an agent with `files` | `agent.files` |
+| `skills[]`, a `package.type: "skill"`, a part `skill.install` | `skills` |
+| an automation (`automations[]`) | `schedule` (optional when the automation is `optional`) |
+| two agents or more, or an agent that allows a multi tool (section 6) | `multi-agent` |
+| a channel need, an agent `channel` other than `none`, a channel sign-in or executor | `channel` (optional when the need is) |
+| a browser need, or an agent that allows `web.browse` | `browser` (optional when the need is) |
+| an agent with `permissions.exec.mode: "allowlist"` | `exec.allowlist` |
+| two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
+| a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
+| an MCP server (a `package` of kind MCP, once the field exists) | `mcp` |
+
+### 5.3 Degradation, computed
+
+`degrade(required, runtime)` (pure) gives, for each required capability:
+
+| The runtime offers it | Result |
+|---|---|
+| `native` | installed as written |
+| `assisted` | installed; the consent step says "done by Alta for OpenClaw" |
+| `none`, and every source is optional | installed **without** that part, automation or need: the release's reason is `RuntimeDegraded`, the consent step lists what is left out |
+| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs schedules; Hermes cannot run them.") |
+
+The answer is `{ state: "ok" | "degraded" | "blocked", caps: [{ cap, level, result, sources }], leftOut, reasons }`:
+`assisted` keeps the state `ok`, `leftOut` lists the fields of the chart installed without (`automations[0]`), and
+`reasons` holds the sentences of the consent step in English and French.
+
+Two capabilities never degrade: `permissions.tools` and `exec.allowlist`. A runtime that cannot refuse a denied tool,
+or cannot hold an agent to its list of programs, is refused for that chart (`RuntimeLacks`). **A degradation never
+widens a permission**: what cannot be enforced is left out, never loosened. An allowed tool the runtime can only give
+together with a denied one is **narrowed** (section 6): left out, listed in `leftOut`, the state `degraded`.
+
+### 5.4 Locality
+
+`localityWith(chart, runtime, bindings)` crosses three things: the chart's own level (alta-chart §8), the runtime's
+`local` (a runtime that needs an online service of its own makes every chart at least `cloud`), and the providers bound
+to the needs. The catalogue's best case "can run 100% local" needs a `local` runtime in the registry that the chart
+accepts.
+
+## 6. Tools in permissions
+
+An agent's `permissions.tools.allow` and `deny` name **Alta tools**: one closed vocabulary for every runtime (`TOOLS`,
+`core/runtimes/tools.ts`). A chart never names a runtime's own tool; each adapter's manifest says which of its own
+**units** give each Alta tool (`tools.map`). A unit is the smallest thing the runtime switches on or off for one agent:
+one tool on OpenClaw, a toolset on Hermes. Every Alta tool has a dot in its name, so it never collides with a
+runtime's own.
+
+| Alta tool | The agent can | Floor | Net | Multi | Inner | OpenClaw |
+|---|---|---|---|---|---|---|
+| `fs.read` | read files of its workspace | | | | | `read` |
+| `fs.write` | write a whole file | | | | | `write` |
+| `fs.edit` | change part of a file | | | | | `edit` |
+| `fs.patch` | apply a patch | | | | | `apply_patch` |
+| `shell.run` | run a program | | | | | `exec` |
+| `shell.process` | follow and stop the programs it started | | | | | `process` |
+| `shell.session` | hold an interactive terminal | ✓ | | | | `terminal` |
+| `code.run` | run code in a sandbox | | | | | |
+| `web.browse` | drive a browser | | ✓ | | | `browser` |
+| `web.search` | search the web | | ✓ | | | `web_search` |
+| `web.fetch` | fetch a web page | | ✓ | | | `web_fetch` |
+| `channel.send` | write on a chat channel | | ✓ | | | `message` |
+| `agent.start` | open a session with another agent | | | ✓ | | `sessions_create` |
+| `agent.send` | write to another agent | | | ✓ | | `sessions_send` |
+| `agent.spawn` | start a helper agent | ✓ | | ✓ | | `sessions_spawn` |
+| `agent.wait` | wait for other agents | | | ✓ | | `agents_wait` |
+| `board.list`, `board.read`, `board.create`, `board.comment`, `board.move`, `board.block`, `board.claim`, `board.complete`, `board.dispatch` | use the shared task board | | | | | `workboard_<verb>` |
+| `schedule.manage` | change its own automations | | | | | `automations` |
+| `skills.manage` | write and change skills | | | | | `skill_workshop` |
+| `runtime.admin` | change the runtime itself | ✓ | | | | `gateway`, `openclaw` |
+| `devices.use` | use paired devices | | | | | `nodes` |
+| `canvas.draw` | draw on a canvas | | | | | `canvas` |
+| `secrets.use` | read stored secrets | ✓ | | | | `secrets` |
+| `computer.use` | drive the computer's screen | ✓ | | | | `computer` |
+| `media.see` | look at an image or a video | | | | | |
+| `media.make` | make an image or a video | | ✓ | | | |
+| `speech.say` | turn text into speech | | | | | |
+| `memory.use` | keep and search its own memory | | | | ✓ | |
+| `todo.use` | keep its own to-do list | | | | ✓ | |
+| `owner.ask` | ask the owner a question in the turn | | | | ✓ | |
+| `skills.read` | list and read its skills | | | | ✓ | |
+| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | `{server}__{tool}` |
+
+Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
+it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a
+manifest's `always`.
+
+**Translation** (`translateTools(tools, manifest)`, pure, `core/runtimes/tools.ts`; each adapter applies it at
+`agent.render`):
+
+1. The agent gets what `allow` names and nothing else: `allow` is the whole list. `deny` says it again where it
+   matters (floor, review); a tool in both is denied.
+2. A unit is **on** when every Alta tool the manifest maps to it is allowed; every other unit of the manifest is
+   **off**. A unit no Alta tool maps to is off.
+3. An allowed tool with a unit that is off, or that the runtime does not map, is **narrowed**: the agent is installed
+   without it, the consent step names it (`RuntimeDegraded`). Never widened.
+4. A denied tool the runtime gives anyway (in `always`) is **unenforceable**: the chart is refused on that runtime
+   (`RuntimeLacks`), whatever else it allows.
+
+The answer is `{ on: Unit[], off: Unit[], narrowed: AltaTool[], unenforceable: AltaTool[] }`. The level of
+`permissions.tools` follows: `native` when every unit gives one Alta tool (nothing is ever narrowed by grouping),
+`assisted` when units group tools, `none` when the runtime cannot switch tools off per agent (then refused, §5.3).
+`bindRuntime` runs the translation for every agent of the chart. The validator (alta-chart §8) reads the floor, net and
+multi columns from `TOOLS`, never from a manifest.
+
+## 7. The private block `x-<id>`
+
+What only one runtime can do and the chart still needs (today: an automation that OpenClaw starts from a trigger file,
+for Alta's own charts) is written in a block named after that runtime, on the object it belongs to:
+
+```json
+{ "key": "guardian-over-budget", "agent": "guardian", "optional": true, "spends": "model",
+  "x-openclaw": { "trigger": "automations/guardian-over-budget.trigger.js" } }
+```
+
+- Every other adapter ignores the block. An object that only works through it (an automation with no `schedule`) is
+  only installed on that runtime: it must be `optional`, or the chart must accept only that runtime
+  (`chart.runtime-extension`).
+- Allowed on `automations[]` (key `trigger`, origin `alta` only, `chart.trigger-alta`). Nothing else today.
+
+## 8. The runtime chart (kind `runtime`)
+
+An adapter is delivered as a chart: `runtime-<id>`, kind `runtime`, origin `alta`.
+
+| Must have | Must not have |
+|---|---|
+| `runtime: "<id>"` naming an adapter of the registry; a part `runtime.install`; `proofs.installed` and `proofs.ready` with `{ "type": "runtime", "id" }`; an `alive` proof `{ "type": "runtime", "id", "state": "alive" }` | `agents`, `automations`, `needs` other than `mind` and `channel`, `skills` |
+
+- On a machine where the runtime is already there and healthy (`detect` says `present`, `inRange`, `healthy`), its
+  `installed` proof passes, so the part's `plan` says there is nothing to do: the chart is recorded as installed with
+  no step run. This is how an existing machine moves to runtimes.
+- Its `repairs` are the runtime's own (`runtime.recover`, `service.restart` of the runtime's service).
+- The chart `alta-os` requires it (`requires.charts`), so the base of a world installs a runtime first.
+
+## 9. The release
+
+The release record (alta-chart §14) keeps `runtime: { id, version, adapter, target }`: the runtime bound, the version
+`detect` read at install, the adapter's version, and the target it is installed on (`local`). A release on several
+targets will keep one such record per target; its conditions are per target too. An upgrade, a rollback and the guard read it back. An adapter's new version
+that changes a capability from `native` to `none` makes the release `Blocked` (`RuntimeLacks`) or degraded at its next
+check, never silently.
+
+## 10. Command line
+
+```
+alta runtime list [--json]                  the adapters of the registry, their capabilities and what is installed
+alta chart plan <dir> [--runtime <id>] …    the install plan on that runtime (the options of `alta template`)
+alta lint <dir>                             also prints "runs on: openclaw" (or "runs on: none", with the reason)
+alta runtime new <id>                       a skeleton adapter: manifest, verbs that answer "not yet", tests
+alta runtime test <id>                      the conformance charts (hello, clock, drill) against an adapter, with fakes
+```
+
+## 11. Writing an adapter
+
+1. `alta runtime new <id>` writes `runtimes/<id>/` (manifest, `adapter.mjs` with the twelve verbs, tests), then
+   `npm run runtimes:gen` adds it to the registry.
+2. Fill the manifest honestly: a capability it cannot enforce is `none`; map each Alta tool to the units that give it.
+3. Implement `describe` and `detect`, then the verbs; each writing verb's `plan` first.
+4. `alta runtime test <id>` passes the conformance charts.
+5. Write its chart `runtime-<id>`.
+
+An adapter is code of this repository, reviewed like any closed list. It is never downloaded.

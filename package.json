@@ -24,6 +24,7 @@
     "film:port": "node scripts/lot.mjs D2 scripts/port-film.mjs",
     "alta": "node tools/cli/bin/alta.mjs",
     "check:content": "node tools/cli/bin/alta.mjs lint --repo",
+    "runtimes:gen": "node tools/gen-runtimes-registry.mjs",
     "docs:ref": "npm run docs:gen",
     "docs:gen": "node docs-site/scripts/gen-all.mjs",
     "docs:shots": "node docs-site/scripts/gen-shots.mjs",

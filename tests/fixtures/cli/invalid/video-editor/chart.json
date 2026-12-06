@@ -88,14 +88,14 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "write",
-            "message"
+            "fs.read",
+            "fs.write",
+            "channel.send"
           ],
           "deny": [
-            "browser",
-            "secrets",
-            "exec"
+            "web.browse",
+            "secrets.use",
+            "shell.run"
           ]
         }
       },

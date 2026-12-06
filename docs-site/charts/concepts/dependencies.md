@@ -17,6 +17,7 @@ description: "The charts a chart builds on, with version ranges; one version ins
 - **One version at a time.** A machine holds one release of a chart. `alta upgrade` makes a new revision of it; the previous one is archived.
 - **No cycles.** `alta lint --repo` refuses a chart that requires itself through others.
 - **Optional** requirements (`"optional": true`) are offered, never forced.
+- **The runtime's version** is `requires.runtime`: one range per runtime the chart works with, such as `"requires": { "runtime": { "openclaw": ">=2026.11.0" } }`. A runtime outside its range is never a candidate ([how the runtime is chosen](/runtimes/#how-the-runtime-is-chosen)).
 
 ## One owner per service
 

@@ -92,7 +92,8 @@ describe("one broken chart per rule family", () => {
     ["value reference unknown", () => { const c = brief(); c.agents[0].model = { from: "$nope" }; return c; }, "chart.ref-unknown"],
     ["capabilities", () => ({ ...brief(), capabilities: ["ask", "install", "setup", "pay"] }), "chart.capabilities"],
     ["sign-in secret", () => { const c = brief(); c.signins.telegram.args.token = "123:abc"; return c; }, "chart.signin-secret"],
-    ["tools floor", () => { const c = brief(); c.agents[0].permissions.tools.allow.push("secrets"); return c; }, "chart.tools-floor"],
+    ["tools floor", () => { const c = brief(); c.agents[0].permissions.tools.allow.push("secrets.use"); return c; }, "chart.tools-floor"],
+    ["old tool name", () => { const c = brief(); c.agents[0].permissions.tools.allow.push("exec"); return c; }, "chart.tool"],
     ["exec allowlist off Alta", () => { const c = brief(); c.agents[0].permissions.exec = { mode: "allowlist", allow: [{ bin: "x.sh" }] }; return c; }, "chart.exec-alta"],
     ["part executor", () => { const c = brief(); c.parts[0].do = "shell.run"; return c; }, "chart.part-executor"],
     ["part requires a cycle", () => { const c = studio(); c.parts[0].requires = ["review"]; return c; }, "chart.part-cycle"],
@@ -113,11 +114,14 @@ describe("order, widening and repairs", () => {
     const a = load("examples/chart-agent/morning-brief") as Chart;
     const b = structuredClone(a); (b.title as any).en = "Morning note";
     expect(widenings(a, b)).toEqual([]);
-    const c = structuredClone(a); c.agents![0].permissions.tools!.allow!.push("browser");
-    expect(widenings(a, c)).toContain("tool brief:browser");
+    const c = structuredClone(a); c.agents![0].permissions.tools!.allow!.push("web.fetch");
+    expect(widenings(a, c)).toContain("tool brief:web.fetch");
+    // A new site of a browser need is a new sign-in and a new online service.
+    const d = structuredClone(a); (d.needs!.browser as { sites: string[] }).sites.push("my.remarkable.com");
+    expect(widenings(a, d)).toEqual(["need browser site my.remarkable.com"]);
   });
   it("only three repairs are grantable now, each an executor marked repair auto", () => {
-    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["gateway.recover", "model.pull", "service.restart"]);
+    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["model.pull", "runtime.recover", "service.restart"]);
     for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
   });
 });

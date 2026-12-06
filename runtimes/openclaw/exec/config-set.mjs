@@ -1,4 +1,4 @@
-// Executor openclaw.config-set: sets one setting of OpenClaw, from a closed list of paths, each with the values it takes
+// Executor runtime.config-set (OpenClaw): sets one setting of OpenClaw, from a closed list of paths, each with the values it takes
 // (read in `openclaw config schema` of OpenClaw 2026.12.2). A path that names a credential is refused even if it were
 // added to the list. Commands (seen in `openclaw config get|set|unset --help`):
 //
@@ -9,7 +9,7 @@
 //
 // Proof: the `config { path, equals }` check.
 
-import { oc, ocJson, say, shown, why } from "./openclaw-read.mjs";
+import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
 const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 /** path → { parse(text) → JSON value | undefined } */
@@ -38,7 +38,7 @@ function undoArgs(path, before) {
 }
 
 export default {
-  id: "openclaw.config-set",
+  id: "runtime.config-set",
   validate(a) {
     const p = [];
     for (const k of Object.keys(a ?? {})) if (k !== "path" && k !== "value") p.push(`unknown argument ${k}`);

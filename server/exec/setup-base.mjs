@@ -104,7 +104,7 @@ export default {
         { name: "Homebrew", what: { en: "installs the other tools", fr: "installe les autres outils" }, ...(probe.have.brew ? { done: true } : {}) },
         { name: "git", what: { en: "keeps versions of files", fr: "garde les versions des fichiers" }, ...(probe.have.git ? { done: true } : {}) },
         { name: "Python 3.13", what: { en: "runs Alta's install", fr: "fait tourner l'installation d'Alta" }, ...(probe.have["python3.13"] ? { done: true } : {}) },
-        { name: "Node", what: { en: "runs OpenClaw", fr: "fait tourner OpenClaw" }, ...(probe.have.node ? { done: true } : {}) },
+        { name: "Node", what: { en: "runs your agents' runtime", fr: "fait tourner le runtime de tes agents" }, ...(probe.have.node ? { done: true } : {}) },
       ],
       duration: { en: "5 to 60 min", fr: "5 à 60 min" },
       size: { en: "about 1 GB", fr: "environ 1 Go" },

@@ -1,7 +1,7 @@
 // What the server may do beyond reading, each turned on by the owner with a flag; all off by default.
 //
 //   ask      --allow-ask      send a prepared message to an agent (approved by the owner on 4/12)
-//   install  --allow-install  store installs and quest actions that write to OpenClaw or Alta
+//   install  --allow-install  store installs and quest actions that write to the runtime or Alta
 //   setup    --allow-setup    first-run installation (the Mac app only)
 //   forge    --allow-forge    send a world description to the Claude API (world creator)
 //   pay      --allow-pay      buying store items (stays off until the owner's decision P3 is built)

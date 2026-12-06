@@ -10,6 +10,7 @@ import { join } from "node:path";
 import setupAlta from "./setup-alta.mjs";
 import { argsProblems } from "./args.mjs";
 import { ROOT } from "../lib/paths.mjs";
+import { helpers } from "../runtimes/index.mjs";
 
 const apply = setupAlta.byId["setup.alta-apply"];
 const t = (en, fr) => ({ en, fr });
@@ -38,7 +39,7 @@ export default {
       title: t(`Install the module ${a.id}`, `Installer le module ${a.id}`),
       body: w ? { en: `${w.en} ${card.body.en}`, fr: `${w.fr} ${card.body.fr}` } : card.body,
       writes: [`the module ${a.id}, what it requires, and its automations`],
-      undo: { how: "command", command: `openclaw cron disable <automation>`, text: t("The engine has no uninstall of a single module: its automations can be turned off, and Alta's uninstaller removes everything.", "Le moteur ne désinstalle pas un module seul : ses automatisations peuvent être éteintes, et le désinstalleur d'Alta retire tout.") },
+      undo: { how: "command", command: helpers().automationOff ?? "", text: t("The engine has no uninstall of a single module: its automations can be turned off, and Alta's uninstaller removes everything.", "Le moteur ne désinstalle pas un module seul : ses automatisations peuvent être éteintes, et le désinstalleur d'Alta retire tout.") },
     };
   },
   run(a, ctx) { return apply.run(args(a), ctx); },

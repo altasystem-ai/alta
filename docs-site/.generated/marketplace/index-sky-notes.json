@@ -13,10 +13,10 @@
     {
       "version": "0.1.0",
       "created": "2026-12-05T00:00:00Z",
-      "digest": "f74392a9d849e5f89ed992850d4bca37b112fb23105050e01263d0b4350fca0c",
+      "digest": "8d284bf24f95acd6d088142d20d161e1c8a1bb6b3a08283df0d9fcdc5352340d",
       "archive": {
         "url": "https://charts.example.org/archives/sky-notes-0.1.0.alta.tar",
-        "sha256": "a63c952c063e9bd69a8f9fd7b4f6ba5ae10d7cec5640c877a295637dd76c71c3",
+        "sha256": "9fcfe5900ea36551247161de516083a3efc9ac3eb417badd5bb2abda0d051559",
         "size": 7168
       },
       "source": {

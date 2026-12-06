@@ -11,6 +11,7 @@ import type { Need, OS } from "../platform/platform";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
+import { RUNTIME_IDS, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
 
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
 /**
@@ -55,7 +56,7 @@ export interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
-  /** Writes to OpenClaw or Alta (false: only the game's own folder, or nothing). */
+  /** Writes to the runtime or Alta (false: only the game's own folder, or nothing). */
   writes: boolean;
   /**
    * The arguments a quest step may give in `run.args`. Absent: the executor's own validation decides at run time
@@ -122,11 +123,11 @@ export const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmap
 export const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"] as const;
 /** The six parts of the Alta install (engine/STEPS.md). */
 export const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
-/** OpenClaw settings a step may change (`openclaw.config-set`); never a path that holds a credential. */
-export const CONFIG_PATHS = ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"] as const;
+/** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
+export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */
 export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const;
-/** Chat channels of OpenClaw a step may connect. */
+/** Chat channels a step may connect (through the bound runtime). */
 export const CHANNELS = ["telegram", "whatsapp"] as const;
 
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
@@ -135,8 +136,8 @@ const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const BREW_HOSTS = ["brew.sh", "formulae.brew.sh", "ghcr.io", "github.com", "raw.githubusercontent.com", "*.githubusercontent.com"] as const;
 /** What the base installer reaches (engine/install-alta-os.sh: Homebrew, the repositories, Apple's command line tools). */
 const BASE_HOSTS = [...BREW_HOSTS, "swscan.apple.com"] as const;
-/** What `alta-step <part> apply` may download (engine/scripts/install/alta-bootstrap, engine/lib/alta_machine.py). Claude, ChatGPT and Telegram are reached with the model or channel argument (NET_BY_ARG, core/charts/external.ts). */
-const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "registry.npmjs.org", "openclaw.ai", "bun.sh", "astral.sh", "ollama.com", "registry.ollama.ai",
+/** What `alta-step <part> apply` may download (engine/scripts/install/alta-bootstrap, engine/lib/alta_machine.py); the runtime itself is installed by its runtime chart (`runtime.install`, the hosts of its manifest). Claude, ChatGPT and Telegram are reached with the model or channel argument (NET_BY_ARG, core/charts/external.ts). */
+const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "bun.sh", "astral.sh", "ollama.com", "registry.ollama.ai",
   "huggingface.co", "*.huggingface.co"] as const;
 const CLAUDE_SIGNIN_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com", "api.anthropic.com"] as const;
 const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net"] as const;
@@ -158,14 +159,14 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["sudo"] as Need[], undo: "none" as const, progress: true,
     secret: { via: ["page", "terminal"] as SecretVia[] }, args: { password: { kind: "secret" as const, required: false } },
   })),
-  // Point OpenClaw at the player's own Claude or ChatGPT sign-in, in a Terminal window the player watches (OpenClaw
-  // asks in a terminal): `openclaw models auth login --provider anthropic --method cli --set-default`, or openai.
+  // Point the runtime at the player's own Claude or ChatGPT sign-in, in a Terminal window the player watches (the
+  // runtime's own login asks in a terminal), for the provider anthropic or openai.
   { ...setup("setup.claude-signin", true, MAC_LINUX), net: "run", hosts: CLAUDE_SIGNIN_HOSTS, needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
   { ...setup("setup.openai-signin", true, MAC_LINUX), net: "run", hosts: ["auth.openai.com", "api.openai.com", "chatgpt.com"], needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
-  // `openclaw models auth paste-api-key --provider <id>`: the key on standard input, or typed in a Terminal window.
+  // The runtime's own command that takes an API key for a provider: the key on standard input, or typed in a Terminal window.
   { ...setup("setup.other-signin", true, MAC_LINUX), net: "run", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
-  // `openclaw agents set-identity --agent main --name <name>`; the old name is read first and put back on undo.
+  // The runtime names its main agent; the old name is read first and put back on undo.
   { ...setup("setup.daemon-name", true, MAC_LINUX), undo: "auto", args: { name: { kind: "text", max: 40 } } },
   // `alta-step <part> plan|apply|check` (engine/STEPS.md); plan and check only read.
   ...(["setup.alta-plan", "setup.alta-apply", "setup.alta-check"] as const).map(id => ({
@@ -207,12 +208,12 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       token: { kind: "secret", required: false } } },
   // `brew install <formula>`, the formula from a closed table of the executor's file.
   { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: [...BREW_HOSTS, "claude.ai"], undo: "command", progress: true, args: { pkg: PKGS } },
-  // `openclaw config set <path> <json> --strict-json`, after the same with `--dry-run` in the plan.
-  { id: "openclaw.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
+  { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["openclaw", "alta"] } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "alta"] } },
   // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
   // channel's own login. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
@@ -222,7 +223,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain.
   { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },
-  // `openclaw cron run <id> --wait`: may send a brief, may cost a model call.
+  // The runtime runs the automation once and waits: may send a brief, may cost a model call.
   { id: "automation.run", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
   // `alta-prefs set <tool>.<key> <json>`.
   { id: "prefs.set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
@@ -238,7 +239,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // reMarkable: `rmapi` asks a one-time code of my.remarkable.com (typed in the card or in a Terminal window); iPad: a workflow.
   { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
-  // The card records a few seconds; `openclaw infer audio transcribe` says what it heard, kept nowhere.
+  // The card records a few seconds; the runtime's transcription says what it heard, kept nowhere.
   { id: "voice.hear", cap: "ask", os: ["macos"], hosted: false, writes: false, needs: ["audio"], capture: "audio", args: {} },
   { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true,
     installs: { workflow: "local-voice" },
@@ -246,8 +247,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["audio"], card: "none", args: { line: ["hello"] } },
   { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-0.1.md §19). agent.create renders the agent's text files of an installed
-  // chart into its workspace and adds the agent to OpenClaw; agent.archive moves the workspace to the archive and
-  // removes the agent from OpenClaw's list. `chart` is filled by the quests a chart becomes.
+  // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
+  // and removes the agent from the runtime's list. `chart` is filled by the quests a chart becomes.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
@@ -255,7 +256,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
   // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.
-  // gateway.recover: the engine's dead-lock recovery of the Gateway (`pulse.py gateway-recover`).
+  // runtime.recover: the runtime's own dead-lock recovery, through its adapter (alta-runtime §4).
   { id: "service.restart", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
   { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
@@ -264,9 +265,12 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
   // channel.reconnect: in the closed list, not in this version (no real command verified yet).
   { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
-  { id: "gateway.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
-  // `openclaw update status --json`, `openclaw memory search <fixed query>`: shows a summary, changes nothing.
-  { id: "openclaw.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
+  { id: "runtime.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
+  // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
+  ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,
+    ...(runtimeInstallHosts().length ? { hosts: runtimeInstallHosts() } : {}), undo: "command" as const, progress: true, job: true, args: { runtime: [...RUNTIME_IDS].sort() } })),
+  { id: "runtime.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
 ];
 
 export const EXECUTOR_IDS: readonly string[] = EXECUTORS.map(e => e.id);

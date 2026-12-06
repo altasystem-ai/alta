@@ -4,7 +4,7 @@
 //   alta chart new <dir>       a chart from a skeleton (alta new <genre> for the other content: quest packs, universes…)
 //   alta lint [path…]          validates charts and content (alias: check)
 //   alta package <dir>         a deterministic archive and its digest (alias: pack)
-//   alta template <dir>        what installing the chart does on a machine (read only)
+//   alta template <dir>        what installing the chart does on a machine, and on which runtime (read only; alias: chart plan)
 //   alta install <chart>       through the machine's server: the plan, then each change with --yes
 //   alta upgrade <chart>       a new revision of an installed release (skipped when pinned, never to a lower version)
 //   alta rollback <chart> [n]  a new revision with an earlier one's version, values and kept files
@@ -17,6 +17,7 @@
 //   alta verify <dir|archive>  checks who signed these exact files (offline), and shows the chart's risk level
 //   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
 //   alta repairs list|grant…   the repairs you allow in advance (through the machine's server)
+//   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
 //
 // No verb writes to the machine outside the folders the author names and alta's own files (~/.config/alta/repos.json,
@@ -47,6 +48,8 @@ import { search } from "./search";
 import { repairs } from "./repairs";
 import { repoRoot } from "./repo";
 import { telemetryCommand } from "./telemetry";
+import { runtimeList, runtimeNew, runtimeTest } from "./runtime";
+import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 export { askOnce } from "./telemetry";
 
 export interface IO { out: (s: string) => void; err: (s: string) => void; cwd: string }
@@ -55,7 +58,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "new", "dev", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "new", "dev", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -84,11 +87,11 @@ const SERVER_OPTS = [
 const REPLACE_EDITED = { name: "replace-edited", type: "flag" as const, description: "Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written." };
 
 export const COMMANDS: readonly CommandSpec[] = [
-  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | pin <chart> --reason <text> | unpin <chart>",
-    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, or pins a release at its version`,
+  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart>",
+    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, or pins a release at its version`,
     args: [
-      { name: "new|inspect|pin|unpin", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back." },
-      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. pin, unpin: an installed chart." },
+      { name: "new|inspect|plan|pin|unpin", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back." },
+      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart." },
     ],
     options: [
       { name: "kind", type: "string", default: "agent", description: `new: the chart's kind, one of ${CHART_SCAFFOLD_KINDS.join(", ")}.` },
@@ -98,7 +101,13 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "file", type: "string", description: "inspect: print one text file of the chart (a path inside it)." },
       { name: "versions", type: "flag", description: "inspect: the versions in the cached indexes, the ones kept here for a rollback, and the installed one." },
       { name: "reason", type: "string", description: "pin: why this version stays, one line; shown each time an upgrade is skipped." },
-      JSON_OPT("the result (alta.inspect/1)"),
+      { name: "runtime", type: "string", description: `plan: the runtime to plan on, one of ${RUNTIME_IDS.join(", ")} (alta runtime list). Absent: the one the rules choose.` },
+      { name: "values", type: "string", description: "plan: a JSON file with the values the owner chooses." },
+      { name: "bind", type: "string", description: "plan: the provider of each need, need=provider, comma separated." },
+      { name: "local-only", type: "flag", description: "plan: only providers that keep everything on the machine." },
+      { name: "host", type: "string", default: "local", description: `plan: the machine, one of ${REF_HOST_IDS.join(", ")}.` },
+      { name: "renderer", type: "string", description: "plan: game, the same as the game renders it." },
+      JSON_OPT("the result (alta.inspect/1; plan: alta.template/1)"),
       SERVER_OPTS[0],
     ],
     examples: [
@@ -106,6 +115,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "A team of agents", command: "alta chart new my-team --kind team" },
       { title: "Read a chart before installing it", command: "alta chart inspect my-agent" },
       { title: "Its files and their digests", command: "alta chart inspect my-agent --files" },
+      { title: "Plan its install on a runtime", command: `alta chart plan my-agent --runtime ${RUNTIME_IDS[0]}` },
       { title: "Keep a release at its version", command: "alta chart pin morning-brief --reason \"waiting for my review of 1.2\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/chart` },
@@ -130,14 +140,15 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "Package a chart", command: "alta package my-agent" }, { title: "JSON, to fill a chart's source", command: "alta package my-agent --json" }, { title: "For a public repository (a shareable chart only)", command: "alta package my-agent --public" }],
     docs: `${DOCS_URL}/reference/cli/package` },
-  { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--renderer game] [--json]",
-    summary: "what installing the chart does on a machine: its values, the charts it requires, its sign-ins, parts and proofs (read only)",
+  { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--renderer game] [--json]",
+    summary: "what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan)",
     args: [{ name: "dir", required: true, description: "The chart folder." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's \"change\". Absent: the player's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "host", type: "string", default: "local", description: `The machine, one of ${REF_HOST_IDS.join(", ")}.` },
+      { name: "runtime", type: "string", description: `The runtime to plan on, one of ${RUNTIME_IDS.join(", ")} (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order).` },
       { name: "renderer", type: "string", description: "game: the same as the game renders it (quests, steps, achievements)." },
       JSON_OPT("the result (alta.template/1)"),
     ],
@@ -300,6 +311,22 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/repairs` },
+  { verb: "runtime", usage: "alta runtime list [--json] | new <id> | test <id> [--live] [--json]",
+    summary: "the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter",
+    args: [
+      { name: "list|new|test", required: true, description: "list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in runtimes/<id>/ of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer \"not yet\" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with WORLD_SANDBOX=1, a temporary WORLD_HOME and the fakes, its code too." },
+      { name: "id", required: false, description: "new, test: the adapter's id, 2 to 32 lower-case letters, digits and dashes." },
+    ],
+    options: [JSON_OPT("the result (alta.runtimes/1, alta.runtime-test/1)"),
+      { name: "live", type: "flag", description: "test: also drive the verbs on the runtime itself, through the server's dispatcher, in the home WORLD_HOME names (required): each conformance chart's agents rendered, checked, located, their automations turned on and off, then removed. It writes to that runtime: a test machine, or the sandbox with the fakes." }],
+    examples: [
+      { title: "The runtimes this version knows", command: "alta runtime list" },
+      { title: "For a script", command: "alta runtime list --json" },
+      { title: "The conformance charts on an adapter", command: `alta runtime test ${RUNTIME_IDS[0]}` },
+      { title: "A skeleton adapter", command: "alta runtime new my-runtime" },
+      { title: "The skeleton is honest: every chart is blocked", command: "alta runtime test my-runtime" },
+    ],
+    docs: `${DOCS_URL}/reference/cli/runtime` },
   { verb: "new", usage: "alta new <genre> <dir> [--id <id>] [--kind <kind>] [--branch <branch>] [--template <flow>] [--tool <id>] [--force]",
     summary: `creates content from a skeleton; genres: ${GENRES.join(", ")} (\`alta new chart\` is \`alta chart new\`)`,
     args: [{ name: "genre", required: true, description: `What to create: ${GENRES.join(", ")}.` }, { name: "dir", required: true, description: "The folder to write the files into (created if missing)." }],
@@ -431,6 +458,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     const only = (allowed: string[]) => { const bad = Object.keys(opt).filter(k => !allowed.includes(k)); if (bad.length) io.err(`alta chart ${sub}: --${bad[0]} is not one of its options (${allowed.map(a => `--${a}`).join(", ") || "none"})`); return !bad.length; };
     if (sub === "new") { if (!only(["kind", "id", "force"])) return EXIT.usage; return scaffoldTo("chart", dir, { id: str(opt.id), kind: str(opt.kind), force: !!opt.force }, io); }
     if (sub === "inspect") { if (!only(["files", "file", "versions", "json"])) return EXIT.usage; return inspect(dir, { files: !!opt.files, file: str(opt.file), versions: !!opt.versions, json: !!opt.json }, io); }
+    if (sub === "plan") { if (!only(["runtime", "values", "bind", "local-only", "host", "renderer", "json"])) return EXIT.usage; return template(dir, { host: str(opt.host), values: str(opt.values), renderer: str(opt.renderer), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io); }
     if (sub === "pin" || sub === "unpin") { if (!only(sub === "pin" ? ["reason", "server", "json"] : ["server", "json"])) return EXIT.usage; return pinRelease(dir, { pin: sub === "pin", reason: str(opt.reason), server: str(opt.server), json: !!opt.json }, io); }
     return usage();
   }
@@ -487,7 +515,16 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (verb === "template") {
     const [dir] = pos;
     if (!dir || pos.length > 1) return usage();
-    return template(dir, { host: str(opt.host), values: str(opt.values), renderer: str(opt.renderer), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"] }, io);
+    return template(dir, { host: str(opt.host), values: str(opt.values), renderer: str(opt.renderer), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io);
+  }
+
+  if (verb === "runtime") {
+    const [sub, id, ...more] = pos;
+    if (more.length || (opt.live && sub !== "test")) return usage();
+    if (sub === "list" && !id) return runtimeList({ json: !!opt.json }, io);
+    if (sub === "new") { if (opt.json) return usage(); return runtimeNew(id, io); }
+    if (sub === "test") return runtimeTest(id, { json: !!opt.json, live: !!opt.live }, io);
+    return usage();
   }
 
   if (verb === "telemetry") {

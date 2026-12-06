@@ -85,7 +85,7 @@
             { "id": "locale", "kind": "choice", "label": { "en": "Language", "fr": "Langue" }, "default": "en-US",
               "choices": [ { "id": "en-US", "label": { "en": "English", "fr": "Anglais" } }, { "id": "fr-FR", "label": { "en": "French", "fr": "Français" } } ] }
           ],
-          "run": { "do": "openclaw.config-set", "args": { "path": "talk.speechLocale", "value": { "input": "locale" } } },
+          "run": { "do": "runtime.config-set", "args": { "path": "talk.speechLocale", "value": { "input": "locale" } } },
           "check": { "type": "config", "path": "talk.speechLocale" }
         }
       ]

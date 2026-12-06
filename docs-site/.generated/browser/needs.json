@@ -1,0 +1,12 @@
+{
+  "locality": "cloud",
+  "needs": {
+    "mind": {},
+    "browser": {
+      "sites": [
+        "mail.google.com",
+        "my.remarkable.com"
+      ]
+    }
+  }
+}

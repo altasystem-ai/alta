@@ -9,7 +9,7 @@ import { characterWindow } from "../windows/character";
 import { configWindow } from "../windows/config";
 import { skillsWindow } from "../windows/skills";
 import { closePanel } from "./panel";
-import { registry } from "../app/registry";
+import { registry, shownTabs } from "../app/registry";
 
 const CORE: WinTab[] = ["quests", "character", "skills", "openclaw"];
 
@@ -32,7 +32,7 @@ export function rerenderWindow() {
   head.replaceChildren();
   for (const tab of CORE) head.append(button(tab === "openclaw" ? T("ui.config") : T(`ui.${tab}`), tab === win.tab ? "on" : "", () => openWindow({ tab })));
   // Tabs registered by features, in their order, after the core's.
-  for (const t of registry.tabs) {
+  for (const t of shownTabs()) {
     const b = button(`${t.icon} ${t.label()}`, t.id === win.tab ? "on" : "", () => openWindow({ tab: t.id }));
     b.dataset.tab = t.id;
     const n = t.badge?.(); if (n) b.append(el("span", "num", n));
@@ -41,7 +41,7 @@ export function rerenderWindow() {
   const body = $("winBody");
   const scroll = [...body.querySelectorAll(".col")].map(c => c.scrollTop);
   body.replaceChildren();
-  const extra = registry.tabs.find(t => t.id === win.tab);
+  const extra = shownTabs().find(t => t.id === win.tab);
   if (win.tab === "quests") questWindow(body);
   else if (win.tab === "character") characterWindow(body);
   else if (win.tab === "openclaw") configWindow(body);

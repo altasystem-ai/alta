@@ -23,7 +23,7 @@ const CHART_SCHEMA = "alta.chart/0.1"
 ### `ChartKind` <Badge type="info" text="type" />
 
 ```ts
-type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "quest-pack" | "universe" | "cosmetic";
+type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "quest-pack" | "universe" | "cosmetic";
 ```
 
 ### `CHART_KINDS` <Badge type="info" text="const" />
@@ -67,14 +67,6 @@ The connection executors a sign-in may use: they declare `secret` and connect an
 
 ```ts
 const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const
-```
-
-### `TOOLS_FLOOR` <Badge type="info" text="const" />
-
-Tools a community agent can never be allowed.
-
-```ts
-const TOOLS_FLOOR = ["secrets", "gateway", "openclaw", "sessions_spawn", "terminal", "computer"] as const
 ```
 
 ### `RENDER_NAMES` <Badge type="info" text="const" />
@@ -174,10 +166,15 @@ interface ChartAgent {
 ```ts
 interface Automation {
   key: string; title: Text; agent: string;
-  schedule: { cron: string; tz: string } | { daily: string } | { every: Duration } | { trigger: string };
+  /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
+  schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
   message: string;
   spends: "none" | "model";
+  /** Installed without it on a runtime that cannot schedule (alta-runtime §5.3). */
+  optional?: true;
   when?: When;
+  /** What only that runtime does (alta-runtime §7): `{ trigger: "automations/<key>.trigger.js" }`, origin alta only. */
+  [ext: `x-${string}`]: { trigger?: string } | undefined;
 }
 ```
 
@@ -199,7 +196,7 @@ interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; ar
 type Package =
   | { type: "chart" }
   | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
-  | { type: "openclaw-skill"; slug: string; version: string; sha256: string }
+  | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
 ```
 
@@ -232,7 +229,7 @@ interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
 ### `Requires` <Badge type="info" text="interface" />
 
 ```ts
-interface Requires { alta?: string; openclaw?: string; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
+interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
 ```
 
 ### `ChartPrivacy` <Badge type="info" text="type" />
@@ -342,6 +339,8 @@ interface Chart {
   parts: ChartPart[];
   proofs: Proofs;
   repairs?: Repair[];
+  /** Kind `runtime` only: the adapter this chart installs (alta-runtime §8). */
+  runtime?: string;
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;

@@ -62,14 +62,14 @@
       "permissions": {
         "tools": {
           "allow": [
-            "read",
-            "message"
+            "fs.read",
+            "channel.send"
           ],
           "deny": [
-            "write",
-            "edit",
-            "exec",
-            "browser"
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
           ]
         }
       }

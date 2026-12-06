@@ -1,0 +1,25 @@
+my-agent 0.1.0 (agent) on local: installable
+runtime: My Agent will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, permissions.tools
+  result: ok
+needs:
+  My Agent will think with your Claude subscription · change
+risk:
+  Risk: medium. Read why below before you agree.
+  - It installs programs on your machine.
+  - It needs you to sign in (Claude).
+  - An agent may reach the network where it chooses (channel.send).
+  - It talks to online services while it runs (Claude).
+network:
+  Needs online services to work.
+  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+requires:
+  alta-os
+sign-ins:
+  need-claude          signin.cli
+parts:
+  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+proofs:
+  agent helper
+repairs (none allowed until you say so):
+  need-claude-again    signin.again       (always asked)

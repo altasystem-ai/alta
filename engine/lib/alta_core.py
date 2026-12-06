@@ -267,7 +267,7 @@ def selftest():
     wj = lambda p, d: open(p, "w").write(json.dumps(d))
     wj(os.path.join(tpl, "chart.json"), {
         "schema": "alta.chart/0.1", "id": "core-agents", "version": "0.1.0", "kind": "team",
-        "agents": [{"id": "operator", "permissions": {"tools": {"deny": ["write"]}}, "engine": {"hooks": {
+        "agents": [{"id": "operator", "permissions": {"tools": {"deny": ["fs.write"]}}, "engine": {"hooks": {
             "charter-addendum": {"when": "render", "kind": "addendum", "target": "AGENTS.md", "maxLines": 5, "contract": 1}}}}]})
     open(os.path.join(core, "alta.lock"), "w").write("schema = 1\n")
     wj(os.path.join(core, "agents", "operator", "hooks.json"), {

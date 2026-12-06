@@ -1,7 +1,7 @@
 // Missions (PLAN-V2 §3.3, lot M): an agent sent with written instructions, out on the map, back with its answer.
 // The timer shows the real time elapsed (and an estimate drawn from past durations), never an artificial wait.
 // These are the shared types and the request validator; the server side (server/missions/) and the client feature
-// (client/features/missions/) belong to lot M. The text travels by stdin to `openclaw agent` (executor agent.message).
+// (client/features/missions/) belong to lot M. The text travels by stdin to the runtime (executor agent.message).
 
 export const MISSION_AGENTS = ["daemon", "architect", "operator", "reviewer", "guardian"] as const;
 export type MissionAgent = (typeof MISSION_AGENTS)[number];

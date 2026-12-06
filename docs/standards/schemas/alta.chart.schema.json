@@ -33,11 +33,12 @@
         "package",
         "skill",
         "system",
+        "runtime",
         "quest-pack",
         "universe",
         "cosmetic"
       ],
-      "description": "What it installs: agent, team, module, package, skill, system, quest-pack, universe, cosmetic."
+      "description": "What it installs: agent, team, module, package, skill, system, runtime, quest-pack, universe, cosmetic."
     },
     "status": {
       "enum": [
@@ -194,11 +195,12 @@
                     "images",
                     "location",
                     "identifiers",
-                    "usage"
+                    "usage",
+                    "browsing"
                   ]
                 },
                 "uniqueItems": true,
-                "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage."
+                "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage, browsing."
               },
               "when": {
                 "$ref": "#/$defs/when",
@@ -319,9 +321,15 @@
           "type": "string",
           "description": "The Alta OS version range."
         },
-        "openclaw": {
-          "type": "string",
-          "description": "The OpenClaw version range."
+        "runtime": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
         },
         "charts": {
           "type": "array",
@@ -381,10 +389,49 @@
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]{0,31}$"
       },
+      "properties": {
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "accept": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,31}$"
+              },
+              "minItems": 1,
+              "description": "The runtimes allowed, by id (`alta runtime list`)."
+            },
+            "prefer": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,31}$"
+              },
+              "minItems": 1,
+              "description": "The order when the world has no runtime yet, by id."
+            },
+            "why": {
+              "$ref": "#/$defs/text2",
+              "description": "Why it needs these runtimes, in English and French: { \"en\": …, \"fr\": … }."
+            },
+            "reuse": {
+              "const": "ask",
+              "description": "`ask`: the player confirms the runtime of the world."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The runtimes it may run on (absent: any; the world's runtime is reused)."
+        }
+      },
       "additionalProperties": {
         "$ref": "#/$defs/need"
       },
-      "description": "What it needs (a mind, a channel), by id; the kind comes from the id (`mind`, `channel`, `<kind>-<name>`)."
+      "description": "What it needs (a mind, a channel, a browser), by id; the kind comes from the id (`mind`, `channel`, `browser`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     "values": {
       "type": "object",
@@ -463,7 +510,7 @@
           "enum": [
             "chart",
             "alta-module",
-            "openclaw-skill",
+            "skill",
             "data"
           ],
           "description": "The package type."
@@ -472,7 +519,12 @@
       "required": [
         "type"
       ],
-      "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), openclaw-skill, or data."
+      "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
+    },
+    "runtime": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`)."
     },
     "parts": {
       "type": "array",
@@ -858,11 +910,14 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world"
+                  "world",
+                  "agent-chrome",
+                  "vm-chromium",
+                  "owner-chrome"
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, world)."
+              "description": "The providers for which it holds (claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome)."
             }
           },
           "required": [
@@ -889,9 +944,10 @@
             "kind": {
               "enum": [
                 "mind",
-                "channel"
+                "channel",
+                "browser"
               ],
-              "description": "The kind (mind, channel). Only when the id does not say it: \"mind\", \"channel\" and \"<kind>-<name>\" do."
+              "description": "The kind (mind, channel, browser). Only when the id does not say it: \"mind\", \"channel\", \"browser\" and \"<kind>-<name>\" do."
             },
             "why": {
               "$ref": "#/$defs/text2",
@@ -905,11 +961,14 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world"
+                  "world",
+                  "agent-chrome",
+                  "vm-chromium",
+                  "owner-chrome"
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome."
             },
             "model": {
               "type": "string",
@@ -928,10 +987,13 @@
                   "reply",
                   "files",
                   "voice",
-                  "buttons"
+                  "buttons",
+                  "downloads",
+                  "uploads",
+                  "headful"
                 ]
               },
-              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons."
+              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful."
             },
             "prefer": {
               "type": "array",
@@ -941,7 +1003,10 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world"
+                  "world",
+                  "agent-chrome",
+                  "vm-chromium",
+                  "owner-chrome"
                 ]
               },
               "minItems": 1,
@@ -957,12 +1022,23 @@
             "optional": {
               "type": "boolean",
               "description": "True: the chart works without it."
+            },
+            "sites": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service."
             }
           },
           "additionalProperties": false
         }
       ],
-      "description": "Something the chart needs (a mind, a channel), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice."
+      "description": "Something the chart needs (a mind, a channel, a browser), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice."
     },
     "chartSource": {
       "type": "object",
@@ -1290,14 +1366,110 @@
                 "allow": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "fs.read",
+                          "fs.write",
+                          "fs.edit",
+                          "fs.patch",
+                          "shell.run",
+                          "shell.process",
+                          "shell.session",
+                          "code.run",
+                          "web.browse",
+                          "web.search",
+                          "web.fetch",
+                          "channel.send",
+                          "agent.start",
+                          "agent.send",
+                          "agent.spawn",
+                          "agent.wait",
+                          "board.list",
+                          "board.read",
+                          "board.create",
+                          "board.comment",
+                          "board.move",
+                          "board.block",
+                          "board.claim",
+                          "board.complete",
+                          "board.dispatch",
+                          "schedule.manage",
+                          "skills.manage",
+                          "runtime.admin",
+                          "devices.use",
+                          "canvas.draw",
+                          "secrets.use",
+                          "computer.use",
+                          "media.see",
+                          "media.make",
+                          "speech.say",
+                          "memory.use",
+                          "todo.use",
+                          "owner.ask",
+                          "skills.read"
+                        ]
+                      },
+                      {
+                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                      }
+                    ]
                   },
-                  "description": "Allowed tools."
+                  "description": "Allowed tools: the agent gets these and nothing else."
                 },
                 "deny": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "fs.read",
+                          "fs.write",
+                          "fs.edit",
+                          "fs.patch",
+                          "shell.run",
+                          "shell.process",
+                          "shell.session",
+                          "code.run",
+                          "web.browse",
+                          "web.search",
+                          "web.fetch",
+                          "channel.send",
+                          "agent.start",
+                          "agent.send",
+                          "agent.spawn",
+                          "agent.wait",
+                          "board.list",
+                          "board.read",
+                          "board.create",
+                          "board.comment",
+                          "board.move",
+                          "board.block",
+                          "board.claim",
+                          "board.complete",
+                          "board.dispatch",
+                          "schedule.manage",
+                          "skills.manage",
+                          "runtime.admin",
+                          "devices.use",
+                          "canvas.draw",
+                          "secrets.use",
+                          "computer.use",
+                          "media.see",
+                          "media.make",
+                          "speech.say",
+                          "memory.use",
+                          "todo.use",
+                          "owner.ask",
+                          "skills.read"
+                        ]
+                      },
+                      {
+                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                      }
+                    ]
                   },
                   "description": "Denied tools; deny always wins."
                 }
@@ -1307,7 +1479,7 @@
                 "deny"
               ],
               "additionalProperties": false,
-              "description": "Tools it may and may not use."
+              "description": "Tools it may and may not use: Alta tools (alta-runtime §6), the same for every runtime."
             },
             "exec": {
               "type": "object",
@@ -1449,14 +1621,11 @@
               "type": "string",
               "pattern": "^\\d{1,4}(s|m|h|d)$",
               "description": "A duration of 5m or more."
-            },
-            "trigger": {
-              "type": "string",
-              "description": "The file `automations/<key>.trigger.js`."
             }
           },
+          "additionalProperties": false,
           "minProperties": 1,
-          "description": "When: { cron, tz }, { daily: \"HH:MM\" }, { every: \"1h\" } or { trigger } (Alta's charts only)."
+          "description": "When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it."
         },
         "message": {
           "type": "string",
@@ -1469,6 +1638,10 @@
           ],
           "description": "`none`, or `model`: a run may cost a model call."
         },
+        "optional": {
+          "const": true,
+          "description": "True: installed without it on a runtime that cannot schedule."
+        },
         "when": {
           "$ref": "#/$defs/when",
           "description": "Only when a value is one of a list."
@@ -1478,11 +1651,27 @@
         "key",
         "title",
         "agent",
-        "schedule",
         "message",
         "spends"
       ],
       "additionalProperties": false,
+      "patternProperties": {
+        "^x-[a-z][a-z0-9-]{1,31}$": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "trigger": {
+              "type": "string",
+              "description": "The file `automations/<key>.trigger.js`."
+            }
+          },
+          "additionalProperties": false,
+          "description": "What only that runtime does (`x-<runtime id>`): `trigger`, a file the runtime runs (Alta's charts only)."
+        }
+      },
       "description": "A scheduled message to an agent; always created off."
     },
     "service": {
@@ -1639,7 +1828,7 @@
             "llm.signin",
             "signin.cli",
             "pkg.install",
-            "openclaw.config-set",
+            "runtime.config-set",
             "mac.open-pane",
             "app.open",
             "channel.connect",
@@ -1661,8 +1850,10 @@
             "model.pull",
             "signin.refresh",
             "channel.reconnect",
-            "gateway.recover",
-            "openclaw.read"
+            "runtime.recover",
+            "runtime.install",
+            "runtime.update",
+            "runtime.read"
           ],
           "description": "The executor, from the closed list."
         },
@@ -1786,7 +1977,7 @@
           "enum": [
             "service.restart",
             "model.pull",
-            "gateway.recover",
+            "runtime.recover",
             "signin.refresh",
             "channel.reconnect",
             "automation.rerun",
@@ -1794,7 +1985,7 @@
             "signin.again",
             "channel.pair"
           ],
-          "description": "Its kind: service.restart, model.pull, gateway.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
+          "description": "Its kind: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
         },
         "args": {
           "type": "object",

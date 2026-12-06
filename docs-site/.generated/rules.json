@@ -201,7 +201,7 @@
  },
  {
   "id": "check.model",
-  "summary": "A `model` check must name the mind OpenClaw should think with."
+  "summary": "A `model` check must name the mind the runtime should think with."
  },
  {
   "id": "check.seen",
@@ -249,7 +249,7 @@
  },
  {
   "id": "check.permission",
-  "summary": "A `permission` check must name a permission of the OpenClaw app."
+  "summary": "A `permission` check must name a permission of the runtime's app."
  },
  {
   "id": "check.channel",
@@ -840,6 +840,10 @@
   "summary": "`features` names something no provider of that kind can offer."
  },
  {
+  "id": "chart.need-sites",
+  "summary": "A browser need's `sites` are not host names (a wildcard, a scheme, a path, an address), are more than 8, repeat one, or `sites` is on a need that is not a browser; a warning when a browser need lists no site."
+ },
+ {
   "id": "chart.need-pin",
   "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`."
  },
@@ -884,6 +888,10 @@
   "summary": "`capabilities` differs from what the named executors need, or holds forge or pay."
  },
  {
+  "id": "chart.tool",
+  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`)."
+ },
+ {
   "id": "chart.tools-floor",
   "summary": "A community agent is allowed a tool of the floor list."
  },
@@ -917,7 +925,7 @@
  },
  {
   "id": "chart.trigger-alta",
-  "summary": "A trigger file outside Alta's own charts."
+  "summary": "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts."
  },
  {
   "id": "service.owner",
@@ -1234,5 +1242,53 @@
  {
   "id": "attest.revoked",
   "summary": "The signature was made by a key its publisher revoked."
+ },
+ {
+  "id": "chart.runtime",
+  "summary": "`runtime` on a kind other than `runtime`, missing on a runtime chart, or a runtime id that is not in the registry."
+ },
+ {
+  "id": "chart.need-runtime",
+  "summary": "`needs.runtime` has a key other than accept, prefer, why and reuse, or the chart has no agent."
+ },
+ {
+  "id": "chart.runtime-extension",
+  "summary": "An `x-<id>` block of an unknown runtime, or an automation only that block starts, not optional, in a chart that accepts other runtimes."
+ },
+ {
+  "id": "runtime.schema",
+  "summary": "A runtime manifest must say `alta.runtime/0.1`, with a title in English and French and `local` true or false."
+ },
+ {
+  "id": "runtime.id",
+  "summary": "The manifest id is malformed, or `chart` is not `runtime-<id>`."
+ },
+ {
+  "id": "runtime.version",
+  "summary": "`adapter` is not semver, or `runtime` is not a version range."
+ },
+ {
+  "id": "runtime.hosts",
+  "summary": "`hosts` is not a support block: platforms, hosted."
+ },
+ {
+  "id": "runtime.capabilities",
+  "summary": "A capability is missing or unknown, or its level is not native, assisted or none."
+ },
+ {
+  "id": "runtime.provides",
+  "summary": "A provider that is not of its kind."
+ },
+ {
+  "id": "runtime.repairs",
+  "summary": "A repair kind that is not in the closed list."
+ },
+ {
+  "id": "runtime.tools",
+  "summary": "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`."
+ },
+ {
+  "id": "runtime.unknown-key",
+  "summary": "A key the manifest does not have."
  }
 ]

@@ -1,0 +1,115 @@
+// The input of the verb `agent.render` (docs/standards/alta-runtime-0.1.md §3, `RenderInput`): everything a runtime
+// needs to give one agent of an installed chart, resolved here from the chart and its release, so an adapter never
+// reads Alta's files and can run in another process.
+//
+//   renderInput({ chart, agent }) → RenderInput | { error }
+//   automationOwner(key)          → { chart, agent } of the one installed chart whose automation has that key, or {}
+//
+//   chart, agent     as asked
+//   name             the agent's name (Text), when the chart gives one
+//   files            its text files, `{{name}}` marks replaced by the release's render values and `home` (a mark with
+//                    no value is left as it is), paths relative to its workspace, in the chart's order
+//   model            the model its entry resolves to (`{ id }`, or a `$value` of the release); absent: the runtime's
+//   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
+//   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
+//                    programs: [] }
+//   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
+//                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
+//                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
+//                    most 4000 characters. One with no schedule (started by a runtime's own block, §7), a daily time
+//                    that is not HH:MM, or no message file is left out.
+//
+// Read only. Never a secret: the release keeps none.
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { HOME } from "../lib/paths.mjs";
+import { CHART_ID, inside, installedChart, STATE } from "../lib/charts.mjs";
+import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
+
+/** The model an agent entry asks for, from the release's values; null leaves the runtime's default. */
+export function modelOf(entry, values = {}) {
+  const m = entry?.model ?? {};
+  if (typeof m.id === "string") return m.id;
+  if (typeof m.from === "string" && m.from.startsWith("$")) { const v = values[m.from.slice(1)]; return typeof v === "string" && v ? v : null; }
+  return null;
+}
+
+/** When an automation runs, or null when the game does not create its schedule. */
+function whenOf(au, release) {
+  const v = release.values ?? {};
+  const val = x => (typeof x === "string" && x.startsWith("$") ? v[x.slice(1)] : x);
+  const zone = release.render?.timezone;
+  const s = au.schedule ?? {};
+  if (typeof s.cron === "string") {
+    const tz = s.tz === "owner" ? zone : s.tz;
+    return { cron: s.cron, ...(typeof tz === "string" && tz ? { tz } : {}) };
+  }
+  if (s.daily !== undefined) {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(val(s.daily)));
+    if (!m) return null;
+    return { cron: `${Number(m[2])} ${Number(m[1])} * * *`, ...(typeof zone === "string" && zone ? { tz: zone } : {}) };
+  }
+  if (typeof s.every === "string") return { every: s.every };
+  return null;
+}
+
+/** The message of an automation, rendered, or null when its file is not there. */
+function textOf(folder, au, render) {
+  const file = inside(folder, au.message);
+  if (!file || !existsSync(file)) return null;
+  return readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, 4000);
+}
+
+function execOf(exec) {
+  if (!exec || typeof exec !== "object") return null;
+  if (exec.mode === "allowlist") return { mode: "allowlist", programs: (exec.allow ?? []).map(b => b?.bin).filter(b => typeof b === "string") };
+  if (exec.mode === "deny") return { mode: "allowlist", programs: [] };
+  return null;
+}
+
+/** RenderInput for one agent of an installed chart, or { error } (no chart named, not installed, no such agent). */
+export function renderInput({ chart, agent } = {}) {
+  if (!chart) return { error: "no chart named" };
+  const c = installedChart(chart);
+  if (!c) return { error: `the chart ${chart} is not installed` };
+  const entry = (c.chart.agents ?? []).find(x => x?.id === agent);
+  if (!entry) return { error: `the chart ${chart} has no agent ${agent}` };
+  const render = { home: HOME, ...(c.release.render ?? {}) };
+  const { files } = agentTexts(c.folder, entry, render);
+  const model = modelOf(entry, c.release.values);
+  const tools = entry.permissions?.tools;
+  const exec = execOf(entry.permissions?.exec);
+  const automations = [];
+  for (const au of (c.chart.automations ?? []).filter(x => x?.agent === agent)) {
+    const when = whenOf(au, c.release);
+    const text = when ? textOf(c.folder, au, render) : null;
+    if (!when || text === null) continue;
+    automations.push({ key: au.key, ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
+  }
+  return {
+    chart, agent,
+    ...(entry.name ? { name: entry.name } : {}),
+    files: Object.entries(files).map(([path, text]) => ({ path, text })),
+    ...(model ? { model } : {}),
+    ...(tools ? { tools: { allow: tools.allow ?? [], deny: tools.deny ?? [] } } : {}),
+    ...(exec ? { exec } : {}),
+    ...(automations.length ? { automations } : {}),
+  };
+}
+
+/**
+ * The installed chart and agent of an automation, by its key (automation.set names them, §3): { chart, agent } when
+ * exactly one installed chart declares it, else {} (an automation of the runtime that no chart declares).
+ */
+export function automationOwner(key) {
+  if (typeof key !== "string" || !key) return {};
+  let ids = [];
+  try { ids = readdirSync(join(STATE(), "charts")).filter(id => CHART_ID.test(id)).sort(); } catch { return {}; }
+  const hits = [];
+  for (const id of ids) {
+    const c = installedChart(id);
+    for (const au of c?.chart?.automations ?? []) if (au?.key === key && typeof au.agent === "string") hits.push({ chart: id, agent: au.agent });
+  }
+  return hits.length === 1 ? hits[0] : {};
+}

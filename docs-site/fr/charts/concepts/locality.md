@@ -60,13 +60,13 @@ Lint ne peut pas tout lire : le texte d'une compétence peut dire à un agent d'
 | le modèle d'un agent chez un fournisseur qui n'est pas local | `cloud` ; un service doit le couvrir |
 | un besoin dont tous les fournisseurs sont en ligne | `cloud` (`local-first` s'il est facultatif) ; son service est généré |
 | le canal d'un agent (Telegram, Slack…) | `cloud` ; un service doit couvrir ses hôtes |
-| un outil qui contacte le réseau là où l'agent choisit (`browser`, `web_search`, `web_fetch`, `message`) | au moins `local-first` : le chart ne peut pas être `local` |
+| un outil qui contacte le réseau là où l'agent choisit (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) | au moins `local-first` : le chart ne peut pas être `local` |
 
 Chaque usage du réseau que lint voit doit être couvert par un service de même phase et de mêmes hôtes (<ErrorRef id="external.undeclared" />), et un chart ne peut pas se dire plus local que le plancher (<ErrorRef id="chart.locality-floor" />).
 
 ## Ce qui n'est pas vérifié
 
-Rien n'impose `locality` pendant que le chart tourne. C'est une déclaration vérifiée contre ce que le chart nomme, pas un pare-feu : ce qu'un agent contacte en tournant est borné par ses permissions et par le bac à sable d'OpenClaw. Un dépôt peut tester plus : un chart qui se dit `local` peut être installé contre des programmes factices, réseau coupé, et ses preuves doivent tenir ([Comment les charts sont relus](/fr/marketplace/review)).
+Rien n'impose `locality` pendant que le chart tourne. C'est une déclaration vérifiée contre ce que le chart nomme, pas un pare-feu : ce qu'un agent contacte en tournant est borné par ses permissions et par le bac à sable du [runtime](/fr/runtimes/) sur lequel il tourne. Un dépôt peut tester plus : un chart qui se dit `local` peut être installé contre des programmes factices, réseau coupé, et ses preuves doivent tenir ([Comment les charts sont relus](/fr/marketplace/review)).
 
 ## Où on le voit
 

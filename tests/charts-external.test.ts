@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, checkChart, widenings, widens } from "../core/charts/chart";
-import { hostCovers, hostProblems, localityFloor, localityOf, localityRange, LOCALITY_WORDS, netUses, NET_TOOLS } from "../core/charts/external";
+import { hostCovers, hostProblems, localityFloor, localityOf, localityRange, LOCALITY_WORDS, netUses } from "../core/charts/external";
+import { netTools } from "../core/runtimes/tools";
 import { chartToQuests } from "../core/charts/quests";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -209,15 +210,15 @@ describe("the floor, row by row", () => {
     c.agents[0].channel = { kind: "telegram" };
     expect(floor(c).level).toBe("cloud");
     const t = editor();
-    for (const tool of NET_TOOLS) {
-      t.agents[0].permissions.tools.allow = ["read", tool];
+    for (const tool of netTools()) {
+      t.agents[0].permissions.tools.allow = ["fs.read", tool];
       const u = netUses(t, {}).find(x => x.why.includes(tool));
       expect(u?.level, tool).toBe("local-first");
       expect(u?.covered, tool).toBe(false);
     }
   });
-  it("an OpenClaw skill package is downloaded at install; a repair that downloads counts at install", () => {
-    const u = netUses({ package: { type: "openclaw-skill" } } as any, {});
+  it("a skill package is downloaded at install; a repair that downloads counts at install", () => {
+    const u = netUses({ package: { type: "skill" } } as any, {});
     expect(u).toMatchObject([{ phase: "install", covered: true }]);
     const os = load("engine");
     expect(netUses(os, {}).filter(x => x.field.startsWith("repairs")).map(x => x.phase)).toEqual(["install"]);

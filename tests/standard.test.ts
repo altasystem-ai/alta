@@ -94,10 +94,10 @@ describe("alta.game/0.3: the validator", () => {
     expect(problems([google])).toEqual([]);
     expect(problems([telegram])).toEqual([]);
     expect(problems([
-      { id: "talk", kind: "manual", human: "approve", title: L3("Open Talk"), run: { do: "app.open", args: { app: "openclaw" } }, provenBy: "mic" },
+      { id: "talk", kind: "manual", human: "approve", title: L3("Open Talk"), run: { do: "app.open", args: { app: "runtime" } }, provenBy: "mic" },
       { id: "mic", kind: "manual", human: "approve", title: L3("Allow the microphone"), run: { do: "mac.open-pane", args: { pane: "microphone" } }, check: { type: "permission", name: "microphone" } },
       { id: "pick", kind: "choice", title: L3("Pick"), saves: "t.ch", choices: [{ id: "update", label: L3("u") }] },
-      { id: "read", kind: "action", title: L3("Read"), run: { do: "openclaw.read", args: { what: { answer: "answers.t.ch" } } }, check: { type: "seen", key: "read:t.q" } },
+      { id: "read", kind: "action", title: L3("Read"), run: { do: "runtime.read", args: { what: { answer: "answers.t.ch" } } }, check: { type: "seen", key: "read:t.q" } },
       { id: "on", kind: "check", title: L3("Hosted"), check: { type: "host", mode: "hosted" } },
       { id: "brew", kind: "check", title: L3("brew"), check: { type: "bin", name: "brew" } },
       { id: "bk", kind: "check", title: L3("backup"), check: { type: "backup", maxAgeHours: 26, restoreTested: true } },
@@ -125,10 +125,10 @@ describe("alta.game/0.3: the validator", () => {
     ["an unknown input reference", [{ ...google, inputs: [] }], /unknown input email/],
     ["an input used by nothing", [{ ...google, inputs: [...google.inputs, { id: "spare", kind: "text", label: L3("s") }] }], /input spare is not used/],
     ["an input of the wrong kind", [{ ...google, inputs: [{ id: "email", kind: "number", label: L3("e") }] }], /does not fit this argument/],
-    ["a choice outside a closed list", [{ id: "o", kind: "action", title: L3("o"), inputs: [{ id: "a", kind: "choice", label: L3("a"), choices: [{ id: "finder", label: L3("f") }] }], run: { do: "app.open", args: { app: { input: "a" } } }, check: { type: "bin", name: "x" } }], /does not fit this argument \(one of openclaw, alta\)/],
+    ["a choice outside a closed list", [{ id: "o", kind: "action", title: L3("o"), inputs: [{ id: "a", kind: "choice", label: L3("a"), choices: [{ id: "finder", label: L3("f") }] }], run: { do: "app.open", args: { app: { input: "a" } } }, check: { type: "bin", name: "x" } }], /does not fit this argument \(one of runtime, alta\)/],
     ["an unknown input kind", [{ ...google, inputs: [{ id: "email", kind: "colour", label: L3("e") }] }], /unknown kind colour/],
     ["inputs on a step that runs nothing", [{ id: "x", kind: "check", title: L3("x"), check: { type: "bin", name: "x" }, inputs: [{ id: "a", kind: "text", label: L3("a"), saves: "answers.a" }] }], /inputs need a run/],
-    ["a malformed answer reference", [{ id: "r", kind: "action", title: L3("r"), run: { do: "openclaw.read", args: { what: { answer: "brief" } } }, check: { type: "bin", name: "x" } }], /answers.<key>/],
+    ["a malformed answer reference", [{ id: "r", kind: "action", title: L3("r"), run: { do: "runtime.read", args: { what: { answer: "brief" } } }, check: { type: "bin", name: "x" } }], /answers.<key>/],
     ["a permission the app does not have", [{ id: "p", kind: "check", title: L3("p"), check: { type: "permission", name: "telepathy" } }], /permission check/],
     ["an account scope the service does not have", [{ id: "p", kind: "check", title: L3("p"), check: { type: "account", service: "google", scope: "drive" } }], /account check/],
     ["a host check without mode", [{ id: "p", kind: "check", title: L3("p"), check: { type: "host" } }], /host check/],

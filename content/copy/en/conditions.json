@@ -32,5 +32,8 @@
  "condition.reason.JobFailed": "The work in the background stopped.",
  "condition.reason.EngineSilent": "The install engine did not answer.",
  "condition.reason.Draft": "A draft: not offered yet.",
- "condition.reason.NeedUnmet": "No mind or channel you can use fits what it asks."
+ "condition.reason.NeedUnmet": "No mind or channel you can use fits what it asks.",
+ "condition.reason.RuntimeMissing": "No runtime that can run it is installed or available here.",
+ "condition.reason.RuntimeLacks": "The runtime of this world cannot do something it needs.",
+ "condition.reason.RuntimeDegraded": "Installed without a part the runtime cannot carry."
 }

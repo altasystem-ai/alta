@@ -1,0 +1,148 @@
+# runtimes/hermes: the adapter of Hermes Agent
+
+The second runtime of [alta-runtime-0.1](../../docs/standards/alta-runtime-0.1.md): Hermes Agent by Nous Research
+(`hermes-agent.nousresearch.com`, `github.com/NousResearch/hermes-agent`). Manifest `runtime.json`, code
+`adapter.mjs` and `lib/` (`install.mjs` detect and install, `agent.mjs` render, locate and remove, `ops.mjs` bind,
+automation.set and repair, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
+`tests/runtimes-hermes.test.ts` on the fake `tests/fakes/hermes/`.
+
+## What was seen (Hermes Agent v0.23.6, a Tart VM of macOS 26.6, Apple Silicon)
+
+| Command or file | What it said |
+|---|---|
+| `bash install.sh --non-interactive --skip-computer-use` (tag v0.23.6, sha256 `8d965a52…9068a`) | needs git (the Command Line Tools); clones into `~/.hermes/hermes-agent`, uv 0.13.5, Python 3.14, Node, the browser; writes `~/.local/bin/hermes` and a PATH line in `~/.zshrc` and `~/.zprofile`; 3 min 30 s; no account, no model |
+| `~/.hermes/hermes-agent/install-stamp.json` | `displayVersion: "0.23.6"`: the version, with no program run (`hermes --version` also asks git whether an update exists) |
+| `~/.hermes/gateway_state.json` | `{ pid, gateway_state: "running", served_profiles: [...] }`: the host gateway, one for every profile |
+| `hermes gateway install --start-now`, `hermes gateway restart --yes` | the launchd service `ai.hermes.gateway`; a restart drains running turns, about 7 s |
+| `hermes profile create <id> --no-alias --description …` | `~/.hermes/profiles/<id>/` (config.yaml, .env, SOUL.md, workspace/, cron/, memories/, skills/); exit 1 if it exists; without `--no-alias` it writes `~/.local/bin/<id>` |
+| `hermes -p <id> config set <path> <value>` / `config get <path> --json` | YAML lists accepted as JSON; config.yaml written in block style (list items indented four spaces) |
+| `agent.disabled_toolsets` | subtracted last in the CLI, the gateway and cron alike (cron also always drops `cronjob`, `clarify`) |
+| `hermes -p <id> cron create <when> <text> --name … --deliver local --paused --workdir <dir> --timezone <tz>` | `cron/jobs.json` is the only machine-readable list; `--workdir` gives the job AGENTS.md and its cwd |
+| `hermes cron run <job>` on a paused job | refused on stdout, exit 0 ("resume it before running"); `resume --run-now` re-arms it for good |
+| `cron create 1m …` | **every** minute (a recurring interval), not once; an ISO time is a one-shot |
+| `echo … \| hermes -p <id> chat -Q --query-file -` | one turn, the answer on stdout; refuses a model whose window is under 64K tokens |
+| `hermes skills install <id> --yes` | a hub id or an https URL to a SKILL.md; never a local folder |
+| `message_agent` | injected only into a profile's "Bot Chat" on a desktop-managed install; in no toolset |
+| no agent-callable `send_message` | Hermes answers on its channels itself; no tool sends to a channel on the agent's own initiative |
+
+## The levels of `runtime.json`
+
+| Capability | Level | Why |
+|---|---|---|
+| `agent.persistent` | native | a profile keeps its config, memory, sessions and skills between turns |
+| `agent.files` | assisted | SOUL.md goes to the profile's home, every other file to its working folder (`terminal.cwd`, each job's `--workdir`); `locate` says where each is |
+| `skills` | assisted | a chart's folder is copied into the profile's skills by the adapter; a hub id goes through `hermes skills install --yes` |
+| `schedule` | native | `hermes cron`, fired by the host gateway's ticker |
+| `channel` | native | the gateway speaks Telegram and about twenty more |
+| `browser` | native | the `browser` toolset (its own Chromium) |
+| `mcp` | native | `mcp_servers` in a profile's config, per-tool `tools.include`/`exclude` |
+| `multi-agent` | none | `message_agent` works only in a desktop-managed Bot Chat; `delegate_task` starts a helper, it does not connect two agents of a chart |
+| `permissions.tools` | assisted | whole toolsets are switched off (`agent.disabled_toolsets`); an allowed tool whose toolset holds a tool not allowed is left out (narrowed) |
+| `exec.allowlist` | none | Hermes' `command_allowlist` only pre-approves dangerous commands; nothing refuses every program outside a list |
+| `mind.choice` | native | each profile has its own `model.default` and provider |
+| `mind.local` | native | any OpenAI-compatible endpoint (`model.provider: custom`, `model.base_url`), with a 64K window |
+
+`tools.map` (spec §6) maps Alta tools to toolsets: `fs.*` → `file`; `shell.run`, `shell.process`, `shell.session` →
+`terminal` (its `pty` and `process_manage` stdin make it an interactive terminal, so a chart must allow
+`shell.session`, a floor tool, to get a shell on Hermes); `code.run` → `code_execution`; `web.browse` → `browser` (with
+`browser_vault`, which fills logins the owner put in the profile's vault without the agent reading them); `web.search` →
+`web`, `search`, `x_search`; `web.fetch` → `web`; `agent.spawn` → `delegation`; `board.*` → `kanban`;
+`schedule.manage` → `cronjob`; `skills.manage`, `skills.read` → `skills`; `computer.use` → `computer_use`;
+`media.see` → `vision`, `video`; `media.make` → `image_gen`, `video_gen`; `speech.say` → `tts`; `memory.use` →
+`memory`, `session_search`; `todo.use` → `todo`; `owner.ask` → `clarify`. Not mapped (narrowed when allowed):
+`channel.send`, `agent.start`, `agent.send`, `agent.wait`, `runtime.admin`, `devices.use`, `canvas.draw`,
+`secrets.use`. Toolsets no Alta tool maps to (`connections`, `discord`, `discord_admin`, the desktop-only ones) are
+always off. `always` is empty: memory, todo, clarify and skills can all be switched off. MCP: `mcp__{server}__{tool}`,
+Hermes' own naming (Hermes turns a `-` of a server name into `_`; an Alta server name with `-` would not match).
+
+`provides`: mind `claude` (Hermes reads Claude Code's own sign-in; a key from the run's secrets goes to the profile's
+.env), `codex` (Hermes' sign-in or Codex CLI's), `local`; channel `telegram`; browser `agent-chrome` (headed, its own
+persistent profile) and `vm-chromium` (headless). `owner-chrome` is not offered: Hermes' `use_real_profile` drives a
+copy of the owner's profile, not the owner's Chrome. `repairs`: `service.restart`, `runtime.recover` (both a gateway
+restart, or its install when it is missing), `automation.rerun`.
+
+## Verbs
+
+All twelve of §3 plus `locate`; `runtime.update`, `config.set` and `read` answer `{ ok: false, error: "not yet" }`.
+Checks: `runtime` (installed, alive), `agent`, `skill`, `automation`, `channel`; every other type is unverifiable.
+
+```sh
+npx vitest run tests/runtimes-hermes.test.ts
+node tools/cli/bin/alta.mjs lint runtimes/hermes/runtime-hermes
+```
+
+## What Hermes asked of the interface, and where it stands
+
+1. **Toolsets, not tools.** Fixed: Alta tools and `translateTools` (spec §6); Hermes' map groups tools, level
+   `assisted`, what cannot be given alone is narrowed and said on the card, never widened.
+2. **No exec allowlist.** Stays `none`; a chart with an allowlist is refused (RenderInput `exec.mode: allowlist` is
+   refused by `agent.render` too).
+3. **Tool names collided.** Fixed by the Alta tools: `shell.session` (floor) is what gives Hermes' `terminal`.
+4. **`agent.render` read Alta's releases.** Fixed: it takes the RenderInput only (and its `error` form); the adapter
+   imports no chart or release code.
+5. **Two folders.** Fixed: `locate` answers `home` and `work`; the server reads agent files where it says.
+6. **`automation.set` named no agent; jobs had no key.** Fixed: the verb names its agent; jobs are named
+   `alta:<chart>:<key>` and mapped in `<profile>/alta-jobs.json`. The job's text is still argv (Hermes has no prompt
+   file; it is the chart's text, never a secret).
+7. **No JSON from Hermes' status commands.** Worked around: the adapter reads `jobs.json`, `gateway_state.json`,
+   `install-stamp.json` and the profile's config.yaml (a small reader of the three keys it writes) instead of words.
+8. **Proofs cost something.** Fixed: `detect` and the alive proof read two files, no program, no network. There is
+   still no cheap "the agent answers" proof: that is a turn.
+9. **Install hosts pooled.** Fixed earlier (one row per runtime).
+10. **Registries disagreed on order.** Fixed earlier (sorted), then generated from the manifests.
+11. **Adding an adapter edited core.** Fixed by the generated registry (`npm run runtimes:gen`).
+12. **The engine's reader refused fields.** Fixed earlier.
+13. **OpenClaw assumed; secrets in argv.** The default runtime is no longer written in the server. Telegram's token comes
+    only from `ctx.secrets.token` (a Buffer, zeroed after use) into the profile's .env (mode 600), never
+    `config set TELEGRAM_BOT_TOKEN` (argv). A Claude key likewise (`ctx.secrets.key`). Still postponed on this side:
+    the game's own `world` channel, `setup.daemon-name` (the Daemon is not rendered on Hermes; `main` is Hermes'
+    default profile for skills, send and locate only).
+14. **Profiles wrote a command per agent.** Always `--no-alias`.
+15. **Install is minutes.** Fixed: `runtime.install` answers `{ ok: true, job }` and the installer goes on in the
+    background through the server's jobs (`ctx.host.jobs`); only the gateway missing is done in the turn.
+16. **No local skill folders.** Fixed (assisted): the adapter copies a skill's folder into the profile; a hub id goes
+    through Hermes' own installer and scanner (never `--force`).
+17. **`message_agent` needs the desktop app.** Not implemented: `multi-agent` is `none`, so a chart whose agents talk
+    to each other (the conformance chart `drill`) is refused on Hermes, honestly.
+
+Also learned in the VM: Hermes refuses a model whose window is under 64K tokens (`bind mind local` takes
+`args.context`, written as `model.ollama_num_ctx`); `cron run` does not run a paused job, so `automation.set once` on
+an automation that is off makes a one-shot copy (`alta:<chart>:<key>:once`, an ISO time a minute ahead, `--repeat 1`)
+and leaves the job off.
+
+## Proven in the VM
+
+`hermes-test`, a Tart clone of `alta-blank` (macOS 26.6), Hermes Agent v0.23.6 installed earlier, its gateway under
+launchd. The repository was copied in with `git archive HEAD` plus the uncommitted files of the worktree (never a
+mount of the Mac's home), run with the Node Hermes installed (`~/.hermes/tools/node-26.12.1-darwin-arm64`). The model:
+the Mac's Ollama (`qwen3:8b`, no account, its configuration untouched) reached through a temporary forwarder on the
+Mac bound only to the Tart bridge (`192.168.64.1:11435` → `127.0.0.1:11434`), stopped at the end; the VM stopped,
+kept.
+
+Driven through the dispatcher (`server/runtimes/index.mjs` `call("hermes", …)`), the conformance charts `hello` and
+`clock` as RenderInputs:
+
+| Step | Result |
+|---|---|
+| `detect`, `check runtime` installed and alive | present 0.23.6, in range, healthy; pass, pass (no program run) |
+| `runtime.install` plan, apply, check | "Nothing to do"; `{ ok: true, changed: false }`; ok |
+| `agent.render` hello, clock: plan, apply | cards with `fs.read, channel.send` left out; applied in about 6 s (profile create + 3 config sets + 1 cron create) |
+| … check, plan again, apply again | ok; `already`, no writes; applied in 3 ms with no command run |
+| `locate` | `~/.hermes/profiles/<id>` and its `workspace`, SOUL.md in the first, AGENTS.md in the second |
+| `bind mind local` (`baseUrl http://192.168.64.1:11435/v1`, `model qwen3:8b`, `context 65536`): plan, apply, check | ok; `model.provider: custom`, `base_url`, `default`, `ollama_num_ctx` in the profile |
+| `bind channel telegram` with no token | `{ ok: false, error: "the bot's token is missing" }` |
+| `send hello "Reply with exactly the words: hello from hermes"` | `{ ok: true, reply: "hello from hermes" }`, 17.7 s: **a real model turn** |
+| `automation.set once` clock-daily (paused) | a one-shot job ran 110 s later, `last_status: ok`, output "Sunday, 2026-12-06 07:43 UTC"; the job itself still paused: **a real automation run** |
+| `automation.set on`, `off`, `off` again; `check automation` | ok, ok, `changed: false`; pass (on), pass (off) |
+| `repair service.restart` | `hermes gateway restart --yes`, 7.6 s; alive passes |
+
+Then `WORLD_HOME=$HOME node tools/cli/bin/alta.mjs runtime test hermes --live`: **conformant, 0 failed, 34 checked**
+(hello and clock rendered, checked, located, clock's automation on and off, removed to the archive, checked gone;
+drill skipped: blocked, multi-agent). The same command with the sandbox and the fakes on the Mac: 0 failed, 36 checked.
+
+A first try of `once` with `cron create 1m` showed it is every minute: the copy was paused after one run, and the
+adapter now uses an ISO time with `--repeat 1` (proven above).
+
+Not proven: Telegram (no bot token in the VM; the token path is covered by the fake's tests only), the browser
+binds (config written, no browsing turn), a Claude or Codex mind (no account), `runtime.install` from nothing (the
+installer was seen earlier, not re-run as a job in the VM), MCP exclusions on a real server, a hub skill install.

@@ -1,5 +1,5 @@
-// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind" or "a channel"
-// instead of naming Claude or Telegram. The player binds each kind once to a provider (their onboarding choices) and
+// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or
+// "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
@@ -8,15 +8,18 @@ import type { Check, Text } from "../quests/standard";
 import type { Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
-export const NEED_KINDS = ["mind", "channel"] as const;
+export const NEED_KINDS = ["mind", "channel", "browser"] as const;
 export type NeedKind = (typeof NEED_KINDS)[number];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   mind: ["tools", "vision", "long-context", "json"],
   channel: ["push", "reply", "files", "voice", "buttons"],
+  browser: ["downloads", "uploads", "headful"],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
-export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional"] as const;
+export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional", "sites"] as const;
+/** A browser need lists at most this many sites (one sign-in step each). */
+export const MAX_SITES = 8;
 
 /** A need as written: `{}` or `true` is broad (any provider of its kind, the player's own choice). */
 export interface Need {
@@ -28,6 +31,8 @@ export interface Need {
   prefer?: string[];
   reuse?: "owner" | "ask";
   optional?: boolean;
+  /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
+  sites?: string[];
 }
 export type NeedDecl = Need | true;
 /** A need with its kind known and its defaults filled. */
@@ -37,10 +42,11 @@ export interface NeedOf extends Need { id: string; kind: NeedKind; why: Text; re
 export const NEED_WHY: Readonly<Record<NeedKind, Text>> = {
   mind: { en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." },
   channel: { en: "It needs a way to write to you.", fr: "Il a besoin d'un moyen de t'écrire." },
+  browser: { en: "It needs a browser where it is signed in to your sites.", fr: "Il a besoin d'un navigateur connecté à tes sites." },
 };
 
-/** What leaves the machine through a provider of each kind (external.services `data`). */
-export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages">> = { mind: "prompts", channel: "messages" };
+/** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
+export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing">> = { mind: "prompts", channel: "messages", browser: "browsing" };
 
 export interface ProviderSignin { id: string; use: "signin.cli" | "channel.connect" | "channel.pair-approve"; args: Record<string, string>; proof: Check; why: Text; requires?: string[] }
 export interface Provider {
@@ -65,6 +71,22 @@ export interface Provider {
   resources?: Resources;
   /** Can it be bound in a hosted world? Default yes. */
   hosted?: boolean;
+  /** Only in a hosted world (the VM's own browser). */
+  hostedOnly?: boolean;
+  /** The systems it runs on (absent: any). */
+  os?: readonly string[];
+  /** What a machine of the owner must have (`gui`: a screen). */
+  has?: readonly string[];
+  /**
+   * Turned on by the owner only, never by default: out of the candidates unless the owner enabled it (a need that
+   * names it in `accept` still counts it for lint and the catalogue's worst case). Bound with no question only when it
+   * is the owner's own default; otherwise always asked. Its `consent` line is on every consent step that binds it.
+   */
+  optIn?: boolean;
+  /** What the owner agrees to when it is bound, said on the consent step (an opt-in provider). */
+  consent?: Text;
+  /** A browser: where its sign-in steps happen ("in your agent's browser"). */
+  signinWhere?: Text;
   /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
   phrase: Text;
 }
@@ -117,6 +139,27 @@ export const PROVIDERS: readonly Provider[] = [
     id: "world", kind: "channel", label: t("Here, in the game", "Ici, dans le jeu"), features: ["reply", "files", "buttons"], local: true, word: "none",
     signins: [], repairs: [], phrase: t("here, in the game", "ici, dans le jeu"),
   },
+  // Browsers run on the host: the online services are their sites, generated from the need's `sites`, one sign-in
+  // step per site (`siteSignins`), never from the row.
+  {
+    id: "agent-chrome", kind: "browser", label: t("Its own Chrome", "Son propre Chrome"), features: ["downloads", "uploads", "headful"], local: true, word: "agent-chrome",
+    hosted: false, os: ["macos"], has: ["gui"], signins: [], repairs: [],
+    phrase: t("its own browser", "son propre navigateur"),
+    signinWhere: t("in your agent's browser (a Chrome profile of its own, apart from yours)", "dans le navigateur de ton agent (un profil Chrome à lui, à part du tien)"),
+  },
+  {
+    id: "vm-chromium", kind: "browser", label: t("The browser of your server", "Le navigateur de ton serveur"), features: ["downloads", "uploads"], local: true, word: "vm-chromium",
+    hostedOnly: true, signins: [], repairs: [],
+    phrase: t("its own browser on your server", "son propre navigateur sur ton serveur"),
+    signinWhere: t("in your agent's browser, shown live in a game window (you type into the real site; nothing is recorded or kept)", "dans le navigateur de ton agent, montré en direct dans une fenêtre du jeu (tu tapes dans le vrai site ; rien n'est enregistré ni gardé)"),
+  },
+  {
+    id: "owner-chrome", kind: "browser", label: t("Your own Chrome", "Ton propre Chrome"), features: ["downloads", "uploads", "headful"], local: true, word: "owner-chrome",
+    hosted: false, os: ["macos"], has: ["gui"], optIn: true, signins: [], repairs: [],
+    phrase: t("your own Chrome", "ton propre Chrome"),
+    consent: t("It drives your own Chrome: it can see and use every site you are signed in to, and your history.", "Il pilote ton propre Chrome : il peut voir et utiliser chaque site où tu es connecté, et ton historique."),
+    signinWhere: t("in your own Chrome", "dans ton propre Chrome"),
+  },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
@@ -158,10 +201,14 @@ export const mindOfModel = (model: unknown) => {
   return PROVIDERS.find(p => p.kind === "mind" && pre !== undefined && (p.models ?? []).includes(pre));
 };
 
-/** The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. */
-export function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">): Provider[] {
+/**
+ * The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. An
+ * opt-in provider (`owner-chrome`) is one only when the owner enabled it or the need names it in `accept`.
+ */
+export function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">, enabled: readonly string[] = []): Provider[] {
   return providersOf(n.kind).filter(p =>
-    (!Array.isArray(n.accept) || n.accept.includes(p.id))
+    (!p.optIn || enabled.includes(p.id) || (Array.isArray(n.accept) && n.accept.includes(p.id)))
+    && (!Array.isArray(n.accept) || n.accept.includes(p.id))
     && (n.model === undefined || mindOfModel(n.model)?.id === p.id)
     && (!Array.isArray(n.features) || n.features.every(f => p.features.includes(f))));
 }
@@ -178,6 +225,8 @@ export interface World {
   localOnly?: boolean;
   /** The player's own pick per need ("change", or the preset "customise"). */
   picked?: Readonly<Record<string, string>>;
+  /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
+  enabled?: readonly string[];
 }
 export type BindStatus = "bound" | "connect" | "choose" | "unmet" | "skip";
 export interface Binding {
@@ -192,6 +241,8 @@ export interface Binding {
   optional: boolean;
   /** Why no provider fits (rule 2). */
   reason?: Text;
+  /** A browser: the sites where the agent must be signed in. */
+  sites?: string[];
 }
 
 /** The engine's answers → the player's default per kind: `default_model` ("provider/model" or a word), `channel`. */
@@ -203,19 +254,24 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   const ch = a?.channel;
   if (ch === "telegram") out.channel = "telegram";
   else if (ch === "none") out.channel = "world";
+  // The browser: absent, the host's own (the agent's Chrome, the server's Chromium); the owner may turn on their own.
+  const br = a?.browser;
+  if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
   return out;
 }
 
-const listOf = (xs: string[], lang: "en" | "fr") => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`);
+const listOf = (xs: string[], lang: "en" | "fr", and = false) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? (lang === "en" ? "and" : "et") : (lang === "en" ? "or" : "ou")} ${xs[xs.length - 1]}`);
 
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; yours has none"). */
 function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Text {
-  const what = n.kind === "mind" ? t("a mind", "un esprit") : t("a channel", "un canal");
+  const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
   const base = candidates(n);
+  if (base.length && base.every(p => p.optIn)) return t(`Asks for ${what.en} that drives your own Chrome; you have not turned it on.`, `Demande ${what.fr} qui pilote ton propre Chrome ; tu ne l'as pas activé.`);
   if (!base.length) {
     if (n.features?.length) return t(`Asks for ${what.en} with ${listOf(n.features, "en")}; none can.`, `Demande ${what.fr} avec ${listOf(n.features, "fr")} ; aucun ne peut.`);
     return t(`Asks for ${what.en} this game does not offer.`, `Demande ${what.fr} que ce jeu ne propose pas.`);
   }
+  if (localOnly && sitesOf(n).length) return t(`Asks for ${what.en} signed in to online sites; you chose 100% local.`, `Demande ${what.fr} connecté à des sites en ligne ; tu as choisi 100 % local.`);
   if (localOnly && base.every(p => !p.local)) return t(`Asks for ${what.en} that is not on this machine; you chose 100% local.`, `Demande ${what.fr} qui n'est pas sur cette machine ; tu as choisi 100 % local.`);
   const short = base.flatMap(p => (host ? missing(p.resources, host as never).map(x => x.key) : []));
   if (short.length) return t(`Asks for ${what.en} this machine is too small for (${[...new Set(short)].join(", ")}).`, `Demande ${what.fr} trop grand pour cette machine (${[...new Set(short)].join(", ")}).`);
@@ -223,12 +279,24 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
 }
 
 /** Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first. */
-export function fitting(n: NeedOf, host?: Host, localOnly = false): Provider[] {
+export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
   const order = (p: Provider) => { const i = (n.prefer ?? []).indexOf(p.id); return i < 0 ? 100 + PROVIDERS.indexOf(p) : i; };
-  return candidates(n)
-    .filter(p => !(localOnly && !p.local))
-    .filter(p => !host || (!(host.mode === "hosted" && p.hosted === false) && !missing(p.resources, host as never).length))
+  return candidates(n, enabled)
+    // An opt-in provider stays out until the owner turned it on, even when the need names it.
+    .filter(p => !p.optIn || enabled.includes(p.id))
+    // "100% local": the provider on the machine, and a browser signed in to no online site.
+    .filter(p => !(localOnly && (!p.local || sitesOf(n).length > 0)))
+    .filter(p => !host || hostCarries(p, host))
     .sort((a, b) => order(a) - order(b));
+}
+
+/** Can this host carry this provider: hosted or not, its system, a screen, its resources. */
+export function hostCarries(p: Provider, host: Host): boolean {
+  if (host.mode === "hosted" && p.hosted === false) return false;
+  if (host.mode !== "hosted" && p.hostedOnly) return false;
+  if (p.os && !p.os.includes(host.os)) return false;
+  if (p.has && p.has.some(x => !(host.has as readonly string[] ?? []).includes(x))) return false;
+  return !missing(p.resources, host as never).length;
 }
 
 /**
@@ -244,17 +312,20 @@ export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Ho
   const out: Record<string, Binding> = {};
   const connected = new Set([...(world.connected ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)]);
   const ready = (p: Provider) => connected.has(p.id) || !p.signins.length;
+  const enabled = [...(world.enabled ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)];
   for (const n of Object.values(needsOf(chart))) {
-    const cands = fitting(n, machine, !!world.localOnly);
+    const cands = fitting(n, machine, !!world.localOnly, enabled);
     const ids = cands.map(p => p.id);
-    const base = { need: n.id, kind: n.kind, candidates: ids, optional: n.optional };
+    const base = { need: n.id, kind: n.kind, candidates: ids, optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!cands.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!world.localOnly) }; continue; }
     const pick = world.picked?.[n.id];
     const picked = cands.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
-    if (cands.length === 1) { out[n.id] = decided(cands[0], 3); continue; }
     const mine = world.owner?.[n.kind];
+    // An opt-in provider is never bound without a question, unless it is the owner's own default.
+    if (cands.length === 1 && cands[0].optIn && mine !== cands[0].id) { out[n.id] = { ...base, status: "choose", provider: cands[0].id, rule: 3 }; continue; }
+    if (cands.length === 1) { out[n.id] = decided(cands[0], 3); continue; }
     const own = n.reuse === "owner" ? cands.find(p => p.id === mine) : undefined;
     if (own) { out[n.id] = decided(own, 4); continue; }
     const other = cands.find(p => connected.has(p.id));
@@ -273,6 +344,12 @@ export function bindingWords(b: Binding): Text {
   const p = provider(b.provider);
   if (!p) return b.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.");
   const ph = p.phrase as { en: string; fr: string };
+  if (b.kind === "browser") {
+    const sites = b.sites ?? [];
+    return sites.length
+      ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`)
+      : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
+  }
   return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will write to you ${ph.en}`, `t'écrira ${ph.fr}`);
 }
 
@@ -291,8 +368,44 @@ export function bindingLines(title: Text, b: Record<string, Binding>): { en: str
     const more = x.candidates.length > 1;
     out.en.push(`- ${ti.en} ${w.en}${more ? " · change" : ""}`);
     out.fr.push(`- ${ti.fr} ${w.fr}${more ? " · changer" : ""}`);
+    // An opt-in provider says what the owner agrees to, every time it is bound.
+    const consent = provider(x.provider)?.consent as { en: string; fr: string } | undefined;
+    if (consent) { out.en.push(`  ${consent.en}`); out.fr.push(`  ${consent.fr}`); }
   }
   return out;
+}
+
+/** The sites of a browser need (the strings it lists), empty for another kind. */
+export const sitesOf = (n: { kind?: NeedKind; sites?: unknown }): string[] =>
+  n.kind === "browser" && Array.isArray(n.sites) ? n.sites.filter((x): x is string => typeof x === "string") : [];
+
+/** The online service of one site a browser need signs in to (external.services shape): the browser is local, the site is not. */
+export function siteService(needId: string, site: string, index: number, optional = false) {
+  return {
+    id: `need-${needId}-site-${index + 1}`.slice(0, 32), name: site,
+    purpose: t(`Your agent signs in to ${site} in its browser and uses it for you.`, `Ton agent se connecte à ${site} dans son navigateur et s'en sert pour toi.`),
+    homepage: `https://${site}`, hosts: [site], phase: ["run" as const], ...(optional ? { required: false } : {}), account: "free" as const,
+    data: [NEED_DATA.browser], need: needId,
+  };
+}
+
+/** A generated sign-in step of a browser need: one per site. */
+export interface SiteSignin { id: string; need: string; provider: string; site: string; title: Text; hint: Text }
+/**
+ * "Sign in to mail.google.com in your agent's browser": one per site of a bound browser. The owner types their
+ * password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
+ * read-only check of a browser session exists in this version (the step says so).
+ */
+export function siteSignins(b: Binding): SiteSignin[] {
+  const p = provider(b.provider);
+  if (!p || p.kind !== "browser" || b.status === "unmet" || b.status === "skip") return [];
+  const where = (p.signinWhere ?? p.phrase) as { en: string; fr: string };
+  return (b.sites ?? []).map((site, i) => ({
+    id: `need-${b.need}-site-${i + 1}`, need: b.need, provider: p.id, site,
+    title: t(`Sign in to ${site} ${where.en}`, `Connecte-toi à ${site} ${where.fr}`),
+    hint: t(`Open https://${site} ${where.en} and sign in as you always do: your password goes to the site only. Then say it is done: the game cannot see the session, so it takes your word.`,
+      `Ouvre https://${site} ${where.fr} et connecte-toi comme d'habitude : ton mot de passe va au site seulement. Puis dis que c'est fait : le jeu ne voit pas la session, il te croit sur parole.`),
+  }));
 }
 
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */

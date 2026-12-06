@@ -1,0 +1,15 @@
+openclaw  OpenClaw · adapter 0.1.0 · runtime >=2026.11.0 · runs on the machine
+  installed here: no (runtime-openclaw has no release on this machine)
+  native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local
+  provides  mind: claude, codex, local · channel: telegram, world · browser: agent-chrome, vm-chromium, owner-chrome
+  repairs   service.restart, runtime.recover, channel.reconnect, signin.refresh, automation.rerun
+
+hermes  Hermes Agent · adapter 0.2.0 · runtime >=0.23.6 <0.24.0 · runs on the machine
+  installed here: no (runtime-hermes has no release on this machine)
+  native    agent.persistent, schedule, channel, browser, mcp, mind.choice, mind.local
+  assisted  agent.files, skills, permissions.tools
+  none      multi-agent, exec.allowlist
+  provides  mind: claude, codex, local · channel: telegram · browser: agent-chrome, vm-chromium
+  repairs   service.restart, runtime.recover, automation.rerun
+
+2 runtimes in the registry

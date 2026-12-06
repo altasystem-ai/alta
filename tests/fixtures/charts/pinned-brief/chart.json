@@ -231,14 +231,14 @@
       "permissions": {
         "tools": {
           "allow": [
-            "message",
-            "gbrain__recall"
+            "channel.send",
+            "mcp.gbrain.recall"
           ],
           "deny": [
-            "write",
-            "edit",
-            "exec",
-            "browser"
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
           ]
         },
         "channels": [

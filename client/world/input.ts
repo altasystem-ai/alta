@@ -10,7 +10,7 @@ import { closeWindow } from "../ui/window";
 import { guideNext, guideOn } from "../guide/guide";
 import { closeIntro } from "../guide/intro";
 import { cam, centre, keys, nearest, positions } from "./scene";
-import { registry } from "../app/registry";
+import { registry, shownTabs } from "../app/registry";
 
 export function walkTo(id: string) {
   const p = positions().find(x => x.e.id === id);
@@ -44,7 +44,7 @@ addEventListener("keydown", e => {
   else if (k === "u") slot("universe");
   else if (k === "o") slot("openclaw");
   else if (/^[1-9]$/.test(k) && universes[+k - 1] && universes[+k - 1] !== S.U) applyUniverse(universes[+k - 1], true);
-  else if (registry.tabs.some(t => t.key?.toLowerCase() === k)) slot(registry.tabs.find(t => t.key?.toLowerCase() === k)!.id);
+  else if (shownTabs().some(t => t.key?.toLowerCase() === k)) slot(shownTabs().find(t => t.key?.toLowerCase() === k)!.id);
   else registry.keys.get(k)?.();
 });
 addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));

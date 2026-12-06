@@ -17,28 +17,28 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`agent.message`](#agent-message) | Sends a message to one of the player's agents (used by missions and the guide). | plan card | macos, linux | yes |
 | [`item.data`](#item-data) | Adds the data of a chart to the game (quests, a universe); writes only the game's own folder. | plan card | macos, linux, windows | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
-| [`automation.enable`](#automation-enable) | Turns an automation on (`openclaw cron enable`); undone by turning it off. | plan card | macos, linux | yes |
-| [`automation.disable`](#automation-disable) | Turns an automation off (`openclaw cron disable`); undone by turning it on. | plan card | macos, linux | yes |
-| [`skill.install`](#skill-install) | Installs an OpenClaw skill by its `@owner/name` (`openclaw skills install`). | plan card | macos, linux | yes |
+| [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
+| [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
+| [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the player watches. | plan card | macos | no |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | plan card | macos | no |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | plan card | macos, linux | no |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | plan card | macos | no |
-| [`setup.claude-signin`](#setup-claude-signin) | Points OpenClaw at the player's Claude sign-in (OpenClaw's own login, in a Terminal window). | plan card | macos, linux | yes |
-| [`setup.openai-signin`](#setup-openai-signin) | Points OpenClaw at the player's ChatGPT sign-in (OpenClaw's own login, in a Terminal window). | plan card | macos, linux | yes |
-| [`setup.other-signin`](#setup-other-signin) | Gives OpenClaw an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
-| [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name (`openclaw agents set-identity`); the old name comes back on undo. | plan card | macos, linux | yes |
+| [`setup.claude-signin`](#setup-claude-signin) | Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window). | plan card | macos, linux | yes |
+| [`setup.openai-signin`](#setup-openai-signin) | Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window). | plan card | macos, linux | yes |
+| [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
+| [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | plan card | macos, linux | yes |
 | [`setup.alta-apply`](#setup-alta-apply) | Applies an install part (`alta-step <part> apply`), with progress. | plan card | macos, linux | yes |
 | [`setup.alta-check`](#setup-alta-check) | Checks an install part (`alta-step <part> check`); changes nothing. | plan card | macos, linux | yes |
 | [`llm.signin`](#llm-signin) | The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen. | plan card | macos, linux | yes |
 | [`signin.cli`](#signin-cli) | Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | plan card | macos, linux | yes |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | plan card | macos, linux | yes |
-| [`openclaw.config-set`](#openclaw-config-set) | Changes one OpenClaw setting of a closed list (`openclaw config set`); the old value comes back on undo. | plan card | macos, linux | yes |
+| [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
-| [`app.open`](#app-open) | Opens an app (OpenClaw, Alta). Changes nothing: no card. | none (one click) | macos | no |
+| [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
-| [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent (`openclaw pairing approve`). | plan card | macos, linux | yes |
+| [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | plan card | macos, linux | yes |
 | [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | plan card | macos, linux | yes |
@@ -50,14 +50,16 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the player), with progress. | plan card | macos | no |
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | none (one click) | macos | no |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | plan card | macos | no |
-| [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then OpenClaw adds it with the tools the chart allows; undone by moving it to the archive. | plan card | macos, linux | yes |
-| [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and OpenClaw no longer lists it. | plan card | macos, linux | yes |
+| [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | plan card | macos, linux | yes |
+| [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | plan card | macos, linux | yes |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | plan card | macos, linux | yes |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | plan card | macos, linux | yes |
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | plan card | macos, linux | yes |
-| [`gateway.recover`](#gateway-recover) | Recovers a Gateway whose lock is held by a process that died (the engine's own safety checks, else it changes nothing). A repair a grant may run. | plan card | macos, linux | yes |
-| [`openclaw.read`](#openclaw-read) | Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card. | none (one click) | macos, linux | yes |
+| [`runtime.recover`](#runtime-recover) | Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart only. | plan card | macos, linux | yes |
+| [`runtime.install`](#runtime-install) | Installs the runtime agents run on, with its adapter (alta-runtime), with progress; nothing to do when it is already there and healthy. | plan card | macos, linux | yes |
+| [`runtime.update`](#runtime-update) | Updates the runtime to a version in the range its chart asks, with its adapter, with progress. | plan card | macos, linux | yes |
+| [`runtime.read`](#runtime-read) | Shows a summary read from the runtime (updates, memory). Changes nothing: no card. | none (one click) | macos, linux | yes |
 
 ## `agent.message` {#agent-message}
 
@@ -87,7 +89,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 ## `automation.enable` {#automation-enable}
 
-Turns an automation on (`openclaw cron enable`); undone by turning it off.
+Turns an automation on, through the runtime; undone by turning it off.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -101,7 +103,7 @@ Turns an automation on (`openclaw cron enable`); undone by turning it off.
 
 ## `automation.disable` {#automation-disable}
 
-Turns an automation off (`openclaw cron disable`); undone by turning it on.
+Turns an automation off, through the runtime; undone by turning it on.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -115,7 +117,7 @@ Turns an automation off (`openclaw cron disable`); undone by turning it on.
 
 ## `skill.install` {#skill-install}
 
-Installs an OpenClaw skill by its `@owner/name` (`openclaw skills install`).
+Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -177,7 +179,7 @@ Prepares the whole machine, in a Terminal window the player watches.
 
 ## `setup.claude-signin` {#setup-claude-signin}
 
-Points OpenClaw at the player's Claude sign-in (OpenClaw's own login, in a Terminal window).
+Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window).
 
 No argument: write `"args": {}`.
 
@@ -189,7 +191,7 @@ No argument: write `"args": {}`.
 
 ## `setup.openai-signin` {#setup-openai-signin}
 
-Points OpenClaw at the player's ChatGPT sign-in (OpenClaw's own login, in a Terminal window).
+Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window).
 
 No argument: write `"args": {}`.
 
@@ -201,7 +203,7 @@ No argument: write `"args": {}`.
 
 ## `setup.other-signin` {#setup-other-signin}
 
-Gives OpenClaw an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.
+Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -216,7 +218,7 @@ Gives OpenClaw an API key for another provider: typed in the card (sent on stand
 
 ## `setup.daemon-name` {#setup-daemon-name}
 
-Gives the main agent its name (`openclaw agents set-identity`); the old name comes back on undo.
+Gives the main agent its name, through the runtime; the old name comes back on undo.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -368,19 +370,19 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 "run":  { "do": "pkg.install", "args": { "pkg": "claude" }}
 ```
 
-## `openclaw.config-set` {#openclaw-config-set}
+## `runtime.config-set` {#runtime-config-set}
 
-Changes one OpenClaw setting of a closed list (`openclaw config set`); the old value comes back on undo.
+Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `path` | choice | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
 | `value` | text | at most 500 characters | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
-"run":  { "do": "openclaw.config-set", "args": { "path": "talk.provider", "value": { "input": "value" }} }
+"run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
 ```
 
 ## `mac.open-pane` {#mac-open-pane}
@@ -399,16 +401,16 @@ Opens a pane of System Settings (microphone, accessibility…). Changes nothing:
 
 ## `app.open` {#app-open}
 
-Opens an app (OpenClaw, Alta). Changes nothing: no card.
+Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `app` | choice | `openclaw`, `alta` | yes |
+| `app` | choice | `runtime`, `alta` | yes |
 
 **Card** none (one click) · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos · **Needs** gui
 
 ```json
-"run":  { "do": "app.open", "args": { "app": "openclaw" }}
+"run":  { "do": "app.open", "args": { "app": "runtime" }}
 ```
 
 ## `channel.connect` {#channel-connect}
@@ -428,7 +430,7 @@ Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, o
 
 ## `channel.pair-approve` {#channel-pair-approve}
 
-Approves the pairing code a chat channel sent (`openclaw pairing approve`).
+Approves the pairing code a chat channel sent, through the runtime.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -607,7 +609,7 @@ Imports notes into the agent's memory (an Obsidian vault, read only).
 
 ## `agent.create` {#agent-create}
 
-Creates an agent of an installed Agent Chart: its text files go into its own workspace, then OpenClaw adds it with the tools the chart allows; undone by moving it to the archive.
+Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -622,7 +624,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 
 ## `agent.archive` {#agent-archive}
 
-Puts an agent of a chart away: its workspace moves to the archive (never deleted) and OpenClaw no longer lists it.
+Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -691,21 +693,49 @@ Reconnects a chat channel with what it already holds. In the list, not in this v
 "run":  { "do": "channel.reconnect", "args": { "channel": "telegram" }}
 ```
 
-## `gateway.recover` {#gateway-recover}
+## `runtime.recover` {#runtime-recover}
 
-Recovers a Gateway whose lock is held by a process that died (the engine's own safety checks, else it changes nothing). A repair a grant may run.
+Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart only.
 
 No argument: write `"args": {}`.
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
-"run":  { "do": "gateway.recover", "args": { }}
+"run":  { "do": "runtime.recover", "args": { }}
 ```
 
-## `openclaw.read` {#openclaw-read}
+## `runtime.install` {#runtime-install}
 
-Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card.
+Installs the runtime agents run on, with its adapter (alta-runtime), with progress; nothing to do when it is already there and healthy.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `runtime` | choice | `hermes`, `openclaw` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
+
+```json
+"run":  { "do": "runtime.install", "args": { "runtime": "hermes" }}
+```
+
+## `runtime.update` {#runtime-update}
+
+Updates the runtime to a version in the range its chart asks, with its adapter, with progress.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `runtime` | choice | `hermes`, `openclaw` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
+
+```json
+"run":  { "do": "runtime.update", "args": { "runtime": "hermes" }}
+```
+
+## `runtime.read` {#runtime-read}
+
+Shows a summary read from the runtime (updates, memory). Changes nothing: no card.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -714,7 +744,7 @@ Shows a summary read from OpenClaw (updates, memory). Changes nothing: no card.
 **Card** none (one click) · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos, linux · hosted
 
 ```json
-"run":  { "do": "openclaw.read", "args": { "what": "update" }}
+"run":  { "do": "runtime.read", "args": { "what": "update" }}
 ```
 
 ## See also

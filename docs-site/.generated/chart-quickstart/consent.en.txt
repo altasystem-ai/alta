@@ -5,7 +5,7 @@ Morning Brief asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its 
 Risk: medium. Read why below before you agree.
 - It installs programs on your machine.
 - It needs you to sign in (Claude).
-- An agent may reach the network where it chooses (message).
+- An agent may reach the network where it chooses (channel.send).
 - It talks to online services while it runs (Claude).
 
 Needs online services to work.

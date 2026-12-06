@@ -52,7 +52,7 @@ export async function buildRoutes(ctx = {}) {
     if (list) out.push(...list);
     else absent.push(entry);
   }
-  // Quest runs that write to OpenClaw go through /api/runs (plan, agreement, run); the old path stays refused.
+  // Quest runs that write to the runtime go through /api/runs (plan, agreement, run); the old path stays refused.
   out.push({ method: "POST", path: "/api/quests/", prefix: true, handler: async (req, res) => send(res, 403, { error: "writes are turned off in this build" }) });
   for (const entry of absent) for (const p of entry.paths) for (const method of ["GET", "POST"])
     out.push({ method, path: p, prefix: true, handler: async (req, res) => send(res, 404, { error: "not in this version", area: entry.file.replace(/\.mjs$/, "") }) });

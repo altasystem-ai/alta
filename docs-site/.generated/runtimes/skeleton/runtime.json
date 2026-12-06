@@ -1,0 +1,47 @@
+{
+  "$comment": "Fill it honestly (docs/standards/alta-runtime-0.1.md §2): a capability this runtime cannot enforce stays \"none\".",
+  "schema": "alta.runtime/0.1",
+  "id": "my-runtime",
+  "title": {
+    "en": "My Runtime",
+    "fr": "My Runtime"
+  },
+  "adapter": "0.1.0",
+  "runtime": ">=0.1.0",
+  "chart": "runtime-my-runtime",
+  "hosts": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "no"
+  },
+  "local": true,
+  "capabilities": {
+    "agent.persistent": "none",
+    "agent.files": "none",
+    "skills": "none",
+    "schedule": "none",
+    "channel": "none",
+    "browser": "none",
+    "mcp": "none",
+    "multi-agent": "none",
+    "permissions.tools": "none",
+    "exec.allowlist": "none",
+    "mind.choice": "none",
+    "mind.local": "none"
+  },
+  "provides": {
+    "mind": [],
+    "channel": [],
+    "browser": []
+  },
+  "repairs": [],
+  "tools": {
+    "map": {}
+  }
+}

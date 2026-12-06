@@ -25,6 +25,7 @@ area:core:
   - changed-files:
       - any-glob-to-any-file:
           - core/**
+          - runtimes/**
 
 area:sdk-cli:
   - changed-files:
@@ -85,6 +86,8 @@ security-sensitive:
           - core/charts/chart.ts
           - core/charts/repairs.ts
           - server/exec/**
+          - runtimes/*/adapter.mjs
+          - runtimes/*/exec/**
           - server/lib/secrets.mjs
           - server/lib/sandbox.mjs
           - server/lib/caps.mjs

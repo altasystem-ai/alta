@@ -94,7 +94,7 @@ Le jeu lit un catalogue, pas les charts une par une. Une entrée donne l'emprein
 
 <!-- example: examples/catalog.json#/charts/2 -->
 ```json
-{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "09b96b0634b9757288958d25496d8e65418c3066894798a7fb634ff6f6020379", "path": "chart-agent/video-editor", "origin": "alta" }
+{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "ee3c2fc92c58688dd57ab34ee0e940d30026871d8f288213066abe63f6b713a6", "path": "chart-agent/video-editor", "origin": "alta" }
 ```
 
 Le montant de l'exemple est un **substitut** : les prix sont une décision du propriétaire. Un catalogue distant doit

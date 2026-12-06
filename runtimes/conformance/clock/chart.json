@@ -1,0 +1,126 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "clock",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Clock (conformance)",
+    "fr": "Horloge (conformité)"
+  },
+  "summary": {
+    "en": "One agent and an optional daily automation: installed without it on a runtime that cannot run schedules.",
+    "fr": "Un agent et une automatisation quotidienne facultative : installé sans elle sur un runtime qui ne sait pas lancer d'horaires."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local-first",
+  "$comment": "Conformance chart of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11): the expected result is in ../expect.json.",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "clock",
+      "name": {
+        "en": "Clock",
+        "fr": "Horloge"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "channel.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "clock-daily",
+      "title": {
+        "en": "Daily time check",
+        "fr": "L'heure, chaque jour"
+      },
+      "agent": "clock",
+      "optional": true,
+      "schedule": {
+        "daily": "09:00"
+      },
+      "message": "automations/clock-daily.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "clock",
+      "do": "agent.create",
+      "args": {
+        "agent": "clock"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "clock"
+        }
+      ]
+    },
+    {
+      "id": "daily",
+      "do": "automation.enable",
+      "args": {
+        "key": "clock-daily"
+      },
+      "requires": [
+        "clock"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "clock-daily",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "clock"
+      }
+    ]
+  }
+}

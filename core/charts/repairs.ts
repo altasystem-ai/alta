@@ -2,7 +2,7 @@
 // declare, and which of them the owner may allow to run without being asked each time (a standing grant). Pure.
 
 export type RepairKind =
-  | "service.restart" | "model.pull" | "signin.refresh" | "gateway.recover" | "automation.rerun" | "channel.reconnect"
+  | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
   | "part.reapply" | "signin.again" | "channel.pair";
 
 export interface RepairKindInfo {
@@ -25,14 +25,14 @@ export interface RepairKindInfo {
 }
 
 /**
- * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and gateway.recover can
+ * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
  * be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call).
  */
 export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "service.restart", executor: "service.restart", grant: "yes", args: ["id"], settleS: 30, dailyCap: 6 },
   { kind: "model.pull", executor: "model.pull", grant: "yes", args: ["model"], settleS: 30, dailyCap: 6 },
-  { kind: "gateway.recover", executor: "gateway.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
+  { kind: "runtime.recover", executor: "runtime.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
   { kind: "signin.refresh", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
   { kind: "channel.reconnect", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },

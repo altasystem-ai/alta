@@ -413,7 +413,7 @@ def fake_team():
         "support": {"platforms": [{"os": "macos"}]},
         "agents": [{
             "id": "fakeagent", "name": {"en": "Fake (core)"},
-            "permissions": {"tools": {"allow": ["read"], "deny": ["write", "gateway"]}},
+            "permissions": {"tools": {"allow": ["fs.read"], "deny": ["fs.write", "runtime.admin"]}},
             "engine": {"hooks": {
                 "charter-addendum": {"when": "render", "kind": "addendum", "target": "AGENTS.md", "maxLines": 4, "contract": 1},
                 "extra-tools": {"when": "render", "kind": "extend", "field": "tools.allow", "contract": 1},

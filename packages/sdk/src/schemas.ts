@@ -21,6 +21,9 @@ import { MISSION_AGENTS } from "../../../core/missions/missions";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
+import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
+import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
+import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 
 export type Schema = { [k: string]: unknown };
 
@@ -340,6 +343,31 @@ const REPOS: Schema = obj({
 
 const GAME: Schema = obj({ schema: { enum: ["alta.game/0.1", "alta.game/0.2", "alta.game/0.3"] }, langs: arr({ enum: ["en", "fr"] }), branches: arr(ref("branch")) }, ["schema", "branches"]);
 
+// The manifest of a runtime's adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md); `checkRuntime` is the reference.
+const RUNTIME: Schema = obj({
+  $comment: { type: "string", description: "A note for people; ignored." },
+  schema: { const: "alta.runtime/0.1", description: "The standard: `alta.runtime/0.1`." },
+  id: str({ pattern: RUNTIME_ID.source, description: "The adapter's id, also the runtime's word in charts (requires.runtime, needs.runtime.accept)." }),
+  title: { ...ref("textRequired"), description: "Its name, in English and French." },
+  adapter: str({ description: "The version of the adapter's own code, semver." }),
+  runtime: str({ description: "The versions of the runtime program it speaks to, a range (>=, ^, ~)." }),
+  chart: str({ pattern: "^runtime-[a-z][a-z0-9-]{1,31}$", description: "The chart that installs it: `runtime-<id>`." }),
+  hosts: { ...ref("support"), description: "Where it runs: platforms, hosted." },
+  local: { type: "boolean", description: "True: it runs on the machine and needs no online service of its own." },
+  capabilities: obj(Object.fromEntries(RUNTIME_CAPABILITIES.map(c => [c, { enum: [...CAP_LEVELS], description: `How it offers ${c}: native, assisted or none.` }])), [...RUNTIME_CAPABILITIES], { additionalProperties: false, description: "Every capability of the closed list, with its level." }),
+  provides: obj(Object.fromEntries(PROVIDE_KINDS.map(k => [k, arr(str(), { description: `The providers of a ${k} it can use.` })])), [], { additionalProperties: false, description: "The providers of the needs it can use." }),
+  repairs: arr({ enum: [...REPAIR_KIND_IDS] }, { description: "The repair kinds it carries out." }),
+  tools: obj({
+    map: { type: "object", propertyNames: { anyOf: [{ enum: [...TOOL_IDS] }, { pattern: MCP_TOOL.source }] }, additionalProperties: { anyOf: [str({ pattern: UNIT.source }), arr(str({ pattern: UNIT.source }), { minItems: 1 })] }, description: "Each Alta tool it gives (alta-runtime §6), with its own unit or units; a tool left out: the runtime has none." },
+    always: arr({ enum: TOOLS.filter(t => t.inner).map(t => t.id) }, { description: "The inner tools it gives every agent and cannot take away." }),
+    mcp: str({ pattern: "\\{server\\}.*\\{tool\\}|\\{tool\\}.*\\{server\\}", description: "How it names an MCP tool, with {server} and {tool}, such as {server}__{tool}; absent, no MCP tool maps." }),
+  }, ["map"], { additionalProperties: false, description: "How it gives the Alta tools, by its own units." }),
+  bin: arr(str({ pattern: "^(~/|/)" }), { description: "Folders where the runtime keeps the programs it installs (`~/` allowed)." }),
+  installHosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" }), { description: "The hosts its installer reaches." }),
+  settings: arr(str(), { description: "The runtime settings a step may change (`runtime.config-set`); never a credential." }),
+  extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
+}, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools"], { additionalProperties: false });
+
 function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
@@ -355,6 +383,7 @@ export const SCHEMAS: Readonly<Record<string, Schema>> = {
   "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts the game reads", CATALOG, {}),
   "alta.license": document("alta.license", "alta.license/0.2: the right of use of a paid chart", LICENSE, {}),
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),
+  "alta.runtime": document("alta.runtime", "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)", RUNTIME, {}),
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
 };
 export interface SchemaField {

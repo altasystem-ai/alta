@@ -22,13 +22,16 @@ import { CHART_ID, checkSource, type ChartSource } from "./catalog";
 import { isRange, isVersion } from "./semver";
 import { holds, isRef, refOf, valueFits, valueProblems, whenProblems, type Value, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
-import { externalProblems, externalWidenings, httpsUrlProblem, type External, type Locality } from "./external";
-import { candidates, fitting, inferredKind, isNeedRef, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
+import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
+import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
+import { RUNTIME_NEED_KEYS } from "../runtimes/select";
+import { candidates, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
-export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "quest-pack" | "universe" | "cosmetic";
-export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "quest-pack", "universe", "cosmetic"];
+export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "quest-pack" | "universe" | "cosmetic";
+export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "quest-pack", "universe", "cosmetic"];
 /** Data charts: their only parts run `item.data`, they need no capability and show no plan card that writes. */
 export const DATA_KINDS: readonly ChartKind[] = ["quest-pack", "universe", "cosmetic"];
 export const RESERVED_IDS = ["tests", "docs", "index"];
@@ -39,8 +42,6 @@ export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFI
 
 /** The connection executors a sign-in may use: they declare `secret` and connect an account or a device. */
 export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const;
-/** Tools a community agent can never be allowed. */
-export const TOOLS_FLOOR = ["secrets", "gateway", "openclaw", "sessions_spawn", "terminal", "computer"] as const;
 /** `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace. */
 export const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
@@ -53,7 +54,7 @@ export const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen",
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -96,17 +97,22 @@ export interface ChartAgent {
 }
 export interface Automation {
   key: string; title: Text; agent: string;
-  schedule: { cron: string; tz: string } | { daily: string } | { every: Duration } | { trigger: string };
+  /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
+  schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
   message: string;
   spends: "none" | "model";
+  /** Installed without it on a runtime that cannot schedule (alta-runtime §5.3). */
+  optional?: true;
   when?: When;
+  /** What only that runtime does (alta-runtime §7): `{ trigger: "automations/<key>.trigger.js" }`, origin alta only. */
+  [ext: `x-${string}`]: { trigger?: string } | undefined;
 }
 export interface Service { id: string; label: PerOS<string>; port?: number; health?: Check; when?: When }
 export interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; args?: unknown; pattern?: string; default?: unknown; target?: string; field?: string; maxLines?: number; timeoutS?: number; heading?: string; when?: "render" }
 export type Package =
   | { type: "chart" }
   | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
-  | { type: "openclaw-skill"; slug: string; version: string; sha256: string }
+  | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
 export interface ChartPart {
   id: string; title?: Text; do: string;
@@ -119,7 +125,7 @@ export interface ChartPart {
 }
 export interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[] }
 export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
-export interface Requires { alta?: string; openclaw?: string; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
+export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
 
 export type ChartPrivacy = "personal" | "shareable";
 /** The kinds that may say `privacy`: what holds an owner's own words (agents, teams) or code they may share. */
@@ -215,6 +221,8 @@ export interface Chart {
   parts: ChartPart[];
   proofs: Proofs;
   repairs?: Repair[];
+  /** Kind `runtime` only: the adapter this chart installs (alta-runtime §8). */
+  runtime?: string;
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;
@@ -249,19 +257,19 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(((?:chart|repair|service|support|resources|signin|choice|check|catalog|license|grants|condition|external)\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "spawn", "branch", "universe", "scene", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "spawn", "branch", "universe", "scene", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   agent: ["$comment", "id", "name", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
   permissions: ["$comment", "tools", "exec", "channels"],
-  automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "when"],
+  automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   service: ["$comment", "id", "label", "port", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
   part: ["$comment", "id", "title", "do", "args", "requires", "when", "resources", "undo", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
   alive: ["$comment", "id", "check", "every", "grace", "when", "repair"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
-  requires: ["$comment", "alta", "openclaw", "charts", "skills"],
+  requires: ["$comment", "alta", "runtime", "charts", "skills"],
   requiredChart: ["$comment", "id", "version", "optional"],
 };
 
@@ -296,7 +304,7 @@ function pathsOf(c: Chart): [string, string][] {
   (c.skills ?? []).forEach((s, i) => { if (isObj(s) && "path" in s) out.push([`skills[${i}].path`, String(s.path)]); });
   (c.automations ?? []).forEach((a, i) => {
     out.push([`automations[${i}].message`, String(a?.message)]);
-    if (isObj(a?.schedule) && "trigger" in a.schedule) out.push([`automations[${i}].schedule.trigger`, String(a.schedule.trigger)]);
+    for (const [k, x] of Object.entries(isObj(a) ? a : {})) if (k.startsWith("x-") && isObj(x) && x.trigger !== undefined) out.push([`automations[${i}].${k}.trigger`, String(x.trigger)]);
   });
   const pk = c.package;
   if (pk?.type === "alta-module" && isObj(pk.scripts)) {
@@ -318,7 +326,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const exInfo = (id: string) => executors.find(e => e.id === id);
   const unknownKeys = (o: unknown, kind: keyof typeof KEYS, field: string) => {
     if (!isObj(o)) return;
-    for (const k of Object.keys(o)) if (!KEYS[kind].includes(k)) say("chart.unknown-key", field ? `${field}.${k}` : k, `unknown key ${k}; this object accepts ${KEYS[kind].filter(x => x !== "$comment").join(", ")}`);
+    for (const k of Object.keys(o)) if (!KEYS[kind].includes(k) && !(kind === "automation" && k.startsWith("x-"))) say("chart.unknown-key", field ? `${field}.${k}` : k, `unknown key ${k}; this object accepts ${KEYS[kind].filter(x => x !== "$comment").join(", ")}`);
   };
   unknownKeys(c, "chart", "");
 
@@ -331,6 +339,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const kindOk = CHART_KINDS.includes(c.kind);
   if (!kindOk) say("chart.kind", "kind", `unknown kind ${String(c.kind)} (${CHART_KINDS.join(", ")})`);
   if (c.status !== undefined && c.status !== "ready" && c.status !== "draft") say("chart.status", "status", "ready or draft");
+  if (c.runtime !== undefined) {
+    if (kindOk && c.kind !== "runtime") say("chart.runtime", "runtime", `only a runtime chart names a runtime; a ${c.kind} chart says what it needs (needs.runtime)`);
+    else if (typeof c.runtime !== "string" || !RUNTIME_IDS.includes(c.runtime)) say("chart.runtime", "runtime", `${String(c.runtime)} is not a runtime of the registry (${RUNTIME_IDS.join(", ")})`);
+  }
   for (const k of ["title", "summary"] as const) if (!bothLangs(c[k])) say("chart.texts", k, `${k} in English and French ({ "en": …, "fr": … })`);
   if (c.why !== undefined && !bothLangs(c.why)) say("chart.texts", "why", "why in English and French");
   if (typeof c.author !== "string" || !c.author.trim()) say("chart.author", "author", "who made it");
@@ -450,7 +462,15 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const req = c.requires;
   if (req !== undefined) {
     unknownKeys(req, "requires", "requires");
-    for (const k of ["alta", "openclaw"] as const) if (req[k] !== undefined && !isRange(req[k])) say("chart.range", `requires.${k}`, `${req[k]}: a range such as ">=0.1.0 <1.0.0", "^1.2.0" or "~1.2.0" (no ||, *, x)`);
+    if (req.alta !== undefined && !isRange(req.alta)) say("chart.range", "requires.alta", `${req.alta}: a range such as ">=0.1.0 <1.0.0", "^1.2.0" or "~1.2.0" (no ||, *, x)`);
+    if (req.runtime !== undefined) {
+      if (!isObj(req.runtime)) say("chart.runtime", "requires.runtime", "an object: a runtime id and its version range, { \"<id>\": \">=1.0.0\" }");
+      else for (const [id, r] of Object.entries(req.runtime)) {
+        if (id === "$comment") continue;
+        if (!RUNTIME_IDS.includes(id)) say("chart.runtime", `requires.runtime.${id}`, `${id} is not a runtime of the registry (${RUNTIME_IDS.join(", ")})`);
+        if (!isRange(r)) say("chart.range", `requires.runtime.${id}`, `${String(r)}: a range such as ">=0.1.0 <1.0.0", "^1.2.0" or "~1.2.0" (no ||, *, x)`);
+      }
+    }
     (Array.isArray(req.charts) ? req.charts : req.charts === undefined ? [] : (say("chart.range", "requires.charts", "a list of { id, version }"), [])).forEach((r, i) => {
       unknownKeys(r, "requiredChart", `requires.charts[${i}]`);
       if (typeof r?.id !== "string" || !CHART_ID.test(r.id)) say("chart.range", `requires.charts[${i}].id`, "a chart id");
@@ -485,7 +505,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   // ---- needs
   const needs: Record<string, NeedOf> = needsOf(c);
   if (c.needs !== undefined && !isObj(c.needs)) say("chart.need-kind", "needs", "an object of needs by id: { \"mind\": {}, \"channel\": true }");
+  // The need `runtime` is not a provider need (alta-runtime §5.1): checked on its own, below.
   for (const [id, d] of Object.entries(isObj(c.needs) ? c.needs as Record<string, unknown> : {})) {
+    if (id === "runtime") continue;
     const at = `needs.${id}`;
     if (!NEED_ID.test(id)) say("chart.need-kind", at, "a need id is 1 to 32 lower-case letters, digits and dashes, starting with a letter");
     if (d !== true && !isObj(d)) { say("chart.need-kind", at, "a need is an object ({} for any provider of its kind), or true"); continue; }
@@ -510,6 +532,19 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       const fs = NEED_FEATURES[kind as NeedKind];
       if (!Array.isArray(o.features) || o.features.some(f => !fs.includes(f as string))) say("chart.need-feature", `${at}.features`, `features of a ${kind}: ${fs.join(", ")}`);
     }
+    // A browser lists the sites where the agent must be signed in: one sign-in step each, one online service each.
+    if (o.sites !== undefined && kind !== "browser") say("chart.need-sites", `${at}.sites`, "only a browser lists sites");
+    else if (kind === "browser") {
+      if (o.sites === undefined) warn("chart.need-sites", `${at}.sites`, "list the sites where the agent must be signed in (\"sites\": [\"mail.google.com\"]): each becomes a sign-in step and an online service on the consent step");
+      else if (!Array.isArray(o.sites) || !o.sites.length || o.sites.length > MAX_SITES) say("chart.need-sites", `${at}.sites`, `1 to ${MAX_SITES} host names, such as mail.google.com`);
+      else {
+        for (const h of o.sites) {
+          if (typeof h === "string" && h.startsWith("*.")) { say("chart.need-sites", `${at}.sites`, `${h}: one site to sign in to, no wildcard`); continue; }
+          for (const x of hostProblems(h)) say("chart.need-sites", `${at}.sites`, x);
+        }
+        if (new Set(o.sites).size !== o.sites.length) say("chart.need-sites", `${at}.sites`, "a site is listed twice");
+      }
+    }
     if (o.model !== undefined) {
       if (kind !== "mind") say("chart.need-pin", `${at}.model`, "only a mind is pinned to a model");
       else if (typeof o.model !== "string" || !MODEL_ID.test(o.model) || !mindOfModel(o.model)) say("chart.need-pin", `${at}.model`, `provider/model of a provider the game knows (${PROVIDERS.filter(p => p.kind === "mind").flatMap(p => p.models ?? []).join(", ")})`);
@@ -521,14 +556,35 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (o.optional === false) warn("chart.need-default", `${at}.optional`, "false is the default: leave it out");
     const n = needs[id];
     if (n && !candidates(n).length) say("chart.need-unreachable", at, `no provider of a ${kind} has all of this (${[o.accept ? `accept ${(o.accept as string[]).join(", ")}` : "", o.model ? `model ${o.model}` : "", o.features ? `features ${(o.features as string[]).join(", ")}` : ""].filter(Boolean).join("; ")})`);
-    else if (n && c.support && !REF_HOST_IDS.some(h => supports(c.support, REF_HOSTS[h]).ok && fitting(n, REF_HOSTS[h]).length)) warn("chart.need-unreachable", at, `no reference machine the chart supports can carry a provider of this ${kind}`);
+    else if (n && c.support && !REF_HOST_IDS.some(h => supports(c.support, REF_HOSTS[h]).ok && fitting(n, REF_HOSTS[h], false, candidates(n).filter(p => p.optIn).map(p => p.id)).length)) warn("chart.need-unreachable", at, `no reference machine the chart supports can carry a provider of this ${kind}`);
   }
+  const agentCount = Array.isArray(c.agents) ? c.agents.length : 0;
+  if (isObj(c.needs) && c.needs.runtime !== undefined) {
+    const rn = c.needs.runtime as unknown;
+    const at = "needs.runtime";
+    if (rn !== true && !isObj(rn)) say("chart.need-runtime", at, "{ accept?, prefer?, why?, reuse? }");
+    else {
+      const o = (rn === true ? {} : rn) as Record<string, unknown>;
+      for (const k of Object.keys(o)) if (!(RUNTIME_NEED_KEYS as readonly string[]).includes(k)) say("chart.need-runtime", `${at}.${k}`, `unknown key ${k}; the need runtime accepts accept, prefer, why, reuse`);
+      if (c.kind !== "agent" && c.kind !== "team" && !agentCount) say("chart.need-runtime", at, `a ${String(c.kind)} chart has no agent: it needs no runtime`);
+      for (const k of ["accept", "prefer"] as const) {
+        const xs = o[k];
+        if (xs === undefined) continue;
+        if (!Array.isArray(xs) || !xs.length || xs.some(x => typeof x !== "string")) { say("chart.need-runtime", `${at}.${k}`, `a list of runtime ids (${RUNTIME_IDS.join(", ")})`); continue; }
+        for (const x of xs) if (!RUNTIME_IDS.includes(x)) say("chart.runtime", `${at}.${k}`, `${x} is not a runtime of the registry (${RUNTIME_IDS.join(", ")})`);
+      }
+      if (o.why !== undefined && !bothLangs(o.why)) say("chart.texts", `${at}.why`, "why in English and French");
+      if (o.reuse !== undefined && o.reuse !== "ask") say("chart.need-runtime", `${at}.reuse`, "ask (leave it out to reuse the world's runtime)");
+    }
+  }
+  /** The runtimes this chart may run on (needs.runtime.accept, else every runtime of the registry). */
+  const acceptedRuntimes: string[] = (() => { const a = isObj(c.needs) && isObj(c.needs.runtime) ? (c.needs.runtime as Record<string, unknown>).accept : undefined; return Array.isArray(a) ? a.map(String) : [...RUNTIME_IDS]; })();
   // A choice value that picks a provider is a need written by hand.
   for (const [id, v] of Object.entries(values)) {
     const ids = v?.kind === "choice" && Array.isArray(v.choices) ? v.choices.map(x => x?.id) : [];
     for (const k of NEED_KINDS) {
       const words = providersOf(k).flatMap(p => [p.id, p.word]);
-      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : "answers.channel")) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
+      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : k === "channel" ? "answers.channel" : "answers.browser")) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
     }
   }
   const needOf = (field: string, ref: unknown, kind?: NeedKind): NeedOf | undefined => {
@@ -617,6 +673,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const agents = Array.isArray(c.agents) ? c.agents : [];
   if (c.agents !== undefined && !Array.isArray(c.agents)) say("chart.agent", "agents", "a list of agents");
   const agentIds = new Set<string>();
+  const floor = toolsFloor();
   const automationKeys = new Set((Array.isArray(c.automations) ? c.automations : []).map(a => a?.key));
   agents.forEach((a, i) => {
     const at = `agents[${i}]`;
@@ -638,7 +695,14 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const perm = a?.permissions;
     unknownKeys(perm, "permissions", `${at}.permissions`);
     if (!isObj(perm) || !isObj(perm.tools) || !Array.isArray(perm.tools.allow) || !Array.isArray(perm.tools.deny)) say("chart.agent", `${at}.permissions`, "permissions.tools with allow and deny lists");
-    else if (c.origin !== "alta") for (const t of perm.tools.allow) if ((TOOLS_FLOOR as readonly string[]).includes(t)) say("chart.tools-floor", `${at}.permissions.tools.allow`, `${t} can never be allowed to a community agent`);
+    else {
+      for (const k of ["allow", "deny"] as const) (perm.tools[k] as unknown[]).forEach((t, j) => {
+        if (isAltaTool(t)) return;
+        const fix = typeof t === "string" ? altaToolFor(t, RUNTIMES) : undefined;
+        say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not an Alta tool${fix ? `: write ${fix}` : " (alta-runtime §6: fs.read, shell.run, web.browse, mcp.<server>.<tool>…)"}`);
+      });
+      if (c.origin !== "alta") for (const t of perm.tools.allow) if (floor.includes(t)) say("chart.tools-floor", `${at}.permissions.tools.allow`, `${t} can never be allowed to a community agent`);
+    }
     const ex = perm?.exec;
     if (ex !== undefined) {
       if (ex.mode !== "deny" && ex.mode !== "allowlist") say("chart.exec-alta", `${at}.permissions.exec.mode`, "deny or allowlist");
@@ -678,9 +742,27 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     keys.add(a?.key);
     if (!bothLangs(a?.title)) say("chart.texts", `${at}.title`, "a title in English and French");
     if (a?.agent !== "main" && !agentIds.has(a?.agent)) say("chart.automation", `${at}.agent`, `${String(a?.agent)} is not an agent of this chart (or main)`);
+    // Private blocks of a runtime (alta-runtime §7): x-<runtime id> { trigger }.
+    const started: string[] = [];
+    for (const [k, x] of Object.entries(isObj(a) ? a : {})) {
+      if (!k.startsWith("x-")) continue;
+      const rt = RUNTIME_IDS.find(id => (runtimeById(id)?.extension ?? `x-${id}`) === k);
+      if (!rt) { say("chart.runtime-extension", `${at}.${k}`, `${k} is not the block of a runtime of the registry (${RUNTIME_IDS.map(id => runtimeById(id)?.extension ?? `x-${id}`).join(", ")})`); continue; }
+      if (!isObj(x)) { say("chart.runtime-extension", `${at}.${k}`, "an object: { trigger }"); continue; }
+      for (const kk of Object.keys(x)) if (kk !== "$comment" && kk !== "trigger") say("chart.unknown-key", `${at}.${k}.${kk}`, `unknown key ${kk}; this object accepts trigger`);
+      if (x.trigger !== undefined) {
+        started.push(rt);
+        if (c.origin !== "alta") say("chart.trigger-alta", `${at}.${k}.trigger`, "a trigger file is code the runtime runs: only for Alta's own charts");
+        if (x.trigger !== `automations/${a.key}.trigger.js`) say("chart.automation", `${at}.${k}.trigger`, `automations/${a.key}.trigger.js`);
+      }
+    }
+    if (a?.optional !== undefined && a.optional !== true) say("chart.automation", `${at}.optional`, "true, or leave it out");
     const s = a?.schedule as Record<string, unknown> | undefined;
-    const forms = isObj(s) ? ["cron", "daily", "every", "trigger"].filter(k => k in s) : [];
-    if (forms.length !== 1) say("chart.automation", `${at}.schedule`, "one of { cron, tz }, { daily }, { every }, { trigger }");
+    const forms = isObj(s) ? ["cron", "daily", "every"].filter(k => k in s) : [];
+    if (s === undefined) {
+      if (!started.length) say("chart.automation", `${at}.schedule`, "a schedule: one of { cron, tz }, { daily }, { every }");
+      else if (a.optional !== true && acceptedRuntimes.some(id => !started.includes(id))) say("chart.runtime-extension", at, `only ${started.join(", ")} starts it: make it "optional": true, or accept only that runtime (needs.runtime.accept)`);
+    } else if (forms.length !== 1 || Object.keys(s).some(k => !["cron", "tz", "daily", "every", "$comment"].includes(k))) say("chart.automation", `${at}.schedule`, "one of { cron, tz }, { daily }, { every }");
     else if (forms[0] === "cron") {
       if (typeof s!.cron !== "string" || s!.cron.trim().split(/\s+/).length !== 5 || !/^[0-9*/,\- A-Za-z]+$/.test(s!.cron)) say("chart.automation", `${at}.schedule.cron`, "five cron fields");
       if (s!.tz !== "owner" && !/^(UTC|[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+)$/.test(String(s!.tz))) say("chart.automation", `${at}.schedule.tz`, "owner, or an IANA time zone such as Europe/Paris");
@@ -689,10 +771,6 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (r) { if (!values[r]) say("chart.ref-unknown", `${at}.schedule.daily`, `$${r} is not a value of this chart`); else if (values[r].kind !== "text") say("chart.ref-kind", `${at}.schedule.daily`, `$${r} must be a text value (HH:MM)`); }
       else if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
     } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
-    else if (forms[0] === "trigger") {
-      if (c.origin !== "alta") say("chart.trigger-alta", `${at}.schedule.trigger`, "a trigger file is code OpenClaw runs: only for Alta's own charts");
-      if (s!.trigger !== `automations/${a.key}.trigger.js`) say("chart.automation", `${at}.schedule.trigger`, `automations/${a.key}.trigger.js`);
-    }
     if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
     if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
     when(at, a?.when);
@@ -740,12 +818,12 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const pk = c.package;
   const dataKind = DATA_KINDS.includes(c.kind);
   if (pk !== undefined) {
-    if (!isObj(pk) || !["chart", "alta-module", "openclaw-skill", "data"].includes(String(pk.type))) say("chart.kind", "package.type", "chart, alta-module, openclaw-skill or data");
+    if (!isObj(pk) || !["chart", "alta-module", "skill", "data"].includes(String(pk.type))) say("chart.kind", "package.type", "chart, alta-module, skill or data");
     else if (pk.type === "alta-module") {
       if (c.origin !== "alta") say("chart.scripts-alta", "package", "alta-module scripts are only for Alta's own charts");
       if (!isObj(pk.scripts)) say("chart.scripts-alta", "package.scripts", "the install and check scripts, per system");
       if (pk.module !== undefined && !isObj(pk.module)) say("chart.scripts-alta", "package.module", "the module contract of the engine, an object");
-    } else if (pk.type === "openclaw-skill" && (!pk.slug || !isVersion(pk.version) || !/^[0-9a-f]{64}$/.test(String(pk.sha256)))) say("chart.kind", "package", "a skill is pinned: slug, version, sha256");
+    } else if (pk.type === "skill" && (!/^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/.test(String(pk.ref)) || !isVersion(pk.version) || !/^[0-9a-f]{64}$/.test(String(pk.sha256)))) say("chart.kind", "package", "a skill is pinned: ref \"@owner/name\", version, sha256");
   }
   if (dataKind && pk?.type !== "data") say("chart.data-only", "package.type", `a ${c.kind} chart is data only: "package": { "type": "data" }`);
   if (dataKind && caps.length) say("chart.data-only", "capabilities", `a ${c.kind} chart needs no capability`);
@@ -871,7 +949,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         break;
       }
       case "model.pull": if (a.model !== undefined && !models.includes(String(a.model))) target(`${a.model} is not in this chart's models`); break;
-      case "gateway.recover": if (c.id !== "alta-os") target("the Gateway is recovered by the chart alta-os only"); break;
+      case "runtime.recover": if (c.kind !== "runtime") target("a runtime is recovered by its own runtime chart only"); break;
       case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
       case "signin.refresh": {
         const tools = Object.values(signins).filter(s => s?.use === "signin.cli").map(s => s.args?.tool);
@@ -900,9 +978,23 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "package": must(!!pk && pk.type !== "data", "package", "a package chart says where its program comes from"); must(!has("agents") && !has("automations"), "agents", "a package chart has no agents and no automations"); break;
       case "skill": must(has("skills"), "skills", "a skill chart lists its skills"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
       case "system": must(c.origin === "alta", "origin", "a system chart is Alta's own"); break;
+      case "runtime": {
+        const id = c.runtime;
+        must(c.origin === "alta", "origin", "a runtime chart is Alta's own");
+        must(!has("agents") && !has("automations") && !has("skills"), "agents", "a runtime chart has no agents, no automations and no skills");
+        const other = Object.keys(isObj(c.needs) ? c.needs : {}).filter(k => k !== "$comment" && !["mind", "channel"].includes(needs[k]?.kind ?? ""));
+        must(!other.length, "needs", `a runtime chart needs only a mind and a channel (not ${other.join(", ")})`);
+        must(parts.some(p => p?.do === "runtime.install" && p.args?.runtime === id), "parts", `a runtime chart has a part runtime.install { runtime: "${String(id)}" }`);
+        const isRt = (k: unknown, state?: string) => isObj(k) && k.type === "runtime" && k.id === id && (state === undefined || k.state === state);
+        must(Array.isArray(pr?.installed) && pr.installed.some(k => isRt(k)), "proofs.installed", `a runtime chart is proven installed by { "type": "runtime", "id": "${String(id)}" }`);
+        must(Array.isArray(pr?.ready) && pr.ready.some(k => isRt(k)), "proofs.ready", `a runtime chart is proven ready by { "type": "runtime", "id": "${String(id)}" }`);
+        must(Array.isArray(pr?.alive) && pr.alive.some(a => isRt(a?.check, "alive")), "proofs.alive", `a runtime chart is kept alive by { "type": "runtime", "id": "${String(id)}", "state": "alive" }`);
+        break;
+      }
       case "quest-pack": must(has("branch"), "branch", "a quest-pack chart carries its quests (branch)"); break;
       case "universe": must(has("universe"), "universe", "a universe chart carries its pack"); break;
     }
+    if (c.kind === "runtime" && c.runtime === undefined) say("chart.runtime", "runtime", "a runtime chart names the runtime it installs: \"runtime\": \"<id>\"");
     if (dataKind) for (const k of ["agents", "automations", "services", "signins"] as const) if (has(k)) say("chart.data-only", k, `a ${c.kind} chart writes nothing outside the game's folder`);
   }
 
@@ -994,6 +1086,8 @@ export function widenings(old: Chart, next: Chart): string[] {
     if (!o) { out.push(`need ${id}`); continue; }
     const was = new Set(candidates(o).map(p => p.id));
     for (const p of candidates(n)) if (!was.has(p.id)) out.push(`need ${id}:${p.id}`);
+    // A new site of a browser: a new sign-in and a new online service.
+    for (const s of sitesOf(n)) if (!sitesOf(o).includes(s)) out.push(`need ${id} site ${s}`);
   }
   return out;
 }

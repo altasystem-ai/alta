@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// A fake `hermes` (Hermes Agent v0.23.6) for the tests of runtimes/hermes: the commands, words and files seen on the
+// real one in a test VM (runtimes/hermes/README.md), kept in $HERMES_HOME (a temporary home). It never runs Hermes.
+//
+//   installed      when $HERMES_HOME/hermes-agent/ exists (the fake installer, ./install, makes it with its
+//                  install-stamp.json, as the real installer does)
+//   version        FAKE_HERMES_VERSION (default 0.23.6) for --version; the adapter reads the stamp instead
+//   gateway        $HERMES_HOME/gateway_state.json, as the real one: `gateway install --start-now` and `gateway restart
+//                  --yes` write it with a live pid (the caller's); `gateway status` exits 0 either way
+//   profiles       $HERMES_HOME/profiles/<name>/ with config.yaml (here JSON, the fake's own), SOUL.md, workspace/, cron/jobs.json
+//   chat           `-p <name> chat -Q --query-file -`: reads stdin; no provider (the VM had none), unless FAKE_HERMES_REPLY
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
+
+let argv = process.argv.slice(2);
+let profile = "default";
+if (argv[0] === "-p" || argv[0] === "--profile") { profile = argv[1]; argv = argv.slice(2); }
+const [cmd = "", sub = ""] = argv;
+const stdin = argv.includes("--query-file") && argv[argv.indexOf("--query-file") + 1] === "-" ? await readStdin() : "";
+logCall("hermes", process.argv.slice(2), { stdinBytes: Buffer.byteLength(stdin) });
+await sleep(delayOf("hermes", cmd));
+if (fails("hermes", cmd)) { process.stderr.write(`fake hermes: ${cmd} fails (FAKE_HERMES_FAIL)\n`); process.exit(1); }
+
+const HH = process.env.HERMES_HOME ?? join(process.env.HOME ?? "/nonexistent", ".hermes");
+const out = s => process.stdout.write(s.endsWith("\n") ? s : s + "\n");
+const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(code); };
+if (!existsSync(join(HH, "hermes-agent"))) fail("zsh: command not found: hermes", 127);
+
+const home = name => (name === "default" ? HH : join(HH, "profiles", name));
+const readJ = (f, d) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return d; } };
+const cfgFile = name => join(home(name), "config.yaml");
+if (profile !== "default" && !existsSync(cfgFile(profile)) && !(cmd === "profile")) fail(`Error: Profile '${profile}' does not exist. Create it with: hermes profile create ${profile}`);
+
+const gatewayOn = () => { const st = readJ(join(HH, "gateway_state.json"), null); if (st?.gateway_state !== "running") return false; try { process.kill(st.pid, 0); return true; } catch { return false; } };
+const startGateway = () => writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.ppid, kind: "hermes-gateway", gateway_state: "running", code_version: "0.23.6", served_profiles: ["default"] }));
+const setPath = (o, path, v) => { const ks = path.split("."); let x = o; for (const k of ks.slice(0, -1)) x = x[k] = typeof x[k] === "object" && x[k] ? x[k] : {}; x[ks.at(-1)] = v; };
+const getPath = (o, path) => path.split(".").reduce((x, k) => (x && typeof x === "object" ? x[k] : undefined), o);
+
+if (cmd === "--version") {
+  out(`Hermes Agent v${process.env.FAKE_HERMES_VERSION ?? "0.23.6"} (2026.9.24) · stable · local a6d60eda2aa6\nInstall directory: ${HH}/hermes-agent\nInstall method: git\nPython: 3.14.9\nUp to date`);
+  process.exit(0);
+}
+if (cmd === "gateway") {
+  if (sub === "status") {
+    out(gatewayOn() ? "✓ Service definition matches the current Hermes install\n✓ Gateway is supervised by launchd (PID 1993)" : "✗ Gateway is not running\n\nTo start:\n  hermes gateway run      # Run in foreground");
+    process.exit(0);
+  }
+  if (sub === "install") { startGateway(); out("✓ Service installed and loaded!"); process.exit(0); }
+  if (sub === "restart") { if (!argv.includes("--yes")) fail("fake hermes: restart wants --yes", 2); startGateway(); out("✓ Gateway restarted"); process.exit(0); }
+  fail(`fake hermes: gateway ${sub}`, 2);
+}
+if (cmd === "profile") {
+  const name = argv[2];
+  if (sub === "create") {
+    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name ?? "")) fail(`Error: '${name}' is not a valid profile name.`);
+    if (existsSync(cfgFile(name))) fail(`Error: A profile named '${name}' already exists.`);
+    for (const d of ["workspace", "cron", "memories", "skills", "sessions"]) mkdirSync(join(home(name), d), { recursive: true });
+    writeFileSync(cfgFile(name), JSON.stringify({ model: { default: "anthropic/claude-opus-4.6", provider: "auto" } }));
+    writeFileSync(join(home(name), "SOUL.md"), "You are Hermes Agent, built by Nous Research.");
+    const d = argv.indexOf("--description");
+    writeFileSync(join(home(name), "profile.yaml"), d > 0 ? `description: ${argv[d + 1]}\n` : "");
+    if (!argv.includes("--no-alias")) writeFileSync(join(HH, `alias-${name}`), "");
+    out(`\nProfile '${name}' created at ${home(name)}\n44 bundled skills synced.`);
+    process.exit(0);
+  }
+  fail(`fake hermes: profile ${sub}`, 2);
+}
+if (cmd === "config") {
+  const c = readJ(cfgFile(profile), {});
+  if (sub === "set") {
+    let v = argv[3];
+    try { if (/^[[{]|^(true|false)$/.test(v)) v = JSON.parse(v); } catch {}
+    setPath(c, argv[2], v);
+    writeFileSync(cfgFile(profile), JSON.stringify(c));
+    out(`✓ Set ${argv[2]} = ${JSON.stringify(v)} in ${cfgFile(profile)}`);
+    process.exit(0);
+  }
+  if (sub === "get") { const v = getPath(c, argv[2]); if (v === undefined) { out(argv.includes("--json") ? "null" : `Config key not set: ${argv[2]}`); process.exit(0); } out(JSON.stringify(v)); process.exit(0); }
+  fail(`fake hermes: config ${sub}`, 2);
+}
+if (cmd === "cron") {
+  const f = join(home(profile), "cron", "jobs.json");
+  const j = readJ(f, { jobs: [] });
+  const save = () => { mkdirSync(join(home(profile), "cron"), { recursive: true }); writeFileSync(f, JSON.stringify(j, null, 2)); };
+  const parse = from => { const pos = [], opt = {}; for (let i = from; i < argv.length; i++) { if (argv[i].startsWith("--")) { if (argv[i] === "--paused") opt.paused = true; else opt[argv[i].slice(2)] = argv[++i]; } else pos.push(argv[i]); } return { pos, opt }; };
+  const sched = s => ({ kind: /^every /.test(s) ? "interval" : "cron", expr: s.replace(/^every /, ""), display: s });
+  if (sub === "create") {
+    const { pos, opt } = parse(2);
+    const id = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+    j.jobs.push({ id, name: opt.name ?? null, prompt: pos[1] ?? "", schedule: sched(pos[0]), enabled: !opt.paused, state: opt.paused ? "paused" : "scheduled", deliver: opt.deliver ?? "origin", timezone: opt.timezone ?? null, workdir: opt.workdir ?? null, last_run_at: null });
+    save();
+    out(`Created job: ${id}\n  Name: ${opt.name}\n  Schedule: ${pos[0]}${opt.paused ? "\n  Created PAUSED — resume to schedule, or explicitly run now." : ""}`);
+    process.exit(0);
+  }
+  const job = j.jobs.find(x => x.id === argv[2]);
+  if (["edit", "pause", "resume", "run"].includes(sub) && !job) fail(`Job not found: ${argv[2]}`);
+  if (sub === "edit") {
+    const { opt } = parse(3);
+    if (opt.schedule !== undefined) job.schedule = sched(opt.schedule);
+    if (opt.prompt !== undefined) job.prompt = opt.prompt;
+    if (opt.workdir !== undefined) job.workdir = opt.workdir || null;
+    if (opt.timezone !== undefined) job.timezone = opt.timezone || null;
+    save(); out(`Updated job: ${job.id}`); process.exit(0);
+  }
+  if (sub === "pause") { job.enabled = false; job.state = "paused"; save(); out(`Paused job: ${job.id}`); process.exit(0); }
+  if (sub === "resume") { job.enabled = true; job.state = "scheduled"; save(); out(`Resumed job: ${job.id}`); process.exit(0); }
+  if (sub === "run") {
+    // as v0.23.6: a paused job is not run, said on stdout with exit 0
+    if (!job.enabled) { out(`Triggered job: ${job.name} (${job.id})\n  Job is paused/disabled; resume it before running.`); process.exit(0); }
+    job.run_requested = true; save(); out(`Triggered job: ${job.name} (${job.id})`); process.exit(0);
+  }
+  fail(`fake hermes: cron ${sub}`, 2);
+}
+if (cmd === "skills" && sub === "install") {
+  // a hub skill: installed under its category, as Hermes does (no network here)
+  const id = argv[2] ?? "", name = id.split("/").pop();
+  if (!argv.includes("--yes")) fail("fake hermes: skills install wants --yes", 2);
+  mkdirSync(join(home(profile), "skills", "hub", name), { recursive: true });
+  writeFileSync(join(home(profile), "skills", "hub", name, "SKILL.md"), `---\nname: ${name}\n---\n`);
+  out(`✓ Installed ${name}`);
+  process.exit(0);
+}
+if (cmd === "chat") {
+  if (!argv.includes("-Q") || argv[argv.indexOf("--query-file") + 1] !== "-") fail("fake hermes: chat wants -Q --query-file -", 2);
+  if (!process.env.FAKE_HERMES_REPLY) { out("Hermes is not connected to any AI provider yet. Run `hermes model` to pick one."); process.exit(1); }
+  out(process.env.FAKE_HERMES_REPLY);
+  process.exit(0);
+}
+fail(`hermes: '${cmd}' is not a \`hermes\` command.`, 2);

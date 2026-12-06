@@ -1,0 +1,92 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "runtime-hermes",
+  "version": "0.1.0",
+  "kind": "runtime",
+  "runtime": "hermes",
+  "title": {
+    "en": "Hermes Agent",
+    "fr": "Hermes Agent"
+  },
+  "summary": {
+    "en": "A runtime your agents can run on: Hermes Agent by Nous Research and its gateway, installed on this machine and kept alive.",
+    "fr": "Un runtime sur lequel tes agents peuvent tourner : Hermes Agent de Nous Research et sa gateway, installés sur cette machine et maintenus en vie."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "hermes",
+        "name": "Hermes Agent",
+        "purpose": {
+          "en": "Downloads Hermes Agent, its Python and its tools, from its GitHub repository and Nous Research's mirror.",
+          "fr": "Télécharge Hermes Agent, son Python et ses outils, depuis son dépôt GitHub et le miroir de Nous Research."
+        },
+        "homepage": "https://hermes-agent.nousresearch.com",
+        "hosts": ["raw.githubusercontent.com", "github.com", "api.github.com", "*.githubusercontent.com", "hermes-assets.nousresearch.com"],
+        "phase": ["install"]
+      },
+      {
+        "id": "python-packages",
+        "name": "PyPI",
+        "purpose": {
+          "en": "Installs Hermes' Python dependencies, checked against its lock file.",
+          "fr": "Installe les dépendances Python de Hermes, vérifiées avec son fichier de verrouillage."
+        },
+        "hosts": ["pypi.org", "files.pythonhosted.org"],
+        "phase": ["install"]
+      },
+      {
+        "id": "node-tools",
+        "name": "Node.js and npm",
+        "purpose": {
+          "en": "Installs the Node.js runtime, the browser and the packages Hermes' tools use.",
+          "fr": "Installe Node.js, le navigateur et les paquets dont les outils de Hermes se servent."
+        },
+        "hosts": ["nodejs.org", "registry.npmjs.org", "cdn.playwright.dev", "ffmpeg.martin-riedl.de"],
+        "phase": ["install"]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [{ "os": "macos" }, { "os": "linux" }],
+    "notes": {
+      "linux": {
+        "en": "Its gateway runs as a systemd --user service. Seen on macOS in a test machine; Linux from its documentation only.",
+        "fr": "Sa gateway tourne comme service systemd --user. Vu sur macOS dans une machine de test ; Linux d'après sa documentation seulement."
+      }
+    }
+  },
+  "capabilities": ["install", "setup"],
+  "parts": [
+    {
+      "id": "runtime",
+      "title": {
+        "en": "Hermes Agent and its gateway",
+        "fr": "Hermes Agent et sa gateway"
+      },
+      "do": "runtime.install",
+      "args": { "runtime": "hermes" },
+      "undo": "command",
+      "proof": [{ "type": "runtime", "id": "hermes" }]
+    }
+  ],
+  "proofs": {
+    "installed": [{ "type": "runtime", "id": "hermes" }],
+    "ready": [{ "type": "runtime", "id": "hermes" }],
+    "alive": [
+      {
+        "id": "runtime-alive",
+        "check": { "type": "runtime", "id": "hermes", "state": "alive" },
+        "every": "5m"
+      }
+    ]
+  },
+  "repairs": [
+    { "id": "recover-runtime", "kind": "runtime.recover", "suggest": true }
+  ]
+}

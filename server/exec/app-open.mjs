@@ -4,10 +4,9 @@
 // step's own check.
 //
 // Read on this Mac (macOS 27.2.1, December 2026), in each app's Info.plist:
-//   openclaw  /Applications/OpenClaw.app  ai.openclaw.mac
+//   runtime   the app of the world's runtime, as its adapter names it (server/runtimes/, helpers().app)
 //   alta      /Applications/Alta.app      ai.altasystem.onboarding
-// OpenClaw's app has no link to its Talk mode (`openclaw talk` does not exist; its `openclaw://` scheme only shows
-// `agent?message=`), so the app opens on its own window.
+// The runtime's app opens on its own window.
 //
 // Whether the app is installed is read from its folder: /Applications and ~/Applications, or the folders of
 // WORLD_APP_DIRS (a list separated by ":", for the tests).
@@ -18,10 +17,11 @@ import { join } from "node:path";
 import { childEnv } from "../lib/bins.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { programPath } from "./terminal.mjs";
+import { helpers } from "../runtimes/index.mjs";
 
 /** app → its bundle. The keys are the `app` values of the executor table. */
 export const APPS = {
-  openclaw: { name: "OpenClaw", bundle: "OpenClaw.app", id: "ai.openclaw.mac" },
+  runtime: helpers().app ?? { name: "the runtime", bundle: "-.app", id: "invalid" },
   alta: { name: "Alta", bundle: "Alta.app", id: "ai.altasystem.onboarding" },
 };
 /** Every bundle id of the table has this shape (tested). */

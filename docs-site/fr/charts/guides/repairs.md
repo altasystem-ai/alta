@@ -26,7 +26,7 @@ Une preuve `alive` est lue à intervalles. Celle-ci vérifie toutes les heures q
 
 La sorte vient d'une [liste fermée](/fr/charts/concepts/repairs#les-sortes) ; ses arguments ne nomment que ce que le chart déclare, jamais une valeur ni un secret. `alta lint` vérifie les deux.
 
-Cette sorte, `automation.rerun`, est toujours demandée : un lancement peut coûter un appel à un modèle. Redémarrer un service que le chart possède (`service.restart`), télécharger un modèle (`model.pull`) et rétablir la passerelle (`gateway.recover`) peuvent être autorisés d'avance.
+Cette sorte, `automation.rerun`, est toujours demandée : un lancement peut coûter un appel à un modèle. Redémarrer un service que le chart possède (`service.restart`), télécharger un modèle (`model.pull`) et rétablir le runtime (`runtime.recover`, fait par l'adaptateur du [runtime](/fr/runtimes/) sur lequel tourne le chart) peuvent être autorisés d'avance.
 
 ## 3. Ce que voit le propriétaire
 

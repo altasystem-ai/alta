@@ -5,7 +5,7 @@
 import { CHART_ID, type Catalog, type CatalogEntry } from "./catalog";
 import { CHART_KINDS, DATA_KINDS, RESERVED_PREFIXES, reservedPrefix } from "./chart";
 import { compare, parseVersion } from "./semver";
-import { candidates, NEED_KINDS, needsOf, PROVIDER_IDS } from "./needs";
+import { candidates, NEED_KINDS, needsOf, PROVIDER_IDS, sitesOf, type NeedKind } from "./needs";
 import { supports, type Host, type Support } from "../platform/platform";
 
 export const INDEX_SCHEMA = "alta.index/0.1";
@@ -31,7 +31,7 @@ export const SERVICE_PHASES = ["install", "run"] as const;
 export const SERVICE_ACCOUNTS = ["none", "free", "paid"] as const;
 export const ATTESTATION_TYPES = ["publish", "review", "provenance"] as const;
 
-export interface IndexNeed { id: string; kind: "mind" | "channel"; providers: string[]; local: boolean; optional?: boolean }
+export interface IndexNeed { id: string; kind: NeedKind; providers: string[]; local: boolean; optional?: boolean; sites?: string[] }
 export interface IndexService { id: string; name: string; hosts: string[]; phase: ("install" | "run")[]; required: boolean; account: "none" | "free" | "paid" }
 export interface IndexVersion {
   version: string; created: string;
@@ -330,7 +330,9 @@ export function servicesOf(chart: Json): IndexService[] {
 export function needsListOf(chart: Json): IndexNeed[] {
   return Object.values(needsOf(chart ?? {})).map(n => {
     const ps = candidates(n);
-    return { id: n.id, kind: n.kind, providers: ps.map(p => p.id), local: ps.some(p => p.local), ...(n.optional ? { optional: true } : {}) };
+    const sites = sitesOf(n);
+    // A browser runs on the host, but its sites are online: such a need is never local.
+    return { id: n.id, kind: n.kind, providers: ps.map(p => p.id), local: ps.some(p => p.local) && !sites.length, ...(n.optional ? { optional: true } : {}), ...(sites.length ? { sites } : {}) };
   });
 }
 

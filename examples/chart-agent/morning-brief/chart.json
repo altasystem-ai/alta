@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "morning-brief",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "kind": "agent",
   "title": {
     "en": "Morning brief",
@@ -10,6 +10,10 @@
   "summary": {
     "en": "An agent that writes to you every morning.",
     "fr": "Un agent qui t'écrit chaque matin."
+  },
+  "changes": {
+    "en": "It can read your inbox in its own browser, once you sign it in to mail.google.com.",
+    "fr": "Il peut lire ta boîte mail dans son propre navigateur, une fois que tu l'as connecté à mail.google.com."
   },
   "author": "someone",
   "license": "MIT",
@@ -69,6 +73,16 @@
       "features": [
         "push"
       ]
+    },
+    "browser": {
+      "why": {
+        "en": "To read your inbox before it writes the brief.",
+        "fr": "Pour lire ta boîte mail avant d'écrire le point."
+      },
+      "sites": [
+        "mail.google.com"
+      ],
+      "optional": true
     }
   },
   "values": {
@@ -99,14 +113,14 @@
       "permissions": {
         "tools": {
           "allow": [
-            "message",
-            "gbrain__recall"
+            "channel.send",
+            "mcp.gbrain.recall",
+            "web.browse"
           ],
           "deny": [
-            "write",
-            "edit",
-            "exec",
-            "browser"
+            "fs.write",
+            "fs.edit",
+            "shell.run"
           ]
         },
         "channels": [

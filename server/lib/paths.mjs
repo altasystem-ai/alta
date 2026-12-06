@@ -14,7 +14,7 @@ export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/w
 export const SAVE = join(SAVE_DIR, "save.json");
 export const DEMO_MAP = join(ROOT, "content/demo/system-map.demo.json");
 // The game's quests are its own (content/branches.json). Another game file is read only when asked for with
-// --branches or WORLD_BRANCHES: the old quest prototype in ~/.openclaw/workspace/prototypes/quests is no longer read by
+// --branches or WORLD_BRANCHES: the old quest prototype in the runtime's workspace (prototypes/quests) is no longer read by
 // default (it is an older alta.game/0.1 file and hid every fix of the guide on a real machine).
 // The Mac app (--packaged) reads only the quests it carries.
 export const BRANCHES_LIVE = PACKAGED ? null : opt("--branches", process.env.WORLD_BRANCHES ?? null);

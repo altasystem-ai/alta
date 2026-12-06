@@ -1,5 +1,5 @@
 // The closed table of executors (PLAN-V2 §3.3): id → file in server/exec/, with its capability, the systems it runs
-// on, whether it runs in a hosted world, what the host must offer, and whether it writes to OpenClaw or Alta. A file
+// on, whether it runs in a hosted world, what the host must offer, and whether it writes to the runtime or Alta. A file
 // not on disk is "not in this version". The core keeps the same list (core/runs/executors.ts): tests compare every
 // field of every row but `file` and `lot`.
 //
@@ -9,13 +9,24 @@
 // installs a missing program) and `progress`. Every row of the plan is declared here once; each later change only adds
 // the executor's file.
 
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 const MAC_LINUX = ["macos", "linux"];
+// The runtimes of this build and the settings a step may change: read from the manifests (runtimes/<id>/runtime.json),
+// as the core does (core/runtimes/registry.ts). Read here, not through server/runtimes/, which loads the adapters' code.
+const RUNTIMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "runtimes");
+const MANIFESTS = (existsSync(RUNTIMES_DIR) ? readdirSync(RUNTIMES_DIR).sort() : []).map(id => {
+  try { const m = JSON.parse(readFileSync(join(RUNTIMES_DIR, id, "runtime.json"), "utf8")); return m?.id === id ? m : null; } catch { return null; }
+}).filter(Boolean);
+const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
 const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
 const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
 const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
-const CONFIG_PATHS = ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"];
+const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
@@ -82,10 +93,10 @@ export const EXECUTORS = [
     args: { tool: SIGNIN_TOOLS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: "^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$", max: 2000, required: false },
       token: { kind: "secret", required: false } } },
   { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
-  { id: "openclaw.config-set", file: "openclaw-config.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
+  { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["openclaw", "alta"] } },
+  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
@@ -122,8 +133,11 @@ export const EXECUTORS = [
   { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
   // No real command verified yet: in the list, its file comes when one is.
   { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
-  { id: "gateway.recover", file: "gateway-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
-  { id: "openclaw.read", file: "openclaw-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lot: "A", card: "none", args: { what: ["update", "memory"] } },
+  { id: "runtime.recover", file: "runtime-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
+  // The runtime itself (alta-runtime §3, §8): installed or updated by its adapter (`runtime.install`, `runtime.update`).
+  ...["runtime.install", "runtime.update"].map(id => ({ id, file: "runtime-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "RT",
+    undo: "command", progress: true, job: true, args: { runtime: RUNTIME_IDS } })),
+  { id: "runtime.read", file: "runtime-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lot: "A", card: "none", args: { what: ["update", "memory"] } },
 ];
 
 export const executorInfo = id => EXECUTORS.find(e => e.id === id) ?? null;

@@ -1,0 +1,264 @@
+"""alta_runtime: the engine reads the runtime manifests (docs/standards/alta-runtime-0.1.md §2).
+
+A runtime is the program that keeps agents alive on the machine (today OpenClaw). Its adapter lives in the Alta OS
+checkout under runtimes/<id>/, with its manifest runtimes/<id>/runtime.json and its chart runtimes/<id>/runtime-<id>/.
+The engine reads the manifests here and nowhere else, as plain JSON (Python 3.9, standard library only):
+
+  runtimes(root)            {id: manifest} of every runtimes/*/runtime.json of the checkout; ManifestError when one is
+                            not valid JSON or fails check_manifest
+  runtime(root, id)         one manifest, or None
+  bound(release)            the runtime a release is bound to: its runtime.id, else "openclaw" (alta-runtime §9)
+  TOOLS                     the Alta tools (§6): one vocabulary for every runtime, the same table as core/runtimes/tools.ts
+  tools_floor(), tools_net(), tools_multi()   the tools a community chart may never allow, that reach the network, that
+                            reach another agent: columns of TOOLS, never a manifest's
+  is_alta_tool(name)        an Alta tool of the table, or mcp.<server>.<tool>
+  units_of(tool, m)         the runtime's own units that give an Alta tool (its manifest's tools.map, tools.mcp)
+  default_tools(*roots)     the default runtime's manifest under one of roots, else its tools block kept here
+                            (DEFAULT_TOOLS, checked equal to the manifest by the tests)
+  native_lists(tools, m)    {allow, deny} of the runtime's own units for an agent's Alta tools (§6 rules 1-3; for a map
+                            of one unit per tool, the chart's lists unit for unit)
+  chart_dir(root, id)       the folder of the runtime's chart (runtimes/<id>/runtime-<id>)
+  check_manifest(m)         [{id, at, msg}] of the core rules the engine also enforces: runtime.schema, runtime.id,
+                            runtime.capabilities, runtime.tools, runtime.unknown-key (core/runtimes/runtime.ts holds
+                            the full set; this is the engine's floor, so a broken manifest never reaches a step)
+"""
+import json
+import os
+import re
+
+SCHEMA = "alta.runtime/0.1"
+DIR = "runtimes"
+MANIFEST = "runtime.json"
+DEFAULT = "openclaw"   # the runtime of every world and release that names none (alta-runtime §9)
+ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
+CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channel", "browser", "mcp", "multi-agent",
+                "permissions.tools", "exec.allowlist", "mind.choice", "mind.local")
+LEVELS = ("native", "assisted", "none")
+KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
+        "tools", "bin", "settings", "extension")
+TOOL_KEYS = ("$comment", "map", "always", "mcp")
+
+
+def _tool(tid, **cols):
+    return dict({"id": tid}, **{k: True for k, v in cols.items() if v})
+
+
+_BOARD = ("list", "read", "create", "comment", "move", "block", "claim", "complete", "dispatch")
+# The Alta tools, in the order of alta-runtime §6 (tests/runtimes.test.ts checks it is core's table).
+TOOLS = (
+    [_tool("fs.read"), _tool("fs.write"), _tool("fs.edit"), _tool("fs.patch"),
+     _tool("shell.run"), _tool("shell.process"), _tool("shell.session", floor=1),
+     _tool("code.run"),
+     _tool("web.browse", net=1), _tool("web.search", net=1), _tool("web.fetch", net=1),
+     _tool("channel.send", net=1),
+     _tool("agent.start", multi=1), _tool("agent.send", multi=1), _tool("agent.spawn", floor=1, multi=1), _tool("agent.wait", multi=1)]
+    + [_tool("board." + v) for v in _BOARD]
+    + [_tool("schedule.manage"), _tool("skills.manage"),
+       _tool("runtime.admin", floor=1),
+       _tool("devices.use"), _tool("canvas.draw"),
+       _tool("secrets.use", floor=1), _tool("computer.use", floor=1),
+       _tool("media.see"), _tool("media.make", net=1), _tool("speech.say"),
+       _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1)])
+TOOL_IDS = tuple(x["id"] for x in TOOLS)
+MCP_TOOL = re.compile(r"^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$")
+UNIT = re.compile(r"^[a-z][a-z0-9_.-]*$")
+
+
+# The tools block of the default runtime's manifest (runtimes/openclaw/runtime.json), for an engine that runs where no
+# manifest is reachable (an Engine checkout copied alone, agents/ inside it): the core agents' Alta tools are still
+# translated to the names OpenClaw has always received. tests/runtimes.test.ts and engine/tests/test_runtimes.py fail
+# when it differs from the manifest; default_tools() prefers the manifest whenever one is found.
+DEFAULT_TOOLS = {"map": {
+    "fs.read": "read", "fs.write": "write", "fs.edit": "edit", "fs.patch": "apply_patch", "shell.run": "exec",
+    "shell.process": "process", "shell.session": "terminal", "web.browse": "browser", "web.search": "web_search",
+    "web.fetch": "web_fetch", "channel.send": "message", "agent.start": "sessions_create",
+    "agent.send": "sessions_send", "agent.spawn": "sessions_spawn", "agent.wait": "agents_wait",
+    "board.list": "workboard_list", "board.read": "workboard_read", "board.create": "workboard_create",
+    "board.comment": "workboard_comment", "board.move": "workboard_move", "board.block": "workboard_block",
+    "board.claim": "workboard_claim", "board.complete": "workboard_complete", "board.dispatch": "workboard_dispatch",
+    "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
+    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer"
+}, "mcp": "{server}__{tool}"}
+
+
+def default_tools(*roots):
+    """The default runtime's manifest for translating tools: the first runtimes/<DEFAULT>/runtime.json under `roots`,
+    else {"id": DEFAULT, "tools": DEFAULT_TOOLS}."""
+    for root in roots:
+        m = runtime(root, DEFAULT) if root else None
+        if m:
+            return m
+    return {"id": DEFAULT, "tools": DEFAULT_TOOLS}
+
+
+def is_alta_tool(name):
+    return isinstance(name, str) and (name in TOOL_IDS or bool(MCP_TOOL.match(name)))
+
+
+def _inner(name):
+    return any(x["id"] == name and x.get("inner") for x in TOOLS)
+
+
+class ManifestError(ValueError):
+    """A runtime.json that is not valid JSON or breaks a rule of alta.runtime/0.1."""
+
+
+def check_manifest(m):
+    """The problems of one manifest, [] when it is valid for the engine: [{id, at, msg}]."""
+    out = []
+
+    def bad(rid, at, msg):
+        out.append({"id": rid, "at": at, "msg": msg})
+
+    if not isinstance(m, dict):
+        bad("runtime.schema", "", "a manifest is a JSON object")
+        return out
+    if m.get("schema") != SCHEMA:
+        bad("runtime.schema", "schema", f"schema must be {SCHEMA}")
+    rid = m.get("id")
+    if not isinstance(rid, str) or not ID_RE.match(rid):
+        bad("runtime.id", "id", "id must match ^[a-z][a-z0-9-]{1,31}$")
+    elif m.get("chart") != f"runtime-{rid}":
+        bad("runtime.id", "chart", f"chart must be runtime-{rid}")
+    caps = m.get("capabilities")
+    if not isinstance(caps, dict):
+        bad("runtime.capabilities", "capabilities", "capabilities must name every capability with its level")
+    else:
+        for c in CAPABILITIES:
+            if c not in caps:
+                bad("runtime.capabilities", f"capabilities.{c}", f"capability {c} is missing")
+            elif caps[c] not in LEVELS:
+                bad("runtime.capabilities", f"capabilities.{c}", f"level must be one of {', '.join(LEVELS)}")
+        for c in caps:
+            if c not in CAPABILITIES:
+                bad("runtime.capabilities", f"capabilities.{c}", f"unknown capability {c}")
+    tools = m.get("tools")
+    if not isinstance(tools, dict) or not isinstance(tools.get("map"), dict):
+        bad("runtime.tools", "tools", "tools.map must give each Alta tool its own unit or units")
+    else:
+        for k in tools:
+            if k not in TOOL_KEYS:
+                bad("runtime.unknown-key", f"tools.{k}", f"unknown key {k}")
+        for tool, units in tools["map"].items():
+            if tool == "$comment":
+                continue
+            us = [units] if isinstance(units, str) else units
+            if not is_alta_tool(tool):
+                bad("runtime.tools", f"tools.map.{tool}", f"{tool} is not an Alta tool")
+            elif not isinstance(us, list) or not us or not all(isinstance(u, str) and UNIT.match(u) for u in us):
+                bad("runtime.tools", f"tools.map.{tool}", "a unit, or a list of units")
+        for x in tools.get("always") or []:
+            if not _inner(x):
+                bad("runtime.tools", "tools.always", f"{x} is not an inner tool")
+        mcp = tools.get("mcp")
+        if mcp is not None and not (isinstance(mcp, str) and "{server}" in mcp and "{tool}" in mcp
+                                    and UNIT.match(mcp.replace("{server}", "s").replace("{tool}", "t"))):
+            bad("runtime.tools", "tools.mcp", "how it names an MCP tool, with {server} and {tool}")
+    for k in m:
+        if k not in KEYS:
+            bad("runtime.unknown-key", k, f"unknown key {k}")
+    return out
+
+
+def _load(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = json.load(f)
+    except (OSError, ValueError) as e:
+        raise ManifestError(f"{path}: {e}")
+    problems = check_manifest(m)
+    if problems:
+        raise ManifestError(f"{path}: " + "; ".join(f"{p['id']} {p['at']}: {p['msg']}" for p in problems))
+    folder = os.path.basename(os.path.dirname(path))
+    if m["id"] != folder:
+        raise ManifestError(f"{path}: id {m['id']} is not its folder's name {folder}")
+    return m
+
+
+def runtimes(root):
+    """{id: manifest} of the checkout's runtimes, by id (empty when it has no runtimes folder)."""
+    d = os.path.join(root, DIR)
+    out = {}
+    if not os.path.isdir(d):
+        return out
+    for name in sorted(os.listdir(d)):
+        p = os.path.join(d, name, MANIFEST)
+        if name.startswith(".") or not os.path.isfile(p):
+            continue
+        m = _load(p)
+        out[m["id"]] = m
+    return out
+
+
+def runtime(root, rid):
+    """One manifest by id, or None."""
+    if not isinstance(rid, str) or not ID_RE.match(rid):
+        return None
+    p = os.path.join(root, DIR, rid, MANIFEST)
+    return _load(p) if os.path.isfile(p) else None
+
+
+def bound(release):
+    """The runtime id a release is bound to: release["runtime"]["id"], else the default ("openclaw")."""
+    rt = (release or {}).get("runtime") if isinstance(release, dict) else None
+    rid = rt.get("id") if isinstance(rt, dict) else None
+    return rid if isinstance(rid, str) and ID_RE.match(rid) else DEFAULT
+
+
+def tools_floor(root=None):
+    """The tools a community chart may never allow: the column Floor of TOOLS (never a manifest's; root is not read)."""
+    return [x["id"] for x in TOOLS if x.get("floor")]
+
+
+def tools_net(root=None):
+    return [x["id"] for x in TOOLS if x.get("net")]
+
+
+def tools_multi(root=None):
+    return [x["id"] for x in TOOLS if x.get("multi")]
+
+
+def _uniq(xs):
+    out = []
+    for x in xs:
+        if x not in out:
+            out.append(x)
+    return out
+
+
+def units_of(tool, m):
+    """The units a manifest gives an Alta tool ([] when it has none)."""
+    block = (m or {}).get("tools") or {}
+    mp = block.get("map") if isinstance(block.get("map"), dict) else {}
+    if tool in mp:
+        us = mp[tool]
+        return _uniq([us] if isinstance(us, str) else [u for u in us or [] if isinstance(u, str)])
+    x = MCP_TOOL.match(tool) if isinstance(tool, str) else None
+    if x and isinstance(block.get("mcp"), str):
+        return [block["mcp"].replace("{server}", x.group(1)).replace("{tool}", x.group(2))]
+    return []
+
+
+def native_lists(tools, m):
+    """The runtime's own lists for an agent's Alta tools {allow, deny} (alta-runtime §6, as runtimes/lib/tools.mjs):
+    allow, the units on, in the order of allow (a unit is on when every tool mapped to it is allowed; a tool in both
+    lists is denied); deny, the units of the denied tools, in the order of deny."""
+    deny = _uniq([x for x in (tools or {}).get("deny") or [] if isinstance(x, str)])
+    allow = [x for x in _uniq([x for x in (tools or {}).get("allow") or [] if isinstance(x, str)]) if x not in deny]
+    block = (m or {}).get("tools") or {}
+    mp = block.get("map") if isinstance(block.get("map"), dict) else {}
+    owners = {}
+    for tool, us in mp.items():
+        for u in [us] if isinstance(us, str) else us or []:
+            owners.setdefault(u, []).append(tool)
+    for tool in allow + deny:
+        if MCP_TOOL.match(tool) and tool not in mp:
+            for u in units_of(tool, m):
+                owners.setdefault(u, []).append(tool)
+    on = _uniq([u for tool in allow for u in units_of(tool, m) if all(o in allow for o in owners.get(u, []))])
+    return {"allow": on, "deny": _uniq([u for tool in deny for u in units_of(tool, m)])}
+
+
+def chart_dir(root, rid):
+    """The folder of the chart that installs a runtime: runtimes/<id>/runtime-<id>."""
+    return os.path.join(root, DIR, rid, f"runtime-{rid}")

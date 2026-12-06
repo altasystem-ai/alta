@@ -1,4 +1,4 @@
-// Executor gateway.recover (docs/standards/alta-chart-0.1.md §13): the engine's recovery of a Gateway whose lock is held
+// Repair runtime.recover of OpenClaw (was gateway.recover) (docs/standards/alta-chart-0.1.md §13): the engine's recovery of a Gateway whose lock is held
 // by a process that died (engine/scripts/run/pulse.py `gateway-recover`). Every safety check is the engine's own: no
 // holder, a live holder, an update or a doctor running, a listener on the port… and it refuses (exit 3), changing
 // nothing. Only when all hold does it clear the lock once and restart the Gateway through the app that hosts it.
@@ -10,9 +10,9 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { bin } from "../lib/bins.mjs";
-import { HOME, ROOT } from "../lib/paths.mjs";
-import { runProgram } from "./proc.mjs";
+import { bin } from "../../../server/lib/bins.mjs";
+import { HOME, ROOT } from "../../../server/lib/paths.mjs";
+import { runProgram } from "../../../server/exec/proc.mjs";
 
 const say = (en, fr) => ({ en, fr });
 const EXIT = { 0: "ok", 1: "failed", 3: "refused" };
@@ -27,7 +27,7 @@ export function pulseScript() {
 }
 
 export default {
-  id: "gateway.recover",
+  id: "runtime.recover",
   validate(a) { return Object.keys(a ?? {}).map(k => `unknown argument ${k}`); },
   async probe() { return { script: pulseScript(), python: bin("python3.13").includes("/") }; },
   plan(_a, probe) {

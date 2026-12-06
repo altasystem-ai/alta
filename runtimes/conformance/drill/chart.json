@@ -1,0 +1,181 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "drill",
+  "version": "0.1.0",
+  "kind": "team",
+  "title": {
+    "en": "Drill (conformance)",
+    "fr": "Exercice (conformité)"
+  },
+  "summary": {
+    "en": "Two agents that talk to each other, a required daily automation and a chat channel: blocked on a runtime without schedules.",
+    "fr": "Deux agents qui se parlent, une automatisation quotidienne obligatoire et une messagerie : bloqué sur un runtime sans horaires."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local-first",
+  "$comment": "Conformance chart of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11): the expected result is in ../expect.json.",
+  "needs": {
+    "mind": {},
+    "channel": {}
+  },
+  "agents": [
+    {
+      "id": "caller",
+      "name": {
+        "en": "Caller",
+        "fr": "Appelant"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "channel.send",
+            "agent.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      },
+      "channel": "need:channel"
+    },
+    {
+      "id": "runner",
+      "name": {
+        "en": "Runner",
+        "fr": "Coureur"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "agent.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "drill-daily",
+      "title": {
+        "en": "Daily drill",
+        "fr": "L'exercice du jour"
+      },
+      "agent": "caller",
+      "schedule": {
+        "daily": "08:00"
+      },
+      "message": "automations/drill-daily.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "caller",
+      "do": "agent.create",
+      "args": {
+        "agent": "caller"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "caller"
+        }
+      ]
+    },
+    {
+      "id": "runner",
+      "do": "agent.create",
+      "args": {
+        "agent": "runner"
+      },
+      "requires": [
+        "caller"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "runner"
+        }
+      ]
+    },
+    {
+      "id": "daily",
+      "do": "automation.enable",
+      "args": {
+        "key": "drill-daily"
+      },
+      "requires": [
+        "runner"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "drill-daily",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "caller"
+      },
+      {
+        "type": "agent",
+        "id": "runner"
+      },
+      {
+        "type": "automation",
+        "key": "drill-daily",
+        "enabled": true
+      }
+    ]
+  }
+}

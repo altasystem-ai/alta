@@ -1,0 +1,92 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "hello",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Hello (conformance)",
+    "fr": "Bonjour (conformité)"
+  },
+  "summary": {
+    "en": "One agent with its files and a mind: the smallest chart every runtime must run.",
+    "fr": "Un agent avec ses fichiers et un esprit : le plus petit chart que tout runtime doit faire tourner."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local-first",
+  "$comment": "Conformance chart of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11): the expected result is in ../expect.json.",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "hello",
+      "name": {
+        "en": "Hello",
+        "fr": "Bonjour"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "channel.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "hello",
+      "do": "agent.create",
+      "args": {
+        "agent": "hello"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "hello"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "hello"
+      }
+    ]
+  }
+}

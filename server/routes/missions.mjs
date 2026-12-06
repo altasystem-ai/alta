@@ -1,4 +1,4 @@
-// Missions over HTTP (PLAN-V2 §3.3, lot M). Sending writes to OpenClaw (a session of the agent): capability `ask`,
+// Missions over HTTP (PLAN-V2 §3.3, lot M). Sending writes to the runtime (a session of the agent): capability `ask`,
 // refused unless the owner started the server with --allow-ask; the owner's click on "Send", under the shown text,
 // is the agreement. Reading the missions and archiving one that came back need no capability (the game's own file).
 //

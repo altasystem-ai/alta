@@ -167,7 +167,7 @@ describe("mac.open-pane and app.open", () => {
   it("app.open opens OpenClaw by its bundle id; an app that is not there is blocked and nothing opens", async () => {
     const e = engine({});
     const n = calls(home).length;
-    const p = await e.plan("app.open", { app: "openclaw" });
+    const p = await e.plan("app.open", { app: "runtime" });
     expect(p.card.command).toBe("open -b ai.openclaw.mac");
     expect(p.card.blocked).toBeUndefined();
     expect((await e.run(p.planId, { agree: true, wait: true })).result).toMatchObject({ ok: true, opened: true });
@@ -181,7 +181,7 @@ describe("mac.open-pane and app.open", () => {
   it("a hosted world: 409 before any probe, for both", async () => {
     const hosted = { os: "macos", arch: "arm64", mode: "hosted", has: [] };
     await expect(engine({}, hosted).plan("mac.open-pane", { pane: "microphone" })).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });
-    await expect(engine({}, hosted).plan("app.open", { app: "openclaw" })).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });
+    await expect(engine({}, hosted).plan("app.open", { app: "runtime" })).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });
     await expect(engine({}, { ...hosted, os: "linux", mode: "local", has: ["gui"] }).plan("mac.open-pane", { pane: "microphone" })).rejects.toMatchObject({ status: 409, body: { reason: "os" } });
   });
 });

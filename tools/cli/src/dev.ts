@@ -1,7 +1,7 @@
 // `alta dev <dir>`: plays the game in demo with the local content, read only. It never touches the repository: it
 // stages a copy of the game in a temporary folder (client, core, content, universes, server, the fake programs), puts
 // the content in its place, builds the client there and runs the server in demo, sandboxed (temporary home, fake
-// programs only: no real `openclaw`, nothing written outside the stage).
+// programs only: no real runtime, nothing written outside the stage).
 //
 //   quest pack (alta.quests)  → content/quests/dev-<name>.json      game (alta.game)   → content/branches.json
 //   guide (alta.onboarding)   → the guide of every world             scenes (alta.cinematics) → the scenes of every world
@@ -21,7 +21,7 @@ import { readJson, repoRoot } from "./repo";
 export interface Stage { dir: string; placed: string[]; universe?: string; check: CheckReport }
 
 // packages/ui and ui-core: the game draws its quest panel with them.
-const COPY = ["client", "core", "content", "universes", "server", "tests/fakes", "packages/ui", "packages/ui-core", "vite.config.ts", "package.json", "tsconfig.json"];
+const COPY = ["client", "core", "runtimes", "content", "universes", "server", "tests/fakes", "packages/ui", "packages/ui-core", "vite.config.ts", "package.json", "tsconfig.json"];
 const json = (v: unknown) => JSON.stringify(v, null, 1) + "\n";
 const FONT_FAMILIES: Record<string, string> = {
   grotesk: "ui-sans-serif, system-ui, sans-serif", serif: "ui-serif, Georgia, serif", mono: "ui-monospace, Menlo, monospace", rounded: "ui-rounded, system-ui, sans-serif",
@@ -49,7 +49,7 @@ export async function prepare(dir: string, opts: { cwd?: string; root?: string }
   if (!report.ok) throw Object.assign(new Error(`the content does not pass alta lint:\n${formatCheck(report)}`), { report });
   // The real path: the server only starts when the path it is run by is its own (no /var → /private/var link).
   const stage = realpathSync(mkdtempSync(join(tmpdir(), "alta-dev-")));
-  for (const p of COPY) if (existsSync(join(root, p))) cpSync(join(root, p), join(stage, p), { recursive: true, filter: (src: string) => !/(^|\/)(node_modules|dist)(\/|$)/.test(src.slice(root.length)) });
+  for (const p of COPY) if (existsSync(join(root, p))) cpSync(join(root, p), join(stage, p), { recursive: true, verbatimSymlinks: true, filter: (src: string) => !/(^|\/)(node_modules|dist)(\/|$)/.test(src.slice(root.length)) });
   symlinkSync(join(root, "node_modules"), join(stage, "node_modules"));
   // The world creator's library, built here and copied with its build: the staged server lists and forges worlds
   // through it (/api/universes), and its sources are not staged, so the copy is never rebuilt there.
@@ -106,7 +106,7 @@ export function stageEnv(stage: string, token?: string): Record<string, string> 
   mkdirSync(home, { recursive: true });
   const fakes = join(stage, "tests", "fakes");
   return {
-    WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(fakes, "bin"), WORLD_OPENCLAW: join(fakes, "openclaw", "openclaw"),
+    WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(fakes, "bin"),
     FAKE_LOG: join(home, "calls.jsonl"), ...(token ? { WORLD_TOKEN: token } : {}),
   };
 }

@@ -11,5 +11,16 @@
   "hosted.panel.opening": "Ouverture de la page de paiement…",
   "hosted.panel.none": "Garder un monde ouvre bientôt.",
   "hosted.panel.error": "La page de paiement ne s'est pas ouverte : {why}",
-  "hosted.back.kept": "Merci. Ton monde passe sur sa nouvelle machine : il revient dans une minute."
+  "hosted.back.kept": "Merci. Ton monde passe sur sa nouvelle machine : il revient dans une minute.",
+  "hosted.browser.tab": "Navigateur",
+  "hosted.browser.title": "Le navigateur de ton agent",
+  "hosted.browser.gloss": "Voici le navigateur que ton agent utilise, en direct. Connecte-toi à tes sites ici toi-même, une fois : ton agent travaille ensuite avec eux, et la session reste dans ton monde.",
+  "hosted.browser.site.google": "Google (Gmail, Agenda)",
+  "hosted.browser.site.remarkable": "reMarkable",
+  "hosted.browser.site.github": "GitHub",
+  "hosted.browser.address": "Adresse à ouvrir",
+  "hosted.browser.go": "Ouvrir",
+  "hosted.browser.opening": "Ouverture…",
+  "hosted.browser.error": "Impossible de l'ouvrir : {why}",
+  "hosted.browser.safe": "Ce que tu tapes ici va directement au site. Ça ne passe jamais par le jeu, et personne d'autre ne le voit."
 }
