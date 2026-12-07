@@ -1,6 +1,7 @@
 # Alta backup scope: what gets backed up (one path or glob per line, ~ expanded). Changing it is A1 (72 h veto).
 ~/alta_system
-~/.openclaw
+# the runtime's home (engine/lib/alta_runtime.py: ~/.openclaw, a profile's ~/.openclaw-<profile>, or ALTA_RUNTIME_HOME)
+{{RUNTIME_HOME}}
 ~/Library/LaunchAgents/ai.altasystem.*
 # database pre-dumps written by `alta-backup dump` just before each backup
 ~/.local/share/backup/dumps

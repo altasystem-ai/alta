@@ -183,6 +183,32 @@ def select_profile(env=None, root=None):
     return {var: prof}
 
 
+def profile_env(env=None, root=None):
+    """What a job started outside this process (a LaunchAgent) needs to work on the same install: with
+    ALTA_RUNTIME_PROFILE, {"ALTA_RUNTIME_PROFILE": p, <profile.env>: p} (and ALTA_RUNTIME when it is not the default);
+    without a profile, {} (a default install's jobs carry nothing more)."""
+    env = os.environ if env is None else env
+    prof = env.get("ALTA_RUNTIME_PROFILE") or ""
+    if not prof:
+        return {}
+    e = {k: env[k] for k in ("HOME", "ALTA_RUNTIME") if env.get(k)}
+    e["ALTA_RUNTIME_PROFILE"] = prof
+    select_profile(e, root)   # refuses a malformed profile; adds the runtime's own variable
+    e.pop("HOME", None)
+    if e.get("ALTA_RUNTIME") == DEFAULT:
+        e.pop("ALTA_RUNTIME")
+    return e
+
+
+HOME_PLACEHOLDER = "{{RUNTIME_HOME}}"
+
+
+def expand_home(text, env=None):
+    """A line of an engine file that names the runtime's folder ({{RUNTIME_HOME}}, e.g. the backup scope), with it
+    replaced by runtime_home(); text without it is returned as is."""
+    return text.replace(HOME_PLACEHOLDER, runtime_home(env)) if HOME_PLACEHOLDER in text else text
+
+
 def runtime_path(*parts, env=None):
     """A path under the runtime's home (runtime_home)."""
     return os.path.join(runtime_home(env), *parts)
@@ -386,14 +412,28 @@ def chart_dir(root, rid):
     return os.path.join(root, DIR, rid, f"runtime-{rid}")
 
 
+def shell_lines(env=None, root=None):
+    """For a shell script: `RUNTIME_HOME=…`, `RUNTIME_BIN=…` (the manifest's `bin`, joined by `:`) and, with a profile,
+    `export <profile.env>=…` (select_profile). Values quoted for sh/zsh; the script evals them."""
+    import shlex
+    env = dict(os.environ if env is None else env)
+    home = runtime_home(env, root)
+    out = [f"RUNTIME_HOME={shlex.quote(home)}", f"RUNTIME_BIN={shlex.quote(':'.join(runtime_bins(env, root)))}"]
+    out += [f"export {k}={shlex.quote(v)}" for k, v in select_profile(env, root).items()]
+    return out
+
+
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) >= 2 and sys.argv[1] == "home":
-        try:
+    cmd = sys.argv[1] if len(sys.argv) >= 2 else ""
+    try:
+        if cmd == "home":
             print(runtime_home(tilde="--tilde" in sys.argv[2:]))
-        except ValueError as e:
-            print(f"alta_runtime: {e}", file=sys.stderr)
-            sys.exit(2)
-    else:
-        print("usage: alta_runtime.py home [--tilde]", file=sys.stderr)
-        sys.exit(64)
+        elif cmd == "shell":
+            print("\n".join(shell_lines()))
+        else:
+            print("usage: alta_runtime.py home [--tilde] | shell", file=sys.stderr)
+            sys.exit(64)
+    except ValueError as e:
+        print(f"alta_runtime: {e}", file=sys.stderr)
+        sys.exit(2)

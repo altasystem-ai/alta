@@ -26,6 +26,11 @@ describe("panel: when it opens", () => {
     expect(play([need("base", "agree"), need("base", "running"), { type: "open" }]).state).toBe("open");
     expect(play([need("base", "agree"), { type: "open", view: "chain" }, need("base", "running")]).state).toBe("open");
   });
+  it("the step planned again while the person types (its form changed) keeps it open; another step's none closes it", () => {
+    expect(play([need("name", "agree"), need("name", "none")]).state).toBe("open");
+    expect(play([need("name", "agree"), need("name", "none"), need("name", "agree")]).state).toBe("open");
+    expect(play([need("name", "agree"), need("memory", "none")]).state).toBe("closed");
+  });
   it("the person closes it: closed until the next ask; the views swap and opening by hand is remembered", () => {
     const s = play([need("base", "agree"), { type: "close" }]);
     expect([s.state, s.byPerson]).toEqual(["closed", false]);

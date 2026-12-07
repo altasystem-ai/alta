@@ -256,7 +256,19 @@ fi
 # is left unmarked: the game then offers to set it aside first (alta-fresh-start). Files only, nothing run; the same
 # signs as `alta-fresh-start check`.
 mark_clean_start() {
-  local st="$HOME/.local/state/alta" n
+  local st="$HOME/.local/state/alta" n rh="${ALTA_RUNTIME_HOME:-}"
+  # The runtime's home (alta-runtime §2.3), as alta-fresh-start reads it: ALTA_RUNTIME_HOME when the server gives it,
+  # else OpenClaw's default, a profile's own (~/.openclaw-<profile>) with ALTA_RUNTIME_PROFILE. The engine that reads
+  # the manifest is not here yet, so its default is written once, here (allowed in engine/tests/test_runtime_home_guard.py).
+  if [ -z "$rh" ]; then
+    case "${ALTA_RUNTIME_PROFILE:-}" in
+      "") ;;
+      [a-z]*) printf '%s' "$ALTA_RUNTIME_PROFILE" | grep -qE '^[a-z][a-z0-9-]{0,31}$' \
+                || { warn "clean start: not noted (ALTA_RUNTIME_PROFILE: a lowercase name)"; return 0; } ;;
+      *) warn "clean start: not noted (ALTA_RUNTIME_PROFILE: a lowercase name)"; return 0 ;;
+    esac
+    rh="$HOME/.openclaw${ALTA_RUNTIME_PROFILE:+-$ALTA_RUNTIME_PROFILE}"
+  fi
   if [ -f "$st/fresh-start.json" ]; then ok "clean start: already noted"; return 0; fi
   for n in "$HOME"/Library/LaunchAgents/*.plist; do
     [ -e "$n" ] || continue
@@ -264,7 +276,7 @@ mark_clean_start() {
       ok "clean start: a previous install is here (it can be set aside first)"; return 0
     fi
   done
-  for n in "$HOME"/.openclaw/* "$HOME"/.openclaw/.[!.]*; do
+  for n in "$rh"/* "$rh"/.[!.]*; do
     [ -e "$n" ] || continue
     case "${n##*/}" in bin|.DS_Store) ;; *) ok "clean start: a previous install is here (it can be set aside first)"; return 0 ;; esac
   done

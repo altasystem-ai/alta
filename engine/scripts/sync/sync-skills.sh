@@ -7,7 +7,8 @@ set -euo pipefail
 # Owner OS repo: ALTA_OS_REPO, then ~/.config/alta/system.toml os_repo, then this checkout (lib/alta_owner.py).
 _res=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_owner.py" "${0:A:h:h:h}") || exit 2
 OS_REPO=${${(f)_res}[1]#os_repo$'\t'}
-SRC="${ALTA_WORKSHOP_SKILLS:-$HOME/.openclaw/agents/main/agent/workshop-skills}"
+_rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" shell) || exit 2; eval "$_rt"   # RUNTIME_HOME (engine/lib/alta_runtime.py)
+SRC="${ALTA_WORKSHOP_SKILLS:-$RUNTIME_HOME/agents/main/agent/workshop-skills}"
 DST="$OS_REPO/skills"
 [ -d "$SRC" ] || { echo "FAIL source missing: $SRC"; exit 2; }
 # Skills shipped by a module of Alta OS (modules/<id>/skills/<name>/, or ALTA_WORKFLOWS_DIR / ALTA_PACKAGES_DIR) are not the owner's: they are left out of the core mirror (removed from it on sync) and the live copy

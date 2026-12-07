@@ -24,8 +24,11 @@ Never sends messages, never edits state; the only write is `openclaw workboard c
 import json, os, subprocess, sys, time
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_runtime as RT  # noqa: E402  where the runtime lives and its programs (manifest `bin`)
 HOME = os.path.expanduser("~")
-ENV = dict(os.environ, PATH=f"{HOME}/.local/bin:{HOME}/.openclaw/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+ENV = dict(os.environ, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins(), "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"]))
+RT.select_profile(ENV)   # the runtime started here is the profile's install
 DEFAULTS = {"verify_job": "Memory · state verify", "index_job_prefix": "Memory Dreaming", "max_age_h": 26}
 LABEL = "src:state-watch"
 

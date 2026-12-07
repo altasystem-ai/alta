@@ -22,7 +22,8 @@ else bad "nothing listening on 127.0.0.1:$PORT"; fi
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | grep -q -E "\*:$PORT|0\.0\.0\.0:$PORT"; then bad "listens on all interfaces (expected loopback only)"; fi
 code=$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://127.0.0.1:$PORT/mcp" 2>/dev/null || echo 000)
 [[ "$code" != 000 ]] && ok "HTTP answers on /mcp ($code)" || bad "no HTTP answer on /mcp"
-OC_CFG="${OPENCLAW_CONFIG:-$HOME/.openclaw/openclaw.json}"
+_rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" shell) || exit 2; eval "$_rt"   # RUNTIME_HOME, RUNTIME_BIN (engine/lib/alta_runtime.py)
+OC_CFG="${OPENCLAW_CONFIG:-$RUNTIME_HOME/openclaw.json}"
 url=$(python3 -I -c 'import json,sys; print((json.load(open(sys.argv[1])).get("mcp",{}).get("servers",{}).get("gbrain") or {}).get("url",""))' "$OC_CFG" 2>/dev/null)
 [[ "$url" == "http://127.0.0.1:$PORT/mcp" ]] && ok "openclaw gbrain -> $url" || bad "openclaw gbrain entry is not the shared server (url='${url:-none}')"
 # Only stdio serves spawned by the OpenClaw Gateway count; interactive Claude Code sessions keep their own (out of scope).
