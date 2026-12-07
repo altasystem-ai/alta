@@ -44,7 +44,7 @@ thinking with it. "Connect {runtime} to your Claude subscription": the runtime's
 from the provider's row. Undefined for any other need.
 
 ```ts
-function bindPart(b: Binding, runtime?: string, after?: string): ChartPart | undefined
+function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined
 ```
 
 ### `connects` <Badge type="info" text="function" />

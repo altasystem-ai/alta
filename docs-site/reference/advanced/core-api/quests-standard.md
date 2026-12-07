@@ -685,18 +685,20 @@ const LEAD_MAX = 200
 
 ### `checkGame` <Badge type="info" text="function" />
 
-Problems of a game file (empty = playable). Covers the rules of 0.1, 0.2 and 0.3, by the version it declares.
+Problems of a game file (empty = playable). Covers the rules of 0.1, 0.2 and 0.3, by the version it declares. 
+ `generated`: uids of quests the game generates from a chart (`chartToQuests`): they may write a chart's values.
 
 ```ts
-function checkGame(g: Game): string[]
+function checkGame(g: Game, o: { generated?: ReadonlySet<string> } = {}): string[]
 ```
 
 ### `checkFragment` <Badge type="info" text="function" />
 
-Problems of a quest fragment against the game it joins (empty = it can be merged).
+Problems of a quest fragment against the game it joins (empty = it can be merged). `generated`: the fragment comes
+from `chartToQuests` (never from a file): its value steps write the chart's release (`saves: "values.<id>"`).
 
 ```ts
-function checkFragment(f: QuestFragment, g: Game): string[]
+function checkFragment(f: QuestFragment, g: Game, o: { generated?: boolean } = {}): string[]
 ```
 
 ### `nextQuest` <Badge type="info" text="function" />

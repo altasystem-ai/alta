@@ -23,7 +23,8 @@ function installAltaOs() {
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
 
 // The repairs alta-os carries for the providers its needs may take (generated from core/charts/needs.ts): always asked.
-const NEED_REPAIRS = [["need-claude-again", false, false], ["need-telegram-reconnect", false, false], ["need-telegram-pair", false, false]];
+// Its channel prefers the game's own inbox (no repair); the mind recommends Claude.
+const NEED_REPAIRS = [["need-claude-again", false, false]];
 
 describe("the guard loop", () => {
   const T = Date.parse("2026-12-06T03:00:00Z");

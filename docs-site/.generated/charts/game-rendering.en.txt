@@ -1,6 +1,6 @@
 | In the chart | In the game | How |
 | --- | --- | --- |
-| release (install) | quest | `<branch>.<chart>.install`: the owner's yes, then the charts required, sign-ins, parts and proofs, in order |
+| release (install) | quest | `<branch>.<chart>.install`: the owner's yes (the release is written then), the charts required, then each part preceded by the needs, sign-ins and values it waits for, then the proofs |
 | uninstall | quest | `<branch>.<chart>.remove`: each part's undo, in reverse order |
 | rollback | quest | `<branch>.<chart>.rollback`: the owner's yes, then the parts and proofs of the revision gone back to |
 | part | quest step | an action step: its executor's plan card, then the owner's yes |
@@ -9,4 +9,5 @@
 | requires | talent tree | a check step per chart required: the tree shows what unlocks what |
 | capability | skill | what the chart lets the agents do, shown as a skill once its proofs hold |
 | locality, services | a line and a list on the consent step | how much it needs the network, then each online service that applies: why, account or not, what leaves the machine |
-| need | a line on the consent step, then sign-in steps | which provider each need is bound to ("will think with your Claude subscription · change"), then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime ("Connect {runtime} to your Claude subscription", the runtime named by its manifest title) |
+| value | quest step | `value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and "change" |
+| need | a line on the consent step, a choice step, then sign-in steps | the consent step says which provider each need is bound to ("will think with your Claude subscription · change"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits ("change" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime ("Connect {runtime} to your Claude subscription", the runtime named by its manifest title) |

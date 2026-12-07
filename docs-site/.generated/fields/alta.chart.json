@@ -1310,6 +1310,20 @@
      "description": "Only when a value is one of a list."
     },
     {
+     "name": "host",
+     "anchor": "part-host",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
      "name": "resources",
      "anchor": "part-resources",
      "depth": 0,

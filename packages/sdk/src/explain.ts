@@ -132,7 +132,8 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): signin\.cli (tool|flow|hosts|token|proof)\b/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3] === "proof" ? "check" : `run.args.${m[3]}`), rule: `signin.${m[3]}`, guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): model check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.mind"), rule: "check.model", guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): seen check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.key"), rule: "check.seen" })],
-  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|transcription) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
+  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
+  [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
   // alta.game/0.3: inputs, references, human, provenBy.
   [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],
