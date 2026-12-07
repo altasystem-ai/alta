@@ -188,7 +188,9 @@ Driven through the dispatcher (`server/runtimes/index.mjs` `call("hermes", …)`
 | `send hello "Reply with exactly the words: hello from hermes"` | `{ ok: true, reply: "hello from hermes" }`, 17.7 s: **a real model turn** |
 | `automation.set once` clock-daily (paused) | a one-shot job ran 110 s later, `last_status: ok`, output "Sunday, 2026-12-06 07:43 UTC"; the job itself still paused: **a real automation run** |
 | `automation.set on`, `off`, `off` again; `check automation` | ok, ok, `changed: false`; pass (on), pass (off) |
-| `repair service.restart` | `hermes gateway restart --yes`, 7.6 s; alive passes |
+| `repair service.restart` | `hermes gateway restart --yes`, 7.6 s; alive passes (before the rule below) |
+| `repair runtime.recover`, gateway running (2026-12-08) | plan `blocked`; apply `{ ok: false, error: "refused: Hermes' gateway is alive…" }` in 1 ms, nothing run, same pid |
+| … after `hermes gateway stop` (state `stopped`, pid gone; alive fails) | plan not blocked; apply `hermes gateway restart` (no `--yes`), `{ ok: true }` in 6.8 s; alive passes, the gateway supervised by launchd again |
 
 Then `WORLD_HOME=$HOME node tools/cli/bin/alta.mjs runtime test hermes --live`: **conformant, 0 failed, 34 checked**
 (hello and clock rendered, checked, located, clock's automation on and off, removed to the archive, checked gone;
