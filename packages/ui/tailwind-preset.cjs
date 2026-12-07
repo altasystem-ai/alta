@@ -98,6 +98,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-bubble", '& [data-part="bubble"]');
   addVariant("aui-part-caret", '& [data-part="caret"]');
   addVariant("aui-part-chain", '& [data-part="chain"]');
+  addVariant("aui-part-change", '& [data-part="change"]');
   addVariant("aui-part-check", '& [data-part="check"]');
   addVariant("aui-part-check-note", '& [data-part="check-note"]');
   addVariant("aui-part-check-row", '& [data-part="check-row"]');
@@ -126,6 +127,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-confirm", '& [data-part="confirm"]');
   addVariant("aui-part-connector", '& [data-part="connector"]');
   addVariant("aui-part-consent", '& [data-part="consent"]');
+  addVariant("aui-part-consent-text", '& [data-part="consent-text"]');
   addVariant("aui-part-continue", '& [data-part="continue"]');
   addVariant("aui-part-control", '& [data-part="control"]');
   addVariant("aui-part-controls", '& [data-part="controls"]');
@@ -215,6 +217,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-qr", '& [data-part="qr"]');
   addVariant("aui-part-reason", '& [data-part="reason"]');
   addVariant("aui-part-recheck", '& [data-part="recheck"]');
+  addVariant("aui-part-release-note", '& [data-part="release-note"]');
   addVariant("aui-part-require", '& [data-part="require"]');
   addVariant("aui-part-retry", '& [data-part="retry"]');
   addVariant("aui-part-reveal", '& [data-part="reveal"]');
@@ -250,6 +253,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-step-body", '& [data-part="step-body"]');
   addVariant("aui-part-step-count", '& [data-part="step-count"]');
   addVariant("aui-part-step-head", '& [data-part="step-head"]');
+  addVariant("aui-part-step-headrow", '& [data-part="step-headrow"]');
   addVariant("aui-part-step-main", '& [data-part="step-main"]');
   addVariant("aui-part-step-note", '& [data-part="step-note"]');
   addVariant("aui-part-step-seal", '& [data-part="step-seal"]');

@@ -72,11 +72,11 @@ A player arrives in one of two ways: they download Alta on their machine, or the
 
 <Step title="Tell a quest in your words" id="quest">
 
-A `quest` beat plays a quest of the game. Under `steps`, give a line per step, keyed by the step's `id`. A step can ask for a value (`input`, kept under `saves`) and answer once done with `sayDone`, where `{name}` is the answer.
+A `quest` beat plays a quest of the game. Under `steps`, give a line per step, keyed by the step's `id`. A quest that installs a chart (`from`) names its steps by the ids the chart gives them (`value-name`, `part-main`): a step can answer once done with `sayDone`, where `{name}` is the name given.
 
 <template #code>
 
-<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/name -->
+<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/part-main -->
 ```json [my-guide/onboarding.json]
 (drawn from the example)
 ```

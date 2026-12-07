@@ -266,7 +266,7 @@ describe("examples/axes: one onboarding variant per marketing axis", () => {
   it("play: the quests it plays still show technical words, the guide cannot reword them (GAPS G06)", () => {
     const played = ex("axes/play/onboarding.play.json").beats.map((b: any) => b.quest).filter(Boolean) as string[];
     const shown = allQuests(base).filter(x => played.includes(x.q.uid)).flatMap(x => [x.q.title, ...x.q.steps.map(s => s.title)]).map(t => t?.en ?? "").join(" \n ");
-    expect(TECH.filter(w => words(shown).includes(w)).sort()).toEqual(["daemon", "installer", "model", "powershell", "setup", "terminal"]);
+    expect(TECH.filter(w => words(shown).includes(w)).sort()).toEqual(["daemon", "installer", "powershell", "setup", "terminal"]);
   });
   it("signal: universes/ember has no onboarding.json; the play axis falls back to the neutral guide (GAPS G34)", () =>
     expect(existsSync(join(ROOT, "universes/ember/onboarding.json"))).toBe(false));

@@ -30,6 +30,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-proof` | `step` | `machine`, `word` |
 | `data-open` | `step` | présent ou absent |
 | `data-fresh` | `step` | présent ou absent |
+| `data-refused` | `release-note` | présent ou absent |
 | `data-density` | l'élément | `brief` |
 | `data-line` | l'élément | `plain` |
 | `data-step` | `brief` | libre |
@@ -43,6 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 - <span id="event-alta-step-open"></span>`alta-step-open`
 - <span id="event-alta-step-done"></span>`alta-step-done`
+- <span id="event-alta-step-change"></span>`alta-step-change`
 - <span id="event-alta-chain-complete"></span>`alta-chain-complete`
 - <span id="event-alta-require-open"></span>`alta-require-open`
 - <span id="event-alta-step-need"></span>`alta-step-need`
@@ -51,7 +53,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Emplacements
 

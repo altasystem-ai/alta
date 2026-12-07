@@ -399,10 +399,17 @@ export async function consent({ id }, host) {
   return { ok: true, chart: id, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
 }
 
-/** Is the release Ready: every ready proof of the chart (its needs bound) passes here, read only. */
+/**
+ * Is the release Ready: every value of the chart is answered (else its condition is NeedsInput, the worst of its
+ * steps, RFC 0003 §7) and every ready proof of the chart (its needs bound) passes here, read only.
+ */
 async function isReady(id) {
   const ic = installedChart(id);
   if (!ic) return false;
+  const given = ic.release.values ?? {};
+  for (const v of Object.keys(ic.raw.values ?? {})) {
+    if (!Object.hasOwn(given, v) || given[v] === "" || given[v] === null || V.answerProblems(ic.raw.values, v, given[v]).length) return false;
+  }
   const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
   const proofs = (ic.chart.proofs?.ready ?? []).filter(k => !k?.when || V.holds(k.when, chosen));
   if (!proofs.length) return false;
@@ -541,14 +548,35 @@ export function forget(id) {
 export function fromChart(id, host, { demo = false } = {}) {
   const r = demo ? null : release(id);
   const kept = r && readJson(join(r.folder, "chart.json"));
+  // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
+  const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: installed(), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), ...(host ? { host } : {}) } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
-  if (demo) return { chart: c, options: { ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: installed(), world: world(), carries: carriesFor(id), sources: sources(), ...(host ? { host } : {}) } };
+  if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(id), sources: sources(), change, ...(host ? { host } : {}) } };
+}
+
+/**
+ * The runtime chart a system chart requires (alta-os requires the chart of its runtime) is installed by its own part `machine`, never
+ * by a separate install (RFC 0003 §10, "The runtime chart"): it counts as there, so no `requires-<chart>` step waits
+ * for it before the parts that install it. Any other required chart is asked as before.
+ */
+function ownRuntime(c, have) {
+  if (c?.kind !== "system") return have;
+  const out = { ...have };
+  const dir = join(ROOT, "runtimes");
+  const runtimes = existsSync(dir) ? readdirSync(dir).map(n => readJson(join(dir, n, "runtime.json"))).filter(Boolean) : [];
+  for (const req of c.requires?.charts ?? []) {
+    if (out[req.id]) continue;
+    const m = runtimes.find(x => x.chart === req.id);
+    const rc = m && readJson(join(dir, String(m.id ?? ""), req.id, "chart.json"));
+    if (rc?.id === req.id && rc.kind === "runtime" && typeof rc.version === "string") out[req.id] = rc.version;
+  }
+  return out;
 }
 
 /**
@@ -562,7 +590,7 @@ export function chartFragments(host, played = new Set()) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

@@ -429,10 +429,19 @@ function visible(s: Step, ctx: Context): boolean {
   return true;
 }
 
+/** `chart { id, value }` or `chart { id, need }`: an answer of a chart's install, kept in its release. */
+const answerOfRelease = (c: Check) => c.type === "chart" && ((c as { value?: unknown }).value !== undefined || (c as { need?: unknown }).need !== undefined);
+
 function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepView {
   const key = stepKey(q, s, period);
   const ticked = !!ctx.save.ticked?.[key];
   const answer = (ctx.save.answers ?? {})[answerKey(q, s, period)];
+  // A choice a chart generates (its consent, a need step, a value step: RFC 0003 §7) is proven by its check, which reads
+  // the release: the answer is kept there, never in the save. Until it passes, the step is to answer (open).
+  if (s.kind === "choice" && s.check && !CORE_CHECKS.has(s.check.type)) {
+    const r = ctx.checks[checkKey(s.check)];
+    return { step: s, key, status: r?.status === "pass" ? "done" : "open", ...(r ? { check: r } : {}) };
+  }
   if (s.kind === "choice") return { step: s, key, status: answer ? "done" : "open", answer };
   if (s.check?.type === "answer") {
     const a = (ctx.save.answers ?? {})[String(s.check.key)];
@@ -450,7 +459,8 @@ function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepVi
     const r = ctx.checks[checkKey(check)];
     if (r?.status === "pass") return { step: s, key, status: "done", check: r };
     // A check that exists and fails is never overridden by a tick. A check this build cannot run can be declared.
-    if (r?.status === "fail") return { step: s, key, status: "failing", check: r };
+    // A value step a chart generates (`chart { id, value }`, a field with no run) is to answer, not failing.
+    if (r?.status === "fail") return { step: s, key, status: answerOfRelease(check) ? "open" : "failing", check: r };
     return { step: s, key, status: ticked ? "declared" : "open", check: r };
   }
   return { step: s, key, status: ticked ? "declared" : "open" };

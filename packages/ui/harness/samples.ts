@@ -9,7 +9,7 @@ export function fixed<S>(s: S): Store<S, any> {
 }
 
 const L = (en: string, fr: string) => ({ en, fr });
-const target = { quest: "core.wake", step: "base" };
+const target = { quest: "core.wake", step: "part-base" };
 const plan = (card: PlanCard = BASE_CARD) => ({ planId: "plan-1", executor: "setup.base", card });
 const base = (o: Partial<RunS>): RunS => ({ state: "idle", target, active: "main", proof: "unread", proofTries: 0, proofMode: "machine", ...o });
 const view = (o: Partial<RunView>): RunView => ({ id: "run-1", executor: "setup.base", state: "running", ...o });
