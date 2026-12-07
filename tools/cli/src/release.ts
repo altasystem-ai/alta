@@ -32,6 +32,10 @@ import { repoIndex } from "./index-build";
 import { search } from "./search";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
+import { reasonWords, statusWords } from "../../../core/system/titles";
+import type { HealthStatus, Reason, SyncStatus } from "../../../core/system/document";
+import systemEn from "../../../content/copy/en/system.json";
+import conditionsEn from "../../../content/copy/en/conditions.json";
 
 export interface ChartIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 type Json = Record<string, any>;
@@ -193,12 +197,13 @@ function statusHistory(id: string, o: { json?: boolean }, io: ChartIO): number {
 // ------------------------------------------------------------------ alta status: the machine's alta.system/1 document
 
 /**
- * The words of a status, a reason and a todo's need. One place: the words of RFC 0004 3b (core/system/titles.ts,
- * statusWords and reasonWords, from content/copy) take their place here once they are on main; until then the
- * status and reason words of the document are printed as they are.
+ * The words of a status, a reason and a todo's need, in English like the rest of the command line: those of
+ * core/system/titles.ts, from content/copy (system.json, and conditions.json for a condition's reason). A reason is
+ * a sentence; inside a line it loses its final full stop.
  */
-const statusWord = (_type: "sync" | "health", status: string) => status;
-const reasonWord = (reason: string) => reason;
+const COPY = { en: { ...conditionsEn, ...systemEn } as Record<string, string> };
+const statusWord = (type: "sync" | "health", status: string) => statusWords(type, status as SyncStatus & HealthStatus, COPY).en;
+const reasonWord = (reason: string) => reasonWords(reason as Reason, COPY).en.replace(/\.$/, "");
 const NEEDS_WORDS: Readonly<Record<string, string>> = { person: "a person must act", money: "it costs money", data: "it touches data" };
 
 const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
