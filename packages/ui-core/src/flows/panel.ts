@@ -63,6 +63,8 @@ function apply(s: PanelS, step: string, need: PanelNeed): { s: PanelS; fx?: Pane
     return { s: next, fx: s.sealMs > 0 ? [{ type: "seal", id: seal, ms: s.sealMs }] : [] };
   }
   if (asks(need)) return { s: patch(s, { state: "open", step, need, view: s.view === "chain" && s.byPerson ? "chain" : "brief", byPerson: false }) };
+  // The same step planned again (its form changed while the person types): the panel that asked stays open.
+  if (need === "none" && step === s.step && s.state === "open" && asks(s.need)) return { s: patch(s, { need }) };
   if (need === "running") return { s: patch(s, { step, need, state: s.state === "open" && s.byPerson ? "open" : "closed" }) };
   return { s: patch(s, { step, need, state: s.state === "open" && s.byPerson ? "open" : "closed" }) };
 }
