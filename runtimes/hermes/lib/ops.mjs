@@ -19,8 +19,11 @@
 //                  on (the host gateway's next tick), else a one-shot copy `alta:<chart>:<key>:once` at an ISO time a minute ahead (Hermes
 //                  refuses to run a paused job, and `resume --run-now` would leave it on). The input's `owner` (the
 //                  chart that declares the key) is written on the job's label (lib/observe.mjs); the copy has none.
-//   repair         service.restart, runtime.recover: `hermes gateway restart --yes` (installs the service first when
-//                  it is not there); automation.rerun: `cron run` of the automation's job.
+//   repair         service.restart, runtime.recover: `hermes gateway restart`, of a dead gateway only (its state file
+//                  is there and names no live process). Anything else is refused, changing nothing: no state file
+//                  (that is an install, not a repair), a live process in any state (starting, degraded, draining: it is
+//                  not dead). Never `--yes` (Hermes' alias of `--interrupt`): when Hermes itself refuses because work
+//                  is running, its refusal stands. automation.rerun: `cron run` of the automation's job.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -162,7 +165,9 @@ export async function channelCheck(k, via = "") {
   if (k.provider !== undefined && k.provider !== "telegram") return { status: "unverifiable", detail: `channel ${String(k.provider)}: not on Hermes${via}` };
   const has = (await envHas(agentHome(agent), ["TELEGRAM_BOT_TOKEN"])).length === 1;
   if (!has) return { status: "fail", detail: `Telegram is not connected for ${agent}${via}` };
-  return (await gatewayState()).running ? { status: "pass", detail: `Telegram is connected for ${agent} and Hermes' gateway runs${via}` } : { status: "fail", detail: `Telegram is connected for ${agent}, but Hermes' gateway does not run${via}` };
+  // The gateway serves the channel: while it does not run, whether Telegram works cannot be told (alta-chart §13: the
+  // runtime's own `runtime-alive` proof is the one that fails for that cause).
+  return (await gatewayState()).running ? { status: "pass", detail: `Telegram is connected for ${agent} and Hermes' gateway runs${via}` } : { status: "unverifiable", detail: `Telegram is connected for ${agent}; Hermes' gateway does not run, so the channel cannot be read${via}` };
 }
 
 // ---------------------------------------------------------------- automation.set
@@ -247,18 +252,28 @@ export function repairValidate(i, manifest) {
   if (i.kind === "automation.rerun") return autoValidate({ ...(i.args ?? {}), state: "once" });
   return [];
 }
+/**
+ * service.restart and runtime.recover restart a dead gateway only: null when it may, else why not (the refusal, in
+ * both languages). Reads the state file; runs nothing.
+ */
+function refusal(g) {
+  if (!g?.known) return say("Hermes' gateway has never run here (no state file): starting it is an install, not a repair.", "La gateway de Hermes n'a jamais tourné ici (pas de fichier d'état) : la démarrer est une installation, pas une réparation.");
+  if (g.alive) return say("Hermes' gateway is alive (its process runs): there is nothing to restart.", "La gateway de Hermes est en vie (son processus tourne) : il n'y a rien à redémarrer.");
+  return null;
+}
 export function repairPlan(i, p) {
   if (i.kind === "automation.rerun") return autoPlan({ ...(i.args ?? {}), state: "once" }, p);
-  const installed = p?.gateway?.known;
+  const no = refusal(p?.gateway);
   return {
     summary: "Restart Hermes' gateway",
     title: say("Restart Hermes' gateway", "Redémarrer la gateway de Hermes"),
-    body: say(`${installed ? "Hermes drains the turns in progress, then its gateway starts again" : "Hermes' gateway is installed as a login service and started"}: every agent's schedules and channels come back.`,
-      `${installed ? "Hermes termine les tours en cours, puis sa gateway redémarre" : "La gateway de Hermes est installée comme service de session et démarrée"} : les horaires et messageries de chaque agent reviennent.`),
-    command: installed ? "hermes gateway restart --yes" : "hermes gateway install --start-now",
+    body: say("Hermes' gateway stopped: it starts again, and every agent's schedules and channels come back. If anything is alive or busy, Hermes refuses and nothing changes.",
+      "La gateway de Hermes s'est arrêtée : elle redémarre, et les horaires et messageries de chaque agent reviennent. Si quelque chose est en vie ou occupé, Hermes refuse et rien ne change."),
+    command: "hermes gateway restart",
     writes: ["the gateway's login service"],
     reversible: true,
     undo: { how: "none", text: say("A restart needs no undo.", "Un redémarrage n'a pas besoin d'être défait.") },
+    ...(no ? { blocked: no } : {}),
   };
 }
 export async function repairProbe(i) {
@@ -267,8 +282,9 @@ export async function repairProbe(i) {
 }
 export async function repairApply(i, { signal, log } = {}) {
   if (i.kind === "automation.rerun") return autoApply({ ...(i.args ?? {}), state: "once" }, { signal, log });
-  const known = (await gatewayState()).known;
-  const r = await hm(known ? ["gateway", "restart", "--yes"] : ["gateway", "install", "--start-now"], { signal, timeout: 180000 });
+  const no = refusal(await gatewayState());
+  if (no) return { ok: false, error: `refused: ${no.en}` };
+  const r = await hm(["gateway", "restart"], { signal, timeout: 180000 });
   if (!r.ok) return { ok: false, error: why(r, "the gateway did not restart") };
   for (let n = 0; n < 30; n++) { if ((await gatewayState()).running) return { ok: true }; await new Promise(res => setTimeout(res, 1000)); }
   return { ok: false, error: "Hermes' gateway did not come back" };

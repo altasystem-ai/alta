@@ -340,6 +340,13 @@ describe("bind", () => {
     // a second token replaces the line, never a second line
     await call("bind", b, "apply", { secrets: { token: "999:other" } });
     expect(readFileSync(join(P, ".env"), "utf8").match(/TELEGRAM_BOT_TOKEN=/g)).toHaveLength(1);
+    // the gateway that serves it stopped: the channel cannot be read (unverifiable), never a failure of its own
+    writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: 2 ** 22 + 7, gateway_state: "running" }));
+    expect(await call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check")).toMatchObject({ status: "unverifiable", detail: expect.stringMatching(/gateway does not run/) });
+    rmSync(join(HH, "gateway_state.json"));
+    expect(await call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check")).toMatchObject({ status: "unverifiable" });
+    // no token: still a failure, whatever the gateway
+    expect(await call("check", { type: "channel", provider: "telegram", agent: "main" }, "check")).toMatchObject({ status: "fail" });
   });
   it("browser: agent-chrome is its own headed Chromium with a persistent profile; owner-chrome is not offered", async () => {
     installed();
@@ -378,13 +385,53 @@ describe("automation.set and repair", () => {
     expect(await call("automation.set", { ...a, key: "nope", state: "on" }, "apply")).toEqual({ ok: false, error: "no automation nope on Hermes" });
     expect((await call("automation.set", { ...a, key: "nope", state: "on" }, "plan")).blocked).toBeTruthy();
   });
-  it("service.restart and runtime.recover restart the gateway (install it when missing); automation.rerun runs the job", async () => {
+  const DEAD = 2 ** 22 + 7;
+  const gateway = (st: any) => writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ served_profiles: ["default"], ...st }));
+  it("runtime.recover and service.restart restart a dead gateway: `gateway restart`, never --yes; the check reads it back", async () => {
     installed(false);
-    expect((await call("repair", { kind: "runtime.recover", args: {} }, "plan")).command).toBe("hermes gateway install --start-now");
-    expect(await call("repair", { kind: "runtime.recover", args: {} }, "apply")).toEqual({ ok: true });
-    expect(await call("repair", { kind: "service.restart", args: { id: "hermes" } }, "apply")).toEqual({ ok: true });
-    expect(await call("repair", { kind: "service.restart", args: { id: "hermes" } }, "check")).toEqual({ ok: true });
-    expect(hermesCalls().map(c => c.argv.join(" "))).toEqual(["gateway install --start-now", "gateway restart --yes"]);
+    gateway({ pid: DEAD, gateway_state: "stopped" });
+    for (const kind of ["runtime.recover", "service.restart"]) {
+      const args = kind === "service.restart" ? { id: "hermes" } : {};
+      gateway({ pid: DEAD, gateway_state: "running" });
+      const card = await call("repair", { kind, args }, "plan");
+      expect(card.command).toBe("hermes gateway restart");
+      expect(card.blocked).toBeUndefined();
+      clearCalls();
+      expect(await call("repair", { kind, args }, "apply"), kind).toEqual({ ok: true });
+      expect(hermesCalls().map(c => c.argv.join(" ")), kind).toEqual(["gateway restart"]);
+      expect(await call("repair", { kind, args }, "check")).toEqual({ ok: true });
+    }
+  });
+  it("refused, nothing run: no state file (an install, not a repair), a live gateway in any state, busy or not", async () => {
+    const refused = async (why: RegExp) => {
+      for (const kind of ["runtime.recover", "service.restart"]) {
+        const args = kind === "service.restart" ? { id: "hermes" } : {};
+        clearCalls();
+        expect((await call("repair", { kind, args }, "plan")).blocked?.en, kind).toMatch(why);
+        const r = await call("repair", { kind, args }, "apply");
+        expect(r, kind).toEqual({ ok: false, error: expect.stringMatching(/^refused: /) });
+        expect(r.error).toMatch(why);
+        expect(hermesCalls(), kind).toEqual([]);
+      }
+    };
+    installed(false);
+    await refused(/never run here .*an install, not a repair/);
+    expect(existsSync(join(HH, "gateway_state.json"))).toBe(false);
+    for (const state of ["running", "degraded", "starting", "draining"]) {
+      gateway({ pid: process.pid, gateway_state: state, active_agents: 1 });
+      await refused(/is alive/);
+      gateway({ pid: process.pid, gateway_state: state, active_agents: 0 });
+      await refused(/is alive/);
+    }
+  });
+  it("Hermes' own refusal stands: the fake, as the real one, refuses a restart of a busy live gateway without --yes", async () => {
+    installed(false);
+    gateway({ pid: process.pid, gateway_state: "degraded", active_agents: 2 });
+    const { execFileSync } = await import("node:child_process");
+    expect(() => execFileSync(join(FAKES, "hermes"), ["gateway", "restart"], { env: { ...process.env, HERMES_HOME: HH }, stdio: "pipe" })).toThrow(/Refusing to restart the gateway: 2 live session/);
+  });
+  it("automation.rerun runs the job; channel.reconnect is not a repair of Hermes", async () => {
+    installed();
     await call("agent.render", input(), "apply");
     expect(await call("repair", { kind: "automation.rerun", args: { chart: "morning-brief", agent: "brief", key: "brief" } }, "apply")).toEqual({ ok: true });
     expect(jobs().map((j: any) => j.name)).toEqual(["alta:morning-brief:brief", "alta:morning-brief:brief:once"]);
