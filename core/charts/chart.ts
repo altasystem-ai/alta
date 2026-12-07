@@ -1141,7 +1141,16 @@ function proofCheck(field: string, k: Check, say: (rule: string, field: string, 
   if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
   if (k.type === "need" && needs && k.chart === undefined && !needs[String(k.id)]) { say("chart.ref-unknown", field, `${String(k.id)} is not a need of this chart`); return; }
   if (GAME_ONLY_CHECKS.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} describes the game, not the machine: a proof reads the machine`); return; }
-  if (k.type === "all") { say("chart.proof-check", field, "all is the game's: list each proof on its own, the game builds the step"); return; }
+  // all { of }: each of its checks is a proof of its own (its needs, its kind), in one list, never nested.
+  if (k.type === "all") {
+    const of = (k as { of?: unknown }).of;
+    if (!Array.isArray(of) || of.length < 1 || of.length > 16) { say("check.all", `${field}.of`, "1 to 16 checks"); return; }
+    of.forEach((x, i) => {
+      if ((x as Check | null)?.type === "all") say("check.all", `${field}.of[${i}]`, "no all inside all: list its checks in the one list");
+      else proofCheck(`${field}.of[${i}]`, x as Check, say, needs, own);
+    });
+    return;
+  }
   // An argument "need:<id>" (a part's, a ready or an alive proof): the provider that need is bound to. It names a need
   // of this chart, and the check is valid with every provider that need may take (a mind for `model.mind`).
   const refs = own && needs ? checkNeedRefs(k) : [];
@@ -1154,7 +1163,7 @@ function proofCheck(field: string, k: Check, say: (rule: string, field: string, 
     }
     k = resolveCheckNeeds(k, x => candidates(needs![x])[0]?.id) ?? k;
   }
-  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : "chart.proof-check", field, x.replace(`${field}: `, ""));
+  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : /all check/.test(x) ? "check.all" : "chart.proof-check", field, x.replace(`${field}: `, ""));
   // chart { id, value | need } on the chart itself: an id of its values or needs.
   if (k.type === "chart" && own && k.id === own.id) {
     if (typeof k.value === "string" && !Object.hasOwn(own.values, k.value)) say("check.chart", field, `${k.value} is not a value of this chart`);

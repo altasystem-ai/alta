@@ -46,7 +46,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.check.need": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
   "step.check.local": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
   "step.check.provider": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
-  "step.check.of": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step.",
+  "step.check.of": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",
   "step.check.mode": "Where the world runs: `local` (the player's machine) or `hosted`.",
   "step.choices": "The options of a `choice` step. The answer is kept under `saves`.",
   "step.choices.id": "The option's id: the value saved when the player picks it.",

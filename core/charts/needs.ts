@@ -214,11 +214,13 @@ export const isNeedRef = (v: unknown) => needRefOf(v) !== undefined;
 
 /**
  * The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
- * `"need:<id>"`, in order. A `need` check names its need by `id` (its own form) and is not counted here.
+ * `"need:<id>"`, in order, and those of each entry of an `all` (field `of[<i>].<field>`). A `need` check names its need
+ * by `id` (its own form) and is not counted here.
  */
 export function checkNeedRefs(k: unknown): { field: string; need: string }[] {
   if (!isObj(k) || k.type === "need") return [];
-  return Object.entries(k).filter(([f]) => f !== "type").flatMap(([field, v]) => { const n = needRefOf(v); return n === undefined ? [] : [{ field, need: n }]; });
+  if (k.type === "all") return (Array.isArray(k.of) ? k.of : []).flatMap((x, i) => checkNeedRefs(x).map(r => ({ ...r, field: `of[${i}].${r.field}` })));
+  return Object.entries(k).filter(([f]) => f !== "type" && f !== "when").flatMap(([field, v]) => { const n = needRefOf(v); return n === undefined ? [] : [{ field, need: n }]; });
 }
 
 /**
@@ -229,6 +231,10 @@ export function checkNeedRefs(k: unknown): { field: string; need: string }[] {
 export function resolveCheckNeeds<K>(k: K, providerOf: (need: string) => string | undefined): K | undefined {
   const refs = checkNeedRefs(k);
   if (!refs.length) return k;
+  if ((k as { type?: unknown }).type === "all") {
+    const of = ((k as { of: unknown[] }).of).map(x => resolveCheckNeeds(x, providerOf));
+    return of.some(x => x === undefined) ? undefined : ({ ...(k as object), of } as K);
+  }
   const out = { ...(k as Record<string, unknown>) };
   for (const r of refs) {
     const p = providerOf(r.need);

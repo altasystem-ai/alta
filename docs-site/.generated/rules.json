@@ -308,6 +308,10 @@
   "summary": "A `part` check must name a part of the Alta install."
  },
  {
+  "id": "check.all",
+  "summary": "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own."
+ },
+ {
   "id": "check.chart",
   "summary": "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer."
  },
@@ -1073,7 +1077,7 @@
  },
  {
   "id": "chart.proof-check",
-  "summary": "A proof is not a check of the closed list, a check that reads the game instead of the machine, or `all` (the game's own: it proves a part's step by all of the part's proofs)."
+  "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine."
  },
  {
   "id": "chart.alive-every",
