@@ -812,6 +812,110 @@
    ]
   },
   {
+   "object": "stepWords",
+   "anchor": "stepwords",
+   "description": "Words for a step a chart generates, in a quest with `from`: the same id, and only texts; it may name a step that does not exist on this machine (it then changes nothing).",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "stepwords-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "A generated step id: `consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`, ….",
+     "bounds": "matches `^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$`"
+    },
+    {
+     "name": "title",
+     "anchor": "stepwords-title",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The step's title in this quest's words."
+    },
+    {
+     "name": "hint",
+     "anchor": "stepwords-hint",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The step's hint in this quest's words. Not on `consent`: it keeps what the chart asks for."
+    },
+    {
+     "name": "ask",
+     "anchor": "stepwords-ask",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The question the giver asks at this step."
+    },
+    {
+     "name": "choices",
+     "anchor": "stepwords-choices",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "New words for choices of the generated step, by id (for a need step, provider ids)."
+    },
+    {
+     "name": "choices.id",
+     "anchor": "stepwords-choices-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The id of a choice of the generated step."
+    },
+    {
+     "name": "choices.label",
+     "anchor": "stepwords-choices-label",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The choice's label in this quest's words."
+    },
+    {
+     "name": "choices.hint",
+     "anchor": "stepwords-choices-hint",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The sentence under the choice in this quest's words."
+    },
+    {
+     "name": "inputs",
+     "anchor": "stepwords-inputs",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "New words for fields of the generated step, by id (a value step's field is the value id)."
+    },
+    {
+     "name": "inputs.id",
+     "anchor": "stepwords-inputs-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The id of an input of the generated step."
+    },
+    {
+     "name": "inputs.label",
+     "anchor": "stepwords-inputs-label",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The field's label in this quest's words."
+    },
+    {
+     "name": "inputs.hint",
+     "anchor": "stepwords-inputs-hint",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The sentence under the field in this quest's words."
+    }
+   ]
+  },
+  {
    "object": "argValue",
    "anchor": "argvalue",
    "description": "An argument of an executor: a literal, the value of an input of the step (`{ \"input\": \"<id>\" }`), or an answer already given (`{ \"answer\": \"answers.<key>\" }`).",
@@ -1139,7 +1243,7 @@
      "name": "steps",
      "anchor": "quest-steps",
      "depth": 0,
-     "type": "step[]",
+     "type": "step | stepWords[]",
      "ref": "step",
      "required": true,
      "description": "The steps, in the order the player sees them."
@@ -1289,6 +1393,72 @@
      "ref": "support",
      "required": false,
      "description": "Where the quest can be played. Absent: as its branch says."
+    },
+    {
+     "name": "from",
+     "anchor": "quest-from",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The chart whose install this quest plays: its steps are the chart's generated steps for what it names, in the chart's order, after its own steps (which act on nothing). An entry of `steps` with a generated step id gives that step words only."
+    },
+    {
+     "name": "from.chart",
+     "anchor": "quest-from-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The id of a chart the game knows: one of the build's catalog, or a chart of the same pack.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `ready` is `true`"
+    },
+    {
+     "name": "from.parts",
+     "anchor": "quest-from-parts",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Part ids of the chart: each comes with its step `part-<id>`.",
+     "bounds": "at least 1 items",
+     "when": "when `ready` is `true`"
+    },
+    {
+     "name": "from.signins",
+     "anchor": "quest-from-signins",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Ids of the chart's own sign-ins (`signins`): each comes with its step `signin-<id>`.",
+     "bounds": "at least 1 items",
+     "when": "when `ready` is `true`"
+    },
+    {
+     "name": "from.needs",
+     "anchor": "quest-from-needs",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Need ids of the chart: each comes with its step `need-<id>`, the sign-ins of the provider it is bound to and the bind into the runtime (`part-bind-need-<id>`).",
+     "bounds": "at least 1 items",
+     "when": "when `ready` is `true`"
+    },
+    {
+     "name": "from.values",
+     "anchor": "quest-from-values",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Value ids of the chart: each comes with its step `value-<id>` (and `part-main` when the main agent's name references it).",
+     "bounds": "at least 1 items",
+     "when": "when `ready` is `true`"
+    },
+    {
+     "name": "from.ready",
+     "anchor": "quest-from-ready",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true`: this quest ends with the chart's ready proofs (`ready-<n>`)."
     }
    ]
   },

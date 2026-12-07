@@ -38,6 +38,10 @@ const perOS = (s: Schema): Schema => ({ anyOf: [s, { type: "object", description
 const when = (cond: Schema, then: Schema, otherwise?: Schema): Schema => ({ if: cond, then, ...(otherwise ? { else: otherwise } : {}) });
 const isType = (t: string): Schema => ({ properties: { type: { const: t } }, required: ["type"] });
 
+// The ids `from` names, and the step ids a chart generates (core/quests/standard.ts isGeneratedStepId).
+const FROM_ID = "^[a-z][a-z0-9-]{0,31}$";
+const GENERATED_STEP_ID = "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$";
+
 // ---------------------------------------------------------------- shared definitions
 
 /** A quantity of bytes as Kubernetes writes it (core/platform/resources.ts parseBytes). */
@@ -114,6 +118,11 @@ const QUEST_DEFS: Record<string, Schema> = {
         { properties: { mission: { type: "null" } } }),
     ],
   },
+  stepWords: obj({
+    id: str({ pattern: GENERATED_STEP_ID }), title: ref("text"), hint: ref("text"), ask: ref("text"),
+    choices: arr(obj({ id: str(), label: ref("text"), hint: ref("text") }, ["id"], { additionalProperties: false })),
+    inputs: arr(obj({ id: str(), label: ref("text"), hint: ref("text") }, ["id"], { additionalProperties: false })),
+  }, ["id"], { additionalProperties: false }),
   argValue: { description: "A literal, the value of an input of the step ({ input }), or an answer already given ({ answer }).", anyOf: [
     { type: ["string", "number", "boolean"] },
     obj({ input: str({ pattern: INPUT_ID.source }) }, ["input"], { additionalProperties: false }),
@@ -143,14 +152,24 @@ const QUEST_DEFS: Record<string, Schema> = {
       title: ref("text"), summary: ref("text"), quote: ref("text"), why: ref("text"), ask: ref("text"),
       requires: nullable(arr(str())), level: { type: "integer" },
       reward: obj({ xp: num(0), skills: arr(str()) }, ["xp"]),
-      steps: arr(ref("step")),
+      steps: arr({ anyOf: [ref("step"), ref("stepWords")] }),
       type: { enum: [...QUEST_TYPES] },
       reset: obj({ every: { enum: ["day", "week"] }, at: str({ pattern: "^\\d{2}:\\d{2}$" }), weekday: { type: "integer", minimum: 1, maximum: 7 } }, ["every"]),
       repeat: obj({ cooldownS: num(0), max: { type: "integer", minimum: 1 } }),
       origin: obj({ kind: { enum: ["item", "entity", "probe", "task"] }, ref: str(), since: str() }, ["kind", "ref"]),
       target: str(), expires: str(), support: ref("support"),
+      from: obj({
+        chart: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }),
+        parts: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
+        signins: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
+        needs: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
+        values: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
+        ready: { const: true },
+      }, ["chart"], { additionalProperties: false }),
     }, ["uid", "steps", "reward"]),
     allOf: [
+      // Without `from`, every entry of `steps` is a step; with it, an entry for a generated step gives words only.
+      when({ required: ["from"] }, {}, { properties: { steps: { items: ref("step") } } }),
       when({ properties: { type: { const: "daily" } }, required: ["type"] }, { required: ["reset"] }, { not: { required: ["reset"] } }),
       when({ properties: { type: { const: "repeatable" } }, required: ["type"] }, { properties: { reward: { properties: { xp: { maximum: 30 } } } } }, { not: { required: ["repeat"] } }),
       when({ properties: { type: { const: "instant" } }, required: ["type"] }, { properties: { steps: { minItems: 1, maxItems: 1 }, reward: { properties: { xp: { minimum: 10, maximum: 30 } } } } }),

@@ -295,7 +295,53 @@ interface QuestDef {
   target?: string;           // linked entity id
   expires?: string;          // ISO
   support?: Support;
+  /** 0.3: its action steps come from a chart's generated install steps (RFC 0003 §4, core/charts/quests.ts renderFrom). */
+  from?: QuestFrom;
+  /**
+   * Set by the renderer (core/quests/from.ts expandFrom), never in a file: the chart of `from` cannot be installed
+   * here (a condition reason and one line); the quest is shown with it, never done.
+   */
+  fromBlocked?: { reason: string; detail: string };
 }
+```
+
+### `QuestFrom` <Badge type="info" text="interface" />
+
+What a quest renders of a chart (RFC 0003 §4): the chart's id, and the parts, sign-ins (the chart's own `signins`),
+needs and values it names, and `ready: true` for the chart's ready proofs. Each comes with its generated steps.
+
+```ts
+interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true }
+```
+
+### `FROM_KEYS` <Badge type="info" text="const" />
+
+```ts
+const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const
+```
+
+### `isGeneratedStepId` <Badge type="info" text="const" />
+
+Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
+`signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
+quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
+
+```ts
+const isGeneratedStepId = (id: unknown): boolean => …
+```
+
+### `FROM_WORDS` <Badge type="info" text="const" />
+
+The fields a quest's entry for a generated step may give (words only), and those of one of its choices or inputs.
+
+```ts
+const FROM_WORDS = ["id", "title", "hint", "ask", "choices", "inputs"] as const
+```
+
+### `FROM_ITEM_WORDS` <Badge type="info" text="const" />
+
+```ts
+const FROM_ITEM_WORDS = ["id", "label", "hint"] as const
 ```
 
 ### `Skill` <Badge type="info" text="interface" />
