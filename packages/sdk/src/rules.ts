@@ -328,6 +328,7 @@ export const RULES: readonly RuleInfo[] = [
     ["repair.owner", "A restart of a service the chart only uses.", "Only the owner chart restarts a service."],
     ["repair.args", "A repair holds a value reference, a secret, or an argument its kind does not take.", "Write literals only, the arguments of the kind."],
     ["repair.proof", "An alive proof names a repair the chart does not have.", "Declare the repair in `repairs`, or fix the id."],
+    ["repair.class", "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.", "Give the kind the class `person`."],
   ]),
   // The catalog the game reads and the right of use of a paid chart (core/charts/catalog.ts).
   ...rows("chart", [

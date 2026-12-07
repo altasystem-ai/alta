@@ -1668,6 +1668,12 @@
   "anchor": "repair-proof"
  },
  {
+  "id": "repair.class",
+  "standard": "chart",
+  "summary": "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.",
+  "anchor": "repair-class"
+ },
+ {
   "id": "catalog.schema",
   "standard": "chart",
   "summary": "A catalog must say `alta.catalog/0.2`.",
