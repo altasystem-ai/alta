@@ -433,7 +433,7 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     await R.call("hermes", "agent.render", { agent: "main", skills: [] }, "apply");
     mkdirSync(join(HH, "profiles", "mine", "cron"), { recursive: true });
     writeFileSync(join(HH, "profiles", "mine", "config.yaml"), JSON.stringify({ model: { default: "anthropic/claude-opus-4.6" } }));
-    writeFileSync(join(HH, "profiles", "mine", "cron", "jobs.json"), JSON.stringify({ jobs: [{ id: "a1b2c3d4e5f6", name: "my own reminder, in words", prompt: "a secret plan", enabled: true }] }));
+    writeFileSync(join(HH, "profiles", "mine", "cron", "jobs.json"), JSON.stringify({ jobs: [{ id: "job-by-hand", name: "my own reminder, in words", prompt: "a secret plan", enabled: true }] }));
     expect(await call("agent.render", { ...input(), owner: { chart: "Bad", revision: 0 } }, "validate")).toEqual(["owner: { chart, revision } of the release"]);
     expect(await call("agent.render", input({ owner }), "apply")).toEqual({ ok: true });
     expect(mode(join(P, "alta-owner.json"))).toBe(0o600);
@@ -443,7 +443,7 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     expect(hermesCalls()).toEqual([]);
     expect(seen).toEqual({
       agents: [{ agent: "main", present: true }, { agent: "brief", owner, present: true }, { agent: "mine", present: true }],
-      automations: [{ key: "brief", agent: "brief", owner, state: "off" }, { key: "a1b2c3d4e5f6", agent: "mine", state: "on" }],
+      automations: [{ key: "brief", agent: "brief", owner, state: "off" }, { key: "job-by-hand", agent: "mine", state: "on" }],
       skills: [{ id: "news", agent: "brief", owner, present: true }],
     });
     expect(observeConformance(seen, await observe(), forbidden())).toEqual([]);
