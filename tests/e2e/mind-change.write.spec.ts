@@ -262,7 +262,7 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
   blankMachine();
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
-  for (const p of ["machine", "mind"]) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {} }));
+  for (const [p, inputs] of [["machine", {}], ["mind", { model: "local" }]] as const) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "ollama/qwen3:4b", resolvedDefault: "ollama/qwen3:4b", auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } }));
   await resetSave(request, "write");

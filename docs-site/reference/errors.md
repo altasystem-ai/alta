@@ -502,12 +502,6 @@ An `all` check lists 1 to 16 checks that must all pass, in one list: none of the
 
 **Fix:** Write `"check": { "type": "all", "of": [{ "type": "bin", "name": "ollama" }, { "type": "model", "mind": "local" }] }`; put the checks of an inner `all` in the outer list.
 
-### `check.all` {#check-all}
-
-An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own.
-
-**Fix:** Write `"check": { "type": "all", "of": [{ "type": "bin", "name": "ollama" }, { "type": "model", "mind": "local" }] }`; put the checks of an inner `all` in the outer list.
-
 ### `check.chart` {#check-chart}
 
 A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.

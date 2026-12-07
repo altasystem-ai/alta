@@ -312,10 +312,6 @@
   "summary": "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own."
  },
  {
-  "id": "check.all",
-  "summary": "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own."
- },
- {
   "id": "check.chart",
   "summary": "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer."
  },

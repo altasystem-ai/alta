@@ -997,6 +997,17 @@ Rules:
   proven by its first proof and by each proof that names a need: the game builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
   then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
+- **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
+  engine's marker) lists in that proof the needs it is applied with: `"inputs": { "<argument>": "need:<id>" }`, one
+  entry per argument of its `args` whose value is `"need:<id>"`, under that argument's name and with the same value
+  (`{ "args": { "part": "agents", "channel": "need:channel" }, "proof": [{ "type": "part", "id": "agents", "inputs":
+  { "channel": "need:channel" } }] }`). The engine keeps in the marker what the part was applied with (its `model` and
+  `channel`, engine/STEPS.md §4); the check passes only when each input matches the provider the need is bound to
+  now, in the engine's words (`world` is `none`), and fails otherwise ("applied with channel none, now telegram"), so
+  the part is to apply again. A marker that does not keep an input fails too. The list is written by the author and
+  checked both ways: a need an argument passes and `inputs` does not list is `chart.part-inputs-missing`; an entry no
+  argument passes is `chart.part-inputs-unused`; an entry under another name or with another value, or `inputs`
+  outside a part's own proof, is `chart.part-inputs`.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
@@ -1633,6 +1644,9 @@ object accepts.
 | `chart.part-requires` | names an unknown part, sign-in or need |
 | `chart.part-cycle` | parts that require each other |
 | `chart.part-proof` | a writing part without a proof |
+| `chart.part-inputs` | an `inputs` entry of a part's `part` proof under another name or with another value than the argument that passes the need, or `inputs` outside a part's own proof |
+| `chart.part-inputs-missing` | a part applied with a need (`"need:<id>"` in its `args`) whose `part` proof does not list it in `inputs` |
+| `chart.part-inputs-unused` | an `inputs` entry naming a need no argument of the part passes |
 | `chart.part-undo` | promises more than the executor can undo |
 | `chart.part-repair` | a part's `repair` that is not `"ask"` |
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
