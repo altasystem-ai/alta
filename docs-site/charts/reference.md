@@ -25,7 +25,7 @@ Everything about charts that is exact rather than explained: the format, the com
 | [`alta package`](/reference/cli/package) | prints the chart's digest and contents; `--public` refuses a personal chart ([Share an agent](/charts/guides/share)) |
 | [`alta publish`](/reference/cli/publish) | prints the source block of a committed chart |
 | [`alta install`](/reference/cli/install) | prints the plan; `--yes` runs it |
-| [`alta status`](/reference/cli/status) | the releases of a machine and their conditions |
+| [`alta status`](/reference/cli/status) | the state of a machine: sync and health per release and per object, and what is left to do |
 | [`alta upgrade`](/reference/cli/upgrade) | moves a release to a new version |
 | [`alta uninstall`](/reference/cli/uninstall) | undoes a release, part by part |
 | [`alta repo`](/reference/cli/repo) | the repositories a machine installs from |

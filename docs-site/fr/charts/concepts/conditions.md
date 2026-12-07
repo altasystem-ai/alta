@@ -10,10 +10,12 @@ Une partie, une connexion, une preuve et une release entière disent leur état 
 
 <!--@include: @/.generated/charts/conditions.fr.txt-->
 
-Le jeu montre les mots du propriétaire ; `alta status` montre l'état de chaque release de la machine :
+Le jeu montre les mots du propriétaire. Le document d'état de la machine ([alta.system/1](/reference/advanced/specs/alta-system-1), en anglais) en tire la santé, à côté de la conformité (ce qui tourne est-il ce qui a été installé ?) ; `alta status` l'affiche, par release, par objet d'une release, ou ce qui reste à faire :
 
 ```sh [Terminal]
 alta status
+alta status morning-brief
+alta status --todo
 alta status --json
 ```
 
