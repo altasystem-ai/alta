@@ -104,6 +104,16 @@ describe("ensureAltaOs", () => {
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");
     expect(existsSync(join(dir, "engine", "kept.txt"))).toBe(true); // nothing is deleted
   });
+  it("refreshes its copy when the carried files change under the same app version", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("copied");
+    writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine"); // the copy's own extras do not count
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+    writeFileSync(join(r, "engine", "a.txt"), "fixed");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("fixed");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+  });
   it("never touches a folder that is not its copy (an Alta OS checkout)", () => {
     const r = root(), dir = join(home(), "alta-os");
     mkdirSync(join(dir, "engine"), { recursive: true });
