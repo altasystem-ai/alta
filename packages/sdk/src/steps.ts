@@ -66,7 +66,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "llm.signin": "The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen.",
   "signin.cli": "Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.",
   "pkg.install": "Installs a program of a closed list with Homebrew (`brew install`), with progress.",
-  "runtime.bind": "Binds a provider into the runtime: today a mind the player signed in to (`{ kind: \"mind\", provider: \"claude\" | \"codex\" }`), which the runtime then thinks with (its own login may ask in a Terminal window). A chart generates it for each mind need bound to such a provider.",
+  "runtime.bind": "Binds a provider into the runtime: today a mind the player signed in to (`{ kind: \"mind\", provider: \"claude\" | \"codex\" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider.",
   "runtime.config-set": "Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo.",
   "mac.open-pane": "Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card.",
   "app.open": "Opens an app (the runtime's, Alta). Changes nothing: no card.",

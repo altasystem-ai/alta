@@ -57,7 +57,7 @@ export const EXECUTORS = [
   { ...setup("setup.fresh-start", false, ["macos"]), lot: "F", undo: "command", progress: true, args: {} },
   // A Terminal window on the player's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // world (has: []) answers 409 before any probe.
-  { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", secret: { via: ["tool"] },
+  { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", progress: true, secret: { via: ["tool"] },
     args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },

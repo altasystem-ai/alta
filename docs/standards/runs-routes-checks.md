@@ -262,7 +262,7 @@ play every flow; nothing in the tests signs in to a real account.
 | Executor | `run.args` | Opens a Terminal window that runs | Proof (check) |
 |---|---|---|---|
 | `signin.cli`, way `terminal` or flow `tool-browser` | `tool` | the tool's own login (`claude auth login`, `codex login`, `gh auth login --web`) | `signin { tool }` |
-| `runtime.bind` | `kind: "mind"`, `provider: "claude"` | the bound runtime's own command; OpenClaw: `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "claude"` | only when the run below fails, or on Linux: the bound runtime's own command; OpenClaw: `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
 
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1.md) §3), routed to
@@ -271,6 +271,16 @@ chart generates it after the sign-ins of each mind need bound to `claude` or `co
 adds"); a quest may name it. Its `provider` is the closed list of the minds a runtime is pointed at after their
 sign-in (`bindsRuntime` in `core/charts/needs.ts`): signing in is not enough, the runtime must then think with that
 account. A local mind is set in the runtime with the model the engine pulls (part `mind`), not by this executor.
+
+For `provider: "claude"` nothing is asked (OpenClaw reuses the local Claude Code sign-in, no secret), but OpenClaw
+runs `models auth login` only in a terminal. So on a Mac the server runs the commands itself, each under a
+pseudo-terminal (`server/exec/proc.mjs` `runInPty`: `/usr/bin/script -q /dev/null <openclaw> <args…>`, a constant
+argv, standard input /dev/null, so a question ends the program instead of waiting): `gateway stop --force` (45 s at
+most), `models auth login --provider anthropic --method cli --set-default` (120 s at most), then `gateway start`, or
+`gateway restart` when the stop failed or the start fails. Every output line goes to the run's log, cleaned
+(`cleanLine`), with progress milestones; the run returns `{ ok: true, opened: false, way: "pty", command }`. When the
+login fails or times out, the Gateway is started again and the Terminal window below opens instead. `provider:
+"codex"` always uses the window (a device login in the browser).
 
 `runtime.bind`: capability `setup` (`--allow-setup`), `os: [macos, linux]`, `needs: [terminal, gui]` (a hosted world has
 neither, so it answers 409 before any probe). The window is opened with `open -a Terminal <file>` (execFile,
@@ -297,8 +307,8 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 |---|---|---|---|---|
 | `openclaw.config-set { path, value }` | `config get <path> --json`; `config set <path> <json> --strict-json --dry-run` | `config set <path> <json> --strict-json` | auto: `config set` of the value before, or `config unset <path>` | `config { path, equals }` |
 | `setup.daemon-name { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file or no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written | `identity` (the check reads both) |
-| `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | a Terminal window runs `gateway stop`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` | command | `model { mind: "claude" }` |
-| `runtime.bind { kind: mind, provider: codex }` | same | the same with `models auth login --provider openai --set-default` | command | `model { mind: "codex" }` |
+| `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | on a Mac, the server itself under a pseudo-terminal: `gateway stop --force`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` (or `gateway restart`); when that fails, or on Linux, a Terminal window runs `gateway stop`, the login, `gateway start` | command | `model { mind: "claude" }` (`models status --json`, tried again twice 2 s apart when it fails just after the restart) |
+| `runtime.bind { kind: mind, provider: codex }` | same | a Terminal window runs `gateway stop`, `models auth login --provider openai --set-default`, `gateway start` | command | `model { mind: "codex" }` |
 | `channel.connect { channel: telegram }`, way `page` | `channels list --json` | `secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -` (the token on standard input), then `config set channels.telegram.botToken --ref-source store --ref-provider default --ref-id TELEGRAM_BOT_TOKEN`, then `config set channels.telegram.enabled true --strict-json` | command: `channels remove --channel telegram --delete`, `secrets store rm TELEGRAM_BOT_TOKEN --yes` | `channel { id: "telegram" }` |
 | `channel.connect { channel: telegram }`, way `terminal` | same | a Terminal window runs `channels add --channel telegram` (OpenClaw's guided setup) | same | same |
 | `channel.connect { channel: whatsapp }`, way `tool` | same | a Terminal window runs `channels login --channel whatsapp` (a QR code for the phone) | `channels remove --channel whatsapp --delete` | `channel { id: "whatsapp" }` |

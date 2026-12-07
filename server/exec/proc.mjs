@@ -7,10 +7,16 @@
 // Every line is cleaned before anyone sees it: control characters out, 300 characters at most, any line that looks
 // like a credential dropped, and every occurrence of the run's own secret (when there is one) becomes •••.
 //
+// `runInPty` runs a program the same way under a pseudo-terminal (macOS `script -q /dev/null <path> <args…>`), for a
+// program that refuses to run without a terminal although it asks nothing (a runtime's own login that reuses
+// a local sign-in). Standard input is /dev/null: nobody answers, and a question ends the program instead of waiting.
+//
 // Not an executor: the engine only loads the files its table names.
 
 import { spawn } from "node:child_process";
-import { childEnv } from "../lib/bins.mjs";
+import { existsSync } from "node:fs";
+import { bin, childEnv } from "../lib/bins.mjs";
+import { PLATFORM, SANDBOX } from "../lib/sandbox.mjs";
 import { SECRETISH } from "./args.mjs";
 
 const CTRL = /\u001b\[[0-9;]*[A-Za-z]|[\u0000-\u0008\u000b-\u001f\u007f]/g;
@@ -28,14 +34,16 @@ export function cleanLine(line, hide = []) {
  * Runs `path` with `args`. Resolves { code, stdout, stderrTail[], timedOut, aborted } and never rejects.
  * `stdin`: a Buffer or a string written once, then closed (the caller zeroes its Buffer afterwards).
  */
-export function runProgram(path, args, { stdin = null, timeoutMs = 30 * 60 * 1000, signal, onLine, hide = [], env = {}, maxOut = 8 * 1024 * 1024, lines = "stderr" } = {}) {
+export function runProgram(path, args, { stdin = null, noStdin = false, timeoutMs = 30 * 60 * 1000, signal, onLine, hide = [], env = {}, maxOut = 8 * 1024 * 1024, lines = "stderr" } = {}) {
   return new Promise(resolve => {
     let out = "", size = 0, buf = "", obuf = "", settled = false, timedOut = false;
     const tail = [];
-    const line = l => { const c = cleanLine(l, hide); if (c === null) return; tail.push(c); if (tail.length > 20) tail.shift(); onLine?.(c); };
+    // `script` echoes the end of its (empty) input as "^D" before the program's first line.
+    const line = l => { const c = cleanLine(noStdin ? String(l).replace(/^(\^D)+/, "") : l, hide); if (c === null) return; tail.push(c); if (tail.length > 20) tail.shift(); onLine?.(c); };
     let child;
     try {
-      child = spawn(path, args, { env: childEnv(env), stdio: ["pipe", "pipe", "pipe"], detached: false });
+      // noStdin: /dev/null on standard input (macOS `script` refuses a pipe there: "tcgetattr/ioctl").
+      child = spawn(path, args, { env: childEnv(env), stdio: [noStdin ? "ignore" : "pipe", "pipe", "pipe"], detached: false });
     } catch (e) {
       resolve({ code: -1, stdout: "", stderrTail: [cleanLine(String(e?.message ?? e)) ?? "could not start"], timedOut: false, aborted: false });
       return;
@@ -69,9 +77,31 @@ export function runProgram(path, args, { stdin = null, timeoutMs = 30 * 60 * 100
     });
     child.on("error", e => { tail.push(cleanLine(String(e?.message ?? e)) ?? "could not start"); end(-1); });
     child.on("close", code => end(code ?? -1));
+    if (noStdin) return;
     child.stdin.on("error", () => {});
     if (stdin != null) child.stdin.end(stdin); else child.stdin.end();
   });
+}
+
+/**
+ * The program that gives another one a pseudo-terminal: macOS's /usr/bin/script (a constant path), or null (Linux,
+ * where `script` takes a shell string, which an executor never builds). In the test sandbox, the fake one of
+ * tests/fakes/bin.
+ */
+export function ptyProgram(os = PLATFORM) {
+  if (os !== "darwin") return null;
+  if (SANDBOX) { const p = bin("script"); return p.includes("/") ? p : null; }
+  return existsSync("/usr/bin/script") ? "/usr/bin/script" : null;
+}
+
+/**
+ * Runs `path` with `args` under a pseudo-terminal (`script -q /dev/null <path> <args…>`), standard input /dev/null,
+ * every output line cleaned as by runProgram. Resolves as runProgram does, or null when no pseudo-terminal is at hand.
+ */
+export async function runInPty(path, args, { os, ...opts } = {}) {
+  const script = ptyProgram(os);
+  if (!script) return null;
+  return runProgram(script, ["-q", "/dev/null", path, ...args], { ...opts, noStdin: true, lines: "both" });
 }
 
 /** The last JSON object a program printed on standard output, or null. */

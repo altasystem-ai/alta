@@ -38,6 +38,11 @@ The sign-in fakes (state in `$WORLD_HOME/.fake-<program>-login`, never a real ac
 - `gh` ([`tests/fakes/bin/gh`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/gh)): `auth status`, `auth login --with-token` (`gho_fake_good…`), and `auth login --web`,
   which prints the one-time code `WXYZ-1234` and `https://github.com/login/device` as gh does without a TTY, then
   signs in after `FAKE_GH_DEVICE_MS`.
+- `openclaw models auth login` (`models.mjs`) needs a terminal, as the real one: it runs only with `FAKE_TTY=1`, set by
+  the fake `open` for a Terminal window and by the fake `script` ([`tests/fakes/bin/script`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/script), the pseudo-terminal of
+  `runInPty`: only `script -q /dev/null <path> <args…>`; it prints `^D` first and CR LF line ends, as macOS's does). With
+  `--set-default` it refuses while the fake launchd lists `ai.openclaw.gateway`; `openclaw gateway start|restart`
+  loads it again.
 - `alta-signin-practice` (the `practice` tool, the docs' example pack): every flow (`login --link|--device|--email|--token|--browser`,
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.

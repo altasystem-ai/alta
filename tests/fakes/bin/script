@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// A fake macOS `script` for the tests: only `script -q /dev/null <program> <args…>` (what server/exec/proc.mjs
+// `runInPty` runs). It logs the call and runs the program, which must be one of the fakes (a full path), with
+// FAKE_TTY=1 in its environment: the fake programs read it as "a terminal is attached" (the real one gives the
+// program a pseudo-terminal). Like the real one with /dev/null on standard input, it first prints "^D" and two
+// backspaces, then the program's output with CR LF line ends; it exits with the program's code.
+// FAKE_SCRIPT_FAIL=all: `script` itself fails (exit 1) without running anything.
+import { spawn } from "node:child_process";
+import { fails, logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("script", argv);
+if (fails("script", argv[2] ?? "")) { process.stderr.write("fake script: fails (FAKE_SCRIPT_FAIL)\n"); process.exit(1); }
+if (argv[0] !== "-q" || argv[1] !== "/dev/null" || !argv[2]?.startsWith("/")) { process.stderr.write("fake script: only `script -q /dev/null <path> <args…>`\n"); process.exit(64); }
+process.stdout.write("^D\b\b");
+const child = spawn(argv[2], argv.slice(3), { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, FAKE_TTY: "1" } });
+const crlf = c => String(c).replace(/\r?\n/g, "\r\n");
+child.stdout.on("data", c => process.stdout.write(crlf(c)));
+child.stderr.on("data", c => process.stdout.write(crlf(c)));
+child.on("error", e => { process.stdout.write(`script: ${argv[2]}: ${e.message}\r\n`); process.exit(1); });
+child.on("close", code => process.exit(code ?? 1));
+process.on("SIGTERM", () => { child.kill("SIGTERM"); process.exit(143); });
