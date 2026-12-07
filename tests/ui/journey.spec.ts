@@ -62,3 +62,20 @@ test('line="plain" goes to the chain, and the step\'s line is still said once: i
   await expect(row(page, "base").locator('[data-part="step-note"]')).toBeVisible();
   await expect(play(page).locator('[data-part="step"][aria-current="step"] [data-part="step-why"]')).toBeHidden();
 });
+
+test("with the panel on demand, the current row opens the panel again after it was closed", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { const j = document.querySelector("alta-journey")!; j.setAttribute("panel", ""); });
+  const rail = page.locator("alta-journey alta-quest-rail");
+  await expect(rail).toHaveAttribute("data-panel", /open|sealing/, { timeout: 10_000 });
+  await rail.evaluate((r: any) => r.close());
+  await expect(rail).toHaveAttribute("data-panel", "closed");
+  const cur = page.locator('alta-journey > [data-part="list"] > [data-part="step"][aria-current="step"]');
+  await expect(cur).toHaveAttribute("tabindex", "0");
+  await cur.click();
+  await expect(rail).toHaveAttribute("data-panel", "open");
+  await rail.evaluate((r: any) => r.close());
+  await cur.focus();
+  await page.keyboard.press("Enter");
+  await expect(rail).toHaveAttribute("data-panel", "open");
+});
