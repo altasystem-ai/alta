@@ -152,8 +152,8 @@
      "kind": "proof",
      "id": "m-test01/morning-brief/proof/part/bind-need-mind",
      "title": {
-      "en": "Connect OpenClaw to your Claude subscription",
-      "fr": "Brancher OpenClaw sur ton abonnement Claude"
+      "en": "Connect OpenClaw to the Claude subscription",
+      "fr": "Brancher OpenClaw sur l'abonnement Claude"
      },
      "sync": "synced",
      "health": "healthy",
@@ -170,8 +170,8 @@
    "chart": "morning-brief",
    "step": "need-channel",
    "title": {
-    "en": "How it writes to you",
-    "fr": "Comment il t'écrit"
+    "en": "How it sends its messages",
+    "fr": "Comment il envoie ses messages"
    },
    "why": "NeedUnmet",
    "needs": "person"
