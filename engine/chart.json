@@ -176,7 +176,7 @@
         "en": "Lowercase letters and digits, such as your first name",
         "fr": "Des minuscules et des chiffres, comme ton prénom"
       },
-      "pattern": "^[a-z][a-z0-9]{0,31}$",
+      "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
       "from": "answers.slug"
     },
     "display-name": {

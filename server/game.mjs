@@ -103,7 +103,9 @@ export async function quests() {
   const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
-  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO }));
+  // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
+  // value steps it plays write the release, and the steps it serves next read it back.
+  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install }));
   return { w, g, gameSource, frags, charts };
 }
 
