@@ -1150,6 +1150,9 @@ Rules of the grant:
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
   reads, and every repair is asked. The job below passes it only when the owner wrote `allow_repair = true` in
   `~/.config/alta/system.toml`; the installer never writes it.
+  `GET /api/repairs`, `alta repairs list` and `alta repairs policy` show this switch as the machine's, read from
+  `system.toml` (`allowRepair`), never from the flags of the server that answers: a value that is not `true` or
+  `false` is off, with its problem.
 - A removed chart loses its grants. A grant never moves to another machine.
 
 ### The decision (`decideRepair`, pure, [`core/charts/repairs.ts`](/reference/advanced/core-api/charts-repairs))
@@ -1201,9 +1204,9 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, class, policy, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask`; a repair's `class` is its kind's, its `policy` the one that applies to it (`ask` when an `alive` proof that lists it names a part that says `repair: "ask"`, else the machine's) |
-| `POST /api/repairs/policy` `{ value: "auto" \| "ask" }` | sets the machine's repair policy: `repair` in `system.toml`, nothing else of the file changed; answers `{ ok, policy: { value, problem? }, capOn }`. 400 for another value, 409 for a file that cannot be read (left as is) |
-| `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
+| `GET /api/repairs` | `{ allowRepair: { value, problem? }, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, class, policy, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask`; `allowRepair`: the machine switch (`system.toml` `allow_repair`, `true` only), with `problem` when it is not a boolean; a repair's `class` is its kind's, its `policy` the one that applies to it (`ask` when an `alive` proof that lists it names a part that says `repair: "ask"`, else the machine's) |
+| `POST /api/repairs/policy` `{ value: "auto" \| "ask" }` | sets the machine's repair policy: `repair` in `system.toml`, nothing else of the file changed; answers `{ ok, policy: { value, problem? }, allowRepair }`. 400 for another value, 409 for a file that cannot be read (left as is) |
+| `POST /api/repairs/grant` `{ chart, repair }` | one grant, answered with `allowRepair`; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |
 | `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "world"`, up to its newest line |

@@ -14,6 +14,7 @@
 //   setPolicy("auto"|"ask")      writes that one line (`alta repairs policy`, POST /api/repairs/policy): the other keys,
 //                                the comments and the tables stay as they are; mode 600, written atomically
 //   repairPolicy(chart, repair)  the policy that applies to one repair: the machine's, or `ask` under a careful part
+//   readSwitch()                 the machine switch: `allow_repair = true` in system.toml (what the guard job obeys)
 //
 // Under `auto` a `safe` repair runs without a grant and a grant adds nothing to it; under `ask` only a granted repair
 // runs (decideRepair, core/charts/repairs.ts).
@@ -27,7 +28,7 @@ import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
-import { parseTopString, systemTomlPath } from "../lib/target.mjs";
+import { parseTopBool, parseTopString, systemTomlPath } from "../lib/target.mjs";
 
 const R = await core("charts/repairs.ts");
 const S = await core("system/document.ts");
@@ -130,6 +131,28 @@ export function readPolicy(home = HOME) {
   if (v === undefined) return { policy: S.DEFAULT_REPAIR_POLICY, problem: null };
   if (R.REPAIR_POLICIES.includes(v)) return { policy: v, problem: null };
   return { policy: "ask", problem: `repair in system.toml must be "auto" or "ask" in double quotes: every repair is asked` };
+}
+
+/**
+ * The machine switch: `allow_repair = true` in system.toml, written by the installer (RFC 0004 D11). The guard job
+ * (alta-guard) passes --allow-repair to its round only then, so this, not the flags of the server that answers, says
+ * whether a repair can run by itself. `{ on, problem }`: off when absent or false; a value that is not a boolean is off,
+ * with the problem.
+ */
+export function readSwitch(home = HOME) {
+  const p = systemTomlPath(home);
+  if (!existsSync(p)) return { on: false, problem: null };
+  let text;
+  try { text = readFileSync(p, "utf8"); } catch { return { on: false, problem: "system.toml cannot be read: automatic repairs are off" }; }
+  const v = parseTopBool(text, "allow_repair");
+  if (v === null) return { on: false, problem: "allow_repair in system.toml must be true or false: automatic repairs are off" };
+  return { on: v === true, problem: null };
+}
+
+/** The switch as the routes answer it: `{ value, problem? }`. */
+export function switchView(home = HOME) {
+  const s = readSwitch(home);
+  return { value: s.on, ...(s.problem ? { problem: s.problem } : {}) };
 }
 
 /**

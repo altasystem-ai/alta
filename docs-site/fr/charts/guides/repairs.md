@@ -49,7 +49,7 @@ Chaque commande passe par le serveur de la machine, avec son jeton dans `WORLD_T
 
 ## 4. Ce qui se passe sur la machine
 
-La boucle de garde lit les preuves toutes les 5 minutes. Quand l'une échoue, elle lance une réparation que la politique permet (une réparation sûre en `auto`, une réparation autorisée en `ask`) seulement si le serveur a été lancé avec `--allow-repair`, puis relit la preuve. Tout le reste est demandé. Chaque décision est une ligne du journal.
+La boucle de garde lit les preuves toutes les 5 minutes. Quand l'une échoue, elle lance une réparation que la politique permet (une réparation sûre en `auto`, une réparation autorisée en `ask`) seulement si l'interrupteur de la machine est allumé (`allow_repair = true` dans `~/.config/alta/system.toml`, montré par `alta repairs policy`), puis relit la preuve. Tout le reste est demandé. Chaque décision est une ligne du journal.
 
 <NextSteps :items="[
   { title: 'Réparations et autorisations', text: 'Attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },

@@ -2,7 +2,8 @@
 // writes it once (alta-bootstrap O4: `m-` and six random lower-case letters or digits), on the owner's Mac and in a
 // hosted world alike; the owner may rename it, the installer never rewrites it. Never a serial number or a user name.
 // The word `local` stays "this machine" in a verb's context (ctx.target), so it is never a machine's name.
-// Read only here (and `repair`, the machine's repair policy, by server/charts/grants.mjs with parseTopString). The
+// Read only here (and `repair`, the machine's repair policy, and `allow_repair`, its switch, by
+// server/charts/grants.mjs with parseTopString and parseTopBool). The
 // server writes one line of system.toml: `repair`, when the owner sets the policy (grants.mjs `setPolicy`).
 
 import { existsSync, readFileSync } from "node:fs";
@@ -22,13 +23,28 @@ export function targetProblem(name) {
 /** A top-level key of a system.toml text: its string, null when it is not a double-quoted string, undefined when
  *  absent. Keys under a [table] are not top-level. The machine's repair policy (`repair`) is read with it too. */
 export function parseTopString(text, key) {
+  const raw = topValue(text, key);
+  if (raw === undefined) return undefined;
+  const v = /^"([^"\\]*)"\s*(#.*)?$/.exec(raw);
+  return v ? v[1] : null;
+}
+
+/** A top-level boolean of a system.toml text (the machine switch `allow_repair`): true or false, null when it is
+ *  neither, undefined when absent. */
+export function parseTopBool(text, key) {
+  const raw = topValue(text, key);
+  if (raw === undefined) return undefined;
+  const v = /^(true|false)\s*(#.*)?$/.exec(raw);
+  return v ? v[1] === "true" : null;
+}
+
+/** What follows `key =` on the first top-level line that sets it, undefined when no top-level line does. */
+function topValue(text, key) {
   const re = new RegExp(`^\\s*${key}\\s*=\\s*(.*)$`);
   for (const line of String(text).split(/\r?\n/)) {
     if (/^\s*\[/.test(line)) return undefined;
     const m = re.exec(line);
-    if (!m) continue;
-    const v = /^"([^"\\]*)"\s*(#.*)?$/.exec(m[1]);
-    return v ? v[1] : null;
+    if (m) return m[1];
   }
   return undefined;
 }

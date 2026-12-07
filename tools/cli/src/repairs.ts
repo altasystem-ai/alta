@@ -12,7 +12,7 @@
 //
 // Everything goes through the machine's server (its token from WORLD_TOKEN, never an argument): only the server writes
 // ~/.config/alta/grants.json and the `repair` line of system.toml. A repair runs by itself only on a machine whose
-// server allows repairs (--allow-repair).
+// switch is on: `allow_repair = true` in system.toml (the guard job passes --allow-repair to its round only then).
 
 import { server, why, type ChartIO } from "./release";
 
@@ -24,6 +24,8 @@ const POLICY_WORDS: Record<string, string> = {
   auto: "a safe repair (a restart, a download, a recovery) runs by itself and is reported; the others are asked",
   ask: "every repair is asked, except the ones you allowed with alta repairs grant",
 };
+/** The machine switch, `allow_repair` in system.toml: what the guard job obeys. `paused` is known only from GET. */
+const switchLine = (sw: Json, paused?: boolean) => `automatic repairs on this machine: ${sw.value === true ? (paused ? "paused (alta repairs resume)" : "on") : "off (allow_repair = true in ~/.config/alta/system.toml turns them on): every repair is asked"}`;
 
 export async function repairs(sub: string | undefined, words: string[], o: { json?: boolean; server?: string }, io: ChartIO): Promise<number> {
   const usage = "usage: alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log";
@@ -40,19 +42,21 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   } catch { io.err(`no server answers at ${s.base}: start it, or pass --server`); return 1; }
   if (r.status !== 200) { io.err(`${s.base}: ${why(r.body)}`); return 1; }
   const b = r.body;
+  const sw = (b.allowRepair ?? {}) as Json;
   if (sub === "policy") {
     const p = (b.policy ?? {}) as Json;
-    if (o.json) { io.out(JSON.stringify({ policy: p }, null, 2)); return p.problem ? 1 : 0; }
+    if (o.json) { io.out(JSON.stringify({ policy: p, allowRepair: sw }, null, 2)); return p.problem || sw.problem ? 1 : 0; }
     io.out([
       `repair policy on this machine: ${p.value}`,
       ...(p.problem ? [`  ${p.problem}`, "  set it with alta repairs policy auto|ask"] : [`  ${POLICY_WORDS[p.value] ?? ""}`]),
       ...(words.length ? ["  written in ~/.config/alta/system.toml (repair)"] : []),
-      ...(b.capOn === false ? ["  this machine's server does not allow repairs yet (--allow-repair): every repair is asked"] : []),
+      switchLine(sw, b.paused),
+      ...(sw.problem ? [`  ${sw.problem}`] : []),
     ].join("\n"));
-    return p.problem ? 1 : 0;
+    return p.problem || sw.problem ? 1 : 0;
   }
   if (o.json) { io.out(JSON.stringify(sub === "log" ? { ledger: b.ledger ?? [] } : b, null, 2)); return 0; }
-  if (sub === "grant") { io.out(`allowed: ${words[0]} ${words[1]} runs without asking when its proof fails${b.capOn === false ? " (this machine's server does not allow repairs yet: start it with --allow-repair)" : ""}. Take it back with alta repairs revoke ${words[0]} ${words[1]}`); return 0; }
+  if (sub === "grant") { io.out(`allowed: ${words[0]} ${words[1]} runs without asking when its proof fails${sw.value === true ? "" : " (automatic repairs are off on this machine: allow_repair = true in ~/.config/alta/system.toml turns them on)"}. Take it back with alta repairs revoke ${words[0]} ${words[1]}`); return 0; }
   if (sub === "revoke") { io.out(`taken back: ${words[0]} ${words[1]} is asked again`); return 0; }
   if (sub === "pause") { io.out("paused: every repair is asked until alta repairs resume"); return 0; }
   if (sub === "resume") { io.out("resumed: the repairs you allowed run again"); return 0; }
@@ -66,11 +70,11 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   const width = (k: string, min: number) => Math.max(min, ...rows.map(x => String(x[k]).length + 1));
   const w = { chart: width("chart", 20), repair: width("repair", 20), kind: width("kind", 18), class: width("class", 7), policy: width("policy", 7) };
   // Under `auto` a safe repair runs by itself and a grant adds nothing to it; under `ask` a grant is the owner's override.
-  const state = (x: Json) => x.policy === "auto" && x.class === "safe" ? (b.capOn && !b.paused ? "repaired by itself, then reported" : "repaired by itself once automatic repairs are on")
+  const state = (x: Json) => x.policy === "auto" && x.class === "safe" ? (sw.value === true && !b.paused ? "repaired by itself, then reported" : "repaired by itself once automatic repairs are on")
     : x.granted ? `allowed since ${String(x.grantedAt).slice(0, 10)}` : x.void ? "was allowed: the chart changed it, allow it again" : x.grantable ? "asked (you may allow it)" : x.later ? "asked (not offered yet)" : "always asked";
   const policy = (b.policy ?? {}) as Json;
   io.out([
-    `automatic repairs on this machine: ${b.capOn ? (b.paused ? "paused" : "on") : "off (the server runs without --allow-repair: every repair is asked)"}`,
+    switchLine(sw, b.paused) + (sw.problem ? ` (${sw.problem})` : ""),
     `repair policy on this machine: ${policy.value}${policy.problem ? ` (${policy.problem})` : ""}`,
     ...(rows.length ? [
       `${"CHART".padEnd(w.chart)} ${"REPAIR".padEnd(w.repair)} ${"KIND".padEnd(w.kind)} ${"CLASS".padEnd(w.class)} ${"POLICY".padEnd(w.policy)} STATE`,

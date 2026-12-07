@@ -49,7 +49,7 @@ Each command goes through the machine's server, with its token in `WORLD_TOKEN`.
 
 ## 4. What happens on the machine
 
-The guard loop reads the proofs every 5 minutes. When one fails, it runs a repair the policy allows (a safe one under `auto`, a granted one under `ask`) only if the server was started with `--allow-repair`, then reads the proof again. Everything else is asked. Each decision is one line of the journal.
+The guard loop reads the proofs every 5 minutes. When one fails, it runs a repair the policy allows (a safe one under `auto`, a granted one under `ask`) only if the machine switch is on (`allow_repair = true` in `~/.config/alta/system.toml`, shown by `alta repairs policy`), then reads the proof again. Everything else is asked. Each decision is one line of the journal.
 
 <NextSteps :items="[
   { title: 'Repairs and grants', text: 'Backoff, caps, give up, who does what.', link: '/charts/concepts/repairs', kind: 'concept' },
