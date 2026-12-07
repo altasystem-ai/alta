@@ -518,15 +518,37 @@ export function forget(id) {
   return { ok: true, chart: id };
 }
 
-/** The quests of every installed chart, as fragments, bound for this host (absent: any host). */
-export function chartFragments(host) {
+/**
+ * A chart a quest's `from` names (RFC 0003 §4), and how to render it here: an installed chart from its release (its
+ * values and bindings), else the chart of the catalog with the player's bindings. `demo`: the catalog only, nothing
+ * of the player's read. Undefined when the server has no chart of that id.
+ */
+export function fromChart(id, host, { demo = false } = {}) {
+  const r = demo ? null : release(id);
+  const kept = r && readJson(join(r.folder, "chart.json"));
+  if (kept && kept.id === id) {
+    return { chart: kept, options: { values: r.values, installed: installed(), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), ...(host ? { host } : {}) } };
+  }
+  const folder = catalogFolders().get(id);
+  const c = folder && readJson(join(folder, "chart.json"));
+  if (!c || c.id !== id) return undefined;
+  if (demo) return { chart: c, options: { ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: installed(), world: world(), carries: carriesFor(id), sources: sources(), ...(host ? { host } : {}) } };
+}
+
+/**
+ * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
+ * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
+ */
+export function chartFragments(host, played = new Set()) {
   const have = installed(), out = [], src = sources();
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push(Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) }));
+    const f = Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;
 }

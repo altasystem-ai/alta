@@ -1271,6 +1271,14 @@ For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-open
 written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
 `part-mind`, `part-memory`, `need-channel`, `part-agents`, `part-map`, `part-modules`, `ready-1`, `ready-2`, `ready-3`.
 
+**What each step comes with.** Every generated step carries `selector`: the one selector it comes with, computed with
+the order from the chart and its bindings (`installSteps`): `consent` (the consent and the `requires-<chart>` steps),
+`part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
+`value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
+sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
+first need that places it. A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name these
+selectors; nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
+
 Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14
@@ -1308,6 +1316,10 @@ template` prints the same block, with a `needs:` section; `--bind mind=local,cha
 
 - An author may replace any generated **text** with a fragment in `quests/` that uses the same step ids. They cannot
   remove a step, a plan card, a proof or the consent step (`chart.quest-override`).
+- A hand-written quest may play a share of a chart's install with `from` (alta-game-0.3, "A quest that renders a
+  chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
+  this order, with its own words. The quests of a game that name a chart install all of it once (`quest.from-cover`);
+  the game then adds no generated install quest for that chart.
 - Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
   repeat its actions.
 
