@@ -114,3 +114,28 @@ The copy key of a state or a reason, for the page (content/copy/&lt;lang&gt;/con
 ```ts
 const conditionKey = (c: Pick<Condition, "state" | "reason">) => …
 ```
+
+### `PART_CONDITION_KEY` <Badge type="info" text="const" />
+
+The keys of a release record's `conditions`: one per part, `part-<part id>`, the id of the part's step in the chart's
+install quest (`chartToQuests`: `part-bind-need-<need>` and `part-main` included). Written by the run engine only.
+Never a key for a need, a value or a sign-in step: those come from the release (its values and bindings) and the
+checks; nor for the release itself, whose condition is computed (the worst of its parts, and what is still asked).
+
+```ts
+const PART_CONDITION_KEY = /^part-[a-z][a-z0-9-]{0,63}$/
+```
+
+### `partConditionKey` <Badge type="info" text="const" />
+
+```ts
+const partConditionKey = (part: string) => …
+```
+
+### `nextCondition` <Badge type="info" text="function" />
+
+A part's condition after a change: `since` stays while the state and the reason are the same.
+
+```ts
+function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string): Condition
+```

@@ -1,0 +1,77 @@
+// The conditions of a release's parts (docs/standards/alta-chart-0.1.md §14, `conditions["part-<id>"]`), written by
+// the run engine as a part's install step runs (server/runs/index.mjs: `onStart`, `onEnd`):
+//
+//   the run starts                         Running
+//   the run failed or was cancelled        Failed / ApplyFailed
+//   the run ended well, a job goes on      Running, until the job ends (a late failure: Failed / JobFailed; a job the
+//                                          server lost: Unknown / JobLost)
+//   then the step's proof is read          pass: Ready; fail: Failed / ProofFails; unverifiable: Unknown
+//                                          (a part with no proof: Unknown, a part is green only by its proof, §11)
+//
+// A run is a part's when it was planned from a part step (`part-<id>`, `part-bind-need-<id>`, `part-main`) of the
+// install quest (or the rollback quest) of an installed chart, or of a quest whose `from` renders it (RFC 0003 §4).
+// Nothing is stored for a need, a value or a sign-in step, nor for the release itself: those are derived from the
+// release and the checks. Each write goes through the release-record writer (server/lib/releases.mjs), for the
+// revision the run was planned for; then the machine's document is computed again (server/system/refresh.mjs).
+// Never a value, an argument or a program's line.
+
+import { HOME } from "../lib/paths.mjs";
+import { core } from "../lib/core.mjs";
+import { installedChart } from "../lib/charts.mjs";
+import { setPartCondition } from "../lib/releases.mjs";
+import { whenJobEnds } from "../lib/jobs.mjs";
+import { refreshSoon } from "../system/refresh.mjs";
+
+const B = await core("charts/bindings.ts");
+const CONDS = await core("charts/conditions.ts");
+
+// A chart's own install or rollback quest (`<branch>.<chart>.install`, alta-chart §15).
+const GENERATED = /^[a-z0-9_][a-z0-9_-]*\.([a-z][a-z0-9-]{1,40})\.(?:install|rollback)$/;
+
+/**
+ * The part a quest step installs, as a tag for the run engine: `{ chart, step, revision, check? }`, or null when the
+ * step is not a part step of an installed chart. `quest` and `step` are the server's own (never sent by the page).
+ */
+export function partTag(quest, step) {
+  const sid = String(step?.id ?? "");
+  if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
+  const chart = typeof quest?.from?.chart === "string" ? quest.from.chart : GENERATED.exec(String(quest?.uid ?? ""))?.[1];
+  const ic = chart && installedChart(chart);
+  if (!ic || ic.release.removing) return null;
+  if (!B.withMainPart(ic.chart).some(p => CONDS.partConditionKey(String(p.id)) === sid)) return null;
+  return { chart, step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
+}
+
+const write = (tag, state, reason) => {
+  setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision });
+  refreshSoon();
+};
+
+/** The part's run started. */
+export function partStarted(tag) {
+  if (tag?.chart) write(tag, "Running");
+}
+
+/**
+ * The part's run ended (`state`: ok, failed, cancelled; `job`: what it left going). Resolves once the condition is
+ * written (after the job's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
+ * default.
+ */
+export async function partEnded(tag, { state, job } = {}, { check } = {}) {
+  if (!tag?.chart) return null;
+  if (state !== "ok") return write(tag, "Failed", "ApplyFailed");
+  if (job) {
+    write(tag, "Running");
+    const end = await whenJobEnds(job);
+    if (end?.lost) return write(tag, "Unknown", "JobLost");
+    if (end && end.ok === false) return write(tag, "Failed", "JobFailed");
+  }
+  if (!tag.check) return write(tag, "Unknown");
+  let res;
+  try {
+    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, bridges: null, skills: async () => null, chart: tag.chart });
+  } catch { res = { status: "unverifiable" }; }
+  if (res?.status === "pass") return write(tag, "Ready");
+  if (res?.status === "fail") return write(tag, "Failed", "ProofFails");
+  return write(tag, "Unknown");
+}
