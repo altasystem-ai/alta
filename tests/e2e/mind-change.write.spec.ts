@@ -5,8 +5,8 @@
 // picked, the sign-in done in the page (the fake `claude`), OpenClaw connected, the rest of the mind set up again
 // (its action reads the choice), and every proof turns green: the quest is done again, without a second reward, the
 // name untouched. In English and in French; then Claude → local → Claude (each change binds the new mind into
-// OpenClaw, its proof names the mind, so the bind and the part mind are to do again, then done, and the fake OpenClaw's
-// model follows); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
+// OpenClaw, its proof names the mind, and the part mind names it in its inputs, so the bind and the part mind are to
+// do again, then done; the fake OpenClaw's model and the part's marker follow); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
@@ -189,6 +189,8 @@ for (const lang of ["en", "fr"] as const) {
 const ocModel = () => { try { return JSON.parse(readFileSync(join(HOME, ".fake-openclaw-models.json"), "utf8")).resolvedDefault ?? null; } catch { return null; } };
 /** The steps that follow from the mind: its bind into OpenClaw and the part mind. */
 const MIND_STEPS = ["part-bind-need-mind", "part-mind"] as const;
+/** What the engine's marker of the part mind says it was applied with. */
+const mindInputs = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/steps/mind.json"), "utf8")).inputs ?? null; } catch { return null; } };
 
 test("Claude → local → Claude: each change binds the new mind, OpenClaw's model follows, the steps are to do then done", async ({ page, request }) => {
   test.setTimeout(180_000);
@@ -197,7 +199,8 @@ test("Claude → local → Claude: each change binds the new mind, OpenClaw's mo
   blankMachine();
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
-  for (const p of ["machine", "mind"]) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {} }));
+  // The engine's markers keep what each part was applied with: the part mind with the model claude.
+  for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }]] as const) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
   writeFileSync(join(HOME, ".fake-claude-login"), "");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
@@ -227,6 +230,8 @@ test("Claude → local → Claude: each change binds the new mind, OpenClaw's mo
     await shot(page, `mind-switch-${to}-to-do`);
     await playOn(page);
     for (const id of MIND_STEPS) await expect.poll(() => stepState(page, id), { timeout: 20_000, message: id }).toBe("done");
+    // The part mind ran again, with the new mind: its marker keeps it.
+    expect(mindInputs()).toEqual({ model: to });
   };
 
   // Claude → local: OpenClaw thinks with the model on this machine.

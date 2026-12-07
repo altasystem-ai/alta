@@ -1,0 +1,74 @@
+// The channel changed during "Build its home", the way a player does it on the write server (capabilities on, fake
+// programs in a temporary home): the game's own inbox → Telegram → the game's own inbox. The part agents is applied
+// with the channel (its argument `channel: "need:channel"`), and its proof names it (`part { id: "agents", inputs: {
+// channel: "need:channel" } }`): each change makes the part agents to do again, its run passes the new channel to the
+// engine, and the engine's marker keeps it, so the step is done again. Nothing real is touched: the fakes' home only.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { answerChart, api, expect, forgetRelease, freshChecks, openGame, openInRail, pick, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+
+const HOME = process.env.WORLD_E2E_WRITE_HOME!;
+const STEPS = join(HOME, ".local/state/alta/steps");
+const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/alta-os/release.json"), "utf8")); } catch { return null; } };
+/** What the engine's marker of the part agents says it was applied with. */
+const agentsInputs = () => { try { return JSON.parse(readFileSync(join(STEPS, "agents.json"), "utf8")).inputs ?? null; } catch { return null; } };
+const agentsApplies = () => readCalls().filter(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply");
+
+/** A Mac after "Wake your Daemon" and the part agents applied with the game's own inbox (the engine's `none`). */
+function homeBuilt() {
+  rmSync(STEPS, { recursive: true, force: true });
+  forgetRelease();
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+    ".fake-alta-step.json", ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"]) rmSync(join(HOME, f), { force: true });
+  mkdirSync(STEPS, { recursive: true });
+  const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["memory", {}], ["agents", { channel: "none" }]];
+  for (const [p, inputs] of marks) writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
+  writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude", slug: "nova", telegram: "skip" }));
+  writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  writeFileSync(join(HOME, ".fake-claude-login"), "");
+  writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
+    auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));
+  // Telegram is already connected and paired in OpenClaw: its own steps prove themselves, only the part agents runs.
+  writeFileSync(join(HOME, ".fake-openclaw-channels.json"), JSON.stringify({ telegram: ["default"] }));
+}
+
+/** In the quest panel: the channel's Change, then `to`; the part agents is to do, then agreed and proven again. */
+async function change(page: Page, to: "telegram" | "world") {
+  const step = railStep(page, "need-channel");
+  await step.locator('[data-part="change"]').click();
+  await pick(step, to);
+  await expect.poll(() => release()?.bindings?.channel, { timeout: 10_000 }).toBe(to);
+  // The part agents was applied with the other channel: it is to do again (its marker still says ok).
+  await expect.poll(() => stepState(page, "part-agents"), { timeout: 20_000 }).not.toBe("done");
+  const before = agentsApplies().length;
+  const agents = railStep(page, "part-agents");
+  const agree = agents.locator('alta-agreement [data-part="action"]').first();
+  await expect(agree).toBeVisible({ timeout: 20_000 });
+  await expect(agents.locator("alta-agreement").first()).not.toHaveAttribute("data-state", /planning|idle/, { timeout: 15_000 });
+  await agree.click();
+  await proven(page, "part-agents");
+  const word = to === "world" ? "none" : "telegram";
+  const calls = agentsApplies().slice(before);
+  expect(calls.length).toBe(1);
+  expect(calls[0].argv.join(" ")).toContain(`--channel ${word}`);
+  expect(agentsInputs()).toEqual({ channel: word });
+}
+
+test("the game's inbox → Telegram → the game's inbox: the part agents runs again each time, with the new channel", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  homeBuilt();
+  await resetSave(request, "write");
+  // Not Ready yet (the owner's words for the agents are still to give): the channel's step keeps its Change.
+  await answerChart(request, { needs: { mind: "claude", channel: "world" }, values: { name: "Nova", slug: "nova" } });
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
+  await freshChecks(request);
+  await page.setViewportSize({ width: 1400, height: 840 });
+  const errors = await openGame(page, "write");
+  await openInRail(page, "core.settle");
+  // Applied with the game's inbox, bound to it: the part is done.
+  await proven(page, "part-agents");
+  await change(page, "telegram");
+  await change(page, "world");
+  expect(errors).toEqual([]);
+});
