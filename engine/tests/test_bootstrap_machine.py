@@ -379,6 +379,29 @@ print("BOUNDED=%s" % (time.time() - t0 < 10))
 t("one Ollama: a server that never answers /api/version: bounded wait, no `ollama pull` run at all",
   "READY=False" in out and "PULL=1" in out and "BOUNDED=True" in out
   and not os.path.exists(os.path.join(c.home, "ollama.calls")), c.show())
+c = Case("ollama-stuck")
+la = os.path.join(c.home, "Library", "LaunchAgents")
+serve = os.path.join(c.home, ".local", "bin", "gbrain-local-ollama-serve.sh")
+write(serve, "#!/bin/sh\n", 0o755)
+write(os.path.join(c.home, "launchd.loaded"), "ai.altasystem.ollama\n")
+stuck = """
+import alta_ollama as OL
+os.makedirs(os.path.dirname(OL.plist_path()), exist_ok=True)
+open(OL.plist_path(), "w").write(OL.render()[0])
+print("SERVE=%s|%s" % OL.ensure_serve(wait=False))
+"""
+out = c.run(stuck)
+lc = read(os.path.join(c.home, "launchctl.calls"))
+t("one Ollama: a loaded job that does not answer (its spawn failed) is unloaded and loaded again, not just kicked",
+  "SERVE=True|ai.altasystem.ollama" in out and "bootout gui/" in lc and "/ai.altasystem.ollama" in lc
+  and lc.index("bootout gui/") < lc.rindex("bootstrap gui/") and "kickstart" not in lc, c.show() + lc)
+os.unlink(serve)
+os.symlink(os.path.join(c.home, "alta_system", "alta-system", "os", "gone.sh"), serve)
+n_lc = len(read(os.path.join(c.home, "launchctl.calls")))
+out = c.run(stuck.split("os.makedirs")[0] + 'print("SERVE=%s|%s" % OL.ensure_serve(wait=False))\n')
+t("one Ollama: a job whose program is a dangling link is said at once (which file), never waited 90 s for",
+  "SERVE=False|ai.altasystem.ollama runs ~/.local/bin/gbrain-local-ollama-serve.sh, which is missing" in out
+  and not re.search(r"bootstrap|bootout|kickstart", read(os.path.join(c.home, "launchctl.calls"))[n_lc:]), c.show())
 c = Case("ollama-bad-model")
 c.fake("ollama", 'echo "$*" >> "$HOME/ollama.calls"; echo "Error: pull model manifest: file does not exist"; exit 1\n')
 out = c.run("""

@@ -138,9 +138,19 @@ def render():
     return text, ""
 
 
+def _program(plist):
+    """The program a LaunchAgent plist runs ("" when unreadable)."""
+    import plistlib
+    try:
+        with open(plist, "rb") as f:
+            return (plistlib.load(f).get("ProgramArguments") or [""])[0]
+    except Exception:  # noqa: BLE001 - an unreadable plist: launchctl says why
+        return ""
+
+
 def ensure_serve(wait=True, say=None):
     """macOS: Homebrew's Ollama job retired, ai.altasystem.ollama written when missing (never overwritten) and loaded,
-    restarted when loaded but silent; then, with wait, /api/version answers. (ok, detail). Linux: Ollama's own system
+    reloaded when loaded but silent (a program missing from it is said, not waited for); then, with wait, /api/version answers. (ok, detail). Linux: Ollama's own system
     service (brew services or systemctl, as before)."""
     if P.NAME != "macos":
         P.pkg_service_start("ollama")
@@ -159,11 +169,21 @@ def ensure_serve(wait=True, say=None):
         os.makedirs(os.path.join(P.logs_dir(), "ollama"), exist_ok=True)
         with open(dst, "x", encoding="utf-8") as f:   # 'x': never overwrites
             f.write(text)
+    prog = _program(dst)
+    if prog and not os.path.exists(prog):
+        # a link of an older layout, now dangling: launchd would fail to spawn it (exit 78) without a word
+        return False, (f"{JOB} runs {prog.replace(HOME, '~', 1)}, which is missing "
+                       f"(the machine part links the Engine commands: run it again)")
     if not P.service_status(JOB):
         P.service_bootstrap(dst)
-    elif retired or version() is None:
-        # loaded but losing the port to the job just retired (launchd throttles its respawn), or silent: start it now
+    elif retired:
+        # loaded but losing the port to the job just retired (launchd throttles its respawn): start it now
         P.service_restart(JOB)
+    elif version() is None:
+        # loaded but silent: a job whose spawn failed (its program was missing then) stays failed after a kickstart,
+        # so it is unloaded and loaded again
+        P.service_unload(JOB)
+        P.service_bootstrap(dst)
     if not wait:
         return True, JOB
     if wait_ready(say=say):

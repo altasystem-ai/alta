@@ -79,17 +79,16 @@ ONLY = ARGS[ARGS.index("--module") + 1] if "--module" in ARGS else None
 CHANGED = "--changed" in ARGS   # pre-commit (thin-core plan §8): module check commands only for modules the staged paths touch
 
 
-PACKAGES = os.environ.get("ALTA_PACKAGES_DIR") or os.path.join(os.path.expanduser("~"), "alta_system", "alta-system", "packages")
-# the alta-system/workflows checkout (INTERFACE.md section 3.1): $ALTA_WORKFLOWS, else system.toml `workflows`, else the
-# default clone path
+PACKAGES = os.environ.get("ALTA_PACKAGES_DIR") or alta_owner.modules_root(ENGINE)
+# the workflows checkout: $ALTA_WORKFLOWS, else system.toml `workflows`, else Alta OS modules/
 WORKFLOWS = os.path.expanduser(os.environ.get("ALTA_WORKFLOWS") or str(alta_owner.system_toml().get("workflows") or "")
-                               or os.path.join("~", "alta_system", "alta-system", "workflows"))
+                               or alta_owner.modules_root(ENGINE))
 
 
 def skill_source(m, s):
     """SKILL.md of skill s of module m: shipped by the module (a file .../skills/<s>/SKILL.md it lists), by a workflow
     of the alta-system/workflows checkout (<checkout>/<id>/skills/<s>/) or a package clone
-    (~/alta_system/alta-system/packages/<id>/skills/<s>/), else the owner's core mirror skills/<s>/. None when none
+    (Alta OS modules/<id>/skills/<s>/), else the owner's core mirror skills/<s>/. None when none
     exists."""
     for f in m.get("files") or []:
         if str(f).endswith(f"/skills/{s}/SKILL.md") and os.path.exists(R(f)):

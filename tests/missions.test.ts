@@ -77,12 +77,12 @@ describe("missions over HTTP, with the fake openclaw", () => {
     const c = calls(s.home).filter(x => x.bin === "openclaw" && x.argv[0] === "agent");
     expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--message-file", "-", "--json"], stdinBytes: secret.length });
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("private instruction");
-    const runs = join(s.home, ".local/share/world-of-claw/logs/runs.jsonl");
+    const runs = join(s.home, ".local/share/alta/world/logs/runs.jsonl");
     expect(existsSync(runs) && readFileSync(runs, "utf8").includes("private instruction")).toBe(false);
     // Kept in the game's folder for the owner only.
-    const file = join(s.home, ".local/share/world-of-claw/missions/missions.json");
+    const file = join(s.home, ".local/share/alta/world/missions/missions.json");
     expect(statSync(file).mode & 0o777).toBe(0o600);
-    expect(statSync(join(s.home, ".local/share/world-of-claw/missions")).mode & 0o777).toBe(0o700);
+    expect(statSync(join(s.home, ".local/share/alta/world/missions")).mode & 0o777).toBe(0o700);
   });
 
   it("the daemon is sent as main; a bad request is refused", async () => {

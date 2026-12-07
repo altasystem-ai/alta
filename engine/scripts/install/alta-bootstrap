@@ -588,6 +588,11 @@ def same_value(k, a, b):
     return expand(a) == expand(b)
 
 
+def stale_path(k, value):
+    """A path key whose value names a folder that is gone (an older layout): safe to move, nothing runs from it."""
+    return k in PATH_KEYS + ("workflows",) and isinstance(value, str) and bool(value) and not os.path.exists(expand(value))
+
+
 def existing_os_repo(cfg):
     """Adopt mode: the configured os_repo (resolved) when it is not ~/alta_system/<group>/core, else None. An owner
     who had an OS repo before the Engine (possibly on another git host) keeps it: never seeded, never pushed."""
@@ -757,6 +762,16 @@ def owner_phase(opts, ctx):
         missing = {k: v for k, v in want.items() if k not in cfg}
         differ = {k: (cfg[k], v) for k, v in want.items()
                   if k in cfg and k not in ("engine_version", "kind", "hosting") and not same_value(k, cfg[k], v)}
+        moved = {k: ab for k, ab in differ.items() if stale_path(k, ab[0])}
+        if moved:
+            # a place of an older layout that no longer exists (~/alta_system/alta-system/os): nothing runs from it,
+            # so the value follows this install instead of stopping it
+            R.line("DIFF", "O4 config", "moved, gone from disk: "
+                   + ", ".join(f"{k}={a!r} -> {b!r}" for k, (a, b) in moved.items()))
+            if apply:
+                replace_config_values({k: b for k, (_, b) in moved.items()})
+                ctx["cfg"] = cfg = load_config()
+            differ = {k: ab for k, ab in differ.items() if k not in moved}
         if differ:
             R.line("FAIL", "O4 config", "differs from this install, never rewritten: "
                    + ", ".join(f"{k}={a!r} (want {b!r})" for k, (a, b) in differ.items()))
@@ -1014,8 +1029,50 @@ def telegram_skipped(cfg):
     return (cfg or {}).get("telegram") == "skip"
 
 
+def telegram_off(ctx):
+    """No Telegram for this run: what O7 records (or, in a plan, would record) wins over system.toml."""
+    pend = ctx.get("pending") or {}
+    if "telegram" in pend:
+        return pend["telegram"] == "skip"
+    return telegram_skipped(ctx.get("cfg"))
+
+
+def drop_config_keys(keys, ctx):
+    """Removes top-level keys from system.toml (apply only), then reloads it into ctx."""
+    p = config_path()
+    text = open(p, encoding="utf-8").read()
+    for k in keys:
+        text = re.sub(rf'(?m)^{re.escape(k)}\s*=.*\n?', "", text, count=1)
+    write_private(p, text)
+    ctx["cfg"] = load_config()
+
+
 def telegram_group_step(opts, ctx):
     cfg = ctx.get("cfg") or {}
+    channel = opts.get("channel") or ANSWERS.get("channel")
+    if channel == "none":
+        # the agents come without a channel (the game's own); Telegram is a quest of its own later, which runs with
+        # --channel telegram and a group: a group recorded earlier is kept for it, never used by this run
+        if telegram_skipped(cfg):
+            R.line("SKIP", "O7 telegram", "no channel: agents run without Telegram topics")
+        elif opts["mode"] != "apply":
+            R.line("DIFF", "O7 telegram", "record skip (agents without topics)")
+            pending(ctx, "telegram", "skip")
+        else:
+            record({"telegram": "skip"}, ctx)
+            R.line("OK", "O7 telegram", "recorded skip (agents without topics; Telegram can be added later)")
+        return True
+    if telegram_skipped(cfg) and channel == "telegram":
+        # the owner adds Telegram now (the channel quest): the skip of the first install is lifted
+        if opts["mode"] != "apply":
+            R.line("DIFF", "O7 telegram", "lift the earlier skip: Telegram is the channel now")
+            ctx.setdefault("pending", {})["telegram"] = None
+            cfg = dict(cfg)
+            cfg.pop("telegram", None)
+        else:
+            drop_config_keys(["telegram"], ctx)
+            cfg = ctx.get("cfg") or {}
+            R.line("OK", "O7 telegram", "lifted the earlier skip: Telegram is the channel now")
     if telegram_skipped(cfg):
         R.line("SKIP", "O7 telegram", "Telegram skipped at install: agents run without topics "
                                       f"(to add it: remove telegram = \"skip\" from {config_path()}, re-run install.sh)")
@@ -1023,8 +1080,7 @@ def telegram_group_step(opts, ctx):
     if cfg.get("telegram_group"):
         R.line("OK", "O7 telegram", f"group {cfg['telegram_group']}")
         return True
-    channel = opts.get("channel") or ANSWERS.get("channel")
-    val = ("skip" if channel == "none" else None) or os.environ.get("ALTA_TELEGRAM_GROUP") or ANSWERS.get("telegram") \
+    val = os.environ.get("ALTA_TELEGRAM_GROUP") or ANSWERS.get("telegram") \
         or ("skip" if os.environ.get("ALTA_TELEGRAM") == "skip" else None)
     if not val and opts["mode"] == "apply":
         val = (ask("Telegram group chat id (-100..., from install.sh), or 'skip'", opts=opts) or "").strip() or None
@@ -1112,7 +1168,7 @@ def topics_step(opts, ctx):
     source of truth (the Bot API cannot list topics), so a recorded topic is reused and never created again."""
     cfg = ctx.get("cfg") or {}
     pend = ctx.get("pending") or {}
-    if telegram_skipped(cfg) or pend.get("telegram") == "skip":
+    if telegram_off(ctx):
         R.line("SKIP", "O8 topics", "Telegram skipped: no topics")
         return True
     gid = cfg.get("telegram_group") or pend.get("telegram_group")
@@ -1382,6 +1438,16 @@ def write_config(values, existing):
     R.line("OK", "O4 config", f"added {', '.join(values)} to {p}")
 
 
+def replace_config_values(values):
+    """Rewrites top-level keys of system.toml in place (other lines, comments and tables kept)."""
+    p = config_path()
+    text = open(p, encoding="utf-8").read()
+    for k, v in values.items():
+        text = re.sub(rf'(?m)^{re.escape(k)}\s*=.*$', lambda _m: f"{k} = {toml_value(v)}", text, count=1)
+    write_private(p, text)
+    R.line("OK", "O4 config", f"moved {', '.join(values)} in {p}")
+
+
 # ------------------------------------------------------------------ per-agent context
 def placeholder_values(aid, ctx):
     cfg = ctx.get("cfg") or {}
@@ -1392,7 +1458,8 @@ def placeholder_values(aid, ctx):
             # the shared alta-system/workflows checkout (Reviewer merge gate, 2026-11-29); system.toml `workflows` overrides
             # without a record yet: where workflows_pin() resolves it (the Engine's own workflows/ when it ships them),
             # so agents rendered before the workflows step agree with the record it writes (no check drift after apply)
-            "workflows": expand(cfg.get("workflows") or default_workflows_path()),
+            "workflows": expand(cfg.get("workflows") if cfg.get("workflows") and not stale_path("workflows", cfg["workflows"])
+                                else default_workflows_path()),
             "telegram_group": "none" if telegram_skipped(cfg) else cfg.get("telegram_group"),
             "telegram_topic": "none" if telegram_skipped(cfg) else a.get("telegram_topic"),
             "agent_name": a.get("display_name") or f"{aid.capitalize()} (core)", "agent_emoji": a.get("emoji") or DEFAULT_EMOJI.get(aid),
@@ -1858,7 +1925,7 @@ def step4_approvals(aid, ctx, opts, snap_cache):
 
 def step5_topic(aid, ctx, opts):
     cfg = ctx.get("cfg") or {}
-    if telegram_skipped(cfg):
+    if telegram_off(ctx):
         R.line("SKIP", f"{aid} 5 topic", "Telegram skipped at install: no topic binding")
         return "ok"
     gid = cfg.get("telegram_group")
@@ -4212,7 +4279,7 @@ def s3_gbrain_autopilot(opts, ctx):
 
 def s4_engine_links(opts, ctx):
     """Every Engine command into ~/.local/bin (clean Mac: install.sh clones the Engine, nothing else links its shared
-    tools). Same rules as scripts/install/alta-engine-link: missing links only, never replace an entry."""
+    tools). Same rules as scripts/install/alta-engine-link: missing or dangling links only, never replace a live entry."""
     w = "S4 engine links"
     if not os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER)):
         R.line("OK", w, f"{short(ENGINE)} is an OS repo checkout, not an Engine: its links are alta-relink's (R-051)")
@@ -4223,6 +4290,10 @@ def s4_engine_links(opts, ctx):
         l = os.path.join(LINK_DIR, os.path.basename(rel))
         if os.path.islink(l) and os.path.realpath(l) == os.path.realpath(s):
             ok += 1
+        elif os.path.islink(l) and not os.path.exists(l):
+            # A link to nothing (the folder of an older layout, ~/alta_system/alta-system/os/...): broken, no other
+            # checkout runs from it. Re-pointed at this Engine, or a LaunchAgent that runs it never starts.
+            todo.append((s, l))
         elif os.path.lexists(l):
             kept.append(f"{os.path.basename(rel)} -> {os.readlink(l) if os.path.islink(l) else 'file'}")
         elif all(t[1] != l for t in todo):   # same basename twice: the first (sorted) wins, as in alta-relink
@@ -4240,6 +4311,8 @@ def s4_engine_links(opts, ctx):
         return "diff"
     os.makedirs(LINK_DIR, exist_ok=True)
     for s, l in todo:
+        if os.path.islink(l):
+            os.unlink(l)   # dangling only (above)
         os.symlink(s, l)
     R.line("OK", w, f"{len(todo)} links created ({ok + len(todo)} Engine commands linked)")
     return "ok"
@@ -4595,9 +4668,9 @@ def main(argv):
 
 
 WORKFLOWS_REPO = "alta-system/workflows"   # every optional workflow (INTERFACE.md of that repo, schema 1)
-WORKFLOWS_DEFAULT = "~/alta_system/alta-system/workflows"
+WORKFLOWS_DEFAULT = "~/alta_system/alta-os/modules"
 WORKFLOWS_INREPO = "in Alta OS modules/ (pinned with this checkout)"
-PACKAGES_DIR = "~/alta_system/alta-system/packages"
+PACKAGES_DIR = "~/alta_system/alta-os/modules"
 WORKFLOW_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,40}$")
 
 
@@ -4629,7 +4702,7 @@ def workflows_lock_entry(lock):
 
 def default_workflows_path():
     inrepo = MODULES_ROOT
-    return inrepo if alta_owner.has_modules(inrepo) else "~/alta_system/alta-system/workflows"
+    return inrepo if alta_owner.has_modules(inrepo) else WORKFLOWS_DEFAULT
 
 
 def workflows_pin():
@@ -4960,7 +5033,12 @@ def record_workflows_checkout(checkout):
     m = re.search(r'(?m)^workflows\s*=\s*"([^"]*)"', text)
     want = checkout.replace(HOME, "~", 1) if checkout.startswith(HOME + os.sep) else checkout
     if m:
-        if os.path.realpath(expand(m.group(1))) != os.path.realpath(checkout):
+        if os.path.realpath(expand(m.group(1))) == os.path.realpath(checkout):
+            return
+        if stale_path("workflows", m.group(1)):
+            write_private(p, text[:m.start()] + f'workflows = "{want}"' + text[m.end():])
+            R.line("OK", "workflows record", f"{short(p)} workflows moved: {m.group(1)!r} is gone, now {want!r}")
+        else:
             R.line("WARN", "workflows record", f"{short(p)} workflows = {m.group(1)!r}, not {want!r} (left as is)")
         return
     lines = text.splitlines(keepends=True)
@@ -6477,6 +6555,23 @@ def selftest():
       'telegram = "skip"' in open(os.path.join(home2, ".config", "alta", "system.toml")).read() and len(tg["calls"]) == calls_before)
     rc, out = bs("check", extra=skip_env, drop=("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("skip: check exits 0 (SKIP is not drift)", rc == 0, out[-500:])
+    # 6a. no channel (the game's agents step, --channel none) on a machine where an older install recorded a group:
+    # no topic, no token asked, the group kept for the channel quest; then that quest (--channel telegram) lifts the skip
+    toml2 = os.path.join(home2, ".config", "alta", "system.toml")
+    text2 = open(toml2).read().replace('telegram = "skip"\n', 'telegram_group = "-1009876543210"\n')
+    open(toml2, "w").write(text2)
+    calls_before = len(tg["calls"])
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "none", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    text2 = open(toml2).read()
+    t("no channel: an older recorded group asks no bot token, every topic step SKIP, skip recorded, group kept",
+      rc == 0 and re.search(r"^  SKIP  O8 topics", out, re.M) and "bot token" not in out
+      and 'telegram = "skip"' in text2 and 'telegram_group = "-1009876543210"' in text2
+      and len(tg["calls"]) == calls_before, out[-900:])
+    rc, out = bs("plan", "--slug", "skipper", "--non-interactive", "--channel", "telegram", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    t("channel quest: --channel telegram lifts the earlier skip and plans the topics (the token is asked at apply)",
+      "lift the earlier skip" in out and re.search(r"^  DIFF  O8 operator", out, re.M), out[-900:])
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")
     os.makedirs(os.path.join(home3, ".local", "bin"))

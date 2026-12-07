@@ -72,7 +72,7 @@ Files in `launchagents/` are templates: replace `{{OWNER_HOME}}` with your home 
 ## Install (fresh Mac)
 
 The public install script (`curl -fsSL https://world.altasystem.ai/install | bash`) prepares the machine, fetches
-Alta OS to `~/alta_system/alta-system/os` and runs `scripts/install/alta-bootstrap plan`, then asks before `apply`.
+Alta OS to `~/alta_system/alta-os` and runs `engine/scripts/install/alta-bootstrap plan`, then asks before `apply`.
 `alta-bootstrap` asks your owner slug and group (default `<slug>-os`), creates your local `core`
 repo, writes `~/.config/alta/system.toml`, then installs the core agents. `alta-bootstrap check` reports any drift.
 The manual steps below are the same install done by hand.
@@ -88,9 +88,8 @@ task-board, lifecycle, agent-operator and agent-guardian also need the catalogue
 1. **Clone the engine** to its fixed place:
 
    ```sh
-   mkdir -p ~/alta_system/altasystem-ai
-   git clone https://github.com/altasystem-ai/alta ~/alta_system/alta-system/os
-   cd ~/alta_system/alta-system/os
+   git clone https://github.com/altasystem-ai/alta ~/alta_system/alta-os
+   cd ~/alta_system/alta-os/engine
    ```
 
 2. **Create your owner side.** Pick your owner slug: lowercase letters and digits, usually your first name.
@@ -139,7 +138,7 @@ task-board, lifecycle, agent-operator and agent-guardian also need the catalogue
 ## Update
 
 ```sh
-cd ~/alta_system/alta-system/os && git pull --ff-only && alta-os-check
+cd ~/alta_system/alta-os && git pull --ff-only && alta-os-check
 ```
 
 ## Rules

@@ -10,14 +10,12 @@ OS_REPO=${${(f)_res}[1]#os_repo$'\t'}
 SRC="${ALTA_WORKSHOP_SKILLS:-$HOME/.openclaw/agents/main/agent/workshop-skills}"
 DST="$OS_REPO/skills"
 [ -d "$SRC" ] || { echo "FAIL source missing: $SRC"; exit 2; }
-# Skills shipped by a workflow of alta-system/workflows (<checkout>/<id>/skills/<name>/, checkout
-# ~/alta_system/alta-system/workflows or ALTA_WORKFLOWS_DIR) or a package clone (~/alta_system/alta-system/packages/<id>/
-# skills/<name>/) are not the owner's: they are left out of the core mirror (removed from it on sync) and the live copy
+# Skills shipped by a module of Alta OS (modules/<id>/skills/<name>/, or ALTA_WORKFLOWS_DIR / ALTA_PACKAGES_DIR) are not the owner's: they are left out of the core mirror (removed from it on sync) and the live copy
 # is compared with its source instead. Neither the Engine nor the owner core ships a workflow (R-058 amendment
 # 2026-11-29), so neither is scanned.
 typeset -A SHIPPED
-for d in "${ALTA_WORKFLOWS_DIR:-$HOME/alta_system/alta-system/workflows}"/*/skills/*(N/) \
-         "${ALTA_PACKAGES_DIR:-$HOME/alta_system/alta-system/packages}"/*/skills/*(N/); do
+for d in "${ALTA_WORKFLOWS_DIR:-${0:A:h:h:h:h}/modules}"/*/skills/*(N/) \
+         "${ALTA_PACKAGES_DIR:-${0:A:h:h:h:h}/modules}"/*/skills/*(N/); do
   SHIPPED[${d:t}]=$d
 done
 EXCL=(--exclude='.archive/' --exclude='.DS_Store')
