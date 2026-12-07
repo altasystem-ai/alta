@@ -18,7 +18,7 @@
 import type { Host } from "../platform/platform";
 import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
-import type { Check, Input, QuestDef, QuestFragment, Step } from "../quests/standard";
+import type { Check, Choice, Input, QuestDef, QuestFragment, QuestFrom, Step } from "../quests/standard";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { type Chart, type ChartPart, partOrder } from "./chart";
 import type { Value } from "./values";
@@ -29,6 +29,7 @@ import { bind, bindingLines, needRefOf, needsOf, provider, siteSignins, type Bin
 import { bindingIds, bindPartId, connects, expandChart, withBindings } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
+import { isGeneratedStepId } from "../quests/standard";
 
 /** Chart words → the game's words (what the docs page "How the game renders a chart" lists). */
 export const GAME_RENDERING = [
@@ -259,8 +260,21 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
   return { ...base, kind: "action", inputs: [input] } as Step;
 }
 
-/** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */
-export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
+/**
+ * What a generated install step comes with (RFC 0003 §4): the selector of `from` that renders it. `consent` (the
+ * consent and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its
+ * bind into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it),
+ * `signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`).
+ */
+export type FromSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+
+/** The install steps of a chart in the order of RFC 0003 §3, and for each step id the selector it comes with. */
+export interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
+
+/** The id of the part a system chart's `main` generates (step `part-main`). */
+const MAIN_PART = "main";
+
+function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const branch = o.branch ?? "core";
   const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
@@ -269,8 +283,10 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
   const installed = o.installed ?? {};
   const title = c.title as T2;
-  const uid = (what: string) => `${branch}.${c.id}.${what}`;
   const steps: Step[] = [];
+  const of = new Map<string, FromSelector>();
+  // The selector the steps pushed now come with (a need's sign-ins and bind come with the need).
+  let owner: FromSelector = "consent";
 
   // 1. What this asks for: one step the owner agrees to.
   const asks: string[] = [];
@@ -289,7 +305,10 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
   const bound = bindingLines(title, bindings);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}`;
-  steps.push({
+  const placed = new Set<string>();
+  // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
+  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push({ ...st, selector: owner } as Step); };
+  push({
     id: "consent", kind: "choice",
     title: t("What this asks for", "Ce que ça demande"),
     hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on your machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -300,14 +319,12 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
   // 2. Charts required first.
   for (const r of c.requires?.charts ?? []) {
     if (r.optional || (installed[r.id] && satisfies(installed[r.id], r.version ?? ">=0.0.0"))) continue;
-    steps.push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installe ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
+    push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installe ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
   }
 
   // 3. The parts in install order; right before each, the steps it waits for that are not placed yet (RFC 0003 §3):
   // its needs (the need step, the provider's sign-ins and sites, the bind into the runtime), its own sign-ins, the
   // values its arguments name. Then what is left, in the chart's order; then the ready proofs.
-  const placed = new Set<string>();
-  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); steps.push(st); };
   const expanded = new Map((c.parts ?? []).map(p => [p.id, p]));
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
@@ -320,23 +337,34 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
       run: { do: p.do, args }, ...(proofOf(p.proof) ? { check: proofOf(p.proof) } : {}) } as Step;
   };
   const ownSignins = new Map(signins);
+  const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string) => {
     const s = ownSignins.get(id);
     if (!s || placed.has(`signin-${id}`)) return;
     for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
     const asked = askedInputs(s.use, args);
+    const before = owner;
+    // A sign-in of the chart's own comes with itself; a provider's, with the need it is bound for.
+    if (chartSignins.has(id)) owner = `signin:${id}`;
+    else if (!owner.startsWith("need:")) {
+      const n = Object.values(bindings).find(b => (provider(b.provider)?.signins ?? []).some(ps => ps.id === id))?.need;
+      owner = n !== undefined ? `need:${n}` : `signin:${id}`;
+    }
     push({
       id: `signin-${id}`, kind: "action", title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
       run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
     } as Step);
+    owner = before;
   };
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
     const st = needStep(c.id, b);
     if (!st) return;
+    const before = owner;
+    owner = `need:${n}`;
     push(st);
     // The provider's sign-ins (when it must be connected), then the sites of a browser, then the bind into the runtime.
     if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
@@ -345,13 +373,20 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
     for (const x of siteSignins(b)) push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);
     const bp = expanded.get(bindPartId(n));
     if (bp && bp.do === "runtime.bind") push(partStep(bp));
+    owner = before;
   };
   const values = (chart.values ?? {}) as Record<string, Value>;
   const placeValue = (id: string) => {
     const v = values[id];
     if (!v || placed.has(`value-${id}`)) return;
+    owner = `value:${id}`;
     push(valueStep(c.id, id, v, given[id]));
   };
+  // The part `main` of a system chart comes with the value its name references (RFC 0003 §4); with a literal name,
+  // with the consent.
+  const mainRef = refOf((chart as { main?: { name?: unknown } }).main?.name);
+  const partOwner = (id: string): FromSelector => id !== MAIN_PART || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
+    : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
   for (const p of partOrder(chart, chosen, o.host)) {
     const refs = partRefs(chart, p);
@@ -359,7 +394,7 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
     for (const r of p.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));
     for (const v of refs.values) placeValue(v);
     const e = expanded.get(p.id);
-    if (e && !bindIds.has(e.id)) push(partStep(e));
+    if (e && !bindIds.has(e.id)) { owner = partOwner(e.id); push(partStep(e)); }
   }
   for (const n of Object.keys(needsOf(chart))) placeNeed(n);
   for (const id of Object.keys(values)) placeValue(id);
@@ -367,8 +402,22 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
 
   // 5. Ready: one check per proof; a chart with none is ready once installed.
   const ready = (c.proofs?.ready ?? []).filter(x => !("when" in (x as object)) || holds((x as { when?: never }).when, chosen));
+  owner = "ready";
   (ready.length ? ready : [{ type: "chart", id: c.id }]).forEach((k, i) =>
-    steps.push({ id: `ready-${i + 1}`, kind: "check", title: t(`${title.en} works`, `${title.fr} marche`), check: k } as Step));
+    push({ id: `ready-${i + 1}`, kind: "check", title: t(`${title.en} works`, `${title.fr} marche`), check: k } as Step));
+  return { branch, c, chosen, title, steps, of };
+}
+
+/** The install steps of a chart and the `from` selector each one comes with (RFC 0003 §3, §4). */
+export function installSteps(chart: Chart, o: ChartQuestsOptions = {}): InstallSteps {
+  const { steps, of } = installPlan(chart, o);
+  return { steps, of };
+}
+
+/** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */
+export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
+  const { branch, c, chosen, title, steps } = installPlan(chart, o);
+  const uid = (what: string) => `${branch}.${c.id}.${what}`;
 
   const install: QuestDef = {
     id: `${c.id}-install`, uid: uid("install"), act: o.act ?? 2, giver: "operator",
@@ -405,4 +454,70 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
     reward: { xp: 0 }, steps: undo,
   } as QuestDef);
   return { schema: "alta.quests/0.3", branch, quests } as QuestFragment;
+}
+
+// ---------------------------------------------------------------- a quest that renders a chart: `from` (RFC 0003 §4)
+
+/** The selectors a `from` names; `consent` when the quest carries the chart's consent (rule `quest.from-order`). */
+export function fromSelectors(f: QuestFrom, consent: boolean): Set<FromSelector> {
+  const out = new Set<FromSelector>(consent ? ["consent"] : []);
+  for (const id of f.parts ?? []) out.add(`part:${id}`);
+  for (const id of f.needs ?? []) out.add(`need:${id}`);
+  for (const id of f.values ?? []) out.add(`value:${id}`);
+  for (const id of f.signins ?? []) out.add(`signin:${id}`);
+  if (f.ready === true) out.add("ready");
+  return out;
+}
+
+/** The words a `from` quest may give a generated step, and a choice or an input of it. */
+export const FROM_WORD_KEYS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
+export const FROM_ITEM_KEYS = ["id", "label", "hint"] as const;
+
+type Words = { title?: unknown; hint?: unknown; ask?: unknown; choices?: unknown; inputs?: unknown };
+type ItemWords = { id?: unknown; label?: unknown; hint?: unknown };
+const itemWords = <T extends { id: string; label?: unknown; hint?: unknown }>(items: T[] | null | undefined, given: unknown): T[] | null | undefined => {
+  if (!items || !Array.isArray(given)) return items;
+  return items.map(x => {
+    const w = (given as ItemWords[]).find(g => g?.id === x.id);
+    return w ? { ...x, ...(w.label !== undefined ? { label: w.label } : {}), ...(w.hint !== undefined ? { hint: w.hint } : {}) } : x;
+  });
+};
+
+/**
+ * A generated step with the words a quest gives it (RFC 0003 §4, the text replacement of alta-chart §15): its title,
+ * hint and ask, the label and hint of its choices and inputs, by id. Never anything else; the consent keeps its hint.
+ */
+export function withWords(st: Step, w: Words | undefined): Step {
+  if (!w) return st;
+  return {
+    ...st,
+    ...(w.title !== undefined ? { title: w.title } : {}),
+    ...(w.hint !== undefined && st.id !== "consent" ? { hint: w.hint } : {}),
+    ...(w.ask !== undefined ? { ask: w.ask } : {}),
+    ...(st.choices ? { choices: itemWords(st.choices as Choice[], w.choices) } : {}),
+    ...(st.inputs ? { inputs: itemWords(st.inputs as (Input & { id: string })[], w.inputs) } : {}),
+  } as Step;
+}
+
+/**
+ * A quest with `from`, rendered (RFC 0003 §4): its own steps first (those whose id is not a generated id), then the
+ * generated steps of what `from` names, in the chart's order, with the words the quest gives them. `consent`: this
+ * quest carries the chart's consent. A chart that cannot be installed here gives no generated step: the quest says why
+ * (`fromBlocked`), never done.
+ */
+export function renderFrom(q: QuestDef, chart: Chart, o: ChartQuestsOptions & { consent?: boolean } = {}): QuestDef {
+  const f = q.from as QuestFrom;
+  const own = q.steps.filter(s => !isGeneratedStepId(s.id));
+  const words = new Map(q.steps.filter(s => isGeneratedStepId(s.id)).map(s => [s.id, s as Words]));
+  const { from: _f, fromBlocked: _b, ...rest } = q;
+  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
+  const here = o.host ? installability(chart, o.host, o.world) : { ok: true as const };
+  const unmet = Object.values(bindings).find(b => b.status === "unmet");
+  const blocked = !here.ok ? { reason: here.reason, detail: here.detail }
+    : unmet ? { reason: "NeedUnmet", detail: (unmet.reason as T2 | undefined)?.en ?? unmet.need } : undefined;
+  if (blocked) return { ...rest, from: f, steps: own, fromBlocked: blocked } as QuestDef;
+  const plan = installSteps(chart, { ...o, bindings });
+  const want = fromSelectors(f, !!o.consent);
+  const generated = plan.steps.filter(s => want.has(plan.of.get(s.id)!)).map(s => withWords(s, words.get(s.id)));
+  return { ...rest, from: f, steps: [...own, ...generated] } as QuestDef;
 }

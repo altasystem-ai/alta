@@ -213,7 +213,11 @@ chmod +x "$G/bin/"* "$G/brew-install.sh" "$G/brew.real"
 mkfifo "$G/pw.fifo"
 # Served until the run ends ($G/stop), not a fixed count: on a loaded machine the slow run asks sudo -A more often,
 # and a 21st ask after a 20-line server blocked forever on the pipe (parallel worktrees, 2026-12-05).
-serve() { while [ ! -f "$G/stop" ]; do printf '%s\n' 'c0rrect horse' 2>/dev/null > "$G/pw.fifo"; done; } 2>/dev/null
+# SIGPIPE ignored: the server can open the pipe while the last reader is still on it and write after that reader has
+# closed it. Killed by SIGPIPE there (printf is a builtin: the whole server died), the next sudo -A waited forever on
+# a pipe nobody served: the macOS CI job hung about one run in two, cancelled at 30 min (2026-12-07). Now that write
+# just fails and the loop serves the next reader.
+serve() { trap '' PIPE; while [ ! -f "$G/stop" ]; do printf '%s\n' 'c0rrect horse' 2>/dev/null > "$G/pw.fifo"; done; } 2>/dev/null
 serve & SERVE=$!
 out="$(cd "$TMP" && HOME="$G/home" ALTA_BREW="$G/bin/brew" ALTA_BREW_INSTALLER="$G/brew-install.sh" ALTA_SOFTWAREUPDATE="$G/bin/softwareupdate" \
   SUDO_ASKPASS="$E/scripts/install/alta-askpass" ALTA_ASKPASS_FIFO="$G/pw.fifo" FAKE_SUDO_PASSWORD='c0rrect horse' FAKE_ROOT="$G" \

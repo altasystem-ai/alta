@@ -140,7 +140,14 @@ from?: {
 ```
 
 With `from`, the quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`,
-`requires`, `reward` and `support`; **its action steps come from the chart**. Its steps are, in this order:
+`requires`, `reward`, `support` and `type` (a quest of any type may have `from`); **its action steps come from the
+chart**. It still has a `steps` list, which may be empty (`[]`) when it has no own step and gives no words.
+
+**A generated id** is `consent`, `ready-<n>` (`n` from 1), or one of the prefixes `requires-`, `need-`, `value-`,
+`signin-`, `part-` followed by an id (`isGeneratedStepId`, `core/quests/standard.ts`). In a `from` quest these
+prefixes are reserved: an own step cannot use them, and an entry that uses them is a text replacement (below).
+
+Its steps are, in this order:
 
 1. its **own steps**: the entries of `steps` whose id is not a generated id. They act on nothing: no `run`, no
    `inputs`, no `choices`, no `saves` (a `check` such as `seen { key: "trailer" }`, or a `manual` moment). They come
@@ -148,7 +155,8 @@ With `from`, the quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title
 2. the **generated steps** of what it names, in the order of section 3:
    - a part: `part-<id>`;
    - a need: `need-<id>`, the sign-ins its provider generates, its site steps, `part-bind-need-<id>`;
-   - a value: `value-<id>`, and `part-main` when `main.name` references that value (section 8);
+   - a value: `value-<id>`, and `part-main` when `main.name` references that value (section 8); when `main.name` is
+     a Text and references no value, `part-main` goes with the quest that carries the consent;
    - a sign-in: `signin-<id>`;
    - `ready: true`: the `ready-<n>` steps;
    - the quest that carries the consent (rule `quest.from-order` below): `consent` and the `requires-<chart>` steps.
@@ -158,7 +166,20 @@ replacement**, as a fragment in a chart's `quests/` is (alta-chart §15): it giv
 The words it may give: the step's `title`, `hint`, `ask`; `choices: [{ id, label?, hint? }]` with ids of the
 generated step's choices (for a need step, provider ids); `inputs: [{ id, label?, hint? }]` with ids of its inputs.
 It may name a step that does not exist on this machine (`signin-need-codex` when the mind is bound to Claude): it then
-changes nothing.
+changes nothing. It may not name a step that its `from` renders on no machine (`part-memory` in a quest whose `from`
+does not name `memory`): that is a typo, refused by `quest.from-step`. "On some machine" covers:
+
+- for a need it names: `need-<id>`, `part-bind-need-<id>`, `signin-<sign-in id>` for every sign-in of every
+  candidate provider of the need (its kind, inside its `accept`, opt-in providers included), and
+  `signin-need-<id>-site-<n>` for each site of a browser need;
+- for a value it names: `value-<id>`, and `part-main` as above;
+- for a part or a sign-in it names: `part-<id>`, `signin-<id>`; for `ready`: `ready-1` up to the number of ready
+  proofs (at least one);
+- on the quest that carries the consent: `consent`, and `requires-<chart>` for each chart of `requires.charts`.
+
+The choice ids a replacement may reword are the step's: for a need step, the candidate providers above; for a value
+step, the value's choices (`true` and `false` for a boolean); for `consent`, `agree`. Its input ids: the value id on
+the step of a value of another kind; on any other step, those of the step as the chart renders with no machine given.
 
 **What "cannot remove a step" means.** Whatever words a quest gives:
 
@@ -177,7 +198,12 @@ A quest without `from` is unchanged. A chart that no quest names is installed by
 (`<branch>.<chart id>.install`), as today.
 
 **When the chart cannot be installed here** (alta-chart §15: unsupported host, unmet need), a `from` quest has no
-generated step: it is shown with the chart's condition and reason (`Unsupported`, `Blocked`), never as done.
+generated step: it is shown with the chart's condition and reason (`Unsupported`, `Blocked`), never as done. The
+renderer (`expandFrom`, `core/quests/from.ts`) keeps the quest's own steps and sets `fromBlocked: { reason, detail }`
+on the quest it serves: `reason` is the condition reason `installability` gives (`OsNotListed`, `ArchNotListed`,
+`HostedNo`, `NeedsMissing`, `ResourcesShort`, `NeedUnmet`), or `Unknown` when the server has no chart of that id;
+`evaluate` shows the quest unavailable with it. `fromBlocked` belongs to the game the server serves, never to a file:
+an author does not write it, and the schemas do not list it.
 
 ### 5. Example: `core.wake` and `core.settle`
 
@@ -400,6 +426,18 @@ New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its e
 - `quest.from-order` (error, with the whole game): a `from` quest whose steps wait for a step of another `from` quest
   of the same chart that it does not require (directly or through `requires`); more than one `from` quest of a chart
   that requires no other (the one that carries `consent`). Fix: add the quest to `requires`, or move the id.
+  "Waits for" is read on the order of section 3 as the chart renders with no machine given (no host, no player's
+  bindings): quest A waits for quest B when one of A's generated steps comes after one of B's. `consent` and the
+  `requires-<chart>` steps are left out of the comparison: they follow the quest that requires no other.
+- `env.charts` (warning): a quest has `from` and `alta lint` knows no chart. The charts it knows are those of the
+  build's catalog (the chart folders of `modules/`, `agents/` and `engine/` of the repository, as the server offers
+  them) and the charts checked in the same run, the latter first. With none, the rules that need the chart (the ids
+  of `quest.from`, the steps of `quest.from-step`, `quest.from-cover`, `quest.from-order`) are not run, and this
+  warning says so.
+- Where these rules live: the shape of `from` and of its entries is checked by `checkGame` (`core/quests/standard.ts`);
+  what needs the chart by `fromProblems` (`core/quests/from.ts`), which the SDK runs next to `checkGame`.
+  `standard.ts` cannot import the chart renderer: `core/charts/chart.ts` imports `standard.ts`, and a module of the
+  renderer reads `chart.ts` when it loads, so the import would make a cycle.
 - `beat.only` (error, widened): a selector (`part:`, `need:`, `value:`, `signin:`, `ready`) on a beat whose quest has no
   `from`, or naming something the quest's `from` does not name; a required value with neither `from` nor `default`
   left out. Fix: name what the quest renders.
@@ -480,6 +518,12 @@ In the pull requests that follow this one (point 1 of the review, after the main
 None.
 
 ## Changes during comment
+
+- Implementation of `from` (2026-12-07, after acceptance): the choices where this RFC was silent are written into
+  section 4 and Rules: the generated-id prefixes are reserved in a `from` quest; a `from` quest keeps a `steps` list
+  and may be of any type; a replacement may not name a step its `from` renders on no machine, and what "on some
+  machine" covers; `part-main` with a Text name goes with the consent; `fromBlocked` and its reasons; how "waits for"
+  is read; the charts `alta lint` knows and the warning `env.charts`; where the rules live.
 
 - Review of the first draft (2026-12-07): the main agent's name no longer waits for the part `agents`: `main`
   generates `part-main`, right after `value-name` (sections 2, 3, 5, 8). The open questions are answered: the owner
