@@ -1208,6 +1208,7 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
+| A proof that cannot be read | a reading `unverifiable` is not a failure: it neither opens an incident nor counts in one, and no repair is decided for it. The guard keeps, per proof, when the current series of `unverifiable` readings began (`unreadableSince` in its state, never in the document); a `pass` or a `fail` ends the series. After 24 hours of it, the proof's object in the machine's document stays `unknown` with the reason `Unreadable` and a `message` that says since when (an ISO date). No journal line, nothing to the alert channel, no repair |
 
 ### Who does what
 
@@ -1305,7 +1306,8 @@ Reasons (closed, each with English and French words in [`content/copy`](https://
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
-of its proofs).
+of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
+section 13, "A proof that cannot be read").
 
 Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-api/charts-conditions)):
 
@@ -1662,6 +1664,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
+| condition reasons | `Unreadable` (section 13, "A proof that cannot be read") |
 
 ## 20. Command line
 

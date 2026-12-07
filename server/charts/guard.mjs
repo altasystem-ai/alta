@@ -11,7 +11,9 @@
 // Without the machine switch (`--allow-repair`, the capability `repair`) the loop only reads: every repair is asked.
 // State on disk:
 //   ~/.local/state/alta/guard/state.json          `proofs`: per proof, failures in a row, last reading, the open
-//                                                  incident (`stop`: why automatic repair stopped for it);
+//                                                  incident (`stop`: why automatic repair stopped for it), and
+//                                                  `unreadableSince`: the first `unverifiable` reading of the current
+//                                                  series (a pass or a fail removes it);
 //                                                  `incidents`: those of the last 24 h (flapping); `objects`: per
 //                                                  object id of the document, { sync?, health, reason?, since }, so
 //                                                  that `since` is when a status changed, not the last round;
@@ -33,6 +35,8 @@
 // Each part whose install is done is read by its `check` (its `proof` list, read only, on the alive proofs' default
 // period): every check passes, `ok`; one fails, `drift` (the document's `PartDrift`); else `unknown`. Never repaired
 // here: what a drift needs is a todo of the document.
+// A proof read `unverifiable` at every reading for 24 h is shown `unknown` with `Unreadable` and since when; it is
+// not a failure: no incident, no repair, no journal line, nothing sent.
 // A stop (the attempts used up, flapping, the circuit breaker or the pause) sets the proof's object to `degraded` with
 // `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (RFC 0004 §5e) until the incident closes or repair resumes.
 
@@ -185,6 +189,14 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, proof: proof.id, status: "not-due" }); continue; }
       const res = check ? await check(proof.check) : await runCheck(proof.check, { ...env, chart: id });
       ps.lastAt = now;
+      // A reading that is neither pass nor fail is not a failure (alta-chart §13, "A proof that cannot be read"): it
+      // neither opens nor counts in an incident and decides no repair. The series' first such reading is kept
+      // (`unreadableSince`); the document shows `Unreadable` after 24 h of it. Nothing is journaled or sent.
+      if (res?.status !== "pass" && res?.status !== "fail") {
+        st.proofs[key] = { ...ps, unreadableSince: Number.isFinite(ps.unreadableSince) ? ps.unreadableSince : now };
+        out.push({ chart: id, proof: proof.id, status: "unverifiable" });
+        continue;
+      }
       const passed = res.status === "pass";
       const before = ps.incident;
       const inc = R.nextIncident(before, id, proof.id, passed, now);
