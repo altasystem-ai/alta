@@ -23,9 +23,9 @@
         {
           "id": "connect",
           "kind": "action",
-          "title": { "en": "Connect OpenClaw to ChatGPT", "fr": "Branche OpenClaw sur ChatGPT" },
+          "title": { "en": "Let it think with your ChatGPT subscription", "fr": "Fais-le penser avec ton abonnement ChatGPT" },
           "host": "local",
-          "run": { "do": "setup.openai-signin", "args": {} },
+          "run": { "do": "runtime.bind", "args": { "kind": "mind", "provider": "codex" } },
           "check": { "type": "model", "mind": "codex" }
         },
         {

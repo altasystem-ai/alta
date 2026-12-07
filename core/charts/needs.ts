@@ -99,7 +99,7 @@ export const PROVIDERS: readonly Provider[] = [
   {
     id: "claude", kind: "mind", label: t("Claude", "Claude"), features: ["tools", "vision", "long-context", "json"], local: false, word: "claude",
     models: ["anthropic"], service: { name: "Claude", hosts: ["claude.ai", "api.anthropic.com"], account: "paid", homepage: "https://claude.ai" },
-    signins: [{ id: "need-claude", use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai" }, proof: { type: "signin", tool: "claude" } as Check,
+    signins: [{ id: "need-claude", use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com,platform.claude.com" }, proof: { type: "signin", tool: "claude" } as Check,
       why: t("Connect your Claude subscription.", "Connecte ton abonnement Claude.") }],
     proof: { type: "signin", tool: "claude" } as Check,
     repairs: [{ id: "need-claude-again", kind: "signin.again", args: { signin: "need-claude" } }],
@@ -117,7 +117,7 @@ export const PROVIDERS: readonly Provider[] = [
   {
     id: "local", kind: "mind", label: t("A model on this machine", "Un modèle sur cette machine"), features: ["tools", "json"], local: true, word: "local",
     models: ["ollama"], signins: [], proof: { type: "model", mind: "local" } as Check, repairs: [],
-    resources: { memory: "16Gi", disk: "6Gi" }, phrase: t("a model on this machine", "un modèle sur cette machine"),
+    resources: { memory: "16Gi", disk: "10Gi" }, phrase: t("a model on this machine", "un modèle sur cette machine"),
   },
   {
     id: "telegram", kind: "channel", label: t("Telegram", "Telegram"), features: ["push", "reply", "files", "voice", "buttons"], local: false, word: "telegram",
@@ -162,6 +162,14 @@ export const PROVIDERS: readonly Provider[] = [
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
+/**
+ * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
+ * the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
+ * local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+ */
+export const bindsRuntime = (p: Provider | undefined): boolean => !!p && p.kind === "mind" && p.signins.length > 0;
+/** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
+export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(bindsRuntime).map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
 export const providersOf = (kind: NeedKind) => PROVIDERS.filter(p => p.kind === kind);
 

@@ -194,8 +194,10 @@ requires:
 sign-ins:
   need-claude          signin.cli
 parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
   agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
 proofs:
+  model
   agent helper
 repairs (none allowed until you say so):
   need-claude-again    signin.again       (always asked)

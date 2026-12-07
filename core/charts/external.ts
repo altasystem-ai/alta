@@ -103,6 +103,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
   // A runtime's installer reaches its own hosts (its manifest's installHosts), not those of every runtime.
   ...Object.fromEntries((["runtime.install", "runtime.update"] as const).map(id => [id, [{ arg: "runtime",
     values: Object.fromEntries(RUNTIMES.filter(m => m.installHosts?.length).map(m => [m.id, { net: "install" as const, hosts: m.installHosts }])) }]])),
+  // The runtime then thinks with the account the owner signed in to: the provider's own hosts.
+  "runtime.bind": [{ arg: "provider", values: { claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } }],
   "setup.alta-apply": [
     { arg: "model", values: { claude: { net: "run", hosts: ["claude.ai", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } },
     { arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram } } },

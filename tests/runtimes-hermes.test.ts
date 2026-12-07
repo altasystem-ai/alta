@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 import { checkRuntime } from "../core/runtimes/runtime";
+import { bind } from "../core/charts/needs";
+import { expandChart } from "../core/charts/bindings";
+import { chartToQuests } from "../core/charts/quests";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
@@ -273,6 +276,30 @@ describe("bind", () => {
     expect(await call("bind", b, "check")).toEqual({ ok: true });
     expect(await call("bind", { ...b, args: { baseUrl: "http://me:pw@host/v1" } }, "validate")).toEqual([expect.stringMatching(/no account/)]);
     expect(await call("bind", { kind: "mind", provider: "gemini" }, "validate")).toEqual([expect.stringMatching(/provider: claude, codex, local/)]);
+  });
+  it("the step a chart generates for a mind need (runtime.bind) works on Hermes: named Hermes, applied, proven by model { mind }", async () => {
+    installed();
+    const chart = { schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs: { mind: {} },
+      agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }], parts: [], proofs: { ready: [] } } as any;
+    for (const [mind, provider] of [["claude", "anthropic"], ["codex", "openai-codex"]] as const) {
+      // Hermes provides the mind: the generated part is there, titled with Hermes' manifest title.
+      expect(R.adapter("hermes").manifest.provides.mind).toContain(mind);
+      const b = bind(chart, { picked: { mind } });
+      const part = expandChart(chart, b, { runtime: "hermes" }).parts!.find((x: any) => x.id === "bind-need-mind")!;
+      expect(part.title!.en).toMatch(/^Connect Hermes Agent to your (Claude|ChatGPT) subscription$/);
+      // The step as the game runs it: the executor runtime.bind, routed to Hermes' bind verb with the resolved provider.
+      const step = (chartToQuests(chart, { bindings: b, runtime: "hermes" }).quests[0].steps as any[]).find(s => s.id === "part-bind-need-mind");
+      expect(step.run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: mind } });
+      const verbInput = { kind: "mind", provider: mind, step: step.run };
+      expect(await call("check", step.check, "check")).toMatchObject({ status: "fail" });
+      expect(await call("bind", verbInput, "validate")).toEqual([]);
+      expect((await call("bind", verbInput, "plan")).blocked).toBeUndefined();
+      expect(await call("bind", verbInput, "apply")).toEqual({ ok: true });
+      expect(cfg(HH).model.provider).toBe(provider);
+      // Its proof is answered by Hermes (never unverifiable), read only.
+      expect(await call("check", step.check, "check")).toMatchObject({ status: "pass" });
+    }
+    expect(await call("check", { type: "model", mind: "gemini" }, "check")).toMatchObject({ status: "unverifiable" });
   });
   it("mind claude with a key: the key goes to the profile's .env (mode 600), never argv, never the journal", async () => {
     installed();

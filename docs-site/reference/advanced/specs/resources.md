@@ -35,9 +35,11 @@ interface Measured { cpu?: number; memory?: number; disk?: number; gpu?: boolean
   (`stepResources(step, os)` keeps the larger value of each resource, and only the processor families both accept).
   `setup.base` needs `disk: "20Gi"`, its installer's own preflight (`MIN_FREE_GB`).
 - `Choice.resources`: the option is greyed where the machine has less, with the same line (`choicesFor`). `off` comes
-  first when both hold. "Wake your Daemon" greys its local model below `memory: "16Gi"` or `disk: "10Gi"` (the
-  engine then pulls `qwen3:8b`, about 5 GB on disk and in memory, next to the local embeddings, OpenClaw and the
-  system; `local_model_for_ram` in `engine/lib/alta_machine.py`); the step "Give it a local model" says the same.
+  first when both hold. "Wake your Daemon" greys its local model below `memory: "16Gi"` or `disk: "10Gi"`, the
+  resources of the provider `local` (`PROVIDERS` in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs), the one value; a test keeps the quest's
+  copy equal to it). The engine pulls `qwen3:8b` from 16 GB of memory (about 5 GB on disk) and `qwen3:14b` from
+  32 GB (about 9 GB), next to the local embeddings, the runtime and the system (`local_model_for_ram` in
+  `engine/lib/alta_machine.py`): 10 GB free holds the larger one. The step "Give it a local model" says the same.
 
 ## The probe (read only)
 

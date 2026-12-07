@@ -218,6 +218,7 @@ written in the dispatcher).
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default) |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
+| `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `agent.message` | `send` |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `settings` of its manifest; read only |

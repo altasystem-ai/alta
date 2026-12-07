@@ -163,7 +163,7 @@ var PROVIDERS = [
 			args: {
 				tool: "claude",
 				flow: "link-code",
-				hosts: "claude.ai"
+				hosts: "claude.ai,claude.com,platform.claude.com"
 			},
 			proof: {
 				type: "signin",
@@ -246,7 +246,7 @@ var PROVIDERS = [
 		repairs: [],
 		resources: {
 			memory: "16Gi",
-			disk: "6Gi"
+			disk: "10Gi"
 		},
 		phrase: t("a model on this machine", "un modèle sur cette machine")
 	},
@@ -376,6 +376,14 @@ var PROVIDERS = [
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
+/**
+* Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
+* the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
+* local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+*/
+var bindsRuntime = (p) => !!p && p.kind === "mind" && p.signins.length > 0;
+/** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
+var RUNTIME_BOUND_MINDS = PROVIDERS.filter(bindsRuntime).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -640,4 +648,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, bind, bindingLines, bindingValues, bindingWords, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };
+export { MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };

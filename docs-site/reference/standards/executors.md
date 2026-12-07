@@ -25,8 +25,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | plan card | macos, linux | no |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | plan card | macos | no |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | plan card | macos | no |
-| [`setup.claude-signin`](#setup-claude-signin) | Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window). | plan card | macos, linux | yes |
-| [`setup.openai-signin`](#setup-openai-signin) | Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window). | plan card | macos, linux | yes |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" \| "codex" }`), which the runtime then thinks with (its own login may ask in a Terminal window). A chart generates it for each mind need bound to such a provider. | plan card | macos, linux | yes |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
 | [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | plan card | macos, linux | yes |
@@ -190,28 +189,19 @@ No argument: write `"args": {}`.
 "run":  { "do": "setup.fresh-start", "args": { }}
 ```
 
-## `setup.claude-signin` {#setup-claude-signin}
+## `runtime.bind` {#runtime-bind}
 
-Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window).
+Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" | "codex" }`), which the runtime then thinks with (its own login may ask in a Terminal window). A chart generates it for each mind need bound to such a provider.
 
-No argument: write `"args": {}`.
-
-**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Needs** terminal, gui · **Secret** tool
-
-```json
-"run":  { "do": "setup.claude-signin", "args": { }}
-```
-
-## `setup.openai-signin` {#setup-openai-signin}
-
-Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window).
-
-No argument: write `"args": {}`.
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `kind` | choice | `mind` | yes |
+| `provider` | choice | `claude`, `codex` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Needs** terminal, gui · **Secret** tool
 
 ```json
-"run":  { "do": "setup.openai-signin", "args": { }}
+"run":  { "do": "runtime.bind", "args": { "kind": "mind", "provider": "claude" }}
 ```
 
 ## `setup.other-signin` {#setup-other-signin}

@@ -4,9 +4,11 @@
 // learns which provider it is. Pure: no disk, no network.
 
 import type { Check } from "../quests/standard";
-import type { AliveProof, Chart, ChartAgent, Signin } from "./chart";
-import { bindingValues, needRefOf, needsOf, provider, type Binding, type Provider } from "./needs";
+import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
+import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, type Binding, type Provider } from "./needs";
 import type { Repair } from "./repairs";
+import { runtimeById } from "../runtimes/registry";
+import { bindRuntime } from "../runtimes/select";
 
 export interface ExpandOptions {
   /**
@@ -14,6 +16,33 @@ export interface ExpandOptions {
    * those of the providers it binds; another chart carries only a provider `alta-os` does not bind. Default: yes.
    */
   carries?: (provider: string) => boolean;
+  /** The runtime the chart is bound to (alta-runtime §5), whose manifest `title` names it in a generated step. Default: the one `bindRuntime` picks with nothing known. */
+  runtime?: string;
+}
+
+type T2 = { en: string; fr: string };
+
+/** The id of the generated step that binds a need's provider into the runtime. */
+export const bindPartId = (need: string) => `bind-need-${need}`;
+
+/**
+ * The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
+ * need whose provider `bindsRuntime` (a mind the owner signs in to): after its sign-ins, proven by the runtime
+ * thinking with it. "Connect {runtime} to your Claude subscription": the runtime's name from its manifest, the rest
+ * from the provider's row. Undefined for any other need.
+ */
+export function bindPart(b: Binding, runtime?: string, after?: string): ChartPart | undefined {
+  const p = provider(b.provider);
+  if (!bindsRuntime(p) || b.status === "unmet" || b.status === "skip") return undefined;
+  const ph = p!.phrase as T2, name = runtimeById(runtime)?.title as T2 | undefined;
+  return {
+    id: bindPartId(b.need),
+    title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let your agents think with ${ph.en}`, fr: `Fais penser tes agents avec ${ph.fr}` },
+    do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}` },
+    ...(after ? { requires: [`signin:${after}`] } : {}),
+    undo: "command",
+    proof: [{ type: "model", mind: p!.id } as Check],
+  };
 }
 
 /** Does a binding still need its provider connected (a sign-in step)? */
@@ -53,11 +82,19 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     return p?.proof;
   };
   const proofs = (xs: Check[] | undefined) => (xs ?? []).map(proofOf).filter((k): k is Check => !!k);
-  const parts = (c.parts ?? []).map(p => ({
+  // A provider bound into the runtime (a mind the owner signs in to): one generated part per need, after its sign-ins.
+  const runtime = o.runtime ?? (() => { const r = bindRuntime(c); return r.ok ? r.id : undefined; })();
+  const binds: Record<string, ChartPart> = {};
+  for (const b of Object.values(bindings)) {
+    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need]) : undefined;
+    if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
+  }
+  // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
+  const parts = [...Object.values(binds), ...(c.parts ?? []).map(p => ({
     ...p,
-    ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
+    ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
     proof: proofs(p.proof),
-  }));
+  }))];
   const alive: AliveProof[] = [];
   for (const a of c.proofs?.alive ?? []) {
     const k = proofOf(a.check);

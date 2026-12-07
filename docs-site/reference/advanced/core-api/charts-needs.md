@@ -10,7 +10,7 @@ outline: [2,3]
 
 Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -167,6 +167,24 @@ const PROVIDERS: readonly Provider[]
 
 ```ts
 const PROVIDER_IDS: readonly string[]
+```
+
+### `bindsRuntime` <Badge type="info" text="const" />
+
+Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
+the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
+local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+
+```ts
+const bindsRuntime = (p: Provider | undefined): boolean => …
+```
+
+### `RUNTIME_BOUND_MINDS` <Badge type="info" text="const" />
+
+The providers of the executor `runtime.bind`: those `bindsRuntime` holds for.
+
+```ts
+const RUNTIME_BOUND_MINDS: readonly string[]
 ```
 
 ### `provider` <Badge type="info" text="const" />
