@@ -4,7 +4,7 @@
 // or checked is not written, and what asked for it stands.
 
 import { readFileSync } from "node:fs";
-import { statePath } from "../charts/guard.mjs";
+import { ledgerLines, statePath } from "../charts/guard.mjs";
 import { writeSystem } from "./document.mjs";
 
 /** Writes the document now. Returns writeSystem's answer, or null when it failed. */
@@ -12,7 +12,7 @@ export function refreshSystem(now = Date.now()) {
   try {
     let guard;
     try { guard = JSON.parse(readFileSync(statePath(), "utf8")); } catch { guard = { proofs: {} }; }
-    return writeSystem({ guard, now });
+    return writeSystem({ guard, now, journal: ledgerLines(2000) });
   } catch { return null; }
 }
 
