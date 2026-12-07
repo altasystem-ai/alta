@@ -22,8 +22,8 @@ export default {
       summary: `Run the automation ${job?.name ?? a.key} now`,
       title: say(`Run now: ${job?.name ?? a.key}`, `Lancer maintenant : ${job?.name ?? a.key}`),
       body: say(
-        "OpenClaw runs this automation once, now, and the game waits for it (10 minutes at most). It may send you a message and use your model.",
-        "OpenClaw lance cette automatisation une fois, maintenant, et le jeu l'attend (10 minutes au plus). Elle peut t'envoyer un message et utiliser ton modèle."),
+        "OpenClaw runs this automation once, now, and the game waits for it (10 minutes at most). It may send a message and use the owner's model.",
+        "OpenClaw lance cette automatisation une fois, maintenant, et le jeu l'attend (10 minutes au plus). Elle peut envoyer un message et utiliser le modèle du propriétaire."),
       command: shown(runArgs(job?.id ?? "<id>")),
       writes: ["what this automation does when it runs"],
       reversible: false,

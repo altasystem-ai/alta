@@ -165,7 +165,7 @@ describe("the executor alert.connect", () => {
     expect(p.card.blocked.en).toMatch(/Telegram group is not known yet/);
     withGroup();
     p = await engine().plan("alert.connect", { provider: "telegram" });
-    expect(p.card.blocked.en).toMatch(/does not keep your bot's token/);
+    expect(p.card.blocked.en).toMatch(/does not keep the bot's token/);
     expect(existsSync(alertPath())).toBe(false);
   });
   it("writes alert.json from the binding (mode 600, the group, a reference to the token, never the token); the check passes; undo removes it", async () => {
@@ -200,7 +200,7 @@ describe("the executor alert.connect", () => {
     const own = JSON.stringify({ channel: "ntfy", ntfy: { topic: "mine" } });
     writeFileSync(alertPath(), own, { mode: 0o600 });
     const p = await engine().plan("alert.connect", { provider: "telegram" });
-    expect(p.card.body.en).toMatch(/replaces the alert channel you had \(ntfy\)/);
+    expect(p.card.body.en).toMatch(/replaces the previous alert channel \(ntfy\)/);
     let state: unknown;
     expect(await connect.run({ provider: "telegram" }, { keep: (s: unknown) => { state = s; } })).toEqual({ ok: true });
     expect(readAlert(home).channel).toBe("telegram-bot");

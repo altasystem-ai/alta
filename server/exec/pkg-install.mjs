@@ -54,13 +54,13 @@ export const PACKAGES = {
   codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "cask", token: "codex", bin: "codex", os: MAC },
   ollama: { what: { en: "runs models on this machine", fr: "fait tourner des modèles ici" }, label: "Ollama", kind: "formula", token: "ollama", bin: "ollama", os: MAC_LINUX },
   "whisper-cpp": { what: { en: "turns speech into text", fr: "transforme la voix en texte" }, label: "whisper.cpp", kind: "formula", token: "whisper.cpp", bin: "whisper-cli", os: MAC_LINUX },
-  gogcli: { what: { en: "reaches your Google account", fr: "accède à ton compte Google" }, label: "gog (Google command line)", kind: "formula", token: "openclaw/tap/gogcli", bin: "gog", os: MAC },
+  gogcli: { what: { en: "reaches a Google account", fr: "accède à un compte Google" }, label: "gog (Google command line)", kind: "formula", token: "openclaw/tap/gogcli", bin: "gog", os: MAC },
   ffmpeg: { what: { en: "converts sound and video", fr: "convertit le son et la vidéo" }, label: "FFmpeg", kind: "formula", token: "ffmpeg", bin: "ffmpeg", os: MAC_LINUX },
-  restic: { what: { en: "makes your backups", fr: "fait tes sauvegardes" }, label: "restic (backups)", kind: "formula", token: "restic", bin: "restic", os: MAC_LINUX },
-  wacli: { what: { en: "reads your WhatsApp", fr: "lit ton WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", bin: "wacli", os: MAC },
-  rmapi: { what: { en: "reaches your reMarkable", fr: "accède à ta reMarkable" }, label: "rmapi (reMarkable cloud)", kind: null, token: null, bin: "rmapi", os: MAC_LINUX,
-    how: { en: "rmapi has no Homebrew package. Install it from its own page (github.com/ddvk/rmapi), then come back.",
-      fr: "rmapi n'a pas de paquet Homebrew. Installe-le depuis sa propre page (github.com/ddvk/rmapi), puis reviens." } },
+  restic: { what: { en: "makes the backups", fr: "fait les sauvegardes" }, label: "restic (backups)", kind: "formula", token: "restic", bin: "restic", os: MAC_LINUX },
+  wacli: { what: { en: "reads WhatsApp", fr: "lit WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", bin: "wacli", os: MAC },
+  rmapi: { what: { en: "reaches a reMarkable", fr: "accède à une reMarkable" }, label: "rmapi (reMarkable cloud)", kind: null, token: null, bin: "rmapi", os: MAC_LINUX,
+    how: { en: "rmapi has no Homebrew package: it installs from its own page (github.com/ddvk/rmapi).",
+      fr: "rmapi n'a pas de paquet Homebrew : il s'installe depuis sa propre page (github.com/ddvk/rmapi)." } },
 };
 
 const kindFlag = p => (p.kind === "cask" ? ["--cask"] : ["--formula"]);
@@ -105,8 +105,8 @@ function planScript(p, probe) {
     summary: `Run ${p.script.maker}'s installer: ${command}`,
     title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
     body: {
-      en: `${p.script.maker}'s own installer (${host}) downloads ${p.label}, checks it, and puts it in your home folder (${where}). No Homebrew, no Mac password, and it keeps itself up to date. It adds the ${p.bin} command.`,
-      fr: `L'installeur d'${p.script.maker} lui-même (${host}) télécharge ${p.label}, le vérifie et le range dans ton dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac, et il se met à jour tout seul. Ça ajoute la commande ${p.bin}.`,
+      en: `${p.script.maker}'s own installer (${host}) downloads ${p.label}, checks it, and puts it in the home folder (${where}). No Homebrew, no Mac password, and it keeps itself up to date. It adds the ${p.bin} command.`,
+      fr: `L'installeur d'${p.script.maker} lui-même (${host}) télécharge ${p.label}, le vérifie et le range dans le dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac, et il se met à jour tout seul. Ça ajoute la commande ${p.bin}.`,
     },
     command,
     writes: [`${p.label} in ~/.local/bin and ~/.local/share/claude, by ${p.script.maker}'s installer`],
@@ -222,8 +222,8 @@ export default {
       summary: `Run ${command}`,
       title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
       body: {
-        en: `Homebrew downloads and installs ${p.label}${v} on this machine (${command}). It adds the ${p.bin} command. It can take a few minutes; you can follow it here.`,
-        fr: `Homebrew télécharge et installe ${p.label}${v} sur cette machine (${command}). Ça ajoute la commande ${p.bin}. Ça peut prendre quelques minutes ; tu peux suivre ici.`,
+        en: `Homebrew downloads and installs ${p.label}${v} on this machine (${command}). It adds the ${p.bin} command. It can take a few minutes; it shows here as it goes.`,
+        fr: `Homebrew télécharge et installe ${p.label}${v} sur cette machine (${command}). Ça ajoute la commande ${p.bin}. Ça peut prendre quelques minutes ; ça se suit ici.`,
       },
       command,
       writes: [`${p.label}${v}, installed by Homebrew`],
@@ -233,8 +233,8 @@ export default {
       duration: { en: "1 to 5 min", fr: "1 à 5 min" },
       ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
       ...(probe && !probe.brew ? {
-        blocked: { en: "Homebrew is not installed on this machine (the brew command was not found). Install Homebrew first, then come back.",
-          fr: "Homebrew n'est pas installé sur cette machine (la commande brew est introuvable). Installe d'abord Homebrew, puis reviens." },
+        blocked: { en: "Homebrew is not installed on this machine (the brew command was not found). Needs Homebrew installed first.",
+          fr: "Homebrew n'est pas installé sur cette machine (la commande brew est introuvable). Demande d'abord Homebrew installé." },
       } : {}),
     };
   },

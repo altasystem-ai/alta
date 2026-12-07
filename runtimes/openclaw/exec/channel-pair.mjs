@@ -33,14 +33,14 @@ export default {
     const n = probe?.waiting;
     return {
       summary: `Approve the ${LABEL[a.channel]} pairing code`,
-      title: say(`Let your ${LABEL[a.channel]} messages in`, `Laisser entrer tes messages ${LABEL[a.channel]}`),
+      title: say(`Let the ${LABEL[a.channel]} messages in`, `Laisser entrer les messages ${LABEL[a.channel]}`),
       body: say(
-        `OpenClaw approves the code your bot sent you, and lets that sender talk to your main agent.${n === 0 ? " No request waits right now: send your bot a message first." : ""}`,
-        `OpenClaw approuve le code que ton bot t'a envoyé, et laisse cet expéditeur parler à ton agent principal.${n === 0 ? " Aucune demande n'attend pour l'instant : écris d'abord à ton bot." : ""}`),
+        `OpenClaw approves the code the bot sent, and lets that sender talk to the main agent.${n === 0 ? " No request waits right now: it needs a message to the bot first." : ""}`,
+        `OpenClaw approuve le code envoyé par le bot, et laisse cet expéditeur parler à l'agent principal.${n === 0 ? " Aucune demande n'attend pour l'instant : il faut d'abord un message au bot." : ""}`),
       command: shown(["pairing", "approve", a.channel, a.code.trim()]),
       writes: [`OpenClaw's ${LABEL[a.channel]} allowed senders`],
       reversible: false,
-      undo: { how: "none", text: say("OpenClaw has no command to take an approval back: remove the sender in OpenClaw's settings.", "OpenClaw n'a pas de commande pour reprendre un accord : retire l'expéditeur dans les réglages d'OpenClaw.") },
+      undo: { how: "none", text: say("OpenClaw has no command to take an approval back: the sender comes off in OpenClaw's settings.", "OpenClaw n'a pas de commande pour reprendre un accord : l'expéditeur se retire dans les réglages d'OpenClaw.") },
     };
   },
   async run(a, { signal, log } = {}) {

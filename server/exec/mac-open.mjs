@@ -40,8 +40,8 @@ export default {
     return {
       summary: `Open System Settings at ${p.en}`,
       title: { en: `Open ${p.en}`, fr: `Ouvrir ${p.fr}` },
-      body: { en: `System Settings opens at ${p.en}. Turn the switch on yourself: the game changes nothing there.`,
-        fr: `Les Réglages Système s'ouvrent sur ${p.fr}. Active l'interrupteur toi-même : le jeu n'y change rien.` },
+      body: { en: `System Settings opens at ${p.en}. The switch is turned on by hand: the game changes nothing there.`,
+        fr: `Les Réglages Système s'ouvrent sur ${p.fr}. L'interrupteur s'active à la main : le jeu n'y change rien.` },
       command: `open ${p.url}`,
       writes: [],
     };

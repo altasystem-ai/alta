@@ -55,7 +55,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
     // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
     expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
     expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
-    expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Prépare la machine" });
+    expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);
     expect(p.card.steps.find((s: any) => s.where.startsWith("H3"))).toMatchObject({ kind: "DIFF" });
@@ -367,7 +367,7 @@ describe("tablet.pair: the reMarkable code on standard input only", () => {
   });
   it("iPad: the workflow ipad, through the modules part", async () => {
     const { card, run } = await play("tablet.pair", { device: "ipad" });
-    expect(card.title.en).toBe("Link your iPad");
+    expect(card.title.en).toBe("Link the iPad");
     expect(run.state).toBe("ok");
     expect(altaCalls().at(-1).argv).toEqual(["modules", "apply", "--json", "--with", "ipad"]);
   });
@@ -386,7 +386,7 @@ describe("memory.import and the base", () => {
   });
   it("setup.brew: a Terminal window runs the base install script; the game sees no password", async () => {
     const { card, run } = await play("setup.brew", {});
-    expect(card.body.fr).toMatch(/mot de passe de ton Mac/);
+    expect(card.body.fr).toMatch(/mot de passe du Mac/);
     expect(run.result).toMatchObject({ ok: true, opened: true });
 
     for (let i = 0; i < 20 && !calls(home).some(c => c.bin === "install-alta-os.sh"); i++) await new Promise(r => setTimeout(r, 100));
@@ -439,7 +439,7 @@ describe("memory.import and the base", () => {
     try {
       const password = Buffer.from("not-the-one");
       const r = await baseBrew.run({}, { secret: () => password, env: { host: mac } });
-      expect(r).toMatchObject({ ok: false, way: "page", error: "the Mac refused this password: try again" });
+      expect(r).toMatchObject({ ok: false, way: "page", error: "the Mac refused this password" });
       expect(password.every(b => b === 0)).toBe(true);
       expect(calls(home).filter(c => c.bin === "sudo").at(-1)).toMatchObject({ askpass: "wrong" });
     } finally { delete process.env.FAKE_SUDO_PASSWORD; }

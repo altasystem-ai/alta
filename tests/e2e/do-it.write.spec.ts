@@ -193,9 +193,9 @@ test("macOS's password dialog: a banner says it waits in its own window, then go
     await agree(page).click();
     const banner = page.locator("#sysWait");
     await expect(banner).toBeVisible({ timeout: 10_000 });
-    await expect(banner).toContainText("macOS is asking for your Mac password in its own window. Type it there: the game never sees it.");
+    await expect(banner).toContainText("macOS is asking for the Mac password in its own window. It is typed there: the game never sees it.");
     // In a browser (no Mac app to step aside), it says where to look instead of a button.
-    await expect(banner).toContainText("look for the window named Alta");
+    await expect(banner).toContainText("the window named Alta");
     await expect(banner.locator(".sysWaitShow")).toHaveCount(0);
     const w = await api(request, "write", "GET", "/api/runs/waiting");
     expect(w.body).toMatchObject({ waiting: { what: "password", executor: "setup.base" }, app: false });
@@ -211,14 +211,14 @@ test("macOS's password dialog: a banner says it waits in its own window, then go
   } finally { rmSync(join(HOME, ".fake-osascript.json"), { force: true }); }
 });
 
-test("in the Mac app the banner has 'Show me that window', which asks the app to step aside (in French)", async ({ page, request }) => {
+test("in the Mac app the banner has 'Show that window', which asks the app to step aside (in French)", async ({ page, request }) => {
   // The app is the server's parent only in the built app: its answer is shaped here as the server gives it there.
   let waits = true, shown = 0;
   await page.route("**/api/runs/waiting", route => route.fulfill({ json: { waiting: waits ? { what: "password", executor: "setup.base", since: "2026-12-05T10:00:00Z" } : null, app: true } }));
   await page.route("**/api/runs/waiting/show", route => { shown++; return route.fulfill({ json: { shown: true } }); });
   const errors = await open(page, request, "base", "fr");
   const banner = page.locator("#sysWait");
-  await expect(banner).toContainText("macOS te demande le mot de passe de ton Mac dans sa propre fenêtre. Tape-le là : le jeu ne le voit jamais.", { timeout: 10_000 });
+  await expect(banner).toContainText("macOS demande le mot de passe du Mac dans sa propre fenêtre. Il se tape là : le jeu ne le voit jamais.", { timeout: 10_000 });
   await expect(banner).not.toContainText("Commande-Tab");
   await page.screenshot({ path: "test-results/sysdialog-banner-app.png" });
   await banner.locator(".sysWaitShow").click();
@@ -307,7 +307,7 @@ test("a step only the player can do: with a proof no 'I did it' (one click opens
   const errors = await open(page, request, "allow-mic");
   const mic = cur(page);
   await expect(mic.locator('[data-part="tick"], [data-part="declare"]')).toHaveCount(0);
-  await expect(mic.locator('[data-part="wait"]')).toContainText("I see it by myself");
+  await expect(mic.locator('[data-part="wait"]')).toContainText("the step sees it by itself");
   await expect(mic.locator('[data-part="one-click"]')).toHaveText("Open the setting");
   await mic.locator('[data-part="one-click"]').click();
   await expect(mic.locator('[data-part="said"]')).toHaveText("Opened Privacy & Security › Speech Recognition");
@@ -337,7 +337,7 @@ test("a secret: a password field, sent once with the agreement, to the program's
   await expect(secret).toHaveAttribute("data-state", "empty");
   expect(await page.locator('#rail input[type="password"]').count()).toBe(0);
   // The card is planned without it: a secret never goes in a plan. The agreement waits for it.
-  await expect(plan(page)).toContainText("Brancher ton bot Telegram");
+  await expect(plan(page)).toContainText("Brancher le bot Telegram");
   await expect(agree(page)).toHaveAttribute("aria-disabled", "true");
   const value = "123456789:S3CR3T-e2e-never-kept_0123456789abcdef";
   const n = readCalls().length;

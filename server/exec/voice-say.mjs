@@ -18,7 +18,7 @@ import { voiceDir } from "./voice-make.mjs";
 
 /** line → its words. The keys are the `line` values of the executor table. */
 export const LINES = {
-  hello: { en: "Hello. This is my voice now. I'm glad to speak with you.", fr: "Bonjour. C'est ma voix, maintenant. Je suis content de te parler." },
+  hello: { en: "Hello. This is my voice now.", fr: "Bonjour. C'est ma voix, maintenant." },
 };
 
 export default {
@@ -32,12 +32,12 @@ export default {
   plan(a, probe) {
     return {
       summary: "Say one line with the main agent's voice",
-      title: { en: "Listen to my voice", fr: "Écoute ma voix" },
-      body: { en: "I say one line with the voice made on this Mac; it plays here.", fr: "Je dis une phrase avec la voix faite sur ce Mac ; elle se joue ici." },
+      title: { en: "Listen to the voice", fr: "Écouter la voix" },
+      body: { en: "The main agent says one line with the voice made on this Mac; it plays here.", fr: "L'agent principal dit une phrase avec la voix faite sur ce Mac ; elle se joue ici." },
       command: "local-voice say <line> <file.wav>",
       writes: [],
       ...(probe && !probe.tool ? { blocked: { en: "The voice workflow is not installed on this Mac yet.", fr: "Le module de voix n'est pas encore installé sur ce Mac." } }
-        : probe && !probe.voice ? { blocked: { en: "There is no voice yet: make one first.", fr: "Il n'y a pas encore de voix : fabriques-en une d'abord." } } : {}),
+        : probe && !probe.voice ? { blocked: { en: "There is no voice yet: needs one made first.", fr: "Il n'y a pas encore de voix : demande d'abord une voix faite." } } : {}),
     };
   },
   async run(a, { signal, log }) {

@@ -93,27 +93,27 @@ export default {
     const lang = probe?.lang ?? "en";
     const what = {
       preset: { en: `the ready-made voice “${a.preset}”`, fr: `la voix toute prête « ${a.preset} »` },
-      design: { en: "a voice made from your description", fr: "une voix faite d'après ta description" },
-      clone: { en: "a voice cloned from your recording", fr: "une voix clonée depuis ton enregistrement" },
+      design: { en: "a voice made from a description", fr: "une voix faite d'après une description" },
+      clone: { en: "a voice cloned from a recording", fr: "une voix clonée depuis un enregistrement" },
     }[a.mode];
     const need = a.mode === "design" ? "design" : a.mode === "preset" ? "custom" : "base";
     const noModel = probe?.installed && probe.models && probe.models[need] === false;
     return {
       summary: `Make the main agent's voice: ${a.mode}`,
-      title: { en: "Give me a voice", fr: "Donne-moi une voix" },
+      title: { en: "Make the main agent's voice", fr: "Faire la voix de l'agent principal" },
       body: {
-        en: `The voice engine of this Mac makes ${what.en}, offline. It becomes the voice I speak with. The voice I had is archived, never deleted.${a.mode === "clone" ? " Clone only your own voice, or one you may use. Record yourself reading the sentence below (up to " + MAX_SECONDS + " s); the recording is deleted once the voice is made." : ""}`,
-        fr: `Le moteur de voix de ce Mac fabrique ${what.fr}, hors ligne. Ce sera la voix avec laquelle je te parle. La voix d'avant est archivée, jamais effacée.${a.mode === "clone" ? " Ne clone que ta propre voix, ou une voix que tu as le droit d'utiliser. Enregistre-toi en lisant la phrase ci-dessous (" + MAX_SECONDS + " s au plus) ; l'enregistrement est effacé une fois la voix faite." : ""}`,
+        en: `The voice engine of this Mac makes ${what.en}, offline. It becomes the main agent's voice. The voice before is archived, never deleted.${a.mode === "clone" ? " Only the owner's own voice is cloned, or one the owner may use. The recording reads the sentence below (up to " + MAX_SECONDS + " s); the recording is deleted once the voice is made." : ""}`,
+        fr: `Le moteur de voix de ce Mac fabrique ${what.fr}, hors ligne. Ce sera la voix de l'agent principal. La voix d'avant est archivée, jamais effacée.${a.mode === "clone" ? " Seule la propre voix du propriétaire se clone, ou une voix qu'il a le droit d'utiliser. L'enregistrement lit la phrase ci-dessous (" + MAX_SECONDS + " s au plus) ; l'enregistrement est effacé une fois la voix faite." : ""}`,
       },
       command: shown(a, lang),
       writes: ["~/.local/share/alta/voice/voice.json", "~/.local/share/alta/voice/reference.wav"],
       reversible: true,
       ...(a.mode === "clone" ? { capture: { kind: "audio", required: true, maxSeconds: MAX_SECONDS }, read: probe?.sentence ?? null } : {}),
       ...(noModel ? { blocked: a.mode === "design"
-        ? { en: "The design model is not installed yet (about 3 GB). Install it with the voice workflow's installer (--with-design), then come back.",
-          fr: "Le modèle de description n'est pas encore installé (environ 3 Go). Installe-le avec l'installeur du module de voix (--with-design), puis reviens." }
-        : { en: "The voice models are not installed yet. Install the voice workflow again, then come back.",
-          fr: "Les modèles de voix ne sont pas encore installés. Réinstalle le module de voix, puis reviens." } } : {}),
+        ? { en: "The design model is not installed yet (about 3 GB): it comes with the voice workflow's installer (--with-design).",
+          fr: "Le modèle de description n'est pas encore installé (environ 3 Go) : il vient avec l'installeur du module de voix (--with-design)." }
+        : { en: "The voice models are not installed yet: they come with the voice workflow, installed again.",
+          fr: "Les modèles de voix ne sont pas encore installés : ils viennent avec le module de voix, réinstallé." } } : {}),
     };
   },
 

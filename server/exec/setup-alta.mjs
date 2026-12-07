@@ -207,7 +207,7 @@ const make = id => {
       };
       if (!probe?.found) {
         return { ...card, body: { en: `It installs ${w.what.en}.`, fr: `Elle installe ${w.what.fr}.` },
-          blocked: { en: "The Alta install engine is not on this machine yet: prepare the machine first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : prépare d'abord la machine." } };
+          blocked: { en: "The Alta install engine is not on this machine yet: needs the machine prepared first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : demande d'abord la machine préparée." } };
       }
       if (mode === "check") {
         return { ...card, body: { en: `Checks, without changing anything, that the part ${a.part} is in place: ${w.what.en}.`, fr: `Vérifie, sans rien changer, que la partie ${a.part} est en place : ${w.what.fr}.` } };
@@ -226,7 +226,7 @@ const make = id => {
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
       if (mode === "apply") {
         out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; the game never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien." } };
-        if (v.missing.length) out.blocked = { en: `Do these parts first: ${v.missing.join(", ")}.`, fr: `Fais d'abord ces parties : ${v.missing.join(", ")}.` };
+        if (v.missing.length) out.blocked = { en: `Needs these parts first: ${v.missing.join(", ")}.`, fr: `Demande d'abord ces parties : ${v.missing.join(", ")}.` };
         else if (["unsupported", "engine", "usage", "busy"].includes(v.status)) out.blocked = { en: `${v.words.en}${v.error ? ` (${v.error})` : ""}`, fr: `${v.words.fr}${v.error ? ` (${v.error})` : ""}` };
       }
       return out;

@@ -138,7 +138,7 @@ describe("the server, with --allow-setup and the fakes", () => {
   it("llm.signin, the other way: plan card, agreement, a Terminal window that runs `claude auth login`, then the proof passes", async () => {
     const p = await post(s, "/api/runs/plan", { executor: "llm.signin", args: { mind: "claude" } });
     expect(p.status).toBe(200);
-    expect(p.body.card).toMatchObject({ command: "claude auth login", title: { en: "Sign in to Claude", fr: "Te connecter à Claude" }, ways: ["page", "terminal"], terminalCommand: "claude auth login" });
+    expect(p.body.card).toMatchObject({ command: "claude auth login", title: { en: "Sign in to Claude", fr: "Connexion à Claude" }, ways: ["page", "terminal"], terminalCommand: "claude auth login" });
     expect(p.body.card.blocked).toBeUndefined();
     expect((await post(s, "/api/runs/run", { planId: p.body.planId, agree: false })).status).toBe(400);
     const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true, way: "terminal" });

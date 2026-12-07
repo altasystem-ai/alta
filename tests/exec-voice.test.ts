@@ -286,7 +286,7 @@ describe("voice.make", () => {
       const c = await e.plan("voice.make", { mode: "clone" });
       expect(c.card.capture).toMatchObject({ kind: "audio", required: true, maxSeconds: 30 });
       expect(c.card.read).toMatch(/^Hello\. I am your Daemon/);
-      expect(c.card.body.en).toMatch(/Clone only your own voice/);
+      expect(c.card.body.en).toMatch(/Only the owner's own voice is cloned/);
       await expect(e.run(c.planId, { agree: true })).rejects.toMatchObject({ status: 409, body: { error: "nothing recorded" } });
       const rec = await recorded(5);
       await e.attach(c.planId, rec);

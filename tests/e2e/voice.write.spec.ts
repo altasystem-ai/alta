@@ -43,7 +43,7 @@ test("record in the card, agree, hear what was said once; then make a voice and 
     const card = document.createElement("div");
     card.className = "planCard e2eCard";
     card.style.cssText = "position:fixed;left:40px;top:120px;width:420px;z-index:9999";
-    const title = document.createElement("b"); title.className = "planTitle"; title.textContent = "Laisse-moi t'écouter";
+    const title = document.createElement("b"); title.className = "planTitle"; title.textContent = "Enregistrer et transcrire";
     card.append(title);
     document.body.append(card);
     (window as any).__done = [];

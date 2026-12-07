@@ -77,17 +77,17 @@ export const FORMS = {
     channel: "telegram-bot",
     read: () => ({ group: telegramGroup(), token: secretKept(TELEGRAM_TOKEN) }),
     blocked: r => !r.group
-      ? t("Your Telegram group is not known yet: bring in the agents with Telegram first.", "Ton groupe Telegram n'est pas encore connu : fais d'abord venir les agents avec Telegram.")
+      ? t("The Telegram group is not known yet: needs the agents brought in with Telegram first.", "Le groupe Telegram n'est pas encore connu : demande d'abord les agents venus avec Telegram.")
       : !r.token
-        ? t("Alta does not keep your bot's token yet: connect your Telegram bot by pasting its token in the game first.", "Alta ne garde pas encore le jeton de ton bot : branche d'abord ton bot Telegram en collant son jeton dans le jeu.")
+        ? t("Alta does not keep the bot's token yet: needs the Telegram bot connected first, with its token pasted in the game.", "Alta ne garde pas encore le jeton du bot : demande d'abord le bot Telegram branché, avec son jeton collé dans le jeu.")
         : null,
     conf: r => r.group ? { channel: "telegram-bot", "telegram-bot": { chat_id: r.group, token_source: tokenRef(TELEGRAM_TOKEN) } } : null,
-    title: t("Alerts on Telegram, even when your agents are down", "Les alertes sur Telegram, même quand tes agents sont arrêtés"),
+    title: t("Alerts on Telegram, even when the agents are stopped", "Les alertes sur Telegram, même quand les agents sont arrêtés"),
     body: t(
-      "When something needs you (a repair to allow, a repair that gave up), the guard writes in your Telegram group by itself, without your agents' runtime. Your bot's token stays where Alta keeps it: the file only says where to find it.",
-      "Quand quelque chose a besoin de toi (une réparation à autoriser, une réparation abandonnée), le gardien écrit dans ton groupe Telegram tout seul, sans le moteur de tes agents. Le jeton de ton bot reste là où Alta le garde : le fichier dit seulement où le trouver."),
-    what: t("Telegram, your group", "Telegram, ton groupe"),
-    writes: "~/.config/alta/alert.json (mode 600): the channel and your group, a reference to the bot token, never the token",
+      "When something needs the owner (a repair to allow, a repair that gave up), the guard writes in the Telegram group by itself, without the agents' runtime. The bot's token stays where Alta keeps it: the file only says where to find it.",
+      "Quand quelque chose demande le propriétaire (une réparation à autoriser, une réparation abandonnée), le gardien écrit dans le groupe Telegram tout seul, sans le moteur des agents. Le jeton du bot reste là où Alta le garde : le fichier dit seulement où le trouver."),
+    what: t("Telegram, the owner's group", "Telegram, le groupe du propriétaire"),
+    writes: "~/.config/alta/alert.json (mode 600): the channel and the owner's group, a reference to the bot token, never the token",
   },
 };
 
@@ -137,17 +137,17 @@ export default {
       title: form.title,
       body: form.body,
       items: [
-        { name: t("Your alert channel", "Ton canal d'alerte"), what: form.what, ...(probe?.same ? { done: true } : {}) },
+        { name: t("The alert channel", "Le canal d'alerte"), what: form.what, ...(probe?.same ? { done: true } : {}) },
       ],
       duration: t("a second", "une seconde"),
       writes: [form.writes],
       reversible: true,
       undo: { how: "auto", text: had
-        ? t("Puts back the alert channel you had.", "Remet le canal d'alerte que tu avais.")
+        ? t("Puts back the previous alert channel.", "Remet le canal d'alerte d'avant.")
         : t("Removes the alert channel: the guard's messages stay in the game.", "Retire le canal d'alerte : les messages du gardien restent dans le jeu.") },
       ...(probe?.same ? { already: true } : {}),
     };
-    if (had && had !== form.channel) card.body = t(`${card.body.en} It replaces the alert channel you had (${had}).`, `${card.body.fr} Il remplace le canal d'alerte que tu avais (${had}).`);
+    if (had && had !== form.channel) card.body = t(`${card.body.en} It replaces the previous alert channel (${had}).`, `${card.body.fr} Il remplace le canal d'alerte d'avant (${had}).`);
     const blocked = probe ? form.blocked(probe) : null;
     if (blocked) card.blocked = blocked;
     return card;

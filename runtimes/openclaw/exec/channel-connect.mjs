@@ -112,15 +112,15 @@ export default {
     const term = probe?.terminal ?? terminalHere(env), label = LABEL[a.channel];
     const already = (probe?.accounts ?? 0) > 0;
     const undo = { how: "command", command: undoCommands(a.channel, a.channel === "telegram").map(shown).join("\n"),
-      text: say(`To undo: remove the ${label} account from OpenClaw with the command shown.`, `Pour revenir en arrière : retire le compte ${label} d'OpenClaw avec la commande affichée.`) };
+      text: say(`To undo: the command shown removes the ${label} account from OpenClaw.`, `Pour revenir en arrière : la commande affichée retire le compte ${label} d'OpenClaw.`) };
     if (a.channel === "whatsapp") {
       return {
         summary: "Link WhatsApp in a Terminal window",
-        title: say("Link your WhatsApp", "Relier ton WhatsApp"),
-        body: say("A Terminal window opens and shows a QR code. Scan it with WhatsApp on your phone (Linked devices). Nothing secret passes through the game.",
-          "Une fenêtre Terminal s'ouvre et affiche un QR code. Scanne-le avec WhatsApp sur ton téléphone (Appareils connectés). Rien de secret ne passe par le jeu."),
+        title: say("Link WhatsApp", "Relier WhatsApp"),
+        body: say("A Terminal window opens and shows a QR code, for WhatsApp on the phone to scan (Linked devices). Nothing secret passes through the game.",
+          "Une fenêtre Terminal s'ouvre et affiche un QR code, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Rien de secret ne passe par le jeu."),
         ways: ["tool"], command: shown(COMMANDS.tool.whatsapp),
-        items: [{ name: say("WhatsApp link", "Lien WhatsApp"), what: say("your phone as a linked device", "ton téléphone comme appareil connecté") }],
+        items: [{ name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") }],
         duration: say("about 1 min", "environ 1 min"),
         writes: ["OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
         ...(term ? {} : { blocked: say("Linking WhatsApp needs a Terminal window on this machine.", "Relier WhatsApp demande une fenêtre Terminal sur cette machine.") }),
@@ -128,18 +128,18 @@ export default {
     }
     return {
       summary: "Connect a Telegram bot to OpenClaw",
-      title: say("Connect your Telegram bot", "Brancher ton bot Telegram"),
+      title: say("Connect the Telegram bot", "Brancher le bot Telegram"),
       body: say(
-        "Paste the token BotFather gave you. It goes from this page to your own server, then into OpenClaw's secret store through its standard input. The game never shows it, logs it or keeps it."
-          + (term ? " Or let OpenClaw ask for it in a Terminal window." : ""),
-        "Colle le jeton que BotFather t'a donné. Il va de cette page à ton propre serveur, puis dans le coffre à secrets d'OpenClaw par son entrée standard. Le jeu ne l'affiche pas, ne le note pas et ne le garde pas."
-          + (term ? " Ou laisse OpenClaw te le demander dans une fenêtre Terminal." : "")),
+        "The token BotFather gave goes here. It goes from this page to the owner's own server, then into OpenClaw's secret store through its standard input. The game never shows it, logs it or keeps it."
+          + (term ? " OpenClaw can also ask for it in a Terminal window." : ""),
+        "Le jeton donné par BotFather se colle ici. Il va de cette page au serveur du propriétaire, puis dans le coffre à secrets d'OpenClaw par son entrée standard. Le jeu ne l'affiche pas, ne le note pas et ne le garde pas."
+          + (term ? " OpenClaw peut aussi le demander dans une fenêtre Terminal." : "")),
       ways: term ? ["page", "terminal"] : ["page"],
       secret: { input: "token", via: "stdin" },
       command: COMMANDS.page.map(shown).join("\n"),
       ...(term ? { terminalCommand: shown(COMMANDS.terminal.telegram) } : {}),
       items: [
-        { name: say("Your bot's token", "Le jeton de ton bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
+        { name: say("The bot's token", "Le jeton du bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
         { name: say("The Telegram channel", "Le canal Telegram"), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
       ],
       duration: say("a few seconds", "quelques secondes"),
@@ -166,9 +166,9 @@ export default {
         log?.("channel set", { channel: a.channel });
         return { ok: true, set: true, way: "page" };
       }
-      if (!terminalHere(env)) return { ok: false, error: a.channel === "telegram" ? "paste the bot token: there is no Terminal window here" : `${label} needs a Terminal window on this machine` };
+      if (!terminalHere(env)) return { ok: false, error: a.channel === "telegram" ? "the bot token goes in the card: there is no Terminal window here" : `${label} needs a Terminal window on this machine` };
       const args = a.channel === "telegram" ? COMMANDS.terminal.telegram : COMMANDS.tool.whatsapp;
-      const r = await openInTerminal({ name: "openclaw", args, banner: `Alta: connect ${label} to OpenClaw. Close this window when it is done.`, log });
+      const r = await openInTerminal({ name: "openclaw", args, banner: `Alta: connect ${label} to OpenClaw. This window can be closed when it is done.`, log });
       return { ...r, way: a.channel === "telegram" ? "terminal" : "tool" };
     } finally {
       secret?.fill(0);
