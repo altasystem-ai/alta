@@ -33,6 +33,7 @@ import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
+import { lastRepairs } from "../charts/tell.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -104,9 +105,11 @@ const createdBy = p => T.createdBy(p ?? {});
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
+ *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], journal = [] }) {
+  const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
   const system = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
@@ -144,7 +147,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       const flat = S.objectState(sync ? { type: "sync", since: at, ...sync } : undefined, { type: "health", since: at, ...health });
       const old = Object.hasOwn(before, oid) ? before[oid] : null;
       const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason;
-      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra });
+      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra, ...(last.has(oid) ? { lastRepair: last.get(oid) } : {}) });
     };
     // An agent, an automation or a skill: not observed yet; its health from the alive proofs that name it, `unknown`
     // when none does (until `observe`, RFC 0004 lot 4d, says it is there).
@@ -240,11 +243,11 @@ function installedReleases() {
  * given). Nothing is written while the machine has no name (no `target` in system.toml) or when
  * the document fails `checkSystem`. Returns `{ written, path, doc?, problems? }`.
  */
-export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy } = {}) {
+export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [] } = {}) {
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round });
+  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });

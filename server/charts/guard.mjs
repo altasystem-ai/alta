@@ -115,10 +115,10 @@ async function runRepair(repair) {
 }
 
 /**
- * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status} }. Returns what it did, per proof:
+ * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs) }. Returns what it did, per proof:
  * [{ chart, proof, status, decision? , result? }].
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check } = {}) {
+export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send } = {}) {
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
@@ -193,9 +193,11 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
-    const w = writeSystem({ guard: st, round: out, now, repair: machinePolicy });
+    const w = writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000) });
     if (w.written) st.objects = objectStates(w.doc);
   } catch {}
   writePrivate(statePath(), st);
+  // Telling (RFC 0004 §5h, server/charts/tell.mjs): the round's lines to the owner; a failure never stops the round.
+  try { await (await import("./tell.mjs")).tellRound({ now, guard: st, ...(send !== undefined ? { send } : {}) }); } catch {}
   return out;
 }
