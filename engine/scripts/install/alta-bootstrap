@@ -87,7 +87,7 @@ No terminal (an agent's exec, stdin closed): the run is non-interactive by itsel
 question it cannot ask becomes a "need" (with --json) and a FAIL line.
 
 System phase (first, needs no owner value; known issues in alta-system/install docs/known-issues.md): S1 creates
-~/.openclaw/agents/main/agent/workshop-skills/ before the first skills mirror (X6) · S2 renders every engine LaunchAgent
+<runtime home>/agents/main/agent/workshop-skills/ before the first skills mirror (X6) · S2 renders every engine LaunchAgent
 template with absolute paths and checks it with plutil -lint, read-only (X1) · S3 gbrain on a native Postgres
 (decision gbrain-store = homebrew-postgres, card a041b54c; no Docker in the default install): Homebrew postgresql@N and
 pgvector (brew install), N = the lowest major pgvector ships the extension for (`brew info --json=v2 pgvector` build
@@ -130,7 +130,7 @@ created with the configured bot (createForumTopic, name = display name), ids rec
 and reused on every re-run (never created twice). Questions are asked at apply; plan shows the defaults.
 M1 main workspace (after O6, before O7; card 0db1d253): every templates/main-workspace/<module>.md (task-board, os-core)
 is rendered ({{owner_name}} = the O4 display name) into the main workspace AGENTS.md ($ALTA_MAIN_WORKSPACE, default
-~/.openclaw/workspace) between `<!-- alta-engine:<module> BEGIN ref=<12 hex sha256 of the body> -->` and
+<runtime home>/workspace) between `<!-- alta-engine:<module> BEGIN ref=<12 hex sha256 of the body> -->` and
 `<!-- alta-engine:<module> END -->` (lib/alta_blocks.py). Block missing: append; block different: replace only the
 block; an unmarked section under one of the template's detect headings: insert nothing, NEED main_workspace_<module>
 "convert by hand"; a broken marker anywhere in the file: FAIL, nothing written; no AGENTS.md yet: WARN (never
@@ -205,6 +205,7 @@ sys.path.insert(0, os.path.join(ENGINE, "lib"))
 import alta_owner  # noqa: E402  linked_files / ENGINE_MARKER: one definition of a linked command (folder layout)
 import alta_platform as P  # noqa: E402  user services (launchd on macOS, systemd --user on Linux) and other OS calls
 import alta_ollama as OL  # noqa: E402  the one `ollama serve` of a machine (Alta's LaunchAgent on macOS), pulls that retry
+import alta_runtime as RT  # noqa: E402  where the runtime lives (<runtime home>: ALTA_RUNTIME_HOME, else its manifest)
 AGENTS_ROOT = alta_owner.agents_root(ENGINE)     # Alta OS: <root>/agents next to <root>/engine
 MODULES_ROOT = alta_owner.modules_root(ENGINE)   # Alta OS: <root>/modules (<id>/chart.json, one per module or package)
 import alta_platforms  # noqa: E402  the platforms table of every module and core agent (from its chart's support)
@@ -228,7 +229,7 @@ DEFAULT_EMOJI = {"operator": "🔥", "reviewer": "⚖️", "guardian": "🛡️"
 LINK_DIR = os.path.join(HOME, ".local", "bin")
 STATE_DIR = os.path.join(HOME, ".local", "state", "alta", "bootstrap")
 LOCK_PATH = os.path.join(STATE_DIR, "lock")   # known issues R1-R3: one apply at a time, in the one state dir
-WORKSHOP_SKILLS = os.path.join(HOME, ".openclaw", "agents", "main", "agent", "workshop-skills")   # X6
+WORKSHOP_SKILLS = RT.runtime_path("agents", "main", "agent", "workshop-skills")   # X6
 LA_DIR = P.user_services_dir()   # ~/Library/LaunchAgents (macOS); the plists systemd units come from (Linux)
 GBRAIN_MCP = "ai.altasystem.gbrain-mcp"                    # G1: the one shared `gbrain serve --http`
 GALAXY_JOB = "ai.altasystem.galaxy-status"                 # S5: `alta-map collect` every 15 min (module galaxy)
@@ -828,7 +829,7 @@ def owner_phase(opts, ctx):
 
 # ------------------------------------------------------------------ M1 main workspace (card 0db1d253, Architect ruling 2026-11-27)
 def main_workspace_dir():
-    return expand(os.environ.get("ALTA_MAIN_WORKSPACE") or os.path.join(HOME, ".openclaw", "workspace"))
+    return expand(os.environ.get("ALTA_MAIN_WORKSPACE") or RT.runtime_path("workspace"))
 
 
 def main_workspace_templates():
@@ -1843,7 +1844,7 @@ def step1_render(aid, ctx, opts):
         R.line("FAIL", w, "no entry for this core agent in the chart core-agents (agents/chart.json)")
         return "fail"
     missing_all = set()
-    ws = expand(t.get("workspace") or f"~/.openclaw/workspace-{aid}")
+    ws = expand(t.get("workspace") or RT.runtime_path(f"workspace-{aid}"))
     rec_path = os.path.join(ws, RENDER_RECORD)
     try:
         rec = json.load(open(rec_path)) if os.path.exists(rec_path) else {}
@@ -1956,7 +1957,7 @@ def wanted_entry(aid, t, extra_tools=()):
     deny = tools.get("deny", [])
     allow = [x for x in list(tools.get("allow", [])) + [x for x in extra_tools if x not in tools.get("allow", [])]
              if x not in deny]
-    ent = {"name": t.get("display_name"), "workspace": expand(t.get("workspace", f"~/.openclaw/workspace-{aid}")),
+    ent = {"name": t.get("display_name"), "workspace": expand(t.get("workspace", RT.runtime_path(f"workspace-{aid}"))),
            "identity": {"name": t.get("display_name"), "emoji": t.get("emoji")},
            "model": {"primary": (t.get("model") or {}).get("primary"), "fallbacks": (t.get("model") or {}).get("fallbacks", [])},
            "tools": {"allow": allow, "deny": deny,
@@ -2104,7 +2105,7 @@ def step5_topic(aid, ctx, opts):
     if opts["mode"] != "apply":
         return "diff"
     snapshot(ctx)
-    log = os.path.join(HOME, ".openclaw", "logs", f"openclaw-{datetime.date.today().isoformat()}.log")
+    log = RT.runtime_path("logs", f"openclaw-{datetime.date.today().isoformat()}.log")
     off = os.path.getsize(log) if os.path.exists(log) else 0
     run([oc_bin(), "config", "set", key, json.dumps(aid), "--strict-json"])   # exit not trusted (case 3)
     deadline = time.time() + float(os.environ.get("ALTA_BOOTSTRAP_RELOAD_TIMEOUT", "60"))
@@ -4729,6 +4730,7 @@ def main(argv):
     # the token leaves the environment before anything runs: git, glab, openclaw, decision-cache
     # and every other child would otherwise inherit it
     _TG["token"] = os.environ.pop("TELEGRAM_BOT_TOKEN", None) or None
+    RT.select_profile()   # every openclaw this run starts works on the profile's install (alta-runtime §2.3)
     for v in [v for v in os.environ if v.startswith("GIT_") and v not in ("GIT_CEILING_DIRECTORIES", "GIT_AUTHOR_NAME",
               "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_TERMINAL_PROMPT")]:
         del os.environ[v]   # a git hook exports GIT_DIR & co.: git -C would still follow them
