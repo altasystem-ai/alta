@@ -1113,7 +1113,7 @@ Rules of the grant:
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
   proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`. A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
   or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
   `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1.md)) and `target` the machine's name,
@@ -1174,10 +1174,29 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }`; `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
+| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
 | `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |
+| `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "world"`, up to its newest line |
+
+### Telling (RFC 0004 §5h)
+
+Nothing is repaired silently. One record, the journal line; the same facts everywhere (`server/charts/tell.mjs`):
+
+| Where | What | When |
+|---|---|---|
+| The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input) | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The document | `lastRepair` of each object: its last journal line that names a repair | every round |
+
+The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
+the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. With no alert
+channel nothing leaves the machine. Each message that left is one line `{ marker: "TOLD", result: "told", where,
+about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
+(`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
+`count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`
+(mode 600).
 
 ## 14. Conditions
 
