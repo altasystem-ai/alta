@@ -111,7 +111,8 @@ export { expect };
 
 /** The quest rail (<alta-quest-rail>), its step to do now, and a step of its chain by id. */
 export const rail = (page: Page) => page.locator("#rail");
-export const railNow = (page: Page) => page.locator('#rail [data-part="step"][aria-current="step"]');
+/** The step to do now in the quest panel (while the guide plays, the panel on demand's brief). */
+export const railNow = (page: Page) => page.locator('#rail [data-part="brief"][data-step], #rail [data-part="step"][aria-current="step"]');
 export const railStep = (page: Page, id: string) => page.locator(`#rail [data-part="step"][data-step="${id}"]`);
 /**
  * The step to do now in the quest panel: while the guide plays, the panel on demand shows it alone (its brief); else
@@ -189,6 +190,9 @@ export async function playGuide(page: Page, name = "Nova", maxTurns = 300): Prom
     const card = now.locator('[data-part="choice"]:not([aria-disabled="true"])').first();
     if (await card.count() && once(at + "/card")) {
       await card.click({ timeout: 1500 }).catch(() => {});
+      // The panel on demand: the pick is said with Continue.
+      const go = now.locator('[data-part="continue"]').first();
+      if (await go.isVisible().catch(() => false)) await go.click({ timeout: 1500 }).catch(() => {});
       await page.waitForTimeout(400);
       continue;
     }
