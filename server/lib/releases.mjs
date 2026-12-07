@@ -384,10 +384,17 @@ export async function consent({ id }, host) {
   return { ok: true, chart: id, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
 }
 
-/** Is the release Ready: every ready proof of the chart (its needs bound) passes here, read only. */
+/**
+ * Is the release Ready: every value of the chart is answered (else its condition is NeedsInput, the worst of its
+ * steps, RFC 0003 §7) and every ready proof of the chart (its needs bound) passes here, read only.
+ */
 async function isReady(id) {
   const ic = installedChart(id);
   if (!ic) return false;
+  const given = ic.release.values ?? {};
+  for (const v of Object.keys(ic.raw.values ?? {})) {
+    if (!Object.hasOwn(given, v) || given[v] === "" || given[v] === null || V.answerProblems(ic.raw.values, v, given[v]).length) return false;
+  }
   const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
   const proofs = (ic.chart.proofs?.ready ?? []).filter(k => !k?.when || V.holds(k.when, chosen));
   if (!proofs.length) return false;
