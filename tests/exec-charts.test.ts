@@ -1,6 +1,6 @@
 // The executors and checks Agent Charts add (docs/standards/alta-chart-0.1.md §19): agent.create, agent.archive,
 // service.restart, model.pull, signin.refresh, runtime.recover, and the checks agent, chart, service { id }, automation
-// { ranWithinHours }. Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
+// { ranWithinHours } (read from the runtime's observe). Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
 // launches the exact argv, the proof passes afterwards, and what is replaced goes to the archive.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +14,8 @@ Object.assign(process.env, env0, { WORLD_BIN_PATH: `${env0.WORLD_BIN_PATH}:${joi
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const { restartArgv } = await import("../server/exec/service-restart.mjs" as any);
+const { observe } = await import("../server/runtimes/index.mjs" as any);
+const { forget: forgetAutomations } = await import("../server/checks/automation.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false, repair: false };
@@ -171,11 +173,45 @@ describe("the checks chart and automation { ranWithinHours }", () => {
     expect(await check({ type: "chart", id: "writing-desk", version: ">=2.0.0" })).toBe("fail");
     expect(await check({ type: "chart", id: "other-chart" })).toBe("fail");
   });
-  it("automation ranWithinHours reads last_run_at of the map", async () => {
-    const map = { automations: [{ id: "brief", name: "Morning brief", enabled: true, last_run_at: new Date(Date.now() - 3 * 3600e3).toISOString() }] };
-    expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }, { map })).toBe("pass");
-    expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 }, { map })).toBe("fail");
-    expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 }, { map: { automations: [{ id: "brief", name: "Morning brief", enabled: true }] } })).toBe("fail");
+  // The check reads the verb observe through the dispatcher (alta-runtime §3.2): the fake OpenClaw's cron here, a
+  // chart bound to a runtime without the verb there. What the runtime cannot tell is unverifiable, never pass or fail.
+  const cron = join(home, ".fake-openclaw-cron.json");
+  const jobs = (xs: any[]) => { writeFileSync(cron, JSON.stringify(xs)); forgetAutomations(); };
+  const ago = (h: number) => ({ lastRunStatus: "ok", lastRunAtMs: Date.now() - h * 3600e3 });
+  it("automation reads the runtime's observe: its key, its state, lastRun.at", async () => {
+    try {
+      jobs([{ id: "a1-brief", declarationKey: "alta:brief:morning", name: "Morning brief", enabled: true, state: ago(3) },
+        { id: "a2-sun", declarationKey: "sunrise.daily", name: "Sunrise", enabled: false }]);
+      expect(await check({ type: "automation", key: "alta:brief:morning", ranWithinHours: 6 })).toBe("pass");
+      expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }), "a word of the key").toBe("pass");
+      expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 })).toBe("fail");
+      expect(await check({ type: "automation", key: "brief", enabled: true })).toBe("pass");
+      expect(await check({ type: "automation", key: "sunrise.daily", enabled: true })).toBe("fail");
+      expect(await check({ type: "automation", key: "sunrise.daily", enabled: false })).toBe("pass");
+      expect(await check({ type: "automation", key: "sunrise.daily", ranWithinHours: 24 }), "never ran").toBe("fail");
+      expect(await check({ type: "automation", key: "Morning brief" }), "the name is not read: observe has none").toBe("fail");
+      expect(await check({ type: "automation", key: "nightly" }), "not listed: not there").toBe("fail");
+    } finally { rmSync(cron, { force: true }); forgetAutomations(); }
+  });
+  it("automation is unverifiable when the runtime cannot tell (a list or a state \"unknown\")", async () => {
+    try {
+      jobs([{ name: "no id, no key" }]); // OpenClaw's list is not one the adapter can name: automations "unknown"
+      const r = await runCheck({ type: "automation", key: "brief", ranWithinHours: 6 }, { home });
+      expect(r).toEqual({ status: "unverifiable", detail: "the runtime cannot tell its automations" });
+      jobs([{ id: "a1-brief", declarationKey: "brief", name: "Morning brief", state: ago(1) }]); // no `enabled`: state "unknown"
+      expect(await check({ type: "automation", key: "brief", enabled: true })).toBe("unverifiable");
+      expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }), "enabled not asked: it ran").toBe("pass");
+    } finally { rmSync(cron, { force: true }); forgetAutomations(); }
+  });
+  it("automation goes through the dispatcher to the chart's bound runtime, whichever it is", async () => {
+    install("writing-desk", WRITER, {}, { runtime: { id: "hermes" } });
+    try {
+      forgetAutomations();
+      // Hermes holds no automation "brief" in this home: "unknown" (an adapter without observe) or a list without it.
+      const { automations } = await observe("hermes");
+      const r = await runCheck({ type: "automation", key: "brief", ranWithinHours: 6 }, { home, chart: "writing-desk" });
+      expect(r.status).toBe(automations === "unknown" ? "unverifiable" : "fail");
+    } finally { rmSync(join(state, "charts", "writing-desk"), { recursive: true, force: true }); forgetAutomations(); }
   });
 });
 
