@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
-import { checkRuntime, RUNTIME_CAPABILITIES, type RuntimeManifest } from "../core/runtimes/runtime";
+import { checkRuntime, PROFILE_ID, RUNTIME_CAPABILITIES, runtimeHome, type RuntimeManifest } from "../core/runtimes/runtime";
 import { RUNTIME_IDS, RUNTIMES, runtimeBins, runtimeById, runtimeSettings } from "../core/runtimes/registry";
 import * as T from "../core/runtimes/tools";
 import * as J from "../runtimes/lib/tools.mjs";
@@ -83,8 +83,32 @@ describe("the manifest", () => {
     expect(bad(m => { m.bin = ["bin"]; })).toEqual(["runtime.schema"]);
     expect(bad(m => { m.bin = ["~/../x"]; })).toEqual(["runtime.schema"]);
     expect(bad(m => { m.bin = ["/opt/x/bin", "~/.x/bin"]; })).toEqual([]);
+    expect(bad(m => { delete m.home; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.home = ".openclaw"; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.home = "~/../x"; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.profile = "work"; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.profile = { home: "~/.openclaw-work" }; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.profile.env = "openclaw profile"; })).toEqual(["runtime.home"]);
+    expect(bad(m => { m.profile.flag = "--profile"; })).toEqual(["runtime.unknown-key"]);
+    expect(bad(m => { delete m.profile; })).toEqual([]);
     expect(bad(m => { m.color = "blue"; })).toEqual(["runtime.unknown-key"]);
     expect(bad(m => { m.tools.names = []; })).toEqual(["runtime.unknown-key"]);
+  });
+});
+
+describe("where the runtime lives (§2.3): home and profile", () => {
+  it("runtimeHome: the manifest's home, or a profile's, as the manifest writes it", () => {
+    expect(MANIFEST.home).toBe("~/.openclaw");
+    expect(runtimeHome(MANIFEST)).toEqual({ home: "~/.openclaw" });
+    expect(runtimeHome(MANIFEST, "")).toEqual({ home: "~/.openclaw" });
+    expect(runtimeHome(MANIFEST, "work")).toEqual({ home: "~/.openclaw-work", profile: "work", env: "OPENCLAW_PROFILE" });
+    expect(runtimeHome(MANIFEST, "Work")).toBeNull();
+    expect(runtimeHome(MANIFEST, "../x")).toBeNull();
+    expect(runtimeHome({ home: "~/.hermes" }, "work")).toBeNull();
+    expect(PROFILE_ID.test("a")).toBe(true);
+  });
+  it("every adapter of the registry says where it lives", () => {
+    for (const m of RUNTIMES) expect(m.home, m.id).toMatch(/^~\/\.[a-z]/);
   });
 });
 

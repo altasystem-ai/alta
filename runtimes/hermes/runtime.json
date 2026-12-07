@@ -102,6 +102,7 @@
     },
     "mcp": "mcp__{server}__{tool}"
   },
+  "home": "~/.hermes",
   "installHosts": [
     "raw.githubusercontent.com",
     "github.com",

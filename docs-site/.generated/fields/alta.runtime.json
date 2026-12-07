@@ -482,6 +482,41 @@
      "bounds": "matches `\\{server\\}.*\\{tool\\}|\\{tool\\}.*\\{server\\}`"
     },
     {
+     "name": "home",
+     "anchor": "runtime-home",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Where the runtime keeps its state on the machine (`~/` or absolute), such as ~/.<runtime> (alta-runtime §2.3).",
+     "bounds": "matches `^(~/|/)`"
+    },
+    {
+     "name": "profile",
+     "anchor": "runtime-profile",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A named second install of the runtime on the same account (alta-runtime §2.3); absent: the runtime has none."
+    },
+    {
+     "name": "profile.home",
+     "anchor": "runtime-profile-home",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The home of a profile, with {profile} where its name goes, such as ~/.<runtime>-{profile}.",
+     "bounds": "matches `^(~/|/).*\\{profile\\}`"
+    },
+    {
+     "name": "profile.env",
+     "anchor": "runtime-profile-env",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The variable the runtime's program reads to select a profile, such as <RUNTIME>_PROFILE.",
+     "bounds": "matches `^[A-Z][A-Z0-9_]{1,63}$`"
+    },
+    {
      "name": "bin",
      "anchor": "runtime-bin",
      "depth": 0,

@@ -1968,6 +1968,12 @@
   "anchor": "runtime-tools"
  },
  {
+  "id": "runtime.home",
+  "standard": "chart",
+  "summary": "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).",
+  "anchor": "runtime-home"
+ },
+ {
   "id": "runtime.unknown-key",
   "standard": "chart",
   "summary": "A key the manifest does not have.",

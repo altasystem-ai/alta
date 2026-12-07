@@ -19,7 +19,7 @@ The engine reads the manifests here and nowhere else, as plain JSON (Python 3.9,
                             of one unit per tool, the chart's lists unit for unit)
   chart_dir(root, id)       the folder of the runtime's chart (runtimes/<id>/runtime-<id>)
   check_manifest(m)         [{id, at, msg}] of the core rules the engine also enforces: runtime.schema, runtime.id,
-                            runtime.capabilities, runtime.tools, runtime.unknown-key (core/runtimes/runtime.ts holds
+                            runtime.capabilities, runtime.tools, runtime.home, runtime.unknown-key (core/runtimes/runtime.ts holds
                             the full set; this is the engine's floor, so a broken manifest never reaches a step)
 """
 import json
@@ -35,8 +35,15 @@ CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channe
                 "permissions.tools", "exec.allowlist", "mind.choice", "mind.local")
 LEVELS = ("native", "assisted", "none")
 KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
-        "tools", "bin", "settings", "extension")
+        "tools", "home", "profile", "bin", "settings", "extension")
 TOOL_KEYS = ("$comment", "map", "always", "mcp")
+PROFILE_KEYS = ("$comment", "home", "env")
+ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
+
+
+def _folder(p):
+    """A folder of a manifest: absolute or under ~/, no '..' (core's binDir)."""
+    return isinstance(p, str) and (p.startswith("~/") or p.startswith("/")) and ".." not in p.split("/") and "\0" not in p
 
 
 def _tool(tid, **cols):
@@ -154,6 +161,21 @@ def check_manifest(m):
         if mcp is not None and not (isinstance(mcp, str) and "{server}" in mcp and "{tool}" in mcp
                                     and UNIT.match(mcp.replace("{server}", "s").replace("{tool}", "t"))):
             bad("runtime.tools", "tools.mcp", "how it names an MCP tool, with {server} and {tool}")
+    # where the runtime keeps its state (alta-runtime §2.3)
+    if not _folder(m.get("home")):
+        bad("runtime.home", "home", "the folder where the runtime keeps its state, absolute or under ~/")
+    prof = m.get("profile")
+    if prof is not None:
+        if not isinstance(prof, dict):
+            bad("runtime.home", "profile", "{ home: \"~/.<runtime>-{profile}\", env?: \"<VARIABLE>\" }")
+        else:
+            for k in prof:
+                if k not in PROFILE_KEYS:
+                    bad("runtime.unknown-key", f"profile.{k}", f"unknown key {k}")
+            if not (_folder(prof.get("home")) and "{profile}" in prof["home"]):
+                bad("runtime.home", "profile.home", "the home of a profile, absolute or under ~/, with {profile}")
+            if "env" in prof and not (isinstance(prof["env"], str) and ENV_RE.match(prof["env"])):
+                bad("runtime.home", "profile.env", "a variable name such as <RUNTIME>_PROFILE")
     for k in m:
         if k not in KEYS:
             bad("runtime.unknown-key", k, f"unknown key {k}")

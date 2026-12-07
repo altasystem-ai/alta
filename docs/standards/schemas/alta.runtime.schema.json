@@ -301,6 +301,31 @@
       "additionalProperties": false,
       "description": "How it gives the Alta tools, by its own units."
     },
+    "home": {
+      "type": "string",
+      "pattern": "^(~/|/)",
+      "description": "Where the runtime keeps its state on the machine (`~/` or absolute), such as ~/.<runtime> (alta-runtime §2.3)."
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "home": {
+          "type": "string",
+          "pattern": "^(~/|/).*\\{profile\\}",
+          "description": "The home of a profile, with {profile} where its name goes, such as ~/.<runtime>-{profile}."
+        },
+        "env": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+          "description": "The variable the runtime's program reads to select a profile, such as <RUNTIME>_PROFILE."
+        }
+      },
+      "required": [
+        "home"
+      ],
+      "additionalProperties": false,
+      "description": "A named second install of the runtime on the same account (alta-runtime §2.3); absent: the runtime has none."
+    },
     "bin": {
       "type": "array",
       "items": {
@@ -342,7 +367,8 @@
     "capabilities",
     "provides",
     "repairs",
-    "tools"
+    "tools",
+    "home"
   ],
   "additionalProperties": false,
   "$defs": {

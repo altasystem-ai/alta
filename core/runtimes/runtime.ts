@@ -48,6 +48,10 @@ export interface RuntimeManifest {
   repairs: string[];
   /** How it gives the Alta tools (alta-runtime §6): its own units for each, the inner tools it always gives, MCP names. */
   tools: ToolsBlock;
+  /** Where the runtime keeps its state on the machine (`~/` or absolute): its config, agents, workspaces (alta-runtime §2.3). */
+  home: string;
+  /** A named second install of the runtime on the same account, when the runtime has them (alta-runtime §2.3). */
+  profile?: RuntimeProfile;
   /** Folders where the runtime keeps the programs it installs (`~/` allowed). */
   bin?: string[];
   /** The hosts its installer reaches (https; one leading "*." allowed). */
@@ -58,10 +62,21 @@ export interface RuntimeManifest {
   extension?: string;
 }
 
+/**
+ * How a runtime keeps a named second install on the same account (alta-runtime §2.3): `home` is the home of a profile,
+ * with `{profile}` where its name goes (`~/.<runtime>-{profile}`); `env` the variable the runtime's program reads to
+ * select it (`<RUNTIME>_PROFILE`), set on every program the server starts.
+ */
+export interface RuntimeProfile { home: string; env?: string }
+
+/** A profile's name (alta-runtime §2.3). */
+export const PROFILE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
 export interface RuntimeProblem { id: string; at: string; msg: string; level?: "warning" }
 
-const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "bin", "installHosts", "settings", "extension"];
+const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home", "profile", "bin", "installHosts", "settings", "extension"];
 const TOOL_KEYS = ["map", "always", "mcp"];
+const PROFILE_KEYS = ["home", "env"];
 /** A folder of `bin`: absolute or under the home (`~/`), no `..`. */
 const binDir = (b: string) => /^(~\/|\/)/.test(b) && !b.split("/").includes("..") && !b.includes("\0");
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -69,6 +84,17 @@ const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(s => 
 const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
 
 /** The key of a runtime's private block in a chart. */
+/**
+ * Where the runtime keeps its state (alta-runtime §2.3), as the manifest writes it (`~/` not expanded): its `home`, or,
+ * with a profile, the profile's home with the name put in. Null when a profile is asked of a runtime that has none, or
+ * the name is malformed. Pure.
+ */
+export function runtimeHome(m: Pick<RuntimeManifest, "home" | "profile">, profile?: string): { home: string; profile?: string; env?: string } | null {
+  if (profile === undefined || profile === "") return { home: m.home };
+  if (!PROFILE_ID.test(profile) || !m.profile) return null;
+  return { home: m.profile.home.split("{profile}").join(profile), profile, ...(m.profile.env ? { env: m.profile.env } : {}) };
+}
+
 export const extensionKey = (m: Pick<RuntimeManifest, "id" | "extension">) => m.extension ?? `x-${m.id}`;
 
 /** The problems of a manifest (empty: valid). */
@@ -127,6 +153,18 @@ export function checkRuntime(input: unknown): RuntimeProblem[] {
     }
     if (t.mcp !== undefined && (typeof t.mcp !== "string" || !t.mcp.includes("{server}") || !t.mcp.includes("{tool}") || !UNIT.test(t.mcp.split("{server}").join("s").split("{tool}").join("t"))))
       say("runtime.tools", "tools.mcp", "how it names an MCP tool, with {server} and {tool}, such as {server}__{tool}");
+  }
+  // home and profile: where the runtime keeps its state (§2.3)
+  if (typeof m.home !== "string" || !binDir(m.home)) say("runtime.home", "home", "the folder where the runtime keeps its state, absolute or under ~/ (such as ~/.<runtime>)");
+  if (m.profile !== undefined) {
+    const p = m.profile;
+    if (!isObj(p)) say("runtime.home", "profile", "{ home: \"~/.<runtime>-{profile}\", env?: \"<VARIABLE>\" }");
+    else {
+      for (const k of Object.keys(p)) if (k !== "$comment" && !PROFILE_KEYS.includes(k)) say("runtime.unknown-key", `profile.${k}`, `unknown key ${k}; profile accepts ${PROFILE_KEYS.join(", ")}`);
+      if (typeof p.home !== "string" || !p.home.includes("{profile}") || !binDir(p.home))
+        say("runtime.home", "profile.home", "the home of a profile, absolute or under ~/, with {profile} where its name goes (such as ~/.<runtime>-{profile})");
+      if (p.env !== undefined && (typeof p.env !== "string" || !/^[A-Z][A-Z0-9_]{1,63}$/.test(p.env))) say("runtime.home", "profile.env", "the variable the runtime's program reads to select a profile, such as <RUNTIME>_PROFILE");
+    }
   }
   if (m.bin !== undefined && (!strings(m.bin) || m.bin.some(b => !binDir(b)))) say("runtime.schema", "bin", "a list of folders, absolute or under ~/");
   if (m.installHosts !== undefined && (!strings(m.installHosts) || m.installHosts.some(h => !/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)))) say("runtime.schema", "installHosts", "a list of host names");
