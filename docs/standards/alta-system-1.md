@@ -108,7 +108,9 @@ State { type: "sync" | "health", status, reason?: Reason, message?: string, sinc
 ```
 
 `reason` is one word of the closed list below; `message` is one short plain line with no secret, account or model
-name; `since` is when `status` last changed, not when it was last read.
+name; `since` is when `status` last changed, not when it was last read. The `message` is a technical detail, in English, for
+the journal and for debugging: it is not text for a person. A view shows the reason's words (`condition.reason.<Reason>`
+in `conditions.json`, `system.reason.<Reason>` in `system.json`) and the date (`since`), never the `message`.
 
 | Axis | Question | Status (closed) | Meaning |
 |---|---|---|---|
