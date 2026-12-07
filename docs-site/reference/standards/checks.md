@@ -33,6 +33,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the game's own inbox, always passes. | the player's server, by reading the machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the player's server, by reading the machine | 0.3 |
 | [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the player's server, by reading the machine | 0.2 |
+| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the player's server, by reading the machine | 0.3 |
 | [`model`](#model) | the runtime's default model thinks with that mind. | the player's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the player's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the player's server, by reading the machine | 0.3 |
@@ -40,7 +41,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`account`](#account) | the account is connected (with that scope). | the player's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | the player's server, by reading the machine | 0.3 |
-| [`fresh`](#fresh) | no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run. | the player's server, by reading the machine | 0.3 |
+| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the player's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | the player's server, by reading the machine | 0.2 |
 
@@ -313,6 +314,20 @@ Passes when: the player is signed in to that tool on this machine (its own statu
 "check": { "type": "signin", "tool": "gh" }
 ```
 
+## `transcription` {#transcription}
+
+Passes when: voice notes are transcribed on this machine by the runtime, and no online service would get them first.
+
+| Field | What it is | Required |
+|---|---|---|
+| `local` | `true`: the only form today | yes |
+
+**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+
+```json
+"check": { "type": "transcription", "local": true }
+```
+
 ## `model` {#model}
 
 Passes when: the runtime's default model thinks with that mind.
@@ -416,7 +431,7 @@ Passes when: the install engine says that part is done (`alta-step <part> check`
 
 ## `fresh` {#fresh}
 
-Passes when: no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run.
+Passes when: this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run.
 
 **Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
 

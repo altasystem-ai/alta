@@ -1,5 +1,5 @@
 /* <alta-journey> (docs/ui/COMPONENTS.md §15): the steps of a guide outside the game. A sober vertical list: a square
-   mark per step (filled when done, outlined in ink for the one to do now), the step's state in words on the right,
+   mark per step (filled when done, outlined in ink for the one to do now, dashed when locked), the step's state in words on the right,
    "n of total" with a hairline bar above, the current step's own element under the list when `play` is set.
    Tokens only, :where() only, in @layer aui.base; the theme (`alta`, `galaxy`) gives the values. */
 @layer aui.base {
@@ -35,9 +35,11 @@
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-title"]) { font-size: var(--aui-text-md); }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="current"]) :where([data-part="step-title"]) { font-weight: var(--aui-weight-strong); }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:where([data-state="done"])) :where([data-part="step-title"]) { color: var(--aui-color-ink-soft); }
-  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:where([data-state="todo"], [data-state="skipped"])) :where([data-part="step-title"]) { color: var(--aui-color-muted); }
+  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:where([data-state="todo"], [data-state="locked"], [data-state="skipped"])) :where([data-part="step-title"]) { color: var(--aui-color-muted); }
+  /* Locked: a dashed mark, the step waits for another one. */
+  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="locked"]) :where([data-part="mark"]) { box-shadow: none; outline: 1.5px dashed var(--aui-color-line-strong); outline-offset: -1.5px; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-note"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
-  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-failing]) :where([data-part="step-note"]) { color: var(--aui-color-warn); }
+  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:where([data-failing], [data-off])) :where([data-part="step-note"]) { color: var(--aui-color-warn); }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-state"]) { padding-top: 3px; font-size: var(--aui-text-xs); color: var(--aui-color-muted); white-space: nowrap; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="current"]) :where([data-part="step-state"]) { color: var(--aui-color-ink); }
   /* The current step's line is already under its row in the list: the chain does not say it again. */

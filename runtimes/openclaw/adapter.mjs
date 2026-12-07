@@ -14,6 +14,7 @@
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
+//                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
 //   repair            runtime.recover                            exec/recover.mjs
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
@@ -40,6 +41,7 @@ import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
 import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
 import skillInstall from "./exec/skill-install.mjs";
+import transcriptionConnect from "./exec/transcription-connect.mjs";
 import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
 import configCheck from "./checks/config.mjs";
@@ -47,6 +49,7 @@ import identityCheck, { configNamed, identityName } from "./checks/identity.mjs"
 import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
 import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
 import skillCheck, { skillLister } from "./checks/skill.mjs";
+import transcriptionCheck from "./checks/transcription.mjs";
 import * as identityMd from "./lib/identity-md.mjs";
 import { controlUi, program } from "./lib/oc.mjs";
 import { manifest } from "./lib/manifest.mjs";
@@ -66,7 +69,7 @@ const EXECUTORS = {
   "channel.connect": channelConnect, "channel.pair-approve": channelPair,
   "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
-  "runtime.config-set": configSet, "runtime.read": read,
+  "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect,
 };
 
 /** JSON with its object keys sorted, at every depth: one text for one value. */
@@ -123,7 +126,7 @@ function verb(steps, pick) {
 }
 
 /** The read-only checks OpenClaw answers (alta-runtime §4): { type, … } → { status, detail }. */
-const CHECKS = { agent: agentCheck, channel: channelCheck, config: configCheck, identity: identityCheck, model: modelCheck, permission: permissionCheck, skill: skillCheck };
+const CHECKS = { agent: agentCheck, channel: channelCheck, config: configCheck, identity: identityCheck, model: modelCheck, permission: permissionCheck, skill: skillCheck, transcription: transcriptionCheck };
 const defaultSkills = skillLister(program);
 
 async function check(i, ctx = {}) {
@@ -155,8 +158,9 @@ const verbs = {
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
-  bind: verb(["channel.connect", "channel.pair-approve", "runtime.bind"], i =>
+  bind: verb(["channel.connect", "channel.pair-approve", "runtime.bind", "transcription.connect"], i =>
     i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
+      : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text }]),

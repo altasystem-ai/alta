@@ -2,7 +2,7 @@
 // the quest core.clean. The program is tests/fakes/bin/alta-fresh-start: the real engine script
 // (engine/scripts/install/alta-fresh-start), run against the fake launchctl, openclaw, osascript and Postgres of
 // tests/fakes/bin, in the temporary home only (its sandbox switch refuses anything else).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -43,15 +43,43 @@ describe("setup.fresh-start", () => {
     expect(executorInfo("setup.fresh-start")).toMatchObject({ cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "command", progress: true, args: {} });
   });
 
-  it("a clean machine: the check passes, the card says nothing to move, the run only writes the marker", async () => {
-    expect((await check()).status).toBe("pass");
+  it("a clean machine: not proven until a marker is written (never a failure); the card says nothing to move", async () => {
+    // Never installed, never marked: unverifiable, so the fresh start is not offered first to a new machine.
+    expect((await check()).status).toBe("unverifiable");
+    expect((await check()).detail).toMatch(/not marked clean yet/);
     const p = await engine.plan("setup.fresh-start", {});
-    expect(p.card.already.en).toMatch(/nothing to move/);
+    expect(p.card.body.en).toMatch(/nothing to move/);
+    expect(p.card.already).toBeUndefined();
     expect(p.card.blocked).toBeUndefined();
+    expect(p.card.writes).toEqual(["~/.local/state/alta/fresh-start.json (the note that this machine starts clean)"]);
     const r = await engine.run(p.planId, { agree: true, wait: true });
     expect(r.state).toBe("ok");
     expect(r.result).toMatchObject({ ok: true, clean: true });
     expect(json(".local/state/alta/fresh-start.json")).toMatchObject({ schema: "alta.fresh-start/1", status: "done" });
+    expect((await check()).status).toBe("pass");
+  });
+
+  it("the clean-start note of the first part that writes (no backup) passes, and an install that follows stays passed", async () => {
+    const note = join(home, ".local/state/alta/fresh-start.json");
+    const before = readFileSync(note, "utf8");
+    writeFileSync(note, JSON.stringify({ schema: "alta.fresh-start/1", status: "done", at: "2026-12-07T10:00:00Z", clean: true, by: "base" }));
+    expect(await check()).toMatchObject({ status: "pass", detail: expect.stringMatching(/clean when its install began/) });
+    write(".openclaw/openclaw.json", "{}\n");
+    expect((await check()).status).toBe("pass");
+    rmSync(join(home, ".openclaw"), { recursive: true, force: true });
+    // A note that is neither (no clean flag, no backup) is not a marker.
+    writeFileSync(note, JSON.stringify({ schema: "alta.fresh-start/1", status: "done", at: "2026-12-07T10:00:00Z" }));
+    expect((await check()).status).toBe("unverifiable");
+    writeFileSync(note, before);
+  });
+
+  it("a clean machine marked, then installed without a second run: the check still passes", async () => {
+    write(".openclaw/openclaw.json", "{}\n");
+    write(".local/state/alta/steps/machine.json", '{"status":"ok"}\n');
+    expect((await check()).status).toBe("pass");
+    expect((await check()).detail).toMatch(/set aside/);
+    rmSync(join(home, ".openclaw"), { recursive: true, force: true });
+    rmSync(join(home, ".local/state/alta/steps"), { recursive: true, force: true });
   });
 
   it("a previous install: the card lists what moves and where, what stays, the undo; the plan changed nothing", async () => {

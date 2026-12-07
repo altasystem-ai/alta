@@ -7,8 +7,8 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-onboarding-0.3.md"><code>docs/standards/alta-onboarding-0.3.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) (`checkOnboarding`, `beatShows`, `beatDone`). Tests: [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts),
-[`tests/ui-journey.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/ui-journey.test.ts). Everything of [alta.onboarding/0.2](alta-onboarding-0.2) still holds; this page says
+Code: [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) (`checkOnboarding`, `beatShows`, `beatDone`), `packages/ui-core/src/flows/journey.ts`
+(`journey`: the locks below). Tests: [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts), [`tests/ui-journey.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/ui-journey.test.ts). Everything of [alta.onboarding/0.2](alta-onboarding-0.2) still holds; this page says
 what 0.3 adds. RFC: 0002 (`rfcs/0002-onboarding-only.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -37,6 +37,24 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "machine", "mind", "name"] }
 ```
+
+### Locks
+
+`only` chooses steps; it never passes over a quest's lock. A quest of the guide whose `requires` or act level is not
+met is locked, and so are the steps the guide shows of it (`journey()`: state `locked`). A locked step is never the
+current one, it counts in the steps still to do, and it says what comes first: the guide's title of the first step
+still to do in each quest it waits for (`after`). The guide's path decides which requirements count:
+
+- a quest it requires that a beat of this guide plays, or a skill such a quest gives, holds the lock until that beat
+  is over (`beatDone`: the quest done, or every required step the beat shows done). A guide that leaves a step out
+  (the film of `core.wake`) does not hold the next quest for ever;
+- a quest it requires that no beat of this guide plays is not on its path and does not lock it: the interface that
+  shows the guide stands for it (the game's own install and first launch, for an app that is already open);
+- the act's or quest's `level` always holds (`after` is then empty: the step says it opens later).
+
+In [`examples/journey/onboarding.json`](https://github.com/altasystem-ai/alta/blob/main/examples/journey/onboarding.json), `core.settle` and `core.voice` require `core.wake`: their steps are locked
+until the guide's `wake` steps are done. `core.wake` requires `core.launch`, which this guide does not play: it is
+open from the start.
 
 ## 0.3 adds a step's own words
 

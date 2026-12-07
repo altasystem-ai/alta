@@ -143,10 +143,11 @@ changed, cost chips, and the details folded away.
 `title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
 `already`, `missing`, `ways`. The cost row also shows the part's `resources` against the machine when short.
 
-**States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | error`.
+**States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | off | error`.
 `stale`: a value changed since the plan (the card must be seen again before a yes). `missing`: a program must be
-installed first (the card offers that plan). `unavailable`: the executor is not in this server's version or its
-capability is off (`reason.CapabilityOff`).
+installed first (the card offers that plan). `unavailable`: the executor is not in this server's version (404).
+`off`: the owner of this server turned the action off (403 `turned off`: started without its `--allow-*` flag); its
+own words, "This action is turned off on this server. Its owner can turn it on.", never "this version cannot".
 
 **Events.** `alta-plan` `{ planId, executor }`, `alta-plan-error` `{ code }`, `alta-details-toggle` `{ open }`,
 `alta-install-first` `{ executor, args }` *(c)*.
@@ -273,7 +274,7 @@ announced once.
 **States.** `idle | planning | ready | starting | waiting | checking | proving | done | failed | expired |
 cancelled | blocked | unavailable`. In `waiting`, `data-wait="link | code | device | email | tool"`. `blocked`:
 `tool-browser` in a hosted world or without a screen (`FLOW_NEEDS`), the tool is not installed (offers its install
-plan), a sign-in that must come first. `expired`: the tool's `minutes` passed. A wrong code stays in `waiting` with
+plan), a sign-in that must come first, or the owner turned signing in off on this server (`data-block="off"`). `expired`: the tool's `minutes` passed. A wrong code stays in `waiting` with
 `data-problem` and the field emptied.
 
 **Events.** `alta-signin-state` `{ id, state, wait? }`, `alta-open-link` *(c)* `{ host }` (never the full URL in the
@@ -530,9 +531,12 @@ quest), GET /api/game (the quests, the checks, the host) and GET /api/save (the 
 the quest standard's own evaluation, never from the element. A guide's own words (`steps.<id>.title`, `hint`, `choices.<id>`, `inputs.<id>`) are
 put in place of the quest's before the chain draws the step, so its choices and fields say them.
 
-**States.** Host: `loading | ready | complete | error`. Each `step` part: `data-state="done | current | todo |
-skipped"` (`skipped`: its `when` does not hold, it is not played on this host or system), `data-kind` (what it hosts),
-`data-failing` (its check ran and does not pass), `data-step`, `data-quest`.
+**States.** Host: `loading | ready | complete | error`. Each `step` part: `data-state="done | current | todo | locked |
+skipped"` (`skipped`: its `when` does not hold, it is not played on this host or system; `locked`: its quest waits
+for another quest of the guide or for a level, alta.onboarding/0.3 "Locks": never current, its note says what comes
+first, "Comes after: …", in the guide's words), `data-kind` (what it hosts), `data-failing` (its check ran and does
+not pass), `data-off` (not done, and its action is turned off on this server by its owner, from `caps` of GET
+/api/game: the state word says "Turned off" and the note who can turn it on), `data-step`, `data-quest`.
 
 **Events.** `alta-journey-change` `{ state, current: { beat, quest, step } | null, done, total }` when the step to do
 changes; `alta-journey-complete` `{ done, total }` once.

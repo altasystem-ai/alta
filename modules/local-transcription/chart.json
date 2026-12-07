@@ -1,0 +1,152 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "local-transcription",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Local transcription",
+    "fr": "Transcription locale"
+  },
+  "summary": {
+    "en": "Your voice notes turned into text on this machine (whisper, local): nothing you say leaves it.",
+    "fr": "Tes messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce que tu dis n'en sort."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "huggingface",
+        "name": "Hugging Face",
+        "purpose": {
+          "en": "Downloads the voice model once (about 550 MB); then everything runs on this machine.",
+          "fr": "Télécharge le modèle de voix une fois (environ 550 Mo) ; ensuite tout tourne sur cette machine."
+        },
+        "hosts": [
+          "huggingface.co",
+          "*.huggingface.co"
+        ],
+        "phase": [
+          "install"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "whisper-cli comes with the machine part of Alta OS (whisper.cpp); this module downloads its model, about 550 MB, once.",
+        "fr": "whisper-cli vient avec la partie « machine » d'Alta OS (whisper.cpp) ; ce module télécharge son modèle, environ 550 Mo, une fois."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install",
+    "setup"
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "workflows": {},
+      "packages": {},
+      "requires": {
+        "bins": [
+          {
+            "name": "whisper-cli",
+            "how": "whisper.cpp, installed by the machine part of Alta OS"
+          },
+          {
+            "name": "curl",
+            "how": "macOS built-in (downloads the model)"
+          },
+          {
+            "name": "shasum",
+            "how": "macOS built-in (checks the model's sha256)"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.local/share/alta/models/whisper/",
+            "how": "the pinned whisper model and its SOURCE.md"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "model",
+      "title": {
+        "en": "The voice model",
+        "fr": "Le modèle de voix"
+      },
+      "do": "workflow.install",
+      "args": {
+        "id": "local-transcription"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "local-transcription"
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "title": {
+        "en": "Transcription on this machine",
+        "fr": "La transcription sur cette machine"
+      },
+      "do": "transcription.connect",
+      "args": {
+        "provider": "local"
+      },
+      "requires": [
+        "model"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "transcription",
+          "local": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "transcription",
+        "local": true
+      }
+    ]
+  }
+}
