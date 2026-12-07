@@ -82,7 +82,7 @@ type Installs =
 The phases of an executor: one list, or one per value of one of its closed arguments.
 
 ```ts
-type Phases = readonly CardPhase[] | { by: string; lists: Readonly<Record<string, readonly CardPhase[]>> };
+type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
 ```
 
 ### `ExecutorInfo` <Badge type="info" text="interface" />
@@ -234,10 +234,11 @@ const executorAccepts = (id: string, os: OS) => …
 ### `executorPhases` <Badge type="info" text="function" />
 
 The phases of an executor's run for these arguments (the card's `phases`): its list, or the list of the value its
-`by` argument has. Undefined for an executor without phases or an argument value without a list.
+`by` argument has; a phase about the runtime says the name of `runtime` (its manifest's `title`), else its neutral
+title. Undefined for an executor without phases or an argument value without a list.
 
 ```ts
-function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS): CardPhase[] | undefined
+function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS, runtime?: string): CardPhase[] | undefined
 ```
 
 ### `paramValues` <Badge type="info" text="const" />

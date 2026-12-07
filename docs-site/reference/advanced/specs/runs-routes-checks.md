@@ -26,7 +26,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
 | `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
-| `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order ([`core/runs/phases.ts`](/reference/advanced/core-api/runs-phases)): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`) |
+| `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order ([`core/runs/phases.ts`](/reference/advanced/core-api/runs-phases)): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime |
 
 `executorTableProblems()` keeps the table coherent (tested): `card: "none"` only with `writes: false`; `capture` only
 with `needs: audio` and never hosted; the way `page` exactly when an argument is a secret or the action asks a code
@@ -35,8 +35,9 @@ a secret offers the page or the tool's own sign-in (a hosted world has no Termin
 package, workflow or argument; patterns are anchored. Never a wait without saying what is happening: an executor
 with `progress` declares its `phases` and only it ("an executor that reports progress declares its phases"; "phases
 belong to an executor that reports progress"); each list has one phase or more, unique ids (`^[a-z][a-z0-9-]{0,31}$`),
-a title in English and French and, when given, a positive `weight`; a `by` argument has a closed list and a list for
-each of its values, no other.
+a title in English and French and, when given, a positive `weight`; a phase about the runtime has a neutral title and
+composes the other with the runtime's name, which it says in both languages; a `by` argument has a closed list and a
+list for each of its values, no other.
 
 The phases are a static list in the table rather than something each executor's `plan` returns: the rule is then
 checked on the whole table, before any run, the server cannot forget them on one path of a plan, and the page knows

@@ -8,6 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkGame, type Game } from "../core/quests/standard";
 import { phasePercent } from "../core/runs/card";
+import { executorPhases } from "../core/runs/executors";
 import { ALTA_PART_PHASES, BASE_PHASES } from "../core/runs/phases";
 import { explain } from "../packages/sdk/src/explain";
 import { ruleInfo } from "../packages/sdk/src/rules";
@@ -51,7 +52,9 @@ describe("the whole install, part by part, from a virgin machine", () => {
   it("machine: the card is the part's plan in words, the run streams the engine's report, the proof passes", async () => {
     const lines: string[] = [], seen: [string, number][] = [];
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
-    expect(p.card.phases).toEqual(ALTA_PART_PHASES.machine);
+    // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
+    expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
+    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
     expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Prépare la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);

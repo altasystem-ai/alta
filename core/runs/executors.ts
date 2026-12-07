@@ -10,11 +10,11 @@
 
 import type { Need, OS } from "../platform/platform";
 import type { CardPhase } from "./card";
-import { ALTA_PART_PHASES, BACKUP_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES } from "./phases";
+import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES } from "./phases";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
-import { RUNTIME_IDS, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
+import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
@@ -55,7 +55,7 @@ export type Installs =
   | { workflow: string };  // a workflow of `workflow.install`
 
 /** The phases of an executor: one list, or one per value of one of its closed arguments. */
-export type Phases = readonly CardPhase[] | { by: string; lists: Readonly<Record<string, readonly CardPhase[]>> };
+export type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
 
 export interface ExecutorInfo {
   id: string;
@@ -299,13 +299,15 @@ export const executorAccepts = (id: string, os: OS) => !!executorInfo(id)?.os.in
 
 /**
  * The phases of an executor's run for these arguments (the card's `phases`): its list, or the list of the value its
- * `by` argument has. Undefined for an executor without phases or an argument value without a list.
+ * `by` argument has; a phase about the runtime says the name of `runtime` (its manifest's `title`), else its neutral
+ * title. Undefined for an executor without phases or an argument value without a list.
  */
-export function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS): CardPhase[] | undefined {
+export function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS, runtime?: string): CardPhase[] | undefined {
   const ph = list.find(e => e.id === id)?.phases;
   if (!ph) return undefined;
-  const l = Array.isArray(ph) ? ph : (ph as { by: string; lists: Record<string, readonly CardPhase[]> }).lists[String(args[(ph as { by: string }).by])];
-  return l ? l.map(p => ({ ...p })) : undefined;
+  const l = Array.isArray(ph) ? ph : (ph as { by: string; lists: Record<string, readonly TablePhase[]> }).lists[String(args[(ph as { by: string }).by])];
+  const name = runtimeById(runtime)?.title as { en: string; fr: string } | undefined;
+  return l ? (l as readonly TablePhase[]).map(({ named, ...p }) => (named && name ? { ...p, title: named(name) } : { ...p })) : undefined;
 }
 
 const PHASE_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -322,6 +324,12 @@ function phaseListProblems(at: string, l: unknown): string[] {
     const ti = x?.title as unknown;
     if (!ti || typeof ti !== "object" || !["en", "fr"].every(k => typeof (ti as Record<string, unknown>)[k] === "string" && ((ti as Record<string, string>)[k]).trim()))
       p.push(`${at}: phase ${id} has a title in English and French`);
+    const named = (x as TablePhase)?.named;
+    if (named !== undefined) {
+      const n = typeof named === "function" ? named({ en: "Runtime", fr: "Runtime" }) : null;
+      if (!n || !["en", "fr"].every(k => typeof (n as Record<string, unknown>)[k] === "string" && ((n as Record<string, string>)[k]).includes("Runtime")))
+        p.push(`${at}: phase ${id}: its title with the runtime's name says that name, in English and French`);
+    }
     if (x?.weight !== undefined && !(typeof x.weight === "number" && Number.isFinite(x.weight) && x.weight > 0)) p.push(`${at}: phase ${id}: weight is a positive number`);
   }
   return p;

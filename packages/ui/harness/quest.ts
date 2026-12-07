@@ -1,7 +1,7 @@
 // "Wake your Daemon" played whole in the harness: the real quest's steps (content/branches.json), a fake client that
 // plans each step with its own card, runs it, signs in and proves it. Nothing talks to a server.
 import { phasePercent, type PlanCard } from "../../../core/runs/card";
-import { ALTA_PART_PHASES } from "../../../core/runs/phases";
+import { executorPhases } from "../../../core/runs/executors";
 import type { Host } from "../../../core/platform/platform";
 import { REF_HOSTS } from "../../../core/platform/platform";
 import type { RunView, Target, UnlockItem } from "../../ui-core/src/index";
@@ -21,7 +21,7 @@ export const CARDS: Record<string, PlanCard> = {
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
       { name: L("Its folders", "Ses dossiers"), what: L("in ~/Daemon", "dans ~/Daemon") },
     ],
-    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), phases: ALTA_PART_PHASES.machine.map(p => ({ ...p })), ways: ["page", "terminal"],
+    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), phases: executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"), ways: ["page", "terminal"],
     command: "openclaw setup --tools gh,jq,ripgrep --home ~/Daemon",
     undo: { how: "auto", text: L("Any time, from Settings.", "Quand tu veux, depuis les réglages.") },
   },
@@ -36,7 +36,7 @@ export const CARDS: Record<string, PlanCard> = {
       { name: L("The service", "Le service"), what: L("keeps it running", "le fait tourner") },
       { name: L("Transcription", "Transcription"), what: L("on this Mac", "sur ce Mac") },
     ],
-    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), phases: ALTA_PART_PHASES.mind.map(p => ({ ...p })), ways: ["page"],
+    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), phases: executorPhases("setup.alta-apply", { part: "mind" }, undefined, "openclaw"), ways: ["page"],
   },
   name: {
     title: L("Name your Daemon", "Nomme ton Daemon"),

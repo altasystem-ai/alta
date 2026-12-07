@@ -37,7 +37,7 @@ export const SUBSTEPS = {
  * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
  */
 export const PART_PHASES = {
-  machine: { settings: ["H1", "H2"], tools: ["H3"], apps: ["H4"], folders: ["H5", "H6"], openclaw: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
+  machine: { settings: ["H1", "H2"], tools: ["H3"], apps: ["H4"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
   mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], extras: ["R11", "R13"], voice: ["V1"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },

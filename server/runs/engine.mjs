@@ -72,6 +72,11 @@ const { pick } = await import(pathToFileURL(join(CORE, "platform", "platform.ts"
 const { executorPhases } = await import(pathToFileURL(join(CORE, "runs", "executors.ts")).href);
 const { phasePercent } = await import(pathToFileURL(join(CORE, "runs", "card.ts")).href);
 
+/** The id of the runtime the world is bound to, or undefined (read late: server/runtimes imports the run engine's neighbours). */
+async function boundRuntimeId() {
+  try { return (await import("../runtimes/index.mjs")).boundRuntime() ?? undefined; } catch { return undefined; }
+}
+
 const EXEC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
 export const PLAN_TTL_MS = 5 * 60 * 1000;
 const KEEP_RUNS = 50;
@@ -225,7 +230,8 @@ export function createEngine(env) {
     card.undo = undoOf(info, card);
     // The milestones of the run come from the table, never from the executor's own card.
     delete card.phases;
-    const phases = info.progress ? executorPhases(info.id, args) : undefined;
+    // A phase about the runtime says the bound runtime's name (its manifest's title).
+    const phases = info.progress ? executorPhases(info.id, args, undefined, await boundRuntimeId()) : undefined;
     if (phases) card.phases = phases;
     // A missing prerequisite: said by the probe (`missing: true`), or `installed: false` from an executor whose table row
     // names what installs its program. For an executor without `installs` (pkg.install, app.open), `installed` is about

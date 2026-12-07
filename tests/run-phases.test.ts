@@ -44,6 +44,18 @@ describe("the executor table: a run that reports progress names its phases", () 
     expect(executorPhases("pkg.install", { pkg: "ffmpeg" })?.map(p => p.id)).toEqual(["download", "install"]);
     expect(executorPhases("runtime.read", {})).toBeUndefined();
   });
+  it("a phase about the runtime says the bound runtime's name from its manifest, else a neutral title; never a function on the card", () => {
+    const title = (rt?: string) => executorPhases("setup.alta-apply", { part: "mind" }, EXECUTORS, rt)!.find(p => p.id === "provider")!.title;
+    expect(title("openclaw")).toEqual({ en: "The model in OpenClaw", fr: "Le modèle dans OpenClaw" });
+    expect(title("hermes")).toEqual({ en: "The model in Hermes Agent", fr: "Le modèle dans Hermes Agent" });
+    expect(title()).toEqual({ en: "The model, set for your agents", fr: "Le modèle, réglé pour tes agents" });
+    expect(title("nope")).toEqual(title());
+    for (const p of executorPhases("setup.alta-apply", { part: "machine" }, EXECUTORS, "openclaw")!) expect("named" in p, p.id).toBe(false);
+  });
+  it("refuses a runtime-named title that does not say the runtime's name", () => {
+    const named = (n: { en: string; fr: string }) => ({ en: `In ${n.en}`, fr: "Dedans" });
+    expect(bad({ progress: true, phases: [{ ...ph("a"), named } as never] })).toMatch(/its title with the runtime's name says that name/);
+  });
 });
 
 describe("the percent of the whole run, and the parts the page shows", () => {
