@@ -59,7 +59,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "setup.alta-os": "Runs the Alta OS installer, in a Terminal window the player watches.",
   "setup.machine": "Prepares the whole machine, in a Terminal window the player watches.",
   "setup.other-signin": "Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.",
-  "setup.daemon-name": "Gives the main agent its name, through the runtime; the old name comes back on undo.",
+  "agent.render-main": "Gives the main agent its name, through the runtime; the old name comes back on undo.",
   "setup.alta-plan": "Reads what an install part would do (`alta-step <part> plan`); changes nothing.",
   "setup.alta-apply": "Applies an install part (`alta-step <part> apply`), with progress.",
   "setup.alta-check": "Checks an install part (`alta-step <part> check`); changes nothing.",

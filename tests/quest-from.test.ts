@@ -50,8 +50,24 @@ describe("from: the expansion", () => {
     const { steps, of } = installSteps(os(), { host: MAC });
     const m = Object.fromEntries(steps.map(s => [s.id, of.get(s.id)]));
     expect(m).toMatchObject({ consent: "consent", "part-base": "part:base", "need-mind": "need:mind", "part-bind-need-mind": "need:mind", "signin-need-claude": "need:mind", "part-mind": "part:mind", "need-channel": "need:channel" });
+    expect(m).toMatchObject({ "value-name": "value:name", "part-main": "value:name" });
+    expect(steps.find(s => s.id === "part-main")).toMatchObject({ selector: "value:name", run: { do: "agent.render-main" } });
     expect(steps.filter(s => s.id.startsWith("ready-")).every(s => of.get(s.id) === "ready")).toBe(true);
     expect(steps.every(s => isGeneratedStepId(s.id))).toBe(true);
+  });
+
+  it("values: [\"name\"] renders the main agent's name: value-name, then part-main (after part-mind when the quest names it)", () => {
+    expect(ids(renderFrom(quest({ chart: "alta-os", values: ["name"] }), os(), { host: MAC }))).toEqual(["value-name", "part-main"]);
+    const wake = renderFrom(quest({ chart: "alta-os", parts: ["base", "machine", "mind"], needs: ["mind"], values: ["name"] }), os(), { host: MAC, consent: true });
+    expect(ids(wake).slice(-3)).toEqual(["part-mind", "value-name", "part-main"]);
+    expect(wake.steps.find(s => s.id === "part-main")).toMatchObject({ selector: "value:name", run: { do: "agent.render-main" }, check: { type: "identity" } });
+    // Without the value, no part-main: it comes with the value its name references.
+    expect(ids(renderFrom(quest({ chart: "alta-os", parts: ["mind"] }), os(), { host: MAC }))).not.toContain("part-main");
+    // A from quest may give part-main its words when it names the value.
+    const named = fromProblems(gameWith(quest({ chart: "alta-os", values: ["name"] }, [{ id: "part-main", title: { en: "Name it", fr: "Nomme-le" } }])), charts);
+    expect(named.filter(x => x.includes("part-main"))).toEqual([]);
+    const unnamed = fromProblems(gameWith(quest({ chart: "alta-os", parts: ["mind"] }, [{ id: "part-main", title: { en: "Name it", fr: "Nomme-le" } }])), charts);
+    expect(unnamed.some(x => x.includes("part-main"))).toBe(true);
   });
 
   it("subsets: two quests play the whole install between them, in the chart's order, the first one with the consent", () => {

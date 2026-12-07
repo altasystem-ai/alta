@@ -712,7 +712,7 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+     "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
      "values": [
       "agent.message",
       "item.data",
@@ -727,7 +727,7 @@
       "setup.fresh-start",
       "runtime.bind",
       "setup.other-signin",
-      "setup.daemon-name",
+      "agent.render-main",
       "setup.alta-plan",
       "setup.alta-apply",
       "setup.alta-check",

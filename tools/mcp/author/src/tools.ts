@@ -159,7 +159,7 @@ export function authorTools(opts: AuthorOptions): { jail: Jail; tools: AuthorToo
     {
       name: "executors", title: "What a step can run",
       description: "The closed list of executors a step may name in run.do (alta.game/0.3): what each does on the player's machine, the arguments it takes from run.args (kind, closed list, bounds, required), whether it shows a plan card, how it is undone, how a secret reaches it, where it runs (systems, hosted) and the capability the owner must allow. Give id for one executor.",
-      inputSchema: { type: "object", properties: { id: { type: "string", maxLength: 64, description: "One executor, e.g. setup.daemon-name." } }, additionalProperties: false },
+      inputSchema: { type: "object", properties: { id: { type: "string", maxLength: 64, description: "One executor, e.g. agent.render-main." } }, additionalProperties: false },
       annotations: ANN(true),
       handler: ({ id }: { id?: string }) => {
         const rows = executorTable().map(e => ({

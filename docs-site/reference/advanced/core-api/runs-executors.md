@@ -183,9 +183,17 @@ The modules a step may install: the module charts of modules/ (modules/&lt;id&gt
 const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", …
 ```
 
-### `ALTA_PARTS` <Badge type="info" text="const" />
+### `MAIN_NAME_PATTERN` <Badge type="info" text="const" />
 
-The six parts of the Alta install (engine/STEPS.md).
+The six parts of the Alta install (engine/STEPS.md). 
+ The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
+ with "-" (an argument of the runtime's command, never read as an option).
+
+```ts
+const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$"
+```
+
+### `ALTA_PARTS` <Badge type="info" text="const" />
 
 ```ts
 const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const

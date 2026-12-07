@@ -21,12 +21,16 @@ const ids = (c: Chart, o: Parameters<typeof chartToQuests>[1] = {}) => (chartToQ
 const step = (c: Chart, id: string, o: Parameters<typeof chartToQuests>[1] = {}) => (chartToQuests(c, o).quests[0].steps as any[]).find(s => s.id === id);
 const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 
-// The order of RFC 0003 §3 for alta-os, as the RFC writes it. `value-*` and `part-main` come with the chart's values
-// and its main agent (another change): the test keeps the ones this chart has, in the RFC's order.
+// The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
+// (`value-name`, `part-main`), and `value-slug` before `part-agents` given that `agents` references `$slug`; when it
+// does not, `value-slug` is a value no part names and comes after the parts, in the chart's order of values.
 const RFC_ORDER = ["consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
   "part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
-const expected = (c: Chart, drop: string[] = []) => RFC_ORDER.filter(id =>
-  !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
+const expected = (c: Chart, drop: string[] = []) => {
+  const slugRead = JSON.stringify(c.parts.find(p => p.id === "agents")?.args ?? {}).includes('"$slug"');
+  const order = slugRead ? RFC_ORDER : RFC_ORDER.filter(id => id !== "value-slug").flatMap(id => id === "value-display-name" ? ["value-slug", id] : [id]);
+  return order.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
+};
 
 describe("alta-os: the generated install of RFC 0003", () => {
   it("the chart: Linux and hosted ok, base local only, mind waits for its need, ready proves the mind, the channel prefers world", () => {
@@ -43,6 +47,14 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
   it("a Mac with nothing connected: the exact ordered ids", () => {
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(expected(os()));
+  });
+
+  it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
+    const tail = ["value-slug", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "part-memory",
+      "need-channel", "part-agents", "part-map", "part-modules", ...tail];
+    expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
+    for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
   });
 
   it("a fresh Mac: the runtime chart is required right after the consent (known limit: the part machine writes its release)", () => {
@@ -96,15 +108,15 @@ describe("alta-os: the generated install of RFC 0003", () => {
     const sources = { answers: { slug: "ana", display_name: "Ana Lima", language: "French", timezone: "Europe/Paris" } };
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, sources };
     const got = ids(c, o);
-    // `value-name` waits for `part-main` (another change) to move right after `part-mind`; until then it is a value no
-    // part names, so it comes after the parts.
-    expect(got.slice(got.indexOf("part-memory"))).toEqual(["part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules",
-      "value-name", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"]);
+    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`.
+    expect(got).toEqual(RFC_ORDER.filter(id => id !== "requires-runtime-openclaw"));
     expect(step(c, "value-timezone", o)).toMatchObject({ kind: "action", saves: "values.timezone", check: { type: "chart", id: "alta-os", value: "timezone" },
       hint: { en: "Timezone: Europe/Paris · change", fr: "Fuseau horaire : Europe/Paris · changer" }, inputs: [{ id: "timezone", default: "Europe/Paris", saves: "values.timezone" }] });
     expect(step(c, "part-agents", o).run.args).toMatchObject({ slug: "ana" });
     expect(step(c, "value-name", o).hint).toBeUndefined();
-    expect(checkFragment(chartToQuests(c, o), game0, { generated: true })).toEqual([]);
+    // The fragment is generated again from the release once the value steps are answered (server/lib/releases.mjs):
+    // here with the main agent's name, which no answer prefills.
+    expect(checkFragment(chartToQuests(c, { ...o, values: { name: "Nova" } }), game0, { generated: true })).toEqual([]);
     // A detected answer that breaks the value's rules is not used: the step asks.
     expect(prefilled(c.values, { answers: { slug: "Ana Lima" } })).toEqual({});
   });

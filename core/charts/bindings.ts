@@ -45,6 +45,45 @@ export function bindPart(b: Binding, runtime?: string, after?: string, waits: st
   };
 }
 
+/** The id of the part a system chart's `main` generates (its quest step: `part-main`). */
+export const MAIN_PART_ID = "main";
+
+/**
+ * The generated part of a system chart's `main` (alta-chart §9, "The main agent"): the bound runtime's `agent.render`
+ * of its own main agent with its name only (executor `agent.render-main`), proven by `identity`, undone by giving the
+ * name before back. `name` stays the chart's reference ("$name"), resolved from the chosen values like any part's
+ * arguments; a Text is given in English. `requires` is `main.requires` as the chart writes it (the part that sets the
+ * main agent up). Undefined when the chart describes no name, or already has a part `main`.
+ */
+export function mainPart(c: Chart): ChartPart | undefined {
+  const m = c.kind === "system" ? c.main : undefined;
+  const n = m?.name;
+  const name = typeof n === "string" ? n : n && typeof n === "object" ? (n as T2).en : undefined;
+  if (!name || (c.parts ?? []).some(p => p.id === MAIN_PART_ID)) return undefined;
+  return {
+    id: MAIN_PART_ID,
+    title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+    do: "agent.render-main", args: { name },
+    ...(Array.isArray(m?.requires) && m!.requires.length ? { requires: [...m!.requires] } : {}),
+    undo: "auto",
+    proof: [{ type: "identity" } as Check],
+  };
+}
+
+/**
+ * The chart's own parts with its generated part `main` (kind system) placed right after the last part it requires,
+ * else at the end: the parts `partOrder` and `expandChart` order.
+ */
+export function withMainPart(c: Chart): ChartPart[] {
+  const main = mainPart(c);
+  const own = [...(c.parts ?? [])];
+  if (main) {
+    const at = Math.max(-1, ...(main.requires ?? []).map(r => own.findIndex(p => p.id === r)));
+    own.splice(at < 0 ? own.length : at + 1, 0, main);
+  }
+  return own;
+}
+
 /** Does a binding still need its provider connected (a sign-in step)? */
 export function connects(b: Binding): boolean {
   const p = provider(b.provider);
@@ -95,8 +134,9 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need)) : undefined;
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
   }
+  const own = withMainPart(c);
   // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
-  const parts = [...Object.values(binds), ...(c.parts ?? []).map(p => ({
+  const parts: ChartPart[] = [...Object.values(binds), ...own.map(p => ({
     ...p,
     ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
     proof: proofs(p.proof),

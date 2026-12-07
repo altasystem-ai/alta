@@ -1,5 +1,5 @@
 // The OpenClaw executors and checks (docs/DO-IT.md §3, lot "OpenClaw"): runtime.config-set, channel.connect,
-// channel.pair-approve, skill.install, automation.enable/disable, automation.run, setup.daemon-name, runtime.read, and
+// channel.pair-approve, skill.install, automation.enable/disable, automation.run, agent.render-main, runtime.read, and
 // the channel and permission checks. Everything runs in a temporary home with the fake openclaw of tests/fakes: for each
 // executor `plan` only reads (seen in calls.jsonl), `run` launches the exact argv, and the proof passes afterwards.
 // A secret reaches an executor through the run context (`ctx.secret(id)`, a Buffer given once), as the engine gives it.
@@ -18,7 +18,7 @@ const channelCheck = await import("../server/checks/channel.mjs" as any);
 const permissionCheck = await import("../server/checks/permission.mjs" as any);
 const { default: connect, botToken } = await import("../server/exec/channel-connect.mjs" as any);
 const { default: configSet } = await import("../server/exec/runtime-config-set.mjs" as any);
-const { default: daemonName } = await import("../server/exec/setup-daemon-name.mjs" as any);
+const { default: mainName } = await import("../server/exec/agent-render-main.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
 const lib = await import("../server/lib/identity-md.mjs" as any);
 
@@ -58,7 +58,7 @@ afterEach(() => { for (const k of ["FAKE_OPENCLAW_SECRETS_ECHO", "FAKE_OPENCLAW_
 describe("the executors of this file are present and validate", () => {
   it("the engine lists them as present", () => {
     const present = new Set(engine().list().filter((e: any) => e.present).map((e: any) => e.id));
-    for (const id of ["runtime.config-set", "channel.connect", "channel.pair-approve", "skill.install", "automation.enable", "automation.disable", "automation.run", "setup.daemon-name", "runtime.read"])
+    for (const id of ["runtime.config-set", "channel.connect", "channel.pair-approve", "skill.install", "automation.enable", "automation.disable", "automation.run", "agent.render-main", "runtime.read"])
       expect(present.has(id), id).toBe(true);
   });
   it("bad arguments are refused before any program runs", async () => {
@@ -73,8 +73,8 @@ describe("the executors of this file are present and validate", () => {
       ["skill.install", { ref: "git:https://example.invalid/x" }],
       ["skill.install", { ref: "./local-skill" }],
       ["automation.enable", { key: "Brief Now" }],
-      ["setup.daemon-name", { name: "-x" }],
-      ["setup.daemon-name", { name: "a\nb" }],
+      ["agent.render-main", { name: "-x" }],
+      ["agent.render-main", { name: "a\nb" }],
       ["runtime.read", { what: "sessions" }],
     ] as [string, any][]) expect(await status(engine().plan(id, args)), `${id} ${JSON.stringify(args)}`).toBe(400);
     expect(calls(home).length).toBe(n);
@@ -266,22 +266,23 @@ describe("automation.enable, automation.disable, automation.run", () => {
   });
 });
 
-describe("setup.daemon-name", () => {
+describe("agent.render-main", () => {
   it("sets the identity name of main; verify reads it back; undo gives the name before", async () => {
     process.env.FAKE_OPENCLAW_AGENT_NAME = "Claw";
-    const { p, r, ran } = await planAndRun("setup.daemon-name", { name: "Altaïs" });
+    const { p, r, ran } = await planAndRun("agent.render-main", { name: "Altaïs" });
     expect(p.card.command).toBe("openclaw agents set-identity --agent main --name Altaïs --json");
     expect(p.card.body.en).toMatch(/now Claw/);
+    expect(JSON.stringify(p.card)).not.toMatch(/Daemon/);
     expect(r).toMatchObject({ state: "ok", result: { ok: true, before: "Claw" } });
     expect(ran).toEqual([["agents", "list", "--json"], ["agents", "set-identity", "--agent", "main", "--name", "Altaïs", "--json"]]);
-    expect(await daemonName.verify({ name: "Altaïs" })).toEqual({ ok: true });
+    expect(await mainName.verify({ name: "Altaïs" })).toEqual({ ok: true });
     // OpenClaw writes the name into its config, not IDENTITY.md: the identity check reads both (P-1).
     expect(existsSync(join(home, ".openclaw/workspace/IDENTITY.md"))).toBe(false);
     const id = await runCheck({ type: "identity" }, checkEnv);
     expect(id.status).toBe("pass");
     expect(id.detail).not.toContain("Altaïs");
-    await daemonName.undo({ name: "Altaïs" }, { result: r.result });
-    expect(await daemonName.verify({ name: "Claw" })).toEqual({ ok: true });
+    await mainName.undo({ name: "Altaïs" }, { result: r.result });
+    expect(await mainName.verify({ name: "Claw" })).toEqual({ ok: true });
   });
 
   it("identity: fails with no name anywhere, passes once the name is in OpenClaw's config (agents list)", async () => {
@@ -289,7 +290,7 @@ describe("setup.daemon-name", () => {
     const none = await runCheck({ type: "identity" }, checkEnv);
     expect(none).toMatchObject({ status: "fail" });
     expect(none.detail).toMatch(/nor in OpenClaw's config/);
-    await planAndRun("setup.daemon-name", { name: "Nova" });
+    await planAndRun("agent.render-main", { name: "Nova" });
     expect(await check({ type: "identity" })).toBe("pass");
     // OpenClaw missing: said, never a pass.
     const r = await runCheck({ type: "identity" }, { home, openclaw: join(home, "no-openclaw") });
@@ -317,7 +318,7 @@ describe("setup.daemon-name", () => {
     writeFileSync(md, TEMPLATE, { mode: 0o644 });
     const before = archived().length;
     try {
-      const { p, r } = await planAndRun("setup.daemon-name", { name: "nova" });
+      const { p, r } = await planAndRun("agent.render-main", { name: "nova" });
       expect(p.card.writes.join(" ")).toMatch(/IDENTITY\.md: its Name line only/);
       expect(r.state).toBe("ok");
       const after = readFileSync(md, "utf8");
@@ -328,7 +329,7 @@ describe("setup.daemon-name", () => {
       const { identityName } = await import("../server/checks/index.mjs" as any);
       expect(await identityName(home)).toBe("nova");
       expect((await runCheck({ type: "identity" }, checkEnv)).detail).toMatch(/IDENTITY\.md/);
-      await daemonName.undo({ name: "nova" }, { result: r.result });
+      await mainName.undo({ name: "nova" }, { result: r.result });
       expect(readFileSync(md, "utf8")).toBe(TEMPLATE);
       expect(await identityName(home)).toBeNull();
     } finally { rmSync(md, { force: true }); }
@@ -338,9 +339,9 @@ describe("setup.daemon-name", () => {
     mkdirSync(join(home, ".openclaw/workspace"), { recursive: true });
     writeFileSync(md, TEMPLATE);
     try {
-      const { r } = await planAndRun("setup.daemon-name", { name: "nova" });
+      const { r } = await planAndRun("agent.render-main", { name: "nova" });
       writeFileSync(md, readFileSync(md, "utf8").replace("- **Name:** nova", "- **Name:** Nova Prime"));
-      await daemonName.undo({ name: "nova" }, { result: r.result });
+      await mainName.undo({ name: "nova" }, { result: r.result });
       expect(readFileSync(md, "utf8")).toContain("- **Name:** Nova Prime");
     } finally { rmSync(md, { force: true }); }
   });
@@ -350,7 +351,7 @@ describe("setup.daemon-name", () => {
     process.env.FAKE_OPENCLAW_FAIL = "agents";
     try {
       const log: string[] = [];
-      const r = await daemonName.run({ name: "Nova" }, { log: (m: string) => log.push(m) });
+      const r = await mainName.run({ name: "Nova" }, { log: (m: string) => log.push(m) });
       expect(r).toEqual({ ok: false, error: "fake openclaw: agents fails (FAKE_OPENCLAW_FAIL)" });
       expect(failReasons({ log: log.map(msg => ({ msg })), result: r }).reasons).toEqual(["Fake openclaw: agents fails (FAKE_OPENCLAW_FAIL)"]);
     } finally { delete process.env.FAKE_OPENCLAW_FAIL; }

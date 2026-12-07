@@ -98,7 +98,8 @@ describe("alta-os: the base of the Mac is a part", () => {
   it("core.settle's memory step passes the memory part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
     expect(memory.args).toEqual({ part: "memory", embeddings: "ollama" });
-    expect(os.values).toBeUndefined();
+    // constants, no "$<value>": the step copies them as they are
+    expect(Object.values(memory.args).some((v: any) => String(v).startsWith("$"))).toBe(false);
     expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args).toEqual(memory.args);
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
@@ -150,6 +151,74 @@ describe("one broken chart per rule family", () => {
     ["service owner", () => ({ ...studio(), services: [{ id: "ollama", label: { macos: "a.b" } }], uses: ["service:ollama"] }), "service.owner"],
   ];
   for (const [name, make, rule] of cases) it(`${name} → ${rule}`, () => expect(rules(make()), JSON.stringify(errorsOf(make()))).toContain(rule));
+});
+
+describe("the main agent (kind system only)", () => {
+  const os = () => load("engine");
+  it("alta-os describes the runtime's main agent with its value name, and the values the engine detects", () => {
+    const c = os();
+    expect(c.main).toEqual({ $comment: expect.any(String), name: "$name", requires: ["mind"] });
+    expect(c.values.name).toMatchObject({ kind: "text", max: 40 });
+    expect(Object.fromEntries(["slug", "display-name", "language", "timezone"].map(k => [k, c.values[k].from])))
+      .toEqual({ slug: "answers.slug", "display-name": "answers.display_name", language: "answers.language", timezone: "answers.timezone" });
+    expect(errorsOf(c)).toEqual([]);
+  });
+  it("generates the part `main`: agent.render-main with the value, after the part mind, proven by identity", async () => {
+    const { expandChart } = await import("../core/charts/bindings");
+    const { chartToQuests } = await import("../core/charts/quests");
+    const parts = expandChart(os(), {}).parts;
+    const ids = parts.map(p => p.id);
+    expect(ids.indexOf("main")).toBe(ids.indexOf("mind") + 1);
+    expect(parts.find(p => p.id === "main")).toEqual({ id: "main", title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+      do: "agent.render-main", args: { name: "$name" }, requires: ["mind"], undo: "auto", proof: [{ type: "identity" }] });
+    const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
+    const at = steps.findIndex(s => s.id === "part-main");
+    expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
+    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "part-memory"]);
+    // only a system chart's `main` generates it
+    expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
+    const noMain = os(); delete noMain.main;
+    expect(expandChart(noMain, {}).parts.some(p => p.id === "main")).toBe(false);
+  });
+  it("main.requires is a part's requires: the chart says where the part goes, an unknown id or a cycle is refused", async () => {
+    const { expandChart } = await import("../core/charts/bindings");
+    // without requires, the generated part comes after the chart's parts and requires nothing
+    const free = os(); delete free.main.requires;
+    expect(errorsOf(free)).toEqual([]);
+    const parts = expandChart(free, {}).parts;
+    expect(parts.at(-1)).toMatchObject({ id: "main" });
+    expect(parts.at(-1)!.requires).toBeUndefined();
+    // another part of the chart: it follows that one
+    const base = os(); base.main.requires = ["machine"];
+    const ids = expandChart(base, {}).parts.map(p => p.id);
+    expect(ids.indexOf("main")).toBe(ids.indexOf("machine") + 1);
+    expect(rules({ ...os(), main: { name: "$name", requires: ["nope"] } })).toEqual(["chart.part-requires"]);
+    expect(errorsOf({ ...os(), main: { name: "$name", requires: ["nope"] } }).find(p => p.rule === "chart.part-requires")?.field).toBe("main.requires");
+    expect(rules({ ...os(), main: { name: "$name", requires: "mind" } })).toEqual(["chart.part-requires"]);
+    const cyc = os(); cyc.parts.find((p: any) => p.id === "mind").requires.push("main");
+    expect(rules(cyc)).toEqual(["chart.part-cycle"]);
+    // a part may come after the main agent has its name
+    const after = os(); after.parts.find((p: any) => p.id === "memory").requires = [...(after.parts.find((p: any) => p.id === "memory").requires ?? []), "main"];
+    expect(errorsOf(after)).toEqual([]);
+  });
+  it("a name written in English and French is valid too", () => {
+    expect(errorsOf({ ...os(), main: { name: { en: "Nova", fr: "Nova" } } })).toEqual([]);
+  });
+  it("refused outside kind system, a reference to an unknown or non-text value, an unknown key", () => {
+    const brief = load("tests/fixtures/charts/pinned-brief");
+    expect(rules({ ...brief, main: { name: "Nova" } })).toContain("chart.main-kind");
+    expect(rules({ ...os(), main: { name: "$nope" } })).toEqual(["chart.ref-unknown"]);
+    const c = os();
+    c.values.awake = { kind: "boolean", label: { en: "Awake", fr: "Éveillé" } };
+    expect(rules({ ...c, main: { name: "$awake" } })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: { name: "Nova" } })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: "Nova" })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: { name: { fr: "Nova" } } })).toEqual(["chart.main-name"]);
+    expect(errorsOf({ ...os(), main: { name: { en: "Nova" } } })).toEqual([]);
+    const own = os(); own.parts.push({ ...own.parts[0], id: "main", requires: undefined });
+    expect(rules(own)).toContain("chart.main-kind");
+    expect(rules({ ...os(), main: { name: "$name", model: "need:mind" } })).toEqual(["chart.unknown-key"]);
+  });
 });
 
 describe("order, widening and repairs", () => {
