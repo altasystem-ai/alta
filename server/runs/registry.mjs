@@ -43,7 +43,7 @@ export const EXECUTORS = [
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
   { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
-  { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" } } },
+  { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a pipe the

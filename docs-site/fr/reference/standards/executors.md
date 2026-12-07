@@ -124,6 +124,7 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `ref` | text | `^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$` | oui |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 

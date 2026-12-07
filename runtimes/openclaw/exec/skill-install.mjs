@@ -6,7 +6,8 @@
 //
 // No flag that skips OpenClaw's own install policy is passed: a policy warning stops the install, and the card says
 // so. OpenClaw 2026.12.2 has no uninstall command (`openclaw skills --help`: check, info, install, library, list,
-// search, update, verify): nothing undoes it from the game. Proof: the `skill { name }` check (the slug).
+// search, update, verify): nothing undoes it from the game. Proof: the `skill { name }` check (the slug). `chart`: the
+// chart whose part installs it (the adapter labels the skill with the input's `owner`, lib/owners.mjs).
 
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
@@ -23,7 +24,8 @@ export default {
   id: "skill.install",
   validate(a) {
     return [
-      ...Object.keys(a ?? {}).filter(k => k !== "ref").map(k => `unknown argument ${k}`),
+      ...Object.keys(a ?? {}).filter(k => k !== "ref" && k !== "chart").map(k => `unknown argument ${k}`),
+      ...(a?.chart === undefined || (typeof a.chart === "string" && /^[a-z][a-z0-9-]{1,40}$/.test(a.chart)) ? [] : ["chart: a chart id"]),
       ...(typeof a?.ref === "string" && REF.test(a.ref) ? [] : ["ref must be a ClawHub skill, @owner/slug"]),
     ];
   },

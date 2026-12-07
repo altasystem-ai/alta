@@ -206,8 +206,9 @@ executor `agent.render-main { name }` routes to it: the part `main` a system cha
 part's arguments. The adapter's `plan` says what it writes, its `apply` reads the name before and its `undo` puts it back; the proof is
 `identity`. A runtime with no name for its main agent refuses it in `validate` (Hermes).
 
-A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills }` with `files` and `tools` absent: the
-adapter changes nothing else. `automation.set` names the agent because a runtime may keep its schedules per agent;
+A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills, owner?: Owner }` with `files` and
+`tools` absent: the adapter changes nothing else. When a chart's part installs the skill, the step names the chart and
+the server adds its `owner` label (§3.2), which the adapter writes on the skill. `automation.set` names the agent because a runtime may keep its schedules per agent;
 the adapter keeps its own map from `(chart, key)` to the runtime's job. The server adds the automation's `owner` label
 when one installed chart declares its key (§3.2).
 
@@ -258,7 +259,8 @@ Owner { chart: "<chart id>", revision: number }
   never reads a release record: the server compares.
 - **The owner label.** Each agent, automation or skill a chart created carries `Owner`: the chart's id and the release
   revision it was last written for. The server gives it, from the release record: `owner` in `RenderInput` (the agent
-  and its automations) and in `automation.set` (the chart that declares that key). The adapter writes it when it
+  and its automations), in `automation.set` (the chart that declares that key) and in a skill install (the chart whose
+  part runs it). The adapter writes it when it
   creates or changes the object (`agent.render`, an automation of `RenderInput`, `automation.set`, a skill install
   that names its chart) and returns it in `observe`. Where it keeps it is the adapter's matter: a field of the runtime
   when it has one, else the adapter's own map. A chart cannot write a label. What has no label is **outside any
@@ -316,7 +318,7 @@ written in the dispatcher).
 |---|---|
 | `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
-| `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default) |
+| `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
 | `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
