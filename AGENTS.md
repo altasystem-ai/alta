@@ -15,6 +15,10 @@ Before you build anything a quest, a guide, a universe, a chart or a mission doe
   goes through an [RFC](rfcs/README.md).
 - **What the game does, an author can do.** Every proof and every action of the built-in quests must be declarable by
   a quest author in a pack, and must pass `alta lint`. When you add one, add an author guide or an example.
+- **A page never computes the machine's state.** World, Company and the CLI read the machine's document
+  (`alta.system/1`, `GET /api/system`, [docs/standards/alta-system-1.md](docs/standards/alta-system-1.md)): its two
+  axes, its todos, its words. A state or a word the page needs and the document lacks is added to the document and
+  its standard first.
 - Closed lists stay closed to downloads: executors, check types, routes and actions are added in code, never by a
   pack. Nothing from a file is run as code.
 

@@ -319,7 +319,8 @@
                     "need",
                     "runtime",
                     "transcription",
-                    "alert"
+                    "alert",
+                    "all"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -733,6 +734,37 @@
                           "telegram"
                         ],
                         "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "all"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "of"
+                    ],
+                    "properties": {
+                      "of": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 16,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ]
+                        },
+                        "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step."
                       }
                     }
                   }

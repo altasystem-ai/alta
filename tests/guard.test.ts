@@ -262,7 +262,7 @@ describe("the guard loop, under auto (the default)", () => {
 
   it("the document written outside a round (after an install or a run) says the machine's policy too", async () => {
     const { refreshSystem } = await import("../server/system/refresh.mjs" as any);
-    expect(refreshSystem(T + 90 * M)).toMatchObject({ written: true });
+    expect(await refreshSystem(T + 90 * M)).toMatchObject({ written: true });
     expect(systemDoc()).toMatchObject({ repair: "ask", at: new Date(T + 90 * M).toISOString() });
   });
 });

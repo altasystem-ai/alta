@@ -68,7 +68,7 @@
  "run.agree.skill.install": "Installe-le",
  "run.agree.workflow.install": "Installe-le",
  "run.agree.llm.signin": "Connecte-toi",
- "run.agree.runtime.bind": "Connecte-toi",
+ "run.agree.runtime.bind": "Brancher",
  "run.agree.agent.render-main": "Nomme-le",
  "run.agree.transcription.connect": "Active-la",
  "run.agree.alert.connect": "Active-les",

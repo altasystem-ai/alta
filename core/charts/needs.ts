@@ -168,11 +168,11 @@ export const PROVIDERS: readonly Provider[] = [
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
 /**
- * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
- * the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
- * local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+ * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
+ * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
+ * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
  */
-export const bindsRuntime = (p: Provider | undefined): boolean => !!p && p.kind === "mind" && p.signins.length > 0;
+export const bindsRuntime = (p: Provider | undefined): boolean => !!p && p.kind === "mind";
 /** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
 export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(bindsRuntime).map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
@@ -211,6 +211,32 @@ export function needsOf(c: { needs?: unknown }): Record<string, NeedOf> {
 /** "need:<id>" → id, or undefined. */
 export const needRefOf = (v: unknown): string | undefined => (typeof v === "string" ? /^need:([a-z][a-z0-9-]{0,31})$/.exec(v)?.[1] : undefined);
 export const isNeedRef = (v: unknown) => needRefOf(v) !== undefined;
+
+/**
+ * The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
+ * `"need:<id>"`, in order. A `need` check names its need by `id` (its own form) and is not counted here.
+ */
+export function checkNeedRefs(k: unknown): { field: string; need: string }[] {
+  if (!isObj(k) || k.type === "need") return [];
+  return Object.entries(k).filter(([f]) => f !== "type").flatMap(([field, v]) => { const n = needRefOf(v); return n === undefined ? [] : [{ field, need: n }]; });
+}
+
+/**
+ * A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
+ * `model { mind: "need:mind" }` bound to `local` reads `model { mind: "local" }`. Undefined when a need it names has no
+ * provider (unmet, or an optional need left out): the check does not apply.
+ */
+export function resolveCheckNeeds<K>(k: K, providerOf: (need: string) => string | undefined): K | undefined {
+  const refs = checkNeedRefs(k);
+  if (!refs.length) return k;
+  const out = { ...(k as Record<string, unknown>) };
+  for (const r of refs) {
+    const p = providerOf(r.need);
+    if (p === undefined) return undefined;
+    out[r.field] = p;
+  }
+  return out as K;
+}
 
 /** The provider of a "provider/model" id, among the minds. */
 export const mindOfModel = (model: unknown) => {

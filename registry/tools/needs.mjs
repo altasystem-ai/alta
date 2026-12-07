@@ -378,11 +378,11 @@ var PROVIDERS = [
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
 /**
-* Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
-* the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
-* local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+* Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
+* think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
+* machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
 */
-var bindsRuntime = (p) => !!p && p.kind === "mind" && p.signins.length > 0;
+var bindsRuntime = (p) => !!p && p.kind === "mind";
 /** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
 var RUNTIME_BOUND_MINDS = PROVIDERS.filter(bindsRuntime).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);
@@ -424,6 +424,36 @@ function needsOf(c) {
 /** "need:<id>" → id, or undefined. */
 var needRefOf = (v) => typeof v === "string" ? /^need:([a-z][a-z0-9-]{0,31})$/.exec(v)?.[1] : void 0;
 var isNeedRef = (v) => needRefOf(v) !== void 0;
+/**
+* The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
+* `"need:<id>"`, in order. A `need` check names its need by `id` (its own form) and is not counted here.
+*/
+function checkNeedRefs(k) {
+	if (!isObj(k) || k.type === "need") return [];
+	return Object.entries(k).filter(([f]) => f !== "type").flatMap(([field, v]) => {
+		const n = needRefOf(v);
+		return n === void 0 ? [] : [{
+			field,
+			need: n
+		}];
+	});
+}
+/**
+* A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
+* `model { mind: "need:mind" }` bound to `local` reads `model { mind: "local" }`. Undefined when a need it names has no
+* provider (unmet, or an optional need left out): the check does not apply.
+*/
+function resolveCheckNeeds(k, providerOf) {
+	const refs = checkNeedRefs(k);
+	if (!refs.length) return k;
+	const out = { ...k };
+	for (const r of refs) {
+		const p = providerOf(r.need);
+		if (p === void 0) return void 0;
+		out[r.field] = p;
+	}
+	return out;
+}
 /** The provider of a "provider/model" id, among the minds. */
 var mindOfModel = (model) => {
 	const pre = typeof model === "string" && model.includes("/") ? model.split("/")[0] : void 0;
@@ -690,4 +720,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf };

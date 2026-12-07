@@ -29,7 +29,7 @@ import { installedChart, release } from "../lib/charts.mjs";
 import { admit, answer, catalog, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
-import { refreshSystem } from "../system/refresh.mjs";
+import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 
 const reply = async (res, fn) => {
   try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
@@ -37,12 +37,14 @@ const reply = async (res, fn) => {
 /**
  * After a release record is written (install, upgrade, rollback, an answer, pin, remove, uninstall): the game's checks
  * are read again (always, even within 2 s of the last read: the next proof must see the write), and the machine's
- * document is computed again from the guard's last state (RFC 0004 §4), so it does not wait for the next guard round.
- * It never fails the request.
+ * document is computed again from the guard's last state (RFC 0004 §4), so it does not wait for the next guard round:
+ * at once with the last observation the server holds, then with a fresh `observe` in the background. A request never
+ * waits for a runtime, and never fails because of the document.
  */
 function changed() {
   freshen(true);
-  refreshSystem();
+  refreshSystem(undefined, { cached: true });
+  refreshSoon();
 }
 const idOf = b => String(b?.id ?? "");
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);

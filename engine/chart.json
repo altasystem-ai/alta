@@ -311,6 +311,10 @@
         {
           "type": "part",
           "id": "mind"
+        },
+        {
+          "type": "model",
+          "mind": "need:mind"
         }
       ]
     },

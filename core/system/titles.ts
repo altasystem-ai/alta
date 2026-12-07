@@ -26,7 +26,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   automation: ["", "on", "off", "ran", "on.ran", "off.ran"], config: ["", "equals"], file: [""], skill: [""],
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
-  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: ["", "provider"],
+  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: ["", "provider"], all: [""],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };

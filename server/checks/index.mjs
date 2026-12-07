@@ -42,6 +42,8 @@ export const TABLE = {
   transcription: "transcription.mjs",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   alert: "alert.mjs",
+  // Every check of a list: the step of a chart's part, its first proof and those that name a need (core/charts/quests.ts).
+  all: "all.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, model, permission, skill, runtime, transcription.

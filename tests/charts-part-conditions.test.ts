@@ -155,7 +155,8 @@ describe("the parts' conditions, written by the run engine", () => {
     C.partStarted(tag);
     await C.partEnded(tag, { state: "ok" }, { check: pass });
     ({ r, by } = doc());
-    expect(by["proof/part/agent"]).toBeUndefined();
+    // Done: its check passed with its step (RFC 0004 4d): listed, synced, until the guard reads it again.
+    expect(by["proof/part/agent"]).toMatchObject({ sync: "synced", health: "healthy" });
     expect(by["agent/keeper"]).toMatchObject({ health: "healthy" });
   });
 });

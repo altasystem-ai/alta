@@ -44,6 +44,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`all`](#all) | every check of the list passes: the step of a chart's part, proven by its first proof and by each proof that names a need. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | le serveur du joueur, en lisant la machine | 0.2 |
 
@@ -350,7 +351,7 @@ Passe quand : the runtime's default model thinks with that mind.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `mind` | `claude`, `codex` or `local` | oui |
+| `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
 
 **Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
 
@@ -453,6 +454,22 @@ Passe quand : this machine has the fresh start's marker: written by `setup.fresh
 
 ```json
 "check": { "type": "fresh" }
+```
+
+## `all` {#all}
+
+Passe quand : every check of the list passes: the step of a chart's part, proven by its first proof and by each proof that names a need.
+
+Créé par le jeu, pas écrit dans un pack.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `of` | 2 to 16 checks the server reads | oui |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "all", "of": [{"type": "part", "id": "mind"},{"type": "model", "mind": "local"}] }
 ```
 
 ## `task` {#task}

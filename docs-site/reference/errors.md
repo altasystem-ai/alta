@@ -1404,9 +1404,9 @@ A value's default looks like a secret.
 
 ### `chart.need-kind` {#chart-need-kind}
 
-A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says.
+A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it.
+**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
@@ -1662,9 +1662,9 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 ### `chart.proof-check` {#chart-proof-check}
 
-A proof is not a check of the closed list, or a check that reads the game instead of the machine.
+A proof is not a check of the closed list, a check that reads the game instead of the machine, or `all` (the game's own: it proves a part's step by all of the part's proofs).
 
-**Fix:** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`.
+**Fix:** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; list a part's proofs one by one in `proof`.
 
 ### `chart.alive-every` {#chart-alive-every}
 

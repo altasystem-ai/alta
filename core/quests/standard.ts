@@ -93,6 +93,8 @@ export const CHECK_TYPE_IDS = [
   "transcription",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   "alert",
+  // Every check of a list passes: the step of a chart's part, its first proof and those that name a need (generated).
+  "all",
 ] as const;
 
 /** A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake"). */
@@ -828,6 +830,15 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
+  if (c.type === "all") {
+    const of = (c as { of?: unknown }).of;
+    if (!Array.isArray(of) || of.length < 2 || of.length > 16) p.push(`${at}: all check needs of: 2 to 16 checks`);
+    else of.forEach((k, i) => {
+      const t = (k as Check | null)?.type;
+      if (t === "all" || CORE_CHECKS.has(String(t))) p.push(`${at}.of[${i}]: a check the server reads, not ${String(t)}`);
+      else p.push(...checkProblems(`${at}.of[${i}]`, k as Check));
+    });
+  }
   if (c.type === "automation" && c.ranWithinHours !== undefined && !(typeof c.ranWithinHours === "number" && c.ranWithinHours > 0 && c.ranWithinHours <= 24 * 366)) p.push(`${at}: automation check takes ranWithinHours (hours, more than 0)`);
   return p;
 }

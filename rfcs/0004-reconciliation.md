@@ -729,3 +729,14 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   part (`part-<id>`, the id of its install step): `Running` when the step's run starts, then `Ready` when the step's
   proof passes, `Failed` with its reason otherwise (alta-chart §14). A need, a value, a sign-in step and the release
   itself have no stored condition: they are derived from the release and the checks.
+- 2026-12-08, implementing 4d: the comparison is `core/system/sync.ts`. An object listed with no owner label that a
+  release wants by its name (the runtime's main agent, a label not written yet) is that release's and is compared, not
+  `outside`. Only an agent's label is compared (a skill's and an automation's are not: OpenClaw installs a skill once
+  for every chart). A skill's pinned version the runtime does not give is `unknown`. `observedRevision` is the oldest
+  other revision the chart's labels carry on objects present. An object present that no proof names stays health
+  `unknown` (no reason once observed); its `reason` is the difference's when its sync is not fine. A part's checks are
+  proofs that name objects (an agent's health from `agent { id }` of its part); the guard reads a part's `check` every
+  15 minutes once its install is done (a newer `Ready` condition counts as a reading that passed): `drift` is
+  `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
+  present, once per kind and name. After a release record changes, the server writes the
+  document at once with its last observation, then with a fresh one in the background; one write at a time.
