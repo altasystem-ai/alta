@@ -397,6 +397,7 @@ export const RULES: readonly RuleInfo[] = [
     ["runtime.provides", "A provider that is not of its kind.", "Name providers of the needs table under mind, channel and browser."],
     ["runtime.repairs", "A repair kind that is not in the closed list.", "Use the repair kinds of the chart standard."],
     ["runtime.tools", "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.", "Map each Alta tool to the runtime's own unit or units (`\"fs.read\": \"read_file\"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`."],
+    ["runtime.home", "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).", "Write `\"home\": \"~/.<runtime>\"`, and only if the runtime has named second installs, `\"profile\": { \"home\": \"~/.<runtime>-{profile}\", \"env\": \"<RUNTIME>_PROFILE\" }`."],
     ["runtime.unknown-key", "A key the manifest does not have.", "Remove it, or check its spelling."],
   ]),
 ];

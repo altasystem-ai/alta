@@ -21,7 +21,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { DEMO, PACKAGED, PORT, flag } from "./lib/args.mjs";
-import { DIST, HOME, MAP, UI_DIR, uiDirProblem } from "./lib/paths.mjs";
+import { DIST, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
@@ -43,6 +43,8 @@ if (main && !GUARD && UI_DIR !== null) {
   const problem = uiDirProblem(UI_DIR);
   if (problem) { console.error(problem); process.exit(2); }
 }
+// The runtime's profile (alta-runtime §2.3): a malformed name stops the start.
+if (main && runtimeProfileProblem()) { console.error(runtimeProfileProblem()); process.exit(2); }
 // API tests run a sandboxed server without a built client; the guard loop serves no page.
 if (main && !GUARD && UI_DIR === null && !existsSync(join(DIST, "index.html")) && process.env.WORLD_SANDBOX !== "1") {
   console.error("dist/ is missing: run `npm run build` first.");

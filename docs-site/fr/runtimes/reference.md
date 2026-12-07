@@ -30,6 +30,9 @@ Runtime {
     always?: AltaTool[]                 inner tools it gives every agent and cannot take away
     mcp?: string                        how it names an MCP tool, with {server} and {tool}
   }
+  home: string                          where it keeps its state on the machine (~/ allowed), such as ~/.openclaw
+  profile?: { home, env? }              a named second install on the same account: home with {profile}, the variable
+                                        its program reads to select it
   bin?: string[]                        folders where it keeps the programs it installs (~/ allowed)
   installHosts?: string[]               the hosts its installer reaches
   settings?: string[]                   the settings a step may change (runtime.config-set), never a credential
@@ -43,6 +46,17 @@ Le manifeste de l'adaptateur `openclaw`, tel qu'il est dans le dépôt :
 ```json [runtimes/openclaw/runtime.json]
 (drawn from the example)
 ```
+
+### Où vit le runtime {#home}
+
+`home` est le dossier où le runtime garde son état (config, agents, espaces de travail). Un runtime qui sait garder une
+deuxième installation nommée sur le même compte dit comment dans `profile` : `--profile travail` d'OpenClaw vit dans
+`~/.openclaw-travail`, donc son manifeste dit `"profile": { "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" }`.
+
+Le propriétaire choisit le profil quand il démarre le serveur (`--runtime-profile travail`, ou `ALTA_RUNTIME_PROFILE`).
+Chaque verbe le reçoit dans `ctx.profile` ; chaque programme que le serveur lance reçoit `OPENCLAW_PROFILE=travail` ;
+`locate` répond le dossier ; et le moteur est lancé avec `ALTA_RUNTIME`, `ALTA_RUNTIME_HOME` et `ALTA_RUNTIME_PROFILE`,
+pour qu'il ne devine jamais le dossier.
 
 ### Les capacités {#capabilities}
 
@@ -75,6 +89,7 @@ Niveaux : `native` (le runtime le fait), `assisted` (l'adaptateur le fait pour l
 | `runtime.provides` | un fournisseur qui n'est pas de sa sorte |
 | `runtime.repairs` | une sorte de réparation hors de la liste fermée |
 | `runtime.tools` | `map` nomme un outil qui n'est pas un outil Alta, ou une unité qui n'est pas un mot ; `always` nomme un outil qui n'est pas interne |
+| `runtime.home` | `home` n'est pas un dossier (absolu ou sous `~/`) ; `profile.home` n'a pas `{profile}` ; `profile.env` n'est pas un nom de variable |
 | `runtime.unknown-key` | une clé que l'objet n'a pas |
 
 ## Les outils Alta {#tools}
@@ -108,7 +123,7 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `runtime.update` | oui | `{ version }` | pareil |
 | `agent.render` | oui | `RenderInput` (plus bas) | pareil |
 | `agent.remove` | oui | `{ chart, agent }` (l'espace de travail part aux archives) | pareil |
-| `locate` | non | `{ agent }` | `{ home, work, files: { path, at }[] }` : où sont le dossier propre de l'agent, son dossier de travail et chacun de ses fichiers de chart, en chemins absolus |
+| `locate` | non | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }` : où le runtime garde son état et, avec un agent, où sont le dossier propre de l'agent, son dossier de travail et chacun de ses fichiers de chart, en chemins absolus |
 | `bind` | oui | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }` ; un secret seulement dans `ctx.secrets` | pareil |
 | `automation.set` | oui | `{ chart, agent, key, state: "on" \| "off" \| "once" }` (l'agent, car un runtime peut garder ses horaires par agent) | pareil |
 | `check` | non | `{ type, … }` une vérification de la liste fermée | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |

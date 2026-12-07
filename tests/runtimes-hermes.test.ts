@@ -225,8 +225,9 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
   it("locate: the profile's home and its working folder, each chart file where it is", async () => {
     installed();
     await call("agent.render", input(), "apply");
+    expect(await call("locate", {}, "check")).toEqual({ runtime: { home: join(home, ".hermes") } });
     expect(await call("locate", { agent: "brief" }, "check")).toEqual({
-      home: P, work: join(P, "workspace"),
+      runtime: { home: join(home, ".hermes") }, home: P, work: join(P, "workspace"),
       files: [{ path: "SOUL.md", at: join(P, "SOUL.md") }, { path: "AGENTS.md", at: join(P, "workspace", "AGENTS.md") }, { path: "runbooks/sources.md", at: join(P, "workspace", "runbooks", "sources.md") }],
     });
     expect(R.locate("hermes", "brief")).toMatchObject({ home: P });

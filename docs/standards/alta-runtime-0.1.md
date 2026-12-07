@@ -50,6 +50,8 @@ Runtime {
     always?: AltaTool[]                 inner tools it gives every agent and cannot take away
     mcp?: string                        how it names an MCP tool, with {server} and {tool}; absent, no MCP tool maps
   }
+  home: string                          where the runtime keeps its state on the machine (`~/` or absolute; section 2.3)
+  profile?: { home: string, env?: string }   a named second install on the same account (section 2.3)
   bin?: string[]                        folders where the runtime keeps the programs it installs (`~/` allowed)
   installHosts?: string[]               the hosts its installer reaches (`runtime.install`, `runtime.update`; https, one leading "*." allowed)
   settings?: string[]                   the runtime settings a step may change (`runtime.config-set`), never a credential
@@ -68,6 +70,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `runtime.capabilities` | a capability missing, unknown, or a level that is not `native`, `assisted` or `none` |
 | `runtime.provides` | a provider that is not of its kind in `PROVIDERS` |
 | `runtime.repairs` | a repair kind that is not in `REPAIR_KINDS` |
+| `runtime.home` | `home` is not a folder (absolute or under `~/`, no `..`); `profile.home` has no `{profile}` or is not such a folder; `profile.env` is not a variable name (`^[A-Z][A-Z0-9_]{1,63}$`) |
 | `runtime.tools` | `map` names a tool that is not an Alta tool, a unit that is not a word, or `always` a tool that is not inner (section 6) |
 | `runtime.unknown-key` | a key the object does not have |
 
@@ -103,6 +106,42 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
+| `home` | `~/.openclaw` |
+| `profile` | `{ "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" }`: OpenClaw's own `--profile <name>` / `OPENCLAW_PROFILE` keeps a named install's state and config in `~/.openclaw-<name>` |
+
+The adapter `hermes` says `home: "~/.hermes"` (its `HERMES_HOME`) and has no `profile`: a Hermes profile is one agent
+(section 3, `locate`), not a second install.
+
+### 2.3 Where the runtime lives: `home` and `profile`
+
+A runtime keeps its state (config, agents, workspaces, sign-ins) in one folder of the account: its **home**. The
+manifest says where (`home`); nothing else in Alta writes that folder's name. Some runtimes can keep a **named second
+install** on the same account (a profile: OpenClaw's `--profile work` lives in `~/.openclaw-work`); the manifest says how
+a profile's home is made (`profile.home`, with `{profile}` where the name goes) and which variable of the environment
+selects it for the runtime's own program (`profile.env`).
+
+- **The profile is the owner's choice for the target**, given when the server starts: `--runtime-profile <name>` (or
+  `ALTA_RUNTIME_PROFILE`), a name `^[a-z][a-z0-9-]{0,31}$`; the server refuses to start with a malformed one. Absent,
+  the runtime's `home`. It is never in a chart or a release: one world works with one install per target.
+- **Every verb gets it** in its context, `ctx.profile` (null without one), beside `ctx.target`. An adapter derives every
+  path of the runtime's state from its home (`runtimeHome(manifest, profile)`, pure, `core/runtimes/runtime.ts`; the
+  adapters' copy `runtimes/lib/home.mjs`) and shows it in its cards as the manifest writes it (`~/.openclaw-work/…`). A
+  profile asked of a runtime without `profile` is an error (`RuntimeProfile`), never the default home in silence.
+- **Every program the server starts** gets the variable of `profile.env` set to the profile (`OPENCLAW_PROFILE=work`),
+  a Terminal window it opens too, so the runtime's own program, run by an adapter, a check or the engine, uses the same
+  install.
+- **`locate` says it** (section 3): `{ runtime: { home, profile? } }`, absolute, with or without an agent.
+- **The engine is told, never guesses.** Every engine program the server runs (`alta-step`, `install-alta-os.sh`,
+  `alta-fresh-start`, `alta-prefs`) is started with the world's runtime and where it lives, from `locate`:
+
+  | Variable | Value |
+  |---|---|
+  | `ALTA_RUNTIME` | the runtime's id (`openclaw`) |
+  | `ALTA_RUNTIME_HOME` | its home, absolute (`/Users/<you>/.openclaw-work`) |
+  | `ALTA_RUNTIME_PROFILE` | the profile, only when there is one |
+
+  The engine reads its runtime's files only under `ALTA_RUNTIME_HOME` (one helper in `engine/lib`); no engine file
+  writes a runtime's home literally.
 
 ## 3. The verbs
 
@@ -120,7 +159,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `runtime.update` | yes | `{ version: Range }` | same |
 | `agent.render` | yes | `RenderInput` (below) | same |
 | `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
-| `locate` | no | `{ agent }` | `{ home, work, files: { path, at }[] }`: where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
+| `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once" }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
@@ -182,8 +221,8 @@ A chart never says where it runs. A **target** is a machine a release is install
 `local` is this machine, and today the only one. The format is written so that one release can later span several
 targets (a cluster), with no change to a chart:
 
-- Every verb gets its target in its context (`ctx.target`, never in the JSON input, beside the run's signal and
-  secrets); absent, `local`. An answer that concerns a machine may name it (`target`); absent, it is the target the
+- Every verb gets its target in its context (`ctx.target`, never in the JSON input, beside the run's signal,
+  secrets and the owner's runtime profile `ctx.profile`, section 2.3); absent, `local`. An answer that concerns a machine may name it (`target`); absent, it is the target the
   verb was called with. The dispatcher refuses any target but `local` today (`RuntimeTarget`).
 - `detect`, proofs, repairs, conditions, the release's `runtime` record and its version are **per target**.
 - The rules written "on a machine" (one apply at a time, one owner per service, the services registry, the guard loop,

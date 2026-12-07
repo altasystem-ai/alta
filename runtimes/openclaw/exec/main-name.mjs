@@ -25,6 +25,8 @@ import { join } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { identityPath, nameInText, putBack, setName } from "../lib/identity-md.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { runtimeHome } from "../../lib/home.mjs";
+import { manifest } from "../lib/manifest.mjs";
 
 export const NAME = /^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,39}$/u;
 const setArgs = name => ["agents", "set-identity", "--agent", "main", "--name", name, "--json"];
@@ -86,7 +88,7 @@ export default {
         `L'agent principal d'OpenClaw prend le nom ${name}${before ? ` (aujourd'hui ${before})` : ""}.`),
       command: shown(setArgs(name)),
       writes: ["OpenClaw's config: the identity of the agent main",
-        ...(probe?.identityMd ? ["~/.openclaw/workspace/IDENTITY.md: its Name line only (a copy is kept in ~/.local/share/archive first)"] : [])],
+        ...(probe?.identityMd ? [`${runtimeHome(manifest).shown}/workspace/IDENTITY.md: its Name line only (a copy is kept in ~/.local/share/archive first)`] : [])],
       reversible: true,
       undo: { how: "auto", text: before ? say(`The game gives back the name ${before}.`, `Le jeu remet le nom ${before}.`) : say("The game removes the name.", "Le jeu retire le nom.") },
       ...(before === null ? { blocked: say("OpenClaw does not answer: is it installed and started?", "OpenClaw ne répond pas : est-il installé et lancé ?") } : {}),

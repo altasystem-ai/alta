@@ -30,7 +30,7 @@ import { cp, mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
 import { translateTools } from "../../lib/tools.mjs";
-import { agentHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
+import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
 
 export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
 const KEY = /^[a-z][a-z0-9-]{0,63}$/;
@@ -312,13 +312,15 @@ export function renderCheck(i, manifest) {
   return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") };
 }
 
-/** locate: where the agent's files are (two folders on Hermes). */
+/** locate: where Hermes keeps its state (`runtime`) and, with an agent, where its files are (two folders on Hermes). */
 export function locate(i) {
-  const agent = String(i?.agent ?? "");
+  const runtime = { home: hermesHome() };
+  if (i?.agent === undefined) return { runtime };
+  const agent = String(i.agent);
   if (!AGENT.test(agent)) return { error: "agent: a lowercase id" };
   const home = agentHome(agent), work = workOf(agent);
   const paths = readJ(join(home, "alta-files.json"), {})?.files ?? [];
-  return { home, work, files: (Array.isArray(paths) ? paths : []).filter(text).map(path => ({ path, at: where(agent, path) })).filter(f => f.at && existsSync(f.at)) };
+  return { runtime, home, work, files: (Array.isArray(paths) ? paths : []).filter(text).map(path => ({ path, at: where(agent, path) })).filter(f => f.at && existsSync(f.at)) };
 }
 
 /** agent.remove: the profile's folder goes to the archive. */

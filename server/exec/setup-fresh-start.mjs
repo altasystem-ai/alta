@@ -29,6 +29,7 @@ import { HOME, ROOT } from "../lib/paths.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
 import { argsProblems } from "./args.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
+import { engineEnv } from "../lib/alta-os.mjs";
 
 const ID = "setup.fresh-start";
 const t = (en, fr) => ({ en, fr });
@@ -55,7 +56,7 @@ export function freshStart() {
 async function engine(mode, { signal, onLine, timeoutMs, backup = null } = {}) {
   const s = freshStart();
   if (!s?.cmd) return { status: "engine", steps: [], error: s?.missing ? `${s.missing} is missing` : "alta-fresh-start was not found" };
-  const r = await runProgram(s.cmd, [...s.pre, mode, ...(backup ? ["--backup", backup] : []), "--json"], { signal, onLine, timeoutMs });
+  const r = await runProgram(s.cmd, [...s.pre, mode, ...(backup ? ["--backup", backup] : []), "--json"], { signal, onLine, timeoutMs, env: await engineEnv() });
   const j = lastJson(r.stdout);
   if (!j || j.schema !== "alta.step/1" || j.part !== "fresh-start") {
     return { status: "engine", steps: [], error: r.timedOut ? "it took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-fresh-start exited ${r.code}`) };

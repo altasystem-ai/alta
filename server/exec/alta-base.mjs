@@ -30,6 +30,7 @@ import { assertSandbox } from "../lib/sandbox.mjs";
 import { altaStep, baseScript } from "./alta.mjs";
 import { passwordLine, servePassword } from "./askpass.mjs";
 import { runProgram } from "./proc.mjs";
+import { engineEnv } from "../lib/alta-os.mjs";
 import { openInTerminal } from "./terminal.mjs";
 
 const t = (en, fr) => ({ en, fr });
@@ -99,7 +100,7 @@ async function runFromPage(buf, { signal, log, progress }) {
   try {
     const r = await runProgram(path, [], {
       signal, timeoutMs: BASE_TIMEOUT_MS, lines: "both",
-      env: { SUDO_ASKPASS: helper, ALTA_ASKPASS_FIFO: served.fifo, NONINTERACTIVE: "1", HOMEBREW_NO_ANALYTICS: "1" },
+      env: { ...(await engineEnv()), SUDO_ASKPASS: helper, ALTA_ASKPASS_FIFO: served.fifo, NONINTERACTIVE: "1", HOMEBREW_NO_ANALYTICS: "1" },
       onLine: l => {
         log?.(l);
         const next = basePhaseOf(l, at);

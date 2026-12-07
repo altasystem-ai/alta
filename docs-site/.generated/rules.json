@@ -1336,6 +1336,10 @@
   "summary": "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`."
  },
  {
+  "id": "runtime.home",
+  "summary": "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name)."
+ },
+ {
   "id": "runtime.unknown-key",
   "summary": "A key the manifest does not have."
  }

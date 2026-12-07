@@ -10,10 +10,10 @@
 
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { HOME } from "./paths.mjs";
+import { HOME, RUNTIME_PROFILE } from "./paths.mjs";
 import { PACKAGED } from "./args.mjs";
 import { SANDBOX, assertSandbox } from "./sandbox.mjs";
-import { runtimeBins } from "../runtimes/manifests.mjs";
+import { profileEnvs, runtimeBins } from "../runtimes/manifests.mjs";
 
 export const KNOWN = ["python3.13", "git", "brew", "claude"];
 
@@ -40,9 +40,12 @@ export function bin(name) {
   return name;
 }
 
-/** Environment for a child process: the parent's, with the same PATH as the search. */
+/** The variables that select the owner's runtime profile (manifests' `profile.env`), set on every child. */
+export const PROFILE_ENV = Object.freeze(profileEnvs(RUNTIME_PROFILE));
+
+/** Environment for a child process: the parent's, with the same PATH as the search and the runtime's profile. */
 // The folder of the node running the server comes last, so a node script among the programs (the test fakes) runs.
 // In the Mac app the server runs on Electron, which is no `node`: a test of the built app names the folder of a real
 // node for the fakes (WORLD_NODE_DIR, read only with the sandbox on).
 const NODE_DIR = SANDBOX && process.env.WORLD_NODE_DIR ? process.env.WORLD_NODE_DIR : dirname(process.execPath);
-export const childEnv = (extra = {}) => ({ ...process.env, PATH: [...new Set([...BIN_PATH, NODE_DIR])].join(delimiter), ...extra });
+export const childEnv = (extra = {}) => ({ ...process.env, PATH: [...new Set([...BIN_PATH, NODE_DIR])].join(delimiter), ...PROFILE_ENV, ...extra });

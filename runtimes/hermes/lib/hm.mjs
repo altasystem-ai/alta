@@ -4,10 +4,15 @@
 // AbortSignal and an optional standard input. A text a player typed reaches Hermes on its standard input, never in argv.
 
 import { execFile } from "node:child_process";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { bin, childEnv } from "../../../server/lib/bins.mjs";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { assertSandbox } from "../../../server/lib/sandbox.mjs";
+import { runtimeHome } from "../../lib/home.mjs";
+
+const manifest = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "runtime.json"), "utf8"));
 
 /** The hermes program: WORLD_HERMES (tests: checked against the sandbox), else found on the server's PATH. */
 export function program() {
@@ -15,8 +20,8 @@ export function program() {
   return bin("hermes");
 }
 
-/** Hermes' home (HERMES_HOME), where its profiles live: ~/.hermes. */
-export const hermesHome = () => join(HOME, ".hermes");
+/** Hermes' home (HERMES_HOME), where its profiles live: the manifest's `home` (alta-runtime §2.3), ~/.hermes. */
+export const hermesHome = () => runtimeHome(manifest).home;
 /** The home of one profile (an Alta agent is a Hermes profile). */
 export const profileHome = id => join(hermesHome(), "profiles", id);
 

@@ -298,8 +298,12 @@ describe("locate (alta-runtime §3) and the agent files compared through it", ()
     mkdirSync(join(dir, "runbooks"), { recursive: true });
     writeFileSync(join(dir, "AGENTS.md"), "a\n");
     writeFileSync(join(dir, "runbooks", "daily.md"), "b\n");
-    expect(R.locate("openclaw", "keeper")).toEqual({ home: dir, work: dir, files: [{ path: "AGENTS.md", at: join(dir, "AGENTS.md") }, { path: "runbooks/daily.md", at: join(dir, "runbooks", "daily.md") }] });
-    expect(R.locate("openclaw", "nobody")).toEqual({ home: join(home, ".openclaw", "workspace-nobody"), work: join(home, ".openclaw", "workspace-nobody"), files: [] });
+    const runtime = { home: join(home, ".openclaw") };
+    expect(R.call("openclaw", "locate", {}, "check")).toEqual({ runtime });
+    expect(R.runtimePaths("openclaw")).toEqual(runtime);
+    expect(R.runtimeEnv("openclaw")).toEqual({ ALTA_RUNTIME: "openclaw", ALTA_RUNTIME_HOME: join(home, ".openclaw") });
+    expect(R.locate("openclaw", "keeper")).toEqual({ runtime, home: dir, work: dir, files: [{ path: "AGENTS.md", at: join(dir, "AGENTS.md") }, { path: "runbooks/daily.md", at: join(dir, "runbooks", "daily.md") }] });
+    expect(R.locate("openclaw", "nobody")).toEqual({ runtime, home: join(home, ".openclaw", "workspace-nobody"), work: join(home, ".openclaw", "workspace-nobody"), files: [] });
     expect(R.locate("nowhere", "keeper")).toBeNull();
   });
   it("the check file on an agent's file (agent:<id>/<path>) asks the bound runtime where it is", async () => {
@@ -317,7 +321,7 @@ describe("locate (alta-runtime §3) and the agent files compared through it", ()
     const want = (await import("../server/runtimes/render-input.mjs" as any)).renderInput({ chart: "morning-brief", agent: "brief" }).files;
     for (const f of want) writeFileSync(join(elsewhere, f.path), f.path === "SOUL.md" ? "changed by hand\n" : f.text);
     const s = spy();
-    s.adapter.verbs.locate = (i: any) => ({ home: elsewhere, work: elsewhere, files: want.map((f: any) => ({ path: f.path, at: join(elsewhere, f.path) })) });
+    s.adapter.verbs.locate = (i: any) => ({ runtime: { home: elsewhere }, home: elsewhere, work: elsewhere, files: want.map((f: any) => ({ path: f.path, at: join(elsewhere, f.path) })) });
     R.adapters().set("spy", s.adapter);
     const rel = await import("../server/lib/releases.mjs" as any);
     const folder = join(ROOT, "examples/chart-agent/morning-brief");
