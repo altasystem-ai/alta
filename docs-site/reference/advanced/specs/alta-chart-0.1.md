@@ -1163,6 +1163,10 @@ Rules of the grant:
 An **incident** opens when an `alive` proof has failed `grace` times in a row, and closes when it passes. A reading
 `unverifiable` is neither: it counts no failure, opens or closes nothing and runs no repair (the proof's object is
 `unknown`); a check answers it when what it reads cannot be told, as `embeddings` while Ollama does not answer.
+A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
+stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
+runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`.
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
