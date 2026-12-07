@@ -1,7 +1,8 @@
 // Shared by the e2e tests: the two test servers, opening the game, a clean save, calls to the API, the journal of
 // the fake programs. A spec imports `test` and `expect` from here to get the fixtures.
 import { test as base, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 
 // WORLD_E2E_PORTS=<demo>,<write> moves both servers (default 8799,8798), so two checkouts can run their tests at once.
 const [demoPort, writePort] = (process.env.WORLD_E2E_PORTS ?? "8799,8798").split(",").map(Number);
@@ -46,6 +47,22 @@ export async function freshChecks(request: APIRequestContext, s: ServerName = "w
 export async function resetSave(request: APIRequestContext, s: ServerName = "demo") {
   const r = await api(request, s, "POST", "/api/save", {});
   expect(r.status).toBe(200);
+}
+
+/**
+ * The release of a chart on the write server forgotten (its state in the test home), with the engine's answers file
+ * (the owner profile its need answers write): its consent and its answers start again.
+ */
+export function forgetRelease(id = "alta-os", home = process.env.WORLD_E2E_WRITE_HOME!) {
+  rmSync(join(home, ".local/state/alta/charts", id), { recursive: true, force: true });
+  rmSync(join(home, ".config/alta/onboarding.json"), { force: true });
+}
+
+/** The consent of alta-os and answers to its steps, as the game's steps write them (POST /api/charts/consent, /answer). */
+export async function answerChart(request: APIRequestContext, o: { needs?: Record<string, string>; values?: Record<string, string> } = {}, id = "alta-os") {
+  expect((await api(request, "write", "POST", "/api/charts/consent", { id })).status).toBe(200);
+  for (const [need, provider] of Object.entries(o.needs ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, need, provider })).status).toBe(200);
+  for (const [value, answer] of Object.entries(o.values ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, value, answer })).status).toBe(200);
 }
 
 /** The fake programs' journal of the write server (its home is created by playwright.config.ts). */
@@ -96,6 +113,27 @@ export { expect };
 export const rail = (page: Page) => page.locator("#rail");
 export const railNow = (page: Page) => page.locator('#rail [data-part="step"][aria-current="step"]');
 export const railStep = (page: Page, id: string) => page.locator(`#rail [data-part="step"][data-step="${id}"]`);
+/**
+ * The step to do now in the quest panel: while the guide plays, the panel on demand shows it alone (its brief); else
+ * the rail's current step.
+ */
+export const nowStep = (page: Page, id: string) =>
+  page.locator(`#rail [data-part="brief"][data-step="${id}"], #rail [data-part="step"][aria-current="step"][data-step="${id}"]`);
+/** Waits until the step of the quest in the panel is proven (the panel on demand may show it no more). */
+export const proven = (page: Page, id: string, timeout = 40_000) =>
+  expect.poll(() => stepState(page, id), { message: `${id} proves itself`, timeout }).toBe("done");
+/** Picks a choice of a step (the panel on demand then asks "Continue": the pick is said once it is pressed). */
+export async function pick(step: Locator, choice: string) {
+  await step.locator(`[data-part="choice"][data-choice="${choice}"]`).click();
+  const go = step.locator('[data-part="continue"]');
+  if (await go.isVisible().catch(() => false)) await go.click();
+}
+/** While the guide plays, a run goes with the panel closed (its chip): the chip opens it again, to see the run. */
+export async function showRun(page: Page) {
+  const chip = page.locator('#rail [data-part="run-chip"]');
+  await expect(chip).toBeVisible({ timeout: 10_000 });
+  await chip.click();
+}
 
 /** What a played guide showed: the beats seen, every line the narrator typed, every text of the rail's quest. */
 export interface Played { beats: string[]; total: number; lines: string[]; card: string[]; cutscenes: number; off: string[] }
