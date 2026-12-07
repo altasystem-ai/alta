@@ -388,6 +388,8 @@ var RUNTIME_BOUND_MINDS = PROVIDERS.filter(bindsRuntime).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);
 /** The providers the guard can alert on (their `alert` word), in the table's order. */
 var ALERT_PROVIDERS = PROVIDERS.filter((p) => p.alert).map((p) => p.id);
+/** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
+var alertProvider = (channel) => PROVIDERS.find((p) => p.alert === channel)?.id ?? channel;
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 /** The kind of a need: its `kind`, else its id (`mind`), else the prefix of its id (`mind-deep`). */
@@ -688,4 +690,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };

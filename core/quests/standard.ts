@@ -825,7 +825,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
-  if (c.type === "alert" && !ALERT_PROVIDERS.includes(String(c.provider ?? ""))) p.push(`${at}: alert check needs the provider the alert channel goes with (${ALERT_PROVIDERS.join(", ")})`);
+  if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
   if (c.type === "automation" && c.ranWithinHours !== undefined && !(typeof c.ranWithinHours === "number" && c.ranWithinHours > 0 && c.ranWithinHours <= 24 * 366)) p.push(`${at}: automation check takes ranWithinHours (hours, more than 0)`);

@@ -94,13 +94,14 @@ const reasonWords = (reason: Reason, copy: Copy): Text => …
 ### `alertKey` <Badge type="info" text="const" />
 
 ```ts
-const alertKey = (state: AlertState) => …
+const alertKey = (status: AlertStatus) => …
 ```
 
-### `alertWords` <Badge type="info" text="const" />
+### `alertWords` <Badge type="info" text="function" />
 
-The words of the document's `alert`: "No alert channel: …" for `none`.
+The words of the document's `alert`: "Alerts go to Telegram, …" for `ready` (the provider's name from the provider
+table, else its id as is), "No alert channel: …" for `none`.
 
 ```ts
-const alertWords = (state: AlertState, copy: Copy): Text => …
+function alertWords(alert: Alert, copy: Copy): Text
 ```

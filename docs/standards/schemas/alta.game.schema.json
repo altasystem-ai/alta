@@ -727,15 +727,12 @@
                     ]
                   },
                   "then": {
-                    "required": [
-                      "provider"
-                    ],
                     "properties": {
                       "provider": {
                         "enum": [
                           "telegram"
                         ],
-                        "description": "The provider the owner's alert channel goes with (`alert`): `telegram`."
+                        "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider."
                       }
                     }
                   }

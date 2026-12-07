@@ -8,11 +8,12 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bind, bindingLines, needsOf, ALERT_PROVIDERS, provider } from "../core/charts/needs";
+import { bind, bindingLines, needsOf, ALERT_PROVIDERS, alertProvider, provider } from "../core/charts/needs";
+import { localityFloor, localityOf, localityRange } from "../core/charts/external";
 import { expandChart, withBindings } from "../core/charts/bindings";
 import { partOrder, type Chart } from "../core/charts/chart";
 import { checkProblems } from "../core/quests/standard";
-import { ALERT_STATES, checkSystem, systemProblems } from "../core/system/document";
+import { ALERT_STATUSES, checkSystem, systemProblems } from "../core/system/document";
 import { alertWords, checkSentence } from "../core/system/titles";
 import { REF_HOSTS } from "../core/platform/platform";
 import { sandboxEnv } from "./helpers/server";
@@ -20,7 +21,7 @@ import { sandboxEnv } from "./helpers/server";
 const home = mkdtempSync(join(tmpdir(), "world-alert-"));
 const fakeSecurity = join(home, "fake-security");
 Object.assign(process.env, sandboxEnv(home), { ALTA_PLATFORM_SECURITY: fakeSecurity });
-const { default: connect, secretKept, TELEGRAM_TOKEN, alertConf } = await import("../server/exec/alert-connect.mjs" as any);
+const { default: connect, secretKept, TELEGRAM_TOKEN, FORMS, formOf } = await import("../server/exec/alert-connect.mjs" as any);
 const { TG_KEYCHAIN } = await import("../server/exec/setup-alta.mjs" as any);
 const { readAlert, alertPath } = await import("../server/lib/alert.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
@@ -48,6 +49,7 @@ beforeEach(() => {
 });
 const withGroup = () => { mkdirSync(join(home, ".config/alta"), { recursive: true }); writeFileSync(toml, `target = "m-abc123"\ntelegram_group = "${GROUP}"\n`); };
 const withToken = () => writeFileSync(kept, "");
+const telegramConf = () => FORMS.telegram.conf({ group: GROUP });
 
 describe("the need alert of alta-os", () => {
   it("is an optional channel that can write first: only providers the guard can alert on fit", () => {
@@ -82,7 +84,7 @@ describe("the need alert of alta-os", () => {
     // Nothing chosen yet (the channel still asked): left out too.
     expect(bind(OS, {}, mac).alert.status).toBe("skip");
     // "100% local": no candidate at all.
-    expect(bind(OS, { owner: { channel: "telegram" }, localOnly: true }, mac).alert).toMatchObject({ status: "skip", candidates: [] });
+    expect(bind(OS, { owner: { provider: "telegram" }, localOnly: true }, mac).alert).toMatchObject({ status: "skip", candidates: [] });
   });
   it("an optional need of any chart never asks for a connection of its own; the owner's pick still does", () => {
     const c = { needs: { mind: { accept: ["claude"], optional: true } } };
@@ -92,13 +94,14 @@ describe("the need alert of alta-os", () => {
     // A need that is not optional still asks.
     expect(bind({ needs: { mind: { accept: ["claude"] } } }, {}, mac).mind.status).toBe("connect");
   });
-  it("its part alert exists only when the need goes with Telegram, after the agents and the need's connection", () => {
+  it("its part alert exists whenever the need is bound (no provider written in the chart), after the agents and the need's connection", () => {
     const on = bind(OS, { owner: { mind: "local", channel: "telegram" } }, mac);
     const ids = (b: ReturnType<typeof bind>) => partOrder(expandChart(OS, b), withBindings({}, b), mac).map(p => p.id);
     expect(ids(on)).toContain("alert");
     expect(ids(on).indexOf("alert")).toBeGreaterThan(ids(on).indexOf("agents"));
     const part = expandChart(OS, on).parts!.find(p => p.id === "alert")!;
-    expect(part).toMatchObject({ do: "alert.connect", args: { channel: "need:alert" }, undo: "auto", proof: [{ type: "alert", provider: "telegram" }] });
+    expect(part).toMatchObject({ do: "alert.connect", args: { provider: "need:alert" }, when: { need: "alert" }, undo: "auto", proof: [{ type: "alert" }] });
+    expect(JSON.stringify(OS.parts!.find(p => p.id === "alert"))).not.toContain("telegram");
     expect(ids(bind(OS, { owner: { mind: "local", channel: "world" } }, mac))).not.toContain("alert");
     // The same install connects Telegram: the part waits for the pairing.
     const same = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac));
@@ -106,26 +109,41 @@ describe("the need alert of alta-os", () => {
     // The provider's alive proof is carried once, not twice.
     expect(expandChart(OS, on).proofs.alive!.filter(a => a.id === "need-telegram")).toHaveLength(1);
   });
+  it("does not lower the declared locality: alta-os stays local, a release bound to Telegram is local-first", () => {
+    expect(OS.locality).toBe("local");
+    expect(localityFloor(OS as never).level).toBe("local");
+    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "world" })).toBe("local");
+    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "world", "need:alert": "telegram" })).toBe("local-first");
+    expect(localityRange(OS as never).best).toBe("local");
+    // Any chart: an optional need unbound counts for nothing, bound it counts as local-first.
+    const c = { id: "x", needs: { mind: { accept: ["claude"], optional: true } } };
+    expect(localityFloor(c as never).level).toBe("local");
+    expect(localityOf(c as never, { "need:mind": "claude" })).toBe("local-first");
+    expect(localityFloor({ id: "x", needs: { mind: { accept: ["claude"] } } } as never).level).toBe("cloud");
+  });
 });
 
 describe("the check alert", () => {
   it("takes a provider the guard can alert on", () => {
     expect(checkProblems("c", { type: "alert", provider: "telegram" })).toEqual([]);
-    expect(checkProblems("c", { type: "alert" })[0]).toMatch(/alert check needs the provider/);
+    expect(checkProblems("c", { type: "alert" })).toEqual([]);
     expect(checkProblems("c", { type: "alert", provider: "world" })[0]).toMatch(/telegram/);
   });
   it("fails with no file, passes on a usable file that names the provider, fails on a token in it or a loose mode", async () => {
     expect(await check()).toBe("fail");
     mkdirSync(join(home, ".config/alta"), { recursive: true });
-    writeFileSync(alertPath(), JSON.stringify(alertConf("telegram", { group: GROUP })), { mode: 0o600 });
+    writeFileSync(alertPath(), JSON.stringify(telegramConf()), { mode: 0o600 });
     expect(await check()).toBe("pass");
+    expect((await runCheck({ type: "alert" }, { home })).status).toBe("pass");
     const r = await runCheck({ type: "alert", provider: "telegram" }, { home });
     expect(JSON.stringify(r)).not.toContain(GROUP);
     writeFileSync(alertPath(), JSON.stringify({ channel: "telegram-bot", "telegram-bot": { chat_id: GROUP, token: "x" } }), { mode: 0o600 });
     expect(await check()).toBe("fail");
     writeFileSync(alertPath(), JSON.stringify({ channel: "ntfy", ntfy: { topic: "t" } }), { mode: 0o600 });
     expect(await check()).toBe("fail");
-    writeFileSync(alertPath(), JSON.stringify(alertConf("telegram", { group: GROUP })));
+    // Without a provider: any usable alert channel.
+    expect((await runCheck({ type: "alert" }, { home })).status).toBe("pass");
+    writeFileSync(alertPath(), JSON.stringify(telegramConf()));
     chmodSync(alertPath(), 0o644);
     expect(await check()).toBe("fail");
     expect(readAlert(home)).toMatchObject({ problem: "mode 644, must be 600" });
@@ -143,17 +161,17 @@ describe("the executor alert.connect", () => {
     expect(secretKept(TELEGRAM_TOKEN, "win32")).toBe(false);
   });
   it("is blocked without the owner's group, then without the kept token, and says which", async () => {
-    let p = await engine().plan("alert.connect", { channel: "telegram" });
+    let p = await engine().plan("alert.connect", { provider: "telegram" });
     expect(p.card.blocked.en).toMatch(/Telegram group is not known yet/);
     withGroup();
-    p = await engine().plan("alert.connect", { channel: "telegram" });
+    p = await engine().plan("alert.connect", { provider: "telegram" });
     expect(p.card.blocked.en).toMatch(/does not keep your bot's token/);
     expect(existsSync(alertPath())).toBe(false);
   });
   it("writes alert.json from the binding (mode 600, the group, a reference to the token, never the token); the check passes; undo removes it", async () => {
     withGroup(); withToken();
     const e = engine();
-    const p = await e.plan("alert.connect", { channel: "telegram" });
+    const p = await e.plan("alert.connect", { provider: "telegram" });
     expect(p.card.blocked).toBeUndefined();
     expect(p.card.undo).toMatchObject({ how: "auto" });
     expect(existsSync(alertPath())).toBe(false);   // the plan only reads
@@ -165,14 +183,14 @@ describe("the executor alert.connect", () => {
     expect(text).not.toMatch(TOKEN_LIKE);
     expect(text).not.toMatch(/"token"/);
     expect(await check()).toBe("pass");
-    expect(D.alertState(home)).toBe("telegram-bot");
+    expect(D.alertState(home)).toEqual({ status: "ready", provider: "telegram" });
     // Again: already there.
-    expect((await engine().plan("alert.connect", { channel: "telegram" })).card.already).toBe(true);
+    expect((await engine().plan("alert.connect", { provider: "telegram" })).card.already).toBe(true);
     // Undo with what the run kept: no file before, so none after.
     rmSync(alertPath());
     let state: unknown;
-    await connect.run({ channel: "telegram" }, { keep: (s: unknown) => { state = s; } });
-    expect(await connect.undo({ channel: "telegram" }, { state })).toEqual({ ok: true });
+    await connect.run({ provider: "telegram" }, { keep: (s: unknown) => { state = s; } });
+    expect(await connect.undo({ provider: "telegram" }, { state })).toEqual({ ok: true });
     expect(existsSync(alertPath())).toBe(false);
     expect(await check()).toBe("fail");
   });
@@ -181,40 +199,78 @@ describe("the executor alert.connect", () => {
     mkdirSync(join(home, ".config/alta"), { recursive: true });
     const own = JSON.stringify({ channel: "ntfy", ntfy: { topic: "mine" } });
     writeFileSync(alertPath(), own, { mode: 0o600 });
-    const p = await engine().plan("alert.connect", { channel: "telegram" });
+    const p = await engine().plan("alert.connect", { provider: "telegram" });
     expect(p.card.body.en).toMatch(/replaces the alert channel you had \(ntfy\)/);
     let state: unknown;
-    expect(await connect.run({ channel: "telegram" }, { keep: (s: unknown) => { state = s; } })).toEqual({ ok: true });
+    expect(await connect.run({ provider: "telegram" }, { keep: (s: unknown) => { state = s; } })).toEqual({ ok: true });
     expect(readAlert(home).channel).toBe("telegram-bot");
-    await connect.undo({ channel: "telegram" }, { state });
+    await connect.undo({ provider: "telegram" }, { state });
     expect(readFileSync(alertPath(), "utf8")).toBe(own);
     expect(statSync(alertPath()).mode & 0o777).toBe(0o600);
   });
-  it("is in the closed table with the providers of ALERT_PROVIDERS", () => {
-    expect(connect.validate({ channel: "telegram" })).toEqual([]);
-    expect(connect.validate({ channel: "world" }).length).toBeGreaterThan(0);
-    expect(connect.validate({ channel: "telegram", token: "x" }).length).toBeGreaterThan(0);
+  it("takes any provider id; its table of alert forms is the providers of ALERT_PROVIDERS", () => {
+    expect(connect.validate({ provider: "telegram" })).toEqual([]);
+    expect(connect.validate({ provider: "world" })).toEqual([]);
+    expect(connect.validate({ provider: "Not a provider!" }).length).toBeGreaterThan(0);
+    expect(connect.validate({ channel: "telegram" }).length).toBeGreaterThan(0);
+    expect(connect.validate({ provider: "telegram", token: "x" }).length).toBeGreaterThan(0);
+    expect(Object.keys(FORMS)).toEqual([...ALERT_PROVIDERS]);
+    for (const id of ALERT_PROVIDERS) expect(FORMS[id].channel, id).toBe(provider(id)?.alert);
+    // "need:alert" reaches the executor as the provider's engine word: telegram is telegram, world is none.
+    expect(formOf("telegram")).toBe(FORMS.telegram);
+    expect(formOf("world")).toBeNull();
+    expect(formOf("none")).toBeNull();
+  });
+  it("a provider with no alert form: the card says so (unsupported), the run is refused, nothing written, no failure", async () => {
+    withGroup(); withToken();
+    for (const prov of ["world", "none", "ntfy-someday"]) {
+      const e = engine();
+      const p = await e.plan("alert.connect", { provider: prov });
+      expect(p.card.unsupported.en, prov).toMatch(/has no alert form/);
+      expect(p.card.unsupported.fr, prov).toMatch(/n'a pas de forme d'alerte/);
+      expect(p.card.blocked, prov).toBeUndefined();
+      await expect(e.run(p.planId, { agree: true, wait: true })).rejects.toMatchObject({ status: 409, message: "unsupported" });
+      expect(existsSync(alertPath()), prov).toBe(false);
+    }
+    expect(await connect.run({ provider: "world" })).toEqual({ ok: false, error: "world has no alert form" });
   });
 });
 
 describe("the document says where alerts go", () => {
-  const doc = (alert?: string) => D.buildDocument({ target: "m-abc123", at: "2026-12-08T00:00:00.000Z", releases: [], guard: { proofs: {} }, ...(alert ? { alert } : {}) });
+  const doc = (alert?: { status: string; provider?: string }) => D.buildDocument({ target: "m-abc123", at: "2026-12-08T00:00:00.000Z", releases: [], guard: { proofs: {} }, ...(alert ? { alert } : {}) });
   it("no alert channel: alert none, with its words", () => {
-    expect(D.alertState(home)).toBe("none");
-    expect(doc().alert).toBe("none");
+    expect(D.alertState(home)).toEqual({ status: "none" });
+    expect(doc().alert).toEqual({ status: "none" });
     expect(checkSystem(doc())).toEqual([]);
-    expect(alertWords("none", copy).en).toBe("No alert channel: what the guard tells stays in the game, Company and the journal.");
-    expect(alertWords("none", copy).fr).toMatch(/^Pas de canal d'alerte/);
-    for (const s of ALERT_STATES) expect(alertWords(s, copy).en, s).not.toMatch(/^system\./);
-    for (const s of ALERT_STATES) expect(alertWords(s, copy).fr, s).not.toMatch(/^system\./);
+    expect(alertWords({ status: "none" }, copy).en).toBe("No alert channel: what the guard tells stays in the game, Company and the journal.");
+    expect(alertWords({ status: "none" }, copy).fr).toMatch(/^Pas de canal d'alerte/);
+    expect(alertWords({ status: "ready", provider: "telegram" }, copy)).toEqual({ en: "Alerts go to Telegram, even when the agents are down.", fr: "Les alertes partent sur Telegram, même quand les agents sont arrêtés." });
+    // An open list: a provider the table does not know is said by its id.
+    expect(alertWords({ status: "ready", provider: "ntfy" }, copy).en).toBe("Alerts go to ntfy, even when the agents are down.");
+    for (const s of ALERT_STATUSES) expect(alertWords({ status: s, provider: "telegram" }, copy).en, s).not.toMatch(/^system\.|\{/);
+    for (const s of ALERT_STATUSES) expect(alertWords({ status: s, provider: "telegram" }, copy).fr, s).not.toMatch(/^system\.|\{/);
     expect(checkSentence({ type: "alert", provider: "telegram" }, copy)).toEqual({ en: "The alert channel goes to telegram", fr: "Le canal d'alerte part sur telegram" });
+    expect(checkSentence({ type: "alert" }, copy)).toEqual({ en: "The alert channel is set", fr: "Le canal d'alerte est réglé" });
   });
-  it("telegram-bot, or unusable, from the file; an unknown value is refused", () => {
-    expect(checkSystem(doc("telegram-bot"))).toEqual([]);
+  it("ready with its provider, or unusable, from the file; a provider is an open list, a status a closed one", () => {
+    expect(checkSystem(doc({ status: "ready", provider: "telegram" }))).toEqual([]);
+    expect(checkSystem(doc({ status: "ready", provider: "some-new-channel" }))).toEqual([]);
+    expect(alertProvider("telegram-bot")).toBe("telegram");
+    expect(alertProvider("ntfy")).toBe("ntfy");
     mkdirSync(join(home, ".config/alta"), { recursive: true });
+    writeFileSync(alertPath(), JSON.stringify({ channel: "ntfy", ntfy: { topic: "t" } }), { mode: 0o600 });
+    expect(D.alertState(home)).toEqual({ status: "ready", provider: "ntfy" });
+    writeFileSync(alertPath(), JSON.stringify({ channel: "telegram-bot", "telegram-bot": { chat_id: GROUP, token: "x" } }), { mode: 0o600 });
+    expect(D.alertState(home)).toEqual({ status: "unusable", provider: "telegram" });
     writeFileSync(alertPath(), "{ not json", { mode: 0o600 });
-    expect(D.alertState(home)).toBe("unusable");
-    expect(systemProblems({ ...doc(), alert: "email" }).map(p => p.rule)).toContain("system.status");
+    expect(D.alertState(home)).toEqual({ status: "unusable" });
+    const rules = (alert: unknown) => systemProblems({ ...doc(), alert }).map(p => p.rule);
+    expect(rules({ status: "email" })).toContain("system.status");
+    expect(rules("telegram-bot")).toContain("system.format");
+    expect(rules({ status: "ready" })).toContain("system.format");
+    expect(rules({ status: "none", provider: "telegram" })).toContain("system.format");
+    expect(rules({ status: "ready", provider: "Telegram Bot" })).toContain("system.id");
+    expect(rules({ status: "ready", provider: "telegram", channel: "x" })).toContain("system.key");
     const { alert: _, ...without } = doc();
     expect(checkSystem(without).length).toBeGreaterThan(0);
   });

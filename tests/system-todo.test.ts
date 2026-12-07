@@ -119,7 +119,7 @@ describe("one todo per chart and step, with the step's words", () => {
     });
     const list = todos([r]);
     expect(list.map(t => [t.step, t.why])).toEqual([["part-agent", "RepairGaveUp"], ["value-city", "ValueMissing"]]);
-    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: "none", releases: [], todo: list };
+    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, releases: [], todo: list };
     expect(checkSystem(doc)).toEqual([]);
   });
   it("titles: a part's own or its executor's words, a need's, a value's label, a sign-in's why, ready", () => {

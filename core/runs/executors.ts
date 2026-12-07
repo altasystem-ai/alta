@@ -15,7 +15,7 @@ import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
 import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
-import { ALERT_PROVIDERS, RUNTIME_BOUND_MINDS } from "../charts/needs";
+import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/repairs";
 
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
@@ -250,8 +250,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
-  // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before.
-  { id: "alert.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { channel: ALERT_PROVIDERS } },
+  // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id
+  // (an open list): one with no alert form (ALERT_PROVIDERS) makes the card unsupported, never a failure.
+  { id: "alert.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   // The bound runtime transcribes voice notes with a program of this machine (its verb `bind { kind: "transcription" }`):
   // whisper-cli and the model the module local-transcription downloaded. Nothing downloaded here; the undo puts back
   // the runtime's settings before.

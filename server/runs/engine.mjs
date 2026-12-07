@@ -376,6 +376,8 @@ export function createEngine(env) {
     if (executor !== undefined && executor !== p.id) throw err(409, "plan of another executor");
     if (agree !== true) throw err(400, "the agreement is required");
     if (digest(p.id, p.args) !== p.digest) throw err(409, "plan changed");
+    // A card that says it can never run as asked (`unsupported`): the step is Unsupported, the run is not started.
+    if (p.card?.unsupported) throw err(409, "unsupported", { reason: "provider", detail: String(p.card.unsupported.en ?? "").slice(0, 200) });
     if (p.missing) throw err(409, "missing", { problems: ["a program this needs is not installed: install it first, then plan again"] });
     if (current) throw err(409, "a run is already going", { run: current.id });
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.

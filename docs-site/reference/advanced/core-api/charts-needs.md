@@ -10,7 +10,7 @@ outline: [2,3]
 
 Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -204,6 +204,14 @@ The providers the guard can alert on (their `alert` word), in the table's order.
 
 ```ts
 const ALERT_PROVIDERS: readonly string[]
+```
+
+### `alertProvider` <Badge type="info" text="const" />
+
+The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is.
+
+```ts
+const alertProvider = (channel: string): string => …
 ```
 
 ### `providersOf` <Badge type="info" text="const" />

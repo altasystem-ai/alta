@@ -111,6 +111,22 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 
+### Texts address nobody
+
+Every Text of a chart (its `title`, `summary`, `why` and `changes`; a value's `label` and `hint`, a choice's; a need's
+and a sign-in's `why`; a service's `purpose`; an agent's `name` and `summary`; the `title` of a skill, an automation, a
+part, a proof or a repair) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
+ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). This is an error (`chart.texts-address`).
+In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
+
+- "Un agent qui écrit chaque matin", not "Un agent qui t'écrit chaque matin". "Le fuseau horaire du propriétaire",
+  not "Le fuseau horaire du propriétaire". "An agent that writes every morning", not "An agent that writes to you every morning".
+- The tone belongs to the piece that shows the chart, never to the chart: the journey (`alta.onboarding`, the words of
+  its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
+  right in both.
+- What a chart carries from another standard keeps that standard's voice and is not checked by this rule: its quests
+  (`branch`), its `universe` and its cutscene (`scene`).
+
 ### Marketplace metadata
 
 `publisher`, `homepage`, `keywords`, `categories`, `icon` and `changes` help a person find a chart and judge it before
@@ -202,7 +218,10 @@ service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `
 executor is missing.
 
 `when: { need: "<id>", is: [ "<provider id>", … ] }` holds when that need is bound to one of these providers (section
-4a); an unknown need or provider is `chart.when`.
+4a); without `is`, `when: { need: "<id>" }` holds when the need is bound to any provider (an optional need not left
+out). An unknown need or provider is `chart.when`. A part that writes for its need's provider says `{ need }` and
+leaves the provider to its executor: a provider the executor has no form for is `Unsupported` there (section 14),
+never a condition written in the chart.
 
 ## 4a. Needs
 
@@ -267,7 +286,8 @@ the sites stay the same whichever browser is bound:
   bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
 - **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
   `run`, an account, data `browsing` ("what your agent does on the site, as you"). The browser runs on the host, but
-  a browser need with sites is never local: `cloud`, or `local-first` when the need is optional (§8). With "100%
+  a browser need with sites is never local once bound: `cloud`, or `local-first` when the need is optional (§8; an
+  optional need left unbound does not lower the declared floor). With "100%
   local", it has no candidate (unmet, or left out when optional): "Asks for a browser signed in to online sites; you
   chose 100% local."
 - A new version that adds a site is a widening (§8): the consent again.
@@ -284,7 +304,7 @@ One form everywhere, the whole string `"need:<id>"`:
 | `parts[].requires[]` | the part waits for the need's connection (its generated sign-ins) |
 | `parts[].args.*` | the engine's word for the bound provider (`claude`, `codex`, `local`, `telegram`, `none`), when the executor's closed list holds every candidate's word (`chart.ref-kind`) |
 | a proof `{ "type": "need", "id": "<id>" }` | the provider's own proof (below) |
-| `when: { "need": "<id>", "is": ["<provider>"] }` | only when that need is bound to one of these providers |
+| `when: { "need": "<id>", "is": ["<provider>"] }` | only when that need is bound to one of these providers; without `is`, whenever it is bound |
 
 A reference to an unknown need is `chart.ref-unknown`; one of the wrong kind (`agents[].model: "need:channel"`) is
 `chart.need-kind`. A pinned agent (`model: { "id": … }`, `channel: { "kind": "telegram" }`) stays valid: it is the
@@ -323,7 +343,8 @@ from a chart.
 
 A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
 (`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`world` is the game's own inbox).
-`ALERT_PROVIDERS` lists them; the executor `alert.connect` and the check `alert` take one of them.
+`ALERT_PROVIDERS` lists them: the providers the executor `alert.connect` has an alert form for, and those a check
+`alert` may name.
 
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
@@ -713,6 +734,12 @@ The three levels describe **run time**. Installing may still download something:
   `local-first` when the need is optional). Before any binding, the catalogue lists the worst case among the providers
   each need may take, and the best case says "can run 100% local" when every need has a local candidate and no fixed
   service is required at run time. A need's network use is covered by its generated service: lint never asks for it.
+- **An optional need does not lower the declared floor.** The chart works without it, so "can run 100% local" stays
+  true of a chart whose only online use is an optional need (the alert channel of `alta-os`, section 13): lint
+  computes the floor with every optional need unbound, and an unbound optional need counts for nothing. The level of
+  an install is still computed from its bindings: an optional need bound to an online provider makes that release
+  `local-first`, never `local`, and its consent step says so as for any provider (its generated service, `required:
+  false`).
 
 #### What lint can prove: the floor
 
@@ -726,7 +753,7 @@ covered by a service with the same phase and hosts (`external.undeclared`, `exte
 | a part or a repair whose executor reaches the network | `net` and `hosts` of the executor (`core/runs/executors.ts`), refined by its arguments (`NET_BY_ARG` in `core/charts/external.ts`: which module, which backup place, which channel) | `run`: `cloud` for a part, `local-first` for a repair; `install`: none | yes, same phase, every host |
 | a sign-in whose tool or executor has hosts | the sign-in table (`core/runs/signin.ts`), the executor | `cloud` if required, `local-first` if optional | yes, phase `run` |
 | an agent's model, or a value that picks it, whose provider is not local | `LOCAL_PROVIDERS` (`ollama`) and `MODEL_WORDS` (`claude`, `codex`, `local`) | `cloud`; a fallback model: `local-first` | yes, phase `run` |
-| a need, all of whose candidates are remote | `PROVIDERS` (section 4a) | `cloud`; optional: `local-first` | no: its service is generated |
+| a need, all of whose candidates are remote | `PROVIDERS` (section 4a) | `cloud`; optional: none while unbound (the chart works without it), `local-first` once bound to an online provider | no: its service is generated |
 | a browser need's `sites` | the need itself (section 4a) | `cloud`; optional: `local-first`, whichever browser | no: a service per site is generated |
 | an agent's `channel.kind` other than `none` | `CHANNEL_HOSTS` | `cloud` | yes, phase `run` |
 | a tool of `permissions.tools.allow` that reaches the network | the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make` | at least `local-first` | no: the agent chooses the hosts, so the chart cannot be `local` |
@@ -767,7 +794,7 @@ A fixed service the chart talks to whatever the player binds (here a weather ser
 "needs": { "mind": {} },
 "external": {
   "services": [
-    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for your town.", "fr": "Lit la météo de ta ville." },
+    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for the owner's town.", "fr": "Lit la météo de la ville du propriétaire." },
       "hosts": ["api.weather.example.org"], "phase": ["run"], "account": "none", "data": ["location"] }
   ]
 }
@@ -1203,15 +1230,17 @@ the game's), in words: the chart's and the proof's titles, the repair's title or
 channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
 Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
 machine: the message exists only in the game, Company and the journal, and the machine's document says so (`alert:
-"none"`, [alta-system-1](alta-system-1.md) §1).
+{ "status": "none" }`, [alta-system-1](alta-system-1.md) §1).
 
 **The alert channel is a need.** The chart `alta-os` declares a second channel need, `alert` (`"kind": "channel"`,
 `"features": ["push"]`, `"optional": true`): a channel that can write first, which only a provider with an `alert`
 word can be (`telegram`). By the rules of section 4a it is bound with no question to the owner's Telegram when it is
 connected, or when the same install connects it for the need `channel`; when the owner has no external channel (only
 the game's own inbox, `world`), it is left out, and nothing leaves the machine. Its part `alert` (executor
-`alert.connect { channel: "need:alert" }`, `when` the need is bound to `telegram`, after the part `agents`) writes the
-file from the binding, mode 600:
+`alert.connect { provider: "need:alert" }`, `when: { "need": "alert" }`: whenever the need is bound, after the part
+`agents`) writes the file from the binding. The chart names no provider: the executor holds the alert forms in code
+(one per provider of `ALERT_PROVIDERS`), and for a provider with no alert form its card says so (`unsupported`) and the
+part is `Unsupported` (section 14), not a failure. For Telegram, mode 600:
 
 ```json
 { "channel": "telegram-bot",
@@ -1221,8 +1250,8 @@ file from the binding, mode 600:
 The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
 The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
 Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
-group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert", "provider": "telegram" }`
-(the file is there, mode 600, usable, names `telegram-bot`, holds no token); the provider's own alive proof
+group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
+mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
 (`need-telegram`) is already carried once per world. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
@@ -1473,6 +1502,7 @@ object accepts.
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
 | `chart.status` | not `ready` or `draft` |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
@@ -1588,8 +1618,11 @@ Added in code with the standard, each documented on its own page, with a fake in
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
 | provider fields | `alert?: string`: the alert file's channel word of a provider the guard can alert on (`ALERT_PROVIDERS`, section 13) |
-| executors | `alert.connect { channel }` (section 13, "Telling") |
-| checks | `alert { provider }`: the owner's alert channel is set, usable, and names that provider |
+| executors | `alert.connect { provider }` (section 13, "Telling"): any provider id; one with no alert form makes the card `unsupported` |
+| checks | `alert { provider? }`: the owner's alert channel is set and usable, and names that provider when one is given |
+| plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
+| `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
+| locality | an optional need left unbound does not lower the declared floor |
 
 ## 20. Command line
 
@@ -1634,7 +1667,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
   "version": "0.3.0",
   "kind": "agent",
   "title": { "en": "Morning brief", "fr": "Point du matin" },
-  "summary": { "en": "An agent that writes to you every morning.", "fr": "Un agent qui t'écrit chaque matin." },
+  "summary": { "en": "An agent that writes every morning.", "fr": "Un agent qui écrit chaque matin." },
   "author": "someone",
   "license": "MIT",
   "price": "free",
@@ -1733,8 +1766,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "kind": "module",
   "title": { "en": "Sunrise", "fr": "Lever du soleil" },
   "summary": {
-    "en": "Sunrise and sunset for your next wake-up, where you are.",
-    "fr": "Le lever et le coucher du soleil pour ton prochain réveil, là où tu es."
+    "en": "Sunrise and sunset for the next wake-up, where the owner is.",
+    "fr": "Le lever et le coucher du soleil pour le prochain réveil, là où se trouve le propriétaire."
   },
   "author": "Alta",
   "license": "MIT",
@@ -1786,7 +1819,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "version": "0.1.0",
   "kind": "team",
   "title": { "en": "Studio", "fr": "Studio" },
-  "summary": { "en": "A writer and an editor who work on your drafts.", "fr": "Un rédacteur et un relecteur pour tes brouillons." },
+  "summary": { "en": "A writer and an editor who work on the drafts.", "fr": "Un rédacteur et un relecteur pour les brouillons." },
   "author": "Alta", "license": "LicenseRef-Proprietary", "price": "paid", "origin": "alta",
   "support": { "platforms": [{ "os": "macos", "arch": ["arm64"] }, { "os": "linux" }], "hosted": "ok" },
   "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
@@ -1794,7 +1827,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "capabilities": ["install"],
   "needs": { "mind": {} },
   "values": {
-    "folder": { "kind": "path", "label": { "en": "Where are your drafts?", "fr": "Où sont tes brouillons ?" } }
+    "folder": { "kind": "path", "label": { "en": "Where are the drafts?", "fr": "Où sont les brouillons ?" } }
   },
   "agents": [
     {
@@ -1855,19 +1888,20 @@ that already thinks with a local model and has Telegram paired, there is no sign
     "mind": {},
     "channel": { "prefer": ["world"] },
     "alert": { "kind": "channel", "features": ["push"], "optional": true,
-      "why": { "en": "It needs a way to tell you when something needs you, even when your agents are down.", "fr": "Il a besoin d'un moyen de te prévenir quand quelque chose a besoin de toi, même quand tes agents sont arrêtés." } }
+      "why": { "en": "A way to tell the owner when something needs attention, even when the agents are down.", "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés." } }
   },
   "parts": [
     { "id": "alert", "title": { "en": "The alert channel", "fr": "Le canal d'alerte" }, "do": "alert.connect",
-      "args": { "channel": "need:alert" }, "when": { "need": "alert", "is": ["telegram"] },
-      "requires": ["agents", "need:alert"], "undo": "auto", "proof": [{ "type": "alert", "provider": "telegram" }] }
+      "args": { "provider": "need:alert" }, "when": { "need": "alert" },
+      "requires": ["agents", "need:alert"], "undo": "auto", "proof": [{ "type": "alert" }] }
   ]
 }
 ```
 
 An owner who talks to their agents on Telegram gets alerts there, with no question ("will write to you on Telegram");
-one who chose the game's inbox has no alert channel, and the chart says it is left out. Because the need can only be
-online, `alta-os` says `"locality": "local-first"`.
+one who chose the game's inbox has no alert channel, and the chart says it is left out. The need is optional, so it
+does not lower the declared floor: `alta-os` stays `"locality": "local"` ("can run 100% local"); a release whose
+`alert` is bound to Telegram is `local-first`, and its consent step lists Telegram.
 
 ### The main agent and the owner's values (from the chart `alta-os`)
 
@@ -1876,10 +1910,10 @@ online, `alta-os` says `"locality": "local-first"`.
   "kind": "system",
   "values": {
     "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
-    "slug": { "kind": "text", "label": { "en": "A short name for you", "fr": "Un nom court pour toi" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
-    "display-name": { "kind": "text", "label": { "en": "Your name, as shown in documents", "fr": "Ton nom, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
-    "language": { "kind": "text", "label": { "en": "The language your agents use with you", "fr": "La langue que tes agents utilisent avec toi" }, "max": 40, "from": "answers.language" },
-    "timezone": { "kind": "text", "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" }, "from": "answers.timezone" }
+    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
+    "display-name": { "kind": "text", "label": { "en": "The owner's name, as shown in documents", "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
+    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": "answers.language" },
+    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": "answers.timezone" }
   },
   "main": { "name": "$name", "requires": ["mind"] }
 }

@@ -178,6 +178,8 @@ export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(bindsRunt
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
 /** The providers the guard can alert on (their `alert` word), in the table's order. */
 export const ALERT_PROVIDERS: readonly string[] = PROVIDERS.filter(p => p.alert).map(p => p.id);
+/** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
+export const alertProvider = (channel: string): string => PROVIDERS.find(p => p.alert === channel)?.id ?? channel;
 export const providersOf = (kind: NeedKind) => PROVIDERS.filter(p => p.kind === kind);
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);

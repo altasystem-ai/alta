@@ -10,7 +10,8 @@
 
 import { CONDITION_REASONS } from "../charts/conditions";
 import type { Text } from "../quests/standard";
-import { SYNC_REASONS, type AlertState, type HealthStatus, type Reason, type SyncStatus } from "./document";
+import { provider as providerOf } from "../charts/needs";
+import { SYNC_REASONS, type Alert, type AlertStatus, type HealthStatus, type Reason, type SyncStatus } from "./document";
 
 /** Copy tables by language (content/copy/<lang>/system.json, with conditions.json for the condition reasons). */
 export type Copy = Partial<Record<"en" | "fr", Record<string, string>>>;
@@ -25,7 +26,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   automation: ["", "on", "off", "ran", "on.ran", "off.ran"], config: ["", "equals"], file: [""], skill: [""],
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
-  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: [""],
+  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: ["", "provider"],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };
@@ -45,6 +46,7 @@ export function checkVariant(c: CheckLike): string {
     case "backup": return join(has("maxAgeHours") && "age", c.restoreTested === true && "restored");
     case "chart": return has("version") ? "version" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
+    case "alert": return has("provider") ? "provider" : "";
     default: return "";
   }
 }
@@ -108,6 +110,14 @@ export const reasonKey = (reason: Reason) => (SYNC.has(reason) || !CONDITION.has
 /** The words of a reason; `copy` holds system.json and conditions.json. */
 export const reasonWords = (reason: Reason, copy: Copy): Text => words(reasonKey(reason), copy);
 
-export const alertKey = (state: AlertState) => `system.alert.${state}`;
-/** The words of the document's `alert`: "No alert channel: …" for `none`. */
-export const alertWords = (state: AlertState, copy: Copy): Text => words(alertKey(state), copy);
+export const alertKey = (status: AlertStatus) => `system.alert.${status}`;
+/**
+ * The words of the document's `alert`: "Alerts go to Telegram, …" for `ready` (the provider's name from the provider
+ * table, else its id as is), "No alert channel: …" for `none`.
+ */
+export function alertWords(alert: Alert, copy: Copy): Text {
+  const w = words(alertKey(alert.status), copy) as { en: string; fr: string };
+  const label = alert.provider ? providerOf(alert.provider)?.label : undefined;
+  const put = (s: string, lang: "en" | "fr") => s.replace(/\{provider\}/g, label?.[lang] ?? alert.provider ?? "");
+  return { en: put(w.en, "en"), fr: put(w.fr, "fr") };
+}

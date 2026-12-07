@@ -109,8 +109,9 @@ export const EXECUTORS = [
     args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
-  // The owner's alert channel, from the provider a need is bound to (core/charts/needs.ts ALERT_PROVIDERS).
-  { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { channel: ["telegram"] } },
+  // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
+  // which have an alert form (the others: its card is unsupported, never a failure).
+  { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "RT", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: ["local"] } },
   { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",

@@ -45,7 +45,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "alert": "telegram-bot", "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": { "status": "ready", "provider": "telegram" }, "releases": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -54,19 +54,29 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13) |
-| `alert` | yes | where the guard tells the owner outside the game (`ALERT_STATES`, below) |
+| `alert` | yes | where the guard tells the owner outside the game: `{ status, provider? }` (below) |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1.md) §13
-"Telling"), its channel only, never the destination nor where the token is kept. A reader says it with its words
-(`alertWords`, `core/system/titles.ts`; `system.alert.<value>` in `content/copy/<lang>/system.json`):
+"Telling"), its channel only, never the destination nor where the token is kept:
 
-| `alert` | When | Words |
+```
+alert: { status: "ready" | "none" | "unusable", provider?: string }
+```
+
+`status` is a closed list (`ALERT_STATUSES`, rule `system.status`). `provider` is the id of the provider the alert
+channel goes with, from the provider table (`alertProvider`, `core/charts/needs.ts`: the file's `telegram-bot` is
+`telegram`), or the file's channel word as is when no provider has it. It is an open list: the format never lists the
+providers, so a new alert provider changes no reader. It is required with `ready`, possible with `unusable` (when the
+file names a channel) and absent with `none` (rule `system.format`). A reader says it with its words (`alertWords`,
+`core/system/titles.ts`; `system.alert.<status>` in `content/copy/<lang>/system.json`, `{provider}` replaced by the
+provider's name):
+
+| `status` | When | Words |
 |---|---|---|
-| `telegram-bot` | the file names Telegram and the engine's sender can use it | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
-| `ntfy` | the file names ntfy and the sender can use it | "Alerts go to ntfy, even when the agents are down." / « Les alertes partent sur ntfy, même quand les agents sont arrêtés. » |
+| `ready` | the engine's sender can use the file | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
 | `none` | no alert channel: the need `alert` of `alta-os` is left out (only the game's inbox) or the file is absent | "No alert channel: what the guard tells stays in the game, Company and the journal." / « Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal. » |
 | `unusable` | the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing) | "The alert channel cannot be used: nothing leaves the machine until it is set again." / « Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau. » |
 
@@ -172,8 +182,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 |---|---|---|
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
-| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
-| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1.md) §9), absent when the chart gives none |
+| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-0.1](alta-chart-0.1.md), "Texts address nobody") |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1.md) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -236,7 +246,7 @@ A todo is a step of the chart's own install quest to do again (`chartToQuests`, 
 |---|---|
 | `chart` | the chart's id |
 | `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
-| `title` | what to do, in words, in English and French |
+| `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
 

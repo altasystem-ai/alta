@@ -282,8 +282,11 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
   });
   // Needs: the provider each is bound to ("need:<id>" in the chosen values). Unbound, a need counts only when every
   // provider it may take is online. Its service is generated from the provider's row: never declared by the chart.
+  // An optional need unbound counts for nothing: the chart works without it, so it never lowers the declared floor.
+  // Bound, it counts as any provider (`local-first`, the chart works without it): the release's level says so.
   for (const n of Object.values(needsOf(c))) {
     const bound = provider(chosen[needKey(n.id)]);
+    if (n.optional && !bound) continue;
     const level = n.optional ? "local-first" as const : "cloud" as const;
     // A browser runs on the host, but the sites it signs in to are online, whichever browser is bound.
     const sites = sitesOf(n);
@@ -357,7 +360,7 @@ export function localityOf(c: ChartLike, values: Record<string, unknown> = {}, e
 
 /**
  * Every set of values worth trying: each choice and boolean, and "nothing chosen" when that is possible; with
- * `needs: true`, each provider a need may be bound to too ("need:<id>"). Capped.
+ * `needs: true`, each provider a need may be bound to too ("need:<id>"), and none for an optional need. Capped.
  */
 export function valueCombos(c: ChartLike, cap = 64, o: { needs?: boolean } = {}): Record<string, unknown>[] {
   const defaults = withDefaults(c.values, {});
@@ -366,7 +369,8 @@ export function valueCombos(c: ChartLike, cap = 64, o: { needs?: boolean } = {})
     if (v?.kind === "choice") axes.push([id, [...(v.choices ?? []).map(x => x.id), ...(defaults[id] === undefined ? [undefined] : [])]]);
     else if (v?.kind === "boolean") axes.push([id, [true, false]]);
   }
-  if (o.needs) for (const n of Object.values(needsOf(c))) { const ids = candidates(n).map(p => p.id); if (ids.length) axes.push([needKey(n.id), ids]); }
+  // An optional need may also stay unbound (left out): the chart works without it.
+  if (o.needs) for (const n of Object.values(needsOf(c))) { const ids: unknown[] = candidates(n).map(p => p.id); if (ids.length) axes.push([needKey(n.id), n.optional ? [...ids, undefined] : ids]); }
   const size = axes.reduce((n, [, xs]) => n * Math.max(1, xs.length), 1);
   if (size <= cap) {
     let combos: Record<string, unknown>[] = [{}];

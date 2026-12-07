@@ -9,8 +9,8 @@
     "fr": "OpenClaw"
   },
   "summary": {
-    "en": "The runtime your agents run on: OpenClaw and its Gateway, installed on this machine and kept alive.",
-    "fr": "Le runtime sur lequel tournent tes agents : OpenClaw et sa Gateway, installés sur cette machine et maintenus en vie."
+    "en": "The runtime the agents run on: OpenClaw and its Gateway, installed on this machine and kept alive.",
+    "fr": "Le runtime sur lequel tournent les agents : OpenClaw et sa Gateway, installés sur cette machine et maintenus en vie."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",

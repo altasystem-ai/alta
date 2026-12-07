@@ -113,7 +113,7 @@ const createdBy = p => T.createdBy(p ?? {});
 
 /**
  * The document, pure: `{ target, at, repair?, alert?, releases, guard, round? }`.
- *   alert     where the guard tells the owner outside the game (`alertState`): `none` when absent
+ *   alert     where the guard tells the owner outside the game (`alertState`): `{ status: "none" }` when absent
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
@@ -124,7 +124,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = "none", releases, guard, round = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], journal = [] }) {
   const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
@@ -242,12 +242,16 @@ export function objectStates(doc) {
 }
 
 /**
- * The document's `alert` (alta-system-1 §1): the channel of the owner's alert file (server/lib/alert.mjs), `none` when
- * there is none, `unusable` when the engine's sender would refuse it. Never the destination nor the token's place.
+ * The document's `alert` (alta-system-1 §1), from the owner's alert file (server/lib/alert.mjs): `{ status: "ready",
+ * provider }` when the engine's sender can use it (the provider of its channel: telegram-bot → telegram), `{ status:
+ * "none" }` when there is none, `{ status: "unusable", provider? }` when the sender would refuse it. Never the
+ * destination nor the token's place.
  */
 export function alertState(home = HOME) {
   const a = readAlert(home);
-  return a.problem ? "unusable" : a.channel ?? "none";
+  const provider = a.channel ? { provider: N.alertProvider(a.channel) } : {};
+  if (a.problem) return { status: "unusable", ...provider };
+  return a.channel ? { status: "ready", ...provider } : { status: "none" };
 }
 
 /** What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does). */

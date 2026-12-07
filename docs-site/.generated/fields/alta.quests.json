@@ -486,8 +486,8 @@
      "anchor": "step-check-provider",
      "depth": 1,
      "type": "enum",
-     "required": true,
-     "description": "The provider the owner's alert channel goes with (`alert`): `telegram`.",
+     "required": false,
+     "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider.",
      "values": [
       "telegram"
      ],

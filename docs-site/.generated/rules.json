@@ -293,7 +293,7 @@
  },
  {
   "id": "check.alert",
-  "summary": "An `alert` check names the provider the owner's alert channel goes with: a provider that can alert by itself (`telegram`)."
+  "summary": "An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel."
  },
  {
   "id": "check.transcription",
@@ -726,6 +726,10 @@
  {
   "id": "chart.texts",
   "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary)."
+ },
+ {
+  "id": "chart.texts-address",
+  "summary": "A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart."
  },
  {
   "id": "chart.author",

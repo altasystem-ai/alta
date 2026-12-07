@@ -65,10 +65,11 @@ interface Value {
 
 ### `When` <Badge type="info" text="type" />
 
-A condition on one value, or on the provider a need is bound to: absent, always.
+A condition on one value, or on the provider a need is bound to (without `is`: bound to any provider, an optional
+need not left out): absent, always.
 
 ```ts
-type When = { value: string; is: (string | boolean)[] } | { need: string; is: string[] };
+type When = { value: string; is: (string | boolean)[] } | { need: string; is?: string[] };
 ```
 
 ### `needKey` <Badge type="info" text="const" />

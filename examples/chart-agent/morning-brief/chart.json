@@ -8,12 +8,12 @@
     "fr": "Point du matin"
   },
   "summary": {
-    "en": "An agent that writes to you every morning.",
-    "fr": "Un agent qui t'écrit chaque matin."
+    "en": "An agent that writes every morning.",
+    "fr": "Un agent qui écrit chaque matin."
   },
   "changes": {
-    "en": "It can read your inbox in its own browser, once you sign it in to mail.google.com.",
-    "fr": "Il peut lire ta boîte mail dans son propre navigateur, une fois que tu l'as connecté à mail.google.com."
+    "en": "It can read the inbox in its own browser, once signed in to mail.google.com.",
+    "fr": "Il peut lire la boîte mail dans son propre navigateur, une fois connecté à mail.google.com."
   },
   "author": "someone",
   "license": "MIT",
@@ -76,8 +76,8 @@
     },
     "browser": {
       "why": {
-        "en": "To read your inbox before it writes the brief.",
-        "fr": "Pour lire ta boîte mail avant d'écrire le point."
+        "en": "To read the inbox before it writes the brief.",
+        "fr": "Pour lire la boîte mail avant d'écrire le point."
       },
       "sites": [
         "mail.google.com"

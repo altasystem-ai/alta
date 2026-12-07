@@ -890,7 +890,7 @@
         "en",
         "fr"
       ],
-      "description": "A text in English and French."
+      "description": "A text in English and French. It addresses nobody: no tu or vous in French, no you or your in English when an impersonal form exists (chart.texts-address)."
     },
     "check": {
       "type": "object",
@@ -968,17 +968,16 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome)."
+              "description": "The providers for which it holds (claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
-            "need",
-            "is"
+            "need"
           ],
           "additionalProperties": false
         }
       ],
-      "description": "A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is`."
+      "description": "A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is` (a need without `is`: when it is bound to any provider)."
     },
     "need": {
       "anyOf": [
