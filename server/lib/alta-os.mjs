@@ -4,10 +4,11 @@
 // folder of its own, and every Alta OS command (engine/install-alta-os.sh, alta-step) runs from that copy.
 //
 // The copy is ours only when it carries our marker (.world-copy.json). A folder there without it (an Alta OS checkout
-// made by hand, or by the Terminal installer) is never touched: it is used as it is. A copy made by an older app is
-// refreshed file by file (nothing is deleted: the engine may have written next to its files). "Older" means the app
-// version changed or the carried files did: the marker keeps a fingerprint of them, so a rebuilt app with the same
-// version still brings its fixes.
+// made by hand, or by the Terminal installer) is never touched: it is used as it is. The marker names the version of
+// the ENGINE it holds (engine/chart.json `version`), never the app's, and a fingerprint of the carried files: two apps
+// (World, Company) of different versions that carry the same files share one copy and never re-copy it in turn, and a
+// rebuilt app with the same engine version still brings its fixes. A copy of another engine or other files is
+// refreshed file by file (nothing is deleted: the engine may have written next to its files).
 
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,7 +36,8 @@ export async function engineEnv() {
 /** Does the app carry Alta OS? (a checkout of the game does too: the same three folders). */
 export const carried = (root = ROOT) => PARTS.every(p => existsSync(join(root, p)));
 
-const version = root => { try { return JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "0"; } catch { return "0"; } };
+/** The version of the engine a folder carries: engine/chart.json `version` (the chart alta-os), "0" when unreadable. */
+export const engineVersion = root => { try { return String(JSON.parse(readFileSync(join(root, "engine", "chart.json"), "utf8")).version ?? "0"); } catch { return "0"; } };
 const skip = src => !/(^|\/)(__pycache__|\.pytest_cache|\.DS_Store)$/.test(src) && basename(src) !== ".git";
 
 /** A fingerprint of the carried files (paths and contents, in a fixed order). */
@@ -54,25 +56,25 @@ export function fingerprint(root = ROOT) {
 }
 
 /**
- * Makes sure Alta OS is at `dir`: copies it from the app when the folder is absent, refreshes our own copy when the app
- * is newer or carries other files, and leaves anyone else's folder alone. Returns { dir, state: "copied" | "updated" | "ours" | "theirs" | "none" }.
+ * Makes sure Alta OS is at `dir`: copies it from the app when the folder is absent, refreshes our own copy when it holds
+ * another engine version or other files, and leaves anyone else's folder alone. Returns { dir, state: "copied" | "updated" | "ours" | "theirs" | "none" }.
  */
 export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new Date() } = {}) {
   if (!carried(root)) return { dir, state: "none" };
   const marker = join(dir, MARKER);
-  const app = version(root);
+  const engine = engineVersion(root);
   const files = fingerprint(root);
   if (existsSync(dir) && !existsSync(marker)) return { dir, state: "theirs" };
   let state = "copied";
   if (existsSync(marker)) {
     try {
       const m = JSON.parse(readFileSync(marker, "utf8"));
-      if (m.app === app && m.files === files) return { dir, state: "ours" };
+      if (m.engine === engine && m.files === files) return { dir, state: "ours" };
     } catch {}
     state = "updated";
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
   for (const p of PARTS) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, filter: skip, preserveTimestamps: true });
-  writeFileSync(marker, JSON.stringify({ from: "alta-world", app, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  writeFileSync(marker, JSON.stringify({ from: "alta-world", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
   return { dir, state };
 }
