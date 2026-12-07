@@ -24,7 +24,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`host`](#host) | the world runs in this mode (on the player's Mac, or hosted). | le jeu quand il sait, sinon le serveur | 0.3 |
 | [`identity`](#identity) | the main agent has a name. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`module`](#module) | that module runs. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`automation`](#automation) | an automation matching the key exists (and is on or off, and ran recently, when asked). | le serveur du joueur, en lisant la machine | 0.1 |
+| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`file`](#file) | that file exists under the player's home folder. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime. | le serveur du joueur, en lisant la machine | 0.1 |
@@ -170,11 +170,11 @@ Passe quand : that module runs.
 
 ## `automation` {#automation}
 
-Passe quand : an automation matching the key exists (and is on or off, and ran recently, when asked).
+Passe quand : an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `key` | an automation id, or a word of its name | oui |
+| `key` | the automation's key in the runtime (its declaration key, else its id), or a word of it | oui |
 | `enabled` | `true` or `false` | non |
 | `ranWithinHours` | it ran within this many hours | non |
 

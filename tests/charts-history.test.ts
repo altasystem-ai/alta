@@ -110,8 +110,10 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
     expect(up.code, up.out + up.err).toBe(0);
     expect(up.out).toMatch(/part-agent: Create the agent/);
-    // Writing the agent again adds its automation back off: the next part turns it on again.
-    expect(up.out).toMatch(/part-watch: Turn on/);
+    // Writing the agent again keeps its automation as it was (OpenClaw's cron add with the same key reconciles the job):
+    // the check automation reads observe, sees it on, and the part is already there.
+    expect(up.out).toMatch(/part-watch: already there/);
+    expect(up.out).toMatch(/ok {6}automation video-editor-watch/);
     expect(soul()).toMatch(/Version two/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 2, reason: "upgrade", replaced: { revision: 1, version: "1.0.0" } });
 

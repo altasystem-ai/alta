@@ -338,7 +338,8 @@ The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others
 their fields. A check the bound adapter does not answer is `unverifiable`, never `pass`.
 
 No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
-dispatcher (§3.2).
+dispatcher (§3.2). The check `automation { key, enabled?, ranWithinHours? }` reads its `automations` so
+([runs-routes-checks](runs-routes-checks.md)): an adapter that cannot tell makes it `unverifiable`.
 
 ## 5. Choosing the runtime
 
