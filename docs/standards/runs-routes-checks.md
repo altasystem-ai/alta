@@ -539,8 +539,8 @@ through `/api/charts`, and within a second after a run that wrote, `server/syste
 the route, so its `at` says how old it is and a reader shows it;
 `404 { reason: "NoTarget", problem }` while the machine has no name; `404 { reason: "NoDocument" }` when none is
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
-`checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the example
-document of the standard (`examples/system/system.json`), its `at` set to the moment it is served.
+`checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the demo
+document (`content/demo/system.demo.json`, the demo world's charts), its `at` set to the moment it is served.
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,

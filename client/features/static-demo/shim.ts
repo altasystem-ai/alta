@@ -11,7 +11,7 @@ export type Route =
   | { kind: "pass" };
 
 /** The data files of the demo, relative to index.html. */
-export const DATA = { world: "demo-data/world.json", game: "demo-data/game.json" } as const;
+export const DATA = { world: "demo-data/world.json", game: "demo-data/game.json", system: "demo-data/system.json" } as const;
 
 /** Where one call goes. `url` is absolute; `origin` is the demo's own. */
 export function route(method: string, url: string, origin: string): Route {
@@ -26,6 +26,7 @@ export function route(method: string, url: string, origin: string): Route {
   if (m !== "GET") return { kind: "answer", status: 403, body: { error: "static demo: nothing is written", staticDemo: true } };
   if (path === "/api/world") return { kind: "file", file: DATA.world };
   if (path === "/api/game") return { kind: "file", file: DATA.game };
+  if (path === "/api/system") return { kind: "file", file: DATA.system };
   // 404 on the save: the client keeps it in this browser (app/api.ts).
   if (path === "/api/save") return { kind: "answer", status: 404, body: { error: "static demo: the save stays in this browser", staticDemo: true } };
   return { kind: "answer", status: 404, body: { error: "not in the static demo", staticDemo: true } };

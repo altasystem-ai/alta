@@ -1,0 +1,699 @@
+{
+  "format": "alta.system/1",
+  "at": "2026-12-04T09:00:00Z",
+  "target": "maya-mac",
+  "repair": "auto",
+  "releases": [
+    {
+      "chart": "alta-os",
+      "version": "0.5.0",
+      "revision": 3,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "maya-mac/alta-os/agent/main",
+          "title": {
+            "en": "Main agent",
+            "fr": "Agent principal"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/alta-os/connection/mind",
+          "title": {
+            "en": "Its mind",
+            "fr": "Son esprit"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/alta-os/connection/channel",
+          "title": {
+            "en": "Its chat channel",
+            "fr": "Son canal de discussion"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/alta-os/proof/ready/1",
+          "title": {
+            "en": "The mind part is installed",
+            "fr": "La partie mind est installée"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/alta-os/proof/ready/2",
+          "title": {
+            "en": "The memory part is installed",
+            "fr": "La partie memory est installée"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/alta-os/proof/ready/3",
+          "title": {
+            "en": "The agents part is installed",
+            "fr": "La partie agents est installée"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/alta-os/proof/alive/ollama-up",
+          "title": {
+            "en": "Ollama answers",
+            "fr": "Ollama répond"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "repairs": [
+            "restart-ollama"
+          ],
+          "lastRepair": {
+            "at": "2026-12-03T22:14:00Z",
+            "repair": "restart-ollama",
+            "kind": "service.restart",
+            "result": "fixed"
+          },
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/alta-os/proof/alive/embeddings-model",
+          "title": {
+            "en": "The embeddings model is there",
+            "fr": "Le modèle d'embeddings est là"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "repairs": [
+            "pull-embeddings"
+          ],
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "briefing",
+      "version": "0.2.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "skill",
+          "id": "maya-mac/briefing/skill/morning-briefing",
+          "title": {
+            "en": "Morning briefing",
+            "fr": "Morning briefing"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/briefing/skill/bedtime-briefing",
+          "title": {
+            "en": "Bedtime briefing",
+            "fr": "Bedtime briefing"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/briefing/connection/mind",
+          "title": {
+            "en": "Its mind",
+            "fr": "Son esprit"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/briefing/connection/channel",
+          "title": {
+            "en": "Its chat channel",
+            "fr": "Son canal de discussion"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/briefing/proof/ready/1",
+          "title": {
+            "en": "The briefs reach the tablet",
+            "fr": "Les points arrivent sur la tablette"
+          },
+          "health": "degraded",
+          "reason": "ProofFails",
+          "message": "no tablet linked",
+          "since": "2026-12-03T07:00:00Z",
+          "readAt": "2026-12-04T09:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/briefing/proof/part/install",
+          "title": {
+            "en": "The briefs are as installed",
+            "fr": "Les points sont tels qu'installés"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "degraded"
+    },
+    {
+      "chart": "core-agents",
+      "version": "0.5.0",
+      "revision": 2,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "maya-mac/core-agents/agent/guardian",
+          "title": {
+            "en": "Guardian (core)",
+            "fr": "Guardian (cœur)"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "agent",
+          "id": "maya-mac/core-agents/agent/operator",
+          "title": {
+            "en": "Operator (core)",
+            "fr": "Operator (cœur)"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "agent",
+          "id": "maya-mac/core-agents/agent/reviewer",
+          "title": {
+            "en": "Reviewer (core)",
+            "fr": "Reviewer (cœur)"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "agent",
+          "id": "maya-mac/core-agents/agent/architect",
+          "title": {
+            "en": "Architect (core)",
+            "fr": "Architect (cœur)"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/guardian-night-plan",
+          "title": {
+            "en": "Guardian · night plan",
+            "fr": "Guardian · plan de nuit"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/guardian-over-budget",
+          "title": {
+            "en": "Guardian · operator over budget",
+            "fr": "Guardian · Operator au-delà de son budget"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/operator-pulse-anomaly",
+          "title": {
+            "en": "Operator · pulse anomaly",
+            "fr": "Operator · anomalie du pouls"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/operator-disk-cleanup",
+          "title": {
+            "en": "Operator · disk cleanup",
+            "fr": "Operator · ménage du disque"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/reviewer-daily",
+          "title": {
+            "en": "Reviewer · daily review",
+            "fr": "Reviewer · relecture du jour"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/reviewer-weekly",
+          "title": {
+            "en": "Reviewer · weekly review",
+            "fr": "Reviewer · relecture de la semaine"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/core-agents/automation/reviewer-monthly",
+          "title": {
+            "en": "Reviewer · monthly review",
+            "fr": "Reviewer · relecture du mois"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/core-agents/connection/mind",
+          "title": {
+            "en": "Its mind",
+            "fr": "Son esprit"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/core-agents/connection/channel",
+          "title": {
+            "en": "Its chat channel",
+            "fr": "Son canal de discussion"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/installed/1",
+          "title": {
+            "en": "The core agents are installed",
+            "fr": "Les agents du cœur sont installés"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/ready/1",
+          "title": {
+            "en": "Guardian exists",
+            "fr": "Guardian existe"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/ready/2",
+          "title": {
+            "en": "Operator exists",
+            "fr": "Operator existe"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/ready/3",
+          "title": {
+            "en": "Reviewer exists",
+            "fr": "Reviewer existe"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/ready/4",
+          "title": {
+            "en": "Architect exists",
+            "fr": "Architect existe"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/guardian-present",
+          "title": {
+            "en": "Guardian is there",
+            "fr": "Guardian est là"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/operator-present",
+          "title": {
+            "en": "Operator is there",
+            "fr": "Operator est là"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/reviewer-present",
+          "title": {
+            "en": "Reviewer is there",
+            "fr": "Reviewer est là"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/architect-present",
+          "title": {
+            "en": "Architect is there",
+            "fr": "Architect est là"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/night-plan-ran",
+          "title": {
+            "en": "The night plan ran",
+            "fr": "Le plan de nuit a tourné"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/core-agents/proof/alive/daily-review-ran",
+          "title": {
+            "en": "The daily review ran",
+            "fr": "La relecture du jour a tourné"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "google",
+      "version": "0.2.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "proof",
+          "id": "maya-mac/google/proof/ready/1",
+          "title": {
+            "en": "Google mail and calendar answers",
+            "fr": "Mail et agenda Google répond"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/google/proof/part/install",
+          "title": {
+            "en": "Google mail and calendar is as installed",
+            "fr": "Mail et agenda Google est tel qu'installé"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "rhythms",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythms",
+          "title": {
+            "en": "Rhythms",
+            "fr": "Rhythms"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-planning",
+          "title": {
+            "en": "Rhythm planning",
+            "fr": "Rhythm planning"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-checkin",
+          "title": {
+            "en": "Rhythm checkin",
+            "fr": "Rhythm checkin"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-scorecard",
+          "title": {
+            "en": "Rhythm scorecard",
+            "fr": "Rhythm scorecard"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-cleanup",
+          "title": {
+            "en": "Rhythm cleanup",
+            "fr": "Rhythm cleanup"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-quarterly",
+          "title": {
+            "en": "Rhythm quarterly",
+            "fr": "Rhythm quarterly"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "skill",
+          "id": "maya-mac/rhythms/skill/rhythm-charter",
+          "title": {
+            "en": "Rhythm charter",
+            "fr": "Rhythm charter"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/rhythms/proof/ready/1",
+          "title": {
+            "en": "Rhythms answers",
+            "fr": "Rythmes répond"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/rhythms/proof/part/install",
+          "title": {
+            "en": "Rhythms is as installed",
+            "fr": "Rythmes est tel qu'installé"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "sunrise",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "proof",
+          "id": "maya-mac/sunrise/proof/installed/1",
+          "title": {
+            "en": "Sunrise is installed",
+            "fr": "Lever du soleil est installé"
+          },
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/sunrise/proof/ready/1",
+          "title": {
+            "en": "Sunrise answers",
+            "fr": "Lever du soleil répond"
+          },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/sunrise/proof/part/install",
+          "title": {
+            "en": "Sunrise is as installed",
+            "fr": "Lever du soleil est tel qu'installé"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    }
+  ],
+  "outside": [
+    {
+      "kind": "agent",
+      "id": "scratch",
+      "name": "Scratch"
+    }
+  ],
+  "todo": [
+    {
+      "chart": "briefing",
+      "step": "ready-1",
+      "title": {
+        "en": "Link the tablet",
+        "fr": "Relier la tablette"
+      },
+      "why": "ProofFails",
+      "needs": "person"
+    }
+  ]
+}

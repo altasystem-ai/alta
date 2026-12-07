@@ -14,31 +14,35 @@
 // `unknown` (`NotObserved`): never `healthy` without a proof. A connection (one per need) is synced when its release
 // has a binding for it, and takes its health from its provider's alive proof, which this chart carries or the
 // installed system chart does. An alive proof's health comes from the guard's readings.
-// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per step of the
-// chart's install quest, `part-<id>`, `need-<id>`, …) give health by the table of RFC 0004 §2 (`healthOf`): a part
+// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per part, keyed by its
+// install step, `part-<id>`, written by the run engine) give health by the table of RFC 0004 §2 (`healthOf`): a part
 // that is not `Ready` is listed (`proof part/<id>`) and gives its health to what it creates (the agent of
 // `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of
-// `skill.install`, the connection of its `runtime.bind` part or its need step, an alive proof that names the part).
-// Parts' `check`, `observedRevision`, `outside` and `todo` come with their own lots; the ready and installed proofs
-// are read by no round, so they are not listed yet.
+// `skill.install`, the connection of its `runtime.bind` part, an alive proof that names the part).
+// `todo` is core/system/todo.ts's, from the guard's stops and requests, the differences and the unfinished install
+// steps. Parts' `check`, `observedRevision` and `outside` come with their own lots; the ready and installed proofs are
+// read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
 
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
-import { HOME } from "../lib/paths.mjs";
+import { HOME, ROOT } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
+import { inside, installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
+import { lastRepairs } from "../charts/tell.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
 const B = await core("charts/bindings.ts");
 const N = await core("charts/needs.ts");
 const R = await core("charts/repairs.ts");
+const W = await core("system/titles.ts");
 const C = await core("charts/conditions.ts");
+const T = await core("system/todo.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
@@ -46,6 +50,18 @@ const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 const iso = ms => new Date(ms).toISOString();
 const isText = t => t && typeof t === "object" && typeof t.en === "string" && t.en.trim() && typeof t.fr === "string" && t.fr.trim();
 const word = s => ({ en: String(s), fr: String(s) });
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+/** The words of the document (RFC 0004 §7): content/copy/<lang>/system.json. */
+const COPY = { en: readJson(join(ROOT, "content/copy/en/system.json")) ?? {}, fr: readJson(join(ROOT, "content/copy/fr/system.json")) ?? {} };
+
+/** The `name:` a skill's SKILL.md writes in its front matter (the first 4 KB only), or undefined. */
+export function skillMdName(file) {
+  let head = "";
+  try { head = readFileSync(file, "utf8").slice(0, 4096); } catch { return undefined; }
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head)?.[1] ?? "";
+  const n = /^name:[ \t]*['"]?([^'"\r\n]{1,80}?)['"]?[ \t]*$/m.exec(fm)?.[1]?.trim();
+  return n || undefined;
+}
 
 /**
  * The health of one alive proof, from the guard's state for it (`{ failures, incident, lastAt }`) and this round's
@@ -76,8 +92,8 @@ const names = (check, kind, id) =>
 const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
 
 /**
- * The conditions of a release record (alta-chart §14), by step of its install quest: `{ "<step id>": { state,
- * reason? } }`, what is not a condition left out. Nothing else of a condition is read (its `detail` is a line of a
+ * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
+ * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
  * program, never shown here).
  */
 export function stepConditions(record) {
@@ -85,35 +101,29 @@ export function stepConditions(record) {
   const cs = record?.conditions;
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
-    if (!S.isTodoStep(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
+    if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
     out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
   }
   return out;
 }
 
-/** What a part creates, as `<kind>/<local id>` of the document's objects (the closed list of the header). */
-function createdBy(p) {
-  const a = p?.args ?? {};
-  const plain = v => typeof v === "string" && !v.startsWith("$") && !v.startsWith("need:");
-  if (p?.do === "agent.create" && plain(a.agent)) return [`agent/${a.agent}`];
-  if (p?.do === "agent.render-main") return ["agent/main"];
-  if (p?.do === "automation.enable" && plain(a.key)) return [`automation/${a.key}`];
-  if (p?.do === "skill.install" && plain(a.ref)) return [`skill/${a.ref.split("/").pop()}`];
-  if (p?.do === "runtime.bind" && String(p.id).startsWith("bind-need-")) return [`connection/${String(p.id).slice("bind-need-".length)}`];
-  return [];
-}
+/** What a part creates, as `<kind>/<local id>` of the document's objects (core/system/todo.ts, the header's list). */
+const createdBy = p => T.createdBy(p ?? {});
 
 /**
  * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
- *   releases  [{ record, chart, raw, chosen }]: the release record, the chart with its needs bound, the chart file,
- *             the chosen values with the bindings (what a `when` reads)
+ *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
+ *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
+ *             write in their SKILL.md (by slug)
  *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
+ *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], journal = [] }) {
+  const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
   const system = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
@@ -121,7 +131,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
   const entries = guard?.proofs ?? {};
   const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
 
-  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
+  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, skillNames = {} }) => {
     const id = record.chart;
     const objects = [];
     const seen = new Set();
@@ -134,7 +144,6 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
     for (const [pid, p] of parts) { for (const key of createdBy(p)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
-    for (const n of Object.keys(N.needsOf(raw ?? {}))) link(`connection/${n}`, `need-${n}`);
     for (const p of alive) if (typeof p.part === "string" && parts.has(p.part)) link(`proof/alive/${p.id}`, `part-${p.part}`);
     const installing = key => {
       const cs = stepsOf.get(key);
@@ -151,7 +160,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       const flat = S.objectState(sync ? { type: "sync", since: at, ...sync } : undefined, { type: "health", since: at, ...health });
       const old = Object.hasOwn(before, oid) ? before[oid] : null;
       const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason;
-      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra });
+      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra, ...(last.has(oid) ? { lastRepair: last.get(oid) } : {}) });
     };
     // An agent, an automation or a skill: not observed yet; its health from the alive proofs that name it, `unknown`
     // when none does (until `observe`, RFC 0004 lot 4d, says it is there).
@@ -169,7 +178,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
 
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject("agent", String(a.id), a.name, a.summary);
     if (chart?.kind === "system" && chart.main) runtimeObject("agent", "main", isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
-    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, s.title); }
+    // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
+    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
     for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject("automation", String(a.key), a.title);
 
     // A connection per need: synced when the release has a binding; its health is its provider's alive proof
@@ -195,7 +205,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     for (const p of alive) {
       const h = aliveHealth.get(p.id);
       const repairs = (p.repair ?? []).filter(r => REPAIR_ID.test(String(r)) && (chart.repairs ?? []).some(x => x.id === r));
-      add("proof", S.proofLocalId("alive", p.id), p.title, undefined, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) },
+      add("proof", S.proofLocalId("alive", p.id), W.proofTitle(p, COPY), undefined, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) },
         { ...(h.readAt ? { readAt: h.readAt } : {}), ...(repairs.length ? { repairs } : {}) });
     }
 
@@ -206,7 +216,18 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), target, objects });
   });
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases };
+  // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
+  // unfinished install steps, as steps of each chart's install quest.
+  const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
+    const incidents = {};
+    for (const p of chart.proofs?.alive ?? []) {
+      const inc = entries[`${record.chart}/${p.id}`]?.incident;
+      if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
+    }
+    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
+  }));
+
+  return { ...S.emptyDocument(target, at, repair), releases: docReleases, todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -225,7 +246,13 @@ function installedReleases() {
     if (!record || record.removing) continue;
     const ic = installedChart(id);
     const chosen = ic ? B.withBindings(V.withDefaults(ic.raw.values, record.values ?? {}), releaseBindings(ic.raw, record)) : {};
-    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen });
+    const skillNames = {};
+    for (const s of ic?.raw?.skills ?? []) {
+      const file = typeof s?.slug === "string" && typeof s.path === "string" ? inside(ic.folder, join(s.path, "SKILL.md")) : null;
+      const n = file ? skillMdName(file) : undefined;
+      if (n) skillNames[s.slug] = n;
+    }
+    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen, skillNames });
   }
   return out;
 }
@@ -236,11 +263,11 @@ function installedReleases() {
  * given). Nothing is written while the machine has no name (no `target` in system.toml) or when
  * the document fails `checkSystem`. Returns `{ written, path, doc?, problems? }`.
  */
-export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy } = {}) {
+export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [] } = {}) {
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round });
+  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });

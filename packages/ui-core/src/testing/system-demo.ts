@@ -1,0 +1,51 @@
+// The System view's demo source: the demo world's document as it is (content/demo/system.demo.json, alta.system/1,
+// the one `alta --demo` serves: Maya's Mac, six charts installed, a proof repaired last night, a todo, an agent made by
+// hand outside any chart) and a catalog read from the charts' own chart.json, as GET /api/charts lists them, with two
+// charts only available. Nothing here changes the document; nothing talks to a server. The view says it is the demo.
+//
+// `{ fail: true }` answers an error, `{ empty: true }` a bare machine, `{ unread: true }` a machine not read yet.
+import doc from "../../../../content/demo/system.demo.json";
+import altaOs from "../../../../engine/chart.json";
+import coreAgents from "../../../../agents/chart.json";
+import briefing from "../../../../modules/briefing/chart.json";
+import google from "../../../../modules/google/chart.json";
+import rhythms from "../../../../modules/rhythms/chart.json";
+import sunrise from "../../../../modules/sunrise/chart.json";
+import localVoice from "../../../../modules/local-voice/chart.json";
+import peopleDigest from "../../../../modules/people-digest/chart.json";
+import type { SystemDocument } from "../../../../core/system/document";
+import type { CatalogChart, SystemSource } from "../flows/system";
+import type { Text } from "../model";
+
+/** The demo world's document, as `alta --demo` serves it (its `at` aside, set there to the moment it is served). */
+export const DEMO_SYSTEM = doc as SystemDocument;
+
+type ChartJson = {
+  id: string; version: string; kind: string; origin?: string; title?: Text; summary?: Text;
+  agents?: { id: string; name?: Text; summary?: Text }[]; main?: { name?: unknown };
+};
+const installed = new Map(DEMO_SYSTEM.releases.map(r => [r.chart, r.version]));
+/** A chart's row of GET /api/charts (server/lib/releases.mjs `catalog`, `catalogAgents`), from its chart.json. */
+function row(c: ChartJson): CatalogChart {
+  const agents = (c.agents ?? []).map(a => ({ id: a.id, name: a.name ?? { en: a.id, fr: a.id }, ...(a.summary ? { summary: a.summary } : {}) }));
+  if (c.kind === "system" && c.main) agents.push({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
+  const have = installed.get(c.id);
+  return {
+    id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
+    ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents,
+  };
+}
+
+/** The demo's catalog: the six installed charts, then two only available. */
+export const DEMO_CATALOG: CatalogChart[] = ([altaOs, briefing, coreAgents, google, rhythms, sunrise, localVoice, peopleDigest] as ChartJson[]).map(row);
+
+/** The demo's source. `delay` (ms) makes the loading state visible. */
+export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {
+  const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
+  const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
+  return {
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
+    charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),
+    mode: () => "demo",
+  };
+}

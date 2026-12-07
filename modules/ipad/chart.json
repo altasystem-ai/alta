@@ -9,7 +9,7 @@
   },
   "summary": {
     "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
-    "fr": "Envoie des PDF sur ton iPad par iCloud Drive et récupère les annotations à l'Apple Pencil."
+    "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -22,8 +22,8 @@
         "id": "icloud",
         "name": "iCloud Drive",
         "purpose": {
-          "en": "Carries the PDFs to your iPad and the annotated ones back.",
-          "fr": "Porte les PDF sur ton iPad et ramène ceux que tu as annotés."
+          "en": "Carries the PDFs to the iPad and the annotated ones back.",
+          "fr": "Porte les PDF sur l'iPad et ramène ceux qui ont été annotés."
         },
         "hosts": [
           "*.icloud.com"

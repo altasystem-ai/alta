@@ -2,7 +2,7 @@
 // the machine has no name or no document is written for it; a file that fails checkSystem is never served. An install
 // through /api/charts writes the document again at once (from the guard's last state), with no guard round, and so
 // does a run of the run engine that wrote (within a second, once for a burst).
-// In demo, the example document of the standard, `at` set to the moment it is served, whatever this home holds.
+// In demo, the demo document (content/demo/system.demo.json), `at` set to the moment it is served, whatever this home holds.
 // A temporary home, the fakes, the sandbox; nothing runs on this machine.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -110,7 +110,7 @@ describe("GET /api/system in demo", () => {
   beforeAll(async () => { demo = await startServer(); }, 20000);
   afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
 
-  it("serves the example document, checked, as fresh, and reads nothing of the home", async () => {
+  it("serves the demo document, checked, as fresh, and reads nothing of the home", async () => {
     // A home with no machine name and a document of its own: neither is read in demo.
     mkdirSync(join(demo.home, ".local/state/alta"), { recursive: true });
     writeFileSync(join(demo.home, ".local/state/alta/system.json"), JSON.stringify(doc("m-home01", "2026-12-01T00:00:00.000Z")));
@@ -119,8 +119,8 @@ describe("GET /api/system in demo", () => {
     const body = await r.json();
     expect(r.status).toBe(200);
     expect(checkSystem(body)).toEqual([]);
-    const example = JSON.parse(readFileSync(join(ROOT, "examples/system/system.json"), "utf8"));
-    expect({ ...body, at: example.at }).toEqual(example);
+    const demoDoc = JSON.parse(readFileSync(join(ROOT, "content/demo/system.demo.json"), "utf8"));
+    expect({ ...body, at: demoDoc.at }).toEqual(demoDoc);
     expect(Date.parse(body.at)).toBeGreaterThanOrEqual(before - 1000);
     expect(Date.parse(body.at)).toBeLessThanOrEqual(Date.now() + 1000);
   });

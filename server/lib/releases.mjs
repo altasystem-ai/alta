@@ -40,6 +40,7 @@ const K = await core("charts/catalog.ts");
 const RP = await core("charts/repairs.ts");
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
+const CONDS = await core("charts/conditions.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -335,7 +336,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const all = V.withDefaults(c.values, values);
   const r = release(id);
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
-  const carries = carriesFor(id);
+  const carries = carriesFor(c);
   return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
     fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
@@ -353,7 +354,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
-  const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(id) }), grants);
+  const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
@@ -486,7 +487,7 @@ export function rollbackPlan({ id, revision }, host) {
   const no = K.revisionRefusal(r, c.version, "rollback");
   return { chart: c, values: all, installable: Q.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined }),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined }),
     ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -517,6 +518,22 @@ export function unpin(id) {
   const { pinned, pinReason, ...rest } = r;
   writePrivate(releasePath(id), rest);
   return { ok: true, chart: id, version: r.version, pinned: false };
+}
+
+/**
+ * The condition of one part of the current revision (alta-chart §14, `conditions["part-<id>"]`), written by the run
+ * engine as the part's install step runs (server/charts/conditions.mjs): `{ state, reason?, since }`, `since` kept
+ * while the state and the reason stay the same. Written in place, atomically; nothing when the release is gone, being
+ * removed, or no longer the revision the run was planned for (`revision`). Returns the condition written, or null.
+ */
+export function setPartCondition(id, step, { state, reason }, { revision, now = new Date().toISOString() } = {}) {
+  const r = release(id);
+  if (!r || r.removing || !CONDS.PART_CONDITION_KEY.test(String(step)) || !CONDS.CONDITION_STATES.includes(state)) return null;
+  if (revision !== undefined && (r.revision ?? 1) !== revision) return null;
+  const all = r.conditions && typeof r.conditions === "object" && !Array.isArray(r.conditions) ? r.conditions : {};
+  const c = CONDS.nextCondition(all[step], state, reason, now);
+  writePrivate(releasePath(id), { ...r, conditions: { ...all, [step]: c } });
+  return c;
 }
 
 /** The owner asks to remove a chart: its remove quest appears. */
@@ -551,13 +568,13 @@ export function fromChart(id, host, { demo = false } = {}) {
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(id), sources: sources(), change, ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}) } };
 }
 
 /**
@@ -590,7 +607,7 @@ export function chartFragments(host, played = new Set()) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

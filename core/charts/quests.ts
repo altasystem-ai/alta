@@ -70,7 +70,7 @@ export function installability(c: Chart, host: Host, world?: World): { ok: true 
 const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
-function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
+export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   switch (undo ? INVERSE[p.do] : p.do) {
@@ -201,7 +201,7 @@ export interface ChartQuestsOptions {
 }
 
 /** The title of a need step, by kind. */
-const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
+export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   mind: t("The mind it thinks with", "L'esprit avec lequel il pense"),
   channel: t("How it writes to you", "Comment il t'écrit"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),

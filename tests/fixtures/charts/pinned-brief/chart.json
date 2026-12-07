@@ -9,8 +9,8 @@
     "fr": "Point du matin"
   },
   "summary": {
-    "en": "An agent that writes to you every morning.",
-    "fr": "Un agent qui t'écrit chaque matin."
+    "en": "An agent that writes every morning.",
+    "fr": "Un agent qui écrit chaque matin."
   },
   "author": "someone",
   "license": "MIT",
@@ -42,8 +42,8 @@
         "id": "claude",
         "name": "Claude",
         "purpose": {
-          "en": "The agent thinks with your Claude subscription: what you ask it goes to Claude.",
-          "fr": "L'agent pense avec ton abonnement Claude : ce que tu lui demandes part chez Claude."
+          "en": "The agent thinks with the owner's Claude subscription: what it is asked goes to Claude.",
+          "fr": "L'agent pense avec l'abonnement Claude du propriétaire : ce qu'on lui demande part chez Claude."
         },
         "hosts": [
           "claude.ai",
@@ -68,8 +68,8 @@
         "id": "telegram",
         "name": "Telegram",
         "purpose": {
-          "en": "Sends you the brief every morning.",
-          "fr": "T'envoie le brief chaque matin."
+          "en": "Sends the brief every morning.",
+          "fr": "Envoie le brief chaque matin."
         },
         "hosts": [
           "api.telegram.org"
@@ -167,8 +167,8 @@
         "tool": "claude"
       },
       "why": {
-        "en": "The agent thinks with your Claude subscription.",
-        "fr": "L'agent pense avec ton abonnement Claude."
+        "en": "The agent thinks with the owner's Claude subscription.",
+        "fr": "L'agent pense avec l'abonnement Claude du propriétaire."
       },
       "when": {
         "value": "mind",
@@ -187,8 +187,8 @@
         "id": "telegram"
       },
       "why": {
-        "en": "The agent writes to you on Telegram.",
-        "fr": "L'agent t'écrit sur Telegram."
+        "en": "The agent writes on Telegram.",
+        "fr": "L'agent écrit sur Telegram."
       }
     },
     "telegram-pairing": {
@@ -202,8 +202,8 @@
         "state": "paired"
       },
       "why": {
-        "en": "Only your phone may talk to the agent.",
-        "fr": "Seul ton téléphone peut parler à l'agent."
+        "en": "Only the owner's phone may talk to the agent.",
+        "fr": "Seul le téléphone du propriétaire peut parler à l'agent."
       },
       "requires": [
         "signin:telegram"

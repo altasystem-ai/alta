@@ -22,8 +22,8 @@
         "id": "alta-google-client",
         "name": "Alta",
         "purpose": {
-          "en": "Gives the Google sign-in its app identity, once, on a new Mac (you can bring your own instead).",
-          "fr": "Donne à la connexion Google son identité d'app, une fois, sur un nouveau Mac (tu peux apporter la tienne)."
+          "en": "Gives the Google sign-in its app identity, once, on a new Mac (the owner may bring their own instead).",
+          "fr": "Donne à la connexion Google son identité d'app, une fois, sur un nouveau Mac (le propriétaire peut apporter la sienne)."
         },
         "hosts": [
           "os.altasystem.ai"
@@ -39,8 +39,8 @@
         "id": "google",
         "name": "Google",
         "purpose": {
-          "en": "Reads your Gmail and Google Calendar for the agents (read only by default).",
-          "fr": "Lit ton Gmail et ton Google Agenda pour les agents (lecture seule par défaut)."
+          "en": "Reads the owner's Gmail and Google Calendar for the agents (read only by default).",
+          "fr": "Lit le Gmail et le Google Agenda du propriétaire pour les agents (lecture seule par défaut)."
         },
         "homepage": "https://myaccount.google.com/permissions",
         "hosts": [

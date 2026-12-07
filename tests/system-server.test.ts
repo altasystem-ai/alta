@@ -47,6 +47,8 @@ const CHART = {
 function install() {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
   writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
+  mkdirSync(join(folder, "skills/summarize"), { recursive: true });
+  writeFileSync(join(folder, "skills/summarize/SKILL.md"), "---\nname: Summarize notes\ndescription: Summarizes.\n---\n# Summarize\n");
   const d = join(HOME, ".local/state/alta/charts/morning-brief");
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "morning-brief", version: "1.2.0", revision: 3, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, render: {}, bindings: { mind: "claude" }, pinned: true, pinReason: "keep" }));
@@ -91,7 +93,9 @@ describe("the server's alta.system/1 document", () => {
     expect(statSync(docPath).mode & 0o777).toBe(0o600);
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
-    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", todo: [] });
+    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
+    // The channel need has no provider: its need step is left to do (RFC 0004 §6).
+    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it writes to you", fr: "Comment il t'écrit" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
@@ -104,14 +108,16 @@ describe("the server's alta.system/1 document", () => {
     const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
     // No alive proof names them: never healthy without a proof (until `observe` says they are there).
     expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
-    expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    // A skill with no title: the name its SKILL.md writes.
+    expect(by["skill/summarize"]).toMatchObject({ title: { en: "Summarize notes", fr: "Summarize notes" }, sync: "unknown", health: "unknown", reason: "NotObserved" });
     // A summary is an agent's, from its chart; the other objects have none.
     expect(by["skill/summarize"].summary).toBeUndefined();
     expect(by["automation/daily"].summary).toBeUndefined();
     expect(by["automation/daily"]).toMatchObject({ title: { en: "Every morning", fr: "Chaque matin" }, sync: "unknown", health: "healthy", readAt: "2026-12-07T13:00:00.000Z" });
     // An automation whose `when` does not hold is not wanted.
     expect(by["automation/weekly"]).toBeUndefined();
-    expect(by["proof/alive/ran"]).toMatchObject({ health: "healthy", repairs: ["rerun"] });
+    // A proof with no title: the standard sentence of its check type, its fields filled in.
+    expect(by["proof/alive/ran"]).toMatchObject({ title: { en: "The automation daily ran in the last 26 h", fr: "L'automatisation daily a tourné dans les dernières 26 h" }, health: "healthy", repairs: ["rerun"] });
     expect(by["proof/alive/ran"].sync).toBeUndefined();
   });
 
@@ -137,6 +143,14 @@ describe("the server's alta.system/1 document", () => {
     expect(by["agent/brief"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(by["proof/alive/ran"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(doc.releases[0]).toMatchObject({ sync: "out-of-sync", health: "degraded" });
+    // The guard asks for the sign-in again (the machine switch is off): a todo, the provider's sign-in step, first.
+    expect(doc.todo.map((x: any) => [x.step, x.why, x.needs])).toEqual([["signin-need-claude", "SigninMissing", "person"], ["need-channel", "NeedUnmet", "person"]]);
+    expect(doc.todo[0].title.en).toMatch(/Claude/);
+  });
+
+  it("the proof passes again: its todo closes by itself", async () => {
+    await guard.guardOnce({ caps: {}, now: T + 600_000, check: async () => ({ status: "pass" }), run });
+    expect(readDoc().todo.map((x: any) => x.step)).toEqual(["need-channel"]);
   });
 
   it("an alive proof's health from the guard's readings", () => {
