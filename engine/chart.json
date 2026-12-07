@@ -137,30 +137,6 @@
     "install",
     "setup"
   ],
-  "values": {
-    "embeddings": {
-      "kind": "choice",
-      "label": {
-        "en": "How your memory is searched",
-        "fr": "Comment ta mémoire est cherchée"
-      },
-      "hint": {
-        "en": "A small model on this machine turns your notes into something searchable: nothing leaves it.",
-        "fr": "Un petit modèle sur cette machine rend tes notes cherchables : rien n'en sort."
-      },
-      "from": "answers.embeddings",
-      "default": "ollama",
-      "choices": [
-        {
-          "id": "ollama",
-          "label": {
-            "en": "On this machine (Ollama)",
-            "fr": "Sur cette machine (Ollama)"
-          }
-        }
-      ]
-    }
-  },
   "needs": {
     "mind": {},
     "channel": {}
@@ -257,7 +233,7 @@
       "do": "setup.alta-apply",
       "args": {
         "part": "memory",
-        "embeddings": "$embeddings"
+        "embeddings": "ollama"
       },
       "requires": [
         "machine",

@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
 import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
+import { chartToQuests, installability } from "../core/charts/quests";
+import { REF_HOSTS } from "../core/platform/platform";
 import { grantable, REPAIR_KINDS } from "../core/charts/repairs";
 import { EXECUTORS, WORKFLOWS } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -75,7 +77,7 @@ describe("Alta's own charts", () => {
   });
 });
 
-describe("alta-os: the base of the Mac is a part, the quest arguments are in the chart", () => {
+describe("alta-os: the base of the Mac is a part", () => {
   const os = load("engine");
   const quests = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
   const quest = (uid: string): any => quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);
@@ -93,14 +95,26 @@ describe("alta-os: the base of the Mac is a part, the quest arguments are in the
     expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
     expect(step.check).toEqual(os.parts[0].proof[0]);
   });
-  it("the memory part's embeddings come from the chart's value, which only offers what the engine runs locally", () => {
+  it("core.settle's memory step passes the memory part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
-    expect(memory.args.embeddings).toBe("$embeddings");
-    expect(os.values.embeddings).toMatchObject({ kind: "choice", from: "answers.embeddings", default: "ollama" });
-    expect(os.values.embeddings.choices.map((c: any) => c.id)).toEqual(["ollama"]);
-    expect(resolveRefs(memory.args, withDefaults(os.values, {}))).toEqual({ part: "memory", embeddings: "ollama" });
-    // The hand-written step passes the same choice until the quest is generated from the chart.
-    expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args.embeddings).toBe(os.values.embeddings.default);
+    expect(memory.args).toEqual({ part: "memory", embeddings: "ollama" });
+    expect(os.values).toBeUndefined();
+    expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args).toEqual(memory.args);
+  });
+  it("hosted: alta-os is not installable there at all, so base blocks nothing; the quest skips base and machine alike", () => {
+    // alta-os supports macOS only and says nothing of hosted: no part of it is planned in a hosted world, on the
+    // reference hosts (Linux) or on a hosted Mac. base is never planned alone in front of machine.
+    expect(installability(os, REF_HOSTS["hosted-free"])).toMatchObject({ ok: false, reason: "OsNotListed" });
+    expect(installability(os, REF_HOSTS["hosted-paid"])).toMatchObject({ ok: false, reason: "OsNotListed" });
+    expect(installability(os, { ...REF_HOSTS.local, mode: "hosted", has: [] })).toMatchObject({ ok: false, reason: "HostedNo" });
+    expect(installability(os, REF_HOSTS.local)).toEqual({ ok: true });
+    // Locally the generated quest runs base, then machine.
+    const ids = chartToQuests(os).quests[0].steps.map((s: any) => s.id);
+    expect(ids.indexOf("part-base")).toBeGreaterThan(-1);
+    expect(ids.indexOf("part-base")).toBeLessThan(ids.indexOf("part-machine"));
+    // The hand-written quest: base and machine are both local-only steps, skipped together in a hosted world.
+    const wake = quest("core.wake").steps;
+    for (const id of ["base", "machine"]) expect(wake.find((s: any) => s.id === id).host, id).toBe("local");
   });
 });
 
