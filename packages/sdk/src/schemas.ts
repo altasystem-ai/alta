@@ -425,7 +425,7 @@ const SYSTEM: Schema = obj({
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
     objects: arr({
       ...obj({
-        kind: { enum: [...OBJECT_KINDS] }, id: str({ pattern: SYS_OBJECT_ID }), title: SYS_TEXT(),
+        kind: { enum: [...OBJECT_KINDS] }, id: str({ pattern: SYS_OBJECT_ID }), title: SYS_TEXT(), summary: SYS_TEXT(),
         sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
         message: str({ pattern: "^[^\\r\\n]*\\S[^\\r\\n]*$", maxLength: 200 }), since: str({ pattern: SYS_DATE }),
         wanted: SYS_COMPARED(), seen: SYS_COMPARED(),

@@ -101,6 +101,21 @@ export function installed() {
   return out;
 }
 
+const isText = t => !!t && typeof t === "object" && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
+const text = t => ({ en: t.en, fr: t.fr });
+/**
+ * A chart's agents as the catalog shows them: `{ id, name, summary? }`, never their files, prompt or model. A system
+ * chart's main agent comes last; its name is a fixed word when the chart names it with a value (`$<id>`), as in the
+ * document of alta.system/1 (server/system/document.mjs).
+ */
+export function catalogAgents(c) {
+  const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string").map(a => ({
+    id: a.id, name: isText(a.name) ? text(a.name) : { en: a.id, fr: a.id }, ...(isText(a.summary) ? { summary: text(a.summary) } : {}),
+  }));
+  if (c?.kind === "system" && c.main) out.push({ id: "main", name: isText(c.main.name) ? text(c.main.name) : { en: "Main agent", fr: "Agent principal" } });
+  return out;
+}
+
 /** The catalog as the page reads it. */
 export function catalog(host) {
   const have = installed();
@@ -110,7 +125,7 @@ export function catalog(host) {
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price,
       installable: Q.installability(c, host, world()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
-      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, world(), host) } : {}),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, world(), host) } : {}), agents: catalogAgents(c),
     };
   });
 }

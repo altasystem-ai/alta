@@ -118,6 +118,27 @@
                   "additionalProperties": false,
                   "description": "What the object is, in words, in English and French."
                 },
+                "summary": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "In English."
+                    },
+                    "fr": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "In French."
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "fr"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Optional: one sentence on what the object does, in English and French, when its chart gives one (an agent's `summary`). Never its files, prompt or model."
+                },
                 "sync": {
                   "enum": [
                     "synced",
