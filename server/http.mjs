@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { STATIC } from "./lib/paths.mjs";
-import { CAPS } from "./lib/caps.mjs";
+import { CAPS, turnedOff } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 
 export const TOKEN = process.env.WORLD_TOKEN ?? randomBytes(24).toString("base64url");
@@ -68,7 +68,7 @@ export function handler(routes) {
           if (r.method !== req.method) continue;
           const params = r.match(url.pathname);
           if (!params) continue;
-          if (r.cap && !CAPS[r.cap]) return send(res, 403, { error: `${r.cap} is turned off; it needs the owner's go-ahead (start with --allow-${r.cap})`, cap: r.cap });
+          if (r.cap && !CAPS[r.cap]) return send(res, 403, turnedOff(r.cap));
           return await r.handler(req, res, url, params);
         }
         return send(res, 404, { error: "not found" });

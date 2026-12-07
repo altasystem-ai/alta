@@ -125,6 +125,7 @@ fake_eng = os.path.join(TMP, "engine")
 shutil.copytree(os.path.join(ENGINE, "lib"), os.path.join(fake_eng, "lib"), ignore=shutil.ignore_patterns("__pycache__"))
 os.makedirs(os.path.join(fake_eng, "scripts", "install"))
 shutil.copy(STEP, os.path.join(fake_eng, "scripts", "install", "alta-step"))
+shutil.copy(os.path.join(ENGINE, "scripts", "install", "alta-fresh-start"), os.path.join(fake_eng, "scripts", "install", "alta-fresh-start"))
 FAKE = r'''#!/usr/bin/env python3
 import json, os, sys, time
 a = sys.argv[1:]
@@ -188,8 +189,24 @@ t("mapping: every run is --part P --json --non-interactive, ALTA_HOSTING=later b
   c["argv"][:6] == ["plan", "--part", "machine", "--json", "--non-interactive"] + c["argv"][5:6] and "--yes" not in c["argv"]
   and c["hosting"] == "later", c)
 t("mapping: plan wrote no marker", not os.path.exists(mk("machine")))
+fresh_mk = lambda h: os.path.join(h, ".local", "state", "alta", "fresh-start.json")
+t("clean start: plan writes no note", not os.path.exists(fresh_mk(hm)))
 rc, j, so, se = step(["machine", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos", FAKE_CASE="fail")
+note = json.load(open(fresh_mk(hm))) if os.path.exists(fresh_mk(hm)) else {}
+t("clean start: machine apply notes a machine with no previous install clean before it writes (even if it then fails)",
+  note.get("schema") == "alta.fresh-start/1" and note.get("status") == "done" and note.get("clean") is True
+  and note.get("by") == "machine" and "backup" not in note and "clean start: no previous install" in se, (note, se))
 t("apply failed: exit 1, no marker", rc == 1 and not os.path.exists(mk("machine")), so + se)
+for os_ in ("linux", "macos"):
+    hp = home("previous-" + os_)
+    os.makedirs(os.path.join(hp, ".openclaw"), exist_ok=True)
+    open(os.path.join(hp, ".openclaw", "openclaw.json"), "w").write("{}\n")
+    rc, j, so, se = step(["machine", "apply"] + (["--untested-platform"] if os_ == "linux" else []), hp, script=FSTEP, ALTA_PLATFORM_OS=os_)
+    t(f"clean start ({os_}): never noted over a previous install; the part still runs",
+      not os.path.exists(fresh_mk(hp)) and rc == 0 and "a previous install is here" in se, se)
+hl = home("hosted-linux")
+rc, j, so, se = step(["machine", "apply", "--untested-platform"], hl, script=FSTEP, ALTA_PLATFORM_OS="linux")
+t("clean start (linux, a hosted world: no base step): machine apply notes it", rc == 0 and os.path.exists(fresh_mk(hl)), se)
 rc, j, so, se = step(["machine", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 mark = json.load(open(mk("machine"))) if os.path.exists(mk("machine")) else {}
 t("apply ok: --yes passed, marker written (part, status ok, at)",

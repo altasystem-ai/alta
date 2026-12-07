@@ -59,6 +59,13 @@ describe("sign-in flow: the closed lists", () => {
   it("a device code is spelled one character at a time", () => expect(spell("K7QM-4XPD")).toBe("K 7 Q M - 4 X P D"));
 });
 
+describe("sign-in flow: turned off by the owner", () => {
+  it("is blocked (`off`), never \"this version cannot\"", async () => {
+    const r = await play("turned-off", "claude", "link-code");
+    expect([r.s.state, r.s.block]).toEqual(["blocked", "off"]);
+  });
+});
+
 describe("sign-in flow: each kind ends on a proof", () => {
   it("link-code: link, code pasted (sent once, as a field), checking, proof", async () => {
     const r = await play("signin-link", "claude", "link-code", { codes: [CODE] });

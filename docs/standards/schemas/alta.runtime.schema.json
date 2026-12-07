@@ -140,6 +140,14 @@
             "none"
           ],
           "description": "How it offers mind.local: native, assisted or none."
+        },
+        "transcription": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers transcription: native, assisted or none."
         }
       },
       "required": [
@@ -154,7 +162,8 @@
         "permissions.tools",
         "exec.allowlist",
         "mind.choice",
-        "mind.local"
+        "mind.local",
+        "transcription"
       ],
       "additionalProperties": false,
       "description": "Every capability of the closed list, with its level."

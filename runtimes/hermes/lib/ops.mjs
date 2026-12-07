@@ -43,6 +43,7 @@ const MINDS = {
 export function bindValidate(i, manifest) {
   const p = [];
   const kinds = { mind: manifest.provides.mind, channel: manifest.provides.channel, browser: manifest.provides.browser };
+  if (i?.kind === "transcription") return ["kind transcription: Hermes does not transcribe voice notes with a program of this machine (capability transcription: none)"];
   if (!kinds[i?.kind]) return ["kind: mind, channel or browser"];
   if (!kinds[i.kind].includes(i.provider)) p.push(`provider: ${kinds[i.kind].join(", ") || "none on Hermes"}`);
   if (i.agent !== undefined && (!text(i.agent) || !AGENT.test(i.agent))) p.push("agent: an agent id");

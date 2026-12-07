@@ -423,6 +423,12 @@ kinds of interface are planned after launch and have no field yet: an agent that
 (AG-UI) and an agent that sends interface parts to draw (A2UI). The names stay free for them; a chart that uses them
 today is refused (`chart.need-kind`, `chart.unknown-key`).
 
+`transcription` is reserved as a future need kind: who turns voice notes into text (today only the runtime's own
+program of the machine, `provider: "local"`). The kinds of the runtime verb `bind` stay the need kinds, so
+`bind { kind: "transcription" }` already exists (alta-runtime §3) and a chart reaches it through the part executor
+`transcription.connect` (the module chart `local-transcription`). Written as a need today, it is refused
+(`chart.need-kind`).
+
 
 ## 4b. The runtime
 

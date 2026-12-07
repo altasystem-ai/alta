@@ -300,7 +300,8 @@
       "agent",
       "chart",
       "need",
-      "runtime"
+      "runtime",
+      "transcription"
      ]
     },
     {
@@ -469,6 +470,15 @@
      "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
      "when": "when `type` is `chart`"
+    },
+    {
+     "name": "check.local",
+     "anchor": "step-check-local",
+     "depth": 1,
+     "type": "true",
+     "required": true,
+     "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
+     "when": "when `type` is `transcription`"
     },
     {
      "name": "choices",
@@ -719,6 +729,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "transcription.connect",
       "connector.connect",
       "automation.run",
       "prefs.set",

@@ -18,7 +18,7 @@ export const RUNTIME_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** What a chart may ask of a runtime (closed, alta-runtime §2.1). */
 export const RUNTIME_CAPABILITIES = [
   "agent.persistent", "agent.files", "skills", "schedule", "channel", "browser", "mcp", "multi-agent",
-  "permissions.tools", "exec.allowlist", "mind.choice", "mind.local",
+  "permissions.tools", "exec.allowlist", "mind.choice", "mind.local", "transcription",
 ] as const;
 export type RuntimeCapability = (typeof RUNTIME_CAPABILITIES)[number];
 

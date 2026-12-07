@@ -88,6 +88,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       ipad: { net: "run", hosts: ["*.icloud.com"] },
       // modules/local-voice/install.sh: mlx-audio from PyPI, the Qwen3-TTS weights from Hugging Face; offline after.
       "local-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
+      // modules/local-transcription/install.sh: the whisper model from Hugging Face, once; offline after.
+      "local-transcription": { net: "install", hosts: ["huggingface.co", "*.huggingface.co"] },
       // modules/briefing: the brief is written by a model, with mail, calendar, weather and news, and delivered.
       briefing: { net: "run" },
       sunrise: { net: null }, rhythms: { net: null }, "people-digest": { net: null }, "external-drive-ingest": { net: null },

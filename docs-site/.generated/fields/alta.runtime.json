@@ -392,6 +392,19 @@
      ]
     },
     {
+     "name": "capabilities.transcription",
+     "anchor": "runtime-capabilities-transcription",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers transcription: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
      "name": "provides",
      "anchor": "runtime-provides",
      "depth": 0,

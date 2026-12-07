@@ -122,7 +122,7 @@ the result (what the player heard, read or was told); a state of the machine has
 | `backup { maxAgeHours?, restoreTested? }` | a backup younger than that exists; its restore test passed | server |
 | `host { mode }` | the world runs `local` or `hosted` | the core when it knows the host, else the server |
 | `part { id }` | a part of the Alta install is applied: `machine`, `mind`, `memory`, `agents`, `map`, `modules` (the engine's own marker) | server |
-| `fresh {}` | no previous OpenClaw or Alta OS install is active on this machine, or one was set aside by `setup.fresh-start` (its marker; engine/STEPS.md §7) | server |
+| `fresh {}` | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous OpenClaw or Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none (engine/STEPS.md §7). Unmarked: fails over a previous install, `unverifiable` on a clean machine | server |
 
 Each is declared in `server/checks/index.mjs`; until its file exists the server answers it `unverifiable` ("not in
 this version"). A result never carries an address, a token or an account name.

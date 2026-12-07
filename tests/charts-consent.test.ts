@@ -63,7 +63,8 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
     const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.video-editor.install");
     expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with your Claude subscription · change");
-  });
+    // Two waits for the game's cache to expire: more than the default 5 s on a busy machine.
+  }, 20_000);
 
   it("alta-os (a system chart): its need answer is the owner's default, in the engine's answers file", async () => {
     const c = await post("/api/charts/consent", { id: "alta-os" });

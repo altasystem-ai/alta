@@ -89,6 +89,7 @@ const QUEST_DEFS: Record<string, Schema> = {
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
           when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
+          when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
         ],
       })),
       choices: nullable(arr(obj({

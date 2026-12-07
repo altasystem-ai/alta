@@ -18,3 +18,11 @@ const on = name => flag(`--allow-${name}`) || (HOSTED && (name === "ask" || name
 
 export const CAPS = Object.freeze(Object.fromEntries(CAP_NAMES.map(n => [n, on(n)])));
 export const ALLOW_ASK = CAPS.ask;
+
+/**
+ * The answer to a request whose capability is off: 403 `{ error: "turned off", cap, flag }`. The word `turned off`
+ * says the owner of this server turned the action off (it was started without the flag), never that this server or
+ * this version cannot do it (404 `not in this version`, 409 `unsupported`): the page says so in its own words.
+ */
+export const TURNED_OFF = "turned off";
+export const turnedOff = cap => ({ error: TURNED_OFF, cap, flag: `--allow-${cap}` });

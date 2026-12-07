@@ -27,7 +27,7 @@ export const SECTIONS: Section[] = [
     name: "plan-card", tag: "alta-plan-card",
     lead: ["What a run would do, before anything is written: the list, the cost, the action.", "Ce qu'une action ferait, avant que rien ne soit écrit : la liste, le coût, l'action."],
     cells: p => [
-      ...["planned", "planning", "already", "blocked", "missing", "stale", "plan-error", "unavailable"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
+      ...["planned", "planning", "already", "blocked", "missing", "stale", "plan-error", "unavailable", "off"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
       { label: "details open", make: () => drawn("alta-plan-card", "planned", p, { details: "open" }) },
     ],
   },
