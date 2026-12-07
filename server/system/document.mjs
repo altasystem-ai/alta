@@ -14,11 +14,11 @@
 // `unknown` (`NotObserved`): never `healthy` without a proof. A connection (one per need) is synced when its release
 // has a binding for it, and takes its health from its provider's alive proof, which this chart carries or the
 // installed system chart does. An alive proof's health comes from the guard's readings.
-// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per step of the
-// chart's install quest, `part-<id>`, `need-<id>`, …) give health by the table of RFC 0004 §2 (`healthOf`): a part
+// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per part, keyed by its
+// install step, `part-<id>`, written by the run engine) give health by the table of RFC 0004 §2 (`healthOf`): a part
 // that is not `Ready` is listed (`proof part/<id>`) and gives its health to what it creates (the agent of
 // `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of
-// `skill.install`, the connection of its `runtime.bind` part or its need step, an alive proof that names the part).
+// `skill.install`, the connection of its `runtime.bind` part, an alive proof that names the part).
 // `todo` is core/system/todo.ts's, from the guard's stops and requests, the differences and the unfinished install
 // steps. Parts' `check`, `observedRevision` and `outside` come with their own lots; the ready and installed proofs are
 // read by no round, so they are not listed yet.
@@ -92,8 +92,8 @@ const names = (check, kind, id) =>
 const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
 
 /**
- * The conditions of a release record (alta-chart §14), by step of its install quest: `{ "<step id>": { state,
- * reason? } }`, what is not a condition left out. Nothing else of a condition is read (its `detail` is a line of a
+ * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
+ * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
  * program, never shown here).
  */
 export function stepConditions(record) {
@@ -101,7 +101,7 @@ export function stepConditions(record) {
   const cs = record?.conditions;
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
-    if (!S.isTodoStep(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
+    if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
     out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
   }
   return out;
@@ -144,7 +144,6 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
     for (const [pid, p] of parts) { for (const key of createdBy(p)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
-    for (const n of Object.keys(N.needsOf(raw ?? {}))) link(`connection/${n}`, `need-${n}`);
     for (const p of alive) if (typeof p.part === "string" && parts.has(p.part)) link(`proof/alive/${p.id}`, `part-${p.part}`);
     const installing = key => {
       const cs = stepsOf.get(key);

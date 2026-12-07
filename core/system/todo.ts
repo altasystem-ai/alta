@@ -14,13 +14,14 @@
 //      `chart.alive-part`). While the guard runs or waits for a repair, there is no todo.
 //   2. a difference (sync): an object `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` gives the step
 //      of the part that creates it; a connection with no provider gives its need step (`NeedUnmet`).
-//   3. the install is not finished: a step of the release record's conditions (alta-chart §14, keyed by step id) that
-//      waits for the owner (`NeedsInput`, `Blocked` but not `Busy`, `Planned`) or failed (`Failed`, `Drifted`), and a
-//      required value with no answer (`value-<id>`, `ValueMissing`).
+//   3. the install is not finished: a part whose condition in the release record (alta-chart §14, `part-<id>`, written
+//      by the run engine) waits for the owner (`NeedsInput`, `Blocked` but not `Busy`, `Planned`) or failed (`Failed`,
+//      `Drifted`), and a required value with no answer (`value-<id>`, `ValueMissing`). A need, a value or a sign-in
+//      step has no stored condition: what it waits for is read from the release and the objects.
 // A step the chart's install quest does not have is never a todo.
 
 import type { Chart, ChartPart } from "../charts/chart";
-import { CONDITION_REASONS, CONDITION_STATES, type ConditionState } from "../charts/conditions";
+import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
 import { needsOf, provider, PROVIDERS } from "../charts/needs";
 import { NEED_TITLE, partTitle } from "../charts/quests";
 import { repairClass, type StopReason } from "../charts/repairs";
@@ -56,8 +57,6 @@ const STOPS: readonly string[] = ["RepairGaveUp", "RepairFlapping", "RepairsPaus
 const SYNC_TODO: readonly string[] = ["ObjectModified", "PartDrift", "ObjectMissing"];
 /** The conditions of a step that wait for the owner or failed: what is left to do. */
 const OPEN_STATES: readonly ConditionState[] = ["NeedsInput", "Blocked", "Planned", "Failed", "Drifted"];
-/** The `why` of an unfinished step whose condition has no reason, by the kind of step (RFC 0004 §6). */
-const DEFAULT_WHY: Readonly<Record<string, Reason>> = { value: "ValueMissing", need: "NeedUnmet", signin: "SigninMissing", part: "PartFirst", ready: "ProofFails" };
 
 const t = (en: string, fr: string): Text => ({ en, fr });
 const isText = (x: unknown): x is Text => !!x && typeof x === "object" && typeof (x as Text).en === "string" && typeof (x as Text).fr === "string";
@@ -180,14 +179,15 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     if (p) add(`part-${p.id}`, o.reason, o.reason === "ObjectMissing" ? partNeeds(chart, p) : "person");
   }
 
-  // 3. The install is not finished: its conditions per step, then the required values with no answer.
+  // 3. The install is not finished: its parts' conditions (the only keys of `conditions`), then the required values
+  // with no answer.
   const conds = r.record.conditions;
   if (conds && typeof conds === "object" && !Array.isArray(conds)) {
     for (const [step, c] of Object.entries(conds as Record<string, { state?: unknown; reason?: unknown }>)) {
-      if (!c || typeof c !== "object" || !(CONDITION_STATES as readonly unknown[]).includes(c.state)) continue;
+      if (!PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !(CONDITION_STATES as readonly unknown[]).includes(c.state)) continue;
       if (!OPEN_STATES.includes(c.state as ConditionState) || c.reason === "Busy") continue;
-      const why = (CONDITION_REASONS as readonly unknown[]).includes(c.reason) ? c.reason : DEFAULT_WHY[step.split("-")[0]];
-      add(step, why, step.startsWith("part-") ? partNeeds(chart, parts.find(p => `part-${p.id}` === step)) : "person");
+      const why = (CONDITION_REASONS as readonly unknown[]).includes(c.reason) ? c.reason : "PartFirst";
+      add(step, why, partNeeds(chart, parts.find(p => `part-${p.id}` === step)));
     }
   }
   const given = withDefaults(chart.values as Record<string, Value> | undefined, r.record.values ?? {});

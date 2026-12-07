@@ -40,6 +40,7 @@ const K = await core("charts/catalog.ts");
 const RP = await core("charts/repairs.ts");
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
+const CONDS = await core("charts/conditions.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -533,6 +534,22 @@ export function unpin(id) {
   const { pinned, pinReason, ...rest } = r;
   writePrivate(releasePath(id), rest);
   return { ok: true, chart: id, version: r.version, pinned: false };
+}
+
+/**
+ * The condition of one part of the current revision (alta-chart §14, `conditions["part-<id>"]`), written by the run
+ * engine as the part's install step runs (server/charts/conditions.mjs): `{ state, reason?, since }`, `since` kept
+ * while the state and the reason stay the same. Written in place, atomically; nothing when the release is gone, being
+ * removed, or no longer the revision the run was planned for (`revision`). Returns the condition written, or null.
+ */
+export function setPartCondition(id, step, { state, reason }, { revision, now = new Date().toISOString() } = {}) {
+  const r = release(id);
+  if (!r || r.removing || !CONDS.PART_CONDITION_KEY.test(String(step)) || !CONDS.CONDITION_STATES.includes(state)) return null;
+  if (revision !== undefined && (r.revision ?? 1) !== revision) return null;
+  const all = r.conditions && typeof r.conditions === "object" && !Array.isArray(r.conditions) ? r.conditions : {};
+  const c = CONDS.nextCondition(all[step], state, reason, now);
+  writePrivate(releasePath(id), { ...r, conditions: { ...all, [step]: c } });
+  return c;
 }
 
 /** The owner asks to remove a chart: its remove quest appears. */
