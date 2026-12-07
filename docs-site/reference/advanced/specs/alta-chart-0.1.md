@@ -1190,7 +1190,9 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
 stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
 runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
-its `runtime { state: "alive" }` proof fails and runs `runtime.recover`.
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
+when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
+with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
@@ -1316,7 +1318,8 @@ Reasons (closed, each with English and French words in [`content/copy`](https://
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
-of its proofs).
+of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
+section 13, "The decision").
 
 Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-api/charts-conditions)):
 
@@ -1673,6 +1676,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
+| condition reasons | `Unreadable` (section 13, "The decision") |
 
 ## 20. Command line
 

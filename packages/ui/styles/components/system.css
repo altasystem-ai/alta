@@ -115,7 +115,6 @@
     display: flex; flex-direction: column; gap: var(--aui-space-1); margin: calc(-1 * var(--aui-space-2)) 0 0; font-size: var(--aui-text-sm);
   }
   :where([data-aui="system-drawer"]) > :where([data-part="why"]) > p { margin: 0; }
-  :where([data-aui="system-drawer"]) :where([data-part="why-message"]) { font-family: var(--aui-font-mono); font-size: var(--aui-text-xs); color: var(--aui-color-ink-soft); }
   :where([data-aui="system-drawer"]) :where([data-part="since"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) > :where([data-part="note"]) { margin: calc(-1 * var(--aui-space-3)) 0 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) > :where([data-part="act"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-4); }

@@ -154,6 +154,7 @@ export const en = {
   "reason.RuntimeMissing": "No runtime that can run it is installed here.",
   "reason.RuntimeLacks": "The runtime cannot do something it needs.",
   "reason.RuntimeDegraded": "Installed without a part the runtime cannot carry.",
+  "reason.Unreadable": "Its check has not been readable for more than a day.",
 
   // secret field
   "secret.label": "Secret",

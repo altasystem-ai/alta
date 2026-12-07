@@ -35,5 +35,6 @@
  "condition.reason.NeedUnmet": "No usable mind or channel fits what it asks.",
  "condition.reason.RuntimeMissing": "No runtime that can run it is installed or available here.",
  "condition.reason.RuntimeLacks": "The runtime of this world cannot do something it needs.",
- "condition.reason.RuntimeDegraded": "Installed without a part the runtime cannot carry."
+ "condition.reason.RuntimeDegraded": "Installed without a part the runtime cannot carry.",
+ "condition.reason.Unreadable": "Its check has not been readable for more than a day."
 }

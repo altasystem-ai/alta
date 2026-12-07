@@ -662,8 +662,8 @@ the document was computed (part `read`: "Read <date>"), with "demo" for the demo
 fresh.
 
 **Drawer.** Opened only by a click on a row (or `open="<key>"`). The kind (a chart: its kind and where it comes from),
-the name, its line, the two axes (a label, a mark, a word each), why (the reason in words, what the runtime said, since
-when, the date shown with or without a reason), the action (its todo's step), then sections: its todos (each its title,
+the name, its line, the two axes (a label, a mark, a word each), why (the reason in words and since
+when, the date shown with or without a reason; never the state's `message`, a technical detail), the action (its todo's step), then sections: its todos (each its title,
 then why and what it needs in words, part `row-note`: "A person must act", "It costs money", "It touches data"); a
 chart's contents (each a link that opens that object here) and its version, the revision running when it is not the
 installed one (`observedRevision`), pin and repair policy; an object's last repair (`lastRepair`, said by its kind and
@@ -687,7 +687,7 @@ attributes `tab`, `open`, `heading`, `outside`. Drawer: `view`, attribute `item`
 **Parts.** List: `tabs`, `tab`, `tab-word`, `tab-count`, `panel`, `loading`, `error`, `retry`, `empty`, `read`, `unread`, `group`,
 `group-title`, `rows`, `row-item`, `row`, `mark`, `row-words`, `row-name`, `row-role`, `row-word`, `drawer`. Drawer:
 `head`, `eyebrow`, `close`, `title`, `lead`, `axes`, `axis`, `axis-label`, `axis-value`, `axis-mark`, `axis-word`,
-`condition`, `why`, `why-words`, `why-message`, `since`, `note`, `act`, `action`, `action-note`, `section`,
+`condition`, `why`, `why-words`, `since`, `note`, `act`, `action`, `action-note`, `section`,
 `section-title`, `section-rows`, `section-row`, `row-mark`, `row-label`, `row-value`, `row-note`, `link`, `row-word`.
 
 **Accessibility.** Tabs with `role="tab"`, the arrows, Home and End move between them; the rows are buttons with

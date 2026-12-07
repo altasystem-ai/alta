@@ -123,17 +123,16 @@ export class AltaSystemDrawer extends AltaElement {
       this.text(state, this.t("system.notInstalled"));
     }
 
-    // Why: the reason in words, what the runtime said (its own words, in grey), since when (with or without a reason).
+    // Why: the reason in words and since when (with or without a reason). Never the state's `message`: a technical
+    // detail for the journal, not text for a person (alta-system-1 §1).
     let why: HTMLElement | null = null;
-    if (i.reason || i.message || i.since) {
+    if (i.reason || i.since) {
       why = this.node("why", "div", "why");
       let words: HTMLElement | null = null;
       if (i.reason) { words = this.node("why-words", "p", "why-words"); this.text(words, this.reasonWords(i.reason)); }
-      let said: HTMLElement | null = null;
-      if (i.message) { said = this.node("why-message", "p", "why-message"); this.text(said, i.message); }
       let since: HTMLElement | null = null;
       if (i.since) { since = this.node("since", "p", "since"); this.text(since, this.t("condition.since", { time: this.when(i.since) })); }
-      this.kids(why, [words, said, since]);
+      this.kids(why, [words, since]);
     }
 
     // The action: an event for the page, never a run from here.
