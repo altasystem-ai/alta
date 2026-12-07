@@ -45,8 +45,8 @@
         "id": "remarkable-cloud",
         "name": "reMarkable",
         "purpose": {
-          "en": "Delivers the brief to your reMarkable (or to your iPad, through iCloud).",
-          "fr": "Livre le brief sur ta reMarkable (ou sur ton iPad, par iCloud)."
+          "en": "Delivers the brief to the reMarkable (or to the iPad, through iCloud).",
+          "fr": "Livre le brief sur la reMarkable (ou sur l'iPad, par iCloud)."
         },
         "homepage": "https://my.remarkable.com",
         "hosts": [
@@ -68,8 +68,8 @@
         "id": "weather",
         "name": "wttr.in",
         "purpose": {
-          "en": "The day's weather for where you are.",
-          "fr": "La météo du jour là où tu es."
+          "en": "The day's weather where the owner is.",
+          "fr": "La météo du jour là où se trouve le propriétaire."
         },
         "hosts": [
           "wttr.in"
@@ -147,8 +147,8 @@
     "timezone": {
       "kind": "text",
       "label": {
-        "en": "Your time zone",
-        "fr": "Ton fuseau horaire"
+        "en": "The owner's time zone",
+        "fr": "Le fuseau horaire du propriétaire"
       },
       "from": "owner.timezone",
       "default": "",
@@ -196,8 +196,8 @@
     "score-log": {
       "kind": "text",
       "label": {
-        "en": "Your evening scores file",
-        "fr": "Ton fichier de notes du soir"
+        "en": "The evening scores file",
+        "fr": "Le fichier de notes du soir"
       },
       "default": "",
       "required": false,
