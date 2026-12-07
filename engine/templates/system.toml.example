@@ -17,6 +17,15 @@ kind = "person"
 # rewritten. Never a serial number or a user name.
 target = "m-4f9q2z"
 
+# Automatic repair (alta-chart §13, RFC 0004 §5c): the guard job passes --allow-repair only when this is true.
+# alta-bootstrap (O4) writes `allow_repair = true` when it is absent; write false to turn every automatic repair off
+# (never rewritten). `alta repairs pause` stops them at once without changing this file.
+allow_repair = true
+
+# The machine's repair policy: "auto" (the default when absent) repairs by itself what needs no person, no money and
+# no data, and reports it; "ask" asks before every repair, except one the owner granted (alta repairs grant).
+# repair = "auto"
+
 # The owner's OS repo (runtime checkout, never a worktree). ~ is expanded.
 os_repo = "~/alta_system/example-system/example-operating-system"
 

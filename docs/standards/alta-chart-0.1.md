@@ -1003,8 +1003,9 @@ Rules:
 
 ## 13. Repairs and standing grants
 
-A chart may say how some failures can be fixed. The owner may allow some of those fixes to run without being asked
-each time. The default is always to ask.
+A chart may say how some failures can be fixed. Under the machine's policy `auto` (the default) the guard repairs by
+itself, then reports, what is of the class `safe`; everything else is asked. Under `ask` every repair is asked, except
+one the owner allowed in advance (a standing grant). The installer turns the machine switch on (below).
 
 ```
 repairs: [ {
@@ -1102,7 +1103,8 @@ Rules of the grant:
 
 - **Explicit.** Each grant is one unticked box the owner ticks, on the consent screen at install ("Repairs I allow":
   `POST /api/charts/template` lists `repairs`, `POST /api/charts/install` takes `grants: [<repair id>]`), or later
-  with `alta repairs grant`. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
+  with `alta repairs grant`. A grant is the owner's override of `ask`: under `auto` it adds nothing to the class
+  `safe` and cannot allow another class. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
   adds the words "suggested by the author". There is no "allow all".
 - **Scoped.** Chart id, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
@@ -1121,9 +1123,32 @@ Rules of the grant:
   a request); `policy` is the policy that applied (the machine's, or `ask` for a proof whose part says so). An ask is
   written once per incident. No value, no argument beyond the declared ones, no output of the program.
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
-  reads, and every repair is asked. The job below passes it only when the owner wrote `allow_repair = true` in
-  `~/.config/alta/system.toml`; the installer never writes it.
+  reads, and every repair is asked. The job below passes it only when `~/.config/alta/system.toml` says
+  `allow_repair = true` (the boolean; any other value is off). The installer writes it (RFC 0004, owner's decision
+  D11), on the owner's machine and in a hosted world alike: `alta-bootstrap` O4 adds `allow_repair = true` when the
+  key is absent and never rewrites it, so `allow_repair = false`, written by the owner, turns every automatic repair
+  off for good. `paused` (`alta repairs pause`) stops them at once without touching the file.
 - A removed chart loses its grants. A grant never moves to another machine.
+
+### What the owner agrees to at install
+
+The consent step says, in one block per chart, what the chart repairs by itself and what is always asked (`repairPlan`
+and `repairLines`, `core/charts/repairs.ts`), under the machine's policy:
+
+```
+Fixed without asking, and reported:            Réparé sans demander, et signalé :
+- Restart Ollama                               - Relancer Ollama
+Always asked:                                  Toujours demandé :
+- Run morning-brief again: it may cost money.  - Refaire tourner morning-brief : ça peut coûter de l'argent.
+```
+
+A repair runs by itself when the policy is `auto`, its class is `safe`, and one `alive` proof that names it is not
+under a part that says `repair: "ask"`. Every other repair is asked, with why: a person must act (`person`), it may
+cost money (`money`), it touches the owner's data (`data`), its part is always asked (`part`), no proof calls for it
+(`no-proof`). Under `ask` the block has one heading: "Asked before it runs (this machine asks before every repair)".
+A line is the repair's `title`, else a sentence from its kind and arguments. `POST /api/charts/template` gives the
+policy as `repairPolicy` and, on each of `repairs`, `class`, `alone` and `asked`; `alta template` prints the block
+under the policy `auto` (a chart read with no machine) and its `--json` gives `repairPolicy` and `repairs`.
 
 ### The decision (`decideRepair`, pure, `core/charts/repairs.ts`)
 
@@ -1283,7 +1308,7 @@ the game, a dashboard, a phone):
 | In the chart | In the install plan |
 |---|---|
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
-| consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for", with the "Repairs I allow" boxes |
+| consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with your Claude subscription · change", "Morning brief will write to you on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |

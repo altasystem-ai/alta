@@ -199,8 +199,9 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 ```
 
 <p class="alta-api-caption">Keep a release at its version</p>

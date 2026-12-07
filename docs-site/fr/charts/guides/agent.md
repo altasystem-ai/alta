@@ -69,7 +69,7 @@ Une automatisation est créée éteinte. Une partie l'allume, après le oui du p
 
 ## 7. Les preuves et une réparation
 
-`ready` dit que le canal marche (`{ "type": "need", "id": "channel" }`, la preuve du fournisseur lié, quel qu'il soit) et que l'horaire est allumé ; `alive` vérifie toutes les heures que le brief a tourné dans les 26 dernières heures, et propose une réparation. Vois [laisser le propriétaire autoriser une réparation](/fr/charts/guides/repairs).
+`ready` dit que le canal marche (`{ "type": "need", "id": "channel" }`, la preuve du fournisseur lié, quel qu'il soit) et que l'horaire est allumé ; `alive` vérifie toutes les heures que le brief a tourné dans les 26 dernières heures, et propose une réparation. Vois [dire comment ton chart se répare](/fr/charts/guides/repairs).
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/proofs -->
 ```json [chart.json: proofs]

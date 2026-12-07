@@ -607,6 +607,30 @@ def target_step(cfg, apply):
     return True
 
 
+# Automatic repair (RFC 0004 §5c, owner's decision D11 of 7 December): the installer turns the machine switch on, on
+# the owner's Mac and in a hosted world alike. `allow_repair = true` in system.toml makes the guard job
+# (scripts/run/alta-guard) pass --allow-repair; the guard then repairs by itself what is of the class `safe` under the
+# policy `auto` (and, under `ask`, what the owner granted), and reports it. Written once, when absent; the owner's
+# `allow_repair = false` is kept (automatic repair off), and no other value is ever rewritten. `alta repairs pause`
+# stops every automatic repair at once without touching this file.
+def repair_switch_step(cfg, apply):
+    v = (cfg or {}).get("allow_repair")
+    if v is None:
+        R.line("DIFF", "O4 repair", f"turn automatic repair on: allow_repair = true in {config_path()} (the guard repairs "
+               "by itself only what needs no person, no money and no data, and reports it; allow_repair = false turns it off)")
+        if apply:
+            write_config({"allow_repair": True}, config_path())
+        return True
+    if v is True:
+        R.line("OK", "O4 repair", "automatic repair on (allow_repair = true)")
+    elif v is False:
+        R.line("OK", "O4 repair", "automatic repair off: the owner wrote allow_repair = false (kept)")
+    else:
+        R.line("WARN", "O4 repair", f"allow_repair = {v!r} in {config_path()} is not true or false: automatic repair stays "
+               "off; never rewritten")
+    return True
+
+
 PATH_KEYS = ("os_repo", "engine")
 
 
@@ -819,6 +843,9 @@ def owner_phase(opts, ctx):
                                                                          else f"os_repo {cfg.get('os_repo')} (adopt)"))
     if not target_step(ctx.get("cfg") if apply else cfg, apply):
         return False
+    repair_switch_step(ctx.get("cfg") if apply else cfg, apply)
+    if apply:
+        ctx["cfg"] = load_config()
 
     # O4 owner display name (briefing document titles; the slug is their fallback)
     if not owner_value("O4 name", "display_name", "Your name as shown in documents", os_full_name() or slug.capitalize(),
@@ -4581,13 +4608,14 @@ def s5_pulse(opts, ctx):
 def s5_guard(opts, ctx):
     """The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13): the engine LaunchAgent ai.altasystem.guard
     runs `alta-guard` every 5 minutes, which runs one round of the game server's guard (`node <world>/server/server.mjs
-    --guard-once`): it reads the alive proofs of the installed charts and runs only a repair the owner allowed, and
-    only when system.toml says `allow_repair = true` (the machine switch). No model, no Gateway needed. Without a
+    --guard-once`): it reads the alive proofs of the installed charts and runs only an allowed repair (policy `auto`:
+    a `safe` one; `ask`: one the owner granted), and only when system.toml says `allow_repair = true` (the machine
+    switch, written by O4). No model, no Gateway needed. Without a
     `world` in system.toml the round is skipped (one SKIP line in its log)."""
     logdir = os.path.join(HOME, ".local", "share", "lifecycle")
     r = s5_job(opts, "S5 guard", GUARD_JOB, os.path.join(LINK_DIR, "alta-guard"), logdir, "the guard loop every 5 min")
     if r == "loaded":
-        R.line("OK", "S5 guard", f"{GUARD_JOB} installed and loaded: it reads the alive proofs every 5 min, repairs only what the owner allowed")
+        R.line("OK", "S5 guard", f"{GUARD_JOB} installed and loaded: it reads the alive proofs every 5 min, repairs by itself only what is safe or granted, and reports it")
         return "ok"
     return r
 

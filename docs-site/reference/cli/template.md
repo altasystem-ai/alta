@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta template: what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan)."
+description: "alta template: what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan)."
 ---
 
 
 # `alta template`
 
-What installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan).
+What installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan).
 
 <div class="alta-api">
 <div class="alta-api-text">
@@ -104,8 +104,9 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 ```
 
 <p class="alta-api-caption">On a hosted machine</p>
@@ -140,8 +141,9 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 ```
 
 <p class="alta-api-caption">As the game shows it</p>
@@ -186,6 +188,20 @@ alta template my-agent --json
   "installable": {
     "ok": true
   },
+  "repairPolicy": "auto",
+  "repairs": [
+    {
+      "id": "need-claude-again",
+      "kind": "signin.again",
+      "title": {
+        "en": "Sign in to Claude again",
+        "fr": "Te reconnecter à Claude"
+      },
+      "class": "person",
+      "alone": false,
+      "asked": "person"
+    }
+  ],
   "runtime": {
     "required": [
       {

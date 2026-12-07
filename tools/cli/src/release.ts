@@ -20,7 +20,7 @@ import { chartToQuests, installability, networkLines } from "../../../core/chart
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
 import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
 import { riskLines, riskOf } from "../../../core/charts/risk";
-import { repairKind } from "../../../core/charts/repairs";
+import { repairLines, repairPlan } from "../../../core/charts/repairs";
 import { chosenProblems, withDefaults } from "../../../core/charts/values";
 import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/platform";
 import type { QuestFragment } from "../../../core/quests/standard";
@@ -82,12 +82,10 @@ export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: 
   }));
   const proofs = steps.filter(s => s.check && (String(s.id).startsWith("part-") || String(s.id).startsWith("ready-")));
   if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
-  // Repairs I allow: every box starts unticked; the owner ticks one later with `alta repairs grant <chart> <repair>`.
-  const reps = (expandChart(c, bindings).repairs ?? []) as Json[];
-  if (reps.length) lines.push("repairs (none allowed until you say so):", ...reps.map(r => {
-    const k = repairKind(r.kind);
-    return `  ${String(r.id).padEnd(20)} ${String(r.kind).padEnd(18)} ${k?.grant === "yes" ? "(you may allow it)" : k?.grant === "not-yet" ? "(asked: not offered yet)" : "(always asked)"}${r.suggest ? "  suggested by the author" : ""}`;
-  }));
+  // What the consent step says of repairs (RFC 0004 section 5c): what runs by itself and is reported, what is always
+  // asked. A chart is read here with no machine: under the policy auto, the default on every machine.
+  const fix = repairLines(repairPlan(expandChart(c, bindings), "auto")).en;
+  if (fix.length) lines.push("repairs (policy auto, the default):", ...fix.map(x => `  ${x}`));
   return lines;
 }
 
@@ -144,7 +142,7 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   // runtime chart itself installs its own runtime: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "quest-pack" || chart.kind === "universe" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
   const plan = o.renderer === "game" ? gameLines(fragment) : planLines(chart, values, fragment, can, host, bindings);
   if (rt && o.renderer !== "game") plan.splice(1, 0, ...runtimeLines(chart as never, rt));
   io.out(plan.join("\n").replace(/\n+$/, ""));

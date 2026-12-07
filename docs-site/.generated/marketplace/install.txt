@@ -18,7 +18,8 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 
 Nothing changed. Run it again with --yes to install: each part runs as planned above, nothing else.

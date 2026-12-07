@@ -69,7 +69,7 @@ An automation is created off. A part turns it on, after the owner's yes.
 
 ## 7. The proofs and a repair
 
-`ready` says the channel works (`{ "type": "need", "id": "channel" }`, the proof of whichever provider is bound) and the schedule is on; `alive` checks every hour that the brief ran in the last 26 hours, and offers a repair. See [let the owner allow a repair](/charts/guides/repairs).
+`ready` says the channel works (`{ "type": "need", "id": "channel" }`, the proof of whichever provider is bound) and the schedule is on; `alive` checks every hour that the brief ran in the last 26 hours, and offers a repair. See [say how your chart repairs itself](/charts/guides/repairs).
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/proofs -->
 ```json [chart.json: proofs]

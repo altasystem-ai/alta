@@ -13,3 +13,8 @@ Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
 A besoin de services en ligne pour marcher.
 - Claude : Il pense avec ton abonnement Claude : ce que tu demandes part chez Claude. Il faut un compte payant. Ce qui sort de ta machine : ce que tu demandes.
 - Telegram : Il t'écrit sur Telegram. Il faut un compte. Ce qui sort de ta machine : des messages.
+
+Toujours demandé :
+- Te reconnecter à Claude : il faut que tu agisses.
+- Reconnecter Telegram : il faut que tu agisses.
+- Appairer Telegram de nouveau : il faut que tu agisses.

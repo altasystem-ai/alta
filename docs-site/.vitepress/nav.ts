@@ -78,7 +78,7 @@ const CHARTS: Item[] = [
       { text: t("Say what your chart needs online", "Dire ce que ton chart utilise en ligne"), link: "/charts/guides/declare-services" },
       { text: t("Sign in to a site for your agent", "Connecter ton agent à un site"), link: "/charts/guides/browser-signin" },
       { text: t("Browse the catalog in the game", "Parcourir le catalogue dans le jeu"), link: "/charts/guides/catalog" },
-      { text: t("Let the owner allow a repair", "Laisser la personne autoriser une réparation"), link: "/charts/guides/repairs" },
+      { text: t("Say how your chart repairs itself", "Dire comment ton chart se répare"), link: "/charts/guides/repairs" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
       { text: t("Coming from Helm", "Si tu viens de Helm"), link: "/charts/guides/from-helm" },
     ],
