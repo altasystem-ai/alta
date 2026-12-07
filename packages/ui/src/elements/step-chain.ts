@@ -6,8 +6,14 @@
 //   signin   <alta-signin> over its own sign-in flow
 //   value    <alta-choice-group>; the answer is kept and may bring other steps in (`when`)
 //   proof    a check to read (or the owner's word)
-//   consent  <alta-agreement mode="consent">
+//   consent  <alta-agreement mode="consent">; a chart's consent (RFC 0003): what it asks for, then an explicit yes
 //   require  a link to the quest to do first
+//
+// A step a chart generates for a quest with `from` (its `release`: consent, need-<id>, value-<id>) sends its answer to
+// the chart's release through the client (POST /api/charts/consent, /api/charts/answer), never to the save; a refusal
+// is said under it and nothing is kept. Done, a need with more than one provider or a value has a Change button (full
+// density only): it reopens the choice or the field, and the new answer goes to the release the same way while it is
+// not Ready (`alta-step-change`; the page reads the server again).
 //
 // Density `brief` (the panel on demand): only the step to do now, its title and its own elements in their brief
 // density; its `hint` is not drawn (it is the guide's line, given with `alta-step-need`). In both densities the chain
@@ -17,7 +23,7 @@
 // what it did). When a step is proven, the focus goes to the next step's primary action, only if it was in the chain.
 import { splitHosts } from "../../../../core/runs/signin";
 import {
-  chainMachine, chainSteps, createRunStore, createSigninStore, run as start, runNeed, signinNeed, stepState, textOf,
+  AltaError, TURNED_OFF, chainMachine, chainSteps, createRunStore, createSigninStore, run as start, runNeed, signinNeed, stepState, textOf,
   type AltaClient, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -58,9 +64,9 @@ export class AltaStepChain extends AltaElement {
   static component = "step-chain";
   static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
   private _quest?: ChainQuestInput;
-  private watching?: { id: string; off: () => void };
+  private watching?: { id: string; h?: unknown; off: () => void };
   private lastNeed = "";
-  /** The answers given so far (`answers.wake.mind`): they decide which steps apply, and fill forms. */
+  /** The answers given so far (`answers.<quest>.<key>`): they decide which steps apply, and fill forms. */
   answers: Record<string, unknown> = {};
   /** Steps already proven when the chain is drawn. */
   done?: string[];
@@ -107,6 +113,8 @@ export class AltaStepChain extends AltaElement {
     for (const id of fresh) this.chain.send({ type: "done", id, value: steps.find(x => x.id === id)?.value });
     if (fresh.length && hadFocus) this.focusCurrent();
   }
+  /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
+  needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */
   rehost(id: string) { this.hosted.get(id)?.stop(); this.hosted.delete(id); this.requestRender(); }
 
@@ -156,16 +164,19 @@ export class AltaStepChain extends AltaElement {
       });
       // A choice picked in a done step reopened to change it: the step folds again (another answer is the page's to
       // keep), so its head opens it the next time. The same answer picked again changes nothing and is not an event
-      // of the group: its click folds the step too.
-      const foldIfOpen = (from: EventTarget | null) => {
+      // of the group: its click folds the step too (a chart's answer as well: nothing to keep).
+      const foldIfOpen = (from: EventTarget | null, same = false) => {
         const step = (from as HTMLElement | null)?.closest?.<HTMLElement>('[data-part="step"]');
-        if (step?.closest("alta-step-chain") === this && step.dataset.step === this.chain.get().open) this.chain.send({ type: "fold" });
+        if (step?.closest("alta-step-chain") !== this || step.dataset.step !== this.chain.get().open) return;
+        // A chart's answer folds once the release kept it (keep), not on the click.
+        if (!same && this.chain.get().steps.find(x => x.id === step.dataset.step)?.release) return;
+        this.chain.send({ type: "fold" });
       };
       this.addEventListener("alta-picked", e => foldIfOpen(e.target));
       // Read before the group handles the click (capture): only the answer it already had.
       this.addEventListener("click", e => {
         const c = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-part="choice"][aria-checked="true"]');
-        if (c) foldIfOpen(c);
+        if (c) foldIfOpen(c, true);
       }, true);
     }
   }
@@ -188,7 +199,7 @@ export class AltaStepChain extends AltaElement {
       this.chain.send({ type: "load", steps: this.stepsOf(this._quest, done), keep: true });
     }
     // The answer the step gave (a choice picked, a value typed), for a page that keeps the answers itself.
-    this.emit("alta-step-done", { step: id, proof: step.proof ?? "machine", ...(o.answer ? { answer: { key: o.answer[0], value: o.answer[1] } } : {}) });
+    this.emit("alta-step-done", { step: id, proof: step.proof ?? "machine", ...(o.answer ? { answer: { key: o.answer[0], value: o.answer[1] } } : {}), ...(step.release ? { release: step.release } : {}) });
     if (this.chain.get().state === "complete") this.emit("alta-chain-complete", { quest: this._quest?.id });
     if (hadFocus) this.focusCurrent();
   }
@@ -303,18 +314,44 @@ export class AltaStepChain extends AltaElement {
         };
       }
       case "value": {
+        const note = el<HTMLParagraphElement>("p", "release-note", { role: "status" });
+        if (step.release && !step.choices?.length) {
+          // A chart's value to type (its field, no run): the answer goes to the release.
+          const form = el<HTMLElement & { schema?: unknown; answers?: unknown; host?: unknown }>("alta-values-form", "values");
+          form.schema = step.inputs; form.answers = this.answers; form.host = this.hostOf;
+          const key = (step.inputs?.[0] as { id?: string } | undefined)?.id ?? "";
+          form.addEventListener("alta-values-submit", e => {
+            const v = (e as CustomEvent).detail.values?.[key];
+            if (v === undefined || v === "") return;
+            void this.keep(step, String(v), String(v), note);
+          });
+          return { nodes: [form, note], stop() {}, need: () => "input" };
+        }
         const g = el<HTMLElement & { choices?: unknown; host?: unknown }>("alta-choice-group", "choices", { label: textOf(step.title, this.langOf) });
         g.choices = step.choices; g.host = this.hostOf;
-        const cur = step.saves ? this.answers[step.saves] : undefined;
+        const cur = step.answer ?? (step.saves ? this.answers[step.saves] : undefined);
         if (typeof cur === "string") g.setAttribute("value", cur);
         g.addEventListener("alta-picked", e => {
           const id = (e as CustomEvent).detail.id as string;
           const c = (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === id);
-          this.finish(step.id, { value: c ? textOf(c.label, this.langOf) : id, ...(step.saves ? { answer: [step.saves, id] as [string, unknown] } : {}) });
+          const shown = c ? textOf(c.label, this.langOf) : id;
+          if (step.release) { void this.keep(step, id, shown, note); return; }
+          this.finish(step.id, { value: shown, ...(step.saves ? { answer: [step.saves, id] as [string, unknown] } : {}) });
         });
-        return { nodes: [g], stop() {}, need: () => "choose" };
+        return { nodes: step.release ? [g, note] : [g], stop() {}, need: () => "choose" };
       }
       case "consent": {
+        if (step.release) {
+          // A chart's consent: what it asks for (the step's hint, as the server writes it), then an explicit yes.
+          const asks = el<HTMLParagraphElement>("p", "consent-text");
+          asks.textContent = textOf(step.hint, this.langOf);
+          const yes = (step.choices as { label?: Text }[] | undefined)?.[0]?.label;
+          const b = el<HTMLButtonElement>("button", "action", { type: "button", "data-variant": "primary" });
+          b.textContent = yes ? textOf(yes, this.langOf) : this.t("agree.consent.approve");
+          const note = el<HTMLParagraphElement>("p", "release-note", { role: "status" });
+          b.addEventListener("click", () => void this.keep(step, undefined, undefined, note));
+          return { nodes: [asks, b, note], stop() {}, need: () => "agree" };
+        }
         const a = el<HTMLElement & { asks?: unknown }>("alta-agreement", "consent", { mode: "consent" });
         a.addEventListener("alta-agree", () => this.finish(step.id));
         return { nodes: [a], stop() {} };
@@ -405,13 +442,25 @@ export class AltaStepChain extends AltaElement {
       const words = this.node(k(`words-${step.id}`), "span", "step-words");
       this.kids(words, [title, value]);
       this.kids(head, [words, seal]);
+      // Done, an answer that can change (a chart's need or value): its own button next to the head.
+      let change: HTMLElement | null = null;
+      if (st === "done" && step.change) {
+        change = this.button(k(`change-${step.id}`), "change", () => this.change(step.id));
+        this.data("variant", "quiet", change);
+        this.text(change, this.t("chain.change"));
+        this.attr(change, "aria-label", this.t("chain.changeTitle", { title: textOf(step.title, lang) }));
+        this.attr(change, "aria-expanded", String(open));
+      }
+      const headRow = change ? this.node(k(`headrow-${step.id}`), "div", "step-headrow") : null;
+      if (headRow) this.kids(headRow, [head, change]);
 
       let body: HTMLElement | null = null;
       if (open) {
         body = this.node(k(`body-${step.id}`), "div", "step-body", { id: bodyId });
         const kids: Node[] = [];
         // voice="outside": a guide says the hint elsewhere (the panel on demand), so only the step's own line is drawn.
-        const hint = this.getAttribute("voice") === "outside" ? undefined : step.hint;
+        // A chart's consent draws its hint in its body (what it asks for), not as a line.
+        const hint = this.getAttribute("voice") === "outside" || (step.kind === "consent" && step.release) ? undefined : step.hint;
         if (st === "current" && (step.why || hint)) {
           if (this.plainLine) {
             // line="plain": the sentence alone, no speaker, no avatar, no typing.
@@ -430,11 +479,11 @@ export class AltaStepChain extends AltaElement {
       let locked: HTMLElement | null = null;
       if (st === "locked" && step.locked) { locked = this.node(k(`locked-${step.id}`), "p", "locked-reason"); this.text(locked, textOf(step.locked, lang)); }
       const main = this.node(k(`main-${step.id}`), "div", "step-main");
-      this.kids(main, [head, locked, body]);
+      this.kids(main, [headRow ?? head, locked, body]);
       this.kids(li, [rail, main]);
       return li;
     });
-    for (const key of [...this.nodes.keys()]) if (/^(step|mark|conn|rail|head|title|value|seal|words|body|why|locked|main)-/.test(key) && !keep.has(key)) this.nodes.delete(key);
+    for (const key of [...this.nodes.keys()]) if (/^(step|mark|conn|rail|head|headrow|change|title|value|seal|words|body|why|locked|main)-/.test(key) && !keep.has(key)) this.nodes.delete(key);
     this.kids(list, items);
 
     this.root([list, this.said(s, lang), ...(this.slotted("after") ?? [])]);
@@ -481,12 +530,17 @@ export class AltaStepChain extends AltaElement {
   /** Follows the current step's flow, and says what it needs of the person when that changes. */
   private sayNeed(s: ChainS) {
     const id = s.current;
-    if (this.watching?.id !== id) {
+    const h = id ? this.hosted.get(id) : undefined;
+    // Another step, or its flow made since (the first render may come before it): follow that one.
+    if (this.watching?.id !== id || this.watching?.h !== h) {
       this.watching?.off();
-      const h = id ? this.hosted.get(id) : undefined;
-      this.watching = id ? { id, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
+      this.watching = id ? { id, h, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
     }
-    if (!id) return;
+    if (!id) {
+      // Nothing to do now (every step left waits, or steps aside): the panel is told it needs nothing.
+      if (this.lastNeed !== ":none") { this.lastNeed = ":none"; this.emit("alta-step-need", { step: "", need: "none" }); }
+      return;
+    }
     const need = this.need;
     const key = `${id}:${need}`;
     if (key === this.lastNeed) return;
@@ -500,5 +554,57 @@ export class AltaStepChain extends AltaElement {
     if (id === s.current) { this.focusCurrent(); return; }
     if (s.open !== id) this.emit("alta-step-open", { step: id });
     this.chain.send(s.open === id ? { type: "fold" } : { type: "open", id });
+  }
+
+  /** Reopens a done step whose answer can change (its Change button): its choice or its field, the focus on it. */
+  change(id: string) {
+    const s = this.chain.get();
+    const step = s.steps.find(x => x.id === id);
+    if (!step?.done || !step.change) return;
+    if (s.open === id) { this.chain.send({ type: "fold" }); return; }
+    this.emit("alta-step-open", { step: id });
+    this.chain.send({ type: "open", id });
+    const until = Date.now() + 2000;
+    const tryIt = () => {
+      const t = this.nodes.get(`body-${id}`)?.querySelector<HTMLElement>('[data-part="choice"][tabindex="0"], [data-part="control"]');
+      if (t) t.focus(); else if (Date.now() < until) setTimeout(tryIt, 40);
+    };
+    setTimeout(tryIt, 0);
+  }
+
+  /**
+   * Sends a chart's answer (RFC 0003 §7): the consent, a need's provider or a value. Kept: a step not done yet is
+   * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). Refused:
+   * said in `note`, nothing kept.
+   */
+  private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement) {
+    const r = step.release;
+    if (!r) return;
+    const client = this.clientOf;
+    delete note.dataset.refused;
+    note.textContent = this.t("chain.sending");
+    try {
+      if (client) {
+        if ("consent" in r) await client.chartConsent(r.chart);
+        else if ("need" in r) await client.chartAnswer({ id: r.chart, need: r.need, provider: String(answer) });
+        else await client.chartAnswer({ id: r.chart, value: r.value, answer });
+      }
+    } catch (e) {
+      const err = e instanceof AltaError ? e : undefined;
+      note.dataset.refused = "";
+      note.textContent = err?.status === 403 && err.code === TURNED_OFF ? this.t("chain.notKept.off")
+        : err?.status === 409 && /ready/i.test(err.code) ? this.t("chain.notKept.ready")
+        : this.t("chain.notKept", { why: err?.code ?? "error" });
+      return;
+    }
+    note.textContent = "";
+    const now = this.chain.get().steps.find(x => x.id === step.id);
+    if (now?.done) {
+      this.chain.send({ type: "load", keep: true, steps: this.chain.get().steps.map(x => (x.id === step.id ? { ...x, ...(shown !== undefined ? { value: shown } : {}), ...(answer !== undefined ? { answer } : {}) } : x)) });
+      this.chain.send({ type: "fold" });
+      this.emit("alta-step-change", { step: step.id, release: r, ...(answer !== undefined ? { answer } : {}) });
+      return;
+    }
+    this.finish(step.id, { ...(shown !== undefined ? { value: shown } : {}) });
   }
 }

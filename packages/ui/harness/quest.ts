@@ -1,5 +1,5 @@
-// "Wake your Daemon" played whole in the harness: the real quest's steps (content/branches.json), a fake client that
-// plans each step with its own card, runs it, signs in and proves it. Nothing talks to a server.
+// "Wake your Daemon" played whole in the harness: the real quest's steps (content/branches.json, rendered from the
+// chart alta-os as a Mac server serves them), a fake client that plans each step with its own card, runs it, signs in and proves it. Nothing talks to a server.
 import { phasePercent, type PlanCard } from "../../../core/runs/card";
 import { executorPhases } from "../../../core/runs/executors";
 import type { Host } from "../../../core/platform/platform";
@@ -13,8 +13,8 @@ const L = (en: string, fr: string) => ({ en, fr });
 export const LOCAL_MAC: Host = { ...BIG_MAC, has: [...REF_HOSTS.local.has] };
 
 export const CARDS: Record<string, PlanCard> = {
-  base: BASE_CARD,
-  machine: {
+  "part-base": BASE_CARD,
+  "part-machine": {
     title: L("Bring in OpenClaw and its tools", "Fais venir OpenClaw et ses outils"),
     items: [
       { name: "OpenClaw", what: L("your Daemon's home", "la maison de ton Daemon") },
@@ -25,11 +25,11 @@ export const CARDS: Record<string, PlanCard> = {
     command: "openclaw setup --tools gh,jq,ripgrep --home ~/Daemon",
     undo: { how: "auto", text: L("Any time, from Settings.", "Quand tu veux, depuis les réglages.") },
   },
-  "connect-claude": {
+  "part-bind-need-mind": {
     title: L("Let OpenClaw think with Claude", "Laisse OpenClaw penser avec Claude"),
     items: [{ name: "OpenClaw", what: L("uses your Claude account", "utilise ton compte Claude") }], duration: L("1 min", "1 min"), ways: ["page"],
   },
-  "mind-ready": {
+  "part-mind": {
     title: L("Give it a mind", "Donne-lui un esprit"),
     items: [
       { name: L("Its main agent", "Son agent principal"), what: L("the one you talk to", "celui à qui tu parles") },
@@ -38,8 +38,8 @@ export const CARDS: Record<string, PlanCard> = {
     ],
     duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), phases: executorPhases("setup.alta-apply", { part: "mind" }, undefined, "openclaw"), ways: ["page"],
   },
-  name: {
-    title: L("Name your Daemon", "Nomme ton Daemon"),
+  "part-main": {
+    title: L("Give it this name", "Donne-lui ce nom"),
     items: [{ name: L("OpenClaw's settings", "Les réglages d'OpenClaw"), what: L("its name", "son nom") }], duration: L("a few seconds", "quelques secondes"), ways: ["page"],
   },
 };
@@ -72,13 +72,14 @@ export function questClient(o: { slow?: boolean; run?: "hold" | "fail" | "unveri
   const sc: Scenario = {
     plan: (t: Target, n) => {
       planned = "step" in t ? t.step : "";
-      const card = planned.startsWith("signin-") ? signinCard(planned.slice(7), planned === "signin-codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
+      const tool = planned.replace(/^signin-(need-)?/, "");
+      const card = planned.startsWith("signin-") ? signinCard(tool, tool === "codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
       return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
     },
     views: (n, id, c) => {
       const step = (runStep[id] ??= planned);
       const k = o.slow ? 2 : 1;
-      if (step === "signin-claude") {
+      if (step === "signin-need-claude") {
         const live = (phase: "starting" | "link" | "code" | "checking") => ({ id, executor: "signin.cli", state: "running" as const, live: { flow: "link-code", phase, label: L("Claude", "Claude"), product: "Claude Code", url: "https://claude.ai/oauth/authorize?code=true&client_id=demo", host: "claude.ai" } });
         if (n < 1) return live("starting");
         if (c.codes < 1) return live(n < 2 ? "link" : "code");
@@ -88,7 +89,7 @@ export function questClient(o: { slow?: boolean; run?: "hold" | "fail" | "unveri
       if (o.run === "hold") { const v = going(id, step, 1, ""); return { ...v, progress: v.progress && { ...v.progress, percent: 42 }, log: HOLD_LOG }; }
       if (o.run === "fail" && n >= 1) return { id, executor: "setup", state: "failed", log: [...HOLD_LOG, { at: "", msg: "curl: (6) Could not resolve host: github.com" }], result: { ok: false, changed: false, fails: [{ text: L("Couldn't download it: this Mac isn't reaching the internet.", "Téléchargement impossible : ce Mac n'atteint pas internet.")[new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en"] }], error: "curl: (6) Could not resolve host: github.com" } };
       if (n < 1 * k) return going(id, step, 1, "Starting");
-      if (n < 2 * k) return going(id, step, 2, step === "base" ? "Installing Git and Python 3.13" : "Working");
+      if (n < 2 * k) return going(id, step, 2, step === "part-base" ? "Installing Git and Python 3.13" : "Working");
       return ok(id);
     },
     proofs: o.run === "unverifiable" ? [...Array(POLL.unverifiableTries).fill("unverifiable"), "pass"] : ["pass"],

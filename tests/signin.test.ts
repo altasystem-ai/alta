@@ -10,6 +10,8 @@ import { runArgsProblems } from "../core/runs/executors";
 import { explain } from "../packages/sdk/src/explain";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import branches from "../content/branches.json";
+import { chartToQuests } from "../core/charts/quests";
+import { REF_HOSTS } from "../core/platform/platform";
 import { calls, FAKES, startServer, type Running } from "./helpers/server";
 
 const { verdict } = await import("../server/checks/model.mjs" as any);
@@ -63,18 +65,21 @@ describe("the standard: signin, model, seen, run.args", () => {
     expect(ev({ "trailer:claw": true })).toBe("done");
     expect(ev({ "intro:core.wake": true })).toBe("open");
   });
-  it("core.wake declares its sign-in with these fields, one pair per mind: the sign-in in the page anywhere, OpenClaw's own on the local host", () => {
+  it("core.wake renders its sign-ins from alta-os, one pair per mind: the sign-in in the page anywhere, the bind into the runtime", () => {
     const wake = (branches as any).branches.find((b: any) => b.id === "core").quests.find((q: any) => q.id === "wake");
-    const byId = Object.fromEntries(wake.steps.map((s: any) => [s.id, s]));
-    expect(byId.film.check).toEqual({ type: "seen", key: "trailer" });
-    expect(byId["signin-claude"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "claude", flow: "link-code" } }, check: { type: "signin", tool: "claude" }, when: { answer: "answers.wake.mind", equals: "claude" } });
-    expect(byId["signin-claude"].host).toBeUndefined();
-    expect(byId["signin-codex"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "codex", flow: "device-code", hosts: "auth.openai.com" } }, check: { type: "signin", tool: "codex" } });
-    expect(byId["connect-claude"].host).toBe("local");
-    expect(byId["connect-codex"]).toMatchObject({ run: { do: "runtime.bind", args: { kind: "mind", provider: "codex" } }, check: { type: "model", mind: "codex" } });
-    // No runtime named in its words: the runtime's name is its manifest's, on the plan card.
-    for (const id of ["connect-claude", "connect-codex"]) expect(JSON.stringify([byId[id].title, byId[id].hint])).not.toMatch(/OpenClaw/);
-    expect(byId["local-model"].check).toEqual({ type: "model", mind: "local" });
+    const own = Object.fromEntries(wake.steps.map((s: any) => [s.id, s]));
+    expect(own.film.check).toEqual({ type: "seen", key: "trailer" });
+    expect(wake.from).toMatchObject({ chart: "alta-os", needs: ["mind"] });
+    const os = JSON.parse(readFileSync(join(__dirname, "..", "engine", "chart.json"), "utf8"));
+    const steps = (mind: string) => Object.fromEntries(chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind } } }).quests[0].steps.map((s: any) => [s.id, s]));
+    const claude = steps("claude"), codex = steps("codex");
+    expect(claude["signin-need-claude"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "claude", flow: "link-code" } }, check: { type: "signin", tool: "claude" } });
+    expect(claude["signin-need-claude"].host).toBeUndefined();
+    expect(codex["signin-need-codex"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "codex", flow: "device-code", hosts: "auth.openai.com" } }, check: { type: "signin", tool: "codex" } });
+    expect(codex["part-bind-need-mind"]).toMatchObject({ run: { do: "runtime.bind", args: { kind: "mind", provider: "codex" } }, check: { type: "model", mind: "codex" } });
+    // No runtime named in the game's words for the bind: the runtime's name is its manifest's, on the plan card.
+    expect(JSON.stringify([own["part-bind-need-mind"].title, own["part-bind-need-mind"].hint])).not.toMatch(/OpenClaw/);
+    expect(steps("local")["part-mind"].run.args.model).toBe("local");
     expect(JSON.stringify(wake)).not.toContain(`"type":"script"`);
   });
 });
@@ -183,8 +188,8 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(log).not.toContain("^D");
     await new Promise(r => setTimeout(r, 2100)); // `fresh=1` is honoured once every 2 s (server/game.mjs)
     const g = await get(s, "/api/game?fresh=1");
+    // core.wake serves the bind of the mind it is bound to (Claude, recommended): its proof passes.
     expect(g.checks[K({ type: "model", mind: "claude" })].status).toBe("pass");
-    expect(g.checks[K({ type: "model", mind: "codex" })].status).toBe("fail");
   });
 
   it("refuses bad arguments; the old quest prototype is not read without --branches", async () => {
@@ -289,7 +294,8 @@ describe("refusals", () => {
     const s = await startServer(["--allow-setup"], { WORLD_BIN_PATH: dir });
     try {
       const g = await get(s, "/api/game");
-      expect(g.checks[K({ type: "signin", tool: "codex" })]).toEqual({ status: "fail", detail: "Codex is not installed on this machine (no codex command)", reason: "not-installed" });
+      // The sign-in core.wake serves (Claude, recommended): its check says the tool is not here.
+      expect(g.checks[K({ type: "signin", tool: "claude" })]).toMatchObject({ status: "fail", reason: "not-installed" });
       const p = await post(s, "/api/runs/plan", { executor: "llm.signin", args: { mind: "codex" } });
       expect(p.body.card.blocked.fr).toMatch(/n'est pas installé/);
     } finally { s.stop(); }

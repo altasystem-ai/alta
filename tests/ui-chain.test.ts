@@ -1,24 +1,16 @@
 // The step chain of the UI library (packages/ui-core/src/flows/chain.ts): the transition table, the words of each
 // step, and the real "Wake your Daemon" quest read through it (its `when` steps coming in with the answer).
 import { describe, expect, it } from "vitest";
-import { CHAIN_STATES, chainMachine, chainSteps, kindOf, stepState, type ChainS, type ChainStep, type QuestStepLike } from "../packages/ui-core/src/index";
+import { CHAIN_STATES, chainMachine, chainSteps, changeable, kindOf, releaseAnswerOf, releaseOf, stepState, type ChainS, type ChainStep, type QuestStepLike } from "../packages/ui-core/src/index";
 import { trace } from "../packages/ui-core/src/machine";
-import branches from "../content/branches.json";
+import { served } from "../packages/ui/harness/wake";
 
 const steps = (n: number, extra: Partial<ChainStep>[] = []): ChainStep[] =>
   Array.from({ length: n }, (_, i) => ({ id: `s${i + 1}`, title: `Step ${i + 1}`, kind: "part" as const, ...(extra[i] ?? {}) }));
 const words = (s: ChainS) => s.steps.map(x => stepState(s, x));
 
-function findWake(o: unknown): { steps: QuestStepLike[] } | undefined {
-  if (Array.isArray(o)) { for (const x of o) { const r = findWake(x); if (r) return r; } return undefined; }
-  if (o && typeof o === "object") {
-    const r = o as Record<string, unknown>;
-    if (r.uid === "core.wake") return r as never;
-    for (const v of Object.values(r)) { const x = findWake(v); if (x) return x; }
-  }
-  return undefined;
-}
-const WAKE = findWake(branches)!;
+// The wake quest as a Mac server serves it: its own film, then the steps the chart alta-os generates (RFC 0003).
+const WAKE = { steps: served("core.wake").steps as unknown as QuestStepLike[] };
 
 describe("step chain: the transition table", () => {
   it("load: the first step neither done nor skipped is current; none: idle; all done: complete", () => {
@@ -66,21 +58,37 @@ describe("step chain: the transition table", () => {
 });
 
 describe("step chain: Wake your Daemon", () => {
-  it("each step's kind: a film to see, setups, a choice, sign-ins, a name", () => {
+  it("each step's kind: a film to see, the chart's consent, setups, a need to choose, a sign-in, a name to type", () => {
     const kinds = Object.fromEntries(WAKE.steps.map(s => [s.id, kindOf(s)]));
-    expect(kinds).toMatchObject({ film: "proof", base: "part", machine: "part", mind: "value", "signin-claude": "signin", "signin-codex": "signin", "mind-ready": "part", name: "part" });
-  });
-  it("before the choice: six steps; with Claude: the two Claude steps come in, with its answer on the folded choice", () => {
-    expect(chainSteps(WAKE.steps).map(s => s.id)).toEqual(["film", "base", "machine", "mind", "mind-ready", "name"]);
-    const withClaude = chainSteps(WAKE.steps, {
-      answers: { "answers.wake.mind": "claude" }, done: ["film", "base", "machine", "mind"],
-      label: (step, v) => (step.choices as { id: string; label: { en: string } }[]).find(c => c.id === v)!.label.en,
+    expect(kinds).toMatchObject({
+      film: "proof", consent: "consent", "part-base": "part", "part-machine": "part", "need-mind": "value", "signin-need-claude": "signin",
+      "part-bind-need-mind": "part", "part-mind": "part", "value-name": "value", "part-main": "part",
     });
-    expect(withClaude.map(s => s.id)).toEqual(["film", "base", "machine", "mind", "signin-claude", "connect-claude", "mind-ready", "name"]);
-    expect(withClaude.find(s => s.id === "mind")).toMatchObject({ done: true, value: "My Claude subscription", proof: "word" });
-    expect(withClaude.find(s => s.id === "film")?.proof).toBe("word");
-    const local = chainSteps(WAKE.steps, { answers: { "answers.wake.mind": "local" } });
-    expect(local.map(s => s.id)).toContain("local-model");
-    expect(local.map(s => s.id)).not.toContain("signin-claude");
+  });
+  it("a chart's step: its answer goes to the release (consent, need, value), proven by its check; done, a need or a value may change", () => {
+    const chain = chainSteps(WAKE.steps, { done: ["film", "consent"] });
+    expect(chain.map(s => s.id)).toEqual(["film", "consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
+    expect(chain.find(s => s.id === "film")?.proof).toBe("word");
+    expect(chain.find(s => s.id === "consent")).toMatchObject({ kind: "consent", proof: "machine", release: { chart: "alta-os", consent: true } });
+    expect(chain.find(s => s.id === "consent")?.change).toBeUndefined();
+    expect(chain.find(s => s.id === "need-mind")).toMatchObject({ kind: "value", proof: "machine", release: { chart: "alta-os", need: "mind" }, change: true });
+    expect(chain.find(s => s.id === "value-name")).toMatchObject({ kind: "value", proof: "machine", release: { chart: "alta-os", value: "name" }, change: true });
+    expect(chain.find(s => s.id === "part-base")?.release).toBeUndefined();
+    // Not a chart's step: an id without its selector is nothing to send.
+    expect(releaseOf({ id: "need-mind" })).toBeUndefined();
+    expect(changeable({ chart: "x", need: "mind" }, [{ id: "a" }])).toBe(false);
+  });
+  it("the answer a chart's step has, as the server renders it: the provider first and none recommended, a value's field default", () => {
+    const need = WAKE.steps.find(s => s.id === "need-mind")!;
+    // Not answered: the proposed provider is recommended.
+    expect(releaseAnswerOf(need)).toBeUndefined();
+    // Answered (the server lists the provider it goes with first, recommends none).
+    const choices = (need.choices as { id: string }[]).map(({ recommended: _, ...c }: { id: string; recommended?: boolean }) => c);
+    expect(releaseAnswerOf({ ...need, choices: [choices[1], choices[0], ...choices.slice(2)] })).toBe("codex");
+    const name = WAKE.steps.find(s => s.id === "value-name")!;
+    expect(releaseAnswerOf(name)).toBeUndefined();
+    expect(releaseAnswerOf({ ...name, inputs: [{ ...(name.inputs![0] as object), default: "Nova" }] })).toBe("Nova");
+    const chain = chainSteps([{ ...name, inputs: [{ ...(name.inputs![0] as object), default: "Nova" }] }], { done: ["value-name"] });
+    expect(chain[0]).toMatchObject({ value: "Nova", answer: "Nova", done: true });
   });
 });

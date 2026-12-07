@@ -92,8 +92,13 @@ function readGame(g: unknown): Game {
   try { return upgradeGame(g); } catch (e) { console.warn("game refused:", e); return S.baseGame; }
 }
 
+/** Each poll's turn: an answer that comes after a later poll's (it may have read the machine before a write) is dropped. */
+let pollTurn = 0, pollShown = 0;
 export async function poll(force = false, fresh = false) {
+  const turn = ++pollTurn;
   const [w, gm] = await Promise.all([fetchWorld(), fetchGame(fresh)]);
+  if (turn < pollShown) return;
+  pollShown = turn;
   // The server stopped answering after it did: the guide says so, its controls stay.
   S.offline = !gm && !!S.gameKey;
   const map = w ? w.map : demoMap;

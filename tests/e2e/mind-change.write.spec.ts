@@ -4,12 +4,12 @@
 // quest's own choice again in the quest panel: nothing runs or is written before an agreement. The Claude subscription is
 // picked, the sign-in done in the page (the fake `claude`), OpenClaw connected, the rest of the mind set up again
 // (its action reads the choice), and every proof turns green: the quest is done again, without a second reward, the
-// name untouched. In English and in French; then on a hosted world (no Terminal, its own steps). In the quest panel,
-// the done choice opens again from its head (a button), to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+// name untouched. In English and in French; then on a hosted world (no Terminal). The choice is the need `mind` of
+// alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { api, expect, freshChecks, openGame, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test, pick } from "./fixtures";
 
 const HOME = process.env.WORLD_E2E_WRITE_HOME!;
 const SHOTS = process.env.WORLD_E2E_SHOTS;
@@ -19,36 +19,37 @@ async function shot(page: Page, name: string) {
 }
 const DESK = { width: 1400, height: 840 }, PHONE = { width: 390, height: 844 };
 
-/** A blank machine for the fakes: no part applied, no sign-in, no name, no model. */
+/** A blank machine for the fakes: no part applied, no sign-in, no name, no model, no release of alta-os. */
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
+  forgetRelease();
   for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-claude-login-skip", ".fake-codex-login",
     ".fake-openclaw-models.json", ".fake-openclaw-config.json", ".fake-alta-step.json"]) rmSync(join(HOME, f), { force: true });
 }
 
 const TXT = {
   en: { local: "A local, private model", claude: "My Claude subscription", change: "Change", mind: "Mind", again: "Quest complete again",
-    thinksLocal: "OpenClaw thinks with ollama/qwen3:4b", signedIn: "Signed in to Claude Code", thinksClaude: "OpenClaw thinks with anthropic/claude-opus-5-5" },
+    signedIn: "Signed in to Claude Code", thinksClaude: "OpenClaw thinks with anthropic/claude-opus-5-5" },
   fr: { local: "Un modèle local, privé", claude: "Mon abonnement Claude", change: "Changer", mind: "Esprit", again: "Quête de nouveau accomplie",
-    thinksLocal: "OpenClaw pense avec ollama/qwen3:4b", signedIn: "Connecté à Claude Code", thinksClaude: "OpenClaw pense avec anthropic/claude-opus-5-5" },
+    signedIn: "Connecté à Claude Code", thinksClaude: "OpenClaw pense avec anthropic/claude-opus-5-5" },
 } as const;
 
 /** The step to do now in the quest panel: `fill` (a form), the agreement, `then` (a sign-in), the proof. */
 async function doIt(page: Page, id: string, o: { fill?: (s: Locator) => Promise<void>; then?: (s: Locator) => Promise<void> } = {}) {
-  const s = railStep(page, id);
-  await expect(s, id).toHaveAttribute("aria-current", "step", { timeout: 20_000 });
+  const s = nowStep(page, id);
+  await expect(s, id).toBeVisible({ timeout: 20_000 });
   if (o.fill) await o.fill(s);
   const agree = s.locator('alta-agreement [data-part="action"]').first();
   await expect(agree, id).toBeVisible({ timeout: 15_000 });
   await expect(s.locator("alta-agreement").first(), id).not.toHaveAttribute("data-state", /planning|idle/, { timeout: 15_000 });
   await agree.click();
   if (o.then) await o.then(s);
-  await expect(railStep(page, id), `${id} proves itself`).toHaveAttribute("data-state", "done", { timeout: 40_000 });
+  await proven(page, id);
 }
-/** The name, in the step's form: typed; its plan comes by itself (one button only, the agreement's). */
-const named = async (s: Locator) => {
-  await s.locator('[data-part="values"] input[data-part="control"]').fill("Nova");
-};
+/** The release of alta-os on the write server (its answers), or null. */
+const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/alta-os/release.json"), "utf8")); } catch { return null; } };
+/** The id of the step to do now in the quest panel. */
+const current = (page: Page) => page.locator('#rail [data-part="brief"][data-step], #rail [data-part="step"][aria-current="step"]').first().getAttribute("data-step", { timeout: 20_000 });
 /** The code of the fake `claude`, pasted in the sign-in's field (a password field in a closed root). */
 const pasteCode = async (page: Page, s: Locator) => {
   const signin = s.locator("alta-signin");
@@ -57,6 +58,19 @@ const pasteCode = async (page: Page, s: Locator) => {
   await page.keyboard.type("good-code#fake-state");
   await signin.locator('[data-part="submit"]').click();
 };
+/** Plays the steps of the wake quest still to do, as they come (the sign-in with the fake's code, the name typed). */
+async function playOn(page: Page) {
+  for (let i = 0; i < 8 && await wakeStatus(page) !== "done"; i++) {
+    const id = (await current(page))!;
+    if (id === "value-name") {
+      const name = nowStep(page, id);
+      await name.locator("input").first().fill("Nova");
+      await name.locator("input").first().press("Enter");
+      await proven(page, id);
+    } else await doIt(page, id, id.startsWith("signin-") ? { then: s => pasteCode(page, s) } : {});
+  }
+  await expect.poll(() => wakeStatus(page), { timeout: 20_000 }).toBe("done");
+}
 const wakeStatus = (page: Page) => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === "core.wake").status);
 
 /** "Wake your Daemon" in the guide, with a local model; then the prologue ends (as after its last beat). */
@@ -67,14 +81,13 @@ async function wakeWithLocal(page: Page, request: any, lang: "en" | "fr") {
   await freshChecks(request);
   await page.setViewportSize(DESK);
   const errors = await openGame(page, "write", "nointro&guide");
-  await doIt(page, "machine");
-  await railStep(page, "mind").locator('[data-part="choice"][data-choice="local"]').click();
-  await doIt(page, "local-model");
-  // The local model's run applied the whole mind part: "Finish setting up its mind" may already be proven.
-  await expect(railStep(page, "name").or(railStep(page, "mind-ready")).and(page.locator('[aria-current="step"]'))).toBeVisible({ timeout: 20_000 });
-  if (await railStep(page, "mind-ready").getAttribute("aria-current") === "step") await doIt(page, "mind-ready");
-  await doIt(page, "name", { fill: named });
-  await expect.poll(() => wakeStatus(page), { timeout: 20_000 }).toBe("done");
+  // The consent, the machine, the local model and what follows from it (the part mind), the name, the main agent.
+  await nowStep(page, "consent").locator('[data-part="action"]').click({ timeout: 20_000 });
+  await doIt(page, "part-machine");
+  await expect(nowStep(page, "need-mind")).toBeVisible({ timeout: 20_000 });
+  await pick(nowStep(page, "need-mind"), "local");
+  await proven(page, "need-mind");
+  await playOn(page);
   expect(errors).toEqual([]);
   // The prologue's end: its last beat played (the home and the tour are played in guide-install.write.spec.ts).
   await page.goto("about:blank");
@@ -98,7 +111,8 @@ for (const lang of ["en", "fr"] as const) {
     const card = page.locator("#window #mindCard");
     await expect(card.locator(".k")).toHaveText(t.mind);
     await expect(card.locator(".cfgMindVal")).toHaveText(t.local);
-    await expect(card.locator(".cfgMindProof")).toHaveText(t.thinksLocal, { timeout: 20_000 });
+    // The local model: no step of the chart proves it (no bind), so no proof under it.
+    await expect(card.locator(".cfgMindProof")).toHaveCount(0);
     await expect(card.locator(".cfgMindChange")).toHaveText(t.change);
     await page.waitForTimeout(300);
     await shot(page, `mind-${lang}-1-configure-local`);
@@ -108,31 +122,27 @@ for (const lang of ["en", "fr"] as const) {
     await card.locator(".cfgMindChange").click();
     await expect(page.locator("#window")).toBeHidden();
     await expect.poll(() => page.evaluate(() => (window as any).__world.rail)).toBe("core.wake");
-    const mind = railStep(page, "mind");
-    await expect(mind).toHaveAttribute("aria-current", "step");
+    const mind = railStep(page, "need-mind");
     await expect(mind.locator('[data-part="choice"]')).toHaveCount(3);
     await expect(mind.locator('[data-part="choice"][data-choice="local"]')).not.toHaveAttribute("data-state", "off");
     await shot(page, `mind-${lang}-2-choice`);
-    // Nothing ran, nothing is written on the machine; the save only forgot the answer.
+    // Nothing ran, nothing is written on the machine; the release still has the local model until another is picked.
     expect(readCalls().slice(before)).toEqual([]);
-    await expect.poll(async () => (await api(request, "write", "GET", "/api/save")).body?.answers?.["answers.wake.mind"]).toBeUndefined();
-    await mind.locator('[data-part="choice"][data-choice="claude"]').click();
+    expect(release()?.bindings?.mind ?? release()?.picked?.mind).toBe("local");
+    await pick(mind, "claude");
 
     // The sign-in, in this page: the agreement, Claude's link and the code field.
-    await doIt(page, "signin-claude", {
+    await doIt(page, "signin-need-claude", {
       then: async s => {
         await expect(s.locator('alta-signin [data-part="link"]')).toBeVisible({ timeout: 15_000 });
         await shot(page, `mind-${lang}-3-signin`);
         await pasteCode(page, s);
       },
     });
-    await doIt(page, "connect-claude");
-    // Its action reads the choice: the rest of the mind is set up again, for Claude, after its own agreement.
-    const ready = railStep(page, "mind-ready");
-    await expect(ready).toHaveAttribute("aria-current", "step", { timeout: 20_000 });
-    await expect(ready.locator("alta-plan-card")).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+    // Then OpenClaw thinks with Claude (the need's bind), each step after its own agreement.
+    await expect(nowStep(page, "part-bind-need-mind").locator("alta-plan-card")).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
     await shot(page, `mind-${lang}-4-mind-card`);
-    await doIt(page, "mind-ready");
+    await playOn(page);
 
     // Done again: the banner says so without a reward, the XP and the history are those of the first time.
     await expect(page.locator(".fx-quest small")).toHaveText(t.again, { timeout: 20_000 });
@@ -142,18 +152,18 @@ for (const lang of ["en", "fr"] as const) {
     const log = (await api(request, "write", "GET", "/api/save")).body.log["core.wake"];
     expect(log).toMatchObject({ n: 1, xp: wakeXp });
     // The name was not asked again, nor written again.
-    expect(await stepState(page, "name")).toBe("done");
+    expect(await stepState(page, "value-name")).toBe("done");
     const calls = readCalls().slice(before);
     expect(calls.some(c => c.bin === "openclaw" && c.argv[0] === "agents" && c.argv[1] === "set-identity")).toBe(false);
-    expect(calls.filter(c => c.bin === "alta-step" && c.argv[1] === "apply").map(c => c.argv.slice(0, 1).concat(c.argv.includes("claude") ? ["claude"] : []))).toEqual([["mind", "claude"]]);
+    // Nothing of the engine ran again but the mind (for Claude), if it did.
+    for (const a of calls.filter(c => c.bin === "alta-step" && c.argv[1] === "apply")) expect(a.argv[0]).toBe("mind");
     expect(JSON.stringify(calls)).not.toContain("good-code");
 
-    // In the quest panel, the done choice opens again from its head (a button, reachable with the keyboard): the
+    // In the quest panel, the done choice opens again from its Change button (reachable with the keyboard): the
     // three minds, Claude picked, another one to pick.
-    const head = mind.locator('[data-part="step-head"]');
-    await expect(head).toHaveAttribute("aria-expanded", "false");
-    await head.focus();
-    await expect(head).toBeFocused();
+    const change = mind.locator('[data-part="change"]');
+    await change.focus();
+    await expect(change).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(mind.locator('[data-part="choice"][data-choice="claude"]')).toHaveAttribute("aria-checked", "true");
     await shot(page, `mind-${lang}-5-quest-done`);
@@ -174,7 +184,7 @@ for (const lang of ["en", "fr"] as const) {
   });
 }
 
-test("back from Claude to the local model: the mind part moves OpenClaw's default model, the proof turns green", async ({ page, request }) => {
+test("back from Claude to the local model: the release keeps it, Configure says it", async ({ page, request }) => {
   test.setTimeout(120_000);
   // A Mac after its prologue with Claude: signed in, OpenClaw thinking with Claude, the Daemon named.
   blankMachine();
@@ -186,8 +196,8 @@ test("back from Claude to the local model: the mind part moves OpenClaw's defaul
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));
   await resetSave(request, "write");
-  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true },
-    answers: { "answers.wake.mind": "claude", "answers.wake.name": "Nova" } });
+  await answerChart(request, { needs: { mind: "claude" }, values: { name: "Nova" } });
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
   await freshChecks(request);
   await page.setViewportSize(DESK);
   const errors = await openGame(page, "write");
@@ -196,15 +206,18 @@ test("back from Claude to the local model: the mind part moves OpenClaw's defaul
   const card = page.locator("#window #mindCard");
   await expect(card.locator(".cfgMindVal")).toHaveText(TXT.en.claude);
   await card.locator(".cfgMindChange").click();
-  await railStep(page, "mind").locator('[data-part="choice"][data-choice="local"]').click();
-  await doIt(page, "local-model");
-  // OpenClaw thinks with the local model now; the rest of the mind runs again for it.
-  await doIt(page, "mind-ready");
-  await expect.poll(() => wakeStatus(page), { timeout: 20_000 }).toBe("done");
+  await pick(railStep(page, "need-mind"), "local");
+  // The release keeps the local model.
+  await expect.poll(() => release()?.bindings?.mind, { timeout: 10_000 }).toBe("local");
+  await proven(page, "need-mind");
+  await playOn(page);
+  // The page has read the release again (the game's need step says the local model) before Configure opens.
+  await expect.poll(() => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === "core.wake").steps.find((x: any) => x.step.id === "need-mind")?.step.choices?.[0]?.id), { timeout: 15_000 }).toBe("local");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("o");
   await expect(page.locator("#window #mindCard .cfgMindVal")).toHaveText(TXT.en.local);
-  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveText(TXT.en.thinksLocal, { timeout: 20_000 });
+  // No step of the chart proves the local model (it has no bind, its part was applied already): no proof to show.
+  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveCount(0);
   await shot(page, "mind-back-local-configure");
   expect(errors).toEqual([]);
 });
@@ -219,8 +232,8 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
   writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "ollama/qwen3:4b", resolvedDefault: "ollama/qwen3:4b", auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } }));
   await resetSave(request, "write");
-  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true },
-    answers: { "answers.wake.mind": "local", "answers.wake.name": "Nova" } });
+  await answerChart(request, { needs: { mind: "local" }, values: { name: "Nova" } });
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
   await freshChecks(request);
   await page.setViewportSize(DESK);
   const errors = await openGame(page, "write", "nointro&host=hosted-paid");
@@ -229,28 +242,28 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
   await page.keyboard.press("o");
   const card = page.locator("#window #mindCard");
   await expect(card.locator(".cfgMindVal")).toHaveText(TXT.en.local);
-  await expect(card.locator(".cfgMindProof")).toHaveText(TXT.en.thinksLocal, { timeout: 20_000 });
+  await expect(card.locator(".cfgMindProof")).toHaveCount(0);
   await shot(page, "mind-hosted-1-configure-local");
   await card.locator(".cfgMindChange").click();
-  const mind = railStep(page, "mind");
-  await expect(mind).toHaveAttribute("aria-current", "step");
-  await mind.locator('[data-part="choice"][data-choice="claude"]').click();
+  const mind = railStep(page, "need-mind");
+  await pick(mind, "claude");
   // Hosted: no Terminal on this machine, the page is the only way.
-  await expect(railStep(page, "signin-claude").locator("alta-signin")).toHaveAttribute("data-kind", "link-code", { timeout: 15_000 });
-  await expect(railStep(page, "signin-claude").locator('[data-part="kind"]')).toHaveCount(0);
-  await doIt(page, "signin-claude", {
+  await expect(railStep(page, "signin-need-claude").locator("alta-signin")).toHaveAttribute("data-kind", "link-code", { timeout: 15_000 });
+  await expect(railStep(page, "signin-need-claude").locator('[data-part="kind"]')).toHaveCount(0);
+  await doIt(page, "signin-need-claude", {
     then: async s => {
       await expect(s.locator('alta-signin [data-part="alternative"]')).toHaveCount(0);
       await pasteCode(page, s);
     },
   });
-  // The steps of this Mac only (connect OpenClaw, the rest of the mind) are not played on a hosted world.
-  await expect.poll(() => wakeStatus(page), { timeout: 20_000 }).toBe("done");
-  await expect(railStep(page, "connect-claude").or(railStep(page, "mind-ready"))).toHaveCount(0);
+  // Signed in. (Connecting OpenClaw to it runs on the hosted world's own server: this test server is a Mac shown as
+  // hosted, so that step says it cannot be done here.)
+  await expect(railStep(page, "part-bind-need-mind").locator('[data-part="locked-reason"]')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => stepState(page, "signin-need-claude"), { timeout: 15_000 }).toBe("done");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("o");
   await expect(page.locator("#window #mindCard .cfgMindVal")).toHaveText(TXT.en.claude);
-  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveText(TXT.en.signedIn);
+  await expect(page.locator("#window #mindCard .cfgMindProof")).toContainText(TXT.en.signedIn);
   await shot(page, "mind-hosted-2-configure-claude");
   expect(errors).toEqual([]);
   blankMachine();

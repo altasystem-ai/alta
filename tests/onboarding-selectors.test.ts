@@ -132,8 +132,8 @@ describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)"
     ]);
   });
   it("a selector on a quest without from, or naming what its from does not name", () => {
-    expect(checkOnboarding(file({ only: ["need:mind"] }), uids, undefined, { game: realGame })).toContain(
-      "w: only names need:mind, a selector, but core.wake has no from (selectors name what a quest renders of a chart)");
+    expect(checkOnboarding(file({ only: ["need:mind"] }, "core.voice"), uids, undefined, { game: realGame })).toContain(
+      "w: only names need:mind, a selector, but core.voice has no from (selectors name what a quest renders of a chart)");
     expect(lint({ only: ["value:name", "part:memory", "ready"] })).toEqual([
       "w: only names part:memory, which the from of core.wake does not name",
       "w: only names ready, which the from of core.wake does not name",
@@ -201,10 +201,10 @@ describe("journey(): a guide that names what a from quest renders", () => {
     const checks = {
       ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: "alta-os", need: "mind" }), ...pass({ type: "signin", tool: "claude" }),
       ...pass({ type: "model", mind: "claude" }), ...pass({ type: "chart", id: "alta-os", value: "name" }), ...pass({ type: "identity" }),
+      // The consent wrote the release (RFC 0003 §7): its record proves it, as the release proves the need and the value.
+      ...pass({ type: "chart", id: "alta-os" }),
     };
-    // The two choices are answered (the consent, the provider); the other steps are proven by their checks.
-    const save = { answers: { "core.wake/consent": "agree", "core.wake/need-mind": "claude" } };
-    const v = journey(guide, answer(checks), save);
+    const v = journey(guide, answer(checks), {});
     expect(v.steps.filter(s => s.beat === "wake").map(s => s.state)).toEqual(Array(7).fill("done"));
     expect(v.current?.step).toBe("part-memory");
   });

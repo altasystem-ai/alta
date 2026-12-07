@@ -8,6 +8,9 @@
 // With `play panel`, the step is played in the panel on demand instead (an <alta-quest-rail mode="on-demand"> at the
 // side of the page): it opens only when the step needs the person, in its brief view; `seal` is passed to it.
 // `line="plain"` is passed to the chain (its line stays hidden here: the list row already says it).
+// A done step whose answer can change (a chart's need or value, RFC 0003 §7) has a Change button on its row: with
+// `play` (not `panel`: the panel's brief view holds the step to do now only), its beat is drawn in the chain with that step reopened; the new answer goes to the chart's release, then the
+// journey is read again.
 //
 //   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
 //   el.journey = createJourneyStore(…)   or the page gives its own store
@@ -20,6 +23,7 @@ import { AltaElement } from "../base";
 interface ChainLike extends HTMLElement {
   client?: unknown; host?: unknown; answers?: Record<string, unknown>;
   show(quest: { id: string; title?: Text }, steps: unknown[]): void;
+  change(id: string): void;
 }
 
 export class AltaJourney extends AltaElement {
@@ -34,6 +38,8 @@ export class AltaJourney extends AltaElement {
   private completeSaid = false;
   private chainEl?: ChainLike;
   private railEl?: HTMLElement & { chainElement?: HTMLElement | null };
+  /** A done step being changed (its Change button): its beat is played, that step reopened. */
+  private changing?: { beat: string; quest: string; step: string; opened?: boolean };
 
   /** The guide to follow (an alta.onboarding file): the element makes its own store over its client. */
   get onboarding(): unknown { return this._onboarding; }
@@ -75,6 +81,8 @@ export class AltaJourney extends AltaElement {
       if (d?.answer && typeof d.answer.value === "string") this._journey?.send({ type: "answer", key: d.answer.key, value: d.answer.value });
       else this._journey?.send({ type: "refresh", fresh: true });
     });
+    // A chart's answer changed: the server renders the steps again (a sign-in may come or go).
+    c.addEventListener("alta-step-change", () => { this.changing = undefined; this._journey?.send({ type: "refresh", fresh: true }); });
     this.chainEl = c;
     return c;
   }
@@ -136,13 +144,16 @@ export class AltaJourney extends AltaElement {
     }
 
     let play: HTMLElement | null = null;
-    if (this.hasAttribute("play") && view && cur) {
+    const ch = this.changing && view?.steps.some(x => x.beat === this.changing!.beat && x.step === this.changing!.step && x.state === "done") ? this.changing : undefined;
+    if (this.hasAttribute("play") && view && (cur || ch)) {
       const c = this.chain();
       // line="plain" goes to the chain; inside the journey its line stays hidden (the list row already says it).
       const line = this.getAttribute("line");
       if (line !== null) c.setAttribute("line", line); else c.removeAttribute("line");
       c.answers = { ...(s?.save?.answers ?? {}) };
-      c.show({ id: cur.quest, title: cur.title }, journeyChainSteps(view, cur.beat, lang));
+      const at = ch ?? { beat: cur!.beat, quest: cur!.quest };
+      c.show({ id: at.quest, title: ch ? undefined : cur!.title }, journeyChainSteps(view, at.beat, lang));
+      if (ch && !ch.opened) { ch.opened = true; queueMicrotask(() => c.change(ch.step)); }
       play = this.hasAttribute("panel") ? this.panel(c) : c;
     }
     this.root([header, note, retry, list, done, play, status]);
@@ -194,18 +205,31 @@ export class AltaJourney extends AltaElement {
     // Done before the person did anything here (its proof passed at the first read): already in place, taken as it is.
     this.text(word, x.off && x.state !== "skipped" ? this.t("journey.state.off") : x.already ? this.t("journey.state.already") : this.t(`journey.state.${x.state}` as StringKey));
     let hint: HTMLElement | null = null;
-    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint.
+    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint (a chart's
+    // consent: its first paragraph; the whole of what it asks for is under the list, in the chain).
     const after = x.after?.length ? this.t("journey.after", { list: x.after.map(a => textOf(a, lang)).join(", ") }) : this.t("journey.later");
     const note = x.state === "locked" ? after
       : x.off && x.state !== "skipped" ? this.t("journey.off")
-      : x.state === "current" && (x.short || x.failing || x.hint) ? (x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : textOf(x.hint, lang))
+      : x.state === "current" && (x.short || x.failing || x.hint) ? (x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : x.kind === "consent" ? textOf(x.hint, lang).split("\n\n")[0] : textOf(x.hint, lang))
       : "";
     if (note) {
       hint = this.node(k("note"), "span", "step-note");
       this.text(hint, note);
     }
     this.kids(words, [title, hint]);
-    this.kids(li, [mark, words, word]);
+    // Done, an answer that can change (and a chain to play it in): its Change button.
+    let change: HTMLButtonElement | null = null;
+    if (x.state === "done" && x.change && this.hasAttribute("play") && !this.hasAttribute("panel")) {
+      change = this.button(k("change"), "change", e => {
+        e.stopPropagation();
+        this.changing = { beat: x.beat, quest: x.quest, step: x.step };
+        this.requestRender();
+      });
+      this.data("variant", "quiet", change);
+      this.text(change, this.t("chain.change"));
+      this.attr(change, "aria-label", this.t("chain.changeTitle", { title: textOf(x.title, lang) }));
+    }
+    this.kids(li, [mark, words, change, word]);
     return li;
   }
 }

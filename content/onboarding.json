@@ -75,64 +75,64 @@
       "en": "First the film, to understand who I am. You can skip it."
      }
     },
-    "base": {
+    "consent": {
+     "say": {
+      "fr": "Avant que quoi que ce soit tourne, lis ce que mon réveil demande. Tu dis oui une fois ; chaque changement montre encore sa propre carte.",
+      "en": "Before anything runs, read what waking me asks for. You say yes once; each change still shows its own card."
+     }
+    },
+    "part-base": {
      "say": {
       "fr": "D'abord je prépare cette machine. Si macOS demande ton mot de passe, c'est dans sa propre fenêtre : je ne le vois jamais.",
       "en": "First I prepare this machine. If macOS asks for your password, it's in its own window: I never see it."
      }
     },
-    "machine": {
+    "part-machine": {
      "say": {
       "fr": "Maintenant OpenClaw, l'endroit où je vis, et ses outils. Tu lis la carte, tu dis oui.",
       "en": "Now OpenClaw, the place where I live, and its tools. You read the card, you say yes."
      }
     },
-    "mind": {
+    "need-mind": {
      "say": {
       "fr": "Mon esprit, c'est le modèle qui pense pour moi. Le plus simple : ton abonnement Claude ou ChatGPT, si tu en as un.",
       "en": "My mind is the model that thinks for me. The simplest: your Claude or ChatGPT subscription, if you have one."
      }
     },
-    "signin-claude": {
+    "signin-need-claude": {
      "say": {
       "fr": "Connecte-toi à Claude avec ton propre compte.",
       "en": "Sign in to Claude with your own account."
      }
     },
-    "connect-claude": {
+    "part-bind-need-mind": {
      "say": {
-      "fr": "Maintenant, dis à OpenClaw de penser avec Claude. Une fenêtre, une commande, et c'est branché.",
-      "en": "Now tell OpenClaw to think with Claude. One window, one command, and it's connected."
+      "fr": "Maintenant, dis à OpenClaw de penser avec cet esprit. Une fenêtre, une commande, et c'est branché.",
+      "en": "Now tell OpenClaw to think with that mind. One window, one command, and it's connected."
      }
     },
-    "signin-codex": {
+    "signin-need-codex": {
      "say": {
       "fr": "Connecte-toi à ChatGPT avec ton propre compte.",
       "en": "Sign in to ChatGPT with your own account."
      }
     },
-    "connect-codex": {
+    "part-mind": {
      "say": {
-      "fr": "Maintenant, dis à OpenClaw de penser avec ChatGPT. Une fenêtre, une commande, et c'est branché.",
-      "en": "Now tell OpenClaw to think with ChatGPT. One window, one command, and it's connected."
+      "fr": "Dernière partie de mon esprit : le service qui me fait tourner, ici sur cette machine.",
+      "en": "Last part of my mind: the service that keeps me running, here on this machine."
      }
     },
-    "local-model": {
-     "say": {
-      "fr": "Maintenant, choisis un modèle local dans OpenClaw. Tout reste chez toi.",
-      "en": "Now pick a local model in OpenClaw. Everything stays with you."
-     }
-    },
-    "mind-ready": {
-     "say": {
-      "fr": "Dernière partie de mon esprit : le service qui me fait tourner, et mes oreilles, ici sur cette machine.",
-      "en": "Last part of my mind: the service that keeps me running, and my ears, here on this machine."
-     }
-    },
-    "name": {
+    "value-name": {
      "say": {
       "fr": "Je pense, maintenant. Alors dis-moi : comment veux-tu m'appeler ? Tape un nom, puis laisse-moi le noter.",
       "en": "I can think now. So tell me: what do you want to call me? Type a name, then let me write it down."
+     }
+    },
+    "part-main": {
+     "say": {
+      "fr": "Maintenant, laisse-moi l'écrire là où je vis.",
+      "en": "Now let me write it down where I live."
      },
      "sayDone": {
       "fr": "{name}. C'est mon nom, je le garde.",
@@ -155,25 +155,37 @@
     "en": "Now my home: a memory, a team, a map, a rhythm. Each card says what it does."
    },
    "steps": {
-    "memory": {
+    "part-memory": {
      "say": {
       "fr": "D'abord une mémoire, pour me souvenir de ce que tu me dis. Elle reste sur cette machine.",
       "en": "A memory first, so I remember what you tell me. It stays on this machine."
      }
     },
-    "agents": {
+    "need-channel": {
      "say": {
-      "fr": "Puis l'équipe qui travaille avec moi. Donne-moi un nom court pour toi, en minuscules.",
-      "en": "Then the team that works with me. Give me a short name for you, in lowercase."
+      "fr": "Pour l'instant je t'écris ici, dans le jeu. Telegram viendra plus tard, dans sa propre quête.",
+      "en": "For now I write to you here, in the game. Telegram comes later, in its own quest."
      }
     },
-    "map": {
+    "value-slug": {
+     "say": {
+      "fr": "Donne-moi un nom court pour toi, en minuscules.",
+      "en": "Give me a short name for you, in lowercase."
+     }
+    },
+    "part-agents": {
+     "say": {
+      "fr": "Puis l'équipe qui travaille avec moi.",
+      "en": "Then the team that works with me."
+     }
+    },
+    "part-map": {
      "say": {
       "fr": "Maintenant la carte : ce que tu vois autour de toi vient d'elle.",
       "en": "Now the map: what you see around you comes from it."
      }
     },
-    "modules": {
+    "part-modules": {
      "say": {
       "fr": "Enfin, mon rythme quotidien. Après ça, je suis chez moi.",
       "en": "Last, my daily rhythm. After this, I'm at home."

@@ -95,7 +95,7 @@ whose permissions were changed by hand is `out-of-sync` and `healthy`; an agent 
 **Health: the proofs.** Unchanged readings (alta-chart §12): the `alive` proofs on their period, the `ready` and
 `installed` proofs after an apply. Each proof is one object of kind `proof`. An agent, a skill, an automation and a
 connection take their health from the proofs that name them (`agent { id }`, `automation { key }`, `skill`,
-`need { id }`); `missing` when sync says the object is not there; else `healthy`. A connection's state comes from
+`need { id }`); `missing` when sync says the object is not there; else `unknown` until observed. A connection's state comes from
 the `alive` proof of its need's provider, already in place: it needs no new verb.
 
 **Sync: the release record against the runtime.**
@@ -613,6 +613,7 @@ examples) are published to `agent-charts` (lot 5e).
 |---|---|---|---|
 | 3a | A skill's `title`, an agent's `summary`, a proof's `title`, with their rules | `core/charts/chart.ts`, `packages/sdk/src/rules.ts` and `schemas.ts`, alta-chart §9 and §12 | |
 | 3b | The standard sentence per check type; the words of the statuses and of the new reasons, in English and French | the copy files of `content/copy` (no quest), `core/system/titles.ts` | 1a, 3a |
+| 3c | An agent's `summary` served: `summary?: Text` on an object of `alta.system/1`, filled from the chart's `agents[].summary`; `agents: [{ id, name, summary? }]` per chart in `GET /api/charts` | `core/system/document.ts`, `packages/sdk/src/schemas.ts`, `docs/standards/alta-system-1.md`, `examples/system/`, `server/system/document.mjs`, `server/lib/releases.mjs` (`catalog`), `docs/standards/runs-routes-checks.md` | 3a, 1d |
 
 **Lot 4. The verb `observe` and the owner label, on OpenClaw then Hermes.** Agents and automations go from
 `unknown` to their real state.
@@ -669,3 +670,12 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   still applies: "asked, unless the owner gave a standing grant" replaces "always asked" (section 5a). Until
   `alta repairs policy` (2f), a `repair` value in `system.toml` that is neither `auto` nor `ask`, or a file that
   cannot be read, is read as `ask`; the guard writes the problem once in its journal and `GET /api/repairs` shows it.
+- 2026-12-07, review of lot 1: an agent, a skill or an automation that no proof names is `unknown` until observed,
+  never `healthy` without a proof (section 2); while an install goes on, a part that is not `Ready` gives its
+  condition's health to what it creates and is listed as a `part/<id>` proof; a connection reads its provider's proof
+  from the installed system chart, not from a chart named in code; `GET /api/system` serves the example document in
+  demo.
+- 2026-12-07, requested by the Company thread (3c): an agent's `summary` (3a) is served. An object of `alta.system/1`
+  gains an optional `summary: Text`, filled today for an agent from its chart's `agents[].summary`; `GET /api/charts`
+  gives each chart's `agents: [{ id, name, summary? }]` for the Company app's list of what can be installed (a system
+  chart's main agent last, with fixed words for a name given by a value). Never an agent's files, prompt or model.

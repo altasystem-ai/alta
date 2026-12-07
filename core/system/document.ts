@@ -87,6 +87,8 @@ export interface SystemObject extends ObjectState {
   /** `<target>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
+  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
+  summary?: Text;
   wanted?: Compared;
   seen?: Compared;
   lastRun?: LastRun;
@@ -248,7 +250,7 @@ export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document
 const KEYS = {
   document: ["format", "at", "target", "repair", "releases", "outside", "todo"],
   release: ["chart", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
-  object: ["kind", "id", "title", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
+  object: ["kind", "id", "title", "summary", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
@@ -338,6 +340,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
         ids.add(String(o.id));
       }
       text(o.title, `${oat}.title`);
+      if (o.summary !== undefined) text(o.summary, `${oat}.summary`);
       const withSync = kindOk && hasSync(o.kind as ObjectKind, parts?.role);
       if (o.sync === undefined) { if (withSync) say("system.status", `${oat}.sync`, `a ${String(o.kind)} has a sync: ${SYNC_STATUSES.join(", ")}`); }
       else if (!inList(SYNC_STATUSES, o.sync)) say("system.status", `${oat}.sync`, SYNC_STATUSES.join(", "));

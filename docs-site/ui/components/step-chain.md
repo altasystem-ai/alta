@@ -30,6 +30,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-proof` | `step` | `machine`, `word` |
 | `data-open` | `step` | present or absent |
 | `data-fresh` | `step` | present or absent |
+| `data-refused` | `release-note` | present or absent |
 | `data-density` | the element | `brief` |
 | `data-line` | the element | `plain` |
 | `data-step` | `brief` | any |
@@ -43,6 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 - <span id="event-alta-step-open"></span>`alta-step-open`
 - <span id="event-alta-step-done"></span>`alta-step-done`
+- <span id="event-alta-step-change"></span>`alta-step-change`
 - <span id="event-alta-chain-complete"></span>`alta-chain-complete`
 - <span id="event-alta-require-open"></span>`alta-require-open`
 - <span id="event-alta-step-need"></span>`alta-step-need`
@@ -51,7 +53,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Slots
 

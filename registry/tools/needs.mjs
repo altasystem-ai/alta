@@ -584,8 +584,11 @@ function bindingWords(b) {
 	}
 	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will write to you ${ph.en}`, `t'écrira ${ph.fr}`);
 }
-/** One line per need for the consent step: "This chart will think with your Claude subscription · change". */
-function bindingLines(title, b) {
+/**
+* One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+* false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
+*/
+function bindingLines(title, b, words = true) {
 	const ti = title;
 	const out = {
 		en: [],
@@ -599,7 +602,7 @@ function bindingLines(title, b) {
 			continue;
 		}
 		const w = bindingWords(x);
-		const more = x.candidates.length > 1;
+		const more = words && x.candidates.length > 1;
 		out.en.push(`- ${ti.en} ${w.en}${more ? " · change" : ""}`);
 		out.fr.push(`- ${ti.fr} ${w.fr}${more ? " · changer" : ""}`);
 		const consent = provider(x.provider)?.consent;

@@ -115,8 +115,22 @@ skipped"`, `data-condition` (the step's chart condition, section 11), `data-kind
 proof | require"`, `data-open` on the one that is unfolded, `data-proof="machine | word"` (proven by a check, or by
 the owner's word: the hollow mark of today).
 
-**Events.** `alta-step-open` `{ step }`, `alta-step-done` `{ step, proof }`, `alta-chain-complete` `{ quest }`;
-everything the inner components emit bubbles through.
+**A chart's step.** A step a chart generates for a quest with `from` (RFC 0003; the chain reads its `selector` and its
+`chart` check, never its words) sends its answer to the chart's release, not to the save, through its client:
+`consent` shows what the chart asks for (its hint, as written) and an explicit yes (`AltaClient.chartConsent`, POST
+/api/charts/consent); `need-<id>` is a `ChoiceGroup` of providers and `value-<id>` a `ChoiceGroup` or a `ValuesForm`
+with its own button (`AltaClient.chartAnswer`, POST /api/charts/answer). The step is proven by its check; a refusal
+(capability turned off, release already Ready) is said under it (`release-note`, `data-refused`) and nothing is kept.
+
+**Change.** Done, a need with more than one provider or a value has a **Change** button beside its head (part `change`,
+full density only; `aria-label` "Change: <title>"). It reopens the step with its answer picked (`ChainStep.answer`,
+read by `releaseAnswerOf` on the step as the server renders it); the new answer goes to the release the same way,
+while the release is not Ready (it rewrites revision 1), then the step folds with its new value and the chain emits
+`alta-step-change`. `change(id)` does the same from the page. The words "· change" stay for text renderers only
+(`alta template`): the game and the library draw the control.
+
+**Events.** `alta-step-open` `{ step }`, `alta-step-done` `{ step, proof, release? }`, `alta-step-change`
+`{ step, release, answer? }`, `alta-chain-complete` `{ quest }`; everything the inner components emit bubbles through.
 
 **Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
 step the person reopened to read), `answers` prop, `host` prop.
@@ -126,8 +140,9 @@ the guide's name, avatar and typing. `line="plain"` says it as a plain sentence 
 name, no avatar, no typing; `data-line="plain"` on the host), for an interface with no narrator. `voice="outside"`
 leaves the hint out (a guide says it elsewhere).
 
-**Parts.** `list`, `step`, `mark` (the square), `connector` (the line between marks), `step-head`, `step-title`,
-`step-value` (the chosen answer, shown on a folded step), `step-seal`, `step-body`, `step-why`, `locked-reason`.
+**Parts.** `list`, `step`, `mark` (the square), `connector` (the line between marks), `step-headrow` (the head and its
+Change button), `step-head`, `step-title`, `step-value` (the chosen answer, shown on a folded step), `step-seal`,
+`change`, `step-body`, `step-why`, `consent-text`, `action`, `release-note`, `locked-reason`.
 **Slots.** `step:<id>` replaces one step's body; `after`.
 
 **Accessibility.** `<ol>`; the current step has `aria-current="step"`; each head is a button with `aria-expanded`
@@ -566,10 +581,16 @@ changes; `alta-journey-complete` `{ done, total }` once.
 from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
 stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
-(a choice, a value) go to the save (POST /api/save).
+(a choice, a value) go to the save (POST /api/save); a chart's consent, need or value goes to its release (StepChain,
+"A chart's step"), then the journey is read again.
+
+**Change.** With `play` (not `panel`), a done row whose answer can change (a chart's need with more than one provider,
+or a value) has a **Change** button (part `change`): its beat is played in the chain with that step reopened; once the
+release keeps the new answer the journey is read again (a sign-in may come or go).
 
 **Parts.** `header`, `title`, `progress`, `progress-text`, `progress-bar`, `progress-fill`, `loading`, `error`,
-`retry`, `list`, `step`, `mark`, `step-words`, `step-title`, `step-note`, `step-state`, `complete`, `status`, `play`.
+`retry`, `list`, `step`, `mark`, `step-words`, `step-title`, `step-note`, `change`, `step-state`, `complete`, `status`,
+`play`.
 
 **Accessibility.** An ordered list labelled by its title; the current step has `aria-current="step"`; each state is a
 word, never only a mark; the step to do now is said once in a polite region ("Now: …, step 3 of 10."); a read that

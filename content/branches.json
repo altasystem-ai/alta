@@ -1290,10 +1290,7 @@
         "do": "setup.alta-apply",
         "args": {
          "part": "agents",
-         "channel": "telegram",
-         "slug": {
-          "answer": "answers.settle.slug"
-         }
+         "channel": "telegram"
         }
        },
        "check": {
@@ -2204,6 +2201,20 @@
       "en": "Help me choose my Daemon's mind.",
       "fr": "Aide-moi à choisir l'esprit de mon Daemon."
      },
+     "from": {
+      "chart": "alta-os",
+      "parts": [
+       "base",
+       "machine",
+       "mind"
+      ],
+      "needs": [
+       "mind"
+      ],
+      "values": [
+       "name"
+      ]
+     },
      "steps": [
       {
        "id": "film",
@@ -2228,8 +2239,14 @@
        "host": "local"
       },
       {
-       "id": "base",
-       "kind": "action",
+       "id": "consent",
+       "title": {
+        "en": "Read what waking it asks for",
+        "fr": "Lis ce que son réveil demande"
+       }
+      },
+      {
+       "id": "part-base",
        "title": {
         "en": "Prepare your Mac",
         "fr": "Prépare ton Mac"
@@ -2237,29 +2254,10 @@
        "hint": {
         "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: the game never sees it",
         "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : le jeu ne le voit jamais"
-       },
-       "cta": {
-        "en": "Install the tools",
-        "fr": "Installer les outils"
-       },
-       "lead": {
-        "en": "Homebrew, Git, Python and Node: the tools everything else needs.",
-        "fr": "Homebrew, Git, Python et Node : les outils dont tout le reste a besoin."
-       },
-       "run": {
-        "do": "setup.base",
-        "args": {}
-       },
-       "check": {
-        "type": "bin",
-        "name": "python3.13"
-       },
-       "ask": null,
-       "host": "local"
+       }
       },
       {
-       "id": "machine",
-       "kind": "action",
+       "id": "part-machine",
        "title": {
         "en": "Bring in OpenClaw and its tools",
         "fr": "Fais venir OpenClaw et ses outils"
@@ -2267,34 +2265,17 @@
        "hint": {
         "en": "The apps, the command line tools and folders your Daemon lives with. Nothing to type",
         "fr": "Les apps, les outils en ligne de commande et les dossiers de ton Daemon. Rien à taper"
-       },
-       "cta": {
-        "en": "Bring them in",
-        "fr": "Les installer"
-       },
-       "lead": {
-        "en": "OpenClaw, the program it lives in, and the tools it works with.",
-        "fr": "OpenClaw, le programme où il vit, et les outils avec lesquels il travaille."
-       },
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "machine"
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "machine"
-       },
-       "ask": null,
-       "host": "local"
+       }
       },
       {
-       "id": "mind",
-       "kind": "choice",
+       "id": "need-mind",
        "title": {
         "en": "Choose its mind",
         "fr": "Choisis son esprit"
+       },
+       "hint": {
+        "en": "The model that thinks for it. You can change it later",
+        "fr": "Le modèle qui pense pour lui. Tu pourras en changer plus tard"
        },
        "choices": [
         {
@@ -2306,8 +2287,7 @@
          "hint": {
           "en": "You sign in with your account, in your browser.",
           "fr": "Tu te connectes avec ton compte, dans ton navigateur."
-         },
-         "recommended": true
+         }
         },
         {
          "id": "codex",
@@ -2329,31 +2309,12 @@
          "hint": {
           "en": "Everything stays here. It needs room.",
           "fr": "Tout reste ici. Il lui faut de la place."
-         },
-         "off": {
-          "host": "hosted-free",
-          "why": {
-           "en": "Needs a bigger machine than this trial: 16 GB of memory or more.",
-           "fr": "Il lui faut une machine plus grande que cet essai : 16 Go de mémoire ou plus."
-          }
-         },
-         "resources": {
-          "memory": "16Gi",
-          "disk": "10Gi"
          }
         }
-       ],
-       "saves": "answers.wake.mind",
-       "hint": null,
-       "lead": {
-        "en": "The model that thinks for it. You can change it later.",
-        "fr": "Le modèle qui pense pour lui. Tu pourras en changer plus tard."
-       },
-       "ask": null
+       ]
       },
       {
-       "id": "signin-claude",
-       "kind": "action",
+       "id": "signin-need-claude",
        "title": {
         "en": "Sign in to Claude",
         "fr": "Connecte-toi à Claude"
@@ -2361,69 +2322,10 @@
        "hint": {
         "en": "You sign in in your own browser, with your own account",
         "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
-       },
-       "lead": {
-        "en": "In your own browser, with your own account. This page never sees your password.",
-        "fr": "Dans ton propre navigateur, avec ton propre compte. Cette page ne voit jamais ton mot de passe."
-       },
-       "when": {
-        "answer": "answers.wake.mind",
-        "equals": "claude"
-       },
-       "run": {
-        "do": "signin.cli",
-        "args": {
-         "tool": "claude",
-         "flow": "link-code",
-         "hosts": "claude.ai,claude.com,platform.claude.com"
-        }
-       },
-       "check": {
-        "type": "signin",
-        "tool": "claude"
-       },
-       "ask": null
+       }
       },
       {
-       "id": "connect-claude",
-       "kind": "action",
-       "title": {
-        "en": "Let it think with your Claude subscription",
-        "fr": "Fais-le penser avec ton abonnement Claude"
-       },
-       "hint": {
-        "en": "Signing in is not enough: it then thinks with your own account",
-        "fr": "Se connecter ne suffit pas : il pense alors avec ton propre compte"
-       },
-       "cta": {
-        "en": "Connect",
-        "fr": "Brancher"
-       },
-       "lead": {
-        "en": "From now on, it thinks with your Claude subscription.",
-        "fr": "Désormais, il réfléchit avec ton abonnement Claude."
-       },
-       "when": {
-        "answer": "answers.wake.mind",
-        "equals": "claude"
-       },
-       "run": {
-        "do": "runtime.bind",
-        "args": {
-         "kind": "mind",
-         "provider": "claude"
-        }
-       },
-       "check": {
-        "type": "model",
-        "mind": "claude"
-       },
-       "ask": null,
-       "host": "local"
-      },
-      {
-       "id": "signin-codex",
-       "kind": "action",
+       "id": "signin-need-codex",
        "title": {
         "en": "Sign in to ChatGPT (Codex)",
         "fr": "Connecte-toi à ChatGPT (Codex)"
@@ -2431,188 +2333,55 @@
        "hint": {
         "en": "You sign in in your own browser, with your own account",
         "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
-       },
-       "lead": {
-        "en": "In your own browser, with your own account. This page never sees your password.",
-        "fr": "Dans ton propre navigateur, avec ton propre compte. Cette page ne voit jamais ton mot de passe."
-       },
-       "when": {
-        "answer": "answers.wake.mind",
-        "equals": "codex"
-       },
-       "run": {
-        "do": "signin.cli",
-        "args": {
-         "tool": "codex",
-         "flow": "device-code",
-         "hosts": "auth.openai.com"
-        }
-       },
-       "check": {
-        "type": "signin",
-        "tool": "codex"
-       },
-       "ask": null
-      },
-      {
-       "id": "connect-codex",
-       "kind": "action",
-       "title": {
-        "en": "Let it think with your ChatGPT subscription",
-        "fr": "Fais-le penser avec ton abonnement ChatGPT"
-       },
-       "hint": {
-        "en": "Signing in is not enough: it then thinks with your own account",
-        "fr": "Se connecter ne suffit pas : il pense alors avec ton propre compte"
-       },
-       "cta": {
-        "en": "Connect",
-        "fr": "Brancher"
-       },
-       "lead": {
-        "en": "From now on, it thinks with your ChatGPT subscription.",
-        "fr": "Désormais, il réfléchit avec ton abonnement ChatGPT."
-       },
-       "when": {
-        "answer": "answers.wake.mind",
-        "equals": "codex"
-       },
-       "run": {
-        "do": "runtime.bind",
-        "args": {
-         "kind": "mind",
-         "provider": "codex"
-        }
-       },
-       "check": {
-        "type": "model",
-        "mind": "codex"
-       },
-       "ask": null,
-       "host": "local"
-      },
-      {
-       "id": "local-model",
-       "kind": "action",
-       "title": {
-        "en": "Give it a local model",
-        "fr": "Donne-lui un modèle local"
-       },
-       "hint": {
-        "en": "Ollama and a model on this machine: everything stays with you",
-        "fr": "Ollama et un modèle sur cette machine : tout reste chez toi"
-       },
-       "cta": {
-        "en": "Download it",
-        "fr": "Le télécharger"
-       },
-       "lead": {
-        "en": "A model that runs on this Mac: nothing leaves it.",
-        "fr": "Un modèle qui tourne sur ce Mac : rien n'en sort."
-       },
-       "resources": {
-        "memory": "16Gi",
-        "disk": "10Gi"
-       },
-       "when": {
-        "answer": "answers.wake.mind",
-        "equals": "local"
-       },
-       "check": {
-        "type": "model",
-        "mind": "local"
-       },
-       "ask": null,
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "mind",
-         "model": "local"
-        }
        }
       },
       {
-       "id": "mind-ready",
-       "kind": "action",
+       "id": "part-bind-need-mind",
+       "hint": {
+        "en": "Signing in is not enough: it then thinks with your own account",
+        "fr": "Se connecter ne suffit pas : il pense alors avec ton propre compte"
+       }
+      },
+      {
+       "id": "part-mind",
        "title": {
         "en": "Finish setting up its mind",
         "fr": "Termine d'installer son esprit"
        },
        "hint": {
-        "en": "Its main agent, the service that keeps it running, and local transcription",
-        "fr": "Son agent principal, le service qui le fait tourner, et la transcription locale"
-       },
-       "cta": {
-        "en": "Finish",
-        "fr": "Terminer"
-       },
-       "lead": {
-        "en": "Its memory and its settings, so it can think from now on.",
-        "fr": "Sa mémoire et ses réglages, pour qu'il puisse réfléchir dès maintenant."
-       },
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "mind",
-         "model": {
-          "answer": "answers.wake.mind"
-         }
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "mind"
-       },
-       "ask": null,
-       "host": "local"
+        "en": "Its main agent and the service that keeps it running; with a local mind, the model too",
+        "fr": "Son agent principal et le service qui le fait tourner ; avec un esprit local, le modèle aussi"
+       }
       },
       {
-       "id": "name",
-       "kind": "action",
+       "id": "value-name",
        "title": {
         "en": "Name your Daemon",
         "fr": "Nomme ton Daemon"
        },
-       "check": {
-        "type": "identity"
+       "hint": {
+        "en": "A first name, 40 characters at most",
+        "fr": "Un prénom, 40 caractères au plus"
+       },
+       "inputs": [
+        {
+         "id": "name",
+         "label": {
+          "en": "Its name",
+          "fr": "Son nom"
+         }
+        }
+       ]
+      },
+      {
+       "id": "part-main",
+       "title": {
+        "en": "Give it this name",
+        "fr": "Donne-lui ce nom"
        },
        "hint": {
         "en": "The name goes into OpenClaw's settings",
         "fr": "Le nom va dans les réglages d'OpenClaw"
-       },
-       "cta": {
-        "en": "Give this name",
-        "fr": "Donner ce nom"
-       },
-       "lead": {
-        "en": "The name it answers to, everywhere.",
-        "fr": "Le nom auquel il répond, partout."
-       },
-       "ask": null,
-       "inputs": [
-        {
-         "id": "name",
-         "kind": "text",
-         "max": 40,
-         "label": {
-          "en": "Its name",
-          "fr": "Son nom"
-         },
-         "hint": {
-          "en": "A first name, 40 characters at most",
-          "fr": "Un prénom, 40 caractères au plus"
-         },
-         "from": "answers.wake.name",
-         "saves": "answers.wake.name"
-        }
-       ],
-       "run": {
-        "do": "agent.render-main",
-        "args": {
-         "name": {
-          "input": "name"
-         }
-        }
        }
       }
      ],
@@ -2649,10 +2418,28 @@
       ]
      },
      "ask": null,
+     "from": {
+      "chart": "alta-os",
+      "parts": [
+       "memory",
+       "agents",
+       "map",
+       "modules"
+      ],
+      "needs": [
+       "channel"
+      ],
+      "values": [
+       "slug",
+       "display-name",
+       "language",
+       "timezone"
+      ],
+      "ready": true
+     },
      "steps": [
       {
-       "id": "memory",
-       "kind": "action",
+       "id": "part-memory",
        "title": {
         "en": "Give it a memory",
         "fr": "Donne-lui une mémoire"
@@ -2660,24 +2447,41 @@
        "hint": {
         "en": "A database and a search index on this machine, with local embeddings",
         "fr": "Une base de données et un index de recherche sur cette machine, avec des embeddings locaux"
-       },
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "memory",
-         "embeddings": "ollama"
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "memory"
-       },
-       "ask": null,
-       "host": "local"
+       }
       },
       {
-       "id": "agents",
-       "kind": "action",
+       "id": "need-channel",
+       "title": {
+        "en": "Choose how it writes to you",
+        "fr": "Choisis comment il t'écrit"
+       },
+       "hint": {
+        "en": "Here, in the game, for now. Telegram comes later, in its own quest",
+        "fr": "Ici, dans le jeu, pour l'instant. Telegram vient plus tard, dans sa propre quête"
+       }
+      },
+      {
+       "id": "value-slug",
+       "title": {
+        "en": "Give your short name",
+        "fr": "Donne ton nom court"
+       },
+       "hint": {
+        "en": "Lowercase letters and digits, no space: your first name, for example",
+        "fr": "Lettres minuscules et chiffres, sans espace : ton prénom, par exemple"
+       },
+       "inputs": [
+        {
+         "id": "slug",
+         "label": {
+          "en": "Your short name",
+          "fr": "Ton nom court"
+         }
+        }
+       ]
+      },
+      {
+       "id": "part-agents",
        "title": {
         "en": "Bring in the team",
         "fr": "Fais venir l'équipe"
@@ -2685,53 +2489,10 @@
        "hint": {
         "en": "Four agents, each with its own workspace",
         "fr": "Quatre agents, chacun avec son espace de travail"
-       },
-       "inputs": [
-        {
-         "id": "slug",
-         "kind": "text",
-         "max": 32,
-         "pattern": "^[a-z][a-z0-9]{0,31}$",
-         "label": {
-          "en": "Your short name",
-          "fr": "Ton nom court"
-         },
-         "hint": {
-          "en": "Lowercase letters and digits, no space: your first name, for example",
-          "fr": "Lettres minuscules et chiffres, sans espace : ton prénom, par exemple"
-         },
-         "not": {
-          "values": [
-           "alta",
-           "altasystem"
-          ],
-          "why": {
-           "en": "This name is kept for Alta itself. Pick another one, your first name for example.",
-           "fr": "Ce nom est gardé pour Alta. Choisis-en un autre, ton prénom par exemple."
-          }
-         },
-         "saves": "answers.settle.slug"
-        }
-       ],
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "agents",
-         "slug": {
-          "input": "slug"
-         }
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "agents"
-       },
-       "ask": null,
-       "host": "local"
+       }
       },
       {
-       "id": "map",
-       "kind": "action",
+       "id": "part-map",
        "title": {
         "en": "Draw the map",
         "fr": "Dessine la carte"
@@ -2739,23 +2500,10 @@
        "hint": {
         "en": "The map of your system, refreshed every 15 minutes",
         "fr": "La carte de ton système, mise à jour toutes les 15 minutes"
-       },
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "map"
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "map"
-       },
-       "ask": null,
-       "host": "local"
+       }
       },
       {
-       "id": "modules",
-       "kind": "action",
+       "id": "part-modules",
        "title": {
         "en": "Turn on its daily rhythm",
         "fr": "Lance son rythme quotidien"
@@ -2763,20 +2511,28 @@
        "hint": {
         "en": "The task boards and the automations of the modules",
         "fr": "Les tableaux de tâches et les automatismes des modules"
-       },
-       "run": {
-        "do": "setup.alta-apply",
-        "args": {
-         "part": "modules",
-         "with": "rhythms"
-        }
-       },
-       "check": {
-        "type": "part",
-        "id": "modules"
-       },
-       "ask": null,
-       "host": "local"
+       }
+      },
+      {
+       "id": "ready-1",
+       "title": {
+        "en": "Its mind answers",
+        "fr": "Son esprit répond"
+       }
+      },
+      {
+       "id": "ready-2",
+       "title": {
+        "en": "Its memory holds",
+        "fr": "Sa mémoire tient"
+       }
+      },
+      {
+       "id": "ready-3",
+       "title": {
+        "en": "Its team is in place",
+        "fr": "Son équipe est en place"
+       }
       }
      ],
      "uid": "core.settle"

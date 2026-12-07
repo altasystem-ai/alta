@@ -36,11 +36,12 @@ const reply = async (res, fn) => {
 };
 /**
  * After a release record is written (install, upgrade, rollback, an answer, pin, remove, uninstall): the game's checks
- * are read again, and the machine's document is computed again from the guard's last state (RFC 0004 §4), so it does
- * not wait for the next guard round. It never fails the request.
+ * are read again (always, even within 2 s of the last read: the next proof must see the write), and the machine's
+ * document is computed again from the guard's last state (RFC 0004 §4), so it does not wait for the next guard round.
+ * It never fails the request.
  */
 function changed() {
-  freshen();
+  freshen(true);
   refreshSystem();
 }
 const idOf = b => String(b?.id ?? "");
