@@ -135,6 +135,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-details", '& [data-part="details"]');
   addVariant("aui-part-details-toggle", '& [data-part="details-toggle"]');
   addVariant("aui-part-device", '& [data-part="device"]');
+  addVariant("aui-part-elapsed", '& [data-part="elapsed"]');
   addVariant("aui-part-email", '& [data-part="email"]');
   addVariant("aui-part-empty", '& [data-part="empty"]');
   addVariant("aui-part-error", '& [data-part="error"]');
@@ -163,7 +164,9 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-left", '& [data-part="left"]');
   addVariant("aui-part-line", '& [data-part="line"]');
   addVariant("aui-part-link", '& [data-part="link"]');
+  addVariant("aui-part-link-copy", '& [data-part="link-copy"]');
   addVariant("aui-part-link-host", '& [data-part="link-host"]');
+  addVariant("aui-part-link-more", '& [data-part="link-more"]');
   addVariant("aui-part-link-row", '& [data-part="link-row"]');
   addVariant("aui-part-list", '& [data-part="list"]');
   addVariant("aui-part-live", '& [data-part="live"]');

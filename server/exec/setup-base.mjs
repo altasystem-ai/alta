@@ -40,6 +40,7 @@ import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
 import { watchAskpass } from "../lib/sysdialog.mjs";
 import { startJob } from "../lib/jobs.mjs";
+import { milestones } from "../runs/milestones.mjs";
 
 export const ASKPASS = join(dirname(fileURLToPath(import.meta.url)), "askpass.sh");
 const PROGRAMS = ["brew", "git", "python3.13", "node"];
@@ -79,6 +80,16 @@ const failure = lines => {
   return (fail.at(-1) ?? (tail(lines).join(" · ") || "the install stopped")).slice(0, 300);
 };
 
+/**
+ * How far the install is, from its own lines (5 minutes to an hour, three steps): the installer prints no
+ * percentage, so each known milestone moves the bar, and each package installed by Homebrew a little more.
+ */
+const milestone = milestones([
+  [/==> \[01\]/, 2], [/Disk: .* free/, 4], [/Command Line Tools/i, 8], [/softwareupdate|Installing Command Line Tools/i, 10],
+  [/==> \[02\]/, 30], [/Downloading and installing Homebrew|Installing Homebrew/i, 32], [/Homebrew already installed|Installation successful/, 45],
+  [/PATH block written/, 48], [/\bok\s+git\b/, 60], [/\bok\s+python@3\.13\b/, 72], [/\bok\s+node\b/, 86], [/==> \[03\]/, 90],
+], { match: /Pouring|Bottle .*\(|Fetching/, from: 45, to: 88, step: 0.5 }); // a package Homebrew installs: a small step
+
 export default {
   id: "setup.base",
   validate(a) { return a && Object.keys(a).length ? ["setup.base takes no argument"] : []; },
@@ -113,7 +124,7 @@ export default {
     else if (!probe.scriptThere) card.blocked = { en: "The app's copy of Alta OS is missing (~/alta_system/alta-os). Quit and open the app again.", fr: "La copie d'Alta OS de l'app manque (~/alta_system/alta-os). Quitte l'app et rouvre-la." };
     return card;
   },
-  async run(_a, { signal, log }) {
+  async run(_a, { signal, log, progress = () => {} }) {
     if (current && current.code === undefined) return { ok: false, error: "the install is already running" };
     const { file, argv } = onTerminal(installer());
     // No terminal window: sudo uses SUDO_ASKPASS. Homebrew's installer uses it too (sudo -A). The helper's folder
@@ -136,6 +147,10 @@ export default {
         const l = clean(raw);
         if (!l.trim()) continue;
         run.lines.push(l); if (run.lines.length > 400) run.lines.shift();
+        // Never a silent wait: every line of the installer moves the bar (by milestone) and is the run's current line.
+        const plain = l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim();
+        run.percent = milestone(plain, run.percent) ?? run.percent;
+        progress(run.percent ?? 1, plain.slice(0, 120));
         process.stdout.write(`[base] ${l}\n`); // the app's log (its own log is ~/Library/Logs/alta-os-install-*.log)
         const step = /==> \[(\d+)\] (.+?)\s+\(/.exec(l);
         if (step) log(`step ${step[1]}: ${step[2]}`);

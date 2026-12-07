@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/check.sh [--skills-dir DIR] [--no-selftest]   (workflow rhythms, alta-system/workflows)
+# scripts/check.sh [--skills-dir DIR] [--no-selftest]   (module rhythms)
 # Read-only, offline. Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json present; every skill of the workflow has a SKILL.md whose name is its folder
 #   - ~/.local/bin/alta-rhythm executable (Engine, S4) and its `due --json` and `context --json` parse

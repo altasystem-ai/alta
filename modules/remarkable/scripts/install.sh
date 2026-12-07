@@ -1,14 +1,14 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR] [--no-skills] [--skills-dir DIR]   (workflow remarkable, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR] [--no-skills] [--skills-dir DIR]   (module remarkable)
 #
-# Idempotent installer, run from the folder remarkable (the alta-system/workflows clone). The device commands (rm-*) are linked by the remarkable package's own scripts/install.sh, not here.
+# Idempotent installer, run from the module folder remarkable (~/alta_system/alta-os/modules/remarkable). The device commands (rm-*) are linked by the module remarkable-tools' own scripts/install.sh, not here.
 #   link    ~/.local/bin/remarkable-night-writes.sh -> this workflow's copy (KEEP | RELINK | ARCHIVE a regular file | LINK)
 #   config  ~/.config/remarkable/config.json missing and ~/.config/alta/remarkable.json (package 0.1) present: copied
 #           over with "data_dir" = ${ALTA_DATA_COLLECTION:-~/alta_system/data_collection}/remarkable added, mode 600.
 #           The old file is kept. An existing new config is never touched.
 #   skills  skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
-#   package NOTE when ~/.local/bin/rm-deliver is not linked into a remarkable package clone.
+#   package NOTE when ~/.local/bin/rm-deliver is not linked into the module remarkable-tools.
 # --dry-run prints the actions and writes nothing. Exit 0 = installed (or nothing to do), 1 = something failed,
 # 2 = bad usage.
 set -euo pipefail
@@ -81,6 +81,6 @@ else
 fi
 
 d=$LINKDIR/rm-deliver
-if [[ -L $d && ( ${d:A} == */remarkable-tools/rm-deliver || ${d:A} == */packages/remarkable/rm-deliver ) ]]; then print "KEEP package remarkable (${d:A:h})"
-else print "NOTE package remarkable not linked ($d): run scripts/install.sh of the pinned clone ~/alta_system/alta-system/packages/remarkable"; fi
+if [[ -L $d && ${d:A} == */remarkable-tools/rm-deliver ]]; then print "KEEP package remarkable (${d:A:h})"
+else print "NOTE package remarkable not linked ($d): run ${ROOT:h}/remarkable-tools/scripts/install.sh"; fi
 exit $rc

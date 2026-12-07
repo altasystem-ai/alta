@@ -30,6 +30,7 @@ import { routes } from "./routes/index.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
+import { writeHandshake } from "./lib/handshake.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -83,6 +84,10 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   if (ipc) ipc({ type: "world-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
+  // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted world or a test.
+  if (!HOSTED && process.env.WORLD_SANDBOX !== "1") {
+    try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
+  }
   console.log(`World server on 127.0.0.1:${port} · ${DEMO ? "showing the demo world" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo world is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
   findControlUi();

@@ -437,8 +437,8 @@
         "fr": "Ouvre Talk Mode"
        },
        "hint": {
-        "en": "Menu bar → OpenClaw → Talk Mode",
-        "fr": "Barre des menus → OpenClaw → Talk Mode"
+        "en": "Menu bar → OpenClaw → Talk Mode. macOS asks for the microphone and speech recognition: say yes",
+        "fr": "Barre des menus → OpenClaw → Talk Mode. macOS demande le micro et la reconnaissance vocale : dis oui"
        },
        "ask": null,
        "human": "approve",
@@ -473,30 +473,6 @@
         "type": "permission",
         "name": "microphone"
        }
-      },
-      {
-       "id": "allow-speech",
-       "kind": "manual",
-       "human": "approve",
-       "title": {
-        "en": "Allow speech recognition",
-        "fr": "Autorise la reconnaissance vocale"
-       },
-       "hint": {
-        "en": "The same window, one more switch",
-        "fr": "La même fenêtre, un interrupteur de plus"
-       },
-       "run": {
-        "do": "mac.open-pane",
-        "args": {
-         "pane": "speech"
-        }
-       },
-       "check": {
-        "type": "permission",
-        "name": "speech"
-       },
-       "ask": null
       },
       {
        "id": "say-hello-to",
@@ -1302,45 +1278,15 @@
        "id": "each-agent-says",
        "kind": "action",
        "title": {
-        "en": "Each agent says hello in its topic",
-        "fr": "Chaque agent se présente dans son fil"
+        "en": "Make your group and say hello",
+        "fr": "Crée ton groupe et dis bonjour"
        },
        "hint": {
-        "en": "Make a group with topics on, add your bot as an admin, then paste the group's id. You read the hellos on your phone",
-        "fr": "Crée un groupe avec les sujets activés, ajoute ton bot comme admin, puis colle l'id du groupe. Tu lis les bonjours sur ton téléphone"
+        "en": "In Telegram: a new group with your bot, Topics on, the bot an admin with Manage Topics. Write hello in it, then Continue: the game finds the group and you, and each agent says hello in its own topic",
+        "fr": "Dans Telegram : un nouveau groupe avec ton bot, les sujets activés, le bot admin avec « Gérer les sujets ». Écris bonjour dedans, puis Continuer : le jeu trouve le groupe et toi, et chaque agent se présente dans son fil"
        },
        "ask": null,
        "human": "device",
-       "inputs": [
-        {
-         "id": "group",
-         "kind": "text",
-         "max": 24,
-         "pattern": "^-100[0-9]{5,20}$",
-         "label": {
-          "en": "The group's id",
-          "fr": "L'id du groupe"
-         },
-         "hint": {
-          "en": "It starts with -100",
-          "fr": "Il commence par -100"
-         },
-         "saves": "answers.telegram.group"
-        },
-        {
-         "id": "token",
-         "kind": "secret",
-         "required": false,
-         "label": {
-          "en": "The bot's token, once more",
-          "fr": "Le jeton du bot, encore une fois"
-         },
-         "hint": {
-          "en": "Only if the card asks for it",
-          "fr": "Seulement si la carte le demande"
-         }
-        }
-       ],
        "run": {
         "do": "setup.alta-apply",
         "args": {
@@ -1348,12 +1294,6 @@
          "channel": "telegram",
          "slug": {
           "answer": "answers.settle.slug"
-         },
-         "telegram": {
-          "input": "group"
-         },
-         "telegram_token": {
-          "input": "token"
          }
         }
        },

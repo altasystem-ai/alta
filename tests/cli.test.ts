@@ -106,8 +106,9 @@ describe("verbs", () => {
     }
   });
   it("alta install, upgrade and uninstall need the machine's server and its token (never an argument)", async () => {
-    const was = process.env.WORLD_TOKEN;
+    const was = process.env.WORLD_TOKEN, home = process.env.ALTA_HOME;
     delete process.env.WORLD_TOKEN;
+    process.env.ALTA_HOME = tmp(); // no open app of this machine (its server.json) is found either
     try {
       for (const v of ["install", "upgrade", "uninstall"]) {
         const r = await alta([v, "morning-brief"]);
@@ -115,7 +116,10 @@ describe("verbs", () => {
         expect(r.err).toMatch(/WORLD_TOKEN/);
       }
       expect((await alta(["install", "x", "--token", "abc"])).code).toBe(EXIT.usage);
-    } finally { if (was !== undefined) process.env.WORLD_TOKEN = was; }
+    } finally {
+      if (was !== undefined) process.env.WORLD_TOKEN = was;
+      if (home === undefined) delete process.env.ALTA_HOME; else process.env.ALTA_HOME = home;
+    }
   });
   for (const g of ["module", "agent"]) it(`alta new ${g} points at the chart`, async () => {
     const d = tmp();

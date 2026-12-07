@@ -44,6 +44,9 @@ export type BodyFor = (step: ChainStep, quest: string) => Hosted | null;
  */
 export type PlanExtra = (step: ChainStep, store: Store<RunS, RunE>, card: HTMLElement) => Hosted | null;
 
+/** How long the fields of a step stay still before its plan is made again. */
+const PLAN_AFTER_TYPING_MS = 600;
+
 const PRIMARY = [
   '[data-part="action"]:not([aria-disabled="true"])', '[data-part="confirm"]', '[data-part="check"]',
   '[data-part="choice"][tabindex="0"]', '[data-part="link"]', '[data-part="require"]',
@@ -231,23 +234,33 @@ export class AltaStepChain extends AltaElement {
     switch (step.kind) {
       case "part": {
         if (!client) return { nodes: [], stop() {} };
-        // With a form, nothing is planned before it is right: at once when its first values are (defaults, answers),
-        // else when it is sent ("Continue"). A change after the plan makes it stale: planned again on "Continue".
+        // With a form, nothing is planned before it is right. One button only, the agreement's: the form has none of
+        // its own. The plan follows the fields: made at once when the first values are right (defaults, answers), and
+        // made again a moment after each change while they are right (Enter makes it at once). A plan never acts:
+        // the player still agrees on the card.
         const asks = !!step.inputs?.length;
         const store = createRunStore({ client, target: { quest, step: step.id }, auto: !asks, proof: step.proof });
         const nodes: HTMLElement[] = [];
         let form: (HTMLElement & { schema?: unknown; answers?: unknown; host?: unknown; secrets?: Record<string, object> }) | null = null;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         if (asks) {
-          form = el("alta-values-form", "values");
+          form = el("alta-values-form", "values", { submit: "none" });
           form.schema = step.inputs; form.answers = this.answers; form.host = this.hostOf;
+          let valid = false;
           const values = (e: Event) => store.send({ type: "values", values: (e as CustomEvent).detail.values });
-          form.addEventListener("alta-values-change", values);
-          form.addEventListener("alta-values-submit", e => { values(e); store.send({ type: "plan" }); });
-          let first = true;
+          const plan = (wait: number) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              if (!valid) return;
+              if (store.get().state === "planning") { plan(300); return; } // the values of the plan going are older
+              store.send({ type: "plan" });
+            }, wait);
+          };
+          form.addEventListener("alta-values-change", e => { values(e); plan(PLAN_AFTER_TYPING_MS); });
+          form.addEventListener("alta-values-submit", e => { values(e); valid = true; plan(0); });
           form.addEventListener("alta-values-valid", e => {
-            if (!first) return;
-            first = false;
-            if ((e as CustomEvent).detail.valid && store.get().state === "idle") queueMicrotask(() => (form as unknown as { submit(): void }).submit());
+            valid = (e as CustomEvent).detail.valid;
+            if (valid && store.get().state === "idle") queueMicrotask(() => (form as unknown as { submit(): void }).submit());
           });
           nodes.push(form);
         }
@@ -266,7 +279,7 @@ export class AltaStepChain extends AltaElement {
           this.finish(step.id, saves && v !== undefined ? { answer: [saves.saves!, v], value: String(v) } : {});
         });
         return {
-          nodes, stop() { off(); extra?.stop(); store.stop(); },
+          nodes, stop() { clearTimeout(timer); off(); extra?.stop(); store.stop(); },
           need: () => (asks && store.get().state === "idle" ? "input" : runNeed(store.get())),
           watch: fn => store.subscribe(fn), run: () => store.get(),
         };

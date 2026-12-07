@@ -32,10 +32,10 @@ t "check still fails without a cached place" eval 'out=$(chk); [[ $? -ne 0 && $o
 # London, 2026-06-21: NOAA sunrise 04:43 / sunset 21:21 BST (Europe/London)
 print '{"name": "London", "lat": 51.5074, "lon": -0.1278, "tz": "Europe/London"}' > $LOC
 t "check passes once installed with a cached place (WARN: no node)" eval 'out=$(chk) && [[ $out == *"WARN no phone node"* ]]'
-mkdir -p $T/os/tools/sunrise && cp $ROOT/sunrise.py $T/os/tools/sunrise/ && ln -sfn $T/os/tools/sunrise/sunrise.py $L
-t "check WARNs (exit 0) on the pre-extraction link" eval 'out=$(chk) && [[ $out == *"WARN"*"pre-extraction"* ]]'
+mkdir -p $T/other/sunrise && cp $ROOT/sunrise.py $T/other/sunrise/ && ln -sfn $T/other/sunrise/sunrise.py $L
+t "check FAILs on a link to another copy" eval 'out=$(chk); [[ $? -ne 0 && $out == *"FAIL $L resolves to"* ]]'
 t "install re-points it" eval 'out=$(inst) && [[ $out == *RELINK* && ${L:A} == $ROOT/sunrise.py ]]'
-rm $T/os/tools/sunrise/sunrise.py; ln -sfn $T/os/tools/sunrise/sunrise.py $L
+rm $T/other/sunrise/sunrise.py; ln -sfn $T/other/sunrise/sunrise.py $L
 t "check FAILs on a dangling link (copy removed at merge)" not chk
 inst >/dev/null
 

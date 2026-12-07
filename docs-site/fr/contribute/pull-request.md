@@ -24,8 +24,8 @@ Tu vas amener un petit changement de ta machine jusqu'à une pull request fusion
 Clone ton fork et installe les dépendances. Rien ici ne se connecte ni ne change ta machine hors du dossier.
 
 ```sh [Terminal]
-git clone https://github.com/<you>/alta-os.git
-cd alta-os
+git clone https://github.com/<you>/alta.git
+cd alta
 npm install
 git checkout -b fix-the-thing
 ```

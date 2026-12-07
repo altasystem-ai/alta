@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--skills-dir DIR]   (workflow google, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--skills-dir DIR]   (module google)
 # Idempotent. The package google (installed first) links alta-google and registers its MCP server with the agent
 # runtimes. This workflow adds the mail-calendar skill to the OpenClaw workshop skills dir
 # ($ALTA_WORKSHOP_SKILLS, default ~/.openclaw/agents/main/agent/workshop-skills); a differing live copy is archived first.

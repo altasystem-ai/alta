@@ -7,6 +7,7 @@
 //
 //   idle | declined | plan-error | unavailable  + plan         → planning [plan]
 //   planning      + planned (card)       → blocked | missing | already | planned   (by the card)
+//                                          | running [poll] when the card follows a run of the executor still going
 //   planning      + plan-failed          → unavailable (404, 403 capability) | plan-error (problems, other)
 //   planned | already | blocked + values → stale (an executor's own target takes them as arguments)
 //   stale         + plan                 → planning [plan]
@@ -182,6 +183,10 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       }
       case "planned":
         if (s.state !== "planning") return { s };
+        // A run of this executor is still going: followed, as if this page had started it.
+        if (typeof e.plan.card.following === "string" && e.plan.card.following) {
+          return { s: patch(s, { state: "running", plan: e.plan, error: undefined, problems: undefined }), fx: [{ type: "poll", id: e.plan.card.following, afterMs: 0, dialogs: true }] };
+        }
         return { s: patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined }) };
       case "plan-failed": {
         if (s.state !== "planning") return { s };
@@ -207,7 +212,8 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree-failed": {
         if (s.state !== "agreeing") return { s };
         if (e.status === 400 && e.code === SECRETS_COMING) return { s: patch(s, { state: "planned", secretsComing: true }) };
-        if (e.status === 410 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
+        // A plan that expired, was forgotten (swept after its time) or used: a fresh plan, never a dead end.
+        if (e.status === 410 || e.status === 404 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
           return { s: patch(fresh(s), { state: "planning", note: "agree.refused.expired" }), fx: [{ type: "plan", target: planTarget(s) }] };
         }
         const refusal: Refusal = e.status === 409 ? "busy" : e.status === 403 ? "capability" : "other";

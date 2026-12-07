@@ -50,7 +50,7 @@ export async function main(argv: string[]): Promise<number> {
     }
   }
 
-  const saveDir = process.env.WORLD_SAVE_DIR ?? join(process.env.WORLD_HOME ?? homedir(), ".local/share/world-of-claw");
+  const saveDir = process.env.WORLD_SAVE_DIR ?? join(process.env.WORLD_HOME ?? homedir(), ".local/share/alta/world");
   const out = opt("--out");
   const store = createStore(join(saveDir, "universes"));
   const env = await repoEnv(out ? [] : store.names());

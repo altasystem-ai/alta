@@ -102,7 +102,8 @@ export class AltaPlanCard extends AltaElement {
       this.text(note, text);
     };
     let extra: HTMLElement | null = null;
-    if (state === "blocked" && card) say("blocked", L(card.blocked), true);
+    // Blocked now, maybe not in a minute (a program installed since, another run ended): never a dead end.
+    if (state === "blocked" && card) { say("blocked", L(card.blocked), true); extra = this.retry("plan.recheck"); }
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
     else if (state === "stale") {
       say("stale", this.t("plan.stale"), true);
@@ -311,10 +312,10 @@ export class AltaPlanCard extends AltaElement {
     this.root([title, lead, skeleton, note, extra, showFoot ? foot : null, notice, toggle, details]);
   }
 
-  private retry(): HTMLButtonElement {
+  private retry(label: "plan.retry" | "plan.recheck" = "plan.retry"): HTMLButtonElement {
     const b = this.button("retry", "retry", () => this.storeOf?.send({ type: "plan" }));
     this.data("variant", "quiet", b);
-    this.text(b, this.t("plan.retry"));
+    this.text(b, this.t(label));
     return b;
   }
 

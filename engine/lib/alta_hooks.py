@@ -21,10 +21,10 @@ hooks the same way for every tool:
 
 $ALTA_LINK_DIR (tests and pre-merge dry runs only) replaces ~/.local/bin as the place hook commands are looked up.
 Tool lookup, first hit wins: $ALTA_TOOL_DIRS (colon-separated dirs holding <tool>/chart.json), the owner repo's
-`tools/<tool>/`, the Engine checkout's `tools/<tool>/` (this code's checkout), then the alta-system/workflows
+`tools/<tool>/`, the Engine checkout's `tools/<tool>/` (this code's checkout), then the workflows
 checkout `<checkout>/<tool>/`
-($ALTA_WORKFLOWS, else system.toml `workflows`, which alta-bootstrap --with records), then the package clones
-~/alta_system/alta-system/packages/<tool>/ ($ALTA_PACKAGES_DIR in tests). Python 3.9 compatible, stdlib only
+($ALTA_WORKFLOWS, else system.toml `workflows`, which alta-bootstrap --with records), then Alta OS modules/<tool>/
+($ALTA_PACKAGES_DIR in tests). Python 3.9 compatible, stdlib only
 (charts and fillers are JSON; parse_toml/load_toml remain for a module's own private configuration, such as the
 briefing's briefs.default.toml: a strict TOML subset parser is used when tomllib is missing).
 """
@@ -293,7 +293,7 @@ def link_dir():
 
 
 TOOL_SUBDIRS = ("tools",)   # where a repo holds <tool>/chart.json (modules: the modules checkout itself)
-PACKAGES_DIR = os.path.join(HOME, "alta_system", "alta-system", "packages")   # package clones <id>/chart.json (R-058)
+PACKAGES_DIR = alta_owner.modules_root(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))   # <id>/chart.json
 
 
 def workflows_checkout():

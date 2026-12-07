@@ -54,7 +54,9 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   // Before the plan the form is the whole step: no plan card in view.
   await expect(plan(page)).toBeHidden();
 
-  const submit = cur(page).locator('[data-part="values"] [data-part="submit"]');
+  // One button only, the agreement's: the form has none; Enter in a field sends it.
+  await expect(cur(page).locator('[data-part="values"] [data-part="submit"]')).toHaveCount(0);
+  const submit = { click: () => field(page, "name").locator("input").press("Enter") };
   await submit.click();
   await expect(field(page, "name").locator('[data-part="error"]')).toHaveText("This is required.");
   await expect(field(page, "email").locator('[data-part="error"]')).toHaveText("This is required.");
@@ -82,7 +84,7 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   await field(page, "pkg").locator('[data-choice="ollama"]').click();
   await expect(field(page, "pkg").locator('[data-choice="ollama"]')).toHaveAttribute("aria-checked", "true");
   await settle(page);
-  await submit.click();
+  // Right values: the plan comes by itself, a moment after the last change.
 
   // The card: what will happen, what it changes, how to go back, the exact command under Details.
   const card = plan(page);
@@ -94,10 +96,9 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   await card.locator('[data-part="details-toggle"]').click();
   await expect(card.locator('[data-part="command"]')).toHaveText("brew install --formula ollama");
   await expect(card.locator('[data-part="undo"]')).toContainText("brew uninstall --formula ollama");
-  // A change after the card asks to see it again before agreeing.
+  // A change after the card: the card is made again by itself, before the player can agree to it.
   await field(page, "count").locator("input").fill("4");
   await expect(card).toHaveAttribute("data-state", "stale");
-  await submit.click();
   await expect(card).toHaveAttribute("data-state", "planned");
   await expect(agree(page)).toHaveText("Install");
 
@@ -255,7 +256,9 @@ test("the base install goes on in the background: no button while it runs, green
     await expect(agree(page)).toBeEnabled({ timeout: 15_000 });
     await agree(page).click();
     await expect(progress(page)).toHaveAttribute("data-job", "", { timeout: 20_000 });
-    await expect(progress(page).locator('[data-part="line"]')).toHaveText("It goes on in the background. You can keep going: this checks itself when it ends.");
+    // Never a silent wait: the installer's own current line, and how long it has been going.
+    await expect(progress(page).locator('[data-part="line"]')).toHaveText(/Packages|Alta OS|Preflight/);
+    await expect(progress(page).locator('[data-part="elapsed"]')).toHaveText(/\d+ s$/);
     // While it runs: no "do it again", no retry, no undo; Stop only.
     await expect(cur(page).locator('[data-part="retry"]:visible, [data-part="undo"]:visible')).toHaveCount(0);
     expect(existsSync(proof)).toBe(false);

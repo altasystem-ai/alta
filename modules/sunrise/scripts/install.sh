@@ -1,11 +1,11 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR]   (workflow sunrise, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR]   (module sunrise)
 #
-# Idempotent installer, run from the folder sunrise (the alta-system/workflows clone).
+# Idempotent installer, run from the module folder sunrise (~/alta_system/alta-os/modules/sunrise).
 # For each command of the tool:
 #   link   ~/.local/bin/<command> -> <this clone>/<command>
 #            KEEP    already linked here
-#            RELINK  a symlink to another path (e.g. the retired pinned clone ~/alta_system/alta-system/tools/sunrise): re-pointed
+#            RELINK  a symlink to another path (not this module's copy, or dangling): re-pointed
 #            ARCHIVE a regular file: moved to ~/.local/share/archive/<date>/sunrise/ first (never deleted)
 #            LINK    no entry yet
 # Then the requirements are reported (MISSING lines; nothing is installed for them, see README).

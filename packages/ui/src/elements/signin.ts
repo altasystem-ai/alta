@@ -16,6 +16,7 @@ import {
   type SigninFlow, type SigninS, type SigninStores, type StringKey, type Target, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { qrSvg } from "../qr";
 
 interface SecretLike extends HTMLElement { readonly filled: boolean; readonly label?: string; focus(o?: FocusOptions): void }
 
@@ -249,6 +250,30 @@ export class AltaSignin extends AltaElement {
     this.kids(wrap, [a, host]);
     return wrap;
   }
+  private linkCopied = false;
+  /** The same link to take elsewhere: copied, or scanned with a phone (a VM, a shared screen). After the step's own fields. */
+  private linkMore(s: SigninS): HTMLElement | null {
+    const l = shownLink(s);
+    if (!l) return null;
+    const more = this.node("link-more", "div", "link-more");
+    const copy = this.button("link-copy", "link-copy", () => {
+      void navigator.clipboard?.writeText(shownLink(this.signin!)?.url ?? "").catch(() => {});
+      this.linkCopied = true; this.requestRender();
+      setTimeout(() => { this.linkCopied = false; this.requestRender(); }, 2000);
+    });
+    this.data("variant", "quiet", copy);
+    this.text(copy, this.linkCopied ? this.t("ui.copied") : this.t("signin.link.copy"));
+    const qr = this.node("qr", "figure", "qr");
+    if (qr.dataset.url !== l.url) {
+      qr.dataset.url = l.url;
+      const cap = document.createElement("figcaption");
+      cap.textContent = this.t("signin.link.qr");
+      qr.replaceChildren(qrSvg(l.url, this.t("signin.link.qrLabel", { host: l.host })), cap);
+    }
+    this.kids(more, [copy, qr]);
+    return more;
+  }
+
 
   private timer(s: SigninS): HTMLElement | null {
     const n = minutesLeft(s);
@@ -270,7 +295,7 @@ export class AltaSignin extends AltaElement {
       const lead = this.node("lead", "p");
       this.text(lead, this.t("signin.link.lead"));
       if (this.brief) return [lead, this.link(s), this.codeForm(s), this.waitingYou(), ...this.phone(s, false), alt, foot];
-      return [lead, this.link(s), this.codeForm(s), alt, foot];
+      return [lead, this.link(s), this.codeForm(s), this.linkMore(s), alt, foot];
     }
     if (s.wait === "device") {
       const host = shownLink(s)?.host ?? live?.host ?? "";
@@ -295,12 +320,12 @@ export class AltaSignin extends AltaElement {
       const wait = this.node("device-wait", "p", "lead");
       this.text(wait, this.t("signin.device.wait", { tool: live?.product ?? toolName }));
       if (this.brief) return [lead, box, this.link(s), this.waitingYou(), ...this.phone(s, true), alt, foot];
-      return [lead, box, this.link(s), wait, alt, foot];
+      return [lead, box, this.link(s), wait, this.linkMore(s), alt, foot];
     }
     if (s.wait === "email") {
       const e = this.node("email", "p");
       this.text(e, this.t("signin.email.lead"));
-      return [e, this.link(s), alt, foot];
+      return [e, this.link(s), this.linkMore(s), alt, foot];
     }
     // The tool's own window, on this Mac.
     const t = this.node("terminal", "p");

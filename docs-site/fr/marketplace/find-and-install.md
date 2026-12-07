@@ -14,7 +14,7 @@ Tu ajoutes un dépôt de charts à ta machine, tu y trouves un chart, tu le tél
 
 - La commande `alta` : [installe la CLI](/fr/start/install).
 - L'adresse du `index.json` d'un dépôt de charts. Ici : `https://charts.example.org/index.json`, un dépôt d'exemple avec trois charts.
-- Pour la dernière étape, une machine qui fait tourner Alta OS (son serveur répond à `alta install`).
+- Pour la dernière étape, Alta World ouvert sur ce Mac : `alta install` le trouve tout seul (ou une machine qui fait tourner Alta OS, son jeton dans `WORLD_TOKEN`).
 
 </Prereqs>
 

@@ -60,7 +60,7 @@ def _alta_engine():
     return os.path.expanduser(e)
 
 
-# Workflow briefing of alta-system/workflows: the lib and alta-hook come from the Engine checkout
+# Module briefing (~/alta_system/alta-os/modules/briefing): the lib and alta-hook come from the Engine checkout
 ENGINE = _alta_engine()
 sys.path.insert(0, os.path.join(ENGINE, "lib"))
 import alta_hooks as H  # noqa: E402

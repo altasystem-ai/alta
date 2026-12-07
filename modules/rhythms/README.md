@@ -2,7 +2,7 @@
 
 Maintenance on a fixed calendar. Six checkpoints read the system, write a note and propose cards to the owner:
 Planning, Check-in, Scorecard and Cleanup every ~29.5 days, a Quarterly review at each equinox and solstice, and a
-Charter review once a year. Workflow `rhythms` of alta-system/workflows, MANIFEST module `rhythms`.
+Charter review once a year. Module `rhythms` (`~/alta_system/alta-os/modules/rhythms`), MANIFEST module `rhythms`.
 
 Nothing here acts on its own. A checkpoint proposes; the owner's yes is the go.
 
@@ -51,7 +51,7 @@ automatic.
 
 ## Install
 
-It ships as the folder `rhythms/` of the client's clone of alta-system/workflows (`alta-bootstrap --with rhythms`).
+It ships as the module folder `~/alta_system/alta-os/modules/rhythms/` (`alta-bootstrap --with rhythms`).
 From that folder:
 
 ```

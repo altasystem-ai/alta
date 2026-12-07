@@ -44,7 +44,7 @@ alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> |
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `--json` | *flag* |  | Print the answer as JSON. |
-| `--server` | *string* | *Default: http://127.0.0.1:8790* | The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 
 </div>
 

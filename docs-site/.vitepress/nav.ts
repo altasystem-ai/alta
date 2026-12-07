@@ -241,7 +241,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
 const SPECS: [string, string][] = [["alta-game-0.3", "alta.game/0.3"], ["alta-game-0.2", "alta.game/0.2"], ["alta-onboarding-0.3", "alta.onboarding/0.3"], ["alta-onboarding-0.2", "alta.onboarding/0.2"], ["alta-cinematics-0.1", "alta.cinematics/0.1"],
   ["alta-universe-0.1", "alta.universe/0.1"], ["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["platform", "platform"], ["resources", "resources"], ["missions", "missions"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"], ["client-extension-points", "client extension points"],
-  ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["test-fakes", "test fakes"]];
+  ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 
 const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "runtime", "new", "dev", "publish", "verify", "attest", "schemas"];
 const CLI_COMMANDS: Item[] = CLI_VERBS.map(v => ({ text: t(`alta ${v}`, `alta ${v}`), link: `/reference/cli/${v}` }));

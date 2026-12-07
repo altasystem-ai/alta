@@ -588,6 +588,11 @@ def same_value(k, a, b):
     return expand(a) == expand(b)
 
 
+def stale_path(k, value):
+    """A path key whose value names a folder that is gone (an older layout): safe to move, nothing runs from it."""
+    return k in PATH_KEYS + ("workflows",) and isinstance(value, str) and bool(value) and not os.path.exists(expand(value))
+
+
 def existing_os_repo(cfg):
     """Adopt mode: the configured os_repo (resolved) when it is not ~/alta_system/<group>/core, else None. An owner
     who had an OS repo before the Engine (possibly on another git host) keeps it: never seeded, never pushed."""
@@ -757,6 +762,16 @@ def owner_phase(opts, ctx):
         missing = {k: v for k, v in want.items() if k not in cfg}
         differ = {k: (cfg[k], v) for k, v in want.items()
                   if k in cfg and k not in ("engine_version", "kind", "hosting") and not same_value(k, cfg[k], v)}
+        moved = {k: ab for k, ab in differ.items() if stale_path(k, ab[0])}
+        if moved:
+            # a place of an older layout that no longer exists (~/alta_system/alta-system/os): nothing runs from it,
+            # so the value follows this install instead of stopping it
+            R.line("DIFF", "O4 config", "moved, gone from disk: "
+                   + ", ".join(f"{k}={a!r} -> {b!r}" for k, (a, b) in moved.items()))
+            if apply:
+                replace_config_values({k: b for k, (_, b) in moved.items()})
+                ctx["cfg"] = cfg = load_config()
+            differ = {k: ab for k, ab in differ.items() if k not in moved}
         if differ:
             R.line("FAIL", "O4 config", "differs from this install, never rewritten: "
                    + ", ".join(f"{k}={a!r} (want {b!r})" for k, (a, b) in differ.items()))
@@ -886,6 +901,7 @@ LANG_NAMES = {"en": "English", "fr": "French", "de": "German", "es": "Spanish", 
 TZ_RE = r"^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+\-]+)+)$"
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/\S+$")   # provider/model, as `openclaw models status` prints it
 TG_GROUP_RE = re.compile(r"^-100[0-9]{5,}$")   # forum topics exist only in supergroups (-100...)
+TG_KEYCHAIN = ("ai.altasystem.telegram-bot", "default")   # (service, account) of the bot token, given once
 _TG = {}
 SECRET_NAMES = ("TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "VOYAGE_API_KEY")
 SECRETS = {}   # --secrets-stdin: memory only (never printed, logged, written but to gbrain's own key store, in an argv or env)
@@ -1014,18 +1030,67 @@ def telegram_skipped(cfg):
     return (cfg or {}).get("telegram") == "skip"
 
 
+def telegram_off(ctx):
+    """No Telegram for this run: what O7 records (or, in a plan, would record) wins over system.toml."""
+    pend = ctx.get("pending") or {}
+    if "telegram" in pend:
+        return pend["telegram"] == "skip"
+    return telegram_skipped(ctx.get("cfg"))
+
+
+def drop_config_keys(keys, ctx):
+    """Removes top-level keys from system.toml (apply only), then reloads it into ctx."""
+    p = config_path()
+    text = open(p, encoding="utf-8").read()
+    for k in keys:
+        text = re.sub(rf'(?m)^{re.escape(k)}\s*=.*\n?', "", text, count=1)
+    write_private(p, text)
+    ctx["cfg"] = load_config()
+
+
 def telegram_group_step(opts, ctx):
     cfg = ctx.get("cfg") or {}
+    channel = opts.get("channel") or ANSWERS.get("channel")
+    if channel == "none":
+        # the agents come without a channel (the game's own); Telegram is a quest of its own later, which runs with
+        # --channel telegram and a group: a group recorded earlier is kept for it, never used by this run
+        if telegram_skipped(cfg):
+            R.line("SKIP", "O7 telegram", "no channel: agents run without Telegram topics")
+        elif opts["mode"] != "apply":
+            R.line("DIFF", "O7 telegram", "record skip (agents without topics)")
+            pending(ctx, "telegram", "skip")
+        else:
+            record({"telegram": "skip"}, ctx)
+            R.line("OK", "O7 telegram", "recorded skip (agents without topics; Telegram can be added later)")
+        return True
+    fresh = False
+    if telegram_skipped(cfg) and channel == "telegram":
+        fresh = True   # a group recorded before the skip is not trusted: the quest finds the group from the hello
+        # the owner adds Telegram now (the channel quest): the skip of the first install is lifted
+        if opts["mode"] != "apply":
+            R.line("DIFF", "O7 telegram", "lift the earlier skip: Telegram is the channel now")
+            ctx.setdefault("pending", {})["telegram"] = None
+            cfg = dict(cfg)
+            cfg.pop("telegram", None)
+        else:   # lifted once the group is known (a failed try keeps the skip, and finds the group again next time)
+            cfg = dict(cfg)
+            cfg.pop("telegram", None)
     if telegram_skipped(cfg):
         R.line("SKIP", "O7 telegram", "Telegram skipped at install: agents run without topics "
                                       f"(to add it: remove telegram = \"skip\" from {config_path()}, re-run install.sh)")
         return True
-    if cfg.get("telegram_group"):
+    if cfg.get("telegram_group") and not fresh:
         R.line("OK", "O7 telegram", f"group {cfg['telegram_group']}")
         return True
-    channel = opts.get("channel") or ANSWERS.get("channel")
-    val = ("skip" if channel == "none" else None) or os.environ.get("ALTA_TELEGRAM_GROUP") or ANSWERS.get("telegram") \
+    val = os.environ.get("ALTA_TELEGRAM_GROUP") or ANSWERS.get("telegram") \
         or ("skip" if os.environ.get("ALTA_TELEGRAM") == "skip" else None)
+    if not val and channel == "telegram":
+        # the channel quest: the group and its owner are found from the owner's own hello in it, never typed
+        if opts["mode"] != "apply":
+            R.line("DIFF", "O7 telegram", "find your group from your hello in it (at apply), and you in it")
+            pending(ctx, "telegram_group", "<found at apply>")
+            return True
+        return tg_find_step(opts, ctx)
     if not val and opts["mode"] == "apply":
         val = (ask("Telegram group chat id (-100..., from install.sh), or 'skip'", opts=opts) or "").strip() or None
     if not val:
@@ -1047,8 +1112,141 @@ def telegram_group_step(opts, ctx):
         R.line("DIFF", "O7 telegram", f"record {shown}")
         pending(ctx, key, val)
         return True
-    record({key: val}, ctx)
+    if fresh and telegram_skipped(ctx.get("cfg")):
+        drop_config_keys(["telegram"], ctx)
+    if key in (ctx.get("cfg") or {}):
+        replace_config_values({key: val})
+        ctx["cfg"] = load_config()
+    else:
+        record({key: val}, ctx)
     R.line("OK", "O7 telegram", f"recorded {shown}")
+    return True
+
+
+TG_EDIT = "tap the group's name at the top, then Edit (on Android, the pencil)"
+
+
+def tg_runtime_polling(on):
+    """Pauses (on=False) or restores the runtime's own Telegram polling: one reader of the bot's updates at a time.
+    Returns True when it was polling (so the caller restores it)."""
+    if on:
+        run([oc_bin(), "config", "set", "channels.telegram.enabled", "true", "--strict-json"])
+        return True
+    cur, _ = oc_json(["config", "get", "channels.telegram.enabled"])
+    if cur is not True:
+        return False
+    run([oc_bin(), "config", "set", "channels.telegram.enabled", "false", "--strict-json"])
+    time.sleep(float(os.environ.get("ALTA_TG_RELOAD_SLEEP", "3")))   # the hot reload stops its poller
+    return True
+
+
+def tg_find_group(token):
+    """The group the owner says hello in, and the owner: (found dict, None) or (None, the missing setting named with its
+    fix, in setup order). Waits up to ALTA_TG_FIND_WAIT s (180) for the hello. A group that became a supergroup when
+    Topics were turned on is followed to its new id."""
+    me, err = tg_api(token, "getMe")
+    if not me:
+        return None, f"Telegram refused the bot token ({err}): copy it again from BotFather"
+    tg_keep(token)
+    bot, bot_id = me.get("username") or "your bot", me.get("id")
+    wait = float(os.environ.get("ALTA_TG_FIND_WAIT", "180"))
+    R.line("NOTE", "O7 telegram", f"waiting for your hello in your group with @{bot} (up to {wait:g} s)")
+    deadline, offset, moved, gid, sender = time.time() + wait, None, {}, None, None
+    while time.time() < deadline and not (gid and sender):
+        params = {"timeout": str(int(max(0, min(10, deadline - time.time())))),
+                  "allowed_updates": '["message","my_chat_member"]'}
+        if offset is not None:
+            params["offset"] = str(offset)
+        res, err = tg_api(token, "getUpdates", params)
+        if res is None:
+            if "409" in str(err) or "onflict" in str(err):   # the runtime's poller still running: it stops at the reload
+                time.sleep(1)
+                continue
+            return None, f"Telegram did not answer ({err}): check the connection, then try again"
+        for u in res or []:
+            offset = max(offset or 0, int(u.get("update_id", 0)) + 1)
+            m = u.get("message") or {}
+            if m.get("migrate_to_chat_id"):
+                moved[(m.get("chat") or {}).get("id")] = m["migrate_to_chat_id"]
+            c = m.get("chat") or (u.get("my_chat_member") or {}).get("chat") or {}
+            if c.get("type") in ("group", "supergroup"):
+                gid = c.get("id")
+                f = m.get("from") or {}
+                if m and not f.get("is_bot") and isinstance(f.get("id"), int) and not m.get("migrate_to_chat_id"):
+                    sender = (c.get("id"), f)
+    if not gid:
+        return None, (f"no message from a group yet: add @{bot} to your group, write hello in it, then try again")
+    for _ in range(3):
+        gid = moved.get(gid, gid)
+    chat, _ = tg_api(token, "getChat", {"chat_id": gid})
+    mem, _ = tg_api(token, "getChatMember", {"chat_id": gid, "user_id": bot_id})
+    chat, mem = chat or {}, mem or {}
+    title = re.sub(r"[\x00-\x1f\x7f]", "", str(chat.get("title") or ""))[:80]
+    where = f' "{title}"' if title else " your group"
+    if not chat or mem.get("status") in (None, "left", "kicked"):
+        return None, f"@{bot} is not in{where} any more: add it to the group again, then try again"
+    if not chat.get("is_forum"):
+        return None, f"Topics are off in{where}: {TG_EDIT}, switch on Topics, then try again"
+    if mem.get("status") in ("member", "restricted"):
+        return None, (f"@{bot} is in{where} but not an admin: {TG_EDIT}, then Administrators, Add Admin, @{bot}, "
+                      "keep Manage Topics on, Save; then try again")
+    if mem.get("status") == "administrator" and not mem.get("can_manage_topics"):
+        return None, (f"@{bot} is an admin of{where} without Manage Topics: {TG_EDIT}, then Administrators, @{bot}, "
+                      "switch on Manage Topics, Save; then try again")
+    if not sender or moved.get(sender[0], sender[0]) != gid:
+        return None, f"no hello from you in{where} yet: write hello in the group, then try again"
+    f = sender[1]
+    name = re.sub(r"[\x00-\x1f\x7f]", "", " ".join(x for x in (f.get("first_name"), f.get("last_name")) if x))[:80]
+    return {"group": str(gid), "title": title, "owner": str(f["id"]), "name": name,
+            "username": str(f.get("username") or "")[:32], "bot": bot}, None
+
+
+def tg_find_step(opts, ctx):
+    """O7, channel quest: the group found from the owner's hello, recorded with the owner's Telegram id; the group is
+    allowed in the runtime with no @mention needed, and the owner allowed to talk in it."""
+    token = tg_token(opts)
+    if not token:
+        need("telegram_bot_token", "the Telegram bot token for this one run (never typed in a chat)",
+             answer="the token on standard input (--secrets-stdin), or the owner's own Terminal (hidden prompt)")
+        R.line("FAIL", "O7 telegram", "needs the bot token: give it once in the first Telegram step")
+        return False
+    was = tg_runtime_polling(False)
+    try:
+        found, why = tg_find_group(token)
+    finally:
+        if was:
+            tg_runtime_polling(True)
+    if not found:
+        R.line("FAIL", "O7 telegram", why)
+        return False
+    if telegram_skipped(ctx.get("cfg")):
+        drop_config_keys(["telegram"], ctx)
+        R.line("OK", "O7 telegram", "lifted the earlier skip: Telegram is the channel now")
+    found_keys = {"telegram_group": found["group"], "telegram_owner": found["owner"]}
+    have_keys = ctx.get("cfg") or {}
+    if any(k in have_keys for k in found_keys):
+        replace_config_values({k: v for k, v in found_keys.items() if k in have_keys})
+    if any(k not in have_keys for k in found_keys):
+        write_config({k: v for k, v in found_keys.items() if k not in have_keys}, config_path())
+    ctx["cfg"] = load_config()
+    for aid in CORE_AGENTS:   # topics of another group are not this group's
+        a = ((ctx["cfg"].get("agents") or {}).get(aid) or {})
+        if a.get("telegram_topic") and str(have_keys.get("telegram_group")) != found["group"]:
+            write_agent_key(aid, "telegram_topic", "")
+    ctx["cfg"] = load_config()
+    who = found["name"] + (f" @{found['username']}" if found["username"] else "")
+    R.line("OK", "O7 telegram", f"found your group \"{found['title']}\" ({found['group']}); you: {who} "
+                                f"(Telegram id {found['owner']})")
+    g = found["group"]
+    have, _ = oc_json(["config", "get", f"channels.telegram.groups.{g}"])
+    if not have:
+        run([oc_bin(), "config", "set", f"channels.telegram.groups.{g}", '{"requireMention": false}', "--strict-json"])
+    have, _ = oc_json(["config", "get", "channels.telegram.groupAllowFrom"])
+    allow = [str(x) for x in have] if isinstance(have, list) else []
+    if found["owner"] not in allow:
+        run([oc_bin(), "config", "set", "channels.telegram.groupAllowFrom", json.dumps(allow + [found["owner"]]),
+             "--strict-json"])
+    R.line("OK", "O7 telegram", f"group {g} allowed (no @mention needed), you may talk to your agents in it")
     return True
 
 
@@ -1063,6 +1261,10 @@ def tg_token(opts):
     if tok or _TG.get("asked"):
         return tok
     _TG["asked"] = True
+    tok = P.secret_take(*TG_KEYCHAIN)   # given once (the game's first Telegram step, or an earlier run): never asked again
+    if tok:
+        _TG["token"], _TG["kept"] = tok, True
+        return tok
     if not opts.get("non_interactive") and has_terminal():   # getpass falls back to stdin without a tty: never
         try:
             import getpass
@@ -1071,6 +1273,13 @@ def tg_token(opts):
             tok = None
     _TG["token"] = tok
     return tok
+
+
+def tg_keep(token):
+    """A token Telegram accepted (getMe) is kept in the login keychain, so no later step asks for it again."""
+    if token and not _TG.get("kept") and P.secret_keep(*TG_KEYCHAIN, token):
+        _TG["kept"] = True
+        R.line("OK", "O8 token", "bot token kept in the login keychain (never asked again)")
 
 
 def tg_api(token, method, params=None):
@@ -1112,7 +1321,7 @@ def topics_step(opts, ctx):
     source of truth (the Bot API cannot list topics), so a recorded topic is reused and never created again."""
     cfg = ctx.get("cfg") or {}
     pend = ctx.get("pending") or {}
-    if telegram_skipped(cfg) or pend.get("telegram") == "skip":
+    if telegram_off(ctx):
         R.line("SKIP", "O8 topics", "Telegram skipped: no topics")
         return True
     gid = cfg.get("telegram_group") or pend.get("telegram_group")
@@ -1146,6 +1355,7 @@ def topics_step(opts, ctx):
     if not me:
         R.line("FAIL", "O8 topics", f"bot token refused by Telegram (getMe: {err})")
         return False
+    tg_keep(token)
     chat, err = tg_api(token, "getChat", {"chat_id": gid})
     if not chat or not chat.get("is_forum"):
         R.line("FAIL", "O8 topics", f"group {gid}: " + (err or "topics are not enabled (Group settings > Topics)"))
@@ -1382,6 +1592,16 @@ def write_config(values, existing):
     R.line("OK", "O4 config", f"added {', '.join(values)} to {p}")
 
 
+def replace_config_values(values):
+    """Rewrites top-level keys of system.toml in place (other lines, comments and tables kept)."""
+    p = config_path()
+    text = open(p, encoding="utf-8").read()
+    for k, v in values.items():
+        text = re.sub(rf'(?m)^{re.escape(k)}\s*=.*$', lambda _m: f"{k} = {toml_value(v)}", text, count=1)
+    write_private(p, text)
+    R.line("OK", "O4 config", f"moved {', '.join(values)} in {p}")
+
+
 # ------------------------------------------------------------------ per-agent context
 def placeholder_values(aid, ctx):
     cfg = ctx.get("cfg") or {}
@@ -1392,7 +1612,8 @@ def placeholder_values(aid, ctx):
             # the shared alta-system/workflows checkout (Reviewer merge gate, 2026-11-29); system.toml `workflows` overrides
             # without a record yet: where workflows_pin() resolves it (the Engine's own workflows/ when it ships them),
             # so agents rendered before the workflows step agree with the record it writes (no check drift after apply)
-            "workflows": expand(cfg.get("workflows") or default_workflows_path()),
+            "workflows": expand(cfg.get("workflows") if cfg.get("workflows") and not stale_path("workflows", cfg["workflows"])
+                                else default_workflows_path()),
             "telegram_group": "none" if telegram_skipped(cfg) else cfg.get("telegram_group"),
             "telegram_topic": "none" if telegram_skipped(cfg) else a.get("telegram_topic"),
             "agent_name": a.get("display_name") or f"{aid.capitalize()} (core)", "agent_emoji": a.get("emoji") or DEFAULT_EMOJI.get(aid),
@@ -1858,7 +2079,7 @@ def step4_approvals(aid, ctx, opts, snap_cache):
 
 def step5_topic(aid, ctx, opts):
     cfg = ctx.get("cfg") or {}
-    if telegram_skipped(cfg):
+    if telegram_off(ctx):
         R.line("SKIP", f"{aid} 5 topic", "Telegram skipped at install: no topic binding")
         return "ok"
     gid = cfg.get("telegram_group")
@@ -4212,7 +4433,7 @@ def s3_gbrain_autopilot(opts, ctx):
 
 def s4_engine_links(opts, ctx):
     """Every Engine command into ~/.local/bin (clean Mac: install.sh clones the Engine, nothing else links its shared
-    tools). Same rules as scripts/install/alta-engine-link: missing links only, never replace an entry."""
+    tools). Same rules as scripts/install/alta-engine-link: missing or dangling links only, never replace a live entry."""
     w = "S4 engine links"
     if not os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER)):
         R.line("OK", w, f"{short(ENGINE)} is an OS repo checkout, not an Engine: its links are alta-relink's (R-051)")
@@ -4223,6 +4444,10 @@ def s4_engine_links(opts, ctx):
         l = os.path.join(LINK_DIR, os.path.basename(rel))
         if os.path.islink(l) and os.path.realpath(l) == os.path.realpath(s):
             ok += 1
+        elif os.path.islink(l) and not os.path.exists(l):
+            # A link to nothing (the folder of an older layout, ~/alta_system/alta-system/os/...): broken, no other
+            # checkout runs from it. Re-pointed at this Engine, or a LaunchAgent that runs it never starts.
+            todo.append((s, l))
         elif os.path.lexists(l):
             kept.append(f"{os.path.basename(rel)} -> {os.readlink(l) if os.path.islink(l) else 'file'}")
         elif all(t[1] != l for t in todo):   # same basename twice: the first (sorted) wins, as in alta-relink
@@ -4240,6 +4465,8 @@ def s4_engine_links(opts, ctx):
         return "diff"
     os.makedirs(LINK_DIR, exist_ok=True)
     for s, l in todo:
+        if os.path.islink(l):
+            os.unlink(l)   # dangling only (above)
         os.symlink(s, l)
     R.line("OK", w, f"{len(todo)} links created ({ok + len(todo)} Engine commands linked)")
     return "ok"
@@ -4595,9 +4822,9 @@ def main(argv):
 
 
 WORKFLOWS_REPO = "alta-system/workflows"   # every optional workflow (INTERFACE.md of that repo, schema 1)
-WORKFLOWS_DEFAULT = "~/alta_system/alta-system/workflows"
+WORKFLOWS_DEFAULT = "~/alta_system/alta-os/modules"
 WORKFLOWS_INREPO = "in Alta OS modules/ (pinned with this checkout)"
-PACKAGES_DIR = "~/alta_system/alta-system/packages"
+PACKAGES_DIR = "~/alta_system/alta-os/modules"
 WORKFLOW_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,40}$")
 
 
@@ -4629,7 +4856,7 @@ def workflows_lock_entry(lock):
 
 def default_workflows_path():
     inrepo = MODULES_ROOT
-    return inrepo if alta_owner.has_modules(inrepo) else "~/alta_system/alta-system/workflows"
+    return inrepo if alta_owner.has_modules(inrepo) else WORKFLOWS_DEFAULT
 
 
 def workflows_pin():
@@ -4960,7 +5187,12 @@ def record_workflows_checkout(checkout):
     m = re.search(r'(?m)^workflows\s*=\s*"([^"]*)"', text)
     want = checkout.replace(HOME, "~", 1) if checkout.startswith(HOME + os.sep) else checkout
     if m:
-        if os.path.realpath(expand(m.group(1))) != os.path.realpath(checkout):
+        if os.path.realpath(expand(m.group(1))) == os.path.realpath(checkout):
+            return
+        if stale_path("workflows", m.group(1)):
+            write_private(p, text[:m.start()] + f'workflows = "{want}"' + text[m.end():])
+            R.line("OK", "workflows record", f"{short(p)} workflows moved: {m.group(1)!r} is gone, now {want!r}")
+        else:
             R.line("WARN", "workflows record", f"{short(p)} workflows = {m.group(1)!r}, not {want!r} (left as is)")
         return
     lines = text.splitlines(keepends=True)
@@ -5585,6 +5817,31 @@ FAKE_PG_PW = "Fake/Pw+1@x"   # generated by the fake generate-keys.sh; URL-unsaf
 TG_TEST_TOKEN = "123456789:AAselftest-" + "x" * 24     # fake, shaped like a real token so leaks are easy to grep
 
 
+SHIM_SECURITY = r"""#!/usr/bin/python3
+# the login keychain stand-in: items in $HOME/keychain.json (never this Mac's keychain)
+import json, os, re, sys
+p = os.path.join(os.environ["HOME"], "keychain.json")
+items = json.load(open(p)) if os.path.exists(p) else {}
+a = sys.argv[1:]
+if a[:1] == ["-i"]:
+    for line in sys.stdin.read().splitlines():
+        m = re.match(r'add-generic-password -U -s "([^"]+)" -a "([^"]+)" -w "([^"]*)"$', line)
+        if not m:
+            sys.exit(1)
+        items[m.group(1) + "/" + m.group(2)] = m.group(3)
+    json.dump(items, open(p, "w"))
+    sys.exit(0)
+if a[:1] == ["find-generic-password"]:
+    k = a[a.index("-s") + 1] + "/" + (a[a.index("-a") + 1] if "-a" in a else "")
+    if k not in items:
+        sys.exit(44)
+    if "-w" in a:
+        print(items[k])
+    sys.exit(0)
+sys.exit(1)
+"""
+
+
 def tg_stub():
     """Local Bot API stand-in: (server, state). state['calls'] = [(method, params)] (never the token)."""
     import http.server
@@ -5607,10 +5864,14 @@ def tg_stub():
             if m == "getMe":
                 return self.reply(200, {"ok": True, "result": {"id": 555, "is_bot": True, "username": "alta_selftest_bot"}})
             if m == "getChat":
-                return self.reply(200, {"ok": True, "result": {"id": int(params["chat_id"]), "type": "supergroup", "is_forum": True}})
+                return self.reply(200, {"ok": True, "result": {"id": int(params["chat_id"]), "type": "supergroup",
+                                                               "is_forum": st.get("forum", True), "title": "Home"}})
             if m == "getChatMember":
                 r = {"status": "administrator", "can_manage_topics": True} if st["admin"] else {"status": "member"}
                 return self.reply(200, {"ok": True, "result": r})
+            if m == "getUpdates":
+                u, st["updates"] = st.get("updates") or [], []
+                return self.reply(200, {"ok": True, "result": u})
             if m == "createForumTopic":
                 st["next"] += 1
                 return self.reply(200, {"ok": True, "result": {"message_thread_id": st["next"] - 1, "name": params["name"]}})
@@ -5756,7 +6017,7 @@ def selftest():
             os.write(fd, f"COMPOSE_FILE={SUPABASE_COMPOSE_FILE}\nPOSTGRES_PASSWORD={FAKE_PG_PW}\nPOSTGRES_DB=postgres\n".encode())
             os.close(fd)
     for name, body in (("docker", SHIM_DOCKER), ("brew", SHIM_BREW), ("open", SHIM_OPEN), ("psql", SHIM_PG), ("ollama", SHIM_OLLAMA),
-                       ("createdb", SHIM_PG), ("pg_isready", SHIM_PG), ("lsof", SHIM_LSOF)):
+                       ("createdb", SHIM_PG), ("pg_isready", SHIM_PG), ("lsof", SHIM_LSOF), ("security", SHIM_SECURITY)):
         open(os.path.join(bindir, name), "w").write(body)
         os.chmod(os.path.join(bindir, name), 0o755)
     # a local stand-in for github.com/supabase/supabase: docker/ at the pinned tag, key scripts that print keys (G7)
@@ -5800,7 +6061,8 @@ def selftest():
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
            "ALTA_BOOTSTRAP_FULLNAME": "Test Owner", "ALTA_BOOTSTRAP_LOCALE": "fr_FR", "ALTA_BOOTSTRAP_TZ": "UTC",
-           "ALTA_TELEGRAM_GROUP": "-1001234567", "TELEGRAM_BOT_TOKEN": TG_TEST_TOKEN}
+           "ALTA_TELEGRAM_GROUP": "-1001234567", "TELEGRAM_BOT_TOKEN": TG_TEST_TOKEN,
+           "ALTA_PLATFORM_SECURITY": os.path.join(bindir, "security"), "ALTA_TG_RELOAD_SLEEP": "0"}
     srv, tg = tg_stub()
     osrv = ollama_stub()
     env["ALTA_TELEGRAM_API"] = f"http://127.0.0.1:{srv.server_address[1]}"
@@ -6026,6 +6288,10 @@ def selftest():
     rc, out = bs("apply", "--yes", "--non-interactive", "--secrets-stdin", drop=("TELEGRAM_BOT_TOKEN",), notty=True, inp=tok_line)
     t("--secrets-stdin: the bot token on standard input reaches O8 (Telegram answers; still not admin), never printed",
       rc == 1 and "can_manage_topics" in out and not created() and TG_TEST_TOKEN not in out, out[-500:])
+    kc0 = os.path.join(home, "keychain.json")
+    t("a token Telegram accepted is kept in the login keychain (stand-in), for the later steps",
+      os.path.exists(kc0) and json.load(open(kc0)).get("ai.altasystem.telegram-bot/default") == TG_TEST_TOKEN)
+    os.unlink(kc0)
     rc, out = bs("apply", "--yes", "--non-interactive", drop=("TELEGRAM_BOT_TOKEN",), notty=True)
     t("no token at all (no stdin, no env, no terminal): NEED telegram_bot_token, the stdin way named",
       rc == 1 and "NEED  telegram_bot_token" in out and "--secrets-stdin" in out and not created(), out[-500:])
@@ -6477,6 +6743,52 @@ def selftest():
       'telegram = "skip"' in open(os.path.join(home2, ".config", "alta", "system.toml")).read() and len(tg["calls"]) == calls_before)
     rc, out = bs("check", extra=skip_env, drop=("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("skip: check exits 0 (SKIP is not drift)", rc == 0, out[-500:])
+    # 6a. no channel (the game's agents step, --channel none) on a machine where an older install recorded a group:
+    # no topic, no token asked, the group kept for the channel quest; then that quest (--channel telegram) lifts the skip
+    toml2 = os.path.join(home2, ".config", "alta", "system.toml")
+    text2 = open(toml2).read().replace('telegram = "skip"\n', 'telegram_group = "-1009876543210"\n')
+    open(toml2, "w").write(text2)
+    calls_before = len(tg["calls"])
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "none", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    text2 = open(toml2).read()
+    t("no channel: an older recorded group asks no bot token, every topic step SKIP, skip recorded, group kept",
+      rc == 0 and re.search(r"^  SKIP  O8 topics", out, re.M) and "bot token" not in out
+      and 'telegram = "skip"' in text2 and 'telegram_group = "-1009876543210"' in text2
+      and len(tg["calls"]) == calls_before, out[-900:])
+    rc, out = bs("plan", "--slug", "skipper", "--non-interactive", "--channel", "telegram", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    t("channel quest: --channel telegram lifts the earlier skip and plans the topics (the token is asked at apply)",
+      "lift the earlier skip" in out and re.search(r"^  DIFF  O8 operator", out, re.M), out[-900:])
+    # 6a'. the channel quest at apply: no group typed, the group and the owner found from the hello (getUpdates);
+    # a missing setting is named with its fix; the token kept in the keychain, never asked again
+    quest_env = dict(skip_env, ALTA_TG_FIND_WAIT="1")
+    hello = [{"update_id": 7, "message": {"message_id": 1, "chat": {"id": -1001112223334, "type": "supergroup", "title": "Home"},
+                                           "from": {"id": 42, "is_bot": False, "first_name": "Ced", "username": "ced"},
+                                           "text": "hello"}}]
+    tg["updates"], tg["forum"] = list(hello), False
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=quest_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP"))
+    t("channel quest: Topics off is named with its fix, nothing recorded",
+      rc == 1 and re.search(r'^  FAIL  O7 telegram +Topics are off in "Home": .*switch on Topics', out, re.M)
+      and "-1001112223334" not in open(toml2).read(), out[-900:])
+    kc = os.path.join(home2, "keychain.json")
+    t("channel quest: the token Telegram accepted is kept in the keychain", os.path.exists(kc)
+      and json.load(open(kc)).get("ai.altasystem.telegram-bot/default") == TG_TEST_TOKEN)
+    tg["updates"], tg["forum"] = list(hello), True
+    before = len(created())
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=quest_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    text2 = open(toml2).read()
+    oc2 = json.load(open(state2))["config"]["channels"]["telegram"]
+    t("channel quest: group and owner found from the hello, token from the keychain, topics in that group",
+      rc == 0 and 'telegram_group = "-1001112223334"' in text2 and 'telegram_owner = "42"' in text2
+      and 'telegram = "skip"' not in text2 and text2.count("telegram_group =") == 1
+      and 'found your group "Home" (-1001112223334); you: Ced @ced' in out
+      and len(created()) - before == len(CORE_AGENTS) and all(c[1]["chat_id"] == "-1001112223334" for c in created()[before:])
+      and oc2.get("groupAllowFrom") == ["42"] and oc2["groups"]["-1001112223334"]["requireMention"] is False
+      and TG_TEST_TOKEN not in out,
+      f"rc={rc} oc={oc2}\n" + "\n".join(l for l in out.splitlines() if re.search(r"O7|O8|5 topic|FAIL", l)) + "\n" + text2)
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")
     os.makedirs(os.path.join(home3, ".local", "bin"))
@@ -7618,7 +7930,8 @@ def selftest():
 
     # 7. the token never leaves memory: not in any output, file, argv or stub log
     leaks = [p for p in glob.glob(os.path.join(tmp, "**", "*"), recursive=True)
-             if os.path.isfile(p) and TG_TEST_TOKEN.encode() in open(p, "rb").read()]
+             if os.path.isfile(p) and TG_TEST_TOKEN.encode() in open(p, "rb").read()
+             and os.path.basename(p) != "keychain.json"]   # the login keychain stand-in: where the token is meant to be
     t("token absent from every output", outputs and not any(TG_TEST_TOKEN in o or "AAselftest" in o for o in outputs))
     t("token absent from every file written (config, state, argv log, archive)", not leaks, str(leaks))
     t("token absent from openclaw argv", TG_TEST_TOKEN not in json.dumps(st().get("oc_calls")))

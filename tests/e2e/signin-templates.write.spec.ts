@@ -45,6 +45,9 @@ const proven = (step: Locator) => expect(step).toHaveAttribute("data-state", "do
 test("link-code: a link to open, a code to paste back", async ({ page, request }) => {
   const { step, signin, errors } = await start(page, request, "link-code");
   await expect(signin.locator('[data-part="link"]')).toHaveAttribute("href", "https://signin.example.com/authorize?session=practice", { timeout: 15_000 });
+  // The same link to open on a phone (a VM, a shared screen): a QR code, and a button that copies it.
+  await expect(signin.locator('[data-part="qr"] svg[role="img"] path')).toHaveCount(1);
+  await expect(signin.locator('[data-part="link-copy"]')).toBeVisible();
   const field = signin.locator('alta-secret-field[data-part="code-field"]');
   await expect(field).toHaveAttribute("data-state", "empty");
   await shot(page, step, "signin-template-link-code");

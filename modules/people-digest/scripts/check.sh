@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/check.sh [--link-dir DIR]   (workflow people-digest, alta-system/workflows)
+# scripts/check.sh [--link-dir DIR]   (module people-digest)
 # Read-only, offline (never calls wacli, never opens the browser). Prints OK / WARN / FAIL lines, then END.
 # Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json and the watch-list template present; people-digest.py executable, compiles, --help runs
@@ -7,8 +7,7 @@
 #   - --social-targets runs (reads the watch list and the config only)
 #   - ~/.config/alta/people-digest.json, when present, is a JSON object
 #   - ~/.local/bin/people-digest.py is a symlink resolving to this workflow's copy.
-#     Transition (one release): a link that still resolves to an existing pre-extraction copy
-#     (<OS repo>/tools/people-digest/people-digest.py) is a WARN; run scripts/install.sh to re-point it.
+#     A link to any other copy is a FAIL; run scripts/install.sh to re-point it.
 set -uo pipefail
 ROOT=${0:A:h:h}
 _common=$(env -u GIT_DIR -u GIT_WORK_TREE git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
@@ -67,8 +66,6 @@ if [[ -L $link ]]; then
     ok "$link -> ${link:A} (runtime checkout)"
   elif [[ ${link:A} == */people-digest/$CMD ]] && (( ${ALT[(Ie)${link:A:h:h}]} )); then
     ok "$link -> ${link:A} (Engine or OS repo checkout)"
-  elif [[ ${link:A} == */tools/people-digest/$CMD ]]; then
-    warn "$link still resolves to the pre-extraction copy ${link:A}; run scripts/install.sh"
   else
     fail "$link resolves to ${link:A}, not to $src"
   fi

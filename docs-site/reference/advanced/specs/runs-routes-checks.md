@@ -405,6 +405,7 @@ list and the chips first; everything else folds under "Details".
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
+| `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
 | `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
 `items` are filled by `setup.base` (Homebrew, git, Python, Node, ticked when found), `setup.alta-plan` and
@@ -431,7 +432,13 @@ The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`te
 `missing: { pkg | workflow, executor, args, text }`: the card of `pkg.install` or `workflow.install` that installs it
 (from the table's `installs`). Two cards, two agreements: a plan with something missing does not run (409 `missing`).
 
-While a run goes, `progress: { percent, label?, at }` shows where it is (100 when it ends well). A finished run of an
+While a run goes, `progress: { percent, label?, at }` shows where it is (100 when it ends well). An executor that
+declares `progress` never leaves a person waiting without a sign: every line of its program is the run's current
+label, and the percent comes from the program when it prints one (`ollama pull`), or else from milestones the
+executor declares on the program's own lines ([`server/runs/milestones.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runs/milestones.mjs): each pattern with the percent it reaches,
+and an optional small creep between two milestones, never past the next one; the bar never goes back). `setup.base`
+is the example: its installer prints no percentage. A run that goes on as a job (`result.job`) reaches 100 only when
+the job ends, never when the run answers. The page also shows the time it has been going. A finished run of an
 executor with `undo: "auto"` says `undo: { how: "auto", available: true }`; its undo runs with what the run kept in
 memory (`ctx.keep`), never shown and lost when the server restarts. The one click (`direct`) is for an executor with
 `card: "none"`, which writes nothing; `/api/ask` goes through `engine.direct("agent.message")`, its shown text and

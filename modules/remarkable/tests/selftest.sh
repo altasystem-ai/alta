@@ -1,5 +1,5 @@
 #!/bin/zsh
-# tests/selftest.sh (workflow remarkable of alta-system/workflows): offline, temp HOME, no device. Exit 1 on any failure.
+# tests/selftest.sh (module remarkable): offline, temp HOME, no device. Exit 1 on any failure.
 #   install.sh into a temp link dir and skills dir; the 0.1 config moves to ~/.config/remarkable/config.json with
 #   data_dir, mode 600, old file kept; a second run keeps everything; remarkable-night-writes.sh calls
 #   rm-write-queue.py apply --report-dir <workspace>/memory (fake rm-write-queue.py).

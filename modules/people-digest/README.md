@@ -2,7 +2,7 @@
 
 People upkeep for an Alta system (close ones and a watch list): reads the owner's WhatsApp history read-only, plus an optional cache of what a
 browser automation saw on Instagram, X and Facebook, and writes a private daily digest whose "## Brief" block the
-morning brief copies (people with news, three people to message today, watch-list candidates). Workflow `people-digest` of alta-system/workflows, MANIFEST module `people-digest`.
+morning brief copies (people with news, three people to message today, watch-list candidates). Module `people-digest` (`~/alta_system/alta-os/modules/people-digest`), MANIFEST module `people-digest`.
 
 Guarantees, enforced in the script:
 - WhatsApp is read-only: every wacli call carries `WACLI_READONLY=1` and `--read-only`; nothing is ever sent,

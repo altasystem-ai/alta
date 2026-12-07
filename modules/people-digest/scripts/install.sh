@@ -1,10 +1,10 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR] [--config FILE]   (workflow people-digest, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR] [--config FILE]   (module people-digest)
 #
 # Idempotent installer, run from the workflow in the pinned Engine checkout:
 #   link   ~/.local/bin/people-digest.py -> <this workflow>/people-digest.py
 #            KEEP    already linked here
-#            RELINK  a symlink to another path (e.g. the pre-extraction copy in an OS repo): re-pointed
+#            RELINK  a symlink to another path (not this module's copy, or dangling): re-pointed
 #            ARCHIVE a regular file: moved to ~/.local/share/archive/<date>/people-digest/ first (never deleted)
 #            LINK    no entry yet
 #   config with --config FILE (the owner's copy, usually in the owner's OS repo): ~/.config/alta/people-digest.json

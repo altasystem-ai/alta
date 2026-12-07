@@ -57,7 +57,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again` · `waiting-you` · `phone-toggle` · `phone` · `qr` · `phone-lead`
+`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `link-more` · `link-copy` · `qr` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again` · `waiting-you` · `phone-toggle` · `phone` · `qr` · `phone-lead`
 
 ## Emplacements
 

@@ -992,12 +992,13 @@ def r6_openclaw_cli(m):
     if not m.writes:
         o.diff("install the OpenClaw CLI (openclaw.ai/install.sh --no-onboard)")
         return
-    if shell(OC_CLI_INSTALL, o.stream) != 0:
-        o.warn("OpenClaw CLI install failed (see log)")
+    code = shell(OC_CLI_INSTALL, o.stream)
     if oc_find():
         o.ok("installed: " + oc_version())
     else:
-        o.warn("openclaw not on PATH after install")
+        # The part is not done without its CLI: a FAIL, so the part's proof stays red and the page says why.
+        o.fail("the OpenClaw CLI did not install" + (f" (its installer stopped with code {code}, see the log)" if code else " (not on PATH after its installer, see the log)")
+               + ". Run this step again; if npm says EACCES, its cache ~/.npm belongs to another user")
 
 
 # ------------------------------------------------------------------ R7 - R10 OpenClaw provider, agent, Gateway, check

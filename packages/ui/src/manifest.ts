@@ -65,7 +65,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"],
     data: { progress: ["known", "unknown"], job: [""], density: ["brief"], "log-line:mark": ["ok", "warn", "fail", "todo", "note"], "part:state": ["done", "running", "todo"] },
     events: ["alta-run-state", "alta-run-done", "alta-run-failed", "alta-cancel", "alta-undo", "alta-retry", "alta-show-dialog"],
-    parts: ["head", "mark", "line", "percent", "bar", "bar-fill", "live", "device", "code", "copy", "link", "waiting", "show", "fail", "fail-title", "fail-line", "needs", "note", "bottom", "foot", "stop", "undo", "retry", "log-toggle", "log", "log-line",
+    parts: ["head", "mark", "line", "percent", "elapsed", "bar", "bar-fill", "live", "device", "code", "copy", "link", "qr", "waiting", "show", "fail", "fail-title", "fail-line", "needs", "note", "bottom", "foot", "stop", "undo", "retry", "log-toggle", "log", "log-line",
       "meta", "left", "parts", "part", "close-hint", "nothing", "terminal"],
     nests: ["terminal"],
     strings: ["run.", "signin.link.open", "signin.device.lead"],
@@ -139,7 +139,7 @@ export const MANIFEST: ComponentEntry[] = [
     },
     events: ["alta-signin-state", "alta-open-link", "alta-signin-done", "alta-signin-failed", "alta-signin-switch"],
     parts: [
-      "why", "tool", "title", "product", "kind-switch", "kind", "lead", "link-row", "link", "link-host", "device", "code", "copy",
+      "why", "tool", "title", "product", "kind-switch", "kind", "lead", "link-row", "link", "link-host", "link-more", "link-copy", "qr", "device", "code", "copy",
       "code-form", "code-row", "code-field", "submit", "problem", "timer", "foot", "stop", "email", "terminal", "show-window",
       "alternative", "progress", "proof", "plan", "agreement", "note", "again", "waiting-you", "phone-toggle", "phone", "qr", "phone-lead",
     ],

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# tests/selftest.sh (workflow rhythms of alta-system/workflows): offline, temp HOME, temp skills dir. Exit 1 on any failure.
+# tests/selftest.sh (module rhythms): offline, temp HOME, temp skills dir. Exit 1 on any failure.
 #   1. the skills: frontmatter name and description only, name = folder, no em dash, no {{placeholder}}; each checkpoint
 #      skill starts with `alta-rhythm context <id>` and ends with `alta-rhythm record <id>`
 #   2. scripts/install.sh: COPY, then KEEP (idempotent), a changed live copy is archived (never deleted), --dry-run

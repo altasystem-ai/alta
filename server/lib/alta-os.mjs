@@ -42,6 +42,6 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
   for (const p of PARTS) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, filter: skip, preserveTimestamps: true });
-  writeFileSync(marker, JSON.stringify({ from: "world-of-claw", app, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  writeFileSync(marker, JSON.stringify({ from: "alta-world", app, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
   return { dir, state };
 }

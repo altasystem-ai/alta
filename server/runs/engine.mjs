@@ -211,6 +211,11 @@ export function createEngine(env) {
     checkArgs(info, ex, args);
     const probe = ex.probe ? await ex.probe(args, env) : null;
     const card = { ...(await ex.plan(args, probe, env)) };
+    delete card.following;
+    // The same executor already going (its run, or the job it left going): the page follows it, never a silent card.
+    const going = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf &&
+      (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
+    if (going) card.following = going.id;
     card.undo = undoOf(info, card);
     if (info.progress) card.progress = true;
     // A missing prerequisite: said by the probe (`missing: true`), or `installed: false` from an executor whose table row
@@ -322,7 +327,7 @@ export function createEngine(env) {
         secrets.zero();
         r.onInput = null; r.live = undefined;
         r.endedAt = iso();
-        if (r.state === "ok" && info.progress && r.progress) r.progress = { ...r.progress, percent: 100 };
+        if (r.state === "ok" && info.progress && r.progress && !r.result?.job) r.progress = { ...r.progress, percent: 100 }; // a job goes on: its own bar
         if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
         current = null;
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });

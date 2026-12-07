@@ -66,7 +66,7 @@ async function click(v: QuestView, sv: StepView, spec: { do: string }, refresh: 
         cl.busy = false; refresh();
         if (await playSaid(res)) { markSeen(`played:${sv.step.id}`); recompute(); prove(sv, res); }
       } else prove(sv, res);
-      if (sv.step.check) void follow(k);
+      if (sv.step.check || sv.step.provenBy) void follow(k); // a step proven by a later one: that proof, looked at again
     } else cl.error = T("run.failed");
   } catch (e: any) {
     const b = e?.body ?? {};

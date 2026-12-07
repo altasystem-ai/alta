@@ -25,7 +25,7 @@ export function uiDirProblem(dir) {
 /** The folder whose files are served: the --ui folder, else the built game. */
 export const STATIC = UI_DIR ? resolve(UI_DIR) : DIST;
 // WORLD_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
-export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/world-of-claw");
+export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/alta/world");
 export const SAVE = join(SAVE_DIR, "save.json");
 export const DEMO_MAP = join(ROOT, "content/demo/system-map.demo.json");
 // The game's quests are its own (content/branches.json). Another game file is read only when asked for with

@@ -1,11 +1,11 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR]   (workflow ipad, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR]   (module ipad)
 #
-# Idempotent installer, run from the folder ipad (the alta-system/workflows clone).
+# Idempotent installer, run from the module folder ipad (~/alta_system/alta-os/modules/ipad).
 # For each command of the tool:
 #   link   ~/.local/bin/<command> -> <this clone>/<command>
 #            KEEP    already linked here
-#            RELINK  a symlink to another path (the retired package clone ~/alta_system/alta-system/packages/ipad, or OS repo tools/ipad): re-pointed
+#            RELINK  a symlink to another path (not this module's copy, or dangling): re-pointed
 #            ARCHIVE a regular file: moved to ~/.local/share/archive/<date>/ipad/ first (never deleted)
 #            LINK    no entry yet
 # Then the requirements are reported (MISSING lines; nothing is installed for them, see README).

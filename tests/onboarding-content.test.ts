@@ -90,3 +90,22 @@ describe("the scenes are true in every mode (§3.6)", () => {
     }
   });
 });
+
+describe("the channel is a quest of its own", () => {
+  const runs = game.branches.flatMap(b => b.quests.flatMap(q => q.steps.map(s => ({ uid: `${b.id}.${q.id}`, s }))))
+    .filter(({ s }) => (s as any).run?.do === "setup.alta-apply" && (s as any).run?.args?.part === "agents");
+  it("the team comes without a channel: no Telegram field, no token", () => {
+    const settle = runs.find(r => r.uid === "core.settle")!;
+    expect((settle.s as any).run.args.channel ?? "none").toBe("none");   // the world's own channel unless one is connected
+    expect(JSON.stringify(settle.s)).not.toMatch(/telegram/i);
+  });
+  it("Telegram is the messenger quest, after the team: the token once (a password field), the group never typed", () => {
+    const q0 = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
+    expect((q0.steps[0] as any).inputs.find((i: any) => i.id === "token").kind).toBe("secret");
+    const tg = runs.find(r => r.uid === "core.telegram")!;
+    expect((tg.s as any).run.args).toEqual({ part: "agents", channel: "telegram", slug: { answer: "answers.settle.slug" } });
+    expect((tg.s as any).inputs ?? []).toEqual([]);
+    const q = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
+    expect(JSON.stringify(q)).toContain("core.settle");
+  });
+});

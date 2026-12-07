@@ -218,7 +218,7 @@ describe("the agreement over HTTP", () => {
     expect(calls(s.home).find(c => c.argv[0] === "secrets")).toMatchObject({ stdinBytes: TOKEN.length });
     const save = await (await fetch(`${s.base}/api/save`, { headers: H(s) })).text();
     expect(save).not.toContain("S3CR3T");
-    expect(readFileSync(join(s.home, ".local/share/world-of-claw/logs/runs.jsonl"), "utf8")).toContain(id);
+    expect(readFileSync(join(s.home, ".local/share/alta/world/logs/runs.jsonl"), "utf8")).toContain(id);
     expect(filesWith(s.home, "S3CR3T")).toEqual([]);
     expect(s.out()).not.toContain("S3CR3T");
     // A secret in a plan, or in a URL: refused.

@@ -29,7 +29,7 @@ async function doIt(page: Page, id: string, fill?: (step: Locator) => Promise<vo
   const s = now(page, id);
   await expect(s, id).toBeVisible({ timeout: 20_000 });
   await expect(s.locator('[data-part="game-body"]'), `${id}: no "I did it"`).toHaveCount(0);
-  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  if (fill) await fill(s); // the plan comes by itself once the fields are right
   const card = s.locator("alta-plan-card").first();
   if (!then) await expect(card, id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
   if (shotName) await shot(page, shotName);
@@ -205,7 +205,7 @@ const jstep = (page: Page, id: string) => railStep(page, id);
 async function jDoIt(page: Page, id: string, fill?: (s: Locator) => Promise<void>) {
   const s = now(page, id);
   await expect(s, id).toBeVisible({ timeout: 20_000 });
-  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  if (fill) await fill(s); // the plan comes by itself once the fields are right
   await expect(s.locator("alta-plan-card").first(), id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
   await s.locator('alta-agreement [data-part="action"]').first().click();
   await expect.poll(() => stepState(page, id), { message: `${id} proves itself`, timeout: 40_000 }).toBe("done");
@@ -215,18 +215,19 @@ test("the voice quest: transcription, the settings to open, then the player's ow
   test.setTimeout(120_000);
   // The machine of the first test, before its voice: no audio models set in OpenClaw yet.
   rmSync(join(HOME, ".fake-openclaw-config.json"), { force: true });
+  writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify([])); // the microphone not allowed yet
   const errors = await journal(page, request, "core.voice");
   await jDoIt(page, "local-transcription-ready");
-  // Only the player can say yes in macOS's window: the game opens the right setting in one click, then looks.
-  await expect.poll(() => stepState(page, "allow-the-microphone"), { timeout: 15_000 }).toBe("done"); // the fake Mac already allows the microphone
-  const speech = now(page, "allow-speech");
-  await expect(speech).toBeVisible({ timeout: 15_000 });
-  await expect(speech.locator('[data-part="declare"]')).toHaveCount(0);
-  await speech.locator('[data-part="one-click"]').click();
-  await expect(speech.locator('[data-part="said"]')).toBeVisible();
+  // Only the player can say yes in macOS's window: the game opens Talk mode in one click (macOS then asks for the
+  // microphone and speech recognition), then looks.
+  const talk = now(page, "open-talk-mode");
+  await expect(talk).toBeVisible({ timeout: 15_000 });
+  await expect(talk.locator('[data-part="declare"]')).toHaveCount(0);
+  await talk.locator('[data-part="one-click"]').click();
+  await expect(talk.locator('[data-part="said"]')).toBeVisible();
   writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify(["microphone", "speechRecognition"]));
-  await expect.poll(() => stepState(page, "allow-speech"), { timeout: 20_000 }).toBe("done");
-  // Open Talk mode: proven by the permissions, never ticked by hand.
+  // Proven by the permissions, never ticked by hand.
+  await expect.poll(() => stepState(page, "allow-the-microphone"), { timeout: 20_000 }).toBe("done");
   await expect.poll(() => stepState(page, "open-talk-mode")).toBe("done");
   // "Say hello": the card holds a recorder; the agreement waits for a recording.
   const hello = now(page, "say-hello-to");
@@ -260,7 +261,8 @@ test("the mail quest: the Google address in the card, then the account and its s
 test("the Telegram quest: the bot token way, the pairing code, then the channel proves itself", async ({ page, request }) => {
   test.setTimeout(90_000);
   for (const f of [".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"]) rmSync(join(HOME, f), { force: true });
-  const errors = await journal(page, request, "core.telegram");
+  // The team came first (core.settle): its short name is an answer the third step reuses, never typed again.
+  const errors = await journal(page, request, "core.telegram", { answers: { "answers.wake.mind": "claude", "answers.settle.slug": "nova" } });
   // The player already wrote to the bot from their phone: a pairing request waits with its code.
   writeFileSync(join(HOME, ".fake-openclaw-pairing.json"), JSON.stringify({ telegram: [{ code: "ABCD1234" }] }));
   const bot = now(page, "create-your-bot");
@@ -283,5 +285,9 @@ test("the Telegram quest: the bot token way, the pairing code, then the channel 
   // The pairing code from the bot, typed in the card; the proof: no request waits any more.
   await jDoIt(page, "send-it-a", async s => { await field(s, "code").locator("input").fill("ABCD1234"); });
   expect(readCalls().some(c => c.bin === "openclaw" && c.argv.join(" ") === "pairing approve telegram ABCD1234")).toBe(true);
+  // The group: no field to fill, neither its id nor the token again (the game finds the group from the hello).
+  const group = now(page, "each-agent-says");
+  await expect(group).toBeVisible({ timeout: 15_000 });
+  await expect(group.locator("alta-values-form input")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

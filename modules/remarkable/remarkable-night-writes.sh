@@ -1,5 +1,5 @@
 #!/bin/zsh
-# remarkable-night-writes.sh [rm-write-queue.py apply options]   (workflow remarkable, alta-system/workflows)
+# remarkable-night-writes.sh [rm-write-queue.py apply options]   (module remarkable)
 # Night run of the agent's queued handwriting additions: rm-write-queue.py apply (package remarkable) with the night
 # report in the OpenClaw workspace memory (read by the morning briefing). Called by the automation
 # "reMarkable night writes". Workspace: $OPENCLAW_WORKSPACE, default ~/.openclaw/workspace.

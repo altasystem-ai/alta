@@ -4,7 +4,7 @@
 # Idempotent installer, run from the package's clone (any folder):
 #   link    ~/.local/bin/<cmd> -> <this clone>/<cmd> for each command of CMDS below
 #             KEEP    already linked here
-#             RELINK  a symlink to another path (e.g. the pre-extraction copy in an OS repo): re-pointed
+#             RELINK  a symlink to another path (not this clone's copy, or dangling): re-pointed
 #             ARCHIVE a regular file: moved to ~/.local/share/archive/<date>/remarkable/ first (never deleted)
 #             LINK    no entry yet
 # The config (~/.config/remarkable/config.json, mode 600) is never written here: a NOTE says how to create it. --dry-run prints the actions and writes nothing.

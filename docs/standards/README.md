@@ -26,6 +26,7 @@ new schema version, agreed by every lot that uses it.
 | [client-extension-points](client-extension-points.md) | registry and bus | `client/app/{registry,bus}.ts` |
 | [alta-control-0.1](alta-control-0.1.md) | what the open server expects from a host: signed header, world agent | `server/lib/mode.mjs`, `server/routes/host.mjs` |
 | [alta-install-0.1](alta-install-0.1.md) | the single Alta OS install script | `core/install/alta-os.ts` |
+| [alta-server-0.1](alta-server-0.1.md) | `alta.server/0.1`: the file by which the `alta` CLI finds the open app's server | `server/lib/handshake.mjs`, `tools/cli/src/net.ts` |
 | [test-fakes](test-fakes.md) | fake programs, e2e servers | `tests/fakes/`, `tests/e2e/fixtures.ts`, `playwright.config.ts` |
 | UI components (`docs/ui/DESIGN.md`, internal) | `@altasystem/ui-core`, `@altasystem/ui`: renders `alta.chart/0.1` and the quest standard; adds no field, no executor, no route | `packages/ui-core/`, `packages/ui/` |
 
