@@ -26,6 +26,8 @@
  "ui.detail.why": "reason",
  "ui.detail.unverifiable": "not checkable yet: {why}",
  "onb.waitSay": "I can't see all of it yet. You can go on: I'll look again by myself.",
+ "onb.panel.side": "Your turn: in the panel on the right.",
+ "onb.panel.sheet": "Your turn: in the panel below.",
  "ui.mind": "Mind",
  "ui.mind.notChosen": "Not chosen yet",
  "ui.mind.choose": "Choose",

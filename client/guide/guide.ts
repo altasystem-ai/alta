@@ -44,6 +44,18 @@ export const guideOn = () => !!S.save.onb && !S.save.onb.done && !$("guide").hid
 bus.on("state", () => { if (guideOn()) renderGuide(); });
 bus.on("rail:run", () => { if (guideOn()) renderGuide(); });
 let gLine = 0, gStop = 0, gBusy = false, gAdvancing = false, gTyping = 0;
+// The quest panel on demand (client/quests/rail.ts): while it shows a seal, the next line waits for it to close; while
+// it is open for the player, the bubble points to it.
+let panel: "closed" | "open" | "sealing" = "closed";
+bus.on("rail:panel", d => {
+  const was = panel;
+  panel = d.state;
+  $("guide").dataset.panel = d.state;
+  const point = $("gPoint");
+  point.hidden = d.state !== "open";
+  point.textContent = T(innerWidth < 720 ? "onb.panel.sheet" : "onb.panel.side");
+  if (was === "sealing" && d.state !== "sealing" && guideOn()) renderGuide();
+});
 const vars = () => ({ name: daemonName() });
 export const say = (x: any) => L(x).replace(/\{(\w+)\}/g, (_m, k) => String((vars() as any)[k] ?? ""));
 
@@ -220,7 +232,8 @@ export function renderGuide() {
       const shown = $("gSay").dataset.full ?? "";
       if (!sNow && failSaid.has(shown)) sNow = say(b.say);
       if (sNow && !failSaid.has(sNow)) failSaid.clear();
-      if (sNow && shown !== sNow) typeLine(sNow);
+      // A seal in the panel: the next step's line waits for it to close (rail:panel says it again).
+      if (sNow && shown !== sNow && panel !== "sealing") typeLine(sNow);
     }
     lastGuideQuest = key;
     if (now) focusKey = `${b.id}/${now.step.id}`;
@@ -305,6 +318,7 @@ function endGuide(last: Beat | undefined) {
   save.introSeen = true;
   persist();
   $("guide").hidden = true;
+  $("gPoint").hidden = true;
   document.body.classList.remove("guiding");
   railBeat(null); setBeatInputs(null);
   recompute(false);

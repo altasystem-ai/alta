@@ -7,6 +7,10 @@
 // only it does (./bodies.ts: a film, a word to an agent, a command to copy, "I did it", a kind added by a feature).
 // Every change of the rail's size is said to the world (alta-rail-size): the camera, the HUD and the pointer move out
 // from under it (world/scene.ts `inset`).
+//
+// While the guide plays, the rail is on demand (the library's mode="on-demand"): closed while the Daemon talks, open
+// only when the step of the guide's quest needs the player, a chip while a run goes, the seal, then closed again. The
+// narrator's bubble follows it through `rail:panel`. Once the guide ends, it is the full rail again.
 
 import "@fontsource/hanken-grotesk/400.css";
 import "@fontsource/hanken-grotesk/500.css";
@@ -133,6 +137,9 @@ export function mountRail() {
   // A step the player says they did (their word): ticked in the save.
   rail.addEventListener("alta-step-done", e => worded(e as CustomEvent));
   rail.addEventListener("alta-require-open", e => { const q = (e as CustomEvent).detail.quest; if (q) openInRail(q); });
+  rail.addEventListener("alta-panel", e => { const d = (e as CustomEvent).detail; bus.emit("rail:panel", { state: d.state, need: d.need, step: d.step }); });
+  bus.on("guide:start", () => onDemand(true));
+  bus.on("guide:end", () => onDemand(false));
   bus.on("state", syncRail);
   bus.on("lang", () => { paintLang(); syncRail(); });
   bus.on("universe", syncRail);
@@ -147,8 +154,19 @@ export function mountRail() {
   addEventListener("resize", () => fromStore());
 }
 
+/** On demand while the guide plays; the full rail after. */
+function onDemand(on: boolean) {
+  if (!rail || on === (rail.getAttribute("mode") === "on-demand")) return;
+  if (on) rail.setAttribute("mode", "on-demand"); else rail.removeAttribute("mode");
+  syncRail();
+  requestAnimationFrame(() => fromStore());
+}
+const isOnDemand = () => rail?.getAttribute("mode") === "on-demand";
+
 /** The size from the rail's own store (the first paint, a resize): the event only says changes. */
 function fromStore() {
+  // On demand, the panel says what it takes (nothing while closed) with each change.
+  if (isOnDemand()) { const open = rail!.dataset.panel !== "closed"; sized({ size: rail!.railStore?.get().state ?? "normal", width: open ? Math.round(rail!.getBoundingClientRect().width) : 0 }); return; }
   const s = rail?.railStore?.get();
   if (s) sized({ size: s.state, width: s.layout === "sheet" ? 0 : railWidth(s, innerWidth) });
 }
@@ -249,7 +267,9 @@ export const shownSteps = (v: QuestView, auto = false, only?: string[]) =>
 /** Draws the rail again from the engine's state (after every evaluation). */
 export function syncRail() {
   if (!rail || !S.ev) return;
-  const uid = shownUid();
+  // On demand, the panel holds only the quest the guide plays with the player (not an arrival quest that completes
+  // by itself, not a line or a tour): between them it stays closed and empty.
+  const uid = isOnDemand() ? (focus.beat && !focus.beat.auto ? focus.beat.uid : undefined) : shownUid();
   const v = uid ? questOf(uid) : undefined;
   if (!v) { rail.quest = undefined; return; }
   const q = rail.quest as { id?: string } | undefined;
@@ -277,7 +297,8 @@ export function syncRail() {
 /** Marks the steps of an arrival quest one by one (the guide's auto beats). */
 export async function railSeal(v: QuestView, wait: (ms: number) => Promise<unknown>) {
   const chain = rail?.chainElement;
-  if (!chain) return;
+  // On demand, the panel stays closed: the Daemon says it, the quest completes with its celebration.
+  if (!chain || isOnDemand()) return;
   const steps = shownSteps(v, true).map(sv => ({ ...chainStepOf(v, sv), done: false }));
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
   for (let i = 0; i < steps.length; i++) {
