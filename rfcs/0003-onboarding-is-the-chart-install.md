@@ -113,7 +113,7 @@ A secret is never a value (alta-chart §4): a secret the install needs stays an 
      part that installs the runtime is done);
    - the chart's own sign-ins the part requires (`signin:<id>`);
    - the value step of each value the part's `args` reference (`"$<id>"`);
-   - `part-main` is placed like a part that requires the part creating the main agent (for `alta-os`, `mind`): right
+   - `part-main` is placed like a part that requires what `main.requires` names (for `alta-os`, `mind`): right
      after that part, preceded by the value step of the value `main.name` references;
 3. the need, sign-in and value steps not placed yet, in the chart's order;
 4. the `ready-<n>` steps.
@@ -288,15 +288,17 @@ A runtime already has its main agent (OpenClaw's `main`): a chart never creates 
 `system` describes it, with a new field:
 
 ```
-main?: { name: Text | "$<value id>" }      only on kind system; a closed object
+main?: { name: Text | "$<value id>", requires?: string[] }      only on kind system; a closed object
 ```
 
 - `name` is the main agent's name: a Text, or a reference to **one** value of kind `text` (`"$name"`). The object is
-  closed and has `name` only for now; it is written so that it can later take `model: "need:mind"` without a break.
+  closed and has `name` and `requires` only for now; it is written so that it can later take `model: "need:mind"` without a break.
 - `main` generates one part, `main` (step `part-main`), as a bound need generates `part-bind-need-<id>`: the bound
   runtime's `agent.render` of the main agent with its name (RenderInput `name`, alta-runtime §3), proven by
-  `identity`, undone by the adapter (the name it had before). It requires the part that creates the main agent (for
-  `alta-os`, `mind`: the runtime's main agent exists once a mind is set) and comes right after the value step of the
+  `identity`, undone by the adapter (the name it had before). It requires what `main.requires` names: the chart says
+  which of its parts creates the main agent (for `alta-os`, `mind`: the runtime's main agent exists once a mind is
+  set), with the shape and rules of a part's `requires` (`chart.part-requires`, `chart.part-cycle`); the engine knows
+  no part id of a chart. It comes right after the value step of the
   value `name` references. The name never waits for the part `agents`: `core.wake` names `values: ["name"]` and gets
   `value-name` then `part-main`. The OpenClaw adapter writes the name where the runtime keeps it (its identity, and
   the Name field of `IDENTITY.md`). The part id `main` is reserved in a `system` chart (`chart.main-kind`).
@@ -305,7 +307,7 @@ main?: { name: Text | "$<value id>" }      only on kind system; a closed object
 - `alta-os` declares `values.name` (kind `text`, `max` 40, label "Its name" / « Son nom »), and `slug`,
   `display-name`, `language`, `timezone` with `from: "answers.<key>"` (`answers.display_name` for `display-name`):
   the engine detects them from the Mac (`os_full_name`, `os_language`, `os_timezone` of
-  `engine/scripts/install/alta-bootstrap`). It writes `"main": { "name": "$name" }`.
+  `engine/scripts/install/alta-bootstrap`). It writes `"main": { "name": "$name", "requires": ["mind"] }`.
 
 Rules: `chart.main-kind` (error): `main` on a chart that is not of kind `system`, or a part of its own with the id
 `main`; fix: remove it, or describe the

@@ -544,6 +544,13 @@
             }
           ],
           "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French."
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
         }
       },
       "additionalProperties": false,

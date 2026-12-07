@@ -163,12 +163,16 @@ interface ChartAgent {
 
 ### `MainAgent` <Badge type="info" text="interface" />
 
-The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` only
-today, a Text or a reference "$&lt;id&gt;" to one text value. Written so that it can take more fields later (a mind need,
+The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` (a Text
+or a reference "$&lt;id&gt;" to one text value) and `requires` (the parts its generated part `main` comes after). Written so that it can take more fields later (a mind need,
 `model: "need:<id>"`) without breaking a chart.
 
 ```ts
-interface MainAgent { name?: Text | string }
+interface MainAgent {
+  name?: Text | string;
+  /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
+  requires?: string[];
+}
 ```
 
 ### `MAIN_KEYS` <Badge type="info" text="const" />
@@ -176,7 +180,7 @@ interface MainAgent { name?: Text | string }
 The fields `main` accepts.
 
 ```ts
-const MAIN_KEYS = ["name"] as const
+const MAIN_KEYS = ["name", "requires"] as const
 ```
 
 ### `Automation` <Badge type="info" text="interface" />

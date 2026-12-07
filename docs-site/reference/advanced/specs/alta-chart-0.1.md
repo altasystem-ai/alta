@@ -116,7 +116,7 @@ Chart {
 | `resources` | `Resources` of [resources](resources) | no | section 6 |
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
-| `main` | `{ name? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 
 ### Marketplace metadata
 
@@ -837,30 +837,35 @@ with `main`:
 ```
 main?: {
   name?: Text | "$<value id>"           its name: a reference to ONE value of kind text, or a name written in the chart
+  requires?: string[]                   what its generated part comes after: the part that sets the main agent up
 }
 ```
 
 ```json
 "values": { "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 } },
-"main": { "name": "$name" }
+"main": { "name": "$name", "requires": ["mind"] }
 ```
 
 Rules:
 
 - Only on kind `system` (`chart.main-kind`). An agent or team chart declares its own agents in `agents`; `main` is
   never an id of `agents[]` (`chart.agent`).
-- A closed object: `name` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
+- A closed object: `name` and `requires` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
   shape later, such as `model: "need:<id>"` (the mind the main agent thinks with), without breaking a chart.
 - `name` is a reference `"$<id>"` to one value of kind `text` (`chart.main-name`; an unknown id is `chart.ref-unknown`),
   or a Text with English. The part id `main` is reserved in a system chart (`chart.main-kind`). The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
 - `main` **generates a part** (like a bound need generates `bind-need-<id>`): `main` (step `part-main`), the executor
   `agent.render-main { name: "$name" }`, which is the bound runtime's verb `agent.render { agent: "main", name }`
-  ([alta-runtime-0.1](alta-runtime-0.1) §3) and nothing else. It comes right after the part that sets the main
-  agent up (`mind` in `alta-os`) and requires it, is undone by giving the name before back (`undo: "auto"`), and its
+  ([alta-runtime-0.1](alta-runtime-0.1) §3) and nothing else. It requires what `main.requires` names and comes
+  right after the last of those parts; without `requires` it comes after the chart's parts. It is undone by giving the name before back (`undo: "auto"`), and its
   `name` is resolved from the chosen values like any part's arguments. `expandChart` ([`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings),
   `mainPart`) adds it; a chart never writes it. The adapter writes the name where its runtime keeps it (OpenClaw:
   `agents set-identity` and the Name field of `IDENTITY.md`). A runtime with no name for its main agent refuses it
   in `validate` (Hermes).
+- `requires` has the shape and the rules of a part's `requires` (section 11): ids of this chart's parts, `signin:<id>`,
+  `need:<id>`; an unknown one is `chart.part-requires`, a cycle is `chart.part-cycle` (the generated part `main` is a
+  node of the graph, and a part may require `main`). The chart says which of its parts sets the main agent up (`mind`
+  in `alta-os`: the runtime's main agent exists once a mind is set); the engine knows no part id of a chart.
 - The proof is the check `identity` (the runtime's main agent has a name), answered by the bound runtime.
 
 ## 10. Package
@@ -1209,7 +1214,7 @@ the game, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to your Claude subscription", after the sign-ins, proven by `model { mind }` |
-| `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name your main agent", after the part `mind`, proven by `identity` (section 9, "The main agent") |
+| `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name your main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
@@ -1687,7 +1692,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
     "language": { "kind": "text", "label": { "en": "The language your agents use with you", "fr": "La langue que tes agents utilisent avec toi" }, "max": 40, "from": "answers.language" },
     "timezone": { "kind": "text", "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" }, "from": "answers.timezone" }
   },
-  "main": { "name": "$name" }
+  "main": { "name": "$name", "requires": ["mind"] }
 }
 ```
 

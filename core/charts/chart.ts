@@ -96,13 +96,17 @@ export interface ChartAgent {
   engine?: Record<string, unknown>;
 }
 /**
- * The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` only
- * today, a Text or a reference "$<id>" to one text value. Written so that it can take more fields later (a mind need,
+ * The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` (a Text
+ * or a reference "$<id>" to one text value) and `requires` (the parts its generated part `main` comes after). Written so that it can take more fields later (a mind need,
  * `model: "need:<id>"`) without breaking a chart.
  */
-export interface MainAgent { name?: Text | string }
+export interface MainAgent {
+  name?: Text | string;
+  /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
+  requires?: string[];
+}
 /** The fields `main` accepts. */
-export const MAIN_KEYS = ["name"] as const;
+export const MAIN_KEYS = ["name", "requires"] as const;
 
 export interface Automation {
   key: string; title: Text; agent: string;
@@ -889,15 +893,22 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else if (!ok) say("chart.part-undo", `${at}.undo`, `${p.do} is undone "${exUndo}": the part cannot promise "${u}"`);
   });
   const graph = new Map<string, string[]>();
-  parts.forEach((p, i) => {
+  // The part `main` generates (kind system) is a part like the others here: its `requires` follow the same rules,
+  // and a part may require it.
+  const mainOwn = kindOk && c.kind === "system" && isObj(c.main) ? (c.main as MainAgent) : undefined;
+  if (mainOwn) partIds.add("main");
+  const reqParts = [...parts.map((p, i) => [p, `parts[${i}].requires`] as const),
+    ...(mainOwn ? [[{ id: "main", requires: mainOwn.requires } as ChartPart, "main.requires"] as const] : [])];
+  reqParts.forEach(([p, field]) => {
     const reqs = Array.isArray(p?.requires) ? p.requires : [];
-    if (p?.requires !== undefined && !Array.isArray(p.requires)) say("chart.part-requires", `parts[${i}].requires`, "a list of part ids, \"signin:<id>\" and \"need:<id>\"");
+    if (p?.requires !== undefined && !Array.isArray(p.requires)) say("chart.part-requires", field, "a list of part ids, \"signin:<id>\" and \"need:<id>\"");
     for (const r of reqs) {
-      if (r.startsWith("signin:")) { if (!signins[r.slice(7)]) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such sign-in`); }
-      else if (r.startsWith("need:")) { if (!needs[r.slice(5)]) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such need`); }
-      else if (!partIds.has(r) || r === p.id) say("chart.part-requires", `parts[${i}].requires`, `${r}: no such part`);
+      if (typeof r !== "string") { say("chart.part-requires", field, `${String(r)}: a part id, "signin:<id>" or "need:<id>"`); continue; }
+      if (r.startsWith("signin:")) { if (!signins[r.slice(7)]) say("chart.part-requires", field, `${r}: no such sign-in`); }
+      else if (r.startsWith("need:")) { if (!needs[r.slice(5)]) say("chart.part-requires", field, `${r}: no such need`); }
+      else if (!partIds.has(r) || r === p.id) say("chart.part-requires", field, `${r}: no such part`);
     }
-    graph.set(p?.id, reqs.filter(r => !r.startsWith("signin:") && !r.startsWith("need:")));
+    graph.set(p?.id, reqs.filter(r => typeof r === "string" && !r.startsWith("signin:") && !r.startsWith("need:")));
   });
   const done = new Set<string>(), stack = new Set<string>();
   const visit = (id: string): boolean => {

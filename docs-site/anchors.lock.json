@@ -127,6 +127,7 @@
   "chart-main",
   "chart-main-comment",
   "chart-main-name",
+  "chart-main-requires",
   "chart-models",
   "chart-needs",
   "chart-needs-runtime",

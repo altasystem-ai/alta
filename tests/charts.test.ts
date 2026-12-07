@@ -110,7 +110,7 @@ describe("the main agent (kind system only)", () => {
   const os = () => load("engine");
   it("alta-os describes the runtime's main agent with its value name, and the values the engine detects", () => {
     const c = os();
-    expect(c.main).toMatchObject({ name: "$name" });
+    expect(c.main).toEqual({ $comment: expect.any(String), name: "$name", requires: ["mind"] });
     expect(c.values.name).toMatchObject({ kind: "text", max: 40 });
     expect(Object.fromEntries(["slug", "display-name", "language", "timezone"].map(k => [k, c.values[k].from])))
       .toEqual({ slug: "answers.slug", "display-name": "answers.display_name", language: "answers.language", timezone: "answers.timezone" });
@@ -132,6 +132,27 @@ describe("the main agent (kind system only)", () => {
     expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
     const noMain = os(); delete noMain.main;
     expect(expandChart(noMain, {}).parts.some(p => p.id === "main")).toBe(false);
+  });
+  it("main.requires is a part's requires: the chart says where the part goes, an unknown id or a cycle is refused", async () => {
+    const { expandChart } = await import("../core/charts/bindings");
+    // without requires, the generated part comes after the chart's parts and requires nothing
+    const free = os(); delete free.main.requires;
+    expect(errorsOf(free)).toEqual([]);
+    const parts = expandChart(free, {}).parts;
+    expect(parts.at(-1)).toMatchObject({ id: "main" });
+    expect(parts.at(-1)!.requires).toBeUndefined();
+    // another part of the chart: it follows that one
+    const base = os(); base.main.requires = ["machine"];
+    const ids = expandChart(base, {}).parts.map(p => p.id);
+    expect(ids.indexOf("main")).toBe(ids.indexOf("machine") + 1);
+    expect(rules({ ...os(), main: { name: "$name", requires: ["nope"] } })).toEqual(["chart.part-requires"]);
+    expect(errorsOf({ ...os(), main: { name: "$name", requires: ["nope"] } }).find(p => p.rule === "chart.part-requires")?.field).toBe("main.requires");
+    expect(rules({ ...os(), main: { name: "$name", requires: "mind" } })).toEqual(["chart.part-requires"]);
+    const cyc = os(); cyc.parts.find((p: any) => p.id === "mind").requires.push("main");
+    expect(rules(cyc)).toEqual(["chart.part-cycle"]);
+    // a part may come after the main agent has its name
+    const after = os(); after.parts.find((p: any) => p.id === "memory").requires = [...(after.parts.find((p: any) => p.id === "memory").requires ?? []), "main"];
+    expect(errorsOf(after)).toEqual([]);
   });
   it("a name written in English and French is valid too", () => {
     expect(errorsOf({ ...os(), main: { name: { en: "Nova", fr: "Nova" } } })).toEqual([]);

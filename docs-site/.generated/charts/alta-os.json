@@ -200,8 +200,11 @@
     }
   },
   "main": {
-    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. Its name reaches the runtime through agent.render when the part agents applies.",
-    "name": "$name"
+    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
+    "name": "$name",
+    "requires": [
+      "mind"
+    ]
   },
   "services": [
     {
