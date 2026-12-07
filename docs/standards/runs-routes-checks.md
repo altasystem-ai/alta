@@ -480,6 +480,14 @@ installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the 
 result may say `changed: false` when the run stopped before writing anything: the page then adds "Nothing was
 changed." under the reason (never said without it).
 
+When the run ends well the page reads the step's proof (`GET /api/game?fresh=1`, `proving` of the run flow): the bar and
+the chip say the run is done and its proof is being read ("Done. Checking it worked…"), never "Working…". A proof that
+does not pass yet is read again every 3 s (40 times, then "late"); one that cannot be read (`unverifiable`: the program
+the run restarted does not answer yet, as `model` just after `runtime.bind`) is read again twice, then said as it is
+with "Check again", and the panel on demand opens for it (`runNeed`: `input`). A step whose plan takes the values of a
+form (`inputs`) has one button, the agreement's: before the fields are right it says what to fill and, pressed, shows
+the form's problems; the plan then follows the fields (`<alta-plan-card>` `form`).
+
 The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`text` in English and French), and
 `phases` when the executor reports progress (from the table, for its arguments). When the probe says the program is not installed, the card gains
 `missing: { pkg | workflow, executor, args, text }`: the card of `pkg.install` or `workflow.install` that installs it

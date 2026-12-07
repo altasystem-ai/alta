@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { phasePercent } from "../core/runs/card";
 import { trace } from "../packages/ui-core/src/machine";
 import {
-  RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
+  POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
 import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
@@ -69,6 +69,9 @@ describe("run flow: the transition table", () => {
     ["proof not yet", at("proving", { run: v("ok") }), { type: "proof", result: "fail" }, "proving", ["prove"]],
     ["lost, the proof passes", at("lost", { run: v("ok") }), { type: "proof", result: "pass" }, "done", []],
     ["check again", at("proving", { run: v("ok"), proof: "late" }), { type: "recheck" }, "proving", ["prove"]],
+    // A check that cannot be read yet (the program it asks was just restarted by the run): read again, a few times.
+    ["the proof cannot be read yet: read again", at("proving", { run: v("ok") }), { type: "proof", result: "unverifiable" }, "proving", ["prove"]],
+    ["check again after a proof that could not be read", at("proving", { run: v("ok"), proof: "unverifiable" }), { type: "recheck" }, "proving", ["prove"]],
     ["undo", at("done", { run: v("ok", { undo: { how: "auto", available: true } }) }), { type: "undo" }, "undoing", ["undo"]],
     ["no undo when it cannot be undone", at("done", { run: v("ok", { undo: { how: "none", available: false } }) }), { type: "undo" }, "done", []],
     ["undone", at("undoing", { run: v("ok") }), { type: "view", run: v("ok", { id: "u1", result: { ok: true } }) }, "undone", []],
@@ -115,6 +118,27 @@ describe("run flow: the transition table", () => {
     let s = at("proving", { run: v("ok") });
     for (let i = 0; i < 40; i++) s = step(s, { type: "proof", result: "fail" }).s;
     expect([s.state, s.proof]).toEqual(["proving", "late"]);
+  });
+  it("a proof that cannot be read is read again, then said as such (with Check again), never left checking", () => {
+    let s = at("proving", { run: v("ok") });
+    s = step(s, { type: "proof", result: "unverifiable" }).s;
+    expect([s.state, s.proof]).toEqual(["proving", "checking"]);
+    for (let i = 1; i < POLL.unverifiableTries; i++) s = step(s, { type: "proof", result: "unverifiable" }).s;
+    expect([s.state, s.proof]).toEqual(["proving", "unverifiable"]);
+    expect(step(s, { type: "proof", result: "unverifiable" }).fx ?? []).toEqual([]);
+    // Check again: read at once, and a pass ends it.
+    const again = step(s, { type: "recheck" });
+    expect([again.s.proof, again.fx?.map(x => x.type)]).toEqual(["checking", ["prove"]]);
+    expect(step(again.s, { type: "proof", result: "pass" }).s.state).toBe("done");
+    // Unread once, then a pass: done.
+    expect(step(step(at("proving", { run: v("ok") }), { type: "proof", result: "unverifiable" }).s, { type: "proof", result: "pass" }).s.state).toBe("done");
+  });
+  it("a form not right yet: the one button says what to fill, before any plan and while the plan follows the fields", () => {
+    expect(agreementState(S0, true)).toBe("invalid");
+    expect(agreementState(at("stale"), true)).toBe("invalid");
+    expect(agreementState(at("planning"), true)).toBe("invalid");
+    expect(agreementState(at("stale"))).toBe("disabled");
+    expect(agreementState(at("planning"))).toBe("disabled");
   });
   it("each component reads its own word from the same state", () => {
     const words = (s: RunS) => [planCardState(s), agreementState(s), progressState(s), s.proof];

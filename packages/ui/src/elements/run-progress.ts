@@ -16,6 +16,9 @@ const SAY: Record<ProgressState, StringKey> = {
   undoing: "run.undoing", undone: "run.undone",
 };
 
+/** The state's sentence; a run that ended with a proof that cannot be read here no longer says it is checking. */
+const sayOf = (state: ProgressState, s: RunS | undefined): StringKey => (state === "proving" && s?.proof === "unverifiable" ? "run.done" : SAY[state]);
+
 export class AltaRunProgress extends AltaElement {
   static component = "run-progress";
   static get observedAttributes() { return ["lang", "log", "what", "density"]; }
@@ -66,7 +69,7 @@ export class AltaRunProgress extends AltaElement {
       : job ? job
       : state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
-      : (state === "running" && activity(r)) || this.t(SAY[state]);
+      : (state === "running" && activity(r)) || this.t(sayOf(state, s));
     this.text(line, said);
     this.attr(bar, "aria-valuetext", said);
     this.attr(bar, "aria-label", this.getAttribute("what") ?? said);
@@ -244,7 +247,7 @@ export class AltaRunProgress extends AltaElement {
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : state === "running" && g.now ? (s?.job ? `${g.now}. ${this.t("run.job")}` : g.now)
       : phrase ? this.t(phrase.key, phrase.vars) : state === "running" && s?.job ? this.t("run.job")
-      : (state === "running" && g.line) || this.t(SAY[state]);
+      : (state === "running" && g.line) || this.t(sayOf(state, s));
     const status = this.node("status", "span", null, { role: "status", "aria-live": "polite" });
     this.data("sr", true, status);
     const now = Date.now();
@@ -264,7 +267,7 @@ export class AltaRunProgress extends AltaElement {
       const left = this.node("left", "span", "left");
       const m = g.minutes;
       const card = s?.plan?.card;
-      this.text(left, state === "proving" ? this.t("run.proving") : m === undefined ? (card?.duration ? cardText(card.duration, lang) : said) : m < 1 ? this.t("run.leftSoon") : m === 1 ? this.t("run.leftOne") : this.t("run.left", { n: m }));
+      this.text(left, state === "proving" ? this.t(sayOf(state, s)) : m === undefined ? (card?.duration ? cardText(card.duration, lang) : said) : m < 1 ? this.t("run.leftSoon") : m === 1 ? this.t("run.leftOne") : this.t("run.left", { n: m }));
       const pct = known && going ? this.node("percent", "span", "percent", { "aria-hidden": "true" }) : null;
       if (pct) this.text(pct, this.t("run.percent", { n: Math.round(g.percent!) }));
       this.kids(meta, [left, pct]);
@@ -284,7 +287,8 @@ export class AltaRunProgress extends AltaElement {
         this.forget("pt", keep);
       }
       // A waiting state, a known activity or a job says itself in words (the parts cannot).
-      if (!g.parts.length || state === "waiting" || phrase || s?.job) { line = this.node("line", "p"); this.text(line, said); }
+      // (Proving: the line beside the bar says it already.)
+      if (state !== "proving" && (!g.parts.length || state === "waiting" || phrase || s?.job)) { line = this.node("line", "p"); this.text(line, said); }
     }
 
     // The sign-in link and code a run may show (llm.signin), as in the full view.

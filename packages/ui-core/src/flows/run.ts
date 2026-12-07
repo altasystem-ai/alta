@@ -29,6 +29,9 @@
 //   running | waiting + stop             → stopping [cancel]
 //   proving | lost + proof pass          → done
 //   proving | lost + proof fail          → same [prove later]; after 40 tries the proof is "late"
+//   proving | lost + proof unverifiable  → same [prove later] (the check cannot be read yet: a program the run just
+//                                          restarted does not answer); after 3 tries the proof is "unverifiable", the
+//                                          person is asked (Check again)
 //   proving + view (a Terminal window)   → same, wait "window" while its program runs [poll]; once it stopped, two
 //                                          proofs that fail make the proof "late" (the window is never said open)
 //   proving | lost + recheck             → same [prove]
@@ -116,7 +119,7 @@ export type RunX =
 export interface RunInput { target: Target; proof?: "machine" | "word"; /** Plan at once (the current step). */ auto?: boolean }
 
 /** How often a run, a job and a proof are read again. */
-export const POLL = { run: 1000, job: 3000, proof: 3000, proofTries: 40 } as const;
+export const POLL = { run: 1000, job: 3000, proof: 3000, proofTries: 40, unverifiableTries: 3 } as const;
 
 const AGREEABLE: readonly RunPhase[] = ["planned", "already"];
 const GOING: readonly RunPhase[] = ["running", "waiting", "stopping"];
@@ -249,8 +252,13 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "proof": {
         if (s.state !== "proving" && s.state !== "lost") return { s };
         if (e.result === "pass") return { s: patch(s, { state: "done", proof: "pass" }) };
-        if (e.result === "unverifiable") return { s: patch(s, { proof: "unverifiable" }) };
         const tries = s.proofTries + 1;
+        // Cannot be read here: maybe not yet (the run restarted the program the check asks). Read again a few times,
+        // then said as it is, with Check again: a run that ended never stays "checking" without an end.
+        if (e.result === "unverifiable") {
+          if (tries >= POLL.unverifiableTries) return { s: patch(s, { proof: "unverifiable", proofTries: tries }) };
+          return { s: patch(s, { proof: "checking", proofTries: tries }), fx: [{ type: "prove", target: s.target, afterMs: POLL.proof }] };
+        }
         if (tries >= POLL.proofTries || (windowGone(s) && tries >= 2)) return { s: patch(s, { proof: "late", proofTries: tries }) };
         return { s: patch(s, { proof: "checking", proofTries: tries }), fx: [{ type: "prove", target: s.target, afterMs: POLL.proof }] };
       }
@@ -289,15 +297,19 @@ export function planCardState(s: RunS): PlanCardState {
 
 export const AGREEMENT_STATES = ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"] as const;
 export type AgreementState = (typeof AGREEMENT_STATES)[number];
-/** `invalid`: the page says a field is missing (the flow does not know the form). */
+/**
+ * `invalid`: the page says a field is missing (the flow does not know the form). A step's form not right yet makes
+ * the one button say what to fill, before any plan and while the plan follows the fields.
+ */
 export function agreementState(s: RunS, invalid = false): AgreementState {
   switch (s.state) {
     case "planned": case "already": return invalid ? "invalid" : "ready";
+    case "stale": case "planning": return invalid ? "invalid" : "disabled";
     case "agreeing": return "agreeing";
     case "declined": return "declined";
     case "refused": return "refused";
     case "running": case "waiting": case "stopping": case "proving": case "done": case "failed": case "cancelled": case "lost": case "undoing": case "undone": return "agreed";
-    case "idle": return "idle";
+    case "idle": return invalid ? "invalid" : "idle";
     default: return "disabled";
   }
 }

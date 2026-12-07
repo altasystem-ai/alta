@@ -78,7 +78,9 @@ library: `rail.toggle()`, `rail.focusCurrent()`.
 needs the person: an agreement, a choice, something to type or open, a failure (`panelMachine` of
 `@altasystem/ui-core`, the step's need given by the chain's `alta-step-need`). While a run goes it closes and a chip
 (`run-chip`: the step's title, the percentage, the part now, the minutes left) keeps the progress in sight; the chip
-opens it again. A step proven shows the seal (`seal`: the mark, the title, and the unlocks when the quest is
+opens it again. Once the run ended the chip says its proof is being read ("Done. Checking it worked…", never
+"Working…"); a proof that is late or cannot be read here asks the person (`need` `input`): the panel opens on the
+step with "Check again" and the chip goes. A step proven shows the seal (`seal`: the mark, the title, and the unlocks when the quest is
 complete) for `seal` ms (default 2500, `0`: until closed), then closes; what the next step asks opens after it. Data:
 `data-mode`, `data-panel="closed | open | sealing"`, `data-need="none | agree | choose | input | failed | running |
 done"`, `data-view="brief | chain"`. Header: the quest's name, one small square per step (`marks`, `mark` with
@@ -104,7 +106,9 @@ with its content, the next ones outlined. It decides which step is open and host
 
 **Renders.** Each step of the fragment: consent → `Agreement` (consent mode); value → `ChoiceGroup` or
 `ValuesForm`; sign-in → `SignIn`; part → `PlanCard` + `Agreement` + `RunProgress` + `ProofBadge`; `proofs.ready` →
-`ProofBadge` with its check button; "Install … first" (`requires.charts`) → a link row to that chart's quest.
+`ProofBadge` with its check button; "Install … first" (`requires.charts`) → a link row to that chart's quest. A part
+that asks values first (`inputs`) has one button, the plan card's agreement: the form has none of its own
+(`submit="none"`, given to the card as `form`); the plan follows the fields.
 
 **States.** Host: `idle | active | complete`. Each `step` part: `data-state="done | current | next | locked |
 skipped"`, `data-condition` (the step's chart condition, section 11), `data-kind="consent | value | signin | part |
@@ -144,7 +148,8 @@ changed, cost chips, and the details folded away.
 `already`, `missing`, `ways`. The cost row also shows the part's `resources` against the machine when short.
 
 **States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | off | error`.
-`stale`: a value changed since the plan (the card must be seen again before a yes). `missing`: a program must be
+`stale`: a value changed since the plan (the card must be seen again before a yes; with a step's `form`, the plan is
+made again from the fields by itself and the card says nothing more). `missing`: a program must be
 installed first (the card offers that plan). `unavailable`: the executor is not in this server's version (404).
 `off`: the owner of this server turned the action off (403 `turned off`: started without its `--allow-*` flag); its
 own words, "This action is turned off on this server. Its owner can turn it on.", never "this version cannot".
@@ -153,7 +158,8 @@ own words, "This action is turned off on this server. Its owner can turn it on."
 `alta-install-first` `{ executor, args }` *(c)*.
 
 **Props.** `quest` + `step` attrs, or `executor` attr + `args` prop; `values` prop; `plan` prop (give a plan
-instead of asking for one); `details` attr (`closed` default, `open`); `max-items` attr (12).
+instead of asking for one); `details` attr (`closed` default, `open`); `max-items` attr (12); `form` prop (the step's
+`alta-values-form`: its fields and the card's action are one button, drawn from the start, before any plan).
 
 **Parts.** `root`, `title`, `rows`, `row`, `row-mark`, `row-name`, `row-what`, `cost`, `chip` (with
 `data-chip="duration | size | resource"`), `details`, `details-toggle`, `body`, `command`, `writes`, `undo`,
@@ -176,7 +182,8 @@ for", with a list to read and an explicit approval.
 `RepairGrants`); on an update, only what `widens()` reports, marked "new".
 
 **States.** `idle | ready | invalid | agreeing | agreed | declined | refused | disabled`. `invalid`: a required
-field or secret is missing (the button says what). `refused`: the server said no (409 busy, capability off).
+field or secret is missing (the button says what: "Fill in the field first"); with a `form`, also before any plan
+and while the plan follows the fields, and pressed it shows the form's problems and focuses the first. `refused`: the server said no (409 busy, capability off).
 While its plan is still being read (`disabled`, the run flow `planning`), a `note` (`role="status"`) says so and the
 action is `aria-busy`: never a silent greyed button.
 
@@ -185,7 +192,7 @@ action is `aria-busy`: never a silent greyed button.
 
 **Props.** `mode` attr (`plan` | `consent`), `plan` prop, `verb` attr (a string key; default from the executor),
 `way` attr (`page` | `terminal`), `secrets` prop (a map of name → `alta-secret-field` element: handed to the client,
-never read here), `disabled` attr, `chart` prop and `previous` prop (consent mode; `previous` for an update),
+never read here), `form` prop (the step's `alta-values-form`, set by the plan card), `disabled` attr, `chart` prop and `previous` prop (consent mode; `previous` for an update),
 `require-read` attr (consent: the action is enabled once the list was scrolled to its end or focused through).
 
 **Parts.** `root`, `summary`, `asks`, `ask` (`data-ask="capability | permission | signin | service | repair"`,
@@ -240,6 +247,8 @@ scroll or focus as lines arrive.
 
 **States.** `unread | checking | pass | fail | unverifiable | word | late`. `word`: declared by the owner, no check
 (the hollow mark). `late`: the run is done and the proof has not turned green yet (it keeps looking, and says so).
+`unverifiable` after a run: read again a few times (the program the run restarted may not answer yet), then said
+with `recheck`.
 Plus `data-role="installed | ready | alive"`.
 
 **Events.** `alta-proof` `{ step, result }`, `alta-check` *(c)* (the person asked to check again).
@@ -376,7 +385,7 @@ its sentence and never emitted.
 
 **Props.** `schema` prop (the chart's `values`, or `Input[]`), `values` prop, `answers` prop (for `from`), `host`
 prop, `show` attr (`all` | `required`), `submit` attr (`button` | `none`: none when a plan card's agreement is the
-submit).
+submit). `problems` (read only): how many shown fields still have a problem (the agreement says what to fill).
 
 **Parts.** `form`, `field`, `label`, `control`, `hint`, `error`, `optional`, `prefilled-note`, `submit`.
 **Slots.** `field:<id>` replaces one control (it must dispatch `alta-field-value`).
