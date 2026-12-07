@@ -52,18 +52,17 @@ export async function bindQuietly(path, c, { log, progress, signal, os = PLATFOR
     log?.(`${shown("openclaw", args)}: ${ok ? "done" : r.timedOut ? "timed out" : `exit ${r.code}`}`);
     return { ok, aborted: r.aborted };
   };
-  progress?.(10, "Stopping the Gateway");
+  progress?.("pause"); // the phases of runtime.bind (core/runs/phases.ts BIND_PHASES)
   const stop = await step(["gateway", "stop", "--force"], GATEWAY_MS);
   if (!stop) return null; // no pseudo-terminal here
-  progress?.(30, `Connecting to ${c.label}`);
+  progress?.("connect");
   // Cancelled: no login, but the Gateway is started again all the same.
   const login = signal?.aborted ? null : await step(c.args, LOGIN_MS);
-  progress?.(80, "Starting the Gateway again");
+  progress?.("restart");
   const start = stop.ok ? await step(["gateway", "start"], GATEWAY_MS) : null;
   if (!start?.ok) await step(["gateway", "restart"], GATEWAY_MS);
   if (!login?.ok) return null;
   forgetModels(); // the `model` proof reads OpenClaw again, not the state from before the run
-  progress?.(100, `Connected to ${c.label}`);
   return { ok: true, opened: false, way: "pty", command: shown("openclaw", c.args) };
 }
 

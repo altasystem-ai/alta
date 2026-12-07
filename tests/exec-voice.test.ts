@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { executorInfo as coreInfo } from "../core/runs/executors";
+import { VOICE_PHASES } from "../core/runs/phases";
 import { calls, FAKES, sandboxEnv, startServer, type Running } from "./helpers/server";
 
 // The server's modules read their environment when they load: set it first. The programs are found in a folder of
@@ -262,12 +263,12 @@ describe("voice.make", () => {
       const n = calls(home).length;
       const p = await e.plan("voice.make", { mode: "preset", preset: "serena" });
       expect(since(n).map(c => [c.bin, c.argv])).toEqual([["local-voice", ["status"]]]);
-      expect(p.card).toMatchObject({ command: "local-voice preset serena --lang en", progress: true, undo: { how: "auto" } });
+      expect(p.card).toMatchObject({ command: "local-voice preset serena --lang en", phases: VOICE_PHASES, undo: { how: "auto" } });
       expect(p.card.missing).toBeUndefined();
       expect(p.card.capture).toBeUndefined();
       const m = calls(home).length;
       const r = await e.run(p.planId, { agree: true, wait: true });
-      expect(r).toMatchObject({ state: "ok", result: { ok: true, mode: "preset" }, progress: { percent: 100 }, undo: { how: "auto", available: true } });
+      expect(r).toMatchObject({ state: "ok", result: { ok: true, mode: "preset" }, progress: { phase: "make", percent: 100 }, undo: { how: "auto", available: true } });
       expect(since(m).map(c => c.argv)).toEqual([["preset", "serena", "--lang", "en"]]);
       expect(JSON.parse(readFileSync(join(voiceDir, "voice.json"), "utf8"))).toMatchObject({ mode: "preset", detail: "serena" });
       const u = await e.undo(r.id, { wait: true });

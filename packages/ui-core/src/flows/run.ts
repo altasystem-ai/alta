@@ -40,7 +40,7 @@
 // No state, event or effect of this machine holds a secret: the agreement's secret fields travel as handles in the
 // `agree` effect and are read only by the client (packages/ui-core/src/secret.ts).
 import type { PlanCard } from "../../../../core/runs/card";
-import { failReasons, knownActivity, reportLine } from "../../../../core/runs/card";
+import { failReasons, knownActivity, phaseNow, reportLine } from "../../../../core/runs/card";
 import type { AltaClient, Plan, RunView, Target } from "../client";
 import { AltaError, SECRETS_COMING, TURNED_OFF } from "../client";
 import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
@@ -316,20 +316,30 @@ export const PROOF_STATES = ["unread", "checking", "pass", "fail", "unverifiable
 export const proofState = (s: RunS): ProofState => s.proof;
 
 /**
- * What a run going is doing, when its line is a known one (a model downloading, a download): the key of a phrase in
- * the reader's language and the program's own percentage. Null for any other line (said by `activity`).
+ * Where a run is, the one state the quest and the panel read: the title of the phase going (its card's `phases`, the
+ * run's `progress.phase`) in the reader's language, and the percentage of the whole run (never going back). Before
+ * the run names a phase, no title: the page falls back to `activityPhrase` and `activity`.
+ */
+export function runNow(s: RunS | undefined, lang = "en"): { phase?: string; title?: string; percent?: number } {
+  const p = phaseNow(s?.plan?.card, s?.run?.progress, lang);
+  return { ...(p ? { phase: p.id, title: p.title } : {}), ...(typeof s?.percent === "number" ? { percent: s.percent } : {}) };
+}
+
+/**
+ * The fallback of a run that has named no phase yet: what it is doing, when its last line is a known one (a model
+ * downloading, a download), as the key of a phrase in the reader's language and the program's own percentage. Null
+ * once a phase is named, and for any other line (said by `activity`).
  */
 export function activityPhrase(r: RunView | undefined): { key: StringKey; vars?: { n: number } } | null {
-  const a = knownActivity(r?.progress?.label || r?.log?.at(-1)?.msg || "");
+  if (r?.progress?.phase) return null;
+  const a = knownActivity(r?.log?.at(-1)?.msg || "");
   if (!a) return null;
   return a.pct !== undefined ? { key: `run.doing.${a.key}.pct` as StringKey, vars: { n: a.pct } } : { key: `run.doing.${a.key}` as StringKey };
 }
 
-/** The activity sentence of a run going: its own label, else its last log line in words (codes stripped). */
+/** The last line of a run's log in words (codes stripped): the fallback sentence of a run going without a phase. */
 export function activity(r: RunView | undefined): string {
-  if (!r) return "";
-  // An executor's label may be a program's own line ("OK    H2 power    pmset …"): said in words too.
-  const last = r.progress?.label || r.log?.at(-1)?.msg;
+  const last = r?.log?.at(-1)?.msg;
   return last ? reportLine(last).text : "";
 }
 /** The FAIL lines of a run that stopped, in the program's own words (English). */

@@ -13,6 +13,7 @@ export const fr: Record<StringKey, string> = {
   "plan.idle": "Rien de prévu pour l'instant.",
   "plan.planning": "Je prépare cette étape : je regarde ce qui est déjà là…",
   "plan.items": "Ce que ça installe ou change",
+  "plan.kept": "Reste tel quel",
   "plan.rowDone": "déjà là",
   "plan.already": "Déjà fait : ça vérifie seulement.",
   "plan.stale": "Quelque chose a changé depuis. Relis avant d'accepter.",

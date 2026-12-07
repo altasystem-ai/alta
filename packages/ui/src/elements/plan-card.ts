@@ -8,8 +8,8 @@
 //
 // Its store: the page's (`store`), else one it makes itself from `quest` + `step` (or `executor` + `args`) and the
 // client of the page, planning at once.
-import { cardItems, cardText, type PlanCard } from "../../../../core/runs/card";
-import { createRunStore, planCardState, type RunS, type Target } from "../../../ui-core/src/index";
+import { cardItems, cardKept, cardText, type PlanCard } from "../../../../core/runs/card";
+import { createRunStore, planCardState, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 /** Names as a sentence's list, in the reader's language ("A, B and C"). */
@@ -24,6 +24,10 @@ export class AltaPlanCard extends AltaElement {
   values?: Record<string, unknown>;
   /** The secret fields of the step's form (a <alta-values-form>'s `secrets`), handed to the agreement. */
   secrets?: Record<string, object>;
+  /** The step's own words (a quest step's `cta`, `lead`), before the card's; and the title above it (a brief view). */
+  cta?: Text;
+  lead?: Text;
+  heading?: Text;
   private open = false;
   private own = false;
 
@@ -80,6 +84,8 @@ export class AltaPlanCard extends AltaElement {
     });
     this.forget("row", keep);
     this.kids(rows, lis);
+    // What stays as it is: listed like the items, under its own heading.
+    const kept = card ? this.keptBlock(card, L) : null;
 
     // The planning placeholder: three quiet lines where the rows will be.
     let skeleton: HTMLElement | null = null;
@@ -185,9 +191,31 @@ export class AltaPlanCard extends AltaElement {
 
     this.root([
       ...(this.slotted("before-rows") ?? []),
-      titled ? title : null, lead, skeleton, items.length ? rows : null, ...(this.slotted("after-cost") ?? []),
+      titled ? title : null, lead, skeleton, items.length ? rows : null, kept, ...(this.slotted("after-cost") ?? []),
       note, extra, showFoot ? foot : null, toggle, details,
     ]);
+  }
+
+  /** What the run leaves as it is (`kept`): a heading, then a row each, like the items; null when the card has none. */
+  private keptBlock(card: PlanCard, L: (x: Parameters<typeof cardText>[0]) => string): HTMLElement | null {
+    const kept = cardKept(card);
+    if (!kept.length) return null;
+    const box = this.node("kept", "div", "kept");
+    const h = this.node("kept-h", "p", "kept-title", { "data-eyebrow": "" }); this.text(h, this.t("plan.kept"));
+    const ul = this.node("kept-l", "ul", "rows", { "aria-labelledby": `${this.uid}-kept-h` });
+    h.id = `${this.uid}-kept-h`;
+    const keep = new Set<string>();
+    this.kids(ul, kept.map((it, i) => {
+      const k = `kp${i}`; keep.add(k); keep.add(`${k}n`); keep.add(`${k}w`);
+      const li = this.node(k, "li", "row", { "data-kept": "" });
+      const name = this.node(`${k}n`, "span", "row-name"), what = this.node(`${k}w`, "span", "row-what");
+      this.text(name, L(it.name)); this.text(what, L(it.what));
+      this.kids(li, [name, it.what ? what : null]);
+      return li;
+    }));
+    this.forget("kp", keep);
+    this.kids(box, [h, ul]);
+    return box;
   }
 
   /** The brief card: a sentence, one action with its facts, the notice; the rest under "Details". */
@@ -209,14 +237,17 @@ export class AltaPlanCard extends AltaElement {
     const going = !!s && ["running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"].includes(s.state);
     this.data("going", going ? true : null);
 
-    // One sentence: what it brings (the items still to install), else its title.
+    // One sentence: the step's own `lead` is said above it (by the chain), so only the card's then: its `lead`, else
+    // its title when it says more than the step's title above it, else what it brings (the items still to install).
     const items = card ? cardItems(card) : [];
     const names = items.filter(i => !i.done).map(i => L(i.name)).filter(Boolean);
     let lead: HTMLElement | null = null;
     if (card && !going) {
-      lead = this.node("lead", "p", "lead");
-      const list = names.length ? listOf(names, lang) : "";
-      this.text(lead, s?.note && state === "planned" ? `${this.t(s.note)} ${list}`.trim() : list ? `${list}.` : L(card.title));
+      const title = L(card.title), above = this.heading ? textOf(this.heading, lang) : "";
+      const sentence = this.lead ? "" : card.lead ? L(card.lead)
+        : title && title !== above ? (/[.!?…]$/.test(title) ? title : `${title}.`) : names.length ? `${listOf(names, lang)}.` : title;
+      const text = s?.note && state === "planned" ? `${this.t(s.note)} ${sentence}`.trim() : sentence;
+      if (text) { lead = this.node("lead", "p", "lead"); this.text(lead, text); }
     }
     let skeleton: HTMLElement | null = null;
     if (state === "planning") {
@@ -287,6 +318,7 @@ export class AltaPlanCard extends AltaElement {
         this.forget("row", keep);
         parts.push(rows);
       }
+      parts.push(this.keptBlock(card, L));
       const ways = card.ways ?? [];
       if (ways.includes("terminal") && ways[0] !== "terminal" && (state === "planned" || state === "already")) {
         const other = this.button("other-way", "other-way", () => (this.nodes.get("agreement") as unknown as { agree(way?: string): void } | undefined)?.agree("terminal"));
@@ -325,6 +357,10 @@ export class AltaPlanCard extends AltaElement {
     const a = (this.nodes.get("agreement") ?? document.createElement("alta-agreement")) as HTMLElement & { secrets?: unknown };
     this.nodes.set("agreement", a);
     if (this.brief) a.setAttribute("density", "brief"); else a.removeAttribute("density");
+    // The button's verb: the step's own, else the card's, else the agreement's (from the executor's kind).
+    const card = this.run?.plan?.card;
+    const cta = this.cta ? textOf(this.cta, this.langOf) : card?.cta ? cardText(card.cta, this.langOf) : "";
+    if (cta) a.setAttribute("cta", cta); else a.removeAttribute("cta");
     if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
     return a;
   }

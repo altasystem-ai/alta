@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { executorInfo as coreInfo } from "../core/runs/executors";
+import { phasePercent } from "../core/runs/card";
+import { PKG_PHASES } from "../core/runs/phases";
 import { calls, FAKES, sandboxEnv } from "./helpers/server";
 
 // The server's modules read their environment when they load: set it first.
@@ -89,7 +91,7 @@ describe("pkg.install", () => {
     const p = await e.plan("pkg.install", { pkg: "ollama" });
     expect(since(n).map(c => c.argv)).toEqual([["info", "--json=v2", "--formula", "ollama"]]);
     expect(p.card).toMatchObject({
-      command: "brew install --formula ollama", progress: true, reversible: true,
+      command: "brew install --formula ollama", phases: PKG_PHASES, reversible: true,
       title: { en: "Install Ollama", fr: "Installer Ollama" },
       undo: { how: "command", command: "brew uninstall --formula ollama" },
     });
@@ -106,14 +108,15 @@ describe("pkg.install", () => {
     expect((await e.plan("pkg.install", { pkg: "ollama" })).card.already.fr).toMatch(/déjà installé/);
   });
 
-  it("progress: Homebrew's step lines become a rising percentage, ending at 100", async () => {
-    const seen: number[] = [], log: string[] = [];
-    const r = await pkg.default.run({ pkg: "ffmpeg" }, { signal: new AbortController().signal, log: (m: string) => log.push(m), progress: (n: number) => seen.push(n) });
+  it("progress: Homebrew's step lines name its phase (download, install) and how far in it, never going back", async () => {
+    const seen: [string, number][] = [], log: string[] = [];
+    const r = await pkg.default.run({ pkg: "ffmpeg" }, { signal: new AbortController().signal, log: (m: string) => log.push(m), progress: (phase: string, within = 0) => seen.push([phase, within]) });
     expect(r.ok).toBe(true);
-    expect(seen).toEqual([...seen].sort((a, b) => a - b));
-    expect(seen[0]).toBe(5);
-    expect(seen.at(-1)).toBe(100);
-    expect(seen).toContain(70);
+    const pct = seen.map(([ph, w]) => phasePercent(PKG_PHASES, ph, w)!);
+    expect(pct).toEqual([...pct].sort((a, b) => a - b));
+    expect(seen[0]).toEqual(["download", 0]);
+    expect(seen).toContainEqual(["install", 0]);
+    expect(seen).toContainEqual(["install", 70]);
     expect(log.every(l => !/\x1b/.test(l))).toBe(true);
   });
 

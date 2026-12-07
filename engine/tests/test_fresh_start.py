@@ -167,8 +167,25 @@ t("plan: changed nothing (same tree, no backup folder, same launchd and Postgres
 rc, j, _ = fresh(["check"], h)
 t("install: check drift (rule active)", rc == 1 and j.get("status") == "drift" and j.get("rule") == "active" and j.get("active"), j)
 
-rc, j, err = fresh(["apply"], h)
+rc, j, _ = fresh(["plan"], h)
+named = j.get("backup") or ""
+t("plan: names the backup folder the run will make (~/Alta Backups/<UTC time>), without making it",
+  __import__("re").fullmatch(r"~/Alta Backups/\d{8}T\d{6}Z(-\d+)?", named) is not None, named)
+# A folder of that name already there: apply refuses before any change.
+taken = "20200101T000000Z"
+os.makedirs(os.path.join(h, "Alta Backups", taken))
+rc, j, _ = fresh(["apply", "--backup", taken], h)
+t("apply --backup: an existing folder is refused, nothing changed", rc == 1 and j.get("status") == "fail"
+  and os.path.isfile(os.path.join(h, ".config", "alta", "system.toml")) and "ai.openclaw.gateway" in loaded(h), j)
+shutil.rmtree(os.path.join(h, "Alta Backups", taken))
+rc, j, _ = fresh(["apply", "--backup", "../x"], h)
+t("usage: --backup takes a backup folder name only (64)", rc == 64, j)
+rc, j, _ = fresh(["plan", "--backup", taken], h)
+t("usage: --backup goes with apply only (64)", rc == 64, j)
+
+rc, j, err = fresh(["apply", "--backup", os.path.basename(named)], h)
 t("apply: ok", rc == 0 and j.get("status") == "ok", (j, err))
+t("apply --backup: the run made the very folder the plan named", j.get("backup") == named, (j.get("backup"), named))
 backup = os.path.join(h, j.get("backup", "~/x")[2:]) if j.get("backup") else ""
 m = read(os.path.join(backup, "manifest.json")) if backup and os.path.isfile(os.path.join(backup, "manifest.json")) else {}
 t("apply: the backup is ~/Alta Backups/<UTC time>", os.path.dirname(backup) == os.path.join(h, "Alta Backups")

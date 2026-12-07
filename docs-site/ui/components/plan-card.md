@@ -50,7 +50,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
 
 ## Slots
 

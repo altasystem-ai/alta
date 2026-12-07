@@ -64,7 +64,10 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
   timezone, default_model, telegram, channel, embeddings, hosting; no secret ever) and run the same command again.
 - `--with` takes module ids in `modules` and the add-on `supabase` in `memory`; anywhere else it is a usage error. `ALTA_HOSTING=later` is set when unset: the owner's repos stay on this machine.
 - The human report reaches stderr line by line while the part runs (alta-step streams alta-bootstrap's report), so a
-  caller can show live progress; the JSON object still comes once, at the end, on stdout.
+  caller can show live progress; the JSON object still comes once, at the end, on stdout. Each sub-step starts with a
+  line `== step <id>` (its id as in the table above; the agents part says `O1`, `M1`, `O7`, then `1` to `8` for each
+  agent), before its own report lines: a caller knows what is going while it works (the game's phases). That line is
+  never in the JSON report.
 - `--secrets-stdin`: the only way a secret reaches a part from a program (the game). Standard input holds JSON lines
   `{"name": N, "value": V}`, N one of `TELEGRAM_BOT_TOKEN` (agents, O8 topics), `OPENAI_API_KEY` or `VOYAGE_API_KEY`
   (memory, cloud embeddings). alta-step reads them once and hands them to alta-bootstrap on its own standard input;
@@ -169,9 +172,15 @@ inside `alta-bootstrap` are its `selftest`; the machine library is `engine/tests
 ## 7. A clean start on a machine that already has an install: `alta-fresh-start`
 
 ```
-engine/scripts/install/alta-fresh-start plan|apply|check [--json]
+engine/scripts/install/alta-fresh-start plan|check [--json]
+engine/scripts/install/alta-fresh-start apply [--backup <name>] [--json]
 engine/scripts/install/alta-fresh-start restore <backup> [--json]
 ```
+
+`plan` names the backup folder apply will make (`backup`: a free `<UTC time>` name, or the folder of a stopped run
+to resume). A caller that showed it passes it back with `--backup <name>`: apply makes that exact folder, and refuses
+(`fail`, nothing changed) when it already exists or when a stopped run waits in another one. Without `--backup`,
+apply names the folder itself.
 
 Before the parts, on a Mac that already runs OpenClaw and Alta OS, the owner may set that install aside and start
 clean. Nothing is deleted: everything moves into `~/Alta Backups/<UTC time>/` (outside `~/alta_system`), on the same

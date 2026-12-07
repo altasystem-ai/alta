@@ -4,6 +4,7 @@
 // would send, secrets included: `requests` keeps them for the tests (never shown anywhere).
 import type { PlanCard, SigninLive } from "../../../../core/runs/card";
 import { SIGNIN_TOOLS } from "../../../../core/runs/signin";
+import { BASE_MAC_PHASES, PKG_PHASES } from "../../../../core/runs/phases";
 import { clientOver, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
 import type { ProofResult } from "../flows/run";
 
@@ -43,13 +44,15 @@ export const BASE_CARD: PlanCard = {
   command: "bash ~/.local/share/alta/install-alta-os.sh --base",
   writes: [L("/opt/homebrew and the tools it installs", "/opt/homebrew et les outils qu'il installe")],
   undo: { how: "none", text: L("Homebrew stays: other programs may use it.", "Homebrew reste : d'autres programmes peuvent s'en servir.") },
-  progress: true,
+  phases: BASE_MAC_PHASES.map(p => ({ ...p })),
   ways: ["page", "terminal"],
 };
 
 const plan = (executor: string, card: PlanCard, n = 1): Plan => ({ planId: `plan-${executor}-${n}`, executor, card });
 const view = (id: string, state: RunView["state"], extra: Partial<RunView> = {}): RunView => ({ id, executor: "setup.base", state, ...extra });
-const going = (id: string, percent: number, label: string): RunView => view(id, "running", { progress: { percent, label }, log: [{ at: "", msg: label }] });
+/** A run going: its phase and percentage (none before it names one) and its last log line. */
+const going = (id: string, percent: number, label: string, phase?: string): RunView =>
+  view(id, "running", { ...(phase ? { progress: { phase, percent } } : {}), log: [{ at: "", msg: label }] });
 
 /** A sign-in's card, as the server plans signin.cli for a tool and a kind. */
 export function signinCard(tool = "claude", flow = "link-code"): PlanCard {
@@ -92,34 +95,34 @@ function signinScenario(flow: string): Scenario {
 /** The scenarios of DESIGN.md §8 and PLAN.md P2. */
 export const SCENARIOS: Record<string, Scenario> = {
   ok: {
-    views: (n, id) => [going(id, 0, "Installing Homebrew"), going(id, 40, "Installing Git and Python 3.13"), going(id, 80, "Installing Node"), view(id, "ok", { progress: { percent: 100 }, result: { ok: true }, undo: { how: "none", available: false } })][Math.min(n, 3)],
+    views: (n, id) => [going(id, 5, "Installing Apple's Command Line Tools", "clt"), going(id, 40, "Installing Git and Python 3.13", "brew"), going(id, 80, "Installing Node", "brew"), view(id, "ok", { progress: { phase: "engine", percent: 100 }, result: { ok: true }, undo: { how: "none", available: false } })][Math.min(n, 3)],
     proofs: ["pass"],
   },
   blocked: { plan: { status: 200, json: plan("setup.base", { ...BASE_CARD, blocked: L("Only 12 GB free on the disk: it needs 20 GB.", "Seulement 12 Go libres sur le disque : il en faut 20.") }) } },
   already: { plan: { status: 200, json: plan("setup.base", { ...BASE_CARD, already: true }) }, views: (_n, id) => view(id, "ok", { result: { ok: true } }), proofs: ["pass"] },
   missing: {
     plan: (t, n) => "executor" in t && t.executor === "pkg.install"
-      ? { status: 200, json: plan("pkg.install", { title: L("Install Codex", "Installer Codex"), items: [{ name: "Codex", what: L("the ChatGPT command line", "la ligne de commande de ChatGPT") }], duration: L("1 min", "1 min"), size: L("about 60 MB", "environ 60 Mo") }, n) }
+      ? { status: 200, json: plan("pkg.install", { title: L("Install Codex", "Installer Codex"), items: [{ name: "Codex", what: L("the ChatGPT command line", "la ligne de commande de ChatGPT") }], phases: PKG_PHASES.map(p => ({ ...p })), duration: L("1 min", "1 min"), size: L("about 60 MB", "environ 60 Mo") }, n) }
       : n === 1
         ? { status: 200, json: plan("signin.cli", { title: L("Sign in to ChatGPT (Codex)", "Connecte-toi à ChatGPT (Codex)"), missing: { executor: "pkg.install", args: { pkg: "codex" }, text: L("Codex is not installed.", "Codex n'est pas installé.") } }, n) }
         : { status: 200, json: plan("signin.cli", { title: L("Sign in to ChatGPT (Codex)", "Connecte-toi à ChatGPT (Codex)") }, n) },
-    views: (n, id) => (n < 2 ? going(id, 50, "Installing Codex") : view(id, "ok", { result: { ok: true } })),
+    views: (n, id) => (n < 2 ? going(id, 50, "Installing Codex", "install") : view(id, "ok", { result: { ok: true } })),
     proofs: ["pass"],
   },
   fail: {
-    views: (n, id) => [going(id, 20, "Installing Homebrew"), view(id, "failed", {
+    views: (n, id) => [going(id, 20, "Installing Homebrew", "brew"), view(id, "failed", {
       log: [{ at: "", msg: "==> Installing Homebrew" }, { at: "", msg: "FAIL Homebrew could not install node: the download stopped." }],
       result: { ok: false, fails: [{ text: "Homebrew could not install node: the download stopped. Check the network, then run this command again." }, { text: "Node is missing: OpenClaw cannot start without it." }] },
     })][Math.min(n, 1)],
   },
-  cancel: { views: (n, id) => going(id, Math.min(90, 10 + n * 10), "Installing Homebrew") },
+  cancel: { views: (n, id) => going(id, Math.min(90, 10 + n * 10), "Installing Homebrew", "brew") },
   undo: {
     views: (n, id) => (n < 1 ? going(id, 50, "Turning it on") : view(id, "ok", { result: { ok: true }, undo: { how: "auto", available: true } })),
     proofs: ["pass"],
     undo: { id: "undo-1", executor: "setup.base", state: "ok", result: { ok: true } },
   },
   job: {
-    views: (n, id) => (n < 1 ? going(id, 5, "Starting the install") : n < 4 ? view(id, "ok", { result: { ok: true, job: "job-1", running: true }, progress: { percent: 20 * n, label: "Installing in the background" } }) : view(id, "ok", { result: { ok: true, job: "job-1", running: false } })),
+    views: (n, id) => (n < 1 ? going(id, 5, "Starting the install", "preflight") : n < 4 ? view(id, "ok", { result: { ok: true, job: "job-1", running: true }, progress: { phase: n < 2 ? "clt" : "brew", percent: 20 * n } }) : view(id, "ok", { result: { ok: true, job: "job-1", running: false } })),
     proofs: ["pass"],
   },
   "job-failed": {

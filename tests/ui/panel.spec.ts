@@ -9,7 +9,8 @@ const open = async (page: Page, q: string) => {
   await expect(page.locator("html[data-ready]")).toHaveCount(1);
 };
 const rail = (page: Page) => page.locator("alta-quest-rail");
-const install = (page: Page) => rail(page).getByRole("button", { name: "Install", exact: true });
+// The step's own verb (`cta` of the quest step), in place of the executor's "Install".
+const install = (page: Page) => rail(page).getByRole("button", { name: "Install the tools", exact: true });
 
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1280, height: 800 }); });
 
@@ -25,7 +26,10 @@ test("a step to agree to: the panel opens, briefly; the hint is the guide's line
   await expect(rail(page).getByRole("heading", { name: "Prepare your Mac" })).toBeVisible();
   // One primary action, its size and duration beside it, the heads-up under it; the rest folded.
   const card = rail(page).locator('[data-aui="plan-card"][data-density="brief"]');
-  expect(await card.getByRole("button").filter({ visible: true }).allInnerTexts()).toEqual(["Install", "Details"]);
+  expect(await card.getByRole("button").filter({ visible: true }).allInnerTexts()).toEqual(["Install the tools", "Details"]);
+  // The step's own sentence (`lead`), said once, above the card.
+  await expect(rail(page).locator('[data-part="brief-lead"]')).toHaveText("Homebrew, Git, Python and Node: the tools everything else needs.");
+  await expect(card.locator('[data-part="lead"]')).toHaveCount(0);
   await expect(card.locator('[data-part="facts"]')).toHaveText("about 1 GB · 5 to 60 min");
   await expect(card.locator('[data-part="notice"]')).toContainText("macOS asks for your password");
   await expect(card.getByText("In a Terminal window instead")).toBeHidden();
@@ -59,6 +63,8 @@ test("a run going: the panel closes, the chip keeps it in sight, and opens it ag
   await expect(chip.locator('[data-part="chip-percent"]')).toHaveText("42 %");
   await expect(chip.locator('[data-part="chip-title"]')).toHaveText("Prepare your Mac");
   await expect(chip).toHaveAttribute("aria-label", /Prepare your Mac.*42/);
+  // The run's one state: the phase going (the card's second phase), said by the chip as by the panel.
+  await expect(chip.locator('[data-part="chip-line"]')).toContainText("Apple's command line tools");
   // Closed: its parts are out of reach.
   await expect(rail(page).locator('[data-part="body"]')).toHaveAttribute("inert", "");
   expect(seen.some(d => (d as { state: string }).state === "closed")).toBe(true);
@@ -67,6 +73,8 @@ test("a run going: the panel closes, the chip keeps it in sight, and opens it ag
   const prog = rail(page).locator('[data-aui="run-progress"][data-density="brief"]');
   await expect(prog.locator('[data-part="part"][data-state="done"]')).not.toHaveCount(0);
   await expect(prog.locator('[data-part="part"][data-state="running"]')).toHaveCount(1);
+  await expect(prog.locator('[data-part="part"][data-state="running"]')).toContainText("Apple's command line tools");
+  await expect(prog.locator('[data-part="part"]')).toContainText(["Checking this Mac", "Apple's command line tools", "Homebrew, git, Python and Node", "Alta OS"]);
   const term = prog.locator('[data-aui="terminal"]');
   await expect(term).toBeHidden();
   await prog.getByRole("button", { name: "Show log" }).click();
@@ -192,18 +200,18 @@ for (const theme of SHOTS) {
     await open(page, `theme=${theme}&at=base`);
     await expect(page).toHaveScreenshot(`panel-ask-${tag}.png`, { maxDiffPixelRatio: 0.01 });
     await open(page, `theme=${theme}&at=base&run=hold`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
+    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
     await expect(rail(page).locator('[data-part="chip-percent"]')).toBeVisible();
     await expect(page).toHaveScreenshot(`panel-chip-${tag}.png`, { maxDiffPixelRatio: 0.01 });
     await open(page, `theme=${theme}&at=base&run=fail`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
+    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
     await expect(rail(page)).toHaveAttribute("data-need", "failed");
     await rail(page).locator('[data-part="log-toggle"]').click();
     await expect(page).toHaveScreenshot(`panel-failed-${tag}.png`, { maxDiffPixelRatio: 0.01 });
     await open(page, `theme=${theme}&at=mind`);
     await expect(page).toHaveScreenshot(`panel-choice-${tag}.png`, { maxDiffPixelRatio: 0.01 });
     await open(page, `theme=${theme}&at=base&seal=0`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
+    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
     await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
     await expect(page).toHaveScreenshot(`panel-seal-${tag}.png`, { maxDiffPixelRatio: 0.01 });
   });

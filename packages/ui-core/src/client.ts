@@ -6,7 +6,7 @@
 // field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
 // is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
 // built from the status and the server's `error` word only, never from the request.
-import type { PlanCard, SigninLive } from "../../../core/runs/card";
+import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
 import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 
 export type Method = "GET" | "POST";
@@ -23,7 +23,8 @@ export interface RunView {
   /** When it started (ISO); the page says how long it has been going. */
   startedAt?: string; endedAt?: string;
   log?: { at: string; msg: string }[];
-  progress?: { percent: number; label?: string };
+  /** Where it is: the phase of the card going and the percentage of the whole run (core/runs/card.ts). */
+  progress?: RunProgress;
   live?: SigninLive;
   result?: {
     ok?: boolean; opened?: boolean; running?: boolean; command?: string; signedIn?: boolean; way?: string;

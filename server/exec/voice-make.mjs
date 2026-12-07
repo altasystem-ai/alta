@@ -108,7 +108,6 @@ export default {
       command: shown(a, lang),
       writes: ["~/.local/share/alta/voice/voice.json", "~/.local/share/alta/voice/reference.wav"],
       reversible: true,
-      progress: true,
       ...(a.mode === "clone" ? { capture: { kind: "audio", required: true, maxSeconds: MAX_SECONDS }, read: probe?.sentence ?? null } : {}),
       ...(noModel ? { blocked: a.mode === "design"
         ? { en: "The design model is not installed yet (about 3 GB). Install it with the voice workflow's installer (--with-design), then come back.",
@@ -125,15 +124,13 @@ export default {
     if (!lv) return { ok: false, error: "the local-voice command is not installed" };
     if (a.mode === "clone" && !capture?.file) return { ok: false, error: "nothing was recorded" };
     const lang = await langOf();
-    progress(5, "archiving the current voice");
+    progress("archive");
     const before = await archive("before-game");
     ctx.keep?.({ before });
     log(before ? "the current voice is archived" : "no voice before");
-    progress(15, "making the voice");
+    progress("make");
     log(`running ${shown(a, lang)}`);
     const args = a.mode === "clone" ? argv.clone(a, lang, capture.file) : argv[a.mode](a, lang);
-    let pct = 15;
-    const tick = setInterval(() => { pct = Math.min(90, pct + 5); progress(pct, "making the voice"); }, 3000);
     const code = await new Promise(resolve => {
       // The output is not kept: a description is the player's own words.
       const child = spawn(lv, args, { stdio: ["ignore", "ignore", "pipe"], env: childEnv({ NO_COLOR: "1" }) });
@@ -144,11 +141,10 @@ export default {
       child.stderr.setEncoding("utf8").on("data", c => { err = (err + c).slice(-400); });
       child.on("error", () => { clearTimeout(timer); resolve(-1); });
       child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); resolve(c ?? -1); });
-    }).finally(() => clearInterval(tick));
+    });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (code !== 0) { log("the voice engine failed"); return { ok: false, error: "the voice could not be made" }; }
     const made = existsSync(join(voiceDir(), "voice.json"));
-    progress(100);
     log(made ? "the new voice is saved" : "no voice.json after the run");
     return made ? { ok: true, mode: a.mode, said: { en: "My new voice is ready.", fr: "Ma nouvelle voix est prête." } } : { ok: false, error: "no voice was saved" };
   },

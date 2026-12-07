@@ -256,8 +256,8 @@ test("the base install goes on in the background: no button while it runs, green
     await expect(agree(page)).toBeEnabled({ timeout: 15_000 });
     await agree(page).click();
     await expect(progress(page)).toHaveAttribute("data-job", "", { timeout: 20_000 });
-    // Never a silent wait: the installer's own current line, and how long it has been going.
-    await expect(progress(page).locator('[data-part="line"]')).toHaveText(/Packages|Alta OS|Preflight/);
+    // Never a silent wait: the phase going, that it goes on in the background, and how long it has been going.
+    await expect(progress(page).locator('[data-part="line"]')).toHaveText(/^[^.]+\. It goes on in the background\. You can keep going: this checks itself when it ends\.$/);
     await expect(progress(page).locator('[data-part="elapsed"]')).toHaveText(/\d+ s$/);
     // While it runs: no "do it again", no retry, no undo; Stop only.
     await expect(cur(page).locator('[data-part="retry"]:visible, [data-part="undo"]:visible')).toHaveCount(0);

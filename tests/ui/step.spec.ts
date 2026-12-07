@@ -106,7 +106,7 @@ test.describe("run progress", () => {
     await open(page, "c=run-progress");
     const r = (l: string) => cell(page, l).locator("alta-run-progress");
     await expect(r("running").getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
-    await expect(r("running").getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Installing Git and Python 3.13");
+    await expect(r("running").getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Homebrew, git, Python and Node");   // the phase going
     await expect(r("running")).toHaveAttribute("data-progress", "known");
     await expect(r("running").getByRole("button", { name: "Stop: the install" })).toBeVisible();
     await expect(r("running-unknown")).toHaveAttribute("data-progress", "unknown");
