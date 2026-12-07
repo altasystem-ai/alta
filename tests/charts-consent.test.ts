@@ -77,4 +77,15 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world" });
     expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
   });
+
+  it("alta-os: the mind it picked is not connected by the pick; its sign-in step stays, before the bind", async () => {
+    // Codex: no other release binds it (video-editor's Claude counts as connected).
+    expect((await post("/api/charts/answer", { id: "alta-os", need: "mind", provider: "codex" })).status).toBe(200);
+    const g = await game();
+    const wake = g.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.wake");
+    const ids = wake.steps.map((s: any) => s.id);
+    expect(ids).toContain("signin-need-codex");
+    expect(ids.indexOf("signin-need-codex")).toBe(ids.indexOf("need-mind") + 1);
+    expect(ids.indexOf("part-bind-need-mind")).toBe(ids.indexOf("signin-need-codex") + 1);
+  });
 });
