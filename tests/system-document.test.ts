@@ -118,6 +118,9 @@ describe("todo steps", () => {
 });
 
 describe("checkSystem", () => {
+  it("an object's summary, in English and French, is valid", () => {
+    expect(checkSystem(edit(d => { d.releases[0].objects[0].summary = { en: "Writes the brief.", fr: "Écrit le point." }; }))).toEqual([]);
+  });
   it("the example of RFC 0004 §4 and an empty document are valid", () => {
     expect(checkSystem(example())).toEqual([]);
     expect(checkSystem(emptyDocument("m-x7k2p9", T))).toEqual([]);
@@ -134,6 +137,8 @@ describe("checkSystem", () => {
     expect(rules(edit(d => { d.releases[0].version = "one"; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].observedRevision = 3; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[0].title = { en: "Brief" }; }))).toEqual(["system.format"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].summary = { en: "Writes the brief." }; }))).toEqual(["system.format"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].summary = "Writes the brief."; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[2].message = "x".repeat(201); }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[2].message = "two\nlines"; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[1].wanted = { cron: "0 8 * * *" }; d.releases[0].objects[1].sync = "out-of-sync"; d.releases[0].sync = "out-of-sync"; }))).toEqual(["system.format"]);
@@ -145,6 +150,7 @@ describe("checkSystem", () => {
     expect(rules(edit(d => { d.releases[0].objects[0].model = "x"; }))).toEqual(["system.key"]);
     expect(rules(edit(d => { d.releases[0].objects[1].lastRun.output = "x"; }))).toEqual(["system.key"]);
     expect(rules(edit(d => { d.todo[0].title.de = "x"; }))).toEqual(["system.key"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].summary = { en: "Writes.", fr: "Écrit.", de: "x" }; }))).toEqual(["system.key"]);
     expect(rules(edit(d => { d.outside = [{ kind: "agent", id: "scratch", path: "/x" }]; }))).toEqual(["system.key"]);
   });
   it("system.status: a status outside the closed lists, and a release that is not the worst of its objects'", () => {
