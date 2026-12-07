@@ -260,7 +260,9 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 
 **The machine's name** (`target`, `TARGET_ID`): a lower-case letter, then lower-case letters, digits or `-`, 32
 characters at most (the grammar of a target, [alta-runtime-0.1](alta-runtime-0.1.md) §3.1). Never a serial number or
-a user name.
+a user name. It is `target = "…"` in `~/.config/alta/system.toml`: the server writes it on first start when absent
+(`m-` and six random lower-case letters or digits; again at a guard round if it went missing), never in `--demo`; the
+owner may rename it, and a value that is there, valid or not, is never rewritten.
 
 **An object id** (`objectId`, `parseObjectId`) is `<target>/<chart>/<kind>/<local id>`: unique per machine, chart and
 object, so two documents can be put side by side with no clash.

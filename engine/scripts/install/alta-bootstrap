@@ -185,10 +185,8 @@ import hashlib
 import json
 import os
 import re
-import secrets
 import shlex
 import shutil
-import string
 import subprocess
 import sys
 import tempfile
@@ -568,6 +566,12 @@ def load_config():
         raise SystemExit(f"FAIL {p} does not parse ({e}); fix it by hand, alta-bootstrap never rewrites it")
 
 
+def no_install(cfg):
+    """No install config yet: no system.toml, or one that sets only `target`, the machine's name the game server writes
+    (RFC 0004 §8, server/lib/target.mjs). O4 then writes the whole config around the name, which it keeps."""
+    return cfg is None or set(cfg) <= {"target"}
+
+
 def wanted_config(slug, group, host, kind, os_repo=None):
     """Keys O4 writes or checks. os_repo: an existing OS repo (adopt mode) instead of <group>/core; group None: not
     written (salvaged from Engine branch kuro/2026-11-25-bootstrap-existing-os-repo, fed9ef1)."""
@@ -576,35 +580,6 @@ def wanted_config(slug, group, host, kind, os_repo=None):
          "engine": ENGINE.replace(HOME, "~", 1), "engine_version": engine_version(),
          "allowed_git_hosts": [host]}
     return {k: v for k, v in w.items() if v is not None}
-
-
-# The machine's name (RFC 0004 §8, alta-runtime §3.1): `target` in system.toml, written once by O4, on the owner's
-# Mac and in a hosted world alike. The owner may rename it; never rewritten. Never a serial number or a user name, and
-# never `local` (the word for "this machine" in a verb's context). Read by the game server (server/lib/target.mjs).
-TARGET_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
-
-
-def new_target():
-    """`m-` and six random lower-case letters or digits."""
-    return "m-" + "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(6))
-
-
-def target_step(cfg, apply):
-    """O4 machine name: a config with no `target` gets a new one (top-level key, the rest of the file kept); a valid
-    one is kept, the owner's rename included; any other value stops the install and is never rewritten."""
-    v = (cfg or {}).get("target")
-    if v is None:
-        name = new_target() if apply else "m-" + "x" * 6   # a plan shows the shape, apply draws the name
-        R.line("DIFF", "O4 target", f"name this machine {name} (target in {config_path()}; the owner may rename it)")
-        if apply:
-            write_config({"target": name}, config_path() if cfg is not None else None)
-        return True
-    if not isinstance(v, str) or not TARGET_RE.match(v) or v == "local":
-        R.line("FAIL", "O4 target", f"target = {v!r} in {config_path()} is not a machine name (a lower-case letter, then "
-               "up to 31 lower-case letters, digits or dashes; not \"local\"): rename it there, never rewritten")
-        return False
-    R.line("OK", "O4 target", f"this machine is {v}")
-    return True
 
 
 PATH_KEYS = ("os_repo", "engine")
@@ -784,12 +759,12 @@ def owner_phase(opts, ctx):
     # O4 system.toml
     want = wanted_config(slug, group, host, (cfg or {}).get("kind", "company" if opts.get("company") else "person"),
                          os_repo=(cfg or {}).get("os_repo") if existing else None)
-    if later and cfg is None:
+    if later and no_install(cfg):
         want["hosting"] = "later"
-    if cfg is None:
+    if no_install(cfg):
         R.line("DIFF", "O4 config", f"write {config_path()} (owner, group, git_host, engine {want['engine_version']})")
         if apply:
-            write_config(want, None)
+            write_config(want, None if cfg is None else config_path())
             ctx["cfg"] = load_config()
     else:
         missing = {k: v for k, v in want.items() if k not in cfg}
@@ -817,9 +792,6 @@ def owner_phase(opts, ctx):
         else:
             R.line("OK", "O4 config", f"{config_path()} parses; " + (f"group {cfg['group']}" if cfg.get("group")
                                                                          else f"os_repo {cfg.get('os_repo')} (adopt)"))
-    if not target_step(ctx.get("cfg") if apply else cfg, apply):
-        return False
-
     # O4 owner display name (briefing document titles; the slug is their fallback)
     if not owner_value("O4 name", "display_name", "Your name as shown in documents", os_full_name() or slug.capitalize(),
                        None, opts, ctx):
@@ -5403,7 +5375,7 @@ def run_part(opts):
         if not go(ok):
             return False
     if want("M2") or want("M3"):
-        if load_config() is None:
+        if no_install(load_config()):
             if apply:
                 R.line("FAIL", "modules", f"no {short(config_path())}: apply the agents part first")
                 return False
@@ -6331,8 +6303,8 @@ def selftest():
                      capture_output=True, env=env).returncode == 0)
     cfgt = open(cfgp).read() if os.path.exists(cfgp) else ""
     t("system.toml written with owner, group, engine", 'group = "testowner-os"' in cfgt and (os.stat(cfgp).st_mode & 0o777) == 0o600)
-    t("O4 names the machine: target = m- and six random letters or digits",
-      re.search(r'(?m)^target = "m-[a-z0-9]{6}"$', cfgt) is not None, cfgt)
+    t("O4 writes no target: the game server names the machine (RFC 0004 §8)",
+      re.search(r'(?m)^\s*target\s*=', cfgt) is None, cfgt)
     t("O4 display name defaults to the macOS full name", 'display_name = "Test Owner"' in cfgt, cfgt)
     t("O6 language and time zone from the macOS defaults (no hard stop)", 'language = "French"' in cfgt
       and 'timezone = "UTC"' in cfgt, cfgt)
