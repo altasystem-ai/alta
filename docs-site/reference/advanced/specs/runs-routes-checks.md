@@ -546,7 +546,8 @@ through `/api/charts`, and within a second after a run that wrote, [`server/syst
 the route, so its `at` says how old it is and a reader shows it;
 `404 { reason: "NoTarget", problem }` while the machine has no name; `404 { reason: "NoDocument" }` when none is
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
-`checkSystem`, which is never served.
+`checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the example
+document of the standard ([`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json)), its `at` set to the moment it is served.
 
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
