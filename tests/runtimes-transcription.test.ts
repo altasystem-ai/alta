@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { checkProblems } from "../core/quests/standard";
 import { requiredCapabilities, degrade } from "../core/runtimes/capabilities";
 import { RUNTIMES } from "../core/runtimes/registry";
+import { ALTA_PART_PHASES } from "../core/runs/phases";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "world-transcription-"));
@@ -144,6 +145,11 @@ describe("the voice quest and the content", () => {
   const voice = quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.voice");
   it("its first step turns transcription on and is proven by the new check; the module is installed first by the card", () => {
     expect(voice.steps[0]).toMatchObject({ id: "local-transcription-ready", run: { do: "transcription.connect", args: { provider: "local" } }, check: { type: "transcription", local: true } });
+  });
+  it("the mind part of the install has no voice phase any more (the module does it)", async () => {
+    expect(ALTA_PART_PHASES.mind.map(p => p.id)).not.toContain("voice");
+    const { PART_PHASES } = await import("../server/exec/alta.mjs" as any);
+    expect(Object.values(PART_PHASES.mind).flat()).not.toContain("V1");
   });
   it("no engine sub-step and no OpenClaw config path in a content file", () => {
     for (const f of ["content/branches.json", "content/check-bridges.json", "modules/local-transcription/chart.json", "engine/chart.json"]) {
