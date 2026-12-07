@@ -14,8 +14,15 @@ import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
 
-const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+// A refusal goes to the server's log too (its code and problems, never a value typed in the page): a card that only
+// says "could not be prepared" can then be explained afterwards.
+const reply = async (res, fn, what = "") => {
+  try { return send(res, 200, await fn()); } catch (e) {
+    const status = e.status ?? 500, body = e.body ?? { error: e.status ? e.message : "server error" };
+    const problems = Array.isArray(body.problems) ? ` (${body.problems.slice(0, 3).map(String).join("; ").slice(0, 300)})` : "";
+    if (what) console.error(`${new Date().toISOString()} ${what} refused ${status}: ${String(body.error ?? "").slice(0, 120)}${problems}${status >= 500 && e.message ? ` [${String(e.message).slice(0, 200)}]` : ""}`);
+    return send(res, status, body);
+  }
 };
 const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
@@ -48,13 +55,13 @@ export default [
     method: "POST", path: "/api/runs/plan", handler: (req, res) => reply(res, async () => {
       const t = await target(await readBody(req, 32 * 1024));
       return t.step ? engine.planStep(t.step, t.values, t.answers) : engine.plan(t.executor, t.args);
-    }),
+    }, "plan"),
   },
   {
     method: "POST", path: "/api/runs/run", handler: (req, res) => reply(res, async () => {
       const b = await readBody(req, 16 * 1024);
       return engine.run(b?.planId, { agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way });
-    }),
+    }, "agreement"),
   },
   {
     method: "POST", path: "/api/runs/direct", handler: (req, res) => reply(res, async () => {
