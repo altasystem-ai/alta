@@ -23,6 +23,8 @@ The machine's server builds it from the release records, the guard's readings an
 ([alta-runtime-0.1](alta-runtime-0.1.md) §3.2). It never serves a document that `checkSystem` refuses.
 Each round of the guard loop ([alta-chart-0.1](alta-chart-0.1.md) §13) writes it to `~/.local/state/alta/system.json`,
 mode 600, atomically (`server/system/document.mjs`); nothing is written while the machine has no name (section 5).
+The guard keeps each object's `{ sync, health, reason, since }` in its own state (`objects`), so that `since` moves
+only when a status or its reason changes.
 The server writes it again, from the guard's last state, when a release record changes (an install, an upgrade, a
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
 a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks.md), Routes).

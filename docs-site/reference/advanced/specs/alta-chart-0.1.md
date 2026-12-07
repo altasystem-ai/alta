@@ -926,7 +926,7 @@ parts: [ {
   host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
   undo?: "auto" | "command" | "archive" | "none"
-  repair?: "ask"                        what this part installed is always asked; absent: the machine's policy
+  repair?: "ask"                        what this part installed is asked, unless the owner gave a standing grant; absent: the machine's policy
   proof: Check[]                        what `check` reads; role installed
 } ]
 ```
@@ -951,7 +951,8 @@ Rules:
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
 - `repair` makes the part more careful than the machine's repair policy, never less: with `"ask"`, a repair of what
-  this part installed always waits for the owner's yes, whatever the machine's policy (section 13). `"ask"` is the
+  this part installed waits for the owner's yes, unless the owner gave a standing grant for it, whatever the machine's
+  policy (section 13). `"ask"` is the
   only value: there is no `"off"`, since a broken object that is never repaired and offers nothing to do would be a
   silent state (`chart.part-repair`).
 - Order: `requires` first, then the order of the list. One apply at a time on a machine (the engine's lock): a second
@@ -1068,8 +1069,9 @@ What can never run under a grant, whatever a chart says (`executorTableProblems`
 - installing, updating or downgrading a chart, or changing a value;
 - touching a service, an automation or a model another chart owns.
 
-A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are always
-asked, whatever the machine's repair policy (`auto` or `ask`). A part can make the policy more careful, never less.
+A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are under
+`ask`, whatever the machine's repair policy: asked, unless the owner gave a standing grant. A part can make the policy
+more careful, never less.
 
 Chart rules: `repair.kind` (unknown kind), `repair.target` (the service, model, automation, tool or channel is not
 declared by this chart), `repair.owner` (restart of a service the chart only `uses`), `repair.args` (a value
@@ -1117,9 +1119,14 @@ Rules of the grant:
   (`alta repairs pause`, `alta repairs resume`).
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
-  proof, attempt, result, ms, grant }`, `result` one of `ran`, `failed`, `fixed`, `asked` (with a `reason`),
-  `gave-up`, `paused`. An ask is written once per incident. No value, no argument beyond the declared ones, no output
-  of the program.
+  proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
+  `asked` (with a `reason`), `gave-up`, `paused`. A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
+  `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
+  the proof's object id in the machine's document ([alta-system-1](alta-system-1)) and `target` the machine's name,
+  both once the machine has one; `class` is the repair's class (on an ask under `auto`, `needs`: the class that made it
+  a request); `policy` is the policy that applied (the machine's, or `ask` for a proof whose part says so). An ask is
+  written once per incident. No value, no argument beyond the declared ones, no output of the program.
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
   reads, and every repair is asked. The job below passes it only when the owner wrote `allow_repair = true` in
   `~/.config/alta/system.toml`; the installer never writes it.
@@ -1137,8 +1144,9 @@ decideRepair(incident, chart, grants, history, state, now) →
   | { do: "give-up", reason }              attempts used up
 ```
 
-`state.policy` is the machine's policy. A repair is **allowed** when the policy is `auto` and its class is `safe`, or
-when the policy is `ask` and the owner granted it. Under `auto`, a list with no `safe` repair is asked with the reason
+`state.policy` is the machine's policy; for a proof whose `part` says `repair: "ask"` the policy is `ask`
+(`proofPolicy`). A repair is **allowed** when the policy is `auto` and its class is `safe`, or when the policy is `ask`
+and the owner granted it. Under `auto`, a list with no `safe` repair is asked with the reason
 `not-safe` and `needs`, the class of its first repair.
 
 | Rule | Value |
@@ -1154,12 +1162,13 @@ when the policy is `ask` and the owner granted it. Under `auto`, a list with no 
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in the game is not seen by the separate guard process |
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
+| A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
 
 ### Who does what
 
 | Role | What | Where |
 |---|---|---|
-| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`), decides with `decideRepair`, runs a granted repair's executor with the actor `guard`, writes the ledger. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the game in `system.toml` `world`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
+| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the game in `system.toml` `world`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
@@ -1172,7 +1181,7 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }` |
+| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }`; `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
 | `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |

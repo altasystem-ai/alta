@@ -171,7 +171,7 @@ function checkGrants(g: unknown): string[]
 ### `AliveLike` <Badge type="info" text="interface" />
 
 ```ts
-interface AliveLike { id: string; grace?: number; repair?: string[] }
+interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
 ```
 
 ### `grantSubject` <Badge type="info" text="function" />
@@ -269,12 +269,39 @@ The incident after one reading of the proof: null when it passes (the only succe
 function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number): Incident | null
 ```
 
+### `proofPolicy` <Badge type="info" text="function" />
+
+The policy that applies to the repairs of one alive proof (RFC 0004 section 5a): the machine's, or `ask` when the
+proof names a part (`part`) that says `repair: "ask"`. A part may be more careful than the machine, never less.
+
+```ts
+function proofPolicy(chart: ChartLike, proofId: string, machine: RepairPolicy): RepairPolicy
+```
+
+### `StopReason` <Badge type="info" text="type" />
+
+What a stop of the guard sets on the object (RFC 0004 section 5e): degraded, with this reason.
+
+```ts
+type StopReason = "RepairGaveUp" | "RepairFlapping" | "RepairsPaused";
+```
+
+### `stopReason` <Badge type="info" text="function" />
+
+The reason a decision stops automatic repair of an incident, or null when it is no stop: the attempts used up
+(`RepairGaveUp`), flapping (`RepairFlapping`), the circuit breaker or the owner's pause (`RepairsPaused`).
+
+```ts
+function stopReason(d: RepairDecision): StopReason | null
+```
+
 ### `decideRepair` <Badge type="info" text="function" />
 
 What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
 the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
 of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
 allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
+The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
 
 ```ts
 function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision
