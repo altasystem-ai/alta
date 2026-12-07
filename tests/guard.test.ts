@@ -115,11 +115,13 @@ describe("through the server and alta repairs", () => {
   afterAll(() => srv?.stop());
 
   it("the install plan lists the repairs, every box unticked; a box the owner ticks becomes a grant", async () => {
-    const t = await post("/api/charts/template", { id: "alta-os" });
+    // alta-os asks its values at install: the main agent's name and the owner's settings.
+    const values = { name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" };
+    const t = await post("/api/charts/template", { id: "alta-os", values });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
-    expect((await post("/api/charts/install", { id: "alta-os", grants: ["nope"] })).status).toBe(400);
-    const a = await post("/api/charts/install", { id: "alta-os", grants: ["restart-ollama"] });
+    expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
+    const a = await post("/api/charts/install", { id: "alta-os", values, grants: ["restart-ollama"] });
     expect(a.status, JSON.stringify(a.body)).toBe(200);
     expect(a.body.grants).toEqual(["restart-ollama"]);
   });
