@@ -18,7 +18,7 @@
     margin-inline-start: calc(-1 * var(--aui-border)); border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-radius-none);
     background: var(--aui-color-surface); color: var(--aui-color-ink-soft); font: inherit; font-size: var(--aui-text-sm); cursor: pointer;
   }
-  :where([data-aui="system-list"]) :where([data-part="tab"]):hover { color: var(--aui-color-ink); }
+  :where([data-aui="system-list"]) :where([data-part="tab"]:not([data-selected]):hover) { color: var(--aui-color-ink); }
   :where([data-aui="system-list"]) :where([data-part="tab"][data-selected]) {
     position: relative; background: var(--aui-color-ink); border-color: var(--aui-color-ink); color: var(--aui-color-canvas);
   }
@@ -47,7 +47,7 @@
     background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
     transition: background-color var(--aui-dur-fast) var(--aui-ease-standard);
   }
-  :where([data-aui="system-list"]) :where([data-part="row"]):hover { background: color-mix(in srgb, var(--aui-color-ink) 4%, transparent); }
+  :where([data-aui="system-list"]) :where([data-part="row"]:not([data-selected]):hover) { background: color-mix(in srgb, var(--aui-color-ink) 4%, transparent); }
   :where([data-aui="system-list"]) :where([data-part="row"][data-selected]) { background: color-mix(in srgb, var(--aui-color-ink) 8%, transparent); }
   :where([data-aui="system-list"]) :where([data-part="row"]) > :where([data-part="mark"]) { flex: none; }
   /* A chart only available: an outlined square, no condition yet. */
@@ -82,7 +82,7 @@
     display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin-inline-end: calc(-1 * var(--aui-space-2));
     border: 0; background: none; color: var(--aui-color-muted); cursor: pointer; border-radius: var(--aui-radius-sm);
   }
-  :where([data-aui="system-drawer"]) :where([data-part="close"]):hover { color: var(--aui-color-ink); background: var(--aui-chip-bg); }
+  :where([data-aui="system-drawer"]) :where([data-part="close"]:hover) { color: var(--aui-color-ink); background: var(--aui-chip-bg); }
   :where([data-aui="system-drawer"]) :where([data-part="close"]) > span { position: relative; width: 13px; height: 13px; }
   :where([data-aui="system-drawer"]) :where([data-part="close"]) > span::before,
   :where([data-aui="system-drawer"]) :where([data-part="close"]) > span::after {

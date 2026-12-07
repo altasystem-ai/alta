@@ -24,6 +24,10 @@ test("the tabs, the groups, a row that opens the drawer, its links and its actio
 
   // The connections tab: the channel to sign in again, its line "from <chart>", its two states.
   await page.getByRole("tab", { name: /Connections/ }).click();
+  // The chosen tab stays readable under the pointer: its word is not the colour of its box.
+  const chosen = page.getByRole("tab", { name: /Connections/ });
+  const [ink, box] = await chosen.evaluate(b => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
+  expect(ink).not.toBe(box);
   const channel = row(page, K("connection", "channel"));
   await expect(channel).toContainText("from Morning brief");
   await expect(channel.locator('[data-part="row-word"]')).toHaveText("In sync · Broken");
