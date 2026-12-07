@@ -8,8 +8,8 @@
     "fr": "Notes du ciel"
   },
   "summary": {
-    "en": "An agent that keeps short notes of what you ask it to remember.",
-    "fr": "Un agent qui garde de courtes notes de ce que tu lui demandes de retenir."
+    "en": "An agent that keeps short notes of what it is asked to remember.",
+    "fr": "Un agent qui garde de courtes notes de ce qu'on lui demande de retenir."
   },
   "author": "quiet-lab",
   "license": "MIT",

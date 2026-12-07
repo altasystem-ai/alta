@@ -116,8 +116,8 @@ describe("alta-os: the generated install of RFC 0003", () => {
     const c = os() as any;
     c.values = {
       name: { kind: "text", label: { en: "Its name", fr: "Son nom" }, max: 40 },
-      slug: { kind: "text", label: { en: "A short name for you", fr: "Un nom court pour toi" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: "answers.slug" },
-      "display-name": { kind: "text", label: { en: "Your name", fr: "Ton nom" }, max: 80, from: "answers.display_name" },
+      slug: { kind: "text", label: { en: "A short name for the owner", fr: "Un nom court pour le propriétaire" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: "answers.slug" },
+      "display-name": { kind: "text", label: { en: "The owner's name", fr: "Le nom du propriétaire" }, max: 80, from: "answers.display_name" },
       language: { kind: "text", label: { en: "Language", fr: "Langue" }, max: 40, from: "answers.language" },
       timezone: { kind: "text", label: { en: "Timezone", fr: "Fuseau horaire" }, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", from: "answers.timezone" },
     };

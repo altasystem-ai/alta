@@ -24,8 +24,8 @@ Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent
       "tool": "claude"
     },
     "why": {
-      "en": "The agent thinks with your Claude subscription.",
-      "fr": "L'agent pense avec ton abonnement Claude."
+      "en": "The agent thinks with the owner's Claude subscription.",
+      "fr": "L'agent pense avec l'abonnement Claude du propriétaire."
     },
     "when": {
       "value": "mind",
@@ -44,8 +44,8 @@ Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent
       "id": "telegram"
     },
     "why": {
-      "en": "The agent writes to you on Telegram.",
-      "fr": "L'agent t'écrit sur Telegram."
+      "en": "The agent writes on Telegram.",
+      "fr": "L'agent écrit sur Telegram."
     }
   },
   "telegram-pairing": {
@@ -59,8 +59,8 @@ Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent
       "state": "paired"
     },
     "why": {
-      "en": "Only your phone may talk to the agent.",
-      "fr": "Seul ton téléphone peut parler à l'agent."
+      "en": "Only the owner's phone may talk to the agent.",
+      "fr": "Seul le téléphone du propriétaire peut parler à l'agent."
     },
     "requires": [
       "signin:telegram"

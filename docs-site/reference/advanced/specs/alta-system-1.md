@@ -208,8 +208,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 |---|---|---|
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
-| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
-| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
+| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-0.1](alta-chart-0.1), "Texts address nobody") |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -272,7 +272,7 @@ A todo is a step of the chart's own install quest to do again (`chartToQuests`, 
 |---|---|
 | `chart` | the chart's id |
 | `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
-| `title` | what to do, in words, in English and French |
+| `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
 
