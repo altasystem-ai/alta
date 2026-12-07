@@ -27,7 +27,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | plan card | macos | no |
 | [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" \| "codex" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider. | plan card | macos, linux | yes |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
-| [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
+| [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | plan card | macos, linux | yes |
 | [`setup.alta-apply`](#setup-alta-apply) | Applies an install part (`alta-step <part> apply`), with progress. | plan card | macos, linux | yes |
 | [`setup.alta-check`](#setup-alta-check) | Checks an install part (`alta-step <part> check`); changes nothing. | plan card | macos, linux | yes |
@@ -220,18 +220,18 @@ Gives the runtime an API key for another provider: typed in the card (sent on st
 "run":  { "do": "setup.other-signin", "args": { "provider": { "input": "provider" }, "key": { "input": "key" }} }
 ```
 
-## `setup.daemon-name` {#setup-daemon-name}
+## `agent.render-main` {#agent-render-main}
 
 Gives the main agent its name, through the runtime; the old name comes back on undo.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `name` | text | at most 40 characters | yes |
+| `name` | text | at most 40 characters, `^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,39}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
-"run":  { "do": "setup.daemon-name", "args": { "name": { "input": "name" }} }
+"run":  { "do": "agent.render-main", "args": { "name": { "input": "name" }} }
 ```
 
 ## `setup.alta-plan` {#setup-alta-plan}

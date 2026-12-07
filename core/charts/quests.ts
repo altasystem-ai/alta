@@ -26,7 +26,7 @@ import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
 import { bind, bindingLines, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
-import { bindingIds, bindPartId, connects, expandChart, withBindings } from "./bindings";
+import { bindingIds, bindPartId, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 import { isGeneratedStepId } from "../quests/standard";
@@ -271,9 +271,6 @@ export type FromSelector = "consent" | "ready" | `part:${string}` | `need:${stri
 /** The install steps of a chart in the order of RFC 0003 §3, and for each step id the selector it comes with. */
 export interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
 
-/** The id of the part a system chart's `main` generates (step `part-main`). */
-const MAIN_PART = "main";
-
 function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const branch = o.branch ?? "core";
   const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
@@ -384,11 +381,12 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   };
   // The part `main` of a system chart comes with the value its name references (RFC 0003 §4); with a literal name,
   // with the consent.
-  const mainRef = refOf((chart as { main?: { name?: unknown } }).main?.name);
-  const partOwner = (id: string): FromSelector => id !== MAIN_PART || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
+  const mainRef = chart.kind === "system" ? refOf(chart.main?.name) : undefined;
+  const partOwner = (id: string): FromSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
-  for (const p of partOrder(chart, chosen, o.host)) {
+  // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
+  for (const p of partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host)) {
     const refs = partRefs(chart, p);
     for (const n of refs.needs) placeNeed(n);
     for (const r of p.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));

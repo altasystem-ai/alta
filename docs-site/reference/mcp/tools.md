@@ -56,7 +56,7 @@ No argument.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `id` | string | no | One executor, e.g. setup.daemon-name. |
+| `id` | string | no | One executor, e.g. agent.render-main. |
 
 ### Example
 

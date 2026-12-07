@@ -76,7 +76,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.mission.editable": "`true`: the player can edit the brief before sending it.",
   "step.mission.target": "The entity the mission is about, by id.",
   "step.run": "What the game does on the player's machine, after the player agrees on the plan card: an executor of the closed list and its arguments, or one per system.",
-  "step.run.do": "The executor, from the closed list (e.g. `setup.daemon-name`, `channel.connect`). The game knows its exact command.",
+  "step.run.do": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
   "step.run.args": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`.",
   "step.inputs": "The form of the plan card: what the step asks the player before it runs.",
   "step.human": "Why a `manual` step stays with the player: `speak`, `approve`, `device`, `external`, `judge` or `before`. Required on manual steps since `alta.quests/0.3`.",
@@ -504,6 +504,6 @@ export const FIELD_DEFAULTS: Readonly<Record<string, unknown>> = {
 /** Typical values, shown by editors and in the docs. */
 export const FIELD_EXAMPLES: Readonly<Record<string, unknown[]>> = {
   "quest.uid": ["core.first-steps"], "step.id": ["name"], "step.saves": ["answers.daemon.name"], "input.saves": ["answers.do-it.name"],
-  "step.run.do": ["setup.daemon-name"], "fragment.branch": ["core"], "support.platforms.min": ["14"], "chart.version": ["1.0.0"],
+  "step.run.do": ["agent.render-main"], "fragment.branch": ["core"], "support.platforms.min": ["14"], "chart.version": ["1.0.0"],
   "chartSource.git": ["https://github.com/someone/their-pack"], "catalog.charts.currency": ["EUR"],
 };

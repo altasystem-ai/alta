@@ -99,7 +99,7 @@ export default {
     const need = a.mode === "design" ? "design" : a.mode === "preset" ? "custom" : "base";
     const noModel = probe?.installed && probe.models && probe.models[need] === false;
     return {
-      summary: `Make the Daemon's voice: ${a.mode}`,
+      summary: `Make the main agent's voice: ${a.mode}`,
       title: { en: "Give me a voice", fr: "Donne-moi une voix" },
       body: {
         en: `The voice engine of this Mac makes ${what.en}, offline. It becomes the voice I speak with. The voice I had is archived, never deleted.${a.mode === "clone" ? " Clone only your own voice, or one you may use. Record yourself reading the sentence below (up to " + MAX_SECONDS + " s); the recording is deleted once the voice is made." : ""}`,

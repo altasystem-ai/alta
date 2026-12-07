@@ -9,7 +9,7 @@
 import type { Chart } from "../charts/chart";
 import { needsOf, PROVIDERS, candidates } from "../charts/needs";
 import { installSteps, renderFrom, type ChartQuestsOptions, type FromSelector } from "../charts/quests";
-import type { Value } from "../charts/values";
+import { refOf, type Value } from "../charts/values";
 import { allQuests, isGeneratedStepId, type Game, type QuestDef, type QuestFrom } from "./standard";
 
 /** A chart the game knows, by id, and how to render it on this machine (its release, the player's bindings, the host). */
@@ -103,7 +103,8 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
   const out = new Map<string, { choices?: Set<string>; inputs?: Set<string> } | null>();
   const needs = needsOf(chart);
   const values = (chart.values ?? {}) as Record<string, Value>;
-  const mainRef = /^\$([a-z][a-z0-9-]{0,31})$/.exec(String((chart as { main?: { name?: unknown } }).main?.name ?? ""))?.[1];
+  const main = chart.kind === "system" ? chart.main : undefined;
+  const mainRef = refOf(main?.name);
   // The steps of this machine-free rendering give the choices and inputs of the other generated steps.
   const plain = installSteps(chart, {});
   const fromPlain = (id: string) => {
@@ -131,7 +132,7 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
     out.set(`value-${v}`, { choices: new Set(choices), inputs: new Set(val.kind === "choice" || val.kind === "boolean" ? [] : [v]) });
     if (mainRef === v) out.set("part-main", null);
   }
-  if (consent && (chart as { main?: unknown }).main && mainRef === undefined) out.set("part-main", null);
+  if (consent && main?.name !== undefined && mainRef === undefined) out.set("part-main", null);
   for (const s of list(f, "signins")) out.set(`signin-${s}`, fromPlain(`signin-${s}`));
   if (f.ready === true) for (let i = 1; i <= Math.max(1, chart.proofs?.ready?.length ?? 0); i++) out.set(`ready-${i}`, null);
   return out;

@@ -47,6 +47,35 @@ from the provider's row. Undefined for any other need.
 function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined
 ```
 
+### `MAIN_PART_ID` <Badge type="info" text="const" />
+
+The id of the part a system chart's `main` generates (its quest step: `part-main`).
+
+```ts
+const MAIN_PART_ID = "main"
+```
+
+### `mainPart` <Badge type="info" text="function" />
+
+The generated part of a system chart's `main` (alta-chart §9, "The main agent"): the bound runtime's `agent.render`
+of its own main agent with its name only (executor `agent.render-main`), proven by `identity`, undone by giving the
+name before back. `name` stays the chart's reference ("$name"), resolved from the chosen values like any part's
+arguments; a Text is given in English. `requires` is `main.requires` as the chart writes it (the part that sets the
+main agent up). Undefined when the chart describes no name, or already has a part `main`.
+
+```ts
+function mainPart(c: Chart): ChartPart | undefined
+```
+
+### `withMainPart` <Badge type="info" text="function" />
+
+The chart's own parts with its generated part `main` (kind system) placed right after the last part it requires,
+else at the end: the parts `partOrder` and `expandChart` order.
+
+```ts
+function withMainPart(c: Chart): ChartPart[]
+```
+
 ### `connects` <Badge type="info" text="function" />
 
 Does a binding still need its provider connected (a sign-in step)?

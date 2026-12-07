@@ -113,7 +113,7 @@ export function validate(i) {
   if (i?.chart !== undefined && (!text(i.chart) || !CHART_ID.test(i.chart))) p.push("chart: a chart id");
   const skillsOnly = i?.files === undefined && Array.isArray(i?.skills);
   if (!skillsOnly) {
-    if (i?.agent === "main") p.push("agent: main is the Daemon, not rendered on Hermes (its skills only)");
+    if (i?.agent === "main") p.push("agent: main is the runtime's own main agent, not rendered on Hermes (its skills only; Hermes keeps no name for it)");
     if (!Array.isArray(i?.files) || i.files.some(f => !text(f?.path) || !text(f?.text) || isAbsolute(f.path) || f.path.split("/").includes(".."))) p.push("files: [{ path, text }], paths inside the workspace");
     if (i?.tools !== undefined && (!Array.isArray(i.tools?.allow) || !Array.isArray(i.tools?.deny))) p.push("tools: { allow, deny }");
     if (i?.model !== undefined && (!text(i.model) || !/^[\w.:/@+-]{1,200}$/.test(i.model))) p.push("model: a model id");

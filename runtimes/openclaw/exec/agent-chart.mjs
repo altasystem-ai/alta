@@ -51,7 +51,7 @@ const deleteArgs = agent => ["agents", "delete", agent, "--force", "--json"];
 function validate(a) {
   const p = Object.keys(a ?? {}).filter(k => !["chart", "agent"].includes(k)).map(k => `unknown argument ${k}`);
   if (typeof a?.agent !== "string" || !AGENT.test(a.agent)) p.push("agent: a lowercase id");
-  else if (a.agent === "main") p.push("agent: main is the Daemon, never a chart's");
+  else if (a.agent === "main") p.push("agent: main is the runtime's own main agent, never a chart's");
   if (a?.chart !== undefined && (typeof a.chart !== "string" || !CHART_ID.test(a.chart))) p.push("chart: a chart id");
   return p;
 }

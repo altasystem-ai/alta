@@ -58,7 +58,7 @@ Aucun argument.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `id` | string | non | One executor, e.g. setup.daemon-name. |
+| `id` | string | non | One executor, e.g. agent.render-main. |
 
 ### Exemple
 

@@ -222,6 +222,10 @@ export const CHART_ROOT: Schema = {
     hooks: d("The points where the owner plugs their own commands or text, by id.", { type: "object", additionalProperties: ref("hook") }),
     package: d("Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data.", { type: "object", properties: { type: d("The package type.", { enum: ["chart", "alta-module", "skill", "data"] }) }, required: ["type"] }),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
+    main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
+      name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),
+      requires: d("What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\".", arr(str())),
+    })),
     parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
     proofs: d("How it is proven: installed, ready, alive.", obj({
       installed: d("The checks that say its files and programs are there.", arr(ref("check"))),
@@ -238,5 +242,6 @@ export const CHART_ROOT: Schema = {
   allOf: [
     { if: { properties: { origin: { const: "community" } }, required: ["origin"] }, then: { required: ["source"] } },
     { if: { properties: { kind: { enum: ["quest-pack", "universe", "cosmetic"] } }, required: ["kind"] }, then: { required: ["package"] } },
+    { if: { required: ["main"] }, then: { properties: { kind: { const: "system" } } } },
   ],
 };

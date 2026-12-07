@@ -1522,6 +1522,18 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Fix:** Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny.
 
+### `chart.main-kind` {#chart-main-kind}
+
+`main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`.
+
+**Fix:** Only a system chart describes the runtime's own main agent (an agent or team chart declares its agents in `agents`); the part id `main` is the one `main` generates: choose another id.
+
+### `chart.main-name` {#chart-main-name}
+
+`main` is not `{ "name": … }`, or its `name` is neither a Text with English nor a reference to one text value.
+
+**Fix:** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
+
 ### `chart.automation` {#chart-automation}
 
 An automation has a bad key, schedule or message, or names an agent the chart does not have.

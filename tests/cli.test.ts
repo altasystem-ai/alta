@@ -393,7 +393,7 @@ describe("alta.game/0.3 for authors", () => {
     const pack = JSON.parse(readFileSync(join(d, "my-pack", "quests.json"), "utf8"));
     expect(pack.schema).toBe("alta.quests/0.3");
     const steps = pack.quests.flatMap((q: { steps: unknown[] }) => q.steps);
-    expect(steps).toContainEqual(expect.objectContaining({ kind: "action", inputs: [expect.objectContaining({ id: "name", kind: "text" })], run: { do: "setup.daemon-name", args: { name: { input: "name" } } }, check: { type: "identity" } }));
+    expect(steps).toContainEqual(expect.objectContaining({ kind: "action", inputs: [expect.objectContaining({ id: "name", kind: "text" })], run: { do: "agent.render-main", args: { name: { input: "name" } } }, check: { type: "identity" } }));
     for (const s of steps.filter((s: { kind: string }) => s.kind === "manual")) expect(s.human).toBeTruthy();
     expect((await alta(["new", "mission", "my-mission"], d)).code).toBe(0);
     expect(JSON.parse(readFileSync(join(d, "my-mission", "mission.json"), "utf8")).schema).toBe("alta.quests/0.3");

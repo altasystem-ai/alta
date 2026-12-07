@@ -2,6 +2,7 @@
 // skeletons valid as written, JSON Schemas in agreement with the validators, deterministic packing. Pure: no disk,
 // no network, no runtime dependency.
 import { createHash } from "node:crypto";
+import { MAIN_NAME_PATTERN } from "../core/runs/executors";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -277,7 +278,7 @@ describe("alta.quests/0.3 in the SDK: inputs, secrets, human, provenBy", () => {
   const pack = (steps: any[], schema = "alta.quests/0.3") => ({ schema, branch: "core",
     quests: [{ id: "do-it", uid: "core.do-it.one", act: 1, giver: "daemon", title: L("Do it"), reward: { xp: 20 }, steps }] });
   const doIt = { id: "name", kind: "action", title: L("Name"), inputs: [{ id: "name", kind: "text", max: 40, label: L("Its name"), saves: "answers.do-it.name" }],
-    run: { do: "setup.daemon-name", args: { name: { input: "name" } } }, check: { type: "identity" } };
+    run: { do: "agent.render-main", args: { name: { input: "name" } } }, check: { type: "identity" } };
   const bot = { id: "bot", kind: "action", human: "external", title: L("Bot"), inputs: [{ id: "token", kind: "secret", label: L("Token") }],
     run: { do: "channel.connect", args: { channel: "telegram", token: { input: "token" } } }, check: { type: "channel", id: "telegram" } };
   it("a valid 0.3 pack passes the validators and its schema; the skeleton is 0.3 with a step that asks and acts", () => {
@@ -335,7 +336,7 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
   it("every executor is described, with its arguments; every check type of the standard too, and nothing more", async () => {
     expect(Object.keys(sdk.EXECUTOR_GUIDE).sort()).toEqual([...sdk.EXECUTOR_IDS].sort());
     for (const e of sdk.executorTable()) expect(e.does.length, e.id).toBeGreaterThan(20);
-    expect(sdk.executorParams("setup.daemon-name")).toEqual([{ name: "name", kind: "text", required: true, max: 40 }]);
+    expect(sdk.executorParams("agent.render-main")).toEqual([{ name: "name", kind: "text", required: true, max: 40, pattern: MAIN_NAME_PATTERN }]);
     expect(sdk.executorParams("channel.connect")).toEqual([{ name: "channel", kind: "choice", required: true, values: ["telegram", "whatsapp"] }, { name: "token", kind: "secret", required: false }]);
     expect(sdk.executorParams("shell.run")).toBeUndefined();
     // The check types: the core's list, less `script` (a bridge, never written by an author), and the server's table.
@@ -349,7 +350,7 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
   });
 
   it("builders write valid steps; stepProblems checks steps without a file", () => {
-    const name = sdk.actionStep({ id: "name", title: { en: "Name it", fr: "Nomme-le" }, run: "setup.daemon-name",
+    const name = sdk.actionStep({ id: "name", title: { en: "Name it", fr: "Nomme-le" }, run: "agent.render-main",
       inputs: [{ id: "name", kind: "text", max: 40, label: { en: "Its name", fr: "Son nom" } }], args: { name: sdk.fromInput("name") }, check: { type: "identity" } });
     const allow = sdk.humanStep({ id: "allow", title: { en: "Allow the microphone" }, human: "approve", helper: { do: "mac.open-pane", args: { pane: "microphone" } }, check: { type: "permission", name: "microphone" } });
     const hello = sdk.humanStep({ id: "hello", title: { en: "Say hello" }, human: "speak", provenBy: "allow" });
@@ -357,7 +358,7 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
     expect(sdk.fromAnswer("brief.time")).toEqual({ answer: "answers.brief.time" });
     expect(() => sdk.humanStep({ id: "x", title: { en: "x" }, human: "judge", check: { type: "identity" }, provenBy: "y" })).toThrow();
     // A typo in a reference: the rule, the validator's words, and the inputs the step has.
-    const [p] = sdk.stepProblems({ ...name, run: { do: "setup.daemon-name", args: { name: { input: "nme" } } } });
+    const [p] = sdk.stepProblems({ ...name, run: { do: "agent.render-main", args: { name: { input: "nme" } } } });
     expect(p).toMatchObject({ rule: "step.input-ref", field: "quests[0].steps[0].run.args.name",
       context: { where: "quest core.step, step name", detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" } });
   });
@@ -373,9 +374,9 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
       .toMatchObject({ rule: "check.type", detail: "unknown check type permision", hint: expect.stringMatching(/^did you mean permission\?/) });
     expect(one({ run: { do: "pkg.install", args: { pkg: "ffmpeg" } }, check: { type: "permission", name: "mic" } }))
       .toMatchObject({ rule: "check.permission", hint: 'e.g. "check": {"type": "permission", "name": "microphone"}' });
-    expect(one({ inputs: [{ id: "k", kind: "secret", label: { en: "Key" } }], run: { do: "setup.daemon-name", args: { name: { input: "k" } } }, check: { type: "identity" } }))
-      .toMatchObject({ rule: "step.input-secret", hint: expect.stringMatching(/^setup\.daemon-name takes no secret; executors that do: .*setup\.other-signin/) });
-    expect(one({ run: { do: "setup.daemon-name", args: { name: "sk-ant-api03-xxxxxxxx" } }, check: { type: "identity" } }))
+    expect(one({ inputs: [{ id: "k", kind: "secret", label: { en: "Key" } }], run: { do: "agent.render-main", args: { name: { input: "k" } } }, check: { type: "identity" } }))
+      .toMatchObject({ rule: "step.input-secret", hint: expect.stringMatching(/^agent\.render-main takes no secret; executors that do: .*setup\.other-signin/) });
+    expect(one({ run: { do: "agent.render-main", args: { name: "sk-ant-api03-xxxxxxxx" } }, check: { type: "identity" } }))
       .toMatchObject({ rule: "step.input-secret", hint: expect.stringMatching(/^never write a key or a token in a file/) });
   });
 });

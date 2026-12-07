@@ -102,7 +102,7 @@ describe("the abstract executors and checks route to the bound adapter", () => {
     ["agent-chart.mjs", "agent.create", { chart: "bound-one", agent: "writer" }, "agent.render", { chart: "bound-one", agent: "writer" }],
     ["agent-chart.mjs", "agent.archive", { chart: "bound-one", agent: "writer" }, "agent.remove", { chart: "bound-one", agent: "writer" }],
     ["skill-install.mjs", "skill.install", { ref: "@steipete/weather" }, "agent.render", { agent: "main", skills: [{ id: "@steipete/weather" }] }],
-    ["setup-daemon-name.mjs", "setup.daemon-name", { name: " Nova " }, "agent.render", { agent: "main", name: "Nova" }],
+    ["agent-render-main.mjs", "agent.render-main", { name: " Nova " }, "agent.render", { agent: "main", name: "Nova" }],
     ["automation-toggle.mjs", "automation.enable", { key: "brief" }, "automation.set", { key: "brief", state: "on" }],
     ["automation-toggle.mjs", "automation.disable", { key: "brief" }, "automation.set", { key: "brief", state: "off" }],
     ["automation-run.mjs", "automation.run", { key: "brief" }, "automation.set", { key: "brief", state: "once" }],
@@ -288,7 +288,7 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     const card = await R.call("openclaw", "agent.render", i, "plan");
     expect(card.title.en).toBe("Create the agent Brief");
     expect(card.body.en).toMatch(/^Its 3 text files/);
-    expect(R.call("openclaw", "agent.render", { chart: "morning-brief", agent: "main", files: [] }, "validate")).toEqual(["agent: main is the Daemon, never a chart's"]);
+    expect(R.call("openclaw", "agent.render", { chart: "morning-brief", agent: "main", files: [] }, "validate")).toEqual(["agent: main is the runtime's own main agent, never a chart's"]);
   });
 });
 

@@ -138,6 +138,9 @@ export const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmap
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
 export const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription"] as const;
 /** The six parts of the Alta install (engine/STEPS.md). */
+/** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
+ *  with "-" (an argument of the runtime's command, never read as an option). */
+export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 export const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
 /** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
 export const CONFIG_PATHS: readonly string[] = runtimeSettings();
@@ -189,8 +192,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The runtime's own command that takes an API key for a provider: the key on standard input, or typed in a Terminal window.
   { ...setup("setup.other-signin", true, MAC_LINUX), net: "run", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
-  // The runtime names its main agent; the old name is read first and put back on undo.
-  { ...setup("setup.daemon-name", true, MAC_LINUX), undo: "auto", args: { name: { kind: "text", max: 40 } } },
+  // The bound runtime's agent.render for its own main agent, with its name only (alta-chart §9, "The main agent"): the
+  // part a system chart's `main` generates. The name before is read first and put back on undo.
+  { ...setup("agent.render-main", true, MAC_LINUX), undo: "auto", args: { name: { kind: "text", max: 40, pattern: MAIN_NAME_PATTERN } } },
   // `alta-step <part> plan|apply|check` (engine/STEPS.md); plan and check only read.
   ...(["setup.alta-plan", "setup.alta-apply", "setup.alta-check"] as const).map(id => ({
     ...setup(id, true, MAC_LINUX), writes: id === "setup.alta-apply",
