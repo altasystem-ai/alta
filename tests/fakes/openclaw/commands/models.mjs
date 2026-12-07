@@ -4,6 +4,9 @@
 //   models auth login --provider anthropic --method cli [--set-default]   default anthropic/claude-opus-5-5 via claude-cli
 //   models auth login --provider openai [--set-default]           default openai/gpt-5.5 with an openai OAuth profile
 //   models set <provider/model>                                    default model, routes kept
+// `models auth login` needs a terminal, as the real one ("requires an interactive TTY"): a Terminal window (the fake
+// `open`) or a pseudo-terminal (the fake `script`), both FAKE_TTY=1. With --set-default it refuses while the Gateway
+// runs in the fake launchd ($WORLD_HOME/.fake-launchd.json lists ai.openclaw.gateway), as the real one does.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -18,10 +21,16 @@ function read(env) {
 const write = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 
+const gatewayLoaded = env => {
+  try { return (JSON.parse(readFileSync(join(env.WORLD_HOME ?? "/nonexistent", ".fake-launchd.json"), "utf8")).loaded ?? []).includes("ai.openclaw.gateway"); } catch { return false; }
+};
+
 export default async ({ argv, env }) => {
   const s = read(env);
   if (argv[0] === "status") return { code: 0, stdout: JSON.stringify(s) + "\n" };
   if (argv[0] === "auth" && argv[1] === "login") {
+    if (env.FAKE_TTY !== "1" && !process.stdin.isTTY) return { code: 1, stderr: "Error: models auth login requires an interactive TTY.\n" };
+    if (argv.includes("--set-default") && gatewayLoaded(env)) return { code: 1, stderr: "Error: --set-default cannot be represented by models.authLogin while the Gateway runs: stop the Gateway and rerun this command offline.\n" };
     const provider = opt(argv, "--provider");
     if (provider === "anthropic" && opt(argv, "--method") === "cli") {
       s.auth.runtimeAuthRoutes = [...s.auth.runtimeAuthRoutes.filter(r => r.provider !== "anthropic"), { provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }];

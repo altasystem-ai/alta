@@ -3,7 +3,8 @@
 // would, runs the .command file with /bin/sh in the background (the file only `exec`s a fake program of this folder:
 // the server wrote it from its fixed template). FAKE_OPEN_RUN=0 only logs. Nothing else is opened, ever.
 // `open x-apple.systempreferences:…` (a System Settings pane) and `open -b <bundle id>` (an app) only log and succeed,
-// like the real one when the pane or the app exists. FAKE_OPEN_FAIL=all makes every call fail.
+// like the real one when the pane or the app exists. FAKE_OPEN_FAIL=all makes every call fail. A Terminal window is a
+// terminal: the programs of the file get FAKE_TTY=1 (the fake programs read it as "a terminal is attached").
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fails, logCall } from "../lib/fake.mjs";
@@ -16,4 +17,4 @@ if (argv.length === 1 && argv[0].startsWith("x-apple.systempreferences:") || arg
 const file = argv[0] === "-a" && argv[1] === "Terminal" ? argv[2] : null;
 logCall("open", argv, { exists: !!file && existsSync(file) });
 if (!file || !file.endsWith(".command") || !existsSync(file)) process.exit(1);
-if (process.env.FAKE_OPEN_RUN !== "0") spawn("/bin/sh", [file], { detached: true, stdio: "ignore", env: { ...process.env, TERM: "dumb" } }).unref();
+if (process.env.FAKE_OPEN_RUN !== "0") spawn("/bin/sh", [file], { detached: true, stdio: "ignore", env: { ...process.env, TERM: "dumb", FAKE_TTY: "1" } }).unref();

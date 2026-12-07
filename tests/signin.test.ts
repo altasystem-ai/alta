@@ -154,14 +154,34 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("fake@example.invalid");
   });
 
-  it("runtime.bind { kind: mind, provider: claude }: the runtime's own command in the window, then the model check passes", async () => {
+  it("runtime.bind { kind: mind, provider: claude }: the server runs the runtime's own command under a pseudo-terminal, no window, then the model check passes", async () => {
+    // The Gateway runs (fake launchd): the login with --set-default is refused until it is stopped.
+    writeFileSync(join(s.home, ".fake-launchd.json"), JSON.stringify({ loaded: ["ai.openclaw.gateway"] }));
     const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude" } });
     expect(p.body.card.command).toBe("openclaw models auth login --provider anthropic --method cli --set-default");
     expect(p.body.card.title).toEqual({ en: "Connect OpenClaw to Claude", fr: "Brancher OpenClaw sur Claude" });
+    expect(p.body.card.body.en).not.toMatch(/A Terminal window opens and runs/);
+    expect(p.body.card.body.en).toMatch(/nothing to type/);
+    expect(p.body.card.progress).toBe(true);
+    const before = calls(s.home).length;
     const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true });
-    expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state === "ok")).toBe(true);
-    expect(await until(async () => existsSync(join(s.home, ".fake-openclaw-models.json")))).toBe(true);
-    await new Promise(r => setTimeout(r, 2100));
+    expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state !== "running")).toBe(true);
+    const done = await get(s, `/api/runs/${r.body.id}`);
+    expect(done).toMatchObject({ state: "ok", result: { ok: true, opened: false, way: "pty", command: p.body.card.command } });
+    const mine = calls(s.home).slice(before);
+    expect(mine.some(c => c.bin === "open")).toBe(false);
+    const oc = join(FAKES, "bin", "openclaw");
+    expect(mine.filter(c => c.bin === "script").map(c => c.argv)).toEqual([
+      ["-q", "/dev/null", oc, "gateway", "stop", "--force"],
+      ["-q", "/dev/null", oc, "models", "auth", "login", "--provider", "anthropic", "--method", "cli", "--set-default"],
+      ["-q", "/dev/null", oc, "gateway", "start"],
+    ]);
+    expect(JSON.parse(readFileSync(join(s.home, ".fake-launchd.json"), "utf8")).loaded).toEqual(["ai.openclaw.gateway"]);
+    // The output went to the run's log, cleaned (no "^D", no CR).
+    const log = JSON.stringify(done);
+    expect(log).toContain("fake openclaw: signed in");
+    expect(log).not.toContain("^D");
+    await new Promise(r => setTimeout(r, 2100)); // `fresh=1` is honoured once every 2 s (server/game.mjs)
     const g = await get(s, "/api/game?fresh=1");
     expect(g.checks[K({ type: "model", mind: "claude" })].status).toBe("pass");
     expect(g.checks[K({ type: "model", mind: "codex" })].status).toBe("fail");
@@ -170,6 +190,60 @@ describe("the server, with --allow-setup and the fakes", () => {
   it("refuses bad arguments; the old quest prototype is not read without --branches", async () => {
     expect((await post(s, "/api/runs/plan", { executor: "llm.signin", args: { mind: "local" } })).status).toBe(400);
     expect((await get(s, "/api/game")).gameSource).toBe("content/branches.json (snapshot)");
+  });
+});
+
+describe("runtime.bind when the pseudo-terminal run fails", () => {
+  it("claude: the Gateway is started again, then a Terminal window runs the same commands; codex always uses the window", async () => {
+    const s = await startServer(["--allow-setup"], { FAKE_SCRIPT_FAIL: "all" });
+    try {
+      const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude" } });
+      const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true });
+      expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state !== "running")).toBe(true);
+      expect(await get(s, `/api/runs/${r.body.id}`)).toMatchObject({ state: "ok", result: { ok: true, opened: true } });
+      const scripts = calls(s.home).filter(c => c.bin === "script").map(c => c.argv.slice(3).join(" "));
+      expect(scripts).toEqual(["gateway stop --force", "models auth login --provider anthropic --method cli --set-default", "gateway restart"]);
+      const open = calls(s.home).find(c => c.bin === "open")!;
+      const text = readFileSync(open.argv[2], "utf8");
+      expect(text).toContain("'gateway' 'stop' || true");
+      expect(text).toContain("'models' 'auth' 'login' '--provider' 'anthropic' '--method' 'cli' '--set-default'");
+      // The fake Terminal is a terminal: the login succeeds there.
+      expect(await until(async () => existsSync(join(s.home, ".fake-openclaw-models.json")))).toBe(true);
+
+      const pc = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "codex" } });
+      expect(pc.body.card.body.en).toMatch(/A Terminal window opens and runs/);
+      const before = calls(s.home).filter(c => c.bin === "script").length;
+      const rc = await post(s, "/api/runs/run", { planId: pc.body.planId, agree: true });
+      expect(await until(async () => (await get(s, `/api/runs/${rc.body.id}`)).state !== "running")).toBe(true);
+      expect(await get(s, `/api/runs/${rc.body.id}`)).toMatchObject({ state: "ok", result: { opened: true } });
+      expect(calls(s.home).filter(c => c.bin === "script").length).toBe(before);
+    } finally { s.stop(); }
+  });
+  it("the fake runtime refuses its login without a terminal, as the real one", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const home = mkdtempSync(join(tmpdir(), "world-tty-"));
+    let err = "";
+    try { execFileSync(join(FAKES, "bin", "openclaw"), ["models", "auth", "login", "--provider", "anthropic", "--method", "cli"], { env: { ...process.env, WORLD_HOME: home, FAKE_TTY: "" }, stdio: ["ignore", "pipe", "pipe"] }); }
+    catch (e: any) { err = String(e.stderr); }
+    expect(err).toMatch(/requires an interactive TTY/);
+  });
+});
+
+describe("the model proof just after a Gateway restart", () => {
+  it("tries `models status --json` again when it fails, instead of answering unverifiable", async () => {
+    const m = await import("../runtimes/openclaw/checks/model.mjs" as any);
+    const dir = mkdtempSync(join(tmpdir(), "world-model-"));
+    const prog = join(dir, "openclaw");
+    // Fails on its first call (the Gateway is still starting), answers on the next.
+    writeFileSync(prog, `#!/bin/sh\nif [ ! -f '${dir}/seen' ]; then touch '${dir}/seen'; echo 'gateway not ready' >&2; exit 1; fi\n` +
+      `echo '${JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5", auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli" }] } })}'\n`, { mode: 0o755 });
+    const pause = m.RETRY.pauseMs;
+    m.RETRY.pauseMs = 50;
+    try {
+      m.forget();
+      expect(await m.default({ mind: "claude" }, { openclaw: prog })).toMatchObject({ status: "pass" });
+      expect(existsSync(join(dir, "seen"))).toBe(true);
+    } finally { m.RETRY.pauseMs = pause; m.forget(); }
   });
 });
 
