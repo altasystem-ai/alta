@@ -8,8 +8,8 @@
     "fr": "Alta OS"
   },
   "summary": {
-    "en": "The base of Alta: the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.",
-    "fr": "La base d'Alta : la machine, l'esprit, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
+    "en": "The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.",
+    "fr": "La base d'Alta : les programmes de base du Mac, la machine, l'esprit, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -137,6 +137,30 @@
     "install",
     "setup"
   ],
+  "values": {
+    "embeddings": {
+      "kind": "choice",
+      "label": {
+        "en": "How your memory is searched",
+        "fr": "Comment ta mémoire est cherchée"
+      },
+      "hint": {
+        "en": "A small model on this machine turns your notes into something searchable: nothing leaves it.",
+        "fr": "Un petit modèle sur cette machine rend tes notes cherchables : rien n'en sort."
+      },
+      "from": "answers.embeddings",
+      "default": "ollama",
+      "choices": [
+        {
+          "id": "ollama",
+          "label": {
+            "en": "On this machine (Ollama)",
+            "fr": "Sur cette machine (Ollama)"
+          }
+        }
+      ]
+    }
+  },
   "needs": {
     "mind": {},
     "channel": {}
@@ -155,6 +179,33 @@
   ],
   "parts": [
     {
+      "id": "base",
+      "title": {
+        "en": "The base of the Mac",
+        "fr": "La base du Mac"
+      },
+      "do": "setup.base",
+      "undo": "none",
+      "proof": [
+        {
+          "type": "bin",
+          "name": "python3.13"
+        },
+        {
+          "type": "bin",
+          "name": "brew"
+        },
+        {
+          "type": "bin",
+          "name": "git"
+        },
+        {
+          "type": "bin",
+          "name": "node"
+        }
+      ]
+    },
+    {
       "id": "machine",
       "title": {
         "en": "The machine",
@@ -170,6 +221,9 @@
           "type": "part",
           "id": "machine"
         }
+      ],
+      "requires": [
+        "base"
       ]
     },
     {
@@ -202,7 +256,8 @@
       },
       "do": "setup.alta-apply",
       "args": {
-        "part": "memory"
+        "part": "memory",
+        "embeddings": "$embeddings"
       },
       "requires": [
         "machine",

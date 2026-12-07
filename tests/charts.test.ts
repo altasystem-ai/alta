@@ -75,6 +75,35 @@ describe("Alta's own charts", () => {
   });
 });
 
+describe("alta-os: the base of the Mac is a part, the quest arguments are in the chart", () => {
+  const os = load("engine");
+  const quests = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
+  const quest = (uid: string): any => quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);
+  it("the part base runs setup.base, comes first, and every other part needs it", () => {
+    expect(partOrder(os)[0].id).toBe("base");
+    expect(os.parts[0]).toMatchObject({ id: "base", do: "setup.base", undo: "none" });
+    expect(os.parts[0].args).toBeUndefined();
+    expect(os.parts[0].proof.map((p: any) => `${p.type}:${p.name}`)).toEqual(["bin:python3.13", "bin:brew", "bin:git", "bin:node"]);
+    const byId = new Map(os.parts.map((p: any) => [p.id, p]));
+    const needsBase = (id: string): boolean => id === "base" || ((byId.get(id) as any)?.requires ?? []).some(needsBase);
+    for (const p of os.parts) expect(needsBase(p.id), p.id).toBe(true);
+  });
+  it("core.wake's step base runs that part, and its check is the part's first proof (the one a generated step checks)", () => {
+    const step = quest("core.wake").steps.find((s: any) => s.id === "base");
+    expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
+    expect(step.check).toEqual(os.parts[0].proof[0]);
+  });
+  it("the memory part's embeddings come from the chart's value, which only offers what the engine runs locally", () => {
+    const memory = os.parts.find((p: any) => p.id === "memory");
+    expect(memory.args.embeddings).toBe("$embeddings");
+    expect(os.values.embeddings).toMatchObject({ kind: "choice", from: "answers.embeddings", default: "ollama" });
+    expect(os.values.embeddings.choices.map((c: any) => c.id)).toEqual(["ollama"]);
+    expect(resolveRefs(memory.args, withDefaults(os.values, {}))).toEqual({ part: "memory", embeddings: "ollama" });
+    // The hand-written step passes the same choice until the quest is generated from the chart.
+    expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args.embeddings).toBe(os.values.embeddings.default);
+  });
+});
+
 describe("one broken chart per rule family", () => {
   // The morning brief with its providers written by hand (before needs): its sign-ins and services are the cases.
   const brief = () => load("tests/fixtures/charts/pinned-brief");
