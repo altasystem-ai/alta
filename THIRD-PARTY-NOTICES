@@ -24,7 +24,13 @@ not by any of these licences.
    trailer footage are not confirmed yet: until they are, treat them as
    all rights reserved, not covered by the repository's licence.
 
-4. npm dependencies (summary)
+4. QR code encoder (vendored)
+
+   packages/ui/src/vendor/qrcode.mjs: qrcode-generator 2.0.4 (npm), copied unchanged so that the UI packages keep
+   no runtime dependency. Copyright (c) 2009 Kazuhiko Arase (http://www.d-project.com/). Licence: MIT, as its
+   header says. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
+5. npm dependencies (summary)
 
    From package-lock.json: 478 packages, all build-time or development dependencies of this repository (the root
    package.json has no runtime dependencies; the published packages' own dependencies are listed in their
