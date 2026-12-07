@@ -3,6 +3,25 @@
   "branch": "core",
   "quests": [
     {
+      "id": "start-clean",
+      "uid": "core.start-clean",
+      "act": 0,
+      "giver": "daemon",
+      "title": { "en": "Start clean", "fr": "Repars de zéro" },
+      "summary": { "en": "Before the install, on a machine that already had one: set it aside. Nothing is deleted.", "fr": "Avant l'installation, sur une machine qui en avait déjà une : mets-la de côté. Rien n'est effacé." },
+      "reward": { "xp": 20 },
+      "steps": [
+        {
+          "id": "fresh-start",
+          "kind": "action",
+          "title": { "en": "Set the previous install aside", "fr": "Mets l'ancienne installation de côté" },
+          "host": "local",
+          "run": { "do": "setup.fresh-start", "args": {} },
+          "check": { "type": "fresh" }
+        }
+      ]
+    },
+    {
       "id": "build-home",
       "uid": "core.build-home",
       "act": 1,

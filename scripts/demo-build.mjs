@@ -24,6 +24,8 @@ export const DEFAULT_OUT = join(ROOT, "dist", "static-demo");
 export const MODE = "static-demo";
 /** Check types the static demo resolves from the demo map alone. */
 export const MAP_CHECKS = new Set(["module", "automation"]);
+// Checks the demo answers with a fixed result, without reading anything: its machine never had a previous install.
+export const FIXED_CHECKS = { fresh: { status: "pass", detail: "the online demo's machine has no previous install" } };
 /** The host the demo shows: fixed, so the output does not depend on the machine that builds it. */
 export const HOST = Object.freeze({ os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] });
 export const CAPS = Object.freeze({ ask: false, setup: false, install: false, forge: false, pay: false, repair: false });
@@ -56,6 +58,8 @@ export async function gameData(root = ROOT) {
     const real = c.type === "script" ? bridges.script?.[c.name] : c;
     // A script with no bridge answers "unverifiable" without reading anything; a map check reads the demo map only.
     if (!real || MAP_CHECKS.has(real.type)) checks[key] = await runCheck(c, { map: world.map, bridges, home: null, openclaw: null, skills: async () => null });
+    // The demo's machine is a fresh one: a fixed answer, nothing read.
+    else if (FIXED_CHECKS[real.type]) checks[key] = FIXED_CHECKS[real.type];
     else checks[key] = { status: "fail", detail: `the online demo reads no machine (${real.type})` };
   }
   return {

@@ -1,0 +1,942 @@
+#!/usr/bin/env python3
+"""alta-fresh-start: set a previous OpenClaw + Alta OS install aside, so a clean install can follow (engine/STEPS.md §7).
+
+    alta-fresh-start plan    [--json]     what a previous install has, what would move, where the backup goes (reads only)
+    alta-fresh-start apply   [--json]     stop its services, back up and rename its database, move its folders aside
+    alta-fresh-start check   [--json]     ok when no previous install is active, or once this machine was set aside
+    alta-fresh-start restore <backup> [--json]   puts a backup back (the undo); <backup> is its folder name or path
+
+Nothing is ever deleted. apply MOVES (a rename on the same disk, never a copy then a delete) the install's folders
+and LaunchAgent files into ~/Alta Backups/<UTC time>/ with a manifest.json (what came from where, written after each
+item) and a README; it dumps the brain's database (pg_dump) into the backup, then RENAMES it aside (never drops it).
+Kept as they are: Homebrew and its services (Postgres included), the openclaw program and the OpenClaw app, Ollama
+and its models, Claude Code and its sign-in, the Keychain, ~/alta_system (the owner's repositories), ~/.local/bin.
+
+stdout: exactly one JSON object, schema "alta.step/1" (the shape of alta-step, part "fresh-start") with the
+inventory (`found`, `kept`, `backup`); the human report goes to stderr line by line ("<KIND> <where> <text>", where
+F1..F5 is the stage) so a caller shows progress. Exit: 0 ok or diff, 1 drift or fail, 2 engine, 5 unsupported,
+64 usage, 75 busy (another apply or restore holds the lock).
+
+Environment (tests and unusual machines): ALTA_FRESH_BACKUPS (the backups folder, default ~/Alta Backups),
+ALTA_FRESH_LAUNCHCTL, ALTA_FRESH_OPENCLAW, ALTA_FRESH_OSASCRIPT (programs), ALTA_FRESH_PG_BIN (folder of psql,
+pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_UID, ALTA_PLATFORM_OS. ALTA_FRESH_SANDBOX=1: refuses to
+run unless HOME is a temporary folder and every program is named by its variable (the tests' fakes).
+"""
+import datetime
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+SCHEMA, MANIFEST_SCHEMA, MARKER_SCHEMA = "alta.step/1", "alta.fresh-start/1", "alta.fresh-start/1"
+PART = "fresh-start"
+EXIT = {"ok": 0, "diff": 0, "drift": 1, "fail": 1, "engine": 2, "unsupported": 5, "usage": 64, "busy": 75}
+HOME = os.path.abspath(os.path.expanduser("~"))
+PG_HOST, PG_DB = "127.0.0.1", "gbrain"
+LABEL_RE = re.compile(r"^(ai\.altasystem\.[A-Za-z0-9._-]+|ai\.openclaw\.[A-Za-z0-9._-]+|com\.gbrain\.autopilot)$")
+APP_LABEL_PREFIX = "application.ai.openclaw.mac"
+OPENCLAW_APP_ID = "ai.openclaw.mac"
+SIZE_BUDGET_S = 20.0
+
+# What an install owns in the home folder (engine/STEPS.md, engine/uninstall.sh): moved aside, whole. ~/.openclaw
+# keeps its `bin` folder (OpenClaw's own installer puts the program there): only the rest moves.
+FOLDERS = (
+    (".openclaw", "OpenClaw's state: settings, agents, workspaces, chats, sign-ins"),
+    (".config/alta", "Alta's settings (system.toml, onboarding answers, preferences)"),
+    (".local/state/alta", "the install's state (the parts already applied)"),
+    (".local/share/alta", "Alta's data (voice, the voice's local model)"),
+    (".local/share/galaxy", "the system map"),
+    (".gbrain", "gbrain's settings and logs"),
+)
+KEPT = (
+    "Homebrew and the programs it installed, Postgres included (its service keeps running)",
+    "the openclaw program and the OpenClaw app",
+    "Ollama and its models (~/.ollama)",
+    "Claude Code and its sign-in",
+    "the Keychain",
+    "~/alta_system: your repositories and Alta's engine copy (never moved)",
+    "~/.local/bin and the PATH block of ~/.zprofile (the new install points them at itself)",
+)
+OWNER_KEYS = ("engine", "os_repo", "workflows")
+
+
+# ------------------------------------------------------------------ small helpers
+
+def now_utc():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def stamp(t=None):
+    return (t or now_utc()).strftime("%Y%m%dT%H%M%SZ")
+
+
+def iso(t=None):
+    return (t or now_utc()).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def tilde(p):
+    p = os.path.abspath(p)
+    return "~" + p[len(HOME):] if p == HOME or p.startswith(HOME + os.sep) else p
+
+
+def untilde(p):
+    return os.path.join(HOME, p[2:]) if p.startswith("~/") else (HOME if p == "~" else p)
+
+
+def host():
+    o = os.environ.get("ALTA_PLATFORM_OS") or {"darwin": "macos", "linux": "linux"}.get(sys.platform, sys.platform)
+    import platform as _p
+    m = os.environ.get("ALTA_ARCH") or _p.machine().lower()
+    return {"os": o, "arch": {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(m, m)}
+
+
+def uid():
+    return int(os.environ.get("ALTA_FRESH_UID") or os.getuid())
+
+
+def backups_root():
+    return os.environ.get("ALTA_FRESH_BACKUPS") or os.path.join(HOME, "Alta Backups")
+
+
+def marker_path():
+    return os.path.join(HOME, ".local", "state", "alta", "fresh-start.json")
+
+
+def launch_agents():
+    return os.path.join(HOME, "Library", "LaunchAgents")
+
+
+class Report:
+    def __init__(self):
+        self.steps = []
+
+    def line(self, kind, where, text):
+        text = re.sub(r"[\x00-\x1f\x7f]", " ", str(text))[:300]
+        self.steps.append({"kind": kind, "where": where, "text": text})
+        print("%-4s %s %s" % (kind, where, text), file=sys.stderr, flush=True)
+
+
+R = Report()
+
+
+def write_json(path, obj, mode=0o600):
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+# ------------------------------------------------------------------ programs (constant argv, never a shell)
+
+def sandboxed():
+    return os.environ.get("ALTA_FRESH_SANDBOX") == "1"
+
+
+def in_temp(p):
+    rp = os.path.realpath(p)
+    for t in {os.path.realpath(tempfile.gettempdir()), "/tmp", "/private/tmp", os.path.realpath("/tmp")}:
+        if rp == t or rp.startswith(t.rstrip(os.sep) + os.sep):
+            return True
+    return False
+
+
+def program(var, default=None, search=()):
+    """The program named by $var, else the default path, else the first of `search` on PATH. None when absent. In the
+    sandbox only $var counts."""
+    v = os.environ.get(var)
+    if v:
+        return v if os.access(v, os.X_OK) else None
+    if sandboxed():
+        return None
+    if default and os.access(default, os.X_OK):
+        return default
+    for name in search:
+        extra = [os.path.join(HOME, ".openclaw", "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+        p = shutil.which(name, path=os.pathsep.join([os.environ.get("PATH", "")] + extra))
+        if p:
+            return p
+    return None
+
+
+def pg_bindir():
+    """The folder of psql, pg_dump and pg_isready: $ALTA_FRESH_PG_BIN, else the newest Homebrew postgresql@N (keg-only:
+    not on PATH) that has them, else PATH. None when Postgres is not installed."""
+    v = os.environ.get("ALTA_FRESH_PG_BIN")
+    if v:
+        return v if os.access(os.path.join(v, "psql"), os.X_OK) else None
+    if sandboxed():
+        return None
+    found = []
+    for prefix in ("/opt/homebrew/opt", "/usr/local/opt"):
+        try:
+            names = os.listdir(prefix)
+        except OSError:
+            continue
+        for n in names:
+            m = re.fullmatch(r"postgresql(?:@(\d+))?", n)
+            d = os.path.join(prefix, n, "bin")
+            if m and os.access(os.path.join(d, "psql"), os.X_OK) and os.access(os.path.join(d, "pg_dump"), os.X_OK):
+                found.append((int(m.group(1) or 0), d))
+    if found:
+        return sorted(found)[-1][1]
+    p = shutil.which("psql")
+    return os.path.dirname(p) if p else None
+
+
+def pg_port():
+    return str(int(os.environ.get("ALTA_FRESH_PG_PORT") or 5432))
+
+
+def run(argv, timeout=60, env=None):
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, **(env or {})))
+        return p.returncode, p.stdout, p.stderr
+    except subprocess.TimeoutExpired:
+        return 124, "", "timed out"
+    except OSError as e:
+        return 127, "", str(e)
+
+
+def short(err):
+    return re.sub(r"\s+", " ", str(err or "")).strip()[:160]
+
+
+def sandbox_problem():
+    if not sandboxed():
+        return None
+    if not in_temp(HOME):
+        return "sandbox: HOME is not a temporary folder"
+    if not in_temp(backups_root()):
+        return "sandbox: the backups folder is not a temporary folder"
+    for var in ("ALTA_FRESH_LAUNCHCTL", "ALTA_FRESH_PG_BIN", "ALTA_FRESH_OPENCLAW", "ALTA_FRESH_OSASCRIPT"):
+        v = os.environ.get(var)
+        if v and not in_temp(v) and "/tests/fakes/" not in os.path.realpath(v) + "/":
+            return f"sandbox: {var} is not a fake program"
+    return None
+
+
+# ------------------------------------------------------------------ inventory (reads only)
+
+def size_of(path, deadline):
+    """Bytes under path (symlinks not followed), or None past the deadline."""
+    total = 0
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0
+    if not os.path.isdir(path) or os.path.islink(path):
+        return st.st_size
+    for root, dirs, files in os.walk(path, followlinks=False):
+        if time.monotonic() > deadline:
+            return None
+        for n in files + [d for d in dirs if os.path.islink(os.path.join(root, d))]:
+            try:
+                total += os.lstat(os.path.join(root, n)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def human(n):
+    if n is None:
+        return "size unknown (large)"
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return ("%d %s" % (n, unit)) if unit == "B" else ("%.1f %s" % (n, unit))
+        n /= 1024.0
+
+
+def openclaw_entries():
+    """The entries of ~/.openclaw that are OpenClaw's state (everything but its `bin` folder and .DS_Store)."""
+    d = os.path.join(HOME, ".openclaw")
+    try:
+        return sorted(n for n in os.listdir(d) if n not in ("bin", ".DS_Store"))
+    except OSError:
+        return []
+
+
+def folder_moves(deadline):
+    """[{from, to, what, kind, size}] of the install's folders present now."""
+    out = []
+    for rel, what in FOLDERS:
+        p = os.path.join(HOME, rel)
+        if not os.path.lexists(p):
+            continue
+        if rel == ".openclaw" and os.path.isdir(os.path.join(p, "bin")):
+            for n in openclaw_entries():
+                q = os.path.join(p, n)
+                out.append({"from": tilde(q), "to": "home/" + rel + "/" + n, "what": what, "kind": "entry",
+                            "size": size_of(q, deadline)})
+            continue
+        if rel == ".openclaw" and not openclaw_entries():
+            continue
+        out.append({"from": tilde(p), "to": "home/" + rel, "what": what, "kind": "folder", "size": size_of(p, deadline)})
+    return out
+
+
+def launchctl_labels():
+    """Labels loaded in the user's launchd domain (`launchctl list`), or None when it cannot be read."""
+    lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
+    if not lc:
+        return None
+    rc, out, _ = run([lc, "list"], timeout=30)
+    if rc != 0:
+        return None
+    labels = set()
+    for line in out.splitlines()[1:]:
+        parts = line.split("\t") if "\t" in line else line.split()
+        if len(parts) >= 3:
+            labels.add(parts[-1].strip())
+    return labels
+
+
+def services(loaded):
+    """[{label, plist, loaded}] of the install's LaunchAgents: their files, and the labels loaded without a file."""
+    out, seen = [], set()
+    try:
+        names = sorted(os.listdir(launch_agents()))
+    except OSError:
+        names = []
+    for n in names:
+        if not n.endswith(".plist"):
+            continue
+        label = n[:-len(".plist")]
+        if LABEL_RE.match(label):
+            seen.add(label)
+            out.append({"label": label, "plist": tilde(os.path.join(launch_agents(), n)),
+                        "loaded": bool(loaded and label in loaded)})
+    for label in sorted(loaded or ()):
+        if LABEL_RE.match(label) and label not in seen:
+            out.append({"label": label, "plist": None, "loaded": True})
+    return out
+
+
+def app_running(loaded):
+    return any(l.startswith(APP_LABEL_PREFIX) for l in (loaded or ()))
+
+
+def pg_state():
+    """{installed, ready, databases: [{name, size}], error}. SELECTs only."""
+    d = pg_bindir()
+    if not d:
+        return {"installed": False, "ready": False, "databases": []}
+    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15)
+    if rc != 0:
+        return {"installed": True, "ready": False, "databases": []}
+    rc, out, err = psql("SELECT datname || '|' || pg_database_size(datname) FROM pg_database WHERE datname = '%s'" % PG_DB)
+    if rc != 0:
+        return {"installed": True, "ready": True, "databases": [], "error": short(err or out)}
+    dbs = []
+    for line in out.splitlines():
+        name, _, size = line.strip().partition("|")
+        if name == PG_DB:
+            dbs.append({"name": name, "size": int(size) if size.isdigit() else None})
+    return {"installed": True, "ready": True, "databases": dbs}
+
+
+def psql(sql, db="postgres", timeout=60):
+    d = pg_bindir()
+    return run([os.path.join(d, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", PG_HOST, "-p", pg_port(),
+                "-d", db, "-c", sql], timeout=timeout, env={"PGCONNECT_TIMEOUT": "10"})
+
+
+def db_exists(name):
+    rc, out, _ = psql("SELECT 1 FROM pg_database WHERE datname = '%s'" % name)
+    return rc == 0 and out.strip() == "1"
+
+
+def owner_paths():
+    """The engine and owner paths named in ~/.config/alta/system.toml: reported, never moved (they sit in
+    ~/alta_system, the owner's own folder: repositories with their history, reused by the next install)."""
+    p = os.path.join(HOME, ".config", "alta", "system.toml")
+    out = []
+    try:
+        with open(p, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if line.strip().startswith("["):
+            break
+        m = re.match(r'^\s*([a-z_]+)\s*=\s*"([^"\n]{1,400})"\s*$', line)
+        if m and m.group(1) in OWNER_KEYS:
+            path = m.group(2)
+            out.append({"key": m.group(1), "path": path, "exists": os.path.exists(untilde(path)), "moved": False})
+    return out
+
+
+def inventory(with_db=True):
+    deadline = time.monotonic() + SIZE_BUDGET_S
+    loaded = launchctl_labels()
+    inv = {
+        "services": services(loaded),
+        "launchd_readable": loaded is not None,
+        "app_running": app_running(loaded),
+        "openclaw": program("ALTA_FRESH_OPENCLAW", None, ("openclaw",)) is not None,
+        "folders": folder_moves(deadline),
+        "postgres": pg_state() if with_db else {"installed": None, "ready": None, "databases": []},
+        "owner_paths": owner_paths(),
+    }
+    return inv
+
+
+def has_install(inv):
+    return bool(inv["services"] or inv["folders"] or inv["postgres"]["databases"])
+
+
+def active_install():
+    """What check reads (files only, no program): the signs of an install that runs or would be taken for applied."""
+    signs = []
+    try:
+        for n in os.listdir(launch_agents()):
+            if n.endswith(".plist") and LABEL_RE.match(n[:-len(".plist")]):
+                signs.append("LaunchAgent " + n[:-len(".plist")])
+    except OSError:
+        pass
+    if openclaw_entries():
+        signs.append("OpenClaw state in ~/.openclaw")
+    if os.path.exists(os.path.join(HOME, ".config", "alta", "system.toml")):
+        signs.append("~/.config/alta/system.toml")
+    steps = os.path.join(HOME, ".local", "state", "alta", "steps")
+    try:
+        if any(n.endswith(".json") for n in os.listdir(steps)):
+            signs.append("applied parts in ~/.local/state/alta/steps")
+    except OSError:
+        pass
+    return sorted(signs)
+
+
+def marker_ok():
+    m = read_json(marker_path())
+    if not m or m.get("schema") != MARKER_SCHEMA or m.get("status") != "done":
+        return None
+    b = m.get("backup")
+    if not isinstance(b, str) or not os.path.isfile(os.path.join(untilde(b), "manifest.json")):
+        return None
+    return m
+
+
+# ------------------------------------------------------------------ answer
+
+def answer(mode, status, **extra):
+    obj = {"schema": SCHEMA, "part": PART, "mode": mode, "status": status, "exit": EXIT[status], "host": host(),
+           "requires": [], "missing": [], "platforms": {"os": ["macos"]}, "steps": R.steps, "need": None,
+           "needs": [], "ask": [],
+           "summary": {k: sum(1 for s in R.steps if s["kind"] == k.upper()) for k in ("diff", "fail", "warn")},
+           "engine": {"root": None, "version": "alta-fresh-start/1"}}
+    obj.update(extra)
+    print(json.dumps(obj, ensure_ascii=False))
+    return obj["exit"]
+
+
+def public_inv(inv):
+    return {
+        "services": [{"label": s["label"], "plist": s["plist"], "loaded": s["loaded"]} for s in inv["services"]],
+        "folders": [{"path": f["from"], "what": f["what"], "size": f["size"], "size_text": human(f["size"])}
+                    for f in inv["folders"]],
+        "databases": [{"name": d["name"], "size": d["size"], "size_text": human(d["size"])}
+                      for d in inv["postgres"]["databases"]],
+        "postgres": {k: inv["postgres"].get(k) for k in ("installed", "ready")},
+        "app_running": inv["app_running"],
+        "owner_paths": inv["owner_paths"],
+    }
+
+
+def describe(inv, where_backup):
+    """The plan's report lines: what would happen, in order."""
+    if inv["app_running"]:
+        R.line("DIFF", "F2", "ask the OpenClaw app to quit (it stays installed)")
+    if inv["openclaw"] and any(s["label"].startswith("ai.openclaw.") for s in inv["services"]):
+        R.line("DIFF", "F2", "stop the OpenClaw Gateway (openclaw gateway stop)")
+    for s in inv["services"]:
+        R.line("DIFF", "F2", "stop %s%s" % (s["label"], "" if s["loaded"] else " (not running)"))
+    if not inv["launchd_readable"]:
+        R.line("WARN", "F2", "launchctl list could not be read: the services are found by their files only")
+    pg = inv["postgres"]
+    if pg.get("installed") and not pg.get("ready"):
+        R.line("WARN", "F3", "Postgres does not answer on %s:%s: start it (brew services start postgresql@18), then plan "
+               "again; apply stops here while it does not answer" % (PG_HOST, pg_port()))
+    if pg.get("error"):
+        R.line("WARN", "F3", "cannot read the databases: %s" % pg["error"])
+    for d in pg["databases"]:
+        R.line("DIFF", "F3", "back up the database %s (%s, pg_dump) into the backup, then rename it aside" %
+               (d["name"], human(d["size"])))
+    for f in inv["folders"]:
+        R.line("DIFF", "F4", "move %s (%s, %s)" % (f["from"], f["what"], human(f["size"])))
+    for s in inv["services"]:
+        if s["plist"]:
+            R.line("DIFF", "F4", "move %s" % s["plist"])
+    for o in inv["owner_paths"]:
+        R.line("NOTE", "F4", "kept: %s = %s (%s; in your own folder, never moved)" %
+               (o["key"], o["path"], "present" if o["exists"] else "absent"))
+    for k in KEPT:
+        R.line("NOTE", "kept", k)
+    R.line("NOTE", "F5", "backup folder: %s" % tilde(where_backup))
+
+
+# ------------------------------------------------------------------ lock and manifest
+
+class Lock:
+    def __init__(self, root):
+        self.path = os.path.join(root, ".fresh-start.lock")
+        self.fd = None
+
+    def __enter__(self):
+        import fcntl
+        self.fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            os.close(self.fd)
+            self.fd = None
+            return False
+        return True
+
+    def __exit__(self, *a):
+        if self.fd is not None:
+            import fcntl
+            fcntl.flock(self.fd, fcntl.LOCK_UN)
+            os.close(self.fd)
+
+
+def ensure_root():
+    root = backups_root()
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    return root
+
+
+def manifests(root):
+    out = []
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return out
+    for n in names:
+        m = read_json(os.path.join(root, n, "manifest.json"))
+        if m and m.get("schema") == MANIFEST_SCHEMA:
+            out.append((os.path.join(root, n), m))
+    return out
+
+
+def new_folder(root):
+    """A new backup folder <UTC time>, or <UTC time>-<n> when one was made in the same second."""
+    ts = stamp()
+    for n in range(100):
+        name = ts if n == 0 else "%s-%d" % (ts, n)
+        try:
+            os.makedirs(os.path.join(root, name), mode=0o700)
+            return os.path.join(root, name), name
+        except FileExistsError:
+            continue
+    raise OSError("no free backup folder name under %s" % tilde(root))
+
+
+def save(folder, m):
+    write_json(os.path.join(folder, "manifest.json"), m)
+
+
+README = """Alta: the previous install, set aside on %(created)s
+=====================================================
+
+This folder holds what a previous OpenClaw + Alta OS install had on this Mac, moved here (never deleted) before a
+clean install:
+
+- home/                 the folders and LaunchAgent files, at the same place under your home folder as before
+- databases/            a dump of the brain's database (pg_dump, custom format)
+- manifest.json         what came from where, step by step
+
+The database itself was not dropped: it was renamed (see manifest.json, "databases": "renamed_to").
+
+To put everything back (it first sets aside, here too, whatever a newer install made):
+
+    alta-fresh-start restore "%(folder)s"
+
+The game offers the same as the Undo of the step "Start clean". Kept untouched: Homebrew, Postgres, the openclaw
+program and the OpenClaw app, Ollama and its models, Claude Code and its sign-in, the Keychain, ~/alta_system.
+"""
+
+
+# ------------------------------------------------------------------ the moves
+
+def move(src, dst):
+    """Renames src to dst (same disk). Never a copy then a delete: a move across disks is refused."""
+    os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
+    if os.path.lexists(dst):
+        raise OSError("%s is already there" % tilde(dst))
+    os.rename(src, dst)
+
+
+def stop_services(m, folder):
+    """F2: the app asked to quit, the Gateway stopped by its own command, every LaunchAgent booted out. Records each."""
+    lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
+    loaded = launchctl_labels()
+    known = loaded is not None
+    loaded = loaded or set()
+    if m.get("app_running") and not m.get("app_quit") and app_running(loaded):
+        osa = program("ALTA_FRESH_OSASCRIPT", "/usr/bin/osascript")
+        if osa:
+            rc, out, err = run([osa, "-e", 'tell application id "%s" to quit' % OPENCLAW_APP_ID], timeout=30)
+            R.line("OK" if rc == 0 else "WARN", "F2", "OpenClaw app asked to quit" + ("" if rc == 0 else ": " + short(err or out)))
+        m["app_quit"] = True
+        save(folder, m)
+    oc = program("ALTA_FRESH_OPENCLAW", None, ("openclaw",))
+    if oc and not m.get("gateway_stopped") and any(s["label"].startswith("ai.openclaw.") for s in m["services"]):
+        rc, out, err = run([oc, "gateway", "stop"], timeout=90)
+        R.line("OK" if rc == 0 else "WARN", "F2", "openclaw gateway stop" + ("" if rc == 0 else " (exit %d: %s)" % (rc, short(err or out))))
+        m["gateway_stopped"] = True
+        save(folder, m)
+    for s in m["services"]:
+        if s.get("stopped"):
+            continue
+        if not lc:
+            R.line("FAIL", "F2", "launchctl is missing: cannot stop %s" % s["label"])
+            return False
+        if s["label"] in loaded or not known:
+            rc, out, err = run([lc, "bootout", "gui/%d/%s" % (uid(), s["label"])], timeout=60)
+            still = launchctl_labels()
+            if still is not None and s["label"] in still:
+                R.line("FAIL", "F2", "%s is still running after launchctl bootout (exit %d: %s)" % (s["label"], rc, short(err or out)))
+                return False
+            R.line("OK", "F2", "%s stopped" % s["label"])
+        else:
+            R.line("OK", "F2", "%s was not running" % s["label"])
+        s["stopped"] = True
+        save(folder, m)
+    return True
+
+
+def back_up_databases(m, folder):
+    """F3: pg_dump of each database into the backup, then a rename aside. Resumes where a crash left it."""
+    if not m["databases"]:
+        return True
+    d = pg_bindir()
+    if not d:
+        R.line("FAIL", "F3", "Postgres programs (psql, pg_dump) are missing: cannot back up %s" % PG_DB)
+        return False
+    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15)
+    if rc != 0:
+        R.line("FAIL", "F3", "Postgres does not answer on %s:%s: start it (brew services start postgresql@18), then run "
+               "again; nothing of the database was changed" % (PG_HOST, pg_port()))
+        return False
+    for db in m["databases"]:
+        if db.get("renamed"):
+            continue
+        if not db_exists(db["name"]) and db_exists(db["renamed_to"]):
+            db["dumped"] = db.get("dumped", False)
+            db["renamed"] = True
+            save(folder, m)
+            R.line("OK", "F3", "%s was already renamed %s" % (db["name"], db["renamed_to"]))
+            continue
+        if not db.get("dumped"):
+            out_file = os.path.join(folder, db["dump"])
+            os.makedirs(os.path.dirname(out_file), mode=0o700, exist_ok=True)
+            part = out_file + ".partial"
+            R.line("NOTE", "F3", "dumping %s (pg_dump)" % db["name"])
+            rc, out, err = run([os.path.join(d, "pg_dump"), "-h", PG_HOST, "-p", pg_port(), "-Fc", "-f", part, db["name"]],
+                               timeout=6 * 3600, env={"PGCONNECT_TIMEOUT": "10"})
+            if rc != 0 or not os.path.isfile(part):
+                R.line("FAIL", "F3", "pg_dump %s failed (exit %d: %s); the database was not renamed" % (db["name"], rc, short(err or out)))
+                return False
+            os.chmod(part, 0o600)
+            os.replace(part, out_file)
+            db["dumped"] = True
+            db["dump_size"] = os.path.getsize(out_file)
+            save(folder, m)
+            R.line("OK", "F3", "%s dumped (%s)" % (db["name"], human(db["dump_size"])))
+        # Services are stopped: a session still open on the database would block the rename.
+        psql("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '%s' AND pid <> pg_backend_pid()" % db["name"])
+        rc, out, err = psql('ALTER DATABASE "%s" RENAME TO "%s"' % (db["name"], db["renamed_to"]))
+        if rc != 0:
+            R.line("FAIL", "F3", "cannot rename %s to %s (%s); its dump is in the backup" % (db["name"], db["renamed_to"], short(err or out)))
+            return False
+        db["renamed"] = True
+        save(folder, m)
+        R.line("OK", "F3", "%s renamed %s (kept, not dropped)" % (db["name"], db["renamed_to"]))
+    return True
+
+
+def move_all(m, folder):
+    """F4: every folder and LaunchAgent file to the backup, in the manifest's order. Resumable."""
+    items = m["moves"]
+    for i, it in enumerate(items):
+        if it.get("done"):
+            continue
+        src, dst = untilde(it["from"]), os.path.join(folder, it["to"])
+        if not os.path.lexists(src) and os.path.lexists(dst):
+            it["done"] = True
+            save(folder, m)
+            continue
+        if not os.path.lexists(src):
+            it["done"], it["absent"] = True, True
+            save(folder, m)
+            R.line("NOTE", "F4", "%s was already gone" % it["from"])
+            continue
+        try:
+            move(src, dst)
+        except OSError as e:
+            R.line("FAIL", "F4", "cannot move %s: %s" % (it["from"], short(e)))
+            return False
+        it["done"] = True
+        save(folder, m)
+        R.line("OK", "F4", "moved %s (%d/%d)" % (it["from"], i + 1, len(items)))
+    return True
+
+
+def plist_moves(svcs):
+    return [{"from": s["plist"], "to": "home/Library/LaunchAgents/" + os.path.basename(s["plist"]),
+             "what": "LaunchAgent " + s["label"], "kind": "file", "size": None} for s in svcs if s["plist"]]
+
+
+def new_manifest(inv, folder, ts):
+    return {
+        "schema": MANIFEST_SCHEMA, "id": os.path.basename(folder), "created": iso(), "status": "running",
+        "host": dict(host(), name=socket.gethostname().split(".")[0][:64]), "home": tilde(HOME),
+        "app_running": inv["app_running"],
+        "services": [{"label": s["label"], "plist": s["plist"], "loaded": s["loaded"], "stopped": False}
+                     for s in inv["services"]],
+        "databases": [{"name": d["name"], "size": d["size"], "dump": "databases/%s.dump" % d["name"], "dumped": False,
+                       "renamed_to": "%s_before_fresh_%s" % (d["name"], ts.lower().replace("-", "_")), "renamed": False}
+                      for d in inv["postgres"]["databases"]],
+        "moves": [dict(f, done=False) for f in inv["folders"]] + [dict(p, done=False) for p in plist_moves(inv["services"])],
+        "owner_paths": inv["owner_paths"],
+        "kept": list(KEPT),
+    }
+
+
+def merge(m, inv):
+    """Adds to a resumed manifest what the inventory finds now and it does not hold yet."""
+    have = {s["label"] for s in m["services"]}
+    for s in inv["services"]:
+        if s["label"] not in have:
+            m["services"].append({"label": s["label"], "plist": s["plist"], "loaded": s["loaded"], "stopped": False})
+    moved = {x["from"] for x in m["moves"]}
+    for f in inv["folders"] + plist_moves(inv["services"]):
+        if f["from"] not in moved:
+            m["moves"].append(dict(f, done=False))
+    dbs = {d["name"] for d in m["databases"]}
+    ts = m["id"].lower().replace("-", "_")
+    for d in inv["postgres"]["databases"]:
+        if d["name"] not in dbs:
+            m["databases"].append({"name": d["name"], "size": d["size"], "dump": "databases/%s.dump" % d["name"],
+                                   "dumped": False, "renamed_to": "%s_before_fresh_%s" % (d["name"], ts), "renamed": False})
+
+
+def take_aside(m, folder):
+    """Stops, backs up and moves: F2, F3, F4. False at the first failure (the manifest says how far it went)."""
+    return stop_services(m, folder) and back_up_databases(m, folder) and move_all(m, folder)
+
+
+def write_marker(folder):
+    os.makedirs(os.path.dirname(marker_path()), exist_ok=True)
+    write_json(marker_path(), {"schema": MARKER_SCHEMA, "status": "done", "at": iso(), "backup": tilde(folder)}, 0o644)
+
+
+# ------------------------------------------------------------------ commands
+
+def cmd_plan():
+    inv = inventory()
+    where = os.path.join(backups_root(), stamp())
+    if not has_install(inv):
+        R.line("OK", "F1", "no previous install on this machine: already clean")
+        for k in KEPT:
+            R.line("NOTE", "kept", k)
+        return answer("plan", "ok", found=public_inv(inv), kept=list(KEPT), backup=None, clean=True)
+    describe(inv, where)
+    return answer("plan", "diff", found=public_inv(inv), kept=list(KEPT), backup=tilde(where), clean=False)
+
+
+def cmd_apply():
+    root = ensure_root()
+    with Lock(root) as got:
+        if not got:
+            R.line("FAIL", "F1", "another fresh start or restore runs (lock %s)" % tilde(os.path.join(root, ".fresh-start.lock")))
+            return answer("apply", "busy")
+        inv = inventory()
+        running = [(f, m) for f, m in manifests(root) if m.get("status") == "running"]
+        if running:
+            folder, m = running[-1]
+            merge(m, inv)
+            save(folder, m)
+            R.line("NOTE", "F1", "resuming the fresh start of %s" % m["id"])
+        elif not has_install(inv):
+            R.line("OK", "F1", "no previous install on this machine: already clean")
+            folder = None
+            if not marker_ok():
+                folder, ts = new_folder(root)
+                m = new_manifest(inv, folder, ts)
+                m["status"], m["done"] = "done", iso()
+                save(folder, m)
+                write_marker(folder)
+                R.line("OK", "F5", "marked this machine clean (%s)" % tilde(marker_path()))
+            return answer("apply", "ok", found=public_inv(inv), kept=list(KEPT),
+                          backup=tilde(folder) if folder else (marker_ok() or {}).get("backup"), clean=True)
+        else:
+            pg = inv["postgres"]
+            if pg.get("installed") and (not pg.get("ready") or pg.get("error")):
+                R.line("FAIL", "F1", "Postgres does not answer on %s:%s, so the brain's database cannot be backed up: start "
+                       "it (brew services start postgresql@18), then run again; nothing was changed" % (PG_HOST, pg_port()))
+                return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
+            folder, ts = new_folder(root)
+            m = new_manifest(inv, folder, ts)
+            save(folder, m)
+            with open(os.path.join(folder, "README.txt"), "w", encoding="utf-8") as f:
+                f.write(README % {"created": m["created"], "folder": tilde(folder)})
+            R.line("OK", "F1", "backup folder %s" % tilde(folder))
+        if not take_aside(m, folder):
+            return answer("apply", "fail", backup=tilde(folder), found=public_inv(inv), kept=list(KEPT))
+        m["status"], m["done"] = "done", iso()
+        save(folder, m)
+        write_marker(folder)
+        R.line("OK", "F5", "done: the previous install is in %s; restore with: alta-fresh-start restore %s" % (tilde(folder), m["id"]))
+        return answer("apply", "ok", backup=tilde(folder), found=public_inv(inv), kept=list(KEPT), clean=False)
+
+
+def cmd_check():
+    mk = marker_ok()
+    if mk:
+        R.line("OK", "F5", "this machine was set aside on %s" % str(mk.get("at", ""))[:10])
+        return answer("check", "ok", rule="marker", backup=mk.get("backup"))
+    signs = active_install()
+    if not signs:
+        R.line("OK", "F1", "no previous install is active")
+        return answer("check", "ok", rule="clean")
+    for s in signs:
+        R.line("DIFF", "F1", "previous install: %s" % s)
+    return answer("check", "drift", rule="active", active=signs)
+
+
+def cmd_restore(ref):
+    root = backups_root()
+    folder = ref if os.path.isabs(untilde(ref)) else os.path.join(root, ref)
+    folder = os.path.realpath(untilde(folder))
+    if os.path.dirname(folder) != os.path.realpath(root) or not re.fullmatch(r"\d{8}T\d{6}Z(-\d+)?", os.path.basename(folder)):
+        R.line("FAIL", "R1", "not a backup of %s: %s" % (tilde(root), ref))
+        return answer("restore", "usage")
+    m = read_json(os.path.join(folder, "manifest.json"))
+    if not m or m.get("schema") != MANIFEST_SCHEMA:
+        R.line("FAIL", "R1", "no manifest.json in %s" % tilde(folder))
+        return answer("restore", "usage")
+    ensure_root()
+    with Lock(root) as got:
+        if not got:
+            R.line("FAIL", "R1", "another fresh start or restore runs")
+            return answer("restore", "busy")
+        if m.get("status") == "restored":
+            R.line("OK", "R1", "this backup was already put back on %s" % str(m.get("restored", ""))[:10])
+            return answer("restore", "ok", backup=tilde(folder))
+        # 1. Whatever runs now (a newer install) is set aside first, into this backup, never deleted.
+        sub = m.get("replaced") or "replaced-" + stamp()
+        m["replaced"], m["status"] = sub, "restoring"
+        save(folder, m)
+        inv = inventory()
+        rpath = os.path.join(folder, sub)
+        rm = read_json(os.path.join(rpath, "manifest.json"))
+        if not rm:
+            os.makedirs(rpath, mode=0o700, exist_ok=True)
+            rm = new_manifest(inv, rpath, sub.replace("replaced-", ""))
+            for d in rm["databases"]:
+                d["renamed_to"] = "%s_replaced_%s" % (d["name"], sub.replace("replaced-", "").lower())
+            save(rpath, rm)
+        else:
+            merge(rm, inv)
+        if rm["services"] or rm["moves"] or rm["databases"]:
+            R.line("NOTE", "R1", "setting aside what a newer install made, into %s" % tilde(rpath))
+        if not take_aside(rm, rpath):
+            return answer("restore", "fail", backup=tilde(folder))
+        rm["status"], rm["done"] = "done", iso()
+        save(rpath, rm)
+        # 2. The folders and files back, in reverse order.
+        for it in reversed(m["moves"]):
+            if not it.get("done") or it.get("absent") or it.get("back"):
+                continue
+            src, dst = os.path.join(folder, it["to"]), untilde(it["from"])
+            if not os.path.lexists(src):
+                R.line("WARN", "R2", "%s is not in the backup any more" % it["to"])
+                continue
+            try:
+                move(src, dst)
+            except OSError as e:
+                R.line("FAIL", "R2", "cannot put back %s: %s" % (it["from"], short(e)))
+                return answer("restore", "fail", backup=tilde(folder))
+            it["back"] = True
+            save(folder, m)
+            R.line("OK", "R2", "put back %s" % it["from"])
+        # 3. The database under its name again.
+        for db in m["databases"]:
+            if not db.get("renamed") or db.get("back"):
+                continue
+            if not pg_bindir() or not db_exists(db["renamed_to"]):
+                R.line("WARN", "R3", "the database %s is not there: its dump is %s (pg_restore)" % (db["renamed_to"], db["dump"]))
+                continue
+            rc, out, err = psql('ALTER DATABASE "%s" RENAME TO "%s"' % (db["renamed_to"], db["name"]))
+            if rc != 0:
+                R.line("FAIL", "R3", "cannot rename %s back to %s (%s)" % (db["renamed_to"], db["name"], short(err or out)))
+                return answer("restore", "fail", backup=tilde(folder))
+            db["back"] = True
+            save(folder, m)
+            R.line("OK", "R3", "%s is %s again" % (db["renamed_to"], db["name"]))
+        # 4. The services that ran before, started again from their files.
+        lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
+        for s in m["services"]:
+            if not s.get("loaded") or not s.get("plist") or s.get("started"):
+                continue
+            rc, out, err = run([lc, "bootstrap", "gui/%d" % uid(), untilde(s["plist"])], timeout=60) if lc else (127, "", "launchctl missing")
+            R.line("OK" if rc == 0 else "WARN", "R4", "%s %s" % (s["label"], "started" if rc == 0 else "not started (%s)" % short(err or out)))
+            s["started"] = rc == 0
+            save(folder, m)
+        m["status"], m["restored"] = "restored", iso()
+        save(folder, m)
+        R.line("OK", "R4", "the install of %s is back; what replaced it is in %s" % (m["id"], tilde(rpath)))
+        return answer("restore", "ok", backup=tilde(folder), replaced=tilde(rpath))
+
+
+def main(argv):
+    args = [a for a in argv if a != "--json"]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0 if args else EXIT["usage"]
+    mode = args[0]
+    if mode not in ("plan", "apply", "check", "restore") or (mode == "restore") != (len(args) == 2) or len(args) > 2:
+        print("alta-fresh-start: " + __doc__.split("\n\n")[1].strip(), file=sys.stderr)
+        return answer(mode if mode in ("plan", "apply", "check", "restore") else "usage", "usage")
+    why = sandbox_problem()
+    if why:
+        R.line("FAIL", "F1", why)
+        return answer(mode, "engine")
+    if host()["os"] != "macos":
+        R.line("FAIL", "F1", "a fresh start is for macOS (launchd, Homebrew Postgres); this host: %s" % host()["os"])
+        return answer(mode, "unsupported")
+    try:
+        if mode == "plan":
+            return cmd_plan()
+        if mode == "apply":
+            return cmd_apply()
+        if mode == "check":
+            return cmd_check()
+        return cmd_restore(args[1])
+    except Exception as e:   # the answer is always one JSON object
+        R.line("FAIL", "F1", "engine error: %s" % short(e))
+        return answer(mode, "engine")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

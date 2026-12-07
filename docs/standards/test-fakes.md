@@ -35,6 +35,14 @@ The sign-in fakes (state in `$WORLD_HOME/.fake-<program>-login`, never a real ac
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.
 
+The fresh start's fakes (`engine/scripts/install/alta-fresh-start`, engine/STEPS.md §7): `launchctl` (`list`,
+`bootout`, `bootstrap`, `kickstart`; the loaded labels in `$WORLD_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),
+`psql`, `pg_dump` and `pg_isready` (`tests/fakes/lib/postgres.mjs`: the cluster is `$WORLD_HOME/.fake-postgres.json`
+`{ up, databases: { <name>: { size } } }`, only the statements the code sends are understood; `FAKE_PG_DUMP_FAIL`,
+`FAKE_PSQL_FAIL`), `openclaw gateway stop` (unloads `ai.openclaw.gateway`), `osascript -e 'tell application id "<id>"
+to quit'` (unloads the app's label). `tests/fakes/bin/alta-fresh-start` runs the real engine script with every
+program named to these fakes, `ALTA_FRESH_SANDBOX=1` and `HOME=$WORLD_HOME`.
+
 Every call is appended to `FAKE_LOG` (default `$WORLD_HOME/calls.jsonl`) as `{ bin, argv, stdinBytes }`: never
 the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<COMMAND>_DELAY_MS`,
 `FAKE_<BIN>_FAIL` (BIN in capitals, `-` and `.` as `_`).

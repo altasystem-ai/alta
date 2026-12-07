@@ -49,6 +49,10 @@ export const EXECUTORS = [
     ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), needs: ["sudo"], undo: "none", progress: true,
     secret: { via: ["page", "terminal"] }, args: { password: { kind: "secret", required: false } },
   })),
+  // A clean start on a Mac that already has an install (engine/scripts/install/alta-fresh-start, engine/STEPS.md §7):
+  // its services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/. Nothing
+  // deleted; undone by `alta-fresh-start restore <backup>`.
+  { ...setup("setup.fresh-start", false, ["macos"]), lot: "F", undo: "command", progress: true, args: {} },
   // A Terminal window on the player's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // world (has: []) answers 409 before any probe.
   { ...setup("setup.claude-signin", true, MAC_LINUX), file: "setup-signin.mjs", needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },

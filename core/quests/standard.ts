@@ -50,7 +50,8 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.2 types: entity {id, state[]}, world {kind, state[], min?, max?}, mission {}, item {id}, task {id}, bin,
 // signin {tool} (or {mind}), model {mind}, seen {key}.
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
-// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied).
+// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (no previous install is
+// active, or it was set aside: engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 
@@ -81,7 +82,7 @@ export const SIGNIN_MINDS: readonly Mind[] = ["claude", "codex"];
 export const CHECK_TYPE_IDS = [
   "answer", "entity", "world", "mission", "seen", "item", "host",
   "identity", "module", "automation", "config", "file", "skill", "service", "task", "signin", "model",
-  "bin", "permission", "channel", "account", "backup", "part", "probe", "script",
+  "bin", "permission", "channel", "account", "backup", "part", "fresh", "probe", "script",
   // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in the runtime's list; a chart is installed; a
   // need of a chart is met (its bound provider's own proof); a runtime is installed or alive (alta-runtime §4).
   "agent", "chart", "need", "runtime",

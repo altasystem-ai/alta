@@ -159,6 +159,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["sudo"] as Need[], undo: "none" as const, progress: true,
     secret: { via: ["page", "terminal"] as SecretVia[] }, args: { password: { kind: "secret" as const, required: false } },
   })),
+  // A clean start on a Mac that already has an install (server/exec/setup-fresh-start.mjs, engine/STEPS.md §7): its
+  // services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/; undone by a
+  // command (`alta-fresh-start restore <backup>`). Never deletes. Proof: `fresh`.
+  { ...setup("setup.fresh-start", false, ["macos"]), undo: "command" as const, progress: true, args: {} },
   // Point the runtime at the player's own Claude or ChatGPT sign-in, in a Terminal window the player watches (the
   // runtime's own login asks in a terminal), for the provider anthropic or openai.
   { ...setup("setup.claude-signin", true, MAC_LINUX), net: "run", hosts: CLAUDE_SIGNIN_HOSTS, needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },

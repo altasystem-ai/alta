@@ -21,6 +21,8 @@ const VERBS: Record<string, StringKey> = {
 /** The default verb of an executor: setup and installs install, sign-ins sign in. */
 function verbOf(executor: string | undefined): StringKey {
   if (!executor) return "agree.verb";
+  // A clean start installs nothing: it sets the previous install aside.
+  if (executor === "setup.fresh-start") return "agree.verb";
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
   if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
