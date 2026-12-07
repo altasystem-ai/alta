@@ -186,7 +186,7 @@ What a previous install is (the inventory rule):
 |---|---|---|
 | Services | `~/Library/LaunchAgents/ai.altasystem.*.plist`, `ai.openclaw.*.plist`, `com.gbrain.autopilot.plist`, and those labels loaded in `launchctl list` without a file | the OpenClaw app asked to quit (`osascript`, only when it runs), `openclaw gateway stop` (its own command, when there is an `ai.openclaw.*` service), then `launchctl bootout gui/<uid>/<label>` for each; a label still loaded afterwards stops the run |
 | The brain's database | the database `gbrain` of the Postgres on 127.0.0.1:5432 (the one the memory part creates; no other database is looked at) | `pg_dump -Fc` into `databases/gbrain.dump` (0600), then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`: never dropped. Postgres installed but not answering: apply refuses before any change |
-| Folders | `~/.openclaw` (all but its `bin`, where OpenClaw's own installer may put the program), `~/.config/alta`, `~/.local/state/alta` (the parts' markers), `~/.local/share/alta`, `~/.local/share/galaxy`, `~/.gbrain` | moved to `home/<same path>` in the backup |
+| Folders | `~/.openclaw` (all but its `bin`, where OpenClaw's own installer may put the program), `~/.config/alta`, `~/.local/state/alta` (the parts' markers), `~/.local/share/alta` (all but `secrets`: the owner's own keys, such as signing keys, that a new install does not make again), `~/.local/share/galaxy`, `~/.gbrain` | moved to `home/<same path>` in the backup |
 | LaunchAgent files | the plists above | moved to `home/Library/LaunchAgents/` |
 
 Kept, listed in every answer: Homebrew and its services (Postgres runs on), the openclaw program and the OpenClaw
