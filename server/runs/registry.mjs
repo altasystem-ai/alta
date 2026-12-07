@@ -32,6 +32,8 @@ const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "practice"];
 const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"];
+// The minds a runtime is pointed at by `bind` after their sign-in (bindsRuntime in core/charts/needs.ts).
+const RUNTIME_BOUND_MINDS = ["claude", "codex"];
 
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
@@ -49,10 +51,14 @@ export const EXECUTORS = [
     ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), needs: ["sudo"], undo: "none", progress: true,
     secret: { via: ["page", "terminal"] }, args: { password: { kind: "secret", required: false } },
   })),
+  // A clean start on a Mac that already has an install (engine/scripts/install/alta-fresh-start, engine/STEPS.md §7):
+  // its services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/. Nothing
+  // deleted; undone by `alta-fresh-start restore <backup>`.
+  { ...setup("setup.fresh-start", false, ["macos"]), lot: "F", undo: "command", progress: true, args: {} },
   // A Terminal window on the player's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // world (has: []) answers 409 before any probe.
-  { ...setup("setup.claude-signin", true, MAC_LINUX), file: "setup-signin.mjs", needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
-  { ...setup("setup.openai-signin", true, MAC_LINUX), file: "setup-signin.mjs", needs: ["terminal", "gui"], args: {}, undo: "command", secret: { via: ["tool"] } },
+  { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", secret: { via: ["tool"] },
+    args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
   { ...setup("setup.daemon-name", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40 } } },

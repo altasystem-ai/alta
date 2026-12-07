@@ -1,0 +1,26 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "acts": [
+    { "id": 95, "optional": true, "title": { "en": "A clean start", "fr": "Un nouveau départ" }, "sub": { "en": "For a machine that already has an install: set it aside, then install again from scratch.", "fr": "Pour une machine qui a déjà une installation : mets-la de côté, puis réinstalle de zéro." } }
+  ],
+  "quests": [
+    {
+      "id": "clean", "uid": "core.clean", "act": 95, "giver": "daemon",
+      "title": { "en": "Start clean", "fr": "Repars de zéro" },
+      "summary": { "en": "Set the previous OpenClaw and Alta install aside, so the new one starts from scratch.", "fr": "Mets l'ancienne installation d'OpenClaw et d'Alta de côté, pour que la nouvelle parte de zéro." },
+      "why": { "en": "Nothing is deleted: the old services stop, the old memory's database is backed up and renamed aside, and the old folders move to ~/Alta Backups, with a list of what came from where. Homebrew, the OpenClaw app, your local models, Claude Code and your Keychain stay as they are. One command puts it all back.", "fr": "Rien n'est effacé : les anciens services s'arrêtent, la base de données de l'ancienne mémoire est sauvegardée et renommée à part, et les anciens dossiers partent dans ~/Alta Backups, avec la liste de ce qui vient d'où. Homebrew, l'app OpenClaw, tes modèles locaux, Claude Code et ton Trousseau restent tels quels. Une seule commande remet tout en place." },
+      "requires": null,
+      "reward": { "xp": 20 },
+      "steps": [
+        {
+          "id": "fresh-start", "kind": "action", "host": "local",
+          "title": { "en": "Set the previous install aside", "fr": "Mets l'ancienne installation de côté" },
+          "hint": { "en": "The card lists what moves, where it goes and what stays. Nothing is deleted", "fr": "La carte liste ce qui part, où ça va et ce qui reste. Rien n'est effacé" },
+          "run": { "do": "setup.fresh-start", "args": {} },
+          "check": { "type": "fresh" }
+        }
+      ]
+    }
+  ]
+}

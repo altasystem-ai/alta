@@ -70,6 +70,22 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(v.steps[0].step).toBe("film");
     expect(v.current?.step).toBe("film");
   });
+  it("the guide's words for a step's choices and fields (0.3), in place of the quest's; ids, rules and saves kept", () => {
+    const v = journey(GUIDE, answer(), {});
+    const mind = v.steps.find(s => s.step === "mind")!.def.choices as { id: string; label: unknown; hint?: unknown; recommended?: boolean; resources?: unknown }[];
+    expect(mind.map(c => c.id)).toEqual(["claude", "codex", "local"]);
+    expect(mind[0]).toMatchObject({ label: { en: "A Claude subscription", fr: "Un abonnement Claude" }, hint: { en: "Sign in with the Claude account, in the browser" }, recommended: true });
+    // Only the label is given for local: its hint and its needs stay the quest's.
+    expect(mind[2]).toMatchObject({ label: { en: "A model on this machine" }, hint: { en: "Everything stays here. It needs room." }, resources: { memory: "16Gi" } });
+    const slug = (v.steps.find(s => s.step === "agents")!.def.inputs as { id: string; label: unknown; hint: unknown; pattern: string; saves: string }[])[0];
+    expect(slug).toMatchObject({ id: "slug", label: { fr: "Nom court du propriétaire" }, hint: { en: "Lowercase letters and digits, no space" }, pattern: "^[a-z][a-z0-9]{0,31}$", saves: "answers.settle.slug" });
+    // The chain gets the same words, and the folded answer says the guide's label.
+    const chain = journeyChainSteps(journey(GUIDE, answer(), {}), "settle", "en");
+    expect((chain.find(s => s.id === "agents")!.inputs as { label: { en: string } }[])[0].label.en).toBe("Short name of the owner");
+    // The quests themselves are not changed.
+    const quest = GAME.branches.flatMap((b: { quests: unknown[] }) => b.quests).find((q: { uid: string }) => q.uid === "core.wake");
+    expect(quest.steps.find((s: { id: string }) => s.id === "mind").choices[0].label.en).toBe("My Claude subscription");
+  });
   it("a beat whose quest the server does not serve is reported", () => {
     expect(journey({ beats: [{ id: "x", kind: "quest", quest: "core.nope" }] }, answer(), {}).missing).toEqual(["x"]);
   });
@@ -77,7 +93,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     const v = journey(GUIDE, answer(), { answers: { "answers.wake.mind": "claude" } });
     const steps = journeyChainSteps(v, "wake", "fr");
     expect(steps.map(s => s.id)).toEqual(["base", "machine", "mind", "signin-claude", "connect-claude", "mind-ready", "name"]);
-    expect(steps.find(s => s.id === "mind")).toMatchObject({ kind: "value", done: true, value: "Mon abonnement Claude", proof: "word", saves: "answers.wake.mind" });
+    expect(steps.find(s => s.id === "mind")).toMatchObject({ kind: "value", done: true, value: "Un abonnement Claude", proof: "word", saves: "answers.wake.mind" });
     expect(steps.find(s => s.id === "name")).toMatchObject({ kind: "part", run: { do: "setup.daemon-name" }, title: { en: "Name your assistant" } });
   });
 });

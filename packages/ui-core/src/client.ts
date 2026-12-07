@@ -28,6 +28,8 @@ export interface RunView {
   result?: {
     ok?: boolean; opened?: boolean; running?: boolean; command?: string; signedIn?: boolean; way?: string;
     job?: string; window?: string; windowOpen?: boolean; error?: string; said?: unknown; pass?: boolean;
+    /** False when the run stopped before it changed anything on the machine (said as "Nothing was changed."). */
+    changed?: boolean;
     fails?: { kind?: string; where?: string; text?: string }[];
     steps?: { kind?: string; where?: string; text?: string }[];
     needs?: { key?: string; question?: string; text?: unknown }[];

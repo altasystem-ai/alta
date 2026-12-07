@@ -25,8 +25,8 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | carte de plan | macos, linux | non |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | carte de plan | macos | non |
-| [`setup.claude-signin`](#setup-claude-signin) | Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window). | carte de plan | macos, linux | oui |
-| [`setup.openai-signin`](#setup-openai-signin) | Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window). | carte de plan | macos, linux | oui |
+| [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" \| "codex" }`), which the runtime then thinks with (its own login may ask in a Terminal window). A chart generates it for each mind need bound to such a provider. | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
 | [`setup.daemon-name`](#setup-daemon-name) | Gives the main agent its name, through the runtime; the old name comes back on undo. | carte de plan | macos, linux | oui |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | carte de plan | macos, linux | oui |
@@ -178,28 +178,31 @@ Prepares the whole machine, in a Terminal window the player watches.
 "run":  { "do": "setup.machine", "args": { "password": { "input": "password" }} }
 ```
 
-## `setup.claude-signin` {#setup-claude-signin}
+## `setup.fresh-start` {#setup-fresh-start}
 
-Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window).
+Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.
 
 Aucun argument : écris `"args": {}`.
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Progression** oui
 
 ```json
-"run":  { "do": "setup.claude-signin", "args": { }}
+"run":  { "do": "setup.fresh-start", "args": { }}
 ```
 
-## `setup.openai-signin` {#setup-openai-signin}
+## `runtime.bind` {#runtime-bind}
 
-Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window).
+Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" | "codex" }`), which the runtime then thinks with (its own login may ask in a Terminal window). A chart generates it for each mind need bound to such a provider.
 
-Aucun argument : écris `"args": {}`.
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `kind` | choice | `mind` | oui |
+| `provider` | choice | `claude`, `codex` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool
 
 ```json
-"run":  { "do": "setup.openai-signin", "args": { }}
+"run":  { "do": "runtime.bind", "args": { "kind": "mind", "provider": "claude" }}
 ```
 
 ## `setup.other-signin` {#setup-other-signin}

@@ -36,7 +36,9 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 |---|---|---|
 | `data-progress` | l'élément | `known`, `unknown` |
 | `data-job` | l'élément | présent ou absent |
+| `data-density` | l'élément | `brief` |
 | `data-mark` | `log-line` | `ok`, `warn`, `fail`, `todo`, `note` |
+| `data-state` | `part` | `done`, `running`, `todo` |
 
 ## Événements
 
@@ -54,7 +56,11 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `mark` · `line` · `percent` · `elapsed` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `qr` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line`
+`head` · `mark` · `line` · `percent` · `elapsed` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `qr` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line` · `meta` · `left` · `parts` · `part` · `close-hint` · `nothing` · `terminal`
+
+## Dessine en lui-même
+
+[`<alta-terminal>`](/fr/ui/components/terminal)
 
 ## Le styliser
 
@@ -66,7 +72,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`run.`
+`run.` · `signin.link.open` · `signin.device.lead`
 
 ## Fichiers
 

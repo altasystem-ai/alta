@@ -11,7 +11,7 @@
 //   bind              mind (claude, codex, local), channel (telegram), browser             lib/ops.mjs
 //   automation.set    cron resume, pause, run                                              lib/ops.mjs
 //   repair            gateway restart (service.restart, runtime.recover), automation.rerun lib/ops.mjs
-//   check             runtime, agent, skill, automation, channel                           lib/*.mjs
+//   check             runtime, agent, skill, automation, channel, model                    lib/*.mjs
 //   send              the text on hermes' standard input (`chat -Q --query-file -`)        here
 //   runtime.update, config.set, read: { ok: false, error: "not yet" }
 //
@@ -139,6 +139,7 @@ async function check(i) {
   if (k.type === "skill") return A.skillCheck(k, via);
   if (k.type === "automation") return A.automationCheck(k, via);
   if (k.type === "channel") return O.channelCheck(k, via);
+  if (k.type === "model") return O.modelCheck(k, via);
   return { status: "unverifiable", detail: `the runtime ${manifest.id} does not answer the check ${String(k.type)}${via}` };
 }
 

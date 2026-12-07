@@ -1,13 +1,13 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed."
+description: "The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line=\"plain\"` says it as a plain sentence."
 ---
 
 
 # `<alta-step-chain>`
 
-The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed.
+The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line="plain"` says it as a plain sentence.
 
 [All components](/ui/components/)
 
@@ -30,6 +30,10 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-proof` | `step` | `machine`, `word` |
 | `data-open` | `step` | present or absent |
 | `data-fresh` | `step` | present or absent |
+| `data-density` | the element | `brief` |
+| `data-line` | the element | `plain` |
+| `data-step` | `brief` | any |
+| `data-kind` | `brief` | `consent`, `value`, `signin`, `part`, `proof`, `require` |
 | `data-state` | `proof` | `unread`, `checking`, `pass`, `fail`, `unverifiable`, `word`, `late` |
 | `data-state` | `progress` | `idle`, `starting`, `running`, `waiting`, `stopping`, `proving`, `done`, `failed`, `cancelled`, `lost`, `undoing`, `undone` |
 
@@ -41,12 +45,13 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 - <span id="event-alta-step-done"></span>`alta-step-done`
 - <span id="event-alta-chain-complete"></span>`alta-chain-complete`
 - <span id="event-alta-require-open"></span>`alta-require-open`
+- <span id="event-alta-step-need"></span>`alta-step-need`
 
 ## Parts
 
 Every node you can style, as `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `require` · `confirm` · `check-row` · `check` · `check-note`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Slots
 

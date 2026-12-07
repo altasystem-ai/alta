@@ -36,7 +36,9 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 |---|---|---|
 | `data-progress` | the element | `known`, `unknown` |
 | `data-job` | the element | present or absent |
+| `data-density` | the element | `brief` |
 | `data-mark` | `log-line` | `ok`, `warn`, `fail`, `todo`, `note` |
+| `data-state` | `part` | `done`, `running`, `todo` |
 
 ## Events
 
@@ -54,7 +56,11 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`head` · `mark` · `line` · `percent` · `elapsed` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `qr` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line`
+`head` · `mark` · `line` · `percent` · `elapsed` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `qr` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line` · `meta` · `left` · `parts` · `part` · `close-hint` · `nothing` · `terminal`
+
+## Draws inside itself
+
+[`<alta-terminal>`](/ui/components/terminal)
 
 ## Style it
 
@@ -66,7 +72,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`run.`
+`run.` · `signin.link.open` · `signin.device.lead`
 
 ## Files
 

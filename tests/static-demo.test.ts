@@ -18,7 +18,7 @@ vi.mock("node:child_process", async importOriginal => {
 import { DATA, install, route } from "../client/features/static-demo/shim";
 import * as feature from "../client/features/static-demo/index";
 import { initFeatures } from "../client/app/registry";
-const { CAPS, CSP, HOST, MAP_CHECKS, gameData, withPolicy, worldData } = await import("../scripts/demo-build.mjs" as any);
+const { CAPS, CSP, FIXED_CHECKS, HOST, MAP_CHECKS, gameData, withPolicy, worldData } = await import("../scripts/demo-build.mjs" as any);
 const { CLOCK_START, RUN_LABEL, SEED, SHOTS, parseArgs, seedScript } = await import("../scripts/capture/capture.mjs" as any);
 
 const ROOT = join(__dirname, "..");
@@ -100,7 +100,8 @@ describe("demo-build: the data of the static demo", () => {
     expect(Object.keys(g.checks).length).toBeGreaterThan(0);
     for (const [key, r] of Object.entries<any>(g.checks)) {
       const c = JSON.parse(key), real = c.type === "script" ? bridges.script[c.name] : c;
-      // Only the map decides; anything else never passes.
+      // Only the map decides, or a fixed answer that reads nothing; anything else never passes.
+      if (real && FIXED_CHECKS[real.type]) { expect(r).toEqual(FIXED_CHECKS[real.type]); continue; }
       if (r.status === "pass") expect(MAP_CHECKS.has(real?.type)).toBe(true);
       if (real && !MAP_CHECKS.has(real.type)) expect(r).toEqual({ status: "fail", detail: `the online demo reads no machine (${real.type})` });
     }

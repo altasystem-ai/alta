@@ -1,0 +1,142 @@
+// The fresh start played by the game: the executor setup.fresh-start through the runs engine, the check `fresh`, and
+// the quest core.clean. The program is tests/fakes/bin/alta-fresh-start: the real engine script
+// (engine/scripts/install/alta-fresh-start), run against the fake launchctl, openclaw, osascript and Postgres of
+// tests/fakes/bin, in the temporary home only (its sandbox switch refuses anything else).
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkGame, mergeFragments, type Game } from "../core/quests/standard";
+import { executorInfo } from "../core/runs/executors";
+import { calls, sandboxEnv } from "./helpers/server";
+
+const home = mkdtempSync(join(tmpdir(), "world-fresh-"));
+Object.assign(process.env, sandboxEnv(home));
+const { createEngine } = await import("../server/runs/engine.mjs" as any);
+const { runCheck } = await import("../server/checks/index.mjs" as any);
+const { activeInstall } = await import("../server/checks/fresh.mjs" as any);
+const fresh = (await import("../server/exec/setup-fresh-start.mjs" as any));
+
+const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "keychain", "audio", "sudo"] };
+const engine = createEngine({ caps: { ask: true, install: true, setup: true, forge: false, pay: false }, host: mac });
+const check = () => runCheck({ type: "fresh" }, { home });
+const write = (p: string, s = "x\n") => { mkdirSync(dirname(join(home, p)), { recursive: true }); writeFileSync(join(home, p), s); };
+const json = (p: string) => JSON.parse(readFileSync(join(home, p), "utf8"));
+
+function previousInstall() {
+  write(".openclaw/openclaw.json", "{}\n");
+  write(".openclaw/bin/openclaw", "#!/bin/sh\n");
+  write(".config/alta/system.toml", 'owner = "me"\nengine = "~/alta_system/alta-os"\ntelegram_group = "-1009876543210"\n');
+  write(".local/state/alta/steps/machine.json", '{"status":"ok"}\n');
+  write(".gbrain/config.json", '{"secret":"never-read-value"}\n');
+  write("alta_system/alta-os/README.md");
+  for (const l of ["ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot", "com.example.other"]) write(`Library/LaunchAgents/${l}.plist`, "<plist/>\n");
+  write(".fake-launchd.json", JSON.stringify({ loaded: ["ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot", "com.example.other", "application.ai.openclaw.mac.1"] }));
+  write(".fake-postgres.json", JSON.stringify({ up: true, databases: { gbrain: { size: 3000000 }, other: { size: 1 } } }));
+}
+
+describe("setup.fresh-start", () => {
+  it("is in the closed list: setup, macOS only, never hosted, undone by a command, with progress", () => {
+    expect(executorInfo("setup.fresh-start")).toMatchObject({ cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "command", progress: true, args: {} });
+  });
+
+  it("a clean machine: the check passes, the card says nothing to move, the run only writes the marker", async () => {
+    expect((await check()).status).toBe("pass");
+    const p = await engine.plan("setup.fresh-start", {});
+    expect(p.card.already.en).toMatch(/nothing to move/);
+    expect(p.card.blocked).toBeUndefined();
+    const r = await engine.run(p.planId, { agree: true, wait: true });
+    expect(r.state).toBe("ok");
+    expect(r.result).toMatchObject({ ok: true, clean: true });
+    expect(json(".local/state/alta/fresh-start.json")).toMatchObject({ schema: "alta.fresh-start/1", status: "done" });
+  });
+
+  it("a previous install: the card lists what moves and where, what stays, the undo; the plan changed nothing", async () => {
+    // a new home state: the marker of the clean run goes away with the install's state folder
+    previousInstall();
+    expect((await check()).status).toBe("pass");   // the marker of the clean run is still there
+    const p = await engine.plan("setup.fresh-start", {});
+    const c = p.card;
+    expect(c.title).toEqual({ en: "Start clean", fr: "Repars de zéro" });
+    expect(c.blocked).toBeUndefined();
+    expect(c.already).toBeUndefined();
+    expect(c.found.services.map((s: any) => s.label).sort()).toEqual(["ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot"]);
+    expect(c.found.databases.map((d: any) => d.name)).toEqual(["gbrain"]);
+    expect(c.found.folders.map((f: any) => f.path).sort()).toEqual(["~/.config/alta", "~/.gbrain", "~/.local/state/alta", "~/.openclaw/openclaw.json"]);
+    expect(c.found.ownerPaths).toEqual([{ key: "engine", path: "~/alta_system/alta-os", present: true }]);
+    expect(c.writes).toContain("move ~/.config/alta to ~/Alta Backups/<time of the run>/home/.config/alta");
+    expect(c.writes.some((w: string) => /back up the database gbrain .*never dropped/.test(w))).toBe(true);
+    expect(c.kept.join(" ")).toMatch(/Ollama.*Keychain/s);
+    expect(c.body.en).toMatch(/not deleted/);
+    expect(c.body.fr).toMatch(/Restent tels quels/);
+    expect(c.items.length).toBeGreaterThan(3);
+    expect(c.undo).toMatchObject({ how: "command", command: 'engine/scripts/install/alta-fresh-start restore "~/Alta Backups/<time of the run>"' });
+    // never a secret, never a value of the settings
+    expect(JSON.stringify(p)).not.toMatch(/never-read-value|-1009876543210/);
+    // the plan wrote nothing
+    expect(existsSync(join(home, ".config/alta/system.toml"))).toBe(true);
+    expect(json(".fake-launchd.json").loaded).toContain("ai.openclaw.gateway");
+    expect(calls(home).filter(c => c.bin === "pg_dump" || (c.bin === "launchctl" && c.argv[0] !== "list"))).toEqual([]);
+  });
+
+  it("the run: progress by stage, services stopped, database backed up and renamed, folders moved; the check passes", async () => {
+    // the marker of the earlier clean run would make the check pass anyway: take it away for this test
+    const marker = join(home, ".local/state/alta/fresh-start.json");
+    writeFileSync(marker, "{}");
+    expect((await check()).status).toBe("fail");
+    expect((await check()).detail).toMatch(/previous install is active/);
+    const lines: string[] = [], pct: number[] = [];
+    const r = await fresh.default.run({}, { log: (l: string) => lines.push(l), progress: (n: number) => pct.push(n) });
+    expect(r).toMatchObject({ ok: true, status: "ok", clean: false });
+    expect(r.restore).toMatch(/^engine\/scripts\/install\/alta-fresh-start restore "~\/Alta Backups\/\d{8}T\d{6}Z(-\d+)?"$/);
+    expect(pct.at(-1)).toBe(100);
+    expect(pct.every((n, i, a) => i === 0 || n >= a[i - 1])).toBe(true);
+    expect(pct.some(n => n > 50 && n < 100)).toBe(true);
+    expect(lines.some(l => /^OK\s+F3 gbrain renamed gbrain_before_fresh_/.test(l))).toBe(true);
+    expect(json(".fake-launchd.json").loaded).toEqual(["com.example.other"]);
+    expect(Object.keys(json(".fake-postgres.json").databases).sort()).toEqual([`gbrain_before_fresh_${r.backup.split("/").pop().toLowerCase().replace("-", "_")}`, "other"]);
+    expect(readdirSync(join(home, ".openclaw"))).toEqual(["bin"]);
+    expect(existsSync(join(home, "alta_system/alta-os/README.md"))).toBe(true);
+    expect(existsSync(join(home, "Library/LaunchAgents/com.example.other.plist"))).toBe(true);
+    const backup = join(home, r.backup.slice(2));
+    expect(json(join(r.backup.slice(2), "manifest.json"))).toMatchObject({ schema: "alta.fresh-start/1", status: "done" });
+    expect(existsSync(join(backup, "home/.config/alta/system.toml"))).toBe(true);
+    expect(existsSync(join(backup, "databases/gbrain.dump"))).toBe(true);
+    expect((await check()).status).toBe("pass");
+    // a new install recreates OpenClaw's state and its Gateway: the step stays done
+    write(".openclaw/openclaw.json", "{}\n");
+    write("Library/LaunchAgents/ai.openclaw.gateway.plist", "<plist/>\n");
+    expect(activeInstall(home).length).toBeGreaterThan(0);
+    expect((await check()).status).toBe("pass");
+  });
+
+  it("Postgres down: the card is blocked and says why", async () => {
+    write("Library/LaunchAgents/ai.altasystem.pulse.plist", "<plist/>\n");
+    write(".fake-postgres.json", JSON.stringify({ up: false, databases: {} }));
+    const p = await engine.plan("setup.fresh-start", {});
+    expect(p.card.blocked.en).toMatch(/Postgres does not answer/);
+    expect(p.card.blocked.fr).toMatch(/Postgres ne répond pas/);
+  });
+
+  it("the check and the engine's own check agree", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const out = JSON.parse(spawnSync(join(__dirname, "fakes/bin/alta-fresh-start"), ["check", "--json"], { env: { ...process.env }, encoding: "utf8" }).stdout);
+    expect(out.status === "ok").toBe((await check()).status === "pass");
+  });
+});
+
+describe("the quest core.clean", () => {
+  it("is a fragment of the core branch, one action step run by setup.fresh-start, proven by `fresh`, EN and FR", () => {
+    const f = JSON.parse(readFileSync(join(__dirname, "../content/quests/clean.json"), "utf8"));
+    expect(f).toMatchObject({ schema: "alta.quests/0.3", branch: "core" });
+    const q = f.quests.find((x: any) => x.uid === "core.clean");
+    expect(q.steps).toEqual([expect.objectContaining({ id: "fresh-start", kind: "action", host: "local", run: { do: "setup.fresh-start", args: {} }, check: { type: "fresh" } })]);
+    for (const t of [q.title, q.summary, q.why, q.steps[0].title, q.steps[0].hint]) expect(t.en && t.fr).toBeTruthy();
+    const base = JSON.parse(readFileSync(join(__dirname, "../content/branches.json"), "utf8")) as Game;
+    const merged = mergeFragments(base, [f]);
+    expect(merged.branches.find(b => b.id === "core")!.quests.some(x => x.uid === "core.clean")).toBe(true);
+    expect(checkGame(merged)).toEqual([]);
+    // not in the game's onboarding file
+    expect(readFileSync(join(__dirname, "../content/onboarding.json"), "utf8")).not.toContain("core.clean");
+  });
+});

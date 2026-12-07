@@ -165,6 +165,10 @@ const QUEST_DEFS: Record<string, Schema> = {
 };
 
 const ONB_DEFS: Record<string, Schema> = {
+  words: {
+    description: "A guide's own words for a step's choices or fields, by id (0.3).", type: "object",
+    additionalProperties: obj({ label: ref("textRequired"), hint: ref("textRequired") }, [], { additionalProperties: false, minProperties: 1 }),
+  },
   beat: {
     ...obj({
       id: str({ minLength: 1 }), kind: { enum: ["say", "quest", "tour"] },
@@ -173,6 +177,7 @@ const ONB_DEFS: Record<string, Schema> = {
         say: ref("text"), sayDone: ref("text"),
         input: obj({ saves: str({ pattern: "^[a-z0-9][a-z0-9.\\-_]{0,79}$" }), placeholder: ref("text"), ask: ref("text") }, ["saves"]),
         setup: str({ pattern: "^[a-z0-9][a-z0-9.\\-]{0,63}$" }), cutscene: str(), title: ref("textRequired"), hint: ref("text"),
+        choices: ref("words"), inputs: ref("words"),
       }) },
       stops: arr(obj({ walk: str(), say: ref("text"), tick: str(), host: { enum: [...HOST_CONDS] } }, ["walk"])),
       done: ref("text"), track: str(), wait: { enum: ["done", "started"] }, host: { enum: [...HOST_CONDS] },

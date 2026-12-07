@@ -32,8 +32,10 @@ test("the journey: the list, a step played under it, a choice kept in the save",
     await expect(current(page)).toHaveText(next);
     await expect(page.locator('alta-journey [data-part="progress-text"]')).toHaveText(`${n} of 8`);
   }
-  // The choice: kept in the save, its steps come in.
-  await play(page).locator('[data-part="choice"]', { hasText: "My Claude subscription" }).click();
+  // The choice, in the guide's words (alta.onboarding/0.3 `choices`): kept in the save, its steps come in.
+  await expect(play(page).locator('[data-part="choice"]')).toHaveCount(3);
+  await expect(play(page)).not.toContainText("My Claude subscription");
+  await play(page).locator('[data-part="choice"]', { hasText: "A Claude subscription" }).click();
   await expect(row(page, "signin-claude")).toHaveAttribute("data-state", "current", { timeout: 5000 });
   await expect(row(page, "signin-codex")).toHaveAttribute("data-state", "skipped");
   expect(await page.evaluate(() => (window as any).__journeyFake.state.save.answers)).toEqual({ "answers.wake.mind": "claude" });
@@ -52,4 +54,11 @@ test("French with vous and neutral words: register and words on the provider", a
 test("the default stays the game's: French with tu", async ({ page }) => {
   await open(page, "&lang=fr&fail");
   await expect(page.locator('alta-journey [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Réessaie dans un instant.");
+});
+
+test('line="plain" goes to the chain, and the step\'s line is still said once: in the list, not again under it', async ({ page }) => {
+  await open(page, "&line=plain");
+  await expect(play(page)).toHaveAttribute("data-line", "plain");
+  await expect(row(page, "base").locator('[data-part="step-note"]')).toBeVisible();
+  await expect(play(page).locator('[data-part="step"][aria-current="step"] [data-part="step-why"]')).toBeHidden();
 });

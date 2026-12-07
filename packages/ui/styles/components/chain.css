@@ -59,6 +59,8 @@
     animation: aui-enter var(--aui-dur-base) var(--aui-ease-enter) both;
   }
   :where([data-aui="step-chain"]) :where([data-part="step"][data-state="done"][data-open]) :where([data-part="step-body"]) { padding-bottom: var(--aui-space-5); }
+  /* line="plain": the step's line as a sentence, no narrator. */
+  :where([data-aui="step-chain"]) :where(p[data-part="step-why"]) { margin: 0; max-width: 64ch; font-size: var(--aui-text-md); line-height: var(--aui-leading); color: var(--aui-color-ink-soft); }
   :where([data-aui="step-chain"]) :where([data-part="locked-reason"]) { margin: 0 0 var(--aui-space-2); font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
   :where([data-aui="step-chain"]) :where([data-part="check-row"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-4); }
   :where([data-aui="step-chain"]) :where([data-part="check-note"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }

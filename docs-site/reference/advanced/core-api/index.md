@@ -10,13 +10,13 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | Files | Exports | |
 |---|---|---|
 | [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
-| [`core/charts/bindings.ts`](./charts-bindings) | 5 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/bindings.ts`](./charts-bindings) | 7 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog the game reads (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 49 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 13 |  |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
-| [`core/charts/needs.ts`](./charts-needs) | 39 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 41 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/quests.ts`](./charts-quests) | 6 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 22 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
@@ -27,7 +27,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/layout/layout.ts`](./layout-layout) | 5 | Places the neutral entities in a 2D world, deterministically: |
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |
-| [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 19 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
+| [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 21 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
 | [`core/platform/platform.ts`](./platform-platform) | 28 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/quests/sources/common.ts`](./quests-sources-common) | 8 | Shared by the quest sources (lot Q2): |

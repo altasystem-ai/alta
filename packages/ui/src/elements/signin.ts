@@ -5,10 +5,14 @@
 // The link is drawn only when `isAllowedLink` accepts it for the card's hosts: a real <a target="_blank"
 // rel="noopener noreferrer"> whose text names the host. The code to paste is an <alta-secret-field>: the field itself
 // goes to the client, which takes its value and empties it (AGENTS.md §2); nothing here reads it.
+//
+// Density `brief` (the panel on demand): the head is said to screen readers only (the panel shows the step's title),
+// the link is the one primary action, then the code field, "Waiting for you"; the link as a QR code is folded behind
+// "Use your phone instead" (drawn from the same allowed link, never from anything else).
 import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import {
-  SIGNIN_FLOWS, createSigninStore, minutesLeft, shownLink, spell, textOf,
+  SIGNIN_FLOWS, createSigninStore, minutesLeft, qrMatrix, qrSvgPath, shownLink, spell, textOf,
   type SigninFlow, type SigninS, type SigninStores, type StringKey, type Target, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -18,7 +22,7 @@ interface SecretLike extends HTMLElement { readonly filled: boolean; readonly la
 
 export class AltaSignin extends AltaElement {
   static component = "signin";
-  static get observedAttributes() { return ["lang", "tool", "flow", "hosts", "quest", "step", "signin", "first", "why"]; }
+  static get observedAttributes() { return ["lang", "tool", "flow", "hosts", "quest", "step", "signin", "first", "why", "density"]; }
   /** The flows this host offers, the default first (else every kind of the tool this host can run). */
   kinds?: SigninFlow[];
   /** Why this sign-in, in the guide's words. */
@@ -30,6 +34,8 @@ export class AltaSignin extends AltaElement {
   private lastState = "";
   private lastProblem?: string;
   private copied = false;
+  private phoneOpen = false;
+  get brief(): boolean { return this.getAttribute("density") === "brief"; }
 
   get signin(): SigninS | undefined { return this.stores?.signin.get(); }
   private get id_(): string { return this.getAttribute("signin") ?? this.getAttribute("tool") ?? "signin"; }
@@ -93,11 +99,14 @@ export class AltaSignin extends AltaElement {
     const prod = product && product !== toolName ? this.node("product", "span") : null;
     if (prod) this.text(prod, product);
     this.kids(head, [title, prod]);
+    const brief = this.brief;
+    this.data("density", brief ? "brief" : null);
+    this.data("sr", brief ? true : null, head);
     this.attr(this, "role", "group");
     this.attr(this, "aria-labelledby", title.id);
 
     const settled = !["starting", "waiting", "checking", "proving", "done"].includes(state);
-    const kinds = s && settled && s.kinds.length > 1 ? this.kindSwitch(s) : null;
+    const kinds = s && settled && s.kinds.length > 1 && !brief ? this.kindSwitch(s) : null;
     const body = this.body(s, toolName);
     const help = this.slotted("help");
     const after = this.slotted("after");
@@ -190,6 +199,7 @@ export class AltaSignin extends AltaElement {
     const out: HTMLElement[] = [];
     const ag = this.custom("agreement", "alta-agreement", "agreement") as HTMLElement & { secrets?: Record<string, SecretLike> };
     ag.setAttribute("verb", "signin");
+    if (this.brief) ag.setAttribute("density", "brief"); else ag.removeAttribute("density");
     // The tool's own window picked on a card planned for the page (its ways: page, terminal): the agreement is for
     // the terminal way of that same card.
     const card = s?.run.plan?.card;
@@ -233,7 +243,7 @@ export class AltaSignin extends AltaElement {
     this.attr(a, "href", l.url);
     a.target = "_blank"; a.rel = "noopener noreferrer";
     a.dataset.host = l.host;
-    this.data("variant", s.flow === "link-code" && s.wait === "link" ? "primary" : "quiet", a);
+    this.data("variant", this.brief || (s.flow === "link-code" && s.wait === "link") ? "primary" : "quiet", a);
     this.text(a, this.t("signin.link.open", { host: l.host }));
     const host = this.node("link-host", "span");
     this.text(host, this.t("signin.opensIn"));
@@ -284,6 +294,7 @@ export class AltaSignin extends AltaElement {
     if (s.wait === "link" || s.wait === "code") {
       const lead = this.node("lead", "p");
       this.text(lead, this.t("signin.link.lead"));
+      if (this.brief) return [lead, this.link(s), this.codeForm(s), this.waitingYou(), ...this.phone(s, false), alt, foot];
       return [lead, this.link(s), this.codeForm(s), this.linkMore(s), alt, foot];
     }
     if (s.wait === "device") {
@@ -308,6 +319,7 @@ export class AltaSignin extends AltaElement {
       this.kids(box, [code, copy, said]);
       const wait = this.node("device-wait", "p", "lead");
       this.text(wait, this.t("signin.device.wait", { tool: live?.product ?? toolName }));
+      if (this.brief) return [lead, box, this.link(s), this.waitingYou(), ...this.phone(s, true), alt, foot];
       return [lead, box, this.link(s), wait, this.linkMore(s), alt, foot];
     }
     if (s.wait === "email") {
@@ -322,6 +334,49 @@ export class AltaSignin extends AltaElement {
     this.data("variant", "quiet", show);
     this.text(show, this.t("signin.terminal.show"));
     return [t, show, foot];
+  }
+
+  /** Brief: "Waiting for you", a quiet line that pulses (no spinner). */
+  private waitingYou(): HTMLElement {
+    const w = this.node("waiting-you", "p", "waiting-you");
+    this.text(w, this.t("signin.waitingYou"));
+    return w;
+  }
+
+  /** Brief: the link as a QR code, folded behind "Use your phone instead". Only the allowed link is drawn. */
+  private phone(s: SigninS, auto: boolean): HTMLElement[] {
+    const l = shownLink(s);
+    if (!l) return [];
+    const toggle = this.button("phone-toggle", "phone-toggle", () => { this.phoneOpen = !this.phoneOpen; this.requestRender(); });
+    const box = this.node("phone", "div", "phone", { id: `${this.uid}-phone` });
+    this.text(toggle, this.t("signin.phone"));
+    this.attr(toggle, "aria-expanded", String(this.phoneOpen));
+    this.attr(toggle, "aria-controls", box.id);
+    box.hidden = !this.phoneOpen;
+    if (this.phoneOpen) {
+      let qr = this.nodes.get("qr");
+      if (!qr || qr.dataset.url !== l.url) {
+        const m = qrMatrix(l.url);
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        const n = m.length + 8;
+        svg.setAttribute("viewBox", `0 0 ${n} ${n}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("shape-rendering", "crispEdges");
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", qrSvgPath(m));
+        svg.append(path);
+        qr = this.node("qr", "div", "qr");
+        qr.dataset.url = l.url;
+        qr.replaceChildren(svg);
+      }
+      const svg = qr.querySelector("svg");
+      if (svg) svg.setAttribute("aria-label", this.t("signin.qr"));
+      const lead = this.node("phone-lead", "p", "phone-lead");
+      this.text(lead, this.t(auto ? "signin.phone.leadAuto" : "signin.phone.lead"));
+      this.kids(box, [qr, lead]);
+    }
+    return [toggle, box];
   }
 
   /** "Use the tool's own login instead": the Terminal kind, when this host can and the person is not already there. */

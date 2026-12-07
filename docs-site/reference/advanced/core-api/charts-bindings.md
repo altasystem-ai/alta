@@ -23,7 +23,28 @@ interface ExpandOptions {
    * those of the providers it binds; another chart carries only a provider `alta-os` does not bind. Default: yes.
    */
   carries?: (provider: string) => boolean;
+  /** The runtime the chart is bound to (alta-runtime §5), whose manifest `title` names it in a generated step. Default: the one `bindRuntime` picks with nothing known. */
+  runtime?: string;
 }
+```
+
+### `bindPartId` <Badge type="info" text="const" />
+
+The id of the generated step that binds a need's provider into the runtime.
+
+```ts
+const bindPartId = (need: string) => …
+```
+
+### `bindPart` <Badge type="info" text="function" />
+
+The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
+need whose provider `bindsRuntime` (a mind the owner signs in to): after its sign-ins, proven by the runtime
+thinking with it. "Connect {runtime} to your Claude subscription": the runtime's name from its manifest, the rest
+from the provider's row. Undefined for any other need.
+
+```ts
+function bindPart(b: Binding, runtime?: string, after?: string): ChartPart | undefined
 ```
 
 ### `connects` <Badge type="info" text="function" />

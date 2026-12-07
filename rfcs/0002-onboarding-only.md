@@ -32,6 +32,8 @@ A line of `steps` may also give the guide's own words for a step, in place of th
 ```
 steps.<id>.title?: Text    English required
 steps.<id>.hint?:  Text
+steps.<id>.choices?: { <choice id>: { label?: Text, hint?: Text } }
+steps.<id>.inputs?:  { <input id>:  { label?: Text, hint?: Text } }
 ```
 
 The quest keeps its own words for every other guide: an interface that is not the game says a step in neutral words
@@ -39,11 +41,14 @@ without a second copy of the quest.
 
 ## Rules
 
-- `onboarding.v3-field` (error): `only`, or a step's `title` or `hint`, in a file that declares 0.1 or 0.2. Fix: declare `alta.onboarding/0.3`.
+- `onboarding.v3-field` (error): `only`, or a step's `title`, `hint`, `choices` or `inputs`, in a file that declares 0.1 or 0.2. Fix: declare `alta.onboarding/0.3`.
 - `beat.only` (error): `only` on a beat that is not a quest beat, empty, repeated, naming a step that is not one of
   the quest's, out of the quest's order, or a key of `steps` not in `only`. Fix: list step ids of the quest in its
   order.
 - `beat.step-title` (error): a step's `title` that is not a text with English. Fix: `{ "en": "…", "fr": "…" }`.
+- `beat.step-choice` (error): a step's `choices` naming a choice the quest's step does not have, or without a `label`
+  or `hint` text. Fix: use a choice id of that step, with texts.
+- `beat.step-input` (error): the same for `inputs`. Fix: use an input id of that step, with texts.
 
 ## Compatibility
 
@@ -52,7 +57,7 @@ declared 0.3. A reader of 0.2 refuses a 0.3 file (unknown schema string), as the
 
 ## Security and privacy
 
-Nothing new runs: `only` hides steps from a guide and `title`/`hint` are words; it adds no executor, check or route, and proves nothing.
+Nothing new runs: `only` hides steps from a guide and `title`, `hint`, `choices` and `inputs` are words (a field keeps its rules and where it is saved); it adds no executor, check or route, and proves nothing.
 
 ## How it is shown
 
@@ -80,4 +85,6 @@ None.
 
 ## Changes during comment
 
-None.
+- `steps.<id>.choices.<choice id>` and `steps.<id>.inputs.<input id>` (`label`, `hint`): a guide rewords the choices
+  and the fields of a step too, not only its title and hint (an interface with its own register could not say its
+  choices otherwise). Additive, inside 0.3 (not released yet); rules `beat.step-choice`, `beat.step-input`.

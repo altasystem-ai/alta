@@ -10,6 +10,7 @@ import { SECTIONS, liveStep, secretStep, type Section } from "./kitchen";
 import { signinLive } from "./signin";
 import { wholeQuest } from "./whole";
 import { railPage } from "./rail";
+import { panelPage } from "./panel";
 import { journeyEl } from "./journey";
 export { h };
 
@@ -50,11 +51,11 @@ export const FIXTURES: Record<string, Mount> = {
   quest(provider, p) {
     stage(provider).append(wholeQuest(p));
   },
-  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server). */
+  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server; &line=plain). */
   "journey-live"(provider, p) {
     if (p.q.get("register")) provider.setAttribute("register", p.q.get("register")!);
     if (p.q.get("words")) provider.setAttribute("words", p.q.get("words")!);
-    stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, journeyEl(p, { play: true, fail: p.q.has("fail") })));
+    stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, journeyEl(p, { play: true, fail: p.q.has("fail"), ...(p.q.get("line") === "plain" ? { line: "plain" as const } : {}) })));
   },
   /** A step played live: ?c=step&scenario=ok|fail|... */
   step(provider, p) {
@@ -86,6 +87,8 @@ export const PAGES: Record<string, Mount> = {
   },
   /** The approved rail mock, rebuilt from the components (the owner's review page). */
   rail: railPage,
+  /** The panel on demand: the guide talks, the panel opens when a step needs the person. */
+  panel: panelPage,
   /** Swatches, the type scale, radii and the motion patterns, played on demand. */
   tokens(provider, p) {
     const s = stage(provider);

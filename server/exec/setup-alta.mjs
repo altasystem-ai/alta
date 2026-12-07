@@ -31,6 +31,10 @@ import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_WORDS, STATUS_WORDS, SUBSTEPS, alt
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
+import { world } from "../lib/charts.mjs";
+import { core } from "../lib/core.mjs";
+
+const N = await core("charts/needs.ts");
 
 /** The bot token was given once (the first Telegram step, or an earlier run) and the engine reads it from the login
  *  keychain: attributes only here (no -w), the secret is never read by the game. Never on a test machine's keychain. */
@@ -47,13 +51,28 @@ const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-
 const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
 
+/**
+ * The channel the agents part sets up: the step's own, else the channel the world is bound to (alta-chart §4a): the
+ * owner's default, else a channel provider an installed chart is bound to, else the game's own inbox (`none`). A
+ * Telegram group given with the step chooses Telegram. Never a channel the owner did not choose.
+ */
+export function channelOf(a) {
+  if (a?.channel || a?.part !== "agents") return a?.channel;
+  // A Telegram group given at this step is the owner choosing Telegram here.
+  if (typeof a.telegram === "string" && a.telegram.startsWith("-100")) return "telegram";
+  const w = world();
+  const id = w.owner?.channel ?? N.providersOf("channel").find(p => w.connected.includes(p.id))?.id ?? "world";
+  return N.provider(id)?.word ?? "none";
+}
+
 /** The engine's argv after the program (and alta-step's own path when Python runs it). */
 export function stepArgs(mode, a, answersFile = null, secrets = false) {
   const v = [a.part, mode, "--json"];
   if (a.steps) v.push("--steps", a.steps);
   if (a.with) v.push("--with", a.with);
   if (a.model) v.push("--model", a.model);
-  if (a.channel) v.push("--channel", a.channel);
+  const channel = channelOf(a);
+  if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
   if (answersFile) v.push("--answers", answersFile);
   if (secrets) v.push("--secrets-stdin");
@@ -202,7 +221,7 @@ const make = id => {
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
-        ...(a.part === "agents" && a.channel !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
+        ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
       if (mode === "apply") {
         out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; the game never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien." } };

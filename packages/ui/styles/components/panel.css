@@ -1,0 +1,240 @@
+/* The panel on demand (docs/ui/COMPONENTS.md §1, mode on-demand) and the brief density of the elements a step hosts,
+   then <alta-terminal>. Tokens only, :where() only, in @layer aui.base; movement only in @layer aui.motion below.
+   The approved direction: closed while the guide talks; one step, one sentence, one action; the rest folded. */
+@layer aui.base {
+  /* ------------------------------------------------------------------ the rail, on demand */
+
+  /* Closed: moved out past its edge, the chip stays in sight (placed from the rail's own edge, so it needs no other
+     box). Its parts are inert while it is closed. */
+  :where([data-aui="quest-rail"][data-mode="on-demand"]) {
+    gap: var(--aui-space-5); padding-top: var(--aui-space-7);
+    transition: width var(--aui-dur-slow) var(--aui-ease-standard), translate var(--aui-dur-slow) var(--aui-ease-standard), box-shadow var(--aui-dur-slow) var(--aui-ease-standard);
+  }
+  :where([data-aui="quest-rail"][data-mode="on-demand"][data-layout="side"][data-panel="closed"]) { translate: 100% 0; box-shadow: none; }
+  :where([data-aui="quest-rail"][data-mode="on-demand"][data-layout="side"][data-side="start"][data-panel="closed"]) { translate: -100% 0; }
+  :where([data-aui="quest-rail"][data-mode="on-demand"][data-layout="sheet"][data-panel="closed"]) { translate: 0 100%; animation: none; }
+  :where([data-aui="quest-rail"][data-mode="on-demand"][data-panel="closed"]) > :where([data-part="header"], [data-part="body"], [data-part="footer"]) {
+    visibility: hidden; transition: visibility var(--aui-dur-slow) step-end;
+  }
+
+  /* Brief header: the quest's name, the marks, close. */
+  :where([data-aui="quest-rail"][data-mode="on-demand"]) > :where([data-part="header"]) :where([data-part="marks"]) {
+    margin-inline-start: auto; display: flex; align-items: center; gap: 5px;
+  }
+  :where([data-aui="quest-rail"][data-mode="on-demand"][data-view="chain"]) > :where([data-part="header"]) :where([data-part="marks"]) { display: none; }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="marks"]) > :where([data-part="mark"]) {
+    display: block; width: 9px; height: 9px; box-sizing: border-box; border: 1.25px solid var(--aui-color-line-strong);
+    border-radius: var(--aui-radius-none);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="mark"][data-state="done"]) { background: var(--aui-color-ink); border-color: var(--aui-color-ink); }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="mark"][data-state="current"]) {
+    border-color: var(--aui-color-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--aui-color-accent) 25%, transparent);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="mark"][data-state="skipped"]) { border-style: dashed; }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]) {
+    display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-inline-end: calc(-1 * var(--aui-space-2));
+    border: 0; background: none; color: var(--aui-color-muted); cursor: pointer; border-radius: var(--aui-radius-sm);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]):hover { color: var(--aui-color-ink); background: var(--aui-chip-bg); }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]) > span { position: relative; width: 12px; height: 12px; }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]) > span::before,
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]) > span::after {
+    content: ""; position: absolute; inset-inline-start: 50%; inset-block: -1px; width: 1.5px; margin-inline-start: -.75px; background: currentColor; transform: rotate(45deg);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="header"]) :where([data-part="close"]) > span::after { transform: rotate(-45deg); }
+
+  /* The foot: where it is, and every step. */
+  :where([data-aui="quest-rail"][data-mode="on-demand"]) > :where([data-part="footer"]) {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--aui-space-3);
+    padding-top: var(--aui-space-4); font-size: var(--aui-text-xs); color: var(--aui-color-muted);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="footer"]) :where([data-part="all-steps"]) { font-size: var(--aui-text-xs); }
+
+  /* The chip: a run going while the panel is closed, at the top of the screen beside the rail's edge. */
+  :where([data-aui="quest-rail"]) > :where([data-part="run-chip"]) {
+    position: absolute; inset-block-start: var(--aui-space-8); inset-inline-end: calc(100% + var(--aui-space-5));
+    display: grid; gap: var(--aui-space-2); width: 300px; box-sizing: border-box; padding: var(--aui-space-3) var(--aui-space-4);
+    border: var(--aui-border) solid var(--aui-card-line); border-radius: var(--aui-radius-lg);
+    background: var(--aui-rail-bg); color: var(--aui-rail-ink); box-shadow: var(--aui-shadow-2);
+    -webkit-backdrop-filter: blur(var(--aui-blur)); backdrop-filter: blur(var(--aui-blur));
+    font: inherit; text-align: start; cursor: pointer; visibility: visible;
+  }
+  :where([data-aui="quest-rail"][data-side="start"]) > :where([data-part="run-chip"]) { inset-inline-end: auto; inset-inline-start: calc(100% + var(--aui-space-5)); }
+  :where([data-aui="quest-rail"][data-layout="sheet"]) > :where([data-part="run-chip"]) { inset-block-start: auto; inset-block-end: calc(100% + var(--aui-space-4)); inset-inline-end: var(--aui-space-4); width: min(300px, calc(100vw - 2 * var(--aui-space-4))); }
+  :where([data-aui="quest-rail"]) > :where([data-part="run-chip"]):hover { border-color: var(--aui-color-line-strong); }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-head"]) { display: flex; gap: var(--aui-space-3); font-size: var(--aui-text-sm); font-weight: var(--aui-weight-normal); }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-title"]) { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-percent"]) { color: var(--aui-color-accent); font-variant-numeric: tabular-nums; }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-bar"]) { position: relative; display: block; height: 3px; background: var(--aui-color-line); overflow: hidden; }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-fill"]) {
+    position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--aui-progress, 0%); background: var(--aui-color-accent);
+    transition: width var(--aui-dur-progress) var(--aui-ease-standard);
+  }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-bar"][data-progress="unknown"]) :where([data-part="chip-fill"]) { width: 30%; }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-line"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+
+  /* The seal: the step proven, what the quest unlocked (at its end), the panel closing. */
+  :where([data-aui="quest-rail"]) :where([data-part="seal"]) { display: flex; flex-direction: column; gap: var(--aui-space-4); }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-head"]) { display: flex; align-items: center; gap: var(--aui-space-3); }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-mark"]) {
+    flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--aui-step-mark-radius);
+    background: var(--aui-seal-bg); color: var(--aui-seal-ink);
+  }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-mark"])::after {
+    content: ""; width: 10px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-title"]) {
+    margin: 0; font-family: var(--aui-font-display); font-size: var(--aui-text-2xl); line-height: var(--aui-leading-tight);
+    font-weight: var(--aui-title-weight); letter-spacing: var(--aui-tracking-title);
+  }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-text"]) { margin: 0; color: var(--aui-color-ink-soft); }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-label"]) {
+    font-size: var(--aui-text-2xs); letter-spacing: var(--aui-tracking-eyebrow); text-transform: uppercase; color: var(--aui-color-muted);
+  }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-bar"]) { position: relative; display: block; height: 2px; margin-top: var(--aui-space-2); background: var(--aui-color-line); overflow: hidden; }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-fill"]) { position: absolute; inset: 0; background: var(--aui-color-ink); transform-origin: left; }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-note"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+
+  /* ------------------------------------------------------------------ the chain, brief */
+
+  :where([data-aui="step-chain"]) > :where([data-part="brief"]) { display: flex; flex-direction: column; gap: var(--aui-space-4); }
+  :where([data-aui="step-chain"]) :where([data-part="brief-title"]) {
+    margin: 0; font-family: var(--aui-font-display); font-size: var(--aui-text-2xl); line-height: var(--aui-leading-tight);
+    font-weight: var(--aui-title-weight); letter-spacing: var(--aui-tracking-title); color: var(--aui-color-ink);
+  }
+  :where([data-aui="step-chain"]) :where([data-part="brief-lead"]) { margin: 0; color: var(--aui-color-ink-soft); }
+  /* A proof read after a run says itself only when it needs the person. */
+  :where([data-aui="step-chain"]) > :where([data-part="brief"]) :where([data-part="proof"]):where([data-state="unread"], [data-state="checking"], [data-state="pass"], [data-state="word"]) { display: none; }
+
+  /* ------------------------------------------------------------------ the brief density of a step's elements */
+
+  :where([data-aui="plan-card"][data-density="brief"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-4); padding: 0; border: 0; background: none; box-shadow: none;
+  }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="lead"]) { margin: 0; color: var(--aui-color-ink-soft); line-height: var(--aui-leading); }
+  :where([data-aui="plan-card"][data-density="brief"]) > :where([data-part="foot"]),
+  :where([data-aui="plan-card"][data-density="brief"]) > div:not([data-part]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-4); }
+  :where([data-aui="plan-card"]) :where([data-part="facts"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="plan-card"]) :where([data-part="notice"]) { margin: calc(-1 * var(--aui-space-2)) 0 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="details"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); margin-top: calc(-1 * var(--aui-space-2)); }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="details"])[hidden] { display: none; }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="rows"]) { margin: 0; padding: 0; list-style: none; }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="row"]) {
+    display: flex; justify-content: space-between; gap: var(--aui-space-3); padding: 11px 0;
+    border-top: var(--aui-border) solid var(--aui-color-line); font-size: var(--aui-text-sm);
+  }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="row-what"]) { color: var(--aui-color-muted); text-align: end; }
+  :where([data-aui="plan-card"]) :where([data-part="other-way"]) { align-self: flex-start; }
+
+  :where([data-aui="agreement"][data-density="brief"]) { display: contents; }
+
+  /* The run, briefly: the bar, the minutes left and the percentage, its parts. */
+  :where([data-aui="run-progress"][data-density="brief"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); }
+  :where([data-aui="run-progress"][data-density="brief"][data-state="idle"]) { display: none; }
+  :where([data-aui="run-progress"]) :where([data-part="meta"]) { display: flex; gap: var(--aui-space-3); font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="run-progress"]) :where([data-part="meta"]) :where([data-part="percent"]) { margin-inline-start: auto; color: var(--aui-color-ink); font-variant-numeric: tabular-nums; }
+  :where([data-aui="run-progress"]) :where([data-part="parts"]) { display: grid; gap: var(--aui-space-2); margin: var(--aui-space-1) 0 0; padding: 0; list-style: none; font-size: var(--aui-text-md); }
+  :where([data-aui="run-progress"]) :where([data-part="part"]) { display: flex; align-items: center; gap: var(--aui-space-3); }
+  :where([data-aui="run-progress"]) :where([data-part="part"])::before {
+    content: ""; flex: none; width: 10px; height: 10px; box-sizing: border-box; border: 1.25px solid var(--aui-color-line-strong); border-radius: var(--aui-radius-none);
+  }
+  :where([data-aui="run-progress"]) :where([data-part="part"][data-state="done"])::before { background: var(--aui-color-ok); border-color: var(--aui-color-ok); }
+  :where([data-aui="run-progress"]) :where([data-part="part"][data-state="running"])::before { border-color: var(--aui-color-accent); }
+  :where([data-aui="run-progress"]) :where([data-part="part"][data-state="todo"]) { color: var(--aui-color-muted); }
+  :where([data-aui="run-progress"]) :where([data-part="close-hint"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="run-progress"][data-density="brief"]) :where([data-part="fail"]) { margin: 0; color: var(--aui-color-bad); line-height: var(--aui-leading); }
+  :where([data-aui="run-progress"]) :where([data-part="nothing"]) { margin: calc(-1 * var(--aui-space-1)) 0 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="run-progress"][data-density="brief"]) :where([data-part="terminal"])[hidden] { display: none; }
+
+  /* The choice, briefly: one row each, a round mark, the recommended one said, Continue. */
+  :where([data-aui="choice-group"][data-density="brief"]) { display: flex; flex-direction: column; gap: var(--aui-space-4); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="group"]) { display: flex; flex-direction: column; gap: 0; }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice"]) {
+    display: flex; align-items: flex-start; gap: var(--aui-space-3); width: 100%; min-height: 0; padding: 14px 0; margin: 0;
+    border: 0; border-top: var(--aui-border) solid var(--aui-color-line); border-radius: 0; background: none; box-shadow: none;
+    color: var(--aui-color-ink); text-align: start; font: inherit; cursor: pointer;
+  }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice"]):last-child { border-bottom: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="medallion"]) {
+    flex: none; width: 16px; height: 16px; margin-top: 3px; box-sizing: border-box; border-radius: 50%;
+    border: 1.5px solid var(--aui-color-line-strong); background: none;
+  }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice"][aria-checked="true"]) :where([data-part="medallion"]) { border: 5px solid var(--aui-color-accent); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice-text"]) { display: grid; gap: 2px; flex: 1 1 auto; }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice-label"]) { font-size: var(--aui-text-md); font-weight: var(--aui-weight-normal); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice-hint"], [data-part="choice-why"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="tag"]) {
+    flex: none; align-self: flex-start; margin-top: 4px; padding: 0; background: none; border: 0; font-size: var(--aui-text-2xs);
+    letter-spacing: var(--aui-tracking-eyebrow); text-transform: uppercase; color: var(--aui-color-accent);
+  }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="choice"][data-state="off"]) { cursor: not-allowed; color: var(--aui-color-muted); }
+  :where([data-aui="choice-group"][data-density="brief"]) :where([data-part="tick"]) { display: none; }
+  :where([data-aui="choice-group"]) :where([data-part="continue"]) { align-self: flex-start; }
+
+  /* The sign-in, briefly. */
+  :where([data-aui="signin"][data-density="brief"]) { display: flex; flex-direction: column; gap: var(--aui-space-4); padding: 0; border: 0; background: none; }
+  :where([data-aui="signin"]) :where([data-part="waiting-you"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="signin"]) :where([data-part="phone-toggle"]) {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: var(--aui-space-2); padding: var(--aui-space-1) 0;
+    border: 0; background: none; color: var(--aui-color-muted); font: inherit; font-size: var(--aui-text-sm); cursor: pointer;
+  }
+  :where([data-aui="signin"]) :where([data-part="phone"]) { display: flex; align-items: center; gap: var(--aui-space-4); }
+  :where([data-aui="signin"]) :where([data-part="phone"])[hidden] { display: none; }
+  /* A QR code is read on white, whatever the theme. */
+  :where([data-aui="signin"]) :where([data-part="qr"]) { flex: none; width: 152px; height: 152px; background: var(--aui-qr-bg); }
+  :where([data-aui="signin"]) :where([data-part="qr"]) svg { display: block; width: 100%; height: 100%; fill: var(--aui-qr-ink); }
+  :where([data-aui="signin"]) :where([data-part="phone-lead"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+
+  /* The disclosures of the brief card: a small chevron that turns. */
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="details-toggle"]),
+  :where([data-aui="run-progress"][data-density="brief"]) :where([data-part="log-toggle"]),
+  :where([data-aui="signin"]) :where([data-part="phone-toggle"]) {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: var(--aui-space-2);
+    padding: var(--aui-space-1) 0; border: 0; background: none; color: var(--aui-color-muted); font: inherit; font-size: var(--aui-text-sm); cursor: pointer;
+  }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="details-toggle"])::before,
+  :where([data-aui="run-progress"][data-density="brief"]) :where([data-part="log-toggle"])::before,
+  :where([data-aui="signin"]) :where([data-part="phone-toggle"])::before {
+    content: ""; width: 6px; height: 6px; border-inline-end: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg);
+    transition: transform var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui="plan-card"][data-density="brief"]) :where([data-part="details-toggle"][aria-expanded="true"])::before,
+  :where([data-aui="run-progress"][data-density="brief"]) :where([data-part="log-toggle"][aria-expanded="true"])::before,
+  :where([data-aui="signin"]) :where([data-part="phone-toggle"][aria-expanded="true"])::before { transform: rotate(45deg); }
+
+  /* ------------------------------------------------------------------ <alta-terminal> */
+
+  :where([data-aui="terminal"]) {
+    display: flex; flex-direction: column; min-width: 0; border-radius: var(--aui-radius-md); overflow: hidden;
+    background: var(--aui-terminal-bg); color: var(--aui-terminal-ink); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6;
+    border: var(--aui-border) solid var(--aui-terminal-line);
+  }
+  :where([data-aui="terminal"][hidden]) { display: none; }
+  :where([data-aui="terminal"]) > :where([data-part="head"]) {
+    display: flex; align-items: baseline; gap: var(--aui-space-2); padding: var(--aui-space-2) var(--aui-space-3);
+    border-bottom: var(--aui-border) solid var(--aui-terminal-line);
+  }
+  :where([data-aui="terminal"]) :where([data-part="prompt"]) { color: var(--aui-terminal-prompt); user-select: none; }
+  :where([data-aui="terminal"]) :where([data-part="command"]) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font: inherit; color: var(--aui-terminal-ink); background: none; padding: 0; }
+  :where([data-aui="terminal"]) :where([data-part="copy"]) { flex: none; font-family: var(--aui-font-body); font-size: var(--aui-text-xs); }
+  :where([data-aui="terminal"]) > :where([data-part="output"]) {
+    margin: 0; padding: var(--aui-space-2) var(--aui-space-3); list-style: none; max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  :where([data-aui="terminal"]) :where([data-part="line"], [data-part="empty"]) { flex: none; font-size: inherit; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--aui-terminal-soft); }
+  :where([data-aui="terminal"]) :where([data-part="line"][data-mark="ok"]) { color: var(--aui-color-ok); }
+  :where([data-aui="terminal"]) :where([data-part="line"][data-mark="fail"]) { color: var(--aui-color-bad); }
+  :where([data-aui="terminal"]) :where([data-part="line"][data-mark="warn"]) { color: var(--aui-color-warn); }
+  :where([data-aui="terminal"]) :where([data-part="line"][data-mark="cmd"]) { color: var(--aui-terminal-ink); }
+  :where([data-aui="terminal"]) :where([data-part="link"]) { text-decoration: underline; text-underline-offset: 2px; }
+  :where([data-aui="terminal"]) :where([data-part="empty"]) { color: var(--aui-color-muted); }
+}
+
+@layer aui.motion {
+  @keyframes aui-seal-count { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  :where([data-aui="quest-rail"]) :where([data-part="seal-fill"]) { animation: aui-seal-count var(--aui-seal-ms) linear both; }
+  :where([data-aui="quest-rail"][data-panel="sealing"]) :where([data-part="seal"]) { animation: aui-enter var(--aui-dur-base) var(--aui-ease-enter) both; }
+  :where([data-aui="signin"]) :where([data-part="waiting-you"]) { animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite; }
+  :where([data-aui="run-progress"]) :where([data-part="part"][data-state="running"])::before { animation: aui-pulse var(--aui-dur-pulse) ease-in-out infinite; }
+  :where([data-aui="quest-rail"]) :where([data-part="chip-bar"][data-progress="unknown"]) :where([data-part="chip-fill"]) { animation: aui-sweep var(--aui-dur-sweep) linear infinite; }
+}

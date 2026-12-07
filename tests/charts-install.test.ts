@@ -81,7 +81,7 @@ describe("the server installs a chart", () => {
     let g = await game();
     expect(g.charts).toEqual({ "video-editor": "0.2.0" });
     const q = quest(g, "core.video-editor.install");
-    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "part-agent", "part-watch", "ready-1"]);
+    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "part-bind-need-mind", "part-agent", "part-watch", "ready-1"]);
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
 
     const agent = await runStep("core.video-editor.install", "part-agent");
@@ -131,7 +131,7 @@ describe("the server installs a chart", () => {
       writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
       const plan = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base);
       expect(plan.code, plan.err).toBe(0);
-      expect(plan.out).toMatch(/parts:\n {2}agent +agent\.create/);
+      expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent +agent\.create/);
       expect(plan.out).toMatch(/Nothing changed/);
       expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
 

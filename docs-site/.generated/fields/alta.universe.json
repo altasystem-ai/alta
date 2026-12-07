@@ -1738,6 +1738,22 @@
      "description": "The line under the step, in place of the quest's hint (0.3)."
     },
     {
+     "name": "steps.<id>.choices",
+     "anchor": "beat-steps-choices",
+     "depth": 1,
+     "type": "map of object",
+     "required": false,
+     "description": "What this guide calls the step's choices, by choice id, in place of the quest's words (0.3)."
+    },
+    {
+     "name": "steps.<id>.inputs",
+     "anchor": "beat-steps-inputs",
+     "depth": 1,
+     "type": "map of object",
+     "required": false,
+     "description": "What this guide calls the fields the step asks, by input id, in place of the quest's words (0.3)."
+    },
+    {
      "name": "stops",
      "anchor": "beat-stops",
      "depth": 0,

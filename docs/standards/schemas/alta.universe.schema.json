@@ -1296,6 +1296,25 @@
       ],
       "description": "A universe: the words, colours, art and texts that dress the same game. Data only: no code, no address."
     },
+    "words": {
+      "description": "A guide's own words for a step's choices or fields, by id (0.3).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/textRequired",
+            "description": "The label of this choice or field in this guide, in place of the quest's."
+          },
+          "hint": {
+            "$ref": "#/$defs/textRequired",
+            "description": "The line under this choice or field in this guide, in place of the quest's."
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      }
+    },
     "beat": {
       "type": "object",
       "properties": {
@@ -1388,6 +1407,14 @@
               "hint": {
                 "$ref": "#/$defs/text",
                 "description": "The line under the step, in place of the quest's hint (0.3)."
+              },
+              "choices": {
+                "$ref": "#/$defs/words",
+                "description": "What this guide calls the step's choices, by choice id, in place of the quest's words (0.3)."
+              },
+              "inputs": {
+                "$ref": "#/$defs/words",
+                "description": "What this guide calls the fields the step asks, by input id, in place of the quest's words (0.3)."
               }
             }
           },

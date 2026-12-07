@@ -27,6 +27,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | Attribut | Sur | Valeurs |
 |---|---|---|
 | `data-columns` | l'élément | `1`, `2`, `3` |
+| `data-density` | l'élément | `brief` |
 | `data-state` | `choice` | `available`, `recommended`, `picked`, `dimmed`, `off` |
 | `data-off` | `choice` | `resources`, `host`, `os`, `hosted` |
 | `data-short` | `choice` | libre |
@@ -43,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note`
+`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
 
 ## Emplacements
 
@@ -61,7 +62,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`choice.`
+`choice.` · `panel.continue`
 
 ## Fichiers
 

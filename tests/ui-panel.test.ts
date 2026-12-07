@@ -1,0 +1,130 @@
+// The panel on demand (packages/ui-core/src/flows/panel.ts): when it opens and closes, the seal and what waits for its
+// end, what a run or a sign-in needs of the person, a run's parts and minutes left, and the terminal's lines (secrets
+// masked, emphasis, links).
+import { describe, expect, it } from "vitest";
+import {
+  ASKS, PANEL, maskLine, minutesLeftOf, panelMachine, runNeed, signinNeed, subSteps, terminalMark, terminalPieces,
+  type PanelE, type PanelS, type RunS, type SigninS,
+} from "../packages/ui-core/src/index";
+import { trace } from "../packages/ui-core/src/machine";
+import type { PlanCard } from "../core/runs/card";
+
+const S0 = panelMachine.initial({});
+const steps = (events: PanelE[], from: PanelS = S0) => trace(panelMachine, from, events);
+const play = (events: PanelE[], from: PanelS = S0) => steps(events, from).at(-1)!.s;
+const need = (step: string, n: PanelS["need"]): PanelE => ({ type: "need", step, need: n });
+
+describe("panel: when it opens", () => {
+  it("starts closed; opens only for what asks the person (agree, choose, input, failed), in the brief view", () => {
+    expect([S0.state, S0.need, S0.view, S0.sealMs]).toEqual(["closed", "none", "brief", PANEL.sealMs]);
+    expect(ASKS).toEqual(["agree", "choose", "input", "failed"]);
+    for (const n of ASKS) expect(play([need("base", n)])).toMatchObject({ state: "open", need: n, step: "base", view: "brief" });
+    expect(play([need("base", "none")]).state).toBe("closed");
+  });
+  it("a run going closes it (the chip keeps the progress in sight), unless the person opened it", () => {
+    expect(play([need("base", "agree"), need("base", "running")]).state).toBe("closed");
+    expect(play([need("base", "agree"), need("base", "running"), { type: "open" }]).state).toBe("open");
+    expect(play([need("base", "agree"), { type: "open", view: "chain" }, need("base", "running")]).state).toBe("open");
+  });
+  it("the person closes it: closed until the next ask; the views swap and opening by hand is remembered", () => {
+    const s = play([need("base", "agree"), { type: "close" }]);
+    expect([s.state, s.byPerson]).toEqual(["closed", false]);
+    expect(play([need("machine", "choose")], s).state).toBe("open");
+    expect(play([{ type: "view", view: "chain" }])).toMatchObject({ state: "open", view: "chain", byPerson: true });
+  });
+});
+
+describe("panel: the seal", () => {
+  it("done shows the seal for its time (an effect), then closes", () => {
+    const t = steps([need("base", "running"), need("base", "done")]);
+    const sealing = t.at(-1)!;
+    expect(sealing.s.state).toBe("sealing");
+    expect(sealing.fx).toEqual([{ type: "seal", id: sealing.s.seal, ms: PANEL.sealMs }]);
+    expect(play([{ type: "sealed", id: sealing.s.seal }], sealing.s)).toMatchObject({ state: "closed", need: "none" });
+  });
+  it("a seal of 0 ms stays until closed; an old seal's timer is ignored", () => {
+    const t = steps([need("base", "done")], panelMachine.initial({ sealMs: 0 })).at(-1)!;
+    expect([t.s.state, t.fx ?? []]).toEqual(["sealing", []]);
+    expect(play([{ type: "sealed", id: t.s.seal - 1 }], t.s).state).toBe("sealing");
+    expect(play([{ type: "close" }], t.s).state).toBe("closed");
+  });
+  it("what the next step asks waits for the seal's end, then opens after a short gap", () => {
+    const sealing = play([need("base", "done"), need("machine", "agree")]);
+    expect(sealing).toMatchObject({ state: "sealing", step: "base", pending: { step: "machine", need: "agree" } });
+    const t = steps([{ type: "sealed", id: sealing.seal }], sealing).at(-1)!;
+    expect(t.s).toMatchObject({ state: "closed", step: "machine", need: "agree" });
+    expect(t.fx).toEqual([{ type: "reopen", id: t.s.seal, ms: PANEL.gapMs }]);
+    expect(play([{ type: "reopen", id: t.s.seal }], t.s)).toMatchObject({ state: "open", view: "brief" });
+    // A next step that only runs does not open it.
+    const run = play([{ type: "sealed", id: play([need("base", "done"), need("machine", "running")]).seal }], play([need("base", "done"), need("machine", "running")]));
+    expect(run).toMatchObject({ state: "closed", need: "running" });
+  });
+});
+
+describe("panel: what a step needs", () => {
+  const r = (state: RunS["state"], more: Partial<RunS> = {}) => ({ state, ...more }) as RunS;
+  it("a run: planned asks to agree, going runs, failed fails, done seals; a late proof asks", () => {
+    expect(runNeed(undefined)).toBe("none");
+    expect(runNeed(r("planned"))).toBe("agree");
+    expect(runNeed(r("running"))).toBe("running");
+    expect(runNeed(r("waiting"))).toBe("running");
+    expect(runNeed(r("failed"))).toBe("failed");
+    expect(runNeed(r("plan-error"))).toBe("failed");
+    expect(runNeed(r("done"))).toBe("done");
+    expect(runNeed(r("proving", { proof: "late" }))).toBe("input");
+  });
+  it("a sign-in: waiting for the person is input, checking runs, failed or expired fails", () => {
+    const si = (state: SigninS["state"]) => ({ state }) as SigninS;
+    expect(signinNeed(si("waiting"))).toBe("input");
+    expect(signinNeed(si("checking"))).toBe("running");
+    expect(signinNeed(si("expired"))).toBe("failed");
+    expect(signinNeed(si("done"))).toBe("done");
+  });
+});
+
+describe("panel: a run, briefly", () => {
+  const card = {
+    title: "Prepare your Mac", items: [
+      { name: "Homebrew" }, { name: "Git, Python 3.13" }, { name: "Node" }, { name: "Command line tools", done: true },
+    ],
+  } as unknown as PlanCard;
+  it("the part the line names runs, those before are done, an item already there is done", () => {
+    expect(subSteps(card, "Installing Git and Python 3.13", 40).map(p => p.state)).toEqual(["done", "running", "todo", "done"]);
+  });
+  it("without a name in the line, the percentage says how far; ended: all done; no items: nothing", () => {
+    expect(subSteps(card, "Working", 70).map(p => p.state)).toEqual(["done", "done", "running", "done"]);
+    expect(subSteps(card, "", undefined, "en", true).every(p => p.state === "done")).toBe(true);
+    expect(subSteps(undefined, "x", 10)).toEqual([]);
+  });
+  it("minutes left: from the time gone and the percentage, never too early", () => {
+    expect(minutesLeftOf(60_000, 50)).toBe(1);
+    expect(minutesLeftOf(120_000, 25)).toBe(6);
+    expect(minutesLeftOf(2_000, 50)).toBeUndefined();
+    expect(minutesLeftOf(60_000, undefined)).toBeUndefined();
+    expect(minutesLeftOf(60_000, 100)).toBeUndefined();
+  });
+});
+
+describe("panel: the terminal's lines", () => {
+  it("masks keys, tokens, a password after `password=`, a bearer, a code in a link's query", () => {
+    expect(maskLine("export ANTHROPIC_API_KEY=sk-ant-abcdefghijklmnop123")).not.toContain("abcdefghijklmnop");
+    expect(maskLine("token ghp_abcdefghijklmnopqrstuvwxyz0123")).not.toContain("ghp_");
+    expect(maskLine("password=hunter2 next")).toBe("password=••• next");
+    expect(maskLine("Authorization: Bearer abc.def")).not.toContain("abc.def");
+    expect(maskLine("open https://claude.ai/oauth?code=XYZ123&client_id=demo")).toBe("open https://claude.ai/oauth?code=•••&client_id=demo");
+    expect(maskLine("123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw0")).toBe("•••");
+    expect(maskLine("==> Installing Node")).toBe("==> Installing Node");
+  });
+  it("the emphasis: ok, fail, warn, a command, plain", () => {
+    expect(terminalMark("OK    gh 2.71")).toBe("ok");
+    expect(terminalMark("curl: (6) Could not resolve host: github.com")).toBe("fail");
+    expect(terminalMark("Error: no space left")).toBe("fail");
+    expect(terminalMark("Warning: old version")).toBe("warn");
+    expect(terminalMark("$ brew install node")).toBe("cmd");
+    expect(terminalMark("==> Fetching")).toBe("plain");
+  });
+  it("links: only http and https, as pieces", () => {
+    expect(terminalPieces("see https://a.b/c then")).toEqual([{ text: "see " }, { text: "https://a.b/c", link: true }, { text: " then" }]);
+    expect(terminalPieces("file:///etc/passwd")).toEqual([{ text: "file:///etc/passwd" }]);
+  });
+});

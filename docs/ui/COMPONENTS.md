@@ -74,6 +74,28 @@ library: `rail.toggle()`, `rail.focusCurrent()`.
 **Game.** Replaces `#guide`'s floating card and the quest window. `client/hud` listens to `alta-rail-size` and sets
 `--rail-w` so the world's centre and the HUD move out from under it. Collapsed by default during a cutscene.
 
+**On demand** (`mode="on-demand"`). The panel is closed while the guide talks and opens only when the step in front
+needs the person: an agreement, a choice, something to type or open, a failure (`panelMachine` of
+`@altasystem/ui-core`, the step's need given by the chain's `alta-step-need`). While a run goes it closes and a chip
+(`run-chip`: the step's title, the percentage, the part now, the minutes left) keeps the progress in sight; the chip
+opens it again. A step proven shows the seal (`seal`: the mark, the title, and the unlocks when the quest is
+complete) for `seal` ms (default 2500, `0`: until closed), then closes; what the next step asks opens after it. Data:
+`data-mode`, `data-panel="closed | open | sealing"`, `data-need="none | agree | choose | input | failed | running |
+done"`, `data-view="brief | chain"`. Header: the quest's name, one small square per step (`marks`, `mark` with
+`data-state="done | current | next | skipped"`) and `close` (Escape too). Footer: `step-count` ("Step 2 of 6") and
+`all-steps`, which shows every step (`data-view="chain"`, the only view with the size control). The step's `hint` is
+not in the panel: the `alta-panel` event `{ state, need, step, view, hint }` gives it to the guide's bubble, and the
+chain gets `voice="outside"`. `open()`, `close()`; `chainElement` hosts a chain from elsewhere (the journey).
+
+**Brief density** (`density="brief"`, set by the panel on the chain, which passes it to what it hosts). The step to
+do now only: its title, one sentence, one primary action with its size and duration beside it (`facts`), the card's
+`notice` under it, the rest under "Details" (the items, the other way such as a Terminal window, what it changes, the
+undo, the exact command in an `alta-terminal`). A run: a bar, the minutes left and the percentage, its parts (`parts`,
+`part` with `data-state="done | running | todo"`), "Show log" folded; failed: one sentence, "Nothing was changed."
+when the result says `changed: false`, Try again, and "What OpenClaw said" folded. A choice: one row each, the
+recommended one said, one Continue. A sign-in: "Open …", the code and Done, "Waiting for you", and a QR code of the
+link behind "Use your phone instead".
+
 ## 2. StepChain `alta-step-chain` (MVP)
 
 **Purpose.** The vertical list of a quest's steps: done steps folded with a filled square, the current one open
@@ -93,6 +115,11 @@ everything the inner components emit bubbles through.
 
 **Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
 step the person reopened to read), `answers` prop, `host` prop.
+
+**Line.** The current step's line (`why`, else its `hint`) is the guide's: an `alta-narrator-line` (`step-why`) with
+the guide's name, avatar and typing. `line="plain"` says it as a plain sentence instead (`p` part `step-why`, no
+name, no avatar, no typing; `data-line="plain"` on the host), for an interface with no narrator. `voice="outside"`
+leaves the hint out (a guide says it elsewhere).
 
 **Parts.** `list`, `step`, `mark` (the square), `connector` (the line between marks), `step-head`, `step-title`,
 `step-value` (the chosen answer, shown on a folded step), `step-seal`, `step-body`, `step-why`, `locked-reason`.
@@ -499,7 +526,8 @@ highlighted; "n of total" above. With `play`, the step to do now is played under
 
 **Renders.** The `journey()` view of `@altasystem/ui-core`: the guide's quest beats (`only` says which steps of each
 quest), GET /api/game (the quests, the checks, the host) and GET /api/save (the answers). A step's state comes from
-the quest standard's own evaluation, never from the element.
+the quest standard's own evaluation, never from the element. A guide's own words (`steps.<id>.title`, `hint`, `choices.<id>`, `inputs.<id>`) are
+put in place of the quest's before the chain draws the step, so its choices and fields say them.
 
 **States.** Host: `loading | ready | complete | error`. Each `step` part: `data-state="done | current | todo |
 skipped"` (`skipped`: its `when` does not hold, it is not played on this host or system), `data-kind` (what it hosts),
@@ -509,7 +537,8 @@ skipped"` (`skipped`: its `when` does not hold, it is not played on this host or
 changes; `alta-journey-complete` `{ done, total }` once.
 
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
-from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`.
+from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
+stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
 (a choice, a value) go to the save (POST /api/save).
 
@@ -519,6 +548,30 @@ Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game
 **Accessibility.** An ordered list labelled by its title; the current step has `aria-current="step"`; each state is a
 word, never only a mark; the step to do now is said once in a polite region ("Now: …, step 3 of 10."); a read that
 failed is an alert with "Try again".
+
+**Panel.** With `play panel`, the step to do now is played in an `alta-quest-rail mode="on-demand"` (part `panel`)
+instead of under the list; `seal` passes to it.
+
+---
+
+## 18. Terminal `alta-terminal`
+
+**Purpose.** What a run does, as a terminal shows it, for the person who wants to see it and for debugging: never
+shown by default (under "Details", "Show log" or "What … said").
+
+**Renders.** The exact command after a prompt, with Copy; then the run's output as it arrives (its log), one line
+each, with its emphasis (`data-mark="ok | fail | warn | cmd | plain"`, coloured from the tokens), links underlined as
+text (never followed from here). The end stays in view until the person scrolls up. At most 500 lines.
+
+**Data.** `command` and `label` attributes, `lines` prop; else the nearest run store: the plan card's command (the
+Terminal way's command when the run went there) and the run's log. Every line and the command pass `maskLine`: keys,
+tokens, a password after `password=`, a bearer, a code in a link's query become `•••`. The server already scrubs what
+was typed in the page; this is a second net for what a program prints.
+
+**States.** `idle | live | ended`. **Parts.** `head`, `prompt`, `command`, `copy`, `output`, `line`, `link`, `empty`.
+
+**Accessibility.** A group labelled "Terminal"; the output is a focusable list; it is not a live region while a run
+goes (the progress says it).
 
 ---
 

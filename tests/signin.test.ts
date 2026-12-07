@@ -1,5 +1,5 @@
 // Signing in to a mind and pointing OpenClaw at it, as the standard declares it: the `signin`, `model` and `seen`
-// checks, the `llm.signin`, `setup.claude-signin` and `setup.openai-signin` executors, the validator and the SDK
+// checks, the `llm.signin` and `runtime.bind` executors, the validator and the SDK
 // rules. Servers run in a temporary home with the fakes of tests/fakes (fake claude, codex, openclaw, open).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,7 +26,7 @@ const step = (over: any) => ({ id: "s", kind: "action", title: { en: "S", fr: "S
 describe("the standard: signin, model, seen, run.args", () => {
   it("accepts a sign-in step with its proof and its action", () => {
     expect(checkGame(quest([step({ run: { do: "llm.signin", args: { mind: "claude" } }, check: { type: "signin", mind: "claude" } })]))).toEqual([]);
-    expect(checkGame(quest([step({ run: { do: "setup.openai-signin", args: {} }, check: { type: "model", mind: "codex" } })]))).toEqual([]);
+    expect(checkGame(quest([step({ run: { do: "runtime.bind", args: { kind: "mind", provider: "codex" } }, check: { type: "model", mind: "codex" } })]))).toEqual([]);
     expect(checkGame(quest([step({ kind: "check", check: { type: "seen", key: "trailer" } })]))).toEqual([]);
   });
   it("refuses a missing or unknown mind, a bad scene key, and run.args outside the executor's list", () => {
@@ -36,7 +36,8 @@ describe("the standard: signin, model, seen, run.args", () => {
       step({ id: "c", check: { type: "seen", key: "Trailer!" } }),
       step({ id: "d", run: { do: "llm.signin", args: { mind: "local" } } }),
       step({ id: "e", run: { do: "llm.signin" } }),
-      step({ id: "f", run: { do: "setup.claude-signin", args: { force: true } } }),
+      step({ id: "f", run: { do: "runtime.bind", args: { kind: "mind", provider: "claude", force: true } } }),
+      step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "local" } } }),
     ]));
     expect(p).toEqual([
       "pack.q/a: signin check needs tool claude, codex, gh, practice (or mind claude or codex), one of them",
@@ -44,7 +45,8 @@ describe("the standard: signin, model, seen, run.args", () => {
       "pack.q/c: seen check needs a scene key",
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",
       "pack.q/e: run.args of llm.signin: mind is required",
-      "pack.q/f: run.args of setup.claude-signin: unknown argument force",
+      "pack.q/f: run.args of runtime.bind: unknown argument force",
+      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex",
     ]);
     expect(runArgsProblems("agent.message", { anything: 1 })).toEqual([]);
   });
@@ -69,7 +71,9 @@ describe("the standard: signin, model, seen, run.args", () => {
     expect(byId["signin-claude"].host).toBeUndefined();
     expect(byId["signin-codex"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "codex", flow: "device-code", hosts: "auth.openai.com" } }, check: { type: "signin", tool: "codex" } });
     expect(byId["connect-claude"].host).toBe("local");
-    expect(byId["connect-codex"]).toMatchObject({ run: { do: "setup.openai-signin" }, check: { type: "model", mind: "codex" } });
+    expect(byId["connect-codex"]).toMatchObject({ run: { do: "runtime.bind", args: { kind: "mind", provider: "codex" } }, check: { type: "model", mind: "codex" } });
+    // No runtime named in its words: the runtime's name is its manifest's, on the plan card.
+    for (const id of ["connect-claude", "connect-codex"]) expect(JSON.stringify([byId[id].title, byId[id].hint])).not.toMatch(/OpenClaw/);
     expect(byId["local-model"].check).toEqual({ type: "model", mind: "local" });
     expect(JSON.stringify(wake)).not.toContain(`"type":"script"`);
   });
@@ -150,9 +154,10 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("fake@example.invalid");
   });
 
-  it("setup.claude-signin: OpenClaw's own command in the window, then the model check passes", async () => {
-    const p = await post(s, "/api/runs/plan", { executor: "setup.claude-signin", args: {} });
+  it("runtime.bind { kind: mind, provider: claude }: the runtime's own command in the window, then the model check passes", async () => {
+    const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude" } });
     expect(p.body.card.command).toBe("openclaw models auth login --provider anthropic --method cli --set-default");
+    expect(p.body.card.title).toEqual({ en: "Connect OpenClaw to Claude", fr: "Brancher OpenClaw sur Claude" });
     const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true });
     expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state === "ok")).toBe(true);
     expect(await until(async () => existsSync(join(s.home, ".fake-openclaw-models.json")))).toBe(true);
@@ -201,7 +206,7 @@ describe("refusals", () => {
     const { createEngine } = await import("../server/runs/engine.mjs" as any);
     const e = createEngine({ caps: { setup: true }, host: { os: "linux", arch: "x64", mode: "hosted", has: [] } });
     expect((await e.plan("llm.signin", { mind: "claude" })).card.ways).toEqual(["page"]);
-    await expect(e.plan("setup.openai-signin", {})).rejects.toMatchObject({ status: 409 });
+    await expect(e.plan("runtime.bind", { kind: "mind", provider: "codex" })).rejects.toMatchObject({ status: 409 });
   });
   it("a tool that is not installed: the check says so, the card is blocked", async () => {
     // Only openclaw among the programs: no claude, no codex, no open.

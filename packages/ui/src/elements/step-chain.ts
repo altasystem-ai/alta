@@ -9,19 +9,33 @@
 //   consent  <alta-agreement mode="consent">
 //   require  a link to the quest to do first
 //
+// Density `brief` (the panel on demand): only the step to do now, its title and its own elements in their brief
+// density; its `hint` is not drawn (it is the guide's line, given with `alta-step-need`). In both densities the chain
+// says what the current step needs of the person (`alta-step-need`: agree, choose, input, failed, running, done).
+//
 // One store per step, made when the step becomes current and kept while the chain lives (a done step reopened shows
 // what it did). When a step is proven, the focus goes to the next step's primary action, only if it was in the chain.
 import { splitHosts } from "../../../../core/runs/signin";
 import {
-  chainMachine, chainSteps, createRunStore, createSigninStore, run as start, stepState, textOf,
-  type AltaClient, type ChainS, type ChainStep, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
+  chainMachine, chainSteps, createRunStore, createSigninStore, run as start, runNeed, signinNeed, stepState, textOf,
+  type AltaClient, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 /** A quest as the chain takes it: its id and its steps as the pack standard writes them. */
 export interface ChainQuestInput { id: string; title?: Text; steps: QuestStepLike[] }
 /** What a step's body holds: its nodes, and how to stop what it started. */
-export interface Hosted { nodes: HTMLElement[]; stop(): void }
+export interface Hosted {
+  nodes: HTMLElement[]; stop(): void;
+  /** What the step needs of the person now (the panel on demand opens for it); else "agree". */
+  need?: () => PanelNeed;
+  /** Called on every change of what the step shows (its flow's store). */
+  watch?: (fn: () => void) => () => void;
+  /** The run of the step, when it has one (the chip of the panel reads it). */
+  run?: () => RunS | undefined;
+}
+/** The elements of the library a step hosts that take a density. */
+const DENSE = new Set(["alta-plan-card", "alta-run-progress", "alta-signin", "alta-choice-group", "alta-agreement"]);
 /** A page's own body for a step (a kind the library does not draw); null leaves the step to the library. */
 export type BodyFor = (step: ChainStep, quest: string) => Hosted | null;
 /**
@@ -42,8 +56,10 @@ const PRIMARY = [
 
 export class AltaStepChain extends AltaElement {
   static component = "step-chain";
-  static get observedAttributes() { return ["lang"]; }
+  static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
   private _quest?: ChainQuestInput;
+  private watching?: { id: string; off: () => void };
+  private lastNeed = "";
   /** The answers given so far (`answers.wake.mind`): they decide which steps apply, and fill forms. */
   answers: Record<string, unknown> = {};
   /** Steps already proven when the chain is drawn. */
@@ -96,6 +112,21 @@ export class AltaStepChain extends AltaElement {
 
   /** The chain's store (the rail reads its progress). */
   get chainStore(): Store<ChainS, unknown> { return this.chain as Store<ChainS, unknown>; }
+  /** Whether only the step to do now is drawn (the panel on demand). */
+  get brief(): boolean { return this.getAttribute("density") === "brief"; }
+  /** Whether a step's line is said plainly (`line="plain"`): no narrator's name, avatar or typing. */
+  get plainLine(): boolean { return this.getAttribute("line") === "plain"; }
+  /** The run of the step to do now, if it has one. */
+  currentRun(): RunS | undefined { const id = this.chain.get().current; return id ? this.hosted.get(id)?.run?.() : undefined; }
+  /** Calls `fn` at each change of the run of the step in front (the rail's chip follows it while the panel is closed). */
+  watchRun(fn: () => void): () => void { const id = this.chain.get().current; return (id ? this.hosted.get(id)?.watch?.(fn) : undefined) ?? (() => {}); }
+  /** What the step to do now needs of the person. */
+  get need(): PanelNeed {
+    const id = this.chain.get().current;
+    if (!id) return "none";
+    const h = this.hosted.get(id);
+    return h ? h.need?.() ?? "agree" : "none";
+  }
 
   private stepsOf(q: ChainQuestInput | undefined, done: string[]): ChainStep[] {
     if (!q) return [];
@@ -140,6 +171,7 @@ export class AltaStepChain extends AltaElement {
   }
   protected onDisconnect() {
     this.offChain?.(); this.offChain = undefined;
+    this.watching?.off(); this.watching = undefined; this.lastNeed = "";
     for (const h of this.hosted.values()) h.stop();
     this.hosted.clear();
   }
@@ -246,7 +278,11 @@ export class AltaStepChain extends AltaElement {
           const v = saves && "quest" in s.target ? s.target.values?.[saves.id] : undefined;
           this.finish(step.id, saves && v !== undefined ? { answer: [saves.saves!, v], value: String(v) } : {});
         });
-        return { nodes, stop() { clearTimeout(timer); off(); extra?.stop(); store.stop(); } };
+        return {
+          nodes, stop() { clearTimeout(timer); off(); extra?.stop(); store.stop(); },
+          need: () => (asks && store.get().state === "idle" ? "input" : runNeed(store.get())),
+          watch: fn => store.subscribe(fn), run: () => store.get(),
+        };
       }
       case "signin": {
         if (!client) return { nodes: [], stop() {} };
@@ -258,7 +294,10 @@ export class AltaStepChain extends AltaElement {
         const s = el<HTMLElement & { stores?: unknown }>("alta-signin", "signin", { tool: String(a.tool), signin: step.id });
         s.stores = stores;
         const off = stores.signin.subscribe((x: SigninS) => { if (x.state === "done") this.finish(step.id); });
-        return { nodes: [s], stop() { off(); stores.stop(); } };
+        return {
+          nodes: [s], stop() { off(); stores.stop(); },
+          need: () => signinNeed(stores.signin.get()), watch: fn => stores.signin.subscribe(fn), run: () => stores.run.get(),
+        };
       }
       case "value": {
         const g = el<HTMLElement & { choices?: unknown; host?: unknown }>("alta-choice-group", "choices", { label: textOf(step.title, this.langOf) });
@@ -270,7 +309,7 @@ export class AltaStepChain extends AltaElement {
           const c = (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === id);
           this.finish(step.id, { value: c ? textOf(c.label, this.langOf) : id, ...(step.saves ? { answer: [step.saves, id] as [string, unknown] } : {}) });
         });
-        return { nodes: [g], stop() {} };
+        return { nodes: [g], stop() {}, need: () => "choose" };
       }
       case "consent": {
         const a = el<HTMLElement & { asks?: unknown }>("alta-agreement", "consent", { mode: "consent" });
@@ -318,6 +357,10 @@ export class AltaStepChain extends AltaElement {
     const s = this.chain.get();
     this.setState(s.state);
     const lang = this.langOf;
+    const brief = this.brief;
+    this.data("density", brief ? "brief" : null);
+    this.data("line", this.plainLine ? "plain" : null);
+    if (brief) { this.renderBrief(s, lang); this.sayNeed(s); return; }
     const list = this.node("list", "ol", "list");
     this.attr(list, "aria-label", this.t("chain.label"));
     const keep = new Set<string>();
@@ -364,12 +407,21 @@ export class AltaStepChain extends AltaElement {
       if (open) {
         body = this.node(k(`body-${step.id}`), "div", "step-body", { id: bodyId });
         const kids: Node[] = [];
-        if (st === "current" && (step.why || step.hint)) {
-          const why = this.custom<HTMLElement & { line?: Text }>(k(`why-${step.id}`), "alta-narrator-line", "step-why");
-          why.line = step.why ?? step.hint;
-          kids.push(why);
+        // voice="outside": a guide says the hint elsewhere (the panel on demand), so only the step's own line is drawn.
+        const hint = this.getAttribute("voice") === "outside" ? undefined : step.hint;
+        if (st === "current" && (step.why || hint)) {
+          if (this.plainLine) {
+            // line="plain": the sentence alone, no speaker, no avatar, no typing.
+            const why = this.node(k(`why-plain-${step.id}`), "p", "step-why");
+            this.text(why, textOf((step.why ?? hint)!, lang));
+            kids.push(why);
+          } else {
+            const why = this.custom<HTMLElement & { line?: Text }>(k(`why-${step.id}`), "alta-narrator-line", "step-why");
+            why.line = (step.why ?? hint)!;
+            kids.push(why);
+          }
         }
-        kids.push(...this.hostedOf(step).nodes);
+        kids.push(...this.dense(this.hostedOf(step).nodes, false));
         this.kids(body, kids);
       }
       let locked: HTMLElement | null = null;
@@ -382,7 +434,12 @@ export class AltaStepChain extends AltaElement {
     for (const key of [...this.nodes.keys()]) if (/^(step|mark|conn|rail|head|title|value|seal|words|body|why|locked|main)-/.test(key) && !keep.has(key)) this.nodes.delete(key);
     this.kids(list, items);
 
-    // The polite region: a step done, the chain complete.
+    this.root([list, this.said(s, lang), ...(this.slotted("after") ?? [])]);
+    this.sayNeed(s);
+  }
+
+  /** The polite region: a step done, the chain complete. */
+  private said(s: ChainS, lang: string): HTMLElement {
     const said = this.node("said", "span", null, { role: "status", "aria-live": "polite" });
     this.data("sr", true, said);
     if (s.said && s.said !== this.lastSaid) {
@@ -391,7 +448,46 @@ export class AltaStepChain extends AltaElement {
       else { const st = s.steps.find(x => x.id === sd.id); this.text(said, this.t("chain.announce", { n: sd.n, total: sd.total, title: textOf(st?.title, lang) })); }
     }
     this.lastSaid = s.said;
-    this.root([list, said, ...(this.slotted("after") ?? [])]);
+    return said;
+  }
+
+  /** Each hosted element of the library in the chain's density. */
+  private dense(nodes: HTMLElement[], brief: boolean): HTMLElement[] {
+    for (const n of nodes) if (DENSE.has(n.localName)) { if (brief) n.setAttribute("density", "brief"); else n.removeAttribute("density"); }
+    return nodes;
+  }
+
+  /** Brief: the step to do now only, its title, its own line (`why`) and its elements; never its hint. */
+  private renderBrief(s: ChainS, lang: string) {
+    const step = s.steps.find(x => x.id === s.current);
+    const box = this.node("brief", "div", "brief");
+    if (step) {
+      this.data("step", step.id, box);
+      this.data("kind", step.kind, box);
+      const title = this.node("brief-title", "h2", "brief-title");
+      this.text(title, textOf(step.title, lang));
+      let lead: HTMLElement | null = null;
+      if (step.why) { lead = this.node("brief-lead", "p", "brief-lead"); this.text(lead, textOf(step.why, lang)); }
+      this.kids(box, [title, lead, ...this.dense(this.hostedOf(step).nodes, true)]);
+    } else this.kids(box, []);
+    this.root([box, this.said(s, lang), ...(this.slotted("after") ?? [])]);
+  }
+
+  /** Follows the current step's flow, and says what it needs of the person when that changes. */
+  private sayNeed(s: ChainS) {
+    const id = s.current;
+    if (this.watching?.id !== id) {
+      this.watching?.off();
+      const h = id ? this.hosted.get(id) : undefined;
+      this.watching = id ? { id, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
+    }
+    if (!id) return;
+    const need = this.need;
+    const key = `${id}:${need}`;
+    if (key === this.lastNeed) return;
+    this.lastNeed = key;
+    const step = s.steps.find(x => x.id === id);
+    this.emit("alta-step-need", { step: id, need, ...(step?.hint ? { hint: textOf(step.hint, this.langOf) } : {}) });
   }
 
   private toggle(id: string) {

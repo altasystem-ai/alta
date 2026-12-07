@@ -34,8 +34,8 @@ a secret offers the page or the tool's own sign-in (a hosted world has no Termin
 package, workflow or argument; patterns are anchored.
 
 Active in this version: `agent.message` ([`server/exec/agent-message.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/agent-message.mjs)), `signin.cli` and its alias `llm.signin`
-([`server/exec/signin-cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/signin-cli.mjs)), `setup.claude-signin` and `setup.openai-signin` ([`server/exec/setup-signin.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/setup-signin.mjs)), and
-the runtime's executors, routed to the adapter of the bound runtime ([alta-runtime-0.1](alta-runtime-0.1) §4; today OpenClaw, see [OpenClaw executors](#openclaw-executors)): `runtime.config-set`, `channel.connect`,
+([`server/exec/signin-cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/signin-cli.mjs)), and
+the runtime's executors, routed to the adapter of the bound runtime ([alta-runtime-0.1](alta-runtime-0.1) §4; today OpenClaw, see [OpenClaw executors](#openclaw-executors)): `runtime.bind`, `runtime.config-set`, `channel.connect`,
 `channel.pair-approve`, `skill.install`, `automation.enable`, `automation.disable`, `automation.run`,
 `setup.daemon-name`, `runtime.read`, and the voice executors `voice.hear`, `voice.make`, `voice.say` (see Recordings and voices).
 Declared, file to come (an absent file is "not in this version"):
@@ -47,7 +47,9 @@ Declared, file to come (an absent file is "not in this version"):
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`) |
 | `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the game never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job ([`server/lib/jobs.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/jobs.mjs), `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
+| `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<UTC time>/`; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
 | `setup.brew`, `setup.machine` (macOS), `setup.alta-os` (and Linux) | setup | see left | no | yes | plan | none | `password` (secret, optional): the Mac password typed in the card, else sudo asks it in a Terminal window |
+| `runtime.bind` | setup | macOS, Linux | yes | yes | plan | command | `kind`: mind; `provider`: claude, codex. The bound runtime's verb `bind`; its own login in a Terminal window (`needs: [terminal, gui]`) |
 | `setup.other-signin` | setup | macOS, Linux | yes | yes | plan | command | `provider` (text), `key` (secret) |
 | `setup.daemon-name` | setup | macOS, Linux | yes | yes | plan | auto | `name` (text, 40) |
 | `setup.alta-plan`, `setup.alta-apply`, `setup.alta-check` | setup | macOS, Linux | yes | apply only | plan | command (apply) | `part` (the 6 parts), `steps`, `model`, `channel`, `embeddings`, `with` (modules, or `supabase` for memory); the answers `slug`, `group`, `company` (boolean), `display_name`, `language`, `timezone`, `telegram` (`-100…` or `skip`), `default_model`; apply only: `telegram_token` and `embeddings_key` (secret, way `page`), `embeddings_provider` (openai, voyage) |
@@ -267,10 +269,17 @@ play every flow; nothing in the tests signs in to a real account.
 | Executor | `run.args` | Opens a Terminal window that runs | Proof (check) |
 |---|---|---|---|
 | `signin.cli`, way `terminal` or flow `tool-browser` | `tool` | the tool's own login (`claude auth login`, `codex login`, `gh auth login --web`) | `signin { tool }` |
-| `setup.claude-signin` | none | `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
-| `setup.openai-signin` | none | `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "claude"` | the bound runtime's own command; OpenClaw: `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
 
-The two `setup.*`: capability `setup` (`--allow-setup`), `os: [macos, linux]`, `needs: [terminal, gui]` (a hosted world has
+`runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1) §3), routed to
+the bound runtime's adapter ([`server/exec/runtime-bind.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/runtime-bind.mjs)): the adapter draws the card and runs its own command. A
+chart generates it after the sign-ins of each mind need bound to `claude` or `codex` (alta-chart §4a, "What a binding
+adds"); a quest may name it. Its `provider` is the closed list of the minds a runtime is pointed at after their
+sign-in (`bindsRuntime` in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)): signing in is not enough, the runtime must then think with that
+account. A local mind is set in the runtime with the model the engine pulls (part `mind`), not by this executor.
+
+`runtime.bind`: capability `setup` (`--allow-setup`), `os: [macos, linux]`, `needs: [terminal, gui]` (a hosted world has
 neither, so it answers 409 before any probe). The window is opened with `open -a Terminal <file>` (execFile,
 constant argv) on a `.command` file written from a fixed template in a private temporary folder (0700): a banner,
 then `exec` of the program's full path with constant arguments ([`server/exec/terminal.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/terminal.mjs)). On Linux nothing opens:
@@ -295,6 +304,8 @@ Each runs `openclaw` (found by [`server/lib/bins.mjs`](https://github.com/altasy
 |---|---|---|---|---|
 | `openclaw.config-set { path, value }` | `config get <path> --json`; `config set <path> <json> --strict-json --dry-run` | `config set <path> <json> --strict-json` | auto: `config set` of the value before, or `config unset <path>` | `config { path, equals }` |
 | `setup.daemon-name { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file or no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written | `identity` (the check reads both) |
+| `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | a Terminal window runs `gateway stop`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` | command | `model { mind: "claude" }` |
+| `runtime.bind { kind: mind, provider: codex }` | same | the same with `models auth login --provider openai --set-default` | command | `model { mind: "codex" }` |
 | `channel.connect { channel: telegram }`, way `page` | `channels list --json` | `secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -` (the token on standard input), then `config set channels.telegram.botToken --ref-source store --ref-provider default --ref-id TELEGRAM_BOT_TOKEN`, then `config set channels.telegram.enabled true --strict-json` | command: `channels remove --channel telegram --delete`, `secrets store rm TELEGRAM_BOT_TOKEN --yes` | `channel { id: "telegram" }` |
 | `channel.connect { channel: telegram }`, way `terminal` | same | a Terminal window runs `channels add --channel telegram` (OpenClaw's guided setup) | same | same |
 | `channel.connect { channel: whatsapp }`, way `tool` | same | a Terminal window runs `channels login --channel whatsapp` (a QR code for the phone) | `channels remove --channel whatsapp --delete` | `channel { id: "whatsapp" }` |
@@ -324,6 +335,7 @@ own argument check, from the table row), `proc.mjs` (one program, its standard e
 | `setup.alta-apply { part, … }` | `alta-step <part> apply --json [--steps] [--with] [--model] [--channel] [--embeddings] [--answers FILE] [--secrets-stdin]`; the report streams line by line (live progress); a secret the part needs (the Telegram bot token for the agents' topics, the cloud embeddings key) goes as one JSON line on alta-step's standard input, built from the run's Buffer and zeroed after | the part's `plan` (read only), in words: title and body (EN, FR), `steps[]` (`kind`, `where`, `text`), `counts`, `needs[]` (a secret need is a `secret` input), `missing[]`, `secret: { input, inputs, via: "stdin" }` when a field is needed, `blocked` while a required part is not applied | `part { id }`, and the step's own check |
 | `setup.alta-plan`, `setup.alta-check` | `alta-step <part> plan` / `check` (read only) | the same / what is checked | the run's result |
 | `setup.brew`, `setup.base`, `setup.alta-os`, `setup.machine` | way `page`: `engine/install-alta-os.sh` on the server itself with `SUDO_ASKPASS=engine/scripts/install/alta-askpass` and `NONINTERACTIVE=1`; every `sudo` is `sudo -A`, the helper reads the password from a named pipe the server serves during the run ([`server/exec/askpass.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/askpass.mjs): a FIFO in a 0700 folder, never argv, the environment or a file; the Buffer is zeroed after); the Command Line Tools by `softwareupdate -i <label>` (no window); the script's report streams with a progress. Way `terminal`: a Terminal window runs the same script and sudo asks there | what is already there, what the script installs, `ways`, `secret: { input: "password", via: "askpass" }` | `bin`, `part` |
+| `setup.fresh-start` | `alta-fresh-start apply --json` (`engine/scripts/install/`, run with `python3.13 -I`; on PATH first, which is how the tests' [`tests/fakes/bin/alta-fresh-start`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/alta-fresh-start) runs the real script against the fakes): the app asked to quit, `openclaw gateway stop`, `launchctl bootout` of each install LaunchAgent, `pg_dump -Fc` then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`, every folder and plist moved (a rename, never a copy then a delete) into `~/Alta Backups/<time>/` with `manifest.json` written item by item and a README; one at a time (lock), resumed after a crash. Progress: stages F1 to F5 of the report, and `n/m` while it moves | the engine's `plan` (read only): `items` (services, the database, each folder with its size), `writes` (each move, from where to where), `found` (`services`, `folders`, `databases`, `ownerPaths`: the paths of the old settings, never moved), `kept` (what stays untouched, also in `body`), `backup`, `steps[]`; `already` when nothing is found (the run then only writes the marker); `blocked` while Postgres does not answer. `undo: { how: "command", command: "engine/scripts/install/alta-fresh-start restore \"<backup>\"" }`; the result gives `backup` and `restore` | `fresh` |
 | `workflow.install { id }` | `alta-step modules apply --with <id>` | the modules part's plan for that module, and what it brings | `module { id }` |
 | `connector.connect { id: google, email }` | `alta-google connect --email <address> --json --timeout 300` (Google's page in the browser; the token in the Keychain, kept by gog) | whether an account is already there (`alta-google status --json`), never which | `account` |
 | `prefs.set { tool, key, value }` | `alta-prefs set <tool>.<key> <json> --why <fixed words>`; undo `alta-prefs unset` | blocked when the tool declares no such key under `[prefs]` (`alta-prefs get`) | the step's check |
@@ -337,8 +349,8 @@ answers it accepts (`slug, group, company, display_name, language, timezone, tel
 of `setup.alta-*`; the executor writes them in a `--answers` file (JSON, mode 0600, in a private 0700 folder,
 removed in a `finally`), never a secret. Each need of the plan or the run is given in the game's terms
 ([`server/exec/alta.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/alta.mjs), `NEEDS`): `input` (a field, with its kind, pattern and labels, whose value comes back as the
-argument `arg`), `then` (another executor: `llm.signin` for `claude_signin`, `setup.claude-signin` or
-`setup.openai-signin` for `openclaw_onboard`, `pkg.install` for `ollama`), `human` with words (GitLab, cloud
+argument `arg`), `then` (another executor: `llm.signin` for `claude_signin`, `runtime.bind { kind: "mind", provider }`
+for `openclaw_onboard`, the provider of the run's `model`, `pkg.install` for `ollama`), `human` with words (GitLab, cloud
 embeddings key, Docker, the Telegram bot token), or `retry`. An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control
@@ -391,6 +403,7 @@ list and the chips first; everything else folds under "Details".
 | `body` | Text | what happens in a few sentences (under "Details" when the card has `items`) |
 | `command` | string | the exact command (under "Details") |
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
+| `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
 | `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
 | `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |
@@ -410,7 +423,9 @@ log is folded under "Details". A failed `setup.alta-apply` gives its engine FAIL
 in `result.fails` (`{ kind, where, text }`, the engine's English) and its `needs`: the page says the first one in a
 sentence, the next three below, the rest under "Details", and each need's words. For any other executor,
 `failReasons` takes the FAIL lines of the run's log and error (terminal colours stripped): `setup.base` logs its
-installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the page says it as the reason.
+installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the page says it as the reason. A failed
+result may say `changed: false` when the run stopped before writing anything: the page then adds "Nothing was
+changed." under the reason (never said without it).
 
 The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`text` in English and French), and
 `progress: true` when the executor reports one. When the probe says the program is not installed, the card gains
@@ -486,6 +501,7 @@ the core when it knows the host.
 | `account { service: "google", scope? }` | `connected` is true, and with a scope `services.<scope>` is true | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write } }`; the address is never returned |
 | `backup { maxAgeHours?, restoreTested? }` | a target's last snapshot is at most that old (default 26 h); a target's last restore test passed | `alta-backup status --all --max-age-hours <h>`: one row, or `{ connector: "--all", details: { results: [row] } }`; a row is `{ ok, connector, details: { last_snapshot_age_h, last_restore_test: [ended, ok], last_verify: [ended, ok], warn? } }`; no ready target: exit 3 without a row |
 | `part { id }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply) | that file only; no program runs |
+| `fresh {}` | the fresh start's marker `~/.local/state/alta/fresh-start.json` says `status: "done"` and its backup holds `manifest.json` (so it stays passed once a new install recreates `~/.openclaw`), **or** no previous install is active: no `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, nothing but `bin` in `~/.openclaw`, no `~/.config/alta/system.toml`, no part marker in `~/.local/state/alta/steps` (the rule of `alta-fresh-start check`, engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker is opened; the detail names what is active, never a path of the backup |
 | `agent { id }` | the agent is in OpenClaw's list | `openclaw agents list --json` |
 | `chart { id, version? }` | the chart's release record exists (at a version in the range, when given) | `~/.local/state/alta/charts/<id>/release.json` only |
 | `service { id }` | the service is in the registry, and answers on 127.0.0.1 at its port when the registry names one | `~/.local/state/alta/services/<id>.json`, then an HTTP request |

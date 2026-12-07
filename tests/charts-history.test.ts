@@ -50,7 +50,7 @@ describe("release history, pure", () => {
     const f = chartToQuests(c, { removing: true, rollback: { from: "0.3.0" } });
     expect(checkFragment(f, game0)).toEqual([]);
     expect(f.quests.map(q => q.uid)).toEqual(["core.video-editor.install", "core.video-editor.rollback", "core.video-editor.remove"]);
-    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "part-agent", "part-watch", "ready-1"]);
+    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "ready-1"]);
   });
 });
 

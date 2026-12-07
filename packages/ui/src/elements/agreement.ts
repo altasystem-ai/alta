@@ -21,6 +21,8 @@ const VERBS: Record<string, StringKey> = {
 /** The default verb of an executor: setup and installs install, sign-ins sign in. */
 function verbOf(executor: string | undefined): StringKey {
   if (!executor) return "agree.verb";
+  // A clean start installs nothing: it sets the previous install aside.
+  if (executor === "setup.fresh-start") return "agree.verb";
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
   if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
@@ -30,7 +32,7 @@ function verbOf(executor: string | undefined): StringKey {
 
 export class AltaAgreement extends AltaElement {
   static component = "agreement";
-  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid"]; }
+  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid", "density"]; }
   /** name → <alta-secret-field>: handed to the client as they are. */
   secrets?: Record<string, SecretLike>;
   /** Consent mode: what the install asks for. */
@@ -76,7 +78,8 @@ export class AltaAgreement extends AltaElement {
 
     let alternative: HTMLButtonElement | null = null;
     const ways = s?.plan?.card.ways ?? [];
-    if (ways.includes("terminal") && ways[0] !== "terminal" && !this.hasAttribute("way") && (state === "ready" || state === "invalid")) {
+    // Brief (the panel on demand): the other way is under the card's "Details".
+    if (this.getAttribute("density") !== "brief" && ways.includes("terminal") && ways[0] !== "terminal" && !this.hasAttribute("way") && (state === "ready" || state === "invalid")) {
       alternative = this.button("alternative", "alternative", () => this.agree("terminal"));
       this.data("variant", "link", alternative);
       this.text(alternative, this.t("agree.terminal"));

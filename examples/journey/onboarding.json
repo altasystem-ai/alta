@@ -16,10 +16,36 @@
         "machine": {
           "hint": { "en": "The apps, the command line tools and the folders of your assistant. Nothing to type", "fr": "Les apps, les outils en ligne de commande et les dossiers de ton assistant. Rien à taper" }
         },
+        "mind": {
+          "hint": { "en": "The model your assistant thinks with. You can change it later", "fr": "Le modèle avec lequel ton assistant pense. Tu pourras le changer plus tard" },
+          "choices": {
+            "claude": {
+              "label": { "en": "A Claude subscription", "fr": "Un abonnement Claude" },
+              "hint": { "en": "Sign in with the Claude account, in the browser", "fr": "Connexion avec le compte Claude, dans le navigateur" }
+            },
+            "codex": {
+              "label": { "en": "A ChatGPT subscription (Codex)", "fr": "Un abonnement ChatGPT (Codex)" },
+              "hint": { "en": "Sign in with the ChatGPT account, in the browser", "fr": "Connexion avec le compte ChatGPT, dans le navigateur" }
+            },
+            "local": { "label": { "en": "A model on this machine", "fr": "Un modèle sur cette machine" } }
+          }
+        },
         "name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } }
       }
     },
-    { "id": "settle", "kind": "quest", "quest": "core.settle", "host": "local", "only": ["memory", "agents"] },
+    {
+      "id": "settle", "kind": "quest", "quest": "core.settle", "host": "local", "only": ["memory", "agents"],
+      "steps": {
+        "agents": {
+          "inputs": {
+            "slug": {
+              "label": { "en": "Short name of the owner", "fr": "Nom court du propriétaire" },
+              "hint": { "en": "Lowercase letters and digits, no space", "fr": "Lettres minuscules et chiffres, sans espace" }
+            }
+          }
+        }
+      }
+    },
     { "id": "voice", "kind": "quest", "quest": "core.voice", "host": "local", "only": ["local-transcription-ready"] }
   ]
 }

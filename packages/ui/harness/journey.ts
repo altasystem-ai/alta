@@ -44,9 +44,9 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
 }
 
 /** A journey element over the fake server. */
-export function journeyEl(p: Params, o: Parameters<typeof journeyFake>[0] & { play?: boolean } = {}): HTMLElement {
+export function journeyEl(p: Params, o: Parameters<typeof journeyFake>[0] & { play?: boolean; line?: "plain" } = {}): HTMLElement {
   const fake = journeyFake(o);
-  const el = h("alta-journey", o.play ? { play: "" } : {}) as HTMLElement & { client?: unknown; host?: unknown; journey?: unknown };
+  const el = h("alta-journey", { ...(o.play ? { play: "" } : {}), ...(o.line ? { line: o.line } : {}) }) as HTMLElement & { client?: unknown; host?: unknown; journey?: unknown };
   el.client = fake; el.host = LOCAL_MAC;
   el.journey = createJourneyStore({ client: fake, onboarding: GUIDE });
   Object.assign(window as object, { __journeyFake: fake });

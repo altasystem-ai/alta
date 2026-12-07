@@ -66,7 +66,8 @@ describe("verbs", () => {
     const q = await alta(["template", mb]);
     expect(q.code, q.err).toBe(EXIT.ok);
     expect(q.out).toMatch(/^morning-brief 0\.4\.0 \(agent\) on local: installable/);
-    expect(q.out).toMatch(/parts:\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
+    // The mind bound to Claude is then bound into the runtime (generated), before the chart's own parts.
+    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
     expect(q.out).toMatch(/\nrisk:\n {2}Risk: (low|medium|high)\./);

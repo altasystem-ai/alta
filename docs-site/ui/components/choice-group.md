@@ -27,6 +27,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | Attribute | On | Values |
 |---|---|---|
 | `data-columns` | the element | `1`, `2`, `3` |
+| `data-density` | the element | `brief` |
 | `data-state` | `choice` | `available`, `recommended`, `picked`, `dimmed`, `off` |
 | `data-off` | `choice` | `resources`, `host`, `os`, `hosted` |
 | `data-short` | `choice` | any |
@@ -43,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note`
+`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
 
 ## Slots
 
@@ -61,7 +62,7 @@ Children with `slot="…"` replace or add to these places.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`choice.`
+`choice.` · `panel.continue`
 
 ## Files
 

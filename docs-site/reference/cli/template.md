@@ -99,8 +99,10 @@ requires:
 sign-ins:
   need-claude          signin.cli
 parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
   agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
 proofs:
+  model
   agent helper
 repairs (none allowed until you say so):
   need-claude-again    signin.again       (always asked)
@@ -133,8 +135,10 @@ requires:
 sign-ins:
   need-claude          signin.cli
 parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
   agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
 proofs:
+  model
   agent helper
 repairs (none allowed until you say so):
   need-claude-again    signin.again       (always asked)
@@ -151,6 +155,7 @@ core.my-agent.install  Install My Agent
   consent                  choice  What this asks for
   requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
   signin-need-claude       action  Connect your Claude subscription.  [runs signin.cli]  [achievement: signin]
+  part-bind-need-mind      action  Connect OpenClaw to your Claude subscription  [runs runtime.bind]  [achievement: model]
   part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
   ready-1                  check   My Agent works  [achievement: agent helper]
 

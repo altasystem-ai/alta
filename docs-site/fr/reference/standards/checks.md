@@ -41,6 +41,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`account`](#account) | the account is connected (with that scope). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | le serveur du joueur, en lisant la machine | 0.3 |
+| [`fresh`](#fresh) | no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | le serveur du joueur, en lisant la machine | 0.2 |
 
@@ -412,6 +413,16 @@ Passe quand : the install engine says that part is done (`alta-step <part> check
 
 ```json
 "check": { "type": "part", "id": "memory" }
+```
+
+## `fresh` {#fresh}
+
+Passe quand : no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run.
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "fresh" }
 ```
 
 ## `task` {#task}

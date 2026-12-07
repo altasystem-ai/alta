@@ -1,13 +1,13 @@
 ---
 title: "alta-journey"
 type: "reference"
-description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste."
+description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste (`line=\"plain\"` passe à sa chaîne)."
 ---
 
 
 # `<alta-journey>`
 
-Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste.
+Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste (`line="plain"` passe à sa chaîne).
 
 [Tous les composants](/fr/ui/components/)
 
@@ -43,11 +43,11 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play`
+`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play` · `panel`
 
 ## Dessine en lui-même
 
-[`<alta-step-chain>`](/fr/ui/components/step-chain)
+[`<alta-step-chain>`](/fr/ui/components/step-chain) · [`<alta-quest-rail>`](/fr/ui/components/quest-rail)
 
 ## Le styliser
 

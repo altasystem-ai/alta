@@ -1,13 +1,13 @@
 ---
 title: "alta-journey"
 type: "reference"
-description: "The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list."
+description: "The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list (`line=\"plain\"` passes to its chain)."
 ---
 
 
 # `<alta-journey>`
 
-The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list.
+The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list (`line="plain"` passes to its chain).
 
 [All components](/ui/components/)
 
@@ -43,11 +43,11 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play`
+`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play` · `panel`
 
 ## Draws inside itself
 
-[`<alta-step-chain>`](/ui/components/step-chain)
+[`<alta-step-chain>`](/ui/components/step-chain) · [`<alta-quest-rail>`](/ui/components/quest-rail)
 
 ## Style it
 

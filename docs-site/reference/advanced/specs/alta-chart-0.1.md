@@ -299,9 +299,9 @@ from a chart.
 
 | Provider | Kind | Local | Features | Service (hosts, account, data) | Sign-ins | Proof | Repairs |
 |---|---|---|---|---|---|---|---|
-| `claude` | mind | no | tools, vision, long-context, json | Claude (`claude.ai`, `api.anthropic.com`), paid, prompts | `signin.cli` claude, link-code | `signin { tool: claude }` | `signin.again` |
-| `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code | `signin { tool: codex }` | `signin.again` |
-| `local` | mind | yes | tools, json | none; needs 16 GB of memory and 6 GB of disk | none | `model { mind: local }` | none |
+| `claude` | mind | no | tools, vision, long-context, json | Claude (`claude.ai`, `api.anthropic.com`), paid, prompts | `signin.cli` claude, link-code (`claude.ai`, `claude.com`, `platform.claude.com`); then bound into the runtime | `signin { tool: claude }` | `signin.again` |
+| `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code; then bound into the runtime | `signin { tool: codex }` | `signin.again` |
+| `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `world` | channel | yes | reply, files, buttons | none: the game's own inbox | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
@@ -365,9 +365,18 @@ Guardrails:
 before the install plan is drawn. The chart on disk never holds it.
 
 - **Sign-ins**: the provider's sign-ins (`need-claude`; `need-telegram` then `need-telegram-pair`) when it is not
-  connected yet. A part's `"need:<id>"` requirement becomes the last of them. A browser has none in its row: its
+  connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered by the game after the chart's own sign-ins), and a part's
   `"need:browser"` requirement is met by their order.
+- **Bind**: a mind the owner signs in to (`claude`, `codex`; `bindsRuntime`) is then bound into the runtime: one
+  generated part `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb
+  `bind`, [alta-runtime-0.1](alta-runtime-0.1) §3), after the provider's sign-ins, proven by `{ "type": "model",
+  "mind": "<provider>" }`, undone by a command. It is generated whenever the need goes with such a provider, connected
+  or not: once the runtime thinks with it, its proof holds and the step is done. Its title names the runtime from its
+  manifest's `title` and the provider by its phrase: "Connect OpenClaw to your Claude subscription" / « Brancher
+  OpenClaw sur ton abonnement Claude ». A part's `"need:<id>"` requirement becomes this part. A local mind has no
+  bind: the runtime is set with the model it pulls (`model.pull`, the engine's part `mind`); a channel has its own
+  steps (`channel.connect`).
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
   kind (`prompts` for a mind, `messages` for a channel), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
@@ -1162,6 +1171,7 @@ the game, a dashboard, a phone):
 | each value | asked once, at install (`--values`, or the renderer's form), kept in the release |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
+| each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to your Claude subscription", after the sign-ins, proven by `model { mind }` |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
@@ -1368,6 +1378,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
+| executors | `runtime.bind { kind: "mind", provider }` (the runtime's verb `bind`; generated for a mind need, section 4a) |
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
 
