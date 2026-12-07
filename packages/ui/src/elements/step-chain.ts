@@ -66,7 +66,7 @@ export class AltaStepChain extends AltaElement {
   private _quest?: ChainQuestInput;
   private watching?: { id: string; h?: unknown; off: () => void };
   private lastNeed = "";
-  /** The answers given so far (`answers.wake.mind`): they decide which steps apply, and fill forms. */
+  /** The answers given so far (`answers.<quest>.<key>`): they decide which steps apply, and fill forms. */
   answers: Record<string, unknown> = {};
   /** Steps already proven when the chain is drawn. */
   done?: string[];

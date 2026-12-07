@@ -46,7 +46,7 @@ export interface ChainStep {
   choices?: unknown[];
   /** Fields to fill before it acts. */
   inputs?: unknown[];
-  /** Where the answer is kept (`answers.wake.mind`). */
+  /** Where the answer is kept in the save (`answers.<quest>.<key>`). */
   saves?: string;
   /** Another chart or quest to install first (require). */
   require?: { name: Text; quest?: string };
