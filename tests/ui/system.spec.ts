@@ -1,6 +1,7 @@
 // <alta-system-list> and <alta-system-drawer> in a browser (provisional: the System view over the demo source of
-// ui-core). The tabs and their counts, the groups, a row that opens the one drawer, the links of the drawer, its action
-// as an event, Escape that closes it and gives the focus back, the words with "vous", and the states without a server.
+// ui-core, alta.system/1 of RFC 0004). The tabs and their counts, the groups ("outside any chart" on a company's page,
+// not in a game), a row's two states in words, the one drawer with its two axes, its links, its action as an event, the
+// last repair, Escape that closes it and gives the focus back, the words with "vous", and the states without a server.
 import { expect, test, type Page } from "@playwright/test";
 
 const open = async (page: Page, q = "") => {
@@ -10,12 +11,13 @@ const open = async (page: Page, q = "") => {
 const list = (page: Page) => page.locator("alta-system-list");
 const drawer = (page: Page) => page.locator("alta-system-drawer");
 const row = (page: Page, key: string) => page.locator(`alta-system-list [data-part="row"][data-key="${key}"]`);
+const KEEPER = "mac-mini/note-keeper/agent/keeper";
 const groups = (page: Page) => page.locator('alta-system-list [data-part="group"]');
 
 test("the tabs, the groups, a row that opens the drawer, its links and its action", async ({ page }) => {
   await open(page, "&theme=alta&scheme=light");
   await expect(list(page)).toHaveAttribute("data-state", "ready");
-  await expect(page.getByRole("tab")).toHaveText(["Charts8", "Agents6", "Skills2", "Automations7", "Connections4", "Proofs5"]);
+  await expect(page.getByRole("tab")).toHaveText(["Charts8", "Agents7", "Skills2", "Automations7", "Connections4", "Proofs5"]);
   await expect(page.getByRole("tab", { name: /Charts/ })).toHaveAttribute("aria-selected", "true");
   await expect(groups(page)).toHaveCount(3);
   await expect(page.locator('alta-system-list [data-part="group-title"]')).toHaveText(["To do · 2", "Installed · 4", "Available · 2"]);
@@ -23,16 +25,19 @@ test("the tabs, the groups, a row that opens the drawer, its links and its actio
 
   // The agents tab: the keeper to repair, its line "role · from <chart>".
   await page.getByRole("tab", { name: /Agents/ }).click();
-  await expect(row(page, "agent:note-keeper/keeper")).toContainText("Sorts the notes · from Note keeper");
-  await expect(row(page, "agent:note-keeper/keeper").locator('[data-part="row-word"]')).toHaveText("Needs a repair");
+  await expect(row(page, KEEPER)).toContainText("Sorts the notes · from Note keeper");
+  await expect(row(page, KEEPER).locator('[data-part="row-word"]')).toHaveText("Different · Missing");
+  await expect(page.locator('alta-system-list [data-part="group-title"]')).toHaveText(["To do · 1", "Installed · 5", "Outside any chart · 1"]);
 
   // A click opens the one drawer; the focus goes to its heading.
-  await row(page, "agent:note-keeper/keeper").click();
+  await row(page, KEEPER).click();
   await expect(drawer(page)).toBeVisible();
   await expect(drawer(page)).toHaveAttribute("data-kind", "agent");
   await expect(drawer(page).locator('[data-part="title"]')).toBeFocused();
   await expect(drawer(page).locator('[data-part="title"]')).toHaveText("keeper");
-  await expect(row(page, "agent:note-keeper/keeper")).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Different", "Missing"]);
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It is not in the runtime any more.");
+  await expect(row(page, KEEPER)).toHaveAttribute("aria-expanded", "true");
 
   // Its action is an event for the page: the step of the chart's install quest that waits.
   await drawer(page).locator('[data-part="action"]').click();
@@ -43,19 +48,22 @@ test("the tabs, the groups, a row that opens the drawer, its links and its actio
   await expect(drawer(page)).toHaveAttribute("data-kind", "chart");
   await expect(drawer(page).locator('[data-part="eyebrow"]')).toHaveText("Agent · from the registry");
   await expect(drawer(page).locator('[data-section="contents"] [data-part="section-row"]')).toHaveCount(3);
+  await expect(drawer(page).locator('[data-section="todo"] [data-part="section-row"]')).toHaveText(["StepRecreate the keeper agent"]);
   await drawer(page).locator('[data-section="contents"] [data-part="link"]', { hasText: "keeper is there" }).click();
   await expect(drawer(page)).toHaveAttribute("data-kind", "proof");
-  await expect(drawer(page).locator('[data-part="action"]')).toHaveText("Repair");
-  await expect(list(page)).toHaveAttribute("open", "proof:note-keeper/keeper-alive");
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Broken"]);
+  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("agent keeper: not found");
+  await expect(drawer(page).locator('[data-section="repaired"] [data-part="row-value"]')).toHaveText("recreate-keeper: waits for a yes");
+  await expect(list(page)).toHaveAttribute("open", "mac-mini/note-keeper/proof/alive/keeper");
 
   // Escape closes it; the focus goes back to the row that opened it.
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
   await expect(list(page)).toHaveAttribute("data-drawer", "closed");
-  await expect(row(page, "agent:note-keeper/keeper")).toBeFocused();
+  await expect(row(page, KEEPER)).toBeFocused();
 });
 
-test("the arrows move between the tabs; an automation the runtime has not read stays unknown", async ({ page }) => {
+test("the arrows move between the tabs; what the runtime has not read stays unknown; a game leaves out what is outside", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: /Charts/ }).focus();
   await page.keyboard.press("ArrowLeft");
@@ -65,10 +73,27 @@ test("the arrows move between the tabs; an automation the runtime has not read s
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: /Automations/ })).toHaveAttribute("aria-selected", "true");
-  await expect(row(page, "automation:core-agents/disk-cleanup").locator('[data-part="row-word"]')).toHaveText("Unknown");
-  await expect(row(page, "automation:briefing/morning").locator('[data-part="row-word"]')).toHaveText("Off");
-  await row(page, "automation:core-agents/disk-cleanup").click();
-  await expect(drawer(page).locator('[data-part="note"]')).toHaveText("Not read yet: the runtime has not said.");
+  const cleanup = row(page, "mac-mini/core-agents/automation/disk-cleanup");
+  await expect(cleanup.locator('[data-part="row-word"]')).toHaveText("Not read yet · Not read yet");
+  await cleanup.click();
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("The runtime did not say.");
+  await expect(drawer(page).locator('[data-part="action"]')).toHaveCount(0);
+
+  // Outside any chart: no state, a note, never an action.
+  await page.getByRole("tab", { name: /Agents/ }).click();
+  await row(page, "outside/agent/scratch").click();
+  await expect(drawer(page).locator('[data-part="note"]')).toContainText("without coming from a chart");
+  await expect(drawer(page).locator('[data-part="axes"]')).toHaveCount(0);
+
+  await open(page, "&game&tab=agent");
+  await expect(page.getByRole("tab", { name: /Agents/ })).toHaveText("Agents6");
+  await expect(row(page, "outside/agent/scratch")).toHaveCount(0);
+});
+
+test("a repair the guard did by itself (auto) is shown with its result", async ({ page }) => {
+  await open(page, "&tab=proof&open=mac-mini/alta-os/proof/alive/need-ollama");
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Works"]);
+  await expect(drawer(page).locator('[data-section="repaired"] [data-part="row-value"]')).toHaveText("restart-ollama: it works again");
   await expect(drawer(page).locator('[data-part="action"]')).toHaveCount(0);
 });
 

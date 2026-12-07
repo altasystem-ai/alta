@@ -54,8 +54,11 @@
   :where([data-aui="system-list"]) :where([data-part="row-name"]) { font-size: var(--aui-text-md); }
   :where([data-aui="system-list"]) :where([data-part="row-role"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :where([data-aui="system-list"]) :where([data-part="row-word"]) { flex: none; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); white-space: nowrap; }
-  :where([data-aui="system-list"]) :where([data-part="row-word"]):where([data-word="drifted"], [data-word="failed"]) { color: var(--aui-color-ink); font-weight: var(--aui-weight-medium); }
-  :where([data-aui="system-list"]) :where([data-part="row-word"]):where([data-word="unknown"], [data-word="off"], [data-word="available"]) { color: var(--aui-color-muted); }
+  /* What waits for the owner reads in ink; what is not read yet, and what is only available, in grey. */
+  :where([data-aui="system-list"]) :where([data-part="row-word"]):where([data-health="degraded"], [data-health="missing"], [data-sync="out-of-sync"]) { color: var(--aui-color-ink); font-weight: var(--aui-weight-medium); }
+  :where([data-aui="system-list"]) :where([data-part="row-word"]):where([data-health="unknown"], [data-available]) { color: var(--aui-color-muted); }
+  /* Outside any chart: a dashed square, it has no state. */
+  :where([data-aui="system-list"]) :where([data-part="row"][data-group="outside"]) :where([data-part="mark"][data-available]) { border-style: dashed; }
 
   /* The drawer: the rail's surface and edge, on the right, over the page. */
   :where([data-aui="system-drawer"]) {
@@ -91,6 +94,23 @@
     margin: 0; padding: var(--aui-space-3) var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-line-strong);
     font-size: var(--aui-text-sm); flex-wrap: wrap;
   }
+  /* The two axes: a label, a mark, a word each; one bordered box, one line each. */
+  :where([data-aui="system-drawer"]) > :where([data-part="axes"]) {
+    display: flex; flex-direction: column; margin: 0; padding: var(--aui-space-1) var(--aui-space-4);
+    border: var(--aui-border) solid var(--aui-color-line-strong); font-size: var(--aui-text-sm);
+  }
+  :where([data-aui="system-drawer"]) :where([data-part="axis"]) { display: flex; align-items: center; gap: var(--aui-space-3); min-height: 32px; }
+  :where([data-aui="system-drawer"]) :where([data-part="axis"]) + :where([data-part="axis"]) { border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="system-drawer"]) :where([data-part="axis-label"]) { flex: none; width: 112px; color: var(--aui-color-muted); }
+  :where([data-aui="system-drawer"]) :where([data-part="axis-value"]) { display: flex; align-items: center; gap: var(--aui-space-2); margin: 0; }
+  :where([data-aui="system-drawer"]) :where([data-part="axis"]):where([data-value="degraded"], [data-value="missing"], [data-value="out-of-sync"]) :where([data-part="axis-word"]) { font-weight: var(--aui-weight-medium); }
+  :where([data-aui="system-drawer"]) :where([data-part="axis"][data-value="unknown"]) :where([data-part="axis-word"]) { color: var(--aui-color-muted); }
+  :where([data-aui="system-drawer"]) > :where([data-part="why"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-1); margin: calc(-1 * var(--aui-space-2)) 0 0; font-size: var(--aui-text-sm);
+  }
+  :where([data-aui="system-drawer"]) > :where([data-part="why"]) > p { margin: 0; }
+  :where([data-aui="system-drawer"]) :where([data-part="why-message"]) { font-family: var(--aui-font-mono); font-size: var(--aui-text-xs); color: var(--aui-color-ink-soft); }
+  :where([data-aui="system-drawer"]) :where([data-part="since"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) > :where([data-part="note"]) { margin: calc(-1 * var(--aui-space-3)) 0 0; font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) > :where([data-part="act"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--aui-space-4); }
   :where([data-aui="system-drawer"]) :where([data-part="action-note"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }

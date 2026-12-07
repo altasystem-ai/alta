@@ -1,13 +1,13 @@
 ---
 title: "alta-system-drawer"
 type: "reference"
-description: "Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, son état et sa raison, son action, et des liens vers d'où il vient et ce qu'il contient."
+description: "Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, sa conformité et sa santé avec la raison, sa dernière réparation, son action, et des liens vers d'où il vient et ce qu'il contient."
 ---
 
 
 # `<alta-system-drawer>`
 
-Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, son état et sa raison, son action, et des liens vers d'où il vient et ce qu'il contient.
+Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, sa conformité et sa santé avec la raison, sa dernière réparation, son action, et des liens vers d'où il vient et ce qu'il contient.
 
 [Tous les composants](/fr/ui/components/)
 
@@ -25,8 +25,11 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | Attribut | Sur | Valeurs |
 |---|---|---|
 | `data-kind` | l'élément | `chart`, `agent`, `skill`, `automation`, `connection`, `proof` |
+| `data-group` | l'élément | `todo`, `installed`, `available`, `outside` |
+| `data-axis` | `axis` | `sync`, `health` |
+| `data-value` | `axis` | `synced`, `out-of-sync`, `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-do` | `action` | `step`, `install`, `repair` |
-| `data-section` | `section` | `waiting`, `contents`, `details` |
+| `data-section` | `section` | `todo`, `contents`, `details`, `repaired` |
 | `data-key` | `link` | libre |
 
 ## Événements
@@ -41,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `lead` · `condition` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
+`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
 
 ## Dessine en lui-même
 
@@ -57,7 +60,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`system.` · `condition.`
+`system.` · `condition.` · `reason.`
 
 ## Fichiers
 

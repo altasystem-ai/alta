@@ -1,13 +1,13 @@
 ---
 title: "alta-system-drawer"
 type: "reference"
-description: "The one drawer of the System view (provisional): a chart or an object, its state and reason, its action, and links to where it comes from and what it holds."
+description: "The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action, and links to where it comes from and what it holds."
 ---
 
 
 # `<alta-system-drawer>`
 
-The one drawer of the System view (provisional): a chart or an object, its state and reason, its action, and links to where it comes from and what it holds.
+The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action, and links to where it comes from and what it holds.
 
 [All components](/ui/components/)
 
@@ -25,8 +25,11 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | Attribute | On | Values |
 |---|---|---|
 | `data-kind` | the element | `chart`, `agent`, `skill`, `automation`, `connection`, `proof` |
+| `data-group` | the element | `todo`, `installed`, `available`, `outside` |
+| `data-axis` | `axis` | `sync`, `health` |
+| `data-value` | `axis` | `synced`, `out-of-sync`, `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-do` | `action` | `step`, `install`, `repair` |
-| `data-section` | `section` | `waiting`, `contents`, `details` |
+| `data-section` | `section` | `todo`, `contents`, `details`, `repaired` |
 | `data-key` | `link` | any |
 
 ## Events
@@ -41,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `lead` · `condition` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
+`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
 
 ## Draws inside itself
 
@@ -57,7 +60,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`system.` · `condition.`
+`system.` · `condition.` · `reason.`
 
 ## Files
 

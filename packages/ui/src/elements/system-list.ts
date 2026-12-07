@@ -1,14 +1,16 @@
 // <alta-system-list>: what runs on this machine (docs/ui/COMPONENTS.md §19, PROVISIONAL like the document it reads).
 // Tabs by kind (charts, agents, skills, automations, connections, proofs), each with its count; under them the rows of
-// the tab grouped "to do", "installed", "available". A row: its state's mark, its name, a grey line ("role · from
-// <chart>") and its state in a word. A click opens the one drawer on the right (<alta-system-drawer>, made here), the
+// the tab grouped "to do", "installed", "available", and "outside any chart" with the `outside` attribute (a company's
+// console shows it, a game leaves it out). A row: the mark of its health, its name, a grey line ("role · from <chart>")
+// and its two states in words, sync then health (RFC 0004 §2), "unknown" included. A click opens the one drawer on the right (<alta-system-drawer>, made here), the
 // same for every kind; it opens only on a click. It runs nothing: an action in the drawer is an event for the page.
 //
 //   el.source = systemDemo()        reads the document and the catalog (a SystemSource)
 //   el.view = systemView(doc, catalog)   or the page gives the view
 //   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
+//   outside                         also list what runs outside any chart
 import {
-  SYSTEM_TABS, conditionWord, hasKey, itemOf, loadSystem, tabCounts, tabGroups, textOf,
+  HEALTH_MARK, SYSTEM_TABS, hasKey, itemOf, loadSystem, tabCounts, tabGroups, textOf,
   type StringKey, type SystemItem, type SystemSource, type SystemTab, type SystemView,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -20,7 +22,7 @@ interface DrawerLike extends HTMLElement { view?: SystemView }
 
 export class AltaSystemList extends AltaElement {
   static component = "system-list";
-  static get observedAttributes() { return ["lang", "tab", "open", "heading"]; }
+  static get observedAttributes() { return ["lang", "tab", "open", "heading", "outside"]; }
   private _source?: SystemSource;
   private _view?: SystemView;
   private state: State = "loading";
@@ -41,6 +43,9 @@ export class AltaSystemList extends AltaElement {
     return (SYSTEM_TABS as readonly string[]).includes(t ?? "") ? (t as SystemTab) : "chart";
   }
   set tab(t: SystemTab) { this.setAttribute("tab", t); }
+  /** Lists what runs outside any chart too. */
+  get outside(): boolean { return this.hasAttribute("outside"); }
+  set outside(on: boolean) { this.toggleAttribute("outside", on); }
   /** Opens the drawer on an item (its key), or closes it. */
   open(key: string | null) {
     if (key) this.setAttribute("open", key); else this.removeAttribute("open");
@@ -99,7 +104,8 @@ export class AltaSystemList extends AltaElement {
     // The tabs: a word and a count each; the arrows move between them.
     const tabs = this.node("tabs", "div", "tabs", { role: "tablist" });
     this.attr(tabs, "aria-label", this.getAttribute("heading") ?? this.t("system.filter"));
-    const counts = view ? tabCounts(view) : undefined;
+    const scope = { outside: this.outside };
+    const counts = view ? tabCounts(view, scope) : undefined;
     const buttons = SYSTEM_TABS.map(t => {
       const fresh = !this.nodes.has(`tab:${t}`);
       const b = this.button(`tab:${t}`, "tab", () => this.pick(t));
@@ -138,7 +144,7 @@ export class AltaSystemList extends AltaElement {
       this.text(retry, this.t("system.retry"));
       content = [p, retry];
     } else if (view) {
-      const groups = tabGroups(view, tab);
+      const groups = tabGroups(view, tab, scope);
       if (!groups.length) {
         const p = this.node("empty", "p", "empty");
         this.text(p, this.t("system.empty"));
@@ -181,13 +187,13 @@ export class AltaSystemList extends AltaElement {
     this.attr(b, "aria-expanded", selected ? "true" : "false");
     this.attr(b, "aria-controls", selected ? `${this.uid}-drawer` : null);
 
-    // The mark: the condition's own (a dot), or the outlined square of a chart only available.
+    // The mark: its health's (a dot); an outlined square for a chart only available or what is outside any chart.
     let mark: HTMLElement;
-    if (i.condition) {
+    if (i.health) {
       mark = this.custom(k("cond"), "alta-condition", "mark");
       this.attr(mark, "size", "dot");
-      this.attr(mark, "state", i.condition.state);
-      this.attr(mark, "reason", i.condition.reason ?? null);
+      this.attr(mark, "state", HEALTH_MARK[i.health]);
+      this.attr(mark, "reason", null);
     } else {
       mark = this.node(k("avail"), "span", "mark", { "aria-hidden": "true" });
       this.data("available", true, mark);
@@ -198,13 +204,17 @@ export class AltaSystemList extends AltaElement {
     const role = this.node(k("role"), "span", "row-role");
     const r = textOf(i.role, lang);
     // A chart: its kind, then its summary. An object: its role, then the chart it comes from.
-    const line = i.kind === "chart" ? [chartKindWord(this, i.chartKind), r] : [r, this.t("system.from", { chart: textOf(i.chartName, lang) })];
+    const line = i.kind === "chart" ? [chartKindWord(this, i.chartKind), r]
+      : i.group === "outside" ? [this.t(`system.kind.${i.kind}` as StringKey)]
+      : [r, this.t("system.from", { chart: textOf(i.chartName, lang) })];
     this.text(role, line.filter(Boolean).join(" · "));
     this.kids(words, [name, role.textContent ? role : null]);
     const word = this.node(k("word"), "span", "row-word");
-    this.data("word", i.word, word);
+    this.data("sync", i.sync ?? null, word);
+    this.data("health", i.health ?? null, word);
+    this.data("available", !!i.available, word);
     this.text(word, wordOf(this, i));
-    this.kids(b, [mark, words, word]);
+    this.kids(b, [mark, words, word.textContent ? word : null]);
     this.kids(li, [b]);
     return li;
   }
@@ -238,10 +248,10 @@ export class AltaSystemList extends AltaElement {
   }
 }
 
-/** The word of a row: "available", "on", "off", or its condition's word. */
-export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: SystemItem): string {
-  if (i.word === "available" || i.word === "on" || i.word === "off") return el.t(`system.word.${i.word}` as StringKey);
-  return el.t(`condition.${conditionWord(i.word)}` as StringKey);
+/** The words of a row: "available", or its sync then its health ("In sync · Works"); none outside any chart. */
+export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: { available?: true; sync?: string; health?: string }): string {
+  if (i.available) return el.t("system.word.available");
+  return [i.sync && el.t(`system.sync.${i.sync}` as StringKey), i.health && el.t(`system.health.${i.health}` as StringKey)].filter(Boolean).join(" · ");
 }
 
 /** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */

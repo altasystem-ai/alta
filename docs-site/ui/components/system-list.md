@@ -1,13 +1,13 @@
 ---
 title: "alta-system-list"
 type: "reference"
-description: "What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed and available, one drawer on a click."
+description: "What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed, available and outside any chart, each with its sync and health; one drawer on a click."
 ---
 
 
 # `<alta-system-list>`
 
-What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed and available, one drawer on a click.
+What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed, available and outside any chart, each with its sync and health; one drawer on a click.
 
 [All components](/ui/components/)
 
@@ -28,12 +28,14 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-drawer` | the element | `open`, `closed` |
 | `data-tab` | `tab` | `chart`, `agent`, `skill`, `automation`, `connection`, `proof` |
 | `data-selected` | `tab` | present or absent |
-| `data-group` | `group` | `todo`, `installed`, `available` |
-| `data-group` | `row` | `todo`, `installed`, `available` |
+| `data-group` | `group` | `todo`, `installed`, `available`, `outside` |
+| `data-group` | `row` | `todo`, `installed`, `available`, `outside` |
 | `data-key` | `row` | any |
 | `data-selected` | `row` | present or absent |
 | `data-available` | `mark` | present or absent |
-| `data-word` | `row-word` | `available`, `on`, `off`, `unknown`, `unsupported`, `blocked`, `needs-input`, `planned`, `running`, `ready`, `drifted`, `repairing`, `failed` |
+| `data-sync` | `row-word` | `synced`, `out-of-sync`, `unknown` |
+| `data-health` | `row-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
+| `data-available` | `row-word` | present or absent |
 
 ## Events
 
@@ -62,7 +64,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`system.` · `condition.`
+`system.`
 
 ## Files
 

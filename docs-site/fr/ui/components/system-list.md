@@ -1,13 +1,13 @@
 ---
 title: "alta-system-list"
 type: "reference"
-description: "Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé et disponible, un tiroir au clic."
+description: "Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé, disponible et hors chart, chacune avec sa conformité et sa santé ; un tiroir au clic."
 ---
 
 
 # `<alta-system-list>`
 
-Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé et disponible, un tiroir au clic.
+Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé, disponible et hors chart, chacune avec sa conformité et sa santé ; un tiroir au clic.
 
 [Tous les composants](/fr/ui/components/)
 
@@ -28,12 +28,14 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-drawer` | l'élément | `open`, `closed` |
 | `data-tab` | `tab` | `chart`, `agent`, `skill`, `automation`, `connection`, `proof` |
 | `data-selected` | `tab` | présent ou absent |
-| `data-group` | `group` | `todo`, `installed`, `available` |
-| `data-group` | `row` | `todo`, `installed`, `available` |
+| `data-group` | `group` | `todo`, `installed`, `available`, `outside` |
+| `data-group` | `row` | `todo`, `installed`, `available`, `outside` |
 | `data-key` | `row` | libre |
 | `data-selected` | `row` | présent ou absent |
 | `data-available` | `mark` | présent ou absent |
-| `data-word` | `row-word` | `available`, `on`, `off`, `unknown`, `unsupported`, `blocked`, `needs-input`, `planned`, `running`, `ready`, `drifted`, `repairing`, `failed` |
+| `data-sync` | `row-word` | `synced`, `out-of-sync`, `unknown` |
+| `data-health` | `row-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
+| `data-available` | `row-word` | présent ou absent |
 
 ## Événements
 
@@ -62,7 +64,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`system.` · `condition.`
+`system.`
 
 ## Fichiers
 

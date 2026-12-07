@@ -1,11 +1,14 @@
 // <alta-system-drawer>: the one drawer of the System view (docs/ui/COMPONENTS.md §19, PROVISIONAL), on the right,
-// the same for every kind: a chart or an object, its state with its reason (<alta-condition size="line">), its
-// action, then what it holds. "Comes from" and the contents are links: they open that item in the same drawer. It is
-// open only while `item` names an item of its view; Escape and the close button close it (`alta-system-close`). Its
-// action is an event (`alta-system-action`): the page plays the step, shows the plan, asks for the repair.
+// the same for every kind: a chart or an object, its two states (sync, then health: RFC 0004 §2) with the reason and
+// since when, its action, its last repair, then what it holds. "Comes from" and the contents are links: they open that
+// item in the same drawer. It is open only while `item` names an item of its view; Escape and the close button close
+// it (`alta-system-close`). Its action is an event (`alta-system-action`): the page plays the step, shows the plan,
+// asks for the repair.
 //
-//   el.view = systemView(doc, catalog); el.setAttribute("item", "agent:note-keeper/keeper")
-import { conditionWord, itemOf, textOf, type StringKey, type SystemItem, type SystemView } from "../../../ui-core/src/index";
+//   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/note-keeper/agent/keeper")
+import {
+  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, textOf, type StringKey, type SystemItem, type SystemView,
+} from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { chartKindWord, wordOf } from "./system-list";
 
@@ -35,9 +38,18 @@ export class AltaSystemDrawer extends AltaElement {
     this.emit("alta-system-close", {});
   }
   private go(key: string) {
+    if (!key) return;
     this.setAttribute("item", key);
     this.emit("alta-system-open", { key });
     queueMicrotask(() => queueMicrotask(() => (this.nodes.get("title") as HTMLElement | undefined)?.focus()));
+  }
+  private when(at: string): string {
+    const d = new Date(at);
+    return isNaN(+d) ? at : d.toLocaleString(this.langOf, { dateStyle: "medium", timeStyle: "short" });
+  }
+  /** The words of a reason: the spec's list, then the ones RFC 0004 adds; else the reason itself. */
+  private reasonWords(r: string): string {
+    return hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : r;
   }
 
   protected render() {
@@ -49,6 +61,7 @@ export class AltaSystemDrawer extends AltaElement {
     if (!i) { this.root([]); return; }
     const lang = this.langOf;
     this.data("kind", i.kind);
+    this.data("group", i.group);
 
     const head = this.node("head", "div", "head");
     const eyebrow = this.node("eyebrow", "p", "eyebrow");
@@ -67,21 +80,52 @@ export class AltaSystemDrawer extends AltaElement {
     let lead: HTMLElement | null = null;
     if (leadText) { lead = this.node("lead", "p", "lead"); this.text(lead, leadText); }
 
-    // The state: a condition with its reason and since when, or "not installed".
-    let state: HTMLElement;
-    if (i.condition) {
-      state = this.custom("condition", "alta-condition", "condition");
-      this.attr(state, "size", "line");
-      this.attr(state, "state", i.condition.state);
-      this.attr(state, "reason", i.condition.reason ?? null);
-      this.attr(state, "since", i.condition.since ?? null);
-      this.attr(state, "detail", i.kind === "proof" ? null : i.condition.detail ?? null);
+    // The state: the two axes, each a mark and a word ("unknown" too); "not installed"; or, outside any chart, a note.
+    let state: HTMLElement | null = null;
+    let note: HTMLElement | null = null;
+    if (i.health) {
+      state = this.node("axes", "dl", "axes");
+      const axes: HTMLElement[] = [];
+      const axis = (name: "sync" | "health", value: string, mark: string) => {
+        const row = this.node(`axis:${name}`, "div", "axis");
+        this.data("axis", name, row);
+        this.data("value", value, row);
+        const dt = this.node(`axis-label:${name}`, "dt", "axis-label");
+        this.text(dt, this.t(`system.${name}` as StringKey));
+        const dd = this.node(`axis-value:${name}`, "dd", "axis-value");
+        const m = this.custom(`axis-mark:${name}`, "alta-condition", "axis-mark");
+        this.attr(m, "size", "dot");
+        this.attr(m, "state", mark);
+        this.attr(m, "aria-hidden", "true");
+        const w = this.node(`axis-word:${name}`, "span", "axis-word");
+        this.text(w, this.t(`system.${name}.${value}` as StringKey));
+        this.kids(dd, [m, w]);
+        this.kids(row, [dt, dd]);
+        axes.push(row);
+      };
+      if (i.sync) axis("sync", i.sync, SYNC_MARK[i.sync]);
+      axis("health", i.health, HEALTH_MARK[i.health]);
+      this.kids(state, axes);
+    } else if (i.group === "outside") {
+      note = this.node("note", "p", "note");
+      this.text(note, this.t("system.outside"));
     } else {
       state = this.node("not-installed", "p", "condition");
       this.text(state, this.t("system.notInstalled"));
     }
-    let note: HTMLElement | null = null;
-    if (i.condition?.state === "Unknown" && i.kind !== "chart") { note = this.node("note", "p", "note"); this.text(note, this.t("system.unknown")); }
+
+    // Why: the reason in words, what the runtime said (its own words, in grey), since when.
+    let why: HTMLElement | null = null;
+    if (i.reason || i.message) {
+      why = this.node("why", "div", "why");
+      let words: HTMLElement | null = null;
+      if (i.reason) { words = this.node("why-words", "p", "why-words"); this.text(words, this.reasonWords(i.reason)); }
+      let said: HTMLElement | null = null;
+      if (i.message) { said = this.node("why-message", "p", "why-message"); this.text(said, i.message); }
+      let since: HTMLElement | null = null;
+      if (i.since && i.reason) { since = this.node("since", "p", "since"); this.text(since, this.t("condition.since", { time: this.when(i.since) })); }
+      this.kids(why, [words, said, since]);
+    }
 
     // The action: an event for the page, never a run from here.
     let act: HTMLElement | null = null;
@@ -100,24 +144,27 @@ export class AltaSystemDrawer extends AltaElement {
     }
 
     const keep = new Set<string>();
-    const sections = (i.kind === "chart" ? this.chartSections(i, lang) : this.objectSections(i, lang))
+    const sections = (i.kind === "chart" ? this.chartSections(i, lang) : i.object ? this.objectSections(i, lang) : [])
       .filter(s => s.rows.length)
       .map(s => this.section(s.id, s.label, s.rows, keep));
     this.forget("s:", keep);
-    this.root([head, title, lead, state, note, act, ...sections]);
+    this.root([head, title, lead, state, why, note, act, ...sections]);
   }
 
   private chartSections(i: SystemItem, lang: string) {
     const v = this._view!;
+    const todo: Row[] = (i.todo ?? []).map(t => ({ key: `todo:${t.step}`, label: this.t("system.step"), value: textOf(t.title, lang) }));
     const contents: Row[] = (i.contents ?? []).map(k => itemOf(v, k)).filter((x): x is SystemItem => !!x).map(x => ({
       key: x.key, label: this.t(`system.kind.${x.kind}` as StringKey), value: textOf(x.name, lang), link: x.key, mark: x,
     }));
-    const waiting: Row[] = (i.todo ?? []).map(t => ({ key: `todo:${t.step}`, label: this.t(`condition.${conditionWord(t.why)}` as StringKey), value: textOf(t.title, lang) }));
     const details: Row[] = [];
-    if (i.release) details.push({ key: "version", label: this.t("system.row.version"), value: this.t("system.version", { version: i.release.version, revision: i.release.revision }) });
-    else if (i.catalog) details.push({ key: "version", label: this.t("system.row.version"), value: i.catalog.version });
+    if (i.release) {
+      details.push({ key: "version", label: this.t("system.row.version"), value: this.t("system.version", { version: i.release.version, revision: i.release.revision }) });
+      if (i.release.pinned) details.push({ key: "pinned", label: this.t("system.row.pinned"), value: this.t("system.pinned") });
+    } else if (i.catalog) details.push({ key: "version", label: this.t("system.row.version"), value: i.catalog.version });
+    if (i.release) details.push({ key: "policy", label: this.t("system.row.policy"), value: this.t(`system.policy.${v.repair}` as StringKey) });
     return [
-      { id: "waiting", label: this.t("system.waiting"), rows: waiting },
+      { id: "todo", label: this.t("system.group.todo"), rows: todo },
       { id: "contents", label: this.t("system.contents"), rows: contents },
       { id: "details", label: this.t("system.details"), rows: details },
     ];
@@ -126,21 +173,28 @@ export class AltaSystemDrawer extends AltaElement {
   private objectSections(i: SystemItem, lang: string) {
     const o = i.object!;
     const rows: Row[] = [];
-    const when = (at: string) => { const d = new Date(at); return isNaN(+d) ? at : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }); };
-    const onoff = (x: string) => this.t(`system.onoff.${x}` as StringKey);
-    if (o.provider) rows.push({ key: "provider", label: this.t("system.row.provider"), value: o.provider });
+    const onoff = (x: string) => this.t(`system.onoff.${x === "on" || x === "off" ? x : "unknown"}` as StringKey);
     rows.push({ key: "from", label: this.t("system.row.from"), value: textOf(i.chartName, lang), link: `chart:${i.chart}` });
     if (o.kind === "automation") {
-      if (o.wanted) rows.push({ key: "wanted", label: this.t("system.row.wanted"), value: onoff(o.wanted) });
+      rows.push({ key: "wanted", label: this.t("system.row.wanted"), value: onoff(o.wanted ?? "unknown") });
       rows.push({ key: "seen", label: this.t("system.row.seen"), value: onoff(o.seen ?? "unknown") });
-      rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: when(o.lastRun.at) }) : this.t("system.never") });
+      rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: this.when(o.lastRun.at) }) : this.t("system.never") });
+    } else if (o.sync === "out-of-sync" && (o.wanted || o.seen)) {
+      rows.push({ key: "wanted-seen", label: this.t("system.sync"), value: this.t("system.wantedSeen", { wanted: o.wanted ?? "—", seen: o.seen ?? "—" }) });
     }
     if (o.kind === "proof") {
-      rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? when(o.readAt) : this.t("system.never") });
-      if (o.detail) rows.push({ key: "saw", label: this.t("system.row.saw"), value: o.detail });
+      rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? this.when(o.readAt) : this.t("system.never") });
       if (o.repairs?.length) rows.push({ key: "repairs", label: this.t("system.row.repairs"), value: o.repairs.join(", ") });
     }
-    return [{ id: "details", label: this.t("system.details"), rows }];
+    // The last repair: what the guard did by itself (`auto`), or what waits for a yes.
+    const repaired: Row[] = o.lastRepair ? [{
+      key: "last", label: this.when(o.lastRepair.at),
+      value: this.t(`system.result.${o.lastRepair.result}` as StringKey, { repair: o.lastRepair.repair }),
+    }] : [];
+    return [
+      { id: "repaired", label: this.t("system.lastRepair"), rows: repaired },
+      { id: "details", label: this.t("system.details"), rows },
+    ];
   }
 
   private section(id: string, label: string, rows: Row[], keep: Set<string>): HTMLElement {
@@ -153,10 +207,10 @@ export class AltaSystemDrawer extends AltaElement {
     this.kids(ul, rows.map(r => {
       const li = this.node(k(`li:${id}:${r.key}`), "li", "section-row");
       let mark: HTMLElement | null = null;
-      if (r.mark?.condition) {
+      if (r.mark?.health) {
         mark = this.custom(k(`m:${id}:${r.key}`), "alta-condition", "row-mark");
         this.attr(mark, "size", "dot");
-        this.attr(mark, "state", r.mark.condition.state);
+        this.attr(mark, "state", HEALTH_MARK[r.mark.health]);
         this.attr(mark, "subject", r.value);
       }
       const lab = this.node(k(`l:${id}:${r.key}`), "span", "row-label");

@@ -91,6 +91,12 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-ask-why", '& [data-part="ask-why"]');
   addVariant("aui-part-asks", '& [data-part="asks"]');
   addVariant("aui-part-avatar", '& [data-part="avatar"]');
+  addVariant("aui-part-axes", '& [data-part="axes"]');
+  addVariant("aui-part-axis", '& [data-part="axis"]');
+  addVariant("aui-part-axis-label", '& [data-part="axis-label"]');
+  addVariant("aui-part-axis-mark", '& [data-part="axis-mark"]');
+  addVariant("aui-part-axis-value", '& [data-part="axis-value"]');
+  addVariant("aui-part-axis-word", '& [data-part="axis-word"]');
   addVariant("aui-part-bar", '& [data-part="bar"]');
   addVariant("aui-part-bar-fill", '& [data-part="bar-fill"]');
   addVariant("aui-part-blocked", '& [data-part="blocked"]');
@@ -307,6 +313,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-waiting", '& [data-part="waiting"]');
   addVariant("aui-part-waiting-you", '& [data-part="waiting-you"]');
   addVariant("aui-part-why", '& [data-part="why"]');
+  addVariant("aui-part-why-message", '& [data-part="why-message"]');
+  addVariant("aui-part-why-words", '& [data-part="why-words"]');
   addVariant("aui-part-word", '& [data-part="word"]');
   addVariant("aui-part-writes", '& [data-part="writes"]');
   addVariant("aui-condition-unknown", ['&[data-condition="unknown"]', '[data-condition="unknown"] &']);

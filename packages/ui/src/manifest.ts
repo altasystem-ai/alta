@@ -251,9 +251,10 @@ export const MANIFEST: ComponentEntry[] = [
     data: {
       drawer: ["open", "closed"],
       "tab:tab": ["chart", "agent", "skill", "automation", "connection", "proof"], "tab:selected": [""],
-      "group:group": ["todo", "installed", "available"], "row:group": ["todo", "installed", "available"], "row:key": [], "row:selected": [""],
+      "group:group": ["todo", "installed", "available", "outside"], "row:group": ["todo", "installed", "available", "outside"], "row:key": [], "row:selected": [""],
       "mark:available": [""],
-      "row-word:word": ["available", "on", "off", "unknown", "unsupported", "blocked", "needs-input", "planned", "running", "ready", "drifted", "repairing", "failed"],
+      "row-word:sync": ["synced", "out-of-sync", "unknown"], "row-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
+      "row-word:available": [""],
     },
     events: ["alta-system-open", "alta-system-tab"],
     parts: [
@@ -261,23 +262,25 @@ export const MANIFEST: ComponentEntry[] = [
       "mark", "row-words", "row-name", "row-role", "row-word", "drawer",
     ],
     nests: ["system-drawer", "condition"],
-    strings: ["system.", "condition."],
+    strings: ["system."],
     files: ["src/elements/system-list.ts", "styles/components/system.css"],
   },
   {
     name: "system-drawer", tag: "alta-system-drawer", mvp: false,
     states: ["closed", "open"],
     data: {
-      kind: ["chart", "agent", "skill", "automation", "connection", "proof"], "action:do": ["step", "install", "repair"],
-      "section:section": ["waiting", "contents", "details"], "link:key": [],
+      kind: ["chart", "agent", "skill", "automation", "connection", "proof"], group: ["todo", "installed", "available", "outside"],
+      "axis:axis": ["sync", "health"], "axis:value": ["synced", "out-of-sync", "healthy", "progressing", "degraded", "missing", "unknown"],
+      "action:do": ["step", "install", "repair"], "section:section": ["todo", "contents", "details", "repaired"], "link:key": [],
     },
     events: ["alta-system-open", "alta-system-close", "alta-system-action"],
     parts: [
-      "head", "eyebrow", "close", "title", "lead", "condition", "note", "act", "action-note", "section", "section-title", "section-rows",
+      "head", "eyebrow", "close", "title", "lead", "axes", "axis", "axis-label", "axis-value", "axis-mark", "axis-word", "condition",
+      "why", "why-words", "why-message", "since", "note", "act", "action-note", "section", "section-title", "section-rows",
       "section-row", "row-mark", "row-label", "row-value", "link", "row-word",
     ],
     nests: ["condition"],
-    strings: ["system.", "condition."],
+    strings: ["system.", "condition.", "reason."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
   },
 ];

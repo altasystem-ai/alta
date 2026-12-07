@@ -2,7 +2,8 @@
 // source of ui-core (a pretend Mac: Alta OS, the core agents, a briefing that waits for its channel, a note keeper to
 // repair, two charts available). Nothing talks to a server. "vous" and neutral words unless the address says otherwise.
 //   &tab=<chart|agent|skill|automation|connection|proof>   the tab shown
-//   &open=<item key>    the drawer open on an item (e.g. agent:note-keeper/keeper)
+//   &open=<item key>    the drawer open on an item (e.g. mac-mini/note-keeper/agent/keeper)
+//   &game               leave out what runs outside any chart, as a game does (a company's console shows it)
 //   &fail | &empty | &slow   the server does not answer; a bare machine; the loading state for 1.5 s
 //   &register=informal  French with "tu"
 import { systemDemo } from "../../ui-core/src/testing/fake-client";
@@ -15,6 +16,7 @@ export function systemPage(provider: HTMLElement, p: Params) {
   const fr = p.lang === "fr";
   const list = h("alta-system-list", {
     ...(p.q.get("tab") ? { tab: p.q.get("tab")! } : {}), ...(p.q.get("open") ? { open: p.q.get("open")! } : {}),
+    ...(p.q.has("game") ? {} : { outside: "" }),
   }) as HTMLElement & { source?: unknown };
   list.source = systemDemo({ fail: p.q.has("fail"), empty: p.q.has("empty"), delay: p.q.has("slow") ? 1500 : 0 });
   // What the page does with an action: here, only say it (a real page plays the step, shows the plan, asks the repair).
@@ -39,7 +41,7 @@ export const systemCells = (p: Params) => [
   { label: "bare machine", make: () => systemEl(p, { empty: true }) },
 ];
 function systemEl(p: Params, o: Parameters<typeof systemDemo>[0], tab?: string): HTMLElement {
-  const el = h("alta-system-list", tab ? { tab } : {}) as HTMLElement & { source?: unknown };
+  const el = h("alta-system-list", { outside: "", ...(tab ? { tab } : {}) }) as HTMLElement & { source?: unknown };
   el.source = systemDemo(o);
   void p;
   return el;
