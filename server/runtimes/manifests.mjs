@@ -33,6 +33,17 @@ export function manifestOf(id) {
   return cache.manifests.get(String(id ?? "")) ?? null;
 }
 
+/**
+ * The variables that select the owner's runtime profile (alta-runtime §2.3), for every child the server starts: for each
+ * manifest with a `profile.env`, { <env>: profile }. Empty with no profile. So a runtime's program run by an adapter, a
+ * check, a Terminal window or the engine uses the same install.
+ */
+export function profileEnvs(profile) {
+  if (!profile || !/^[a-z][a-z0-9-]{0,31}$/.test(profile)) return {};
+  return Object.fromEntries(registryOrder().map(id => manifestOf(id)?.profile?.env)
+    .filter(e => typeof e === "string" && /^[A-Z][A-Z0-9_]{1,63}$/.test(e)).map(e => [e, profile]));
+}
+
 /** The folders where the runtimes keep the programs they install (manifests' `bin`, `~/` expanded), registry order. */
 export function runtimeBins(home) {
   return [...new Set(registryOrder().flatMap(id => (Array.isArray(manifestOf(id)?.bin) ? manifestOf(id).bin : [])

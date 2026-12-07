@@ -36,6 +36,12 @@
   "anchor": "env-game"
  },
  {
+  "id": "env.charts",
+  "standard": "file",
+  "summary": "A quest renders a chart (`from`), and no chart was given to check its ids against.",
+  "anchor": "env-charts"
+ },
+ {
   "id": "env.chart-folder",
   "standard": "file",
   "summary": "A chart was checked without its folder, so the files it names are not checked.",
@@ -68,7 +74,7 @@
  {
   "id": "game.v3-field",
   "standard": "quests",
-  "summary": "`inputs`, `human`, `provenBy` and references in `run.args` need version 0.3 of the standard.",
+  "summary": "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.",
   "anchor": "game-v3-field"
  },
  {
@@ -184,6 +190,30 @@
   "standard": "quests",
   "summary": "A repair quest is proven by a check of the entity it repairs.",
   "anchor": "quest-repair-proof"
+ },
+ {
+  "id": "quest.from",
+  "standard": "quests",
+  "summary": "`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.",
+  "anchor": "quest-from"
+ },
+ {
+  "id": "quest.from-step",
+  "standard": "quests",
+  "summary": "In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.",
+  "anchor": "quest-from-step"
+ },
+ {
+  "id": "quest.from-cover",
+  "standard": "quests",
+  "summary": "Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.",
+  "anchor": "quest-from-cover"
+ },
+ {
+  "id": "quest.from-order",
+  "standard": "quests",
+  "summary": "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.",
+  "anchor": "quest-from-order"
  },
  {
   "id": "quest.personal-xp",
@@ -1990,6 +2020,12 @@
   "standard": "chart",
   "summary": "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.",
   "anchor": "runtime-tools"
+ },
+ {
+  "id": "runtime.home",
+  "standard": "chart",
+  "summary": "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).",
+  "anchor": "runtime-home"
  },
  {
   "id": "runtime.unknown-key",

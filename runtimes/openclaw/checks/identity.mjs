@@ -8,6 +8,8 @@
 
 import { daemonName, identityMdName, isDefaultName } from "../lib/identity-md.mjs";
 import { run } from "../../../server/checks/run.mjs";
+import { runtimeHome } from "../../lib/home.mjs";
+import { manifest } from "../lib/manifest.mjs";
 
 /** The Daemon's name shown in the game: IDENTITY.md, else OpenClaw's config file; null when none. */
 export const identityName = daemonName;
@@ -30,6 +32,6 @@ export default async function identity(k, env) {
   const named = await configNamed(env.openclaw);
   if (named) return { status: "pass", detail: "name set in OpenClaw's config (agent main)" };
   return { status: "fail", detail: named === null
-    ? "no name in ~/.openclaw/workspace/IDENTITY.md, and openclaw agents list did not answer"
-    : "no name in ~/.openclaw/workspace/IDENTITY.md nor in OpenClaw's config" };
+    ? `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md, and openclaw agents list did not answer`
+    : `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md nor in OpenClaw's config` };
 }

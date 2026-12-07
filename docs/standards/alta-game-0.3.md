@@ -111,6 +111,71 @@ the result (what the player heard, read or was told); a state of the machine has
   "check": { "type": "seen", "key": "read:core.updates.see-your-first" } }
 ```
 
+## A quest that renders a chart: `from`
+
+A quest may take its action steps from a chart's generated install steps (RFC 0003 §4; the steps and their ids:
+[alta-chart §15](alta-chart-0.1.md#15-the-install-plan-and-how-a-renderer-shows-it)):
+
+```
+from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], values?: string[], ready?: true }
+```
+
+| Field | Meaning |
+|---|---|
+| `chart` | the id of a chart the game knows: one of the build's catalog, or a chart of the same pack |
+| `parts` | part ids of the chart: each comes with `part-<id>` |
+| `signins` | ids of the chart's own `signins`: each comes with `signin-<id>` |
+| `needs` | need ids: each comes with `need-<id>`, the sign-ins its provider generates (`signin-need-<provider>…`), its site steps and `part-bind-need-<id>` |
+| `values` | value ids: each comes with `value-<id>`, and `part-main` when the main agent's name references that value |
+| `ready` | `true`: the quest ends with the chart's `ready-<n>` steps |
+
+The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`, `requires`,
+`reward` and `support`. Its steps, in this order (`renderFrom`, `core/charts/quests.ts`; the game: `expandFrom`,
+`core/quests/from.ts`):
+
+1. its **own steps**: the entries of `steps` whose id is not a generated id (`isGeneratedStepId`: `consent`,
+   `ready-<n>`, and `requires-`, `need-`, `value-`, `signin-`, `part-` followed by an id). They act on nothing: no
+   `run`, `inputs`, `choices` or `saves` (a `seen` check, a `manual` moment, a link);
+2. the **generated steps** of what it names, in the chart's install order (alta-chart §15); the quest that carries the
+   consent also gets `consent` and the `requires-<chart>` steps. That quest is the one `from` quest of the chart that
+   requires no other (`quest.from-order`).
+
+An entry of `steps` whose id is a generated id gives **words only**, and needs no `kind`: `title`, `hint`, `ask`,
+`choices: [{ id, label?, hint? }]` (ids of the generated step's choices; for a need step, provider ids) and
+`inputs: [{ id, label?, hint? }]`. It may name a step that does not exist on this machine (`signin-need-codex` when
+the mind is bound to Claude): it then changes nothing. The consent keeps its hint (its title may change). What runs,
+what proves it, its plan card, its choices' ids, `resources` and `off` stay the chart's.
+
+When the chart cannot be installed here (alta-chart §14: an unsupported host, an unmet need) or the server has no chart
+of that id, the quest has no generated step: it is shown unavailable with the chart's reason, never done. A chart that
+a `from` quest names is installed by those quests: the game adds no generated install quest
+(`<branch>.<chart>.install`) for it.
+
+```json
+{ "id": "wake", "uid": "core.wake", "act": 1, "giver": "daemon", "main": true, "reward": { "xp": 60 },
+  "title": { "en": "Wake it up", "fr": "Réveille-le" },
+  "from": { "chart": "alta-os", "parts": ["base", "machine", "mind"], "needs": ["mind"] },
+  "steps": [
+    { "id": "film", "kind": "check", "host": "local", "check": { "type": "seen", "key": "trailer" },
+      "title": { "en": "Watch the film", "fr": "Regarde le film" } },
+    { "id": "need-mind", "title": { "en": "Choose its mind", "fr": "Choisis son esprit" } } ] }
+```
+
+Rules (`alta lint`; the shape in `checkGame`, what needs the chart in `fromProblems`, with the charts of the build's
+catalog and of the files checked; without any chart, a warning `env.charts`):
+
+- `quest.from`: `from` that is not an object, with an unknown key, naming nothing, a `chart` the game does not know,
+  an id that is not a part, sign-in, need or value of that chart, an id twice; `from` in a file below 0.3
+  (`game.v3-field`).
+- `quest.from-step`: an own step with `run`, `inputs`, `choices` or `saves`; an entry for a generated step that gives
+  anything but words, a hint on `consent`, a step this quest does not render (on any machine), or a choice or input id
+  the generated step does not have.
+- `quest.from-cover` (with the whole game): once a quest names a chart, each part, sign-in, need and value of it, and
+  `ready`, is named by exactly one quest.
+- `quest.from-order` (with the whole game): more than one `from` quest of a chart that requires no other; a quest
+  whose generated steps come after a step of another `from` quest of the same chart (in the install order of a
+  machine-free rendering) without requiring it, directly or through `requires`.
+
 ## Check types added
 
 | Check | Passes when (read only) | Answered by |
@@ -129,9 +194,10 @@ this version"). A result never carries an address, a token or an account name.
 
 ## Validator
 
-`checkGame` adds, for a file that declares 0.3: `step.manual-reason`, `step.human`, `step.proven-by`,
+`checkGame` adds, for a file that declares 0.3: `quest.from`, `quest.from-step` (the shape; the rest with the
+charts, above), `step.manual-reason`, `step.human`, `step.proven-by`,
 `step.run-card`, `step.inputs`, `step.input-kind`, `step.input-ref`, `step.input-secret`, `step.words`. For a file that
 declares 0.1 or 0.2 it refuses `inputs`, `human`, `provenBy`, `cta`, `lead` and any reference in `run.args`
-(`game.v3-field`). In every version it
+(`game.v3-field`), and `from`. In every version it
 checks the fields of the check types above (`check.bin`, `check.permission`, `check.channel`, `check.account`,
 `check.backup`, `check.host`, `check.part`), refuses a check whose `type` is not in `CHECK_TYPE_IDS` (`check.type`: such a step could never be proven), and refuses a literal of `run.args` that looks like a credential.

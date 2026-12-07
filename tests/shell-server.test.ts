@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:http";
 import { FAKES, ROOT, calls } from "./helpers/server";
-import { altaOsDir, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
+import { altaOsDir, engineVersion, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
 
 const SERVER = join(ROOT, "server", "server.mjs");
 const procs: ChildProcess[] = [];
@@ -86,25 +86,26 @@ describe("the server started by the Mac app", () => {
 });
 
 describe("ensureAltaOs", () => {
-  const root = () => {
+  const root = (engine = "0.5.0", app = "1.0.0") => {
     const r = mkdtempSync(join(tmpdir(), "world-app-"));
     for (const p of ["engine", "modules", "agents"]) { mkdirSync(join(r, p)); writeFileSync(join(r, p, "a.txt"), p); }
-    writeFileSync(join(r, "package.json"), JSON.stringify({ version: "1.0.0" }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: engine }));
+    writeFileSync(join(r, "package.json"), JSON.stringify({ version: app }));
     return r;
   };
-  it("copies once, then leaves its own copy alone until the app changes", () => {
+  it("copies once, then leaves its own copy alone until the engine changes", () => {
     const r = root(), dir = join(home(), "alta-os");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("copied");
-    expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8"))).toMatchObject({ app: "1.0.0" });
+    expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8"))).toMatchObject({ engine: "0.5.0" });
     writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
-    writeFileSync(join(r, "package.json"), JSON.stringify({ version: "1.1.0" }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: "0.6.0" }));
     writeFileSync(join(r, "engine", "a.txt"), "new");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");
     expect(existsSync(join(dir, "engine", "kept.txt"))).toBe(true); // nothing is deleted
   });
-  it("refreshes its copy when the carried files change under the same app version", () => {
+  it("refreshes its copy when the carried files change under the same engine version", () => {
     const r = root(), dir = join(home(), "alta-os");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("copied");
     writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine"); // the copy's own extras do not count
@@ -113,6 +114,13 @@ describe("ensureAltaOs", () => {
     expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("fixed");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+  });
+  it("two apps of different versions carrying the same engine share the copy, never re-copy it in turn", () => {
+    const dir = join(home(), "alta-os"), world = root("0.5.0", "1.0.0"), company = root("0.5.0", "3.2.0");
+    expect(ensureAltaOs({ root: world, dir }).state).toBe("copied");
+    expect(ensureAltaOs({ root: company, dir }).state).toBe("ours");
+    expect(ensureAltaOs({ root: world, dir }).state).toBe("ours");
+    expect(engineVersion(company)).toBe("0.5.0");
   });
   it("never touches a folder that is not its copy (an Alta OS checkout)", () => {
     const r = root(), dir = join(home(), "alta-os");

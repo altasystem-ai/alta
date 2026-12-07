@@ -46,7 +46,7 @@ def manifest(rid="openclaw"):
             "provides": {"mind": ["claude"], "channel": ["telegram"], "browser": []}, "repairs": ["runtime.recover"],
             "tools": {"map": {"fs.read": "read", "shell.run": "exec", "web.fetch": "web_fetch", "agent.send": "sessions_send",
                               "runtime.admin": ["gateway", "openclaw"], "secrets.use": "secrets"}, "mcp": "{server}__{tool}"},
-            "bin": ["~/.openclaw/bin"],
+            "home": f"~/.{rid}", "bin": [f"~/.{rid}/bin"],
             "settings": ["talk.provider"]}
 
 
@@ -99,6 +99,13 @@ try:
     t("check_manifest(): mcp without {tool}", ids(lambda m: m["tools"].__setitem__("mcp", "{server}")) == ["runtime.tools"])
     t("check_manifest(): the former tools.names is an unknown key", ids(lambda m: m["tools"].__setitem__("names", [])) == ["runtime.unknown-key"])
     t("check_manifest(): an unknown key", ids(lambda m: m.__setitem__("plugins", [])) == ["runtime.unknown-key"])
+    t("check_manifest(): home is required, a folder", ids(lambda m: m.pop("home")) == ["runtime.home"]
+      and ids(lambda m: m.__setitem__("home", ".x")) == ["runtime.home"] and ids(lambda m: m.__setitem__("home", "~/../x")) == ["runtime.home"])
+    t("check_manifest(): a profile's home names {profile}, its env is a variable",
+      ids(lambda m: m.__setitem__("profile", {"home": "~/.x-work"})) == ["runtime.home"]
+      and ids(lambda m: m.__setitem__("profile", {"home": "~/.x-{profile}", "env": "x y"})) == ["runtime.home"]
+      and ids(lambda m: m.__setitem__("profile", {"home": "~/.x-{profile}", "flag": "--p"})) == ["runtime.unknown-key"]
+      and ids(lambda m: m.__setitem__("profile", {"home": "~/.x-{profile}", "env": "X_PROFILE"})) == [])
     t("check_manifest(): not an object", [p["id"] for p in R.check_manifest([])] == ["runtime.schema"])
 
     bad = os.path.join(tmp, "bad")

@@ -35,7 +35,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bin, childEnv } from "../lib/bins.mjs";
-import { altaOsDir } from "../lib/alta-os.mjs";
+import { altaOsDir, engineEnv } from "../lib/alta-os.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
 import { watchAskpass } from "../lib/sysdialog.mjs";
@@ -144,7 +144,7 @@ export default {
     // No terminal window: sudo uses SUDO_ASKPASS. Homebrew's installer uses it too (sudo -A). The helper's folder
     // (private, empty) says when its dialog is open; in the sandbox its dialog is the fake osascript.
     const dir = mkdtempSync(join(tmpdir(), "alta-dialog-"));
-    const extra = { SUDO_ASKPASS: ASKPASS, WORLD_ASKPASS_DIR: dir, NO_COLOR: "1", HOMEBREW_NO_ANALYTICS: "1", ALTA_OS_DIR: altaOsDir() };
+    const extra = { ...(await engineEnv()), SUDO_ASKPASS: ASKPASS, WORLD_ASKPASS_DIR: dir, NO_COLOR: "1", HOMEBREW_NO_ANALYTICS: "1", ALTA_OS_DIR: altaOsDir() };
     if (SANDBOX) { const osa = bin("osascript"); assertSandbox({ home: HOME, programs: [osa] }); extra.WORLD_FAKE_OSASCRIPT = osa; }
     const env = childEnv(extra);
     delete env.ELECTRON_RUN_AS_NODE;

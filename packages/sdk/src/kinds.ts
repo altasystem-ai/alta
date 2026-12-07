@@ -2,6 +2,7 @@
 // validators of core/. The environment (the game the content joins, the neutral words, the other universes) is
 // given by the caller: the SDK reads no disk and no network.
 
+import { fromProblems } from "../../../core/quests/from";
 import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, STEP_KINDS, type Game, type QuestFragment, type Text } from "../../../core/quests/standard";
 import { checkOnboarding, type SelectorChart } from "../../../core/onboarding/onboarding";
 import { checkCinematics } from "../../../core/cinematics/cinematics";
@@ -97,6 +98,14 @@ function missionBriefs(quests: { uid: string; steps?: { id: string; kind: string
   return p;
 }
 
+/** The rules of `from` that need the charts (core/quests/from.ts): with `env.charts`, else a warning when a quest has `from`. */
+function withCharts(game: Game, env: Env, warnings: string[]): string[] {
+  if (!allQuests(game).some(x => x.q.from !== undefined)) return [];
+  if (!env.charts) { warnings.push("no charts given: the ids of from are not checked against their chart"); return []; }
+  const byId = new Map((env.charts as readonly Chart[]).map(c => [c.id, c]));
+  return fromProblems(game, id => byId.get(id));
+}
+
 /** Messages of the core validators for a document of a known kind. */
 export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: string[]; warnings: string[] } {
   const warnings: string[] = [];
@@ -106,7 +115,7 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
       const problems = checkGame(doc);
       if (!problems.length) {
         const quests = upgradeGame(doc).branches.flatMap(b => b.quests);
-        problems.push(...stepKinds(quests), ...missionBriefs(quests));
+        problems.push(...stepKinds(quests), ...missionBriefs(quests), ...withCharts(upgradeGame(doc), env, warnings));
       }
       return { problems, warnings };
     }
@@ -120,6 +129,12 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
         if (!problems.length) problems = checkGame({ schema: `alta.game/0.${String(f.schema).slice(-1)}`, langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: f.acts ?? [], skills: f.skills ?? [], quests: f.quests ?? [] }] });
       }
       problems.push(...stepKinds(f?.quests), ...missionBriefs(Array.isArray(f?.quests) ? f.quests : []));
+      // `from` with its charts, against the whole game the fragment joins (cover and order), for the fragment's quests.
+      if (!problems.length && Array.isArray(f?.quests)) {
+        const whole = game ? mergeFragments(game, [f]) : { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: [], skills: [], quests: f.quests }] } as Game;
+        const mine = new Set(f.quests.map(q => q?.uid));
+        problems.push(...withCharts(whole, env, warnings).filter(x => mine.has(x.split(/[/:]/)[0])));
+      }
       return { problems, warnings };
     }
     case "onboarding":

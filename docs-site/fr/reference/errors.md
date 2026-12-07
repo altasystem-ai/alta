@@ -68,6 +68,12 @@ The check needs the game to compare against, and none was found.
 
 **Réparer :** Run `alta lint` inside the Alta OS repository, or give `--game <file>`.
 
+### `env.charts` {#env-charts}
+
+A quest renders a chart (`from`), and no chart was given to check its ids against.
+
+**Réparer :** Run `alta lint` inside the Alta OS repository, or lint the quests with the chart folder they name.
+
 ### `env.chart-folder` {#env-chart-folder}
 
 A chart was checked without its folder, so the files it names are not checked.
@@ -104,7 +110,7 @@ A quest file must say `alta.quests/0.3` (0.2 is still read).
 
 ### `game.v3-field` {#game-v3-field}
 
-`inputs`, `human`, `provenBy` and references in `run.args` need version 0.3 of the standard.
+`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.
 
 **Réparer :** Set `"schema": "alta.game/0.3"` (or `alta.quests/0.3`), and give every manual step its `human` reason.
 
@@ -221,6 +227,30 @@ A repair or personal quest must say where it comes from.
 A repair quest is proven by a check of the entity it repairs.
 
 **Réparer :** Add a step with an `entity` check on the target.
+
+### `quest.from` {#quest-from}
+
+`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.
+
+**Réparer :** Write `"from": { "chart": "<chart id>", "parts": ["<part id>"] }` with ids of the chart, as in its `chart.json`.
+
+### `quest.from-step` {#quest-from-step}
+
+In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.
+
+**Réparer :** Keep the words, and move an action into the chart (a part, a sign-in, a value).
+
+### `quest.from-cover` {#quest-from-cover}
+
+Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.
+
+**Réparer :** Name the missing id in one quest's `from`, or remove it from the second one.
+
+### `quest.from-order` {#quest-from-order}
+
+The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.
+
+**Réparer :** Add the other quest to `requires`, or move the id to the quest that comes first.
 
 ### `quest.personal-xp` {#quest-personal-xp}
 
@@ -2051,6 +2081,12 @@ A repair kind that is not in the closed list.
 `tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.
 
 **Réparer :** Map each Alta tool to the runtime's own unit or units (`"fs.read": "read_file"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`.
+
+### `runtime.home` {#runtime-home}
+
+`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).
+
+**Réparer :** Write `"home": "~/.<runtime>"`, and only if the runtime has named second installs, `"profile": { "home": "~/.<runtime>-{profile}", "env": "<RUNTIME>_PROFILE" }`.
 
 ### `runtime.unknown-key` {#runtime-unknown-key}
 

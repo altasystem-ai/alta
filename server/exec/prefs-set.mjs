@@ -13,6 +13,7 @@
 import { bin } from "../lib/bins.mjs";
 import { argsProblems } from "./args.mjs";
 import { runProgram } from "./proc.mjs";
+import { engineEnv } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
 const WHY = "set from the game, by the owner";
@@ -29,7 +30,7 @@ export default {
   async probe(a) {
     const p = program();
     if (!p) return { installed: false };
-    const r = await runProgram(p, ["get", `${a.tool}.${a.key}`], { timeoutMs: 20_000 });
+    const r = await runProgram(p, ["get", `${a.tool}.${a.key}`], { timeoutMs: 20_000, env: await engineEnv() });
     return { installed: true, known: r.code === 0, current: r.code === 0 ? r.stdout.trim().slice(0, 500) : null };
   },
   plan(a, probe) {
@@ -49,13 +50,13 @@ export default {
   async run(a, { signal, log }) {
     const p = program();
     if (!p) return { ok: false, error: "alta-prefs is not installed" };
-    const r = await runProgram(p, ["set", `${a.tool}.${a.key}`, asJson(a.value), "--why", WHY], { signal, timeoutMs: 30_000, onLine: l => log?.(l) });
+    const r = await runProgram(p, ["set", `${a.tool}.${a.key}`, asJson(a.value), "--why", WHY], { signal, timeoutMs: 30_000, onLine: l => log?.(l), env: await engineEnv() });
     return r.code === 0 ? { ok: true } : { ok: false, error: r.code === 2 ? "this preference does not exist, or the value has the wrong type" : (r.stderrTail.at(-1) ?? "alta-prefs failed") };
   },
   async undo(a, { signal } = {}) {
     const p = program();
     if (!p) return { ok: false, error: "alta-prefs is not installed" };
-    const r = await runProgram(p, ["unset", `${a.tool}.${a.key}`, "--why", WHY], { signal, timeoutMs: 30_000 });
+    const r = await runProgram(p, ["unset", `${a.tool}.${a.key}`, "--why", WHY], { signal, timeoutMs: 30_000, env: await engineEnv() });
     return r.code === 0 ? { ok: true } : { ok: false, error: r.stderrTail.at(-1) ?? "alta-prefs failed" };
   },
 };

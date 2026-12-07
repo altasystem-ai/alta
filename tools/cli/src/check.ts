@@ -9,7 +9,7 @@ import {
   type Env, type Game, type Kind, type Problem, type QuestFragment,
 } from "../../../packages/sdk/src/index";
 import { readChartFolder } from "../../../packages/sdk/src/node";
-import { jsonFiles, neutralWords, readJson, real, repoGame, repoRoot, universeNames } from "./repo";
+import { jsonFiles, neutralWords, readJson, real, repoCharts, repoGame, repoRoot, universeNames } from "./repo";
 import { runsOn } from "./runtime";
 
 export interface FileReport {
@@ -120,6 +120,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
   const needsPurity = docs.some(d => d.kind === "universe" || (d.kind === "chart" && d.doc?.kind === "universe"));
   const neutralTokens = needsPurity && root ? await neutralWords(root) : undefined;
   const otherNames = root ? universeNames(root) : [];
+  const checkedCharts = docs.filter(d => d.kind === "chart" && d.doc && typeof d.doc === "object" && typeof d.doc.id === "string").map(d => d.doc as { id: string });
+  const catalogCharts = root ? repoCharts(root) : [];
   const packNames = (self: any) => docs.filter(d => d.kind === "universe" && d.doc !== self).flatMap(d => [d.doc?.manifest?.id, d.doc?.manifest?.name]).filter(Boolean);
 
   for (const d of docs) {
@@ -134,6 +136,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     const env: Env = {};
     if (d.kind === "quests") env.game = game;
     else if (d.kind !== "game") env.game = gameAll;
+    // A quest's `from` names a chart of the build's catalog or one checked with it (the chart wins over the catalog's).
+    if ((d.kind === "quests" || d.kind === "game") && (checkedCharts.length || catalogCharts.length)) env.charts = [...checkedCharts, ...catalogCharts.filter(c => !checkedCharts.some(x => x.id === c.id))] as Env["charts"];
     if (d.kind === "onboarding") {
       const scenes = docs.filter(x => x.kind === "cinematics" && dirname(x.path) === dirname(d.path)).flatMap(x => Object.keys(x.doc?.scenes ?? {}));
       if (scenes.length) env.sceneIds = new Set(scenes);
