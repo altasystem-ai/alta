@@ -23,11 +23,11 @@
 // A part whose install is done and that has a `check` (its `proof` list) is a `proof part/<id>`: synced when the
 // guard's last reading passed, `out-of-sync` (`PartDrift`, health `degraded`) when a check fails, `unknown` before
 // the guard read it.
-// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per step of the
-// chart's install quest, `part-<id>`, `need-<id>`, …) give health by the table of RFC 0004 §2 (`healthOf`): a part
+// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per part, keyed by its
+// install step, `part-<id>`, written by the run engine) give health by the table of RFC 0004 §2 (`healthOf`): a part
 // that is not `Ready` is listed (`proof part/<id>`) and gives its health to what it creates (the agent of
 // `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of
-// `skill.install`, the connection of its `runtime.bind` part or its need step, an alive proof that names the part).
+// `skill.install`, the connection of its `runtime.bind` part, an alive proof that names the part).
 // `todo` is core/system/todo.ts's, from the guard's stops and requests, the differences and the unfinished install
 // steps. The ready proofs are read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
@@ -108,8 +108,8 @@ const partReading = (parts, key) => {
 const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
 
 /**
- * The conditions of a release record (alta-chart §14), by step of its install quest: `{ "<step id>": { state,
- * reason? } }`, what is not a condition left out. Nothing else of a condition is read (its `detail` is a line of a
+ * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
+ * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
  * program, never shown here).
  */
 export function stepConditions(record) {
@@ -117,7 +117,7 @@ export function stepConditions(record) {
   const cs = record?.conditions;
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
-    if (!S.isTodoStep(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
+    if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
     out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
   }
   return out;
@@ -169,7 +169,6 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
     for (const [pid, p] of parts) { for (const key of createdBy(p)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
-    for (const n of Object.keys(N.needsOf(raw ?? {}))) link(`connection/${n}`, `need-${n}`);
     for (const p of alive) if (typeof p.part === "string" && parts.has(p.part)) link(`proof/alive/${p.id}`, `part-${p.part}`);
     const installingCond = key => {
       const cs = stepsOf.get(key);
@@ -196,11 +195,20 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra, ...(last.has(oid) ? { lastRepair: last.get(oid) } : {}) });
     };
 
-    // The proofs that name an object: the alive proofs, and each check of a part's `check` the guard read.
+    // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
+    // (the run engine writes it when the part's step proof passed, so every check passed then).
+    const partRead = (pid, p) => {
+      const r = partReading(readings, `${id}/${pid}`);
+      const c = record.conditions?.[`part-${pid}`];
+      const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
+      if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
+      return r;
+    };
+    // The proofs that name an object: the alive proofs, and each check of a part's `check`.
     const named = [];
     for (const p of alive) named.push({ check: p.check, health: aliveHealth.get(p.id) });
     for (const [pid, p] of parts) {
-      const r = partReading(readings, `${id}/${pid}`);
+      const r = partRead(pid, p);
       if (!r || installingCond(`proof/part/${pid}`)) continue;
       (p.proof ?? []).forEach((c, i) => {
         const st = Array.isArray(r.checks) ? r.checks[i] : undefined;
@@ -278,14 +286,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     }
 
     // A part: while its install goes on, its condition (a `Drifted` one is a drift: `PartDrift`); once done, its
-    // `check` as the guard last read it (a part with no `proof` has nothing to read and is not listed).
+    // `check` as last read (a part with no `proof` has nothing to read and is not listed).
     for (const [pid, p] of parts) {
       const title = isText(p.title) ? p.title : word(pid);
       const local = S.proofLocalId("part", pid);
       const c = installingCond(`proof/part/${pid}`);
       if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }); continue; }
       if (!Array.isArray(p.proof) || !p.proof.length) continue;
-      const r = partReading(readings, `${id}/${pid}`);
+      const r = partRead(pid, p);
       if (!r) { add("proof", local, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }); continue; }
       const readAt = { readAt: iso(r.lastAt) };
       if (r.status === "ok") add("proof", local, title, { status: "synced" }, { status: "healthy" }, readAt);

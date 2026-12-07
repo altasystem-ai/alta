@@ -1273,6 +1273,27 @@ maps each need to the provider bound (`{ "mind": "claude" }`); the providers of 
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
 revision; `revision` starts at 1 and grows with each upgrade or rollback; the previous record goes to the archive.
 
+**`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
+revision, keyed by the id of the part's step in the chart's install quest (section 15): `part-<part id>`,
+`part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
+since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
+
+Only the run engine writes it, as the part's step runs (the step's plan, then the owner's yes), through the
+release-record writer (atomic, mode 600), for the revision the run was planned for:
+
+| When | Condition |
+|---|---|
+| the run starts | `Running` |
+| the run failed or was cancelled | `Failed` / `ApplyFailed` |
+| the run ended well and left a job going | `Running` until the job ends; a late failure: `Failed` / `JobFailed`; a job lost at a restart: `Unknown` / `JobLost` |
+| then the step's proof is read | `pass`: `Ready`; `fail`: `Failed` / `ProofFails`; `unverifiable`, or no proof: `Unknown` |
+
+Running the step again after `Failed` starts over at `Running`. There is no key for a need, a value or a sign-in step,
+and none for the release: what they are is read from the release (its `values` and `bindings`) and from the checks,
+never stored twice. The release's condition stays computed: the worst of its parts' conditions and of what is still
+asked. A part with no key has not run in this revision: its proof says what it is. The machine's document
+(alta-system-1) reads these keys: a part that is not `Ready` is listed and gives its health to what it creates.
+
 ### Release history
 
 Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never

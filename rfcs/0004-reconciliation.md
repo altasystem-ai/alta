@@ -693,6 +693,10 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   (`~/.config/alta/alert.json`), independent of the runtime, and no longer the channel bound to `need:channel` of
   `alta-os`: an alert must not depend on what it watches, and the guard works when the Gateway is down. With no alert
   channel configured, the message exists only in the game, Company and the journal.
+- 2026-12-07, review of lot 1, the parts' conditions: the run engine writes a release record's `conditions`, one per
+  part (`part-<id>`, the id of its install step): `Running` when the step's run starts, then `Ready` when the step's
+  proof passes, `Failed` with its reason otherwise (alta-chart §14). A need, a value, a sign-in step and the release
+  itself have no stored condition: they are derived from the release and the checks.
 - 2026-12-08, implementing 4d: the comparison is `core/system/sync.ts`. An object listed with no owner label that a
   release wants by its name (the runtime's main agent, a label not written yet) is that release's and is compared, not
   `outside`. Only an agent's label is compared (a skill's and an automation's are not: OpenClaw installs a skill once
@@ -700,5 +704,6 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   other revision the chart's labels carry on objects present. An object present that no proof names stays health
   `unknown` (no reason once observed); its `reason` is the difference's when its sync is not fine. A part's checks are
   proofs that name objects (an agent's health from `agent { id }` of its part); the guard reads a part's `check` every
-  15 minutes once its install is done: `drift` is `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
+  15 minutes once its install is done (a newer `Ready` condition counts as a reading that passed): `drift` is
+  `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
   present, once per kind and name. The routes that write a release record wait for the document before answering.

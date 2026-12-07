@@ -43,7 +43,7 @@ function prune() {
 /** A new job, running. `end(ok, error?)` says how it ended (once). */
 export function startJob() {
   const id = randomBytes(9).toString("base64url");
-  const j = { running: true, ok: undefined, error: undefined };
+  const j = { running: true, ok: undefined, error: undefined, waiters: [] };
   const rec = { id, state: "running", startedAt: new Date().toISOString(), server: SERVER };
   JOBS.set(id, j);
   for (const k of [...JOBS.keys()].slice(0, Math.max(0, JOBS.size - MAX_JOBS))) JOBS.delete(k);
@@ -56,6 +56,7 @@ export function startJob() {
       j.running = false; j.ok = !!ok;
       if (!ok && error) j.error = String(error).slice(0, 300);
       save(id, { ...rec, state: j.ok ? "done" : "failed", endedAt: new Date().toISOString(), ...(j.error ? { error: j.error } : {}) });
+      for (const w of j.waiters.splice(0)) w(jobState(id));
     },
   };
 }
@@ -82,4 +83,16 @@ export function jobState(id) {
   if (r.state === "unknown") return { running: false, lost: true };
   if (r.state === "running") return { running: true };
   return { running: false, ok: r.state === "done", ...(r.error ? { error: r.error } : {}) };
+}
+
+/**
+ * The end of a job: resolves with its jobState once it is no longer running (at once when it already ended, or was
+ * lost); undefined for a job this machine does not know. Only a job of this server process can still be waited for.
+ */
+export function whenJobEnds(id) {
+  const now = jobState(id);
+  if (!now || !now.running) return Promise.resolve(now);
+  const j = JOBS.get(String(id));
+  if (!j) return Promise.resolve({ running: false, lost: true });
+  return new Promise(res => j.waiters.push(res));
 }
