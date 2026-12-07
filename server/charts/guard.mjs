@@ -1,21 +1,31 @@
-// The guard loop (docs/standards/alta-chart-0.1.md §13, "Who does what"): reads the `alive` proofs of every installed
-// chart, decides with decideRepair (core/charts/repairs.ts) and runs only a repair the owner granted, through the
-// repair's own executor, with the actor "guard". A script: no model, no Gateway needed, nothing typed.
+// The guard loop (docs/standards/alta-chart-0.1.md §13, "Who does what"; RFC 0004 §5): reads the `alive` proofs of
+// every installed chart, decides with decideRepair (core/charts/repairs.ts) under the machine's repair policy
+// (`repair = "auto" | "ask"` in ~/.config/alta/system.toml, `auto` when absent: readPolicy, grants.mjs) and runs only
+// an allowed repair, through the repair's own executor, with the actor "guard": under `auto` a repair of the class
+// `safe`, under `ask` (or for a proof whose part says `repair: "ask"`) a repair the owner granted. A script: no model,
+// no Gateway needed, nothing typed.
 //
 //   node server/server.mjs --guard-once [--allow-repair]     one round, then exit (the job ai.altasystem.guard runs
 //                                                             it every 5 minutes; the `map` part installs that job)
 //
 // Without the machine switch (`--allow-repair`, the capability `repair`) the loop only reads: every repair is asked.
 // State on disk:
-//   ~/.local/state/alta/guard/state.json          per proof: failures in a row, last reading, the open incident;
-//                                                  the incidents of the last 24 h (flapping)
+//   ~/.local/state/alta/guard/state.json          `proofs`: per proof, failures in a row, last reading, the open
+//                                                  incident (`stop`: why automatic repair stopped for it);
+//                                                  `incidents`: those of the last 24 h (flapping); `objects`: per
+//                                                  object id of the document, { sync?, health, reason?, since }, so
+//                                                  that `since` is when a status changed, not the last round
 //   ~/.local/share/lifecycle/guardian/actions.jsonl   one line per run, refusal, give-up or pause (the Guardian's ledger,
 //                                                  read by the Reviewer every day): { ts, ts_s, verb: "repair", marker,
-//                                                  at, chart, repair, kind, proof, attempt, result, ms, grant }.
-//                                                  No value, no argument beyond the declared ones, no program output.
+//                                                  at, chart, repair, kind, proof, attempt, result, ms, grant?, object,
+//                                                  class, policy, target }. `grant` only for a run a grant allowed;
+//                                                  `object` and `target` once the machine has a name. No value, no
+//                                                  argument beyond the declared ones, no program output.
 //   ~/.local/state/alta/system.json               the machine's document alta.system/1, written at the end of each round
 //                                                  (server/system/document.mjs)
 // Success is only the proof passing again: the run's own exit code proves nothing.
+// A stop (the attempts used up, flapping, the circuit breaker or the pause) sets the proof's object to `degraded` with
+// `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (RFC 0004 §5e) until the incident closes or repair resumes.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
@@ -28,11 +38,13 @@ import { installed } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
-import { readGrants, repairDigest, setPaused } from "./grants.mjs";
-import { writeSystem } from "../system/document.mjs";
+import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
+import { objectStates, writeSystem } from "../system/document.mjs";
+import { readTarget } from "../lib/target.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
+const S = await core("system/document.ts");
 
 const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
 export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
@@ -103,11 +115,17 @@ async function runRepair(repair) {
  * [{ chart, proof, status, decision? , result? }].
  */
 export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check } = {}) {
-  const st = readJson(statePath()) ?? { proofs: {}, incidents: [] };
-  st.proofs ??= {}; st.incidents ??= [];
+  const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
+  st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
   st.incidents = st.incidents.filter(i => i.at > day);
   const grants = readGrants();
+  const { policy: machinePolicy } = readPolicy();
+  const { target } = readTarget(HOME);
+  // The fields every journal line of a proof carries (RFC 0004 §5g): its object, the policy that applied, the machine.
+  const about = (chart, proof, policy) => ({
+    ...(target ? { object: S.objectId(target, chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
+  });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
   const env = { home: HOME, map: readJson(MAP), bridges: null, skills: async () => null };
   const out = [];
@@ -126,15 +144,21 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const passed = res.status === "pass";
       const before = ps.incident;
       const inc = R.nextIncident(before, id, proof.id, passed, now);
+      const policy = R.proofPolicy(ic.chart, proof.id, machinePolicy);
+      const tags = about(ic.chart, proof, policy);
       if (!inc) {
-        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt }, now);
+        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
         st.proofs[key] = { failures: 0, incident: null, lastAt: now };
         out.push({ chart: id, proof: proof.id, status: res.status });
         continue;
       }
       if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, grants, { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests }, now);
+      const decision = R.decideRepair(inc, ic.chart, grants, { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy }, now);
       const row = { chart: id, proof: proof.id, status: res.status, decision: decision.do };
+      // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
+      const stop = R.stopReason(decision);
+      if (stop) inc.stop = stop;
+      else if (decision.do !== "wait") delete inc.stop;
       if (decision.do === "run") {
         const t0 = Date.now();
         const r = await run(decision.repair);
@@ -142,22 +166,26 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
         runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind });
-        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, grant: decision.grant.id }, now);
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;
-        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason }, now);
-        if (decision.pause && !pausedNow) { setPaused(true); pausedNow = true; ledger({ marker: "WARN", chart: id, proof: proof.id, result: "paused", reason: "circuit-breaker" }, now); }
+        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason, ...(decision.needs ? { class: decision.needs } : {}), ...tags }, now);
+        if (decision.pause && !pausedNow) { setPaused(true); pausedNow = true; ledger({ marker: "WARN", chart: id, proof: proof.id, result: "paused", reason: "circuit-breaker", ...tags }, now); }
       } else if (decision.do === "give-up" && !inc.gaveUp) {
         inc.gaveUp = true;
-        ledger({ marker: "FAIL", chart: id, proof: proof.id, result: "gave-up", reason: decision.reason }, now);
+        ledger({ marker: "FAIL", chart: id, proof: proof.id, result: "gave-up", reason: decision.reason, ...tags }, now);
       }
       st.proofs[key] = { failures: inc.failures, incident: inc, lastAt: now };
       out.push(row);
     }
   }
-  writePrivate(statePath(), st);
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
-  try { writeSystem({ guard: st, round: out, now }); } catch {}
+  // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
+  try {
+    const w = writeSystem({ guard: st, round: out, now, repair: machinePolicy });
+    if (w.written) st.objects = objectStates(w.doc);
+  } catch {}
+  writePrivate(statePath(), st);
   return out;
 }

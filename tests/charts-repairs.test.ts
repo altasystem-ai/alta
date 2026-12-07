@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, repairClass, REPAIR_CLASSES, REPAIR_KINDS,
+  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, proofPolicy, repairClass, stopReason, REPAIR_CLASSES, REPAIR_KINDS,
   REPAIR_POLICIES, REPAIR_RULES, type GrantsFile, type Incident, type RepairHistory, type RepairKind, type RepairState,
 } from "../core/charts/repairs";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
@@ -187,6 +187,23 @@ describe("decideRepair: the policy (auto | ask)", () => {
     const forged = granted({ ...grant("r", "automation.rerun"), digest: sha(grantSubject(c, "r")!) });
     expect(decideRepair(incident(), c, forged, none, auto({ digests: { r: sha(grantSubject(c, "r")!) } }), T0)).toMatchObject({ do: "ask", reason: "not-safe", needs: "money" });
     expect(decideRepair(incident(), c, forged, none, state({ digests: { r: sha(grantSubject(c, "r")!) } }), T0)).toMatchObject({ do: "ask", reason: "not-granted" });
+  });
+  it("5a a part says ask: its proof's repairs are asked under auto; a grant still overrides ask", () => {
+    const c = { ...chart, parts: [{ id: "ollama", repair: "ask" as const }], proofs: { alive: [{ id: "ollama-up", repair: ["restart-ollama"], part: "ollama" }] } };
+    expect(proofPolicy(c, "ollama-up", "auto")).toBe("ask");
+    expect(proofPolicy({ ...c, parts: [{ id: "ollama" }] }, "ollama-up", "auto")).toBe("auto");
+    expect(proofPolicy(chart, "ollama-up", "auto")).toBe("auto");
+    expect(proofPolicy(c, "ollama-up", "ask")).toBe("ask");
+    expect(decideRepair(incident(), c, emptyGrants(), none, auto(), T0)).toEqual({ do: "ask", repairs: ["restart-ollama"], reason: "not-granted" });
+    expect(decideRepair(incident(), c, G, none, auto(), T0)).toMatchObject({ do: "run", grant: { repair: "restart-ollama" } });
+  });
+  it("5e a stop and its reason: gave up, flapping, paused (the circuit breaker or the owner)", () => {
+    expect(stopReason({ do: "give-up", reason: "RepairGaveUp", condition: "Drifted" })).toBe("RepairGaveUp");
+    expect(stopReason({ do: "ask", repairs: [], reason: "flapping" })).toBe("RepairFlapping");
+    expect(stopReason({ do: "ask", repairs: [], reason: "circuit-breaker", pause: true })).toBe("RepairsPaused");
+    expect(stopReason({ do: "ask", repairs: [], reason: "paused" })).toBe("RepairsPaused");
+    for (const reason of ["not-granted", "not-safe", "nothing-declared", "switch-off", "daily-cap"] as const) expect(stopReason({ do: "ask", repairs: [], reason })).toBeNull();
+    expect(stopReason({ do: "wait", until: T0, reason: "busy" })).toBeNull();
   });
   it("5c auto: the machine switch off still asks everything", () => {
     expect(decideRepair(incident(), chart, emptyGrants(), none, auto({ capOn: false }), T0)).toMatchObject({ do: "ask", reason: "switch-off" });

@@ -8,18 +8,26 @@
 //   setPaused(true|false)        "Pause automatic repairs" / resume
 //   repairsOf(chart)             each repair of an installed chart: kind, grantable, granted, void (its digest changed)
 //   dropChart(chart)             a removed chart loses its grants
+//   readPolicy()                 the machine's repair policy (RFC 0004 §5a): `repair = "auto" | "ask"` in
+//                                ~/.config/alta/system.toml, `auto` when absent; a value that is neither is read as
+//                                `ask` (the more careful), with the problem. Read only: `alta repairs policy` writes it.
+//
+// Under `auto` a `safe` repair runs without a grant and a grant adds nothing to it; under `ask` only a granted repair
+// runs (decideRepair, core/charts/repairs.ts).
 //
 // A grant whose digest no longer matches the installed chart (a new version changed the repair or its target) is void:
 // the box shows unticked again and the guard never uses it; readGrants leaves it in the file so the owner can be told.
 
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
+import { parseTopString, systemTomlPath } from "../lib/target.mjs";
 
 const R = await core("charts/repairs.ts");
+const S = await core("system/document.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 export const grantsPath = () => join(HOME, ".config/alta/grants.json");
@@ -97,4 +105,16 @@ export function dropChart(chartId) {
   const g = readGrants();
   const grants = g.grants.filter(x => x.chart !== chartId);
   if (grants.length !== g.grants.length) write({ schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants });
+}
+
+/** The machine's repair policy: `{ policy, problem }` (problem null when the file says nothing wrong). */
+export function readPolicy(home = HOME) {
+  const p = systemTomlPath(home);
+  if (!existsSync(p)) return { policy: S.DEFAULT_REPAIR_POLICY, problem: null };
+  let text;
+  try { text = readFileSync(p, "utf8"); } catch { return { policy: "ask", problem: "system.toml cannot be read: every repair is asked" }; }
+  const v = parseTopString(text, "repair");
+  if (v === undefined) return { policy: S.DEFAULT_REPAIR_POLICY, problem: null };
+  if (R.REPAIR_POLICIES.includes(v)) return { policy: v, problem: null };
+  return { policy: "ask", problem: `repair in system.toml must be "auto" or "ask" in double quotes: every repair is asked` };
 }

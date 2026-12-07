@@ -1,9 +1,12 @@
 // The guard loop and the owner's grants (docs/standards/alta-chart-0.1.md §13), in a temporary home with the fakes:
 // a round reads the alive proofs, asks while nothing is granted or the machine switch is off, runs only a granted
-// repair, counts success only when the proof passes again, and writes the Guardian's ledger. Then the same through the
-// server's API and `alta repairs`, and `server.mjs --guard-once` as the job runs it.
+// repair, counts success only when the proof passes again, and writes the Guardian's ledger. Then the machine's
+// policy (RFC 0004 §5, lot 2c): under `auto` (the default) a `safe` repair runs with no grant, the other classes are
+// asked, a stop sets the proof's object and its reason, the state keeps `objects` and `since`, and the ledger names the
+// object, the class, the policy and the machine. Then the same through the server's API and `alta repairs`, and
+// `server.mjs --guard-once` as the job runs it. No repair runs on this machine: every round's `run` is a fake.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
@@ -20,13 +23,18 @@ function installAltaOs() {
   const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
 }
+const TARGET = "m-test01";
+const systemToml = (text: string) => { mkdirSync(join(HOME, ".config/alta"), { recursive: true }); writeFileSync(join(HOME, ".config/alta/system.toml"), text); };
+const guardState = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
+const systemDoc = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8"));
+const proofObject = (proof: string) => `${TARGET}/alta-os/proof/alive/${proof}`;
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
 
 // The repairs alta-os carries for the providers its needs may take (generated from core/charts/needs.ts): always asked.
 // Its channel prefers the game's own inbox (no repair); the mind recommends Claude.
 const NEED_REPAIRS = [["need-claude-again", false, false]];
 
-describe("the guard loop", () => {
+describe("the guard loop, under ask", () => {
   const T = Date.parse("2026-12-06T03:00:00Z");
   const fail = async () => ({ status: "fail" });
   const pass = async () => ({ status: "pass" });
@@ -35,6 +43,7 @@ describe("the guard loop", () => {
   let G: any, guard: any;
   beforeAll(async () => {
     installAltaOs();
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     G = await import("../server/charts/grants.mjs" as any);
     guard = await import("../server/charts/guard.mjs" as any);
   });
@@ -49,6 +58,7 @@ describe("the guard loop", () => {
     expect(rows.find((r: any) => r.proof === "ollama-up")).toMatchObject({ decision: "ask" });
     await guard.guardOnce({ caps: { repair: true }, now: T + 600_000, check: fail, run });
     expect(ledger().filter(l => l.proof === "ollama-up" && l.result === "asked")).toHaveLength(1);
+    expect(ledger().find(l => l.proof === "ollama-up" && l.result === "asked")).toMatchObject({ reason: "not-granted", policy: "ask", target: TARGET, object: proofObject("ollama-up") });
     expect(ran).toEqual([]);
   });
   it("granted, but the machine switch is off: still asked", async () => {
@@ -64,14 +74,14 @@ describe("the guard loop", () => {
     expect(rows.find((r: any) => r.proof === "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
     expect(ran).toEqual(["restart-ollama"]);
     const l = ledger().find(x => x.result === "ran");
-    expect(l).toMatchObject({ verb: "repair", marker: "DONE", chart: "alta-os", repair: "restart-ollama", kind: "service.restart", proof: "ollama-up", attempt: 1 });
+    expect(l).toMatchObject({ verb: "repair", marker: "DONE", chart: "alta-os", repair: "restart-ollama", kind: "service.restart", proof: "ollama-up", attempt: 1, class: "safe", policy: "ask", target: TARGET, object: proofObject("ollama-up") });
     expect(l.grant).toMatch(/^g_/);
-    expect(Object.keys(l).sort()).toEqual(["at", "attempt", "chart", "grant", "kind", "marker", "ms", "proof", "repair", "result", "ts", "ts_s", "verb"]);
+    expect(Object.keys(l).sort()).toEqual(["at", "attempt", "chart", "class", "grant", "kind", "marker", "ms", "object", "policy", "proof", "repair", "result", "target", "ts", "ts_s", "verb"]);
   });
   it("success is only the proof passing again: then the incident closes", async () => {
     const rows = await guard.guardOnce({ caps: { repair: true }, now: T + 1_500_000, check: pass, run });
     expect(rows.find((r: any) => r.proof === "ollama-up")).toMatchObject({ status: "pass" });
-    expect(ledger().at(-1)).toMatchObject({ result: "fixed", repair: "restart-ollama" });
+    expect(ledger().at(-1)).toMatchObject({ result: "fixed", repair: "restart-ollama", class: "safe", policy: "ask", object: proofObject("ollama-up") });
     const st = JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
     expect(st.proofs["alta-os/ollama-up"]).toMatchObject({ failures: 0, incident: null });
   });
@@ -100,6 +110,124 @@ describe("the guard loop", () => {
     expect(G.readGrants()).toMatchObject({ grants: [], broken: true });
     expect(() => G.setPaused(true)).toThrow(/left as is/);
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [] }));
+  });
+});
+
+describe("the guard loop, under auto (the default)", () => {
+  // A new day, a clean guard state and ledger; nothing granted.
+  const T = Date.parse("2026-12-08T03:00:00Z");
+  const M = 60_000;
+  const fail = async () => ({ status: "fail" });
+  const pass = async () => ({ status: "pass" });
+  const ran: string[] = [];
+  const run = async (r: { id: string }) => { ran.push(r.id); return { ok: true }; };
+  let G: any, guard: any;
+  const round = (at: number, check = fail, caps: Record<string, boolean> = { repair: true }) => guard.guardOnce({ caps, now: at, check, run });
+  const row = (rows: any[], proof: string) => rows.find((r: any) => r.proof === proof);
+  beforeAll(async () => {
+    installAltaOs();
+    rmSync(join(HOME, ".local/state/alta/guard"), { recursive: true, force: true });
+    rmSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), { force: true });
+    systemToml(`target = "${TARGET}"\n`);
+    G = await import("../server/charts/grants.mjs" as any);
+    guard = await import("../server/charts/guard.mjs" as any);
+    expect(G.readGrants()).toMatchObject({ paused: false, grants: [] });
+  });
+
+  it("the policy: repair in system.toml, auto when absent; a value that is neither is read as ask", () => {
+    const home = (text: string | null) => {
+      const h = join(HOME, "policy-homes", String(Math.random()).slice(2));
+      if (text !== null) { mkdirSync(join(h, ".config/alta"), { recursive: true }); writeFileSync(join(h, ".config/alta/system.toml"), text); }
+      return h;
+    };
+    expect(G.readPolicy(home(null))).toEqual({ policy: "auto", problem: null });
+    expect(G.readPolicy(home(`target = "m-x"\n`))).toEqual({ policy: "auto", problem: null });
+    expect(G.readPolicy(home(`repair = "ask"  # careful\n`))).toEqual({ policy: "ask", problem: null });
+    expect(G.readPolicy(home(`repair = "auto"\n`))).toEqual({ policy: "auto", problem: null });
+    expect(G.readPolicy(home(`[guard]\nrepair = "ask"\n`))).toEqual({ policy: "auto", problem: null });
+    expect(G.readPolicy(home(`repair = "off"\n`))).toMatchObject({ policy: "ask", problem: expect.stringMatching(/"auto" or "ask"/) });
+    expect(G.readPolicy(home(`repair = ask\n`))).toMatchObject({ policy: "ask" });
+    expect(G.readPolicy()).toEqual({ policy: "auto", problem: null });
+  });
+
+  it("a safe repair runs with no grant; the ledger names the object, the class, the policy and the machine, never a grant", async () => {
+    expect(row(await round(T), "ollama-up")).toMatchObject({ decision: "wait" });
+    expect(row(await round(T + 5 * M), "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
+    expect(ran).toContain("restart-ollama");
+    const l = ledger().find(x => x.result === "ran" && x.repair === "restart-ollama");
+    expect(l).toMatchObject({ marker: "DONE", chart: "alta-os", kind: "service.restart", proof: "ollama-up", attempt: 1, class: "safe", policy: "auto", target: TARGET, object: proofObject("ollama-up") });
+    expect(Object.keys(l).sort()).toEqual(["at", "attempt", "chart", "class", "kind", "marker", "ms", "object", "policy", "proof", "repair", "result", "target", "ts", "ts_s", "verb"]);
+    expect(systemDoc()).toMatchObject({ repair: "auto", target: TARGET });
+  });
+
+  it("a repair that is not safe is asked under auto, with its class (a person must sign in again)", () => {
+    expect(ran).not.toContain("need-claude-again");
+    expect(ledger().find(l => l.proof === "need-claude" && l.result === "asked")).toMatchObject({ marker: "ASK", reason: "not-safe", class: "person", repairs: ["need-claude-again"], policy: "auto", object: proofObject("need-claude") });
+  });
+
+  it("the switch off: still asked under auto, nothing runs", async () => {
+    const before = ran.length;
+    await round(T + 6 * M, fail, {});
+    expect(ran).toHaveLength(before);
+    expect(ledger().filter(l => l.proof === "ollama-up").at(-1)).toMatchObject({ result: "asked", reason: "switch-off", policy: "auto" });
+  });
+
+  it("the state keeps objects and since: since moves only when a status or its reason changes", async () => {
+    const st = guardState();
+    const o = st.objects[proofObject("ollama-up")];
+    expect(o).toMatchObject({ health: expect.any(String), since: expect.any(String) });
+    expect(Object.keys(o).every(k => ["sync", "health", "reason", "since"].includes(k))).toBe(true);
+    const doc = systemDoc();
+    for (const r of doc.releases) for (const x of r.objects) expect(st.objects[x.id]).toEqual({ ...(x.sync ? { sync: x.sync } : {}), health: x.health, ...(x.reason ? { reason: x.reason } : {}), since: x.since });
+  });
+
+  it("3 attempts, then the guard gives up: the proof's object is degraded with RepairGaveUp, its since moves, once in the ledger", async () => {
+    await round(T + 10 * M);
+    await round(T + 15 * M);
+    expect(ran.filter(r => r === "restart-ollama")).toHaveLength(3);
+    const sinceBefore = guardState().objects[proofObject("ollama-up")].since;
+    const rows = await round(T + 20 * M);
+    expect(row(rows, "ollama-up")).toMatchObject({ decision: "give-up" });
+    expect(ran.filter(r => r === "restart-ollama")).toHaveLength(3);
+    const gave = ledger().filter(l => l.proof === "ollama-up" && l.result === "gave-up");
+    expect(gave).toHaveLength(1);
+    expect(gave[0]).toMatchObject({ marker: "FAIL", reason: "RepairGaveUp", policy: "auto", target: TARGET, object: proofObject("ollama-up") });
+    const st = guardState();
+    expect(st.proofs["alta-os/ollama-up"].incident.stop).toBe("RepairGaveUp");
+    expect(st.objects[proofObject("ollama-up")]).toMatchObject({ health: "degraded", reason: "RepairGaveUp", since: new Date(T + 20 * M).toISOString() });
+    expect(st.objects[proofObject("ollama-up")].since).not.toBe(sinceBefore);
+    const obj = systemDoc().releases.find((r: any) => r.chart === "alta-os").objects.find((x: any) => x.id === proofObject("ollama-up"));
+    expect(obj).toMatchObject({ health: "degraded", reason: "RepairGaveUp" });
+    await round(T + 25 * M);
+    expect(ledger().filter(l => l.proof === "ollama-up" && l.result === "gave-up")).toHaveLength(1);
+    expect(guardState().objects[proofObject("ollama-up")].since).toBe(new Date(T + 20 * M).toISOString());
+  });
+
+  it("paused: every automatic repair stops; the object says RepairsPaused until the owner resumes", async () => {
+    // A new incident for the proof: it passes once (fixed), then fails past its grace.
+    await round(T + 30 * M, pass);
+    expect(ledger().filter(l => l.proof === "ollama-up").at(-1)).toMatchObject({ result: "fixed", repair: "restart-ollama", class: "safe", policy: "auto", object: proofObject("ollama-up") });
+    G.setPaused(true);
+    await round(T + 35 * M);
+    const rows = await round(T + 40 * M);
+    expect(row(rows, "ollama-up")).toMatchObject({ decision: "ask" });
+    expect(ledger().filter(l => l.proof === "ollama-up").at(-1)).toMatchObject({ result: "asked", reason: "paused", policy: "auto" });
+    expect(guardState().objects[proofObject("ollama-up")]).toMatchObject({ health: "degraded", reason: "RepairsPaused" });
+    G.setPaused(false);
+    expect(row(await round(T + 45 * M), "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
+    expect(guardState().proofs["alta-os/ollama-up"].incident.stop).toBeUndefined();
+  });
+
+  it("a third incident of the proof in 24 h: flapping stops it (RepairFlapping); the line says the policy, now ask", async () => {
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
+    await round(T + 50 * M, pass);
+    const before = ran.length;
+    await round(T + 55 * M);
+    await round(T + 60 * M);
+    expect(ran).toHaveLength(before);
+    expect(ledger().filter(l => l.proof === "ollama-up").at(-1)).toMatchObject({ result: "asked", reason: "flapping", policy: "ask", object: proofObject("ollama-up") });
+    expect(guardState().objects[proofObject("ollama-up")]).toMatchObject({ health: "degraded", reason: "RepairFlapping" });
+    expect(systemDoc().repair).toBe("ask");
   });
 });
 

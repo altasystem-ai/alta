@@ -6,8 +6,8 @@
 //
 // What it reads, all read only: the machine's name (`target` in ~/.config/alta/system.toml, server/lib/target.mjs),
 // the installed releases and their charts (server/lib/charts.mjs), the guard's state and this round's readings
-// (server/charts/guard.mjs), and the document written before (to keep `since`: when a status last changed, not when
-// it was last read).
+// (server/charts/guard.mjs), its `objects` included (to keep `since`: when a status last changed, not when it was last
+// read; RFC 0004 §5f).
 //
 // Until a runtime answers `observe` (RFC 0004 lot 4), agents, automations and skills are `sync: unknown`
 // (`NotObserved`) and take their health from the alive proofs that name them. A connection (one per need) is synced
@@ -16,7 +16,7 @@
 // lots; the ready and installed proofs are read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
@@ -37,14 +37,15 @@ const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 const iso = ms => new Date(ms).toISOString();
 const isText = t => t && typeof t === "object" && typeof t.en === "string" && t.en.trim() && typeof t.fr === "string" && t.fr.trim();
 const word = s => ({ en: String(s), fr: String(s) });
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 /**
  * The health of one alive proof, from the guard's state for it (`{ failures, incident, lastAt }`) and this round's
  * row (`{ status, result? }`, absent when the proof was not due): `{ status, reason?, readAt? }`.
  * Never read: `unknown`. A repair that ran this round waits for its proof: `progressing`. A pass: `healthy`;
  * `unverifiable`: `unknown`. A failure within the proof's grace is not yet a state (`healthy`); after it, `degraded`
- * (`ProofFails`). A proof that was not due this round has no open incident, so it last passed.
+ * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
+ * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
+ * round has no open incident, so it last passed.
  */
 export function proofHealth(proof, entry, row) {
   if (!entry?.lastAt) return { status: "unknown" };
@@ -55,7 +56,7 @@ export function proofHealth(proof, entry, row) {
   if (status === "unverifiable") return { status: "unknown", readAt };
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
   if ((entry.incident?.failures ?? 0) < grace) return { status: "healthy", readAt };
-  return { status: "degraded", reason: "ProofFails", readAt };
+  return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
 }
 
 /** Does an alive proof's check name this object (`agent { id }`, `automation { key }`, `skill { name }`)? */
@@ -66,17 +67,17 @@ const names = (check, kind, id) =>
 const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
 
 /**
- * The document, pure: `{ target, at, repair?, releases, guard, round?, previous? }`.
+ * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
  *   releases  [{ record, chart, raw, chosen }]: the release record, the chart with its needs bound, the chart file,
  *             the chosen values with the bindings (what a `when` reads)
- *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } } }`
+ *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } },
+ *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
+ *             statuses and reason are the same (RFC 0004 §5f)
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
- *   previous  the document written before, to keep `since` while an object's status, reason and message are the same
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], previous = null }) {
-  const before = new Map();
-  for (const r of Array.isArray(previous?.releases) ? previous.releases : []) for (const o of r.objects ?? []) before.set(o.id, o);
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [] }) {
+  const before = guard?.objects && typeof guard.objects === "object" ? guard.objects : {};
   const entries = guard?.proofs ?? {};
   const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
 
@@ -92,8 +93,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       if (!S.parseObjectId(oid) || seen.has(oid)) return;
       seen.add(oid);
       const flat = S.objectState(sync ? { type: "sync", since: at, ...sync } : undefined, { type: "health", since: at, ...health });
-      const old = before.get(oid);
-      const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason && old.message === flat.message;
+      const old = Object.hasOwn(before, oid) ? before[oid] : null;
+      const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason;
       objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra });
     };
     // An agent, an automation or a skill: not observed yet; its health from the alive proofs that name it.
@@ -144,6 +145,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
   return { ...S.emptyDocument(target, at, repair), releases: docReleases };
 }
 
+/** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
+export function objectStates(doc) {
+  const out = {};
+  for (const r of doc?.releases ?? []) for (const o of r.objects ?? [])
+    out[o.id] = { ...(o.sync ? { sync: o.sync } : {}), health: o.health, ...(o.reason ? { reason: o.reason } : {}), since: o.since };
+  return out;
+}
+
 /** What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does). */
 function installedReleases() {
   const out = [];
@@ -159,14 +168,14 @@ function installedReleases() {
 
 /**
  * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair? }`: the guard's
- * state and this round's rows. Nothing is written while the machine has no name (no `target` in system.toml) or when
+ * state, this round's rows and the machine's repair policy (`readPolicy`, server/charts/grants.mjs). Nothing is written while the machine has no name (no `target` in system.toml) or when
  * the document fails `checkSystem`. Returns `{ written, path, doc?, problems? }`.
  */
 export function writeSystem({ guard, round = [], now = Date.now(), repair } = {}) {
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round, previous: readJson(path) });
+  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
