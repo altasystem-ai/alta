@@ -612,7 +612,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of a kind the owner may allow to run without being asked (§13: `service.restart`, `model.pull`, `runtime.recover`) |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |

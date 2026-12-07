@@ -9,7 +9,7 @@ import { DATA_KINDS, SIGNIN_EXECUTORS } from "./chart";
 import { localityOf, localityRange } from "./external";
 import { netTools as runtimeNetTools, toolsFloor } from "../runtimes/tools";
 import { candidates, needService, needsOf, provider, siteService, sitesOf, type Provider } from "./needs";
-import { grantable } from "./repairs";
+import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
 
 export type RiskLevel = "low" | "medium" | "high";
@@ -93,8 +93,13 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const explained = Object.keys(c.signins ?? {}).length > 0 || (Array.isArray(c.repairs) && c.repairs.length > 0) || needProviders.some(({ ps }) => ps.some(p => p.signins.length));
   if (setupParts.length) say("risk.setup", `It changes the settings of your machine (${list(setupParts)}).`, `Il change les réglages de ta machine (${list(setupParts)}).`);
   else if (caps.includes("setup") && !explained) say("risk.setup", "It changes the settings of your machine.", "Il change les réglages de ta machine.");
-  const granted = (Array.isArray(c.repairs) ? c.repairs : []).filter(r => canGrant(r?.kind)).map(r => r.id);
-  if (granted.length) say("risk.repair-grant", `A repair may run without asking you, if you allow it (${list(granted)}).`, `Une réparation peut tourner sans te demander, si tu l'autorises (${list(granted)}).`);
+  // What runs without asking under the policy auto (the default): the kinds of the class safe, the only ones a grant
+  // may allow under ask too. Named in words, never by id; the rest of the chart's repairs is always asked.
+  const repairs = (Array.isArray(c.repairs) ? c.repairs : []).filter(r => repairKind(r?.kind)) as Repair[];
+  const alone = repairs.filter(r => canGrant(r.kind)).map(repairWords), asked = repairs.filter(r => !canGrant(r.kind)).map(repairWords);
+  if (alone.length) say("risk.repair-grant",
+    `Some repairs run without asking, then are reported (${list(alone.map(w => w.en))}).${asked.length ? ` The others are always asked (${list(asked.map(w => w.en))}).` : ""}`,
+    `Certaines réparations tournent sans demander, puis sont signalées (${list(alone.map(w => w.fr))}).${asked.length ? ` Les autres sont toujours demandées (${list(asked.map(w => w.fr))}).` : ""}`);
   const spends = (Array.isArray(c.automations) ? c.automations : []).filter(a => a?.spends === "model").map(a => a.key);
   if (spends.length) {
     let cloud = c.locality === "cloud";

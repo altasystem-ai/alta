@@ -57,6 +57,23 @@ t("apply: an older system.toml gets allow_repair = true, top-level, before its t
 out, text2 = boot(h, "apply")
 t("apply again: kept, written once", text2 == text and text2.count("allow_repair") == 1 and "OK" in out, out)
 
+# A system.toml the game server wrote with the machine's name only (RFC 0004 §8): the name is kept, nothing else moves.
+SERVER = 'target = "m-abc123"\n'
+h = home_with(SERVER)
+out, text = boot(h, "apply")
+t("a target written by the server is kept as is; allow_repair is added after it",
+  text == 'target = "m-abc123"\nallow_repair = true\n' and "RESULT True" in out, out + text)
+
+# Every line of an owner's file is kept, in order: comments, blank lines, tables and their keys.
+FULL = ('# owner notes\nschema = 1\nowner = "me"\ntarget = "studio-mac"  # renamed\nrepair = "ask"\n\n'
+        '[agents.main]\nemoji = "x"\n\n[peers.other]\nname = "Other"\n')
+h = home_with(FULL)
+out, text = boot(h, "apply")
+added = [l for l in text.splitlines() if l not in FULL.splitlines()]
+t("every other line of system.toml is kept, in order; only allow_repair is added, top-level",
+  added == ["allow_repair = true"] and [l for l in text.splitlines() if l != "allow_repair = true"] == FULL.splitlines()
+  and text.index("allow_repair") < text.index("[agents.main]"), out + text)
+
 OFF = 'owner = "me"\nallow_repair = false\n'
 h = home_with(OFF)
 out, text = boot(h, "apply")
