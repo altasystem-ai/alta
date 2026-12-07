@@ -77,7 +77,8 @@ export function journeyEl(p: Params, o: Parameters<typeof journeyFake>[0] & { pl
   return el;
 }
 
-const WAKE_DONE: [string, string][] = [["core.wake", "part-base"], ["core.wake", "part-machine"]];
+/** The first two steps proven on the machine before the guide opens (`?c=journey-live&already`). */
+export const WAKE_DONE: [string, string][] = [["core.wake", "part-base"], ["core.wake", "part-machine"]];
 const ALL: [string, string][] = [
   ...WAKE_DONE, ["core.wake", "signin-need-claude"], ["core.wake", "part-bind-need-mind"], ["core.wake", "part-mind"], ["core.wake", "part-main"],
   ["core.settle", "part-memory"], ["core.settle", "part-agents"], ["core.voice", "local-transcription-ready"],

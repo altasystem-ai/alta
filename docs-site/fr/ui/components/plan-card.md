@@ -50,7 +50,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `problems` · `problem` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
 
 ## Emplacements
 

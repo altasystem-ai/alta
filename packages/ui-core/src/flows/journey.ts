@@ -18,6 +18,9 @@
 // the guide stands for it: the game's own install and first launch, for an app that is already open).
 // A step that is not done and whose action the owner of this server turned off (`caps` of GET /api/game: the server
 // was started without its `--allow-*` flag) says so (`off`), whatever its state.
+// A step done by its proof before the person did anything in this session (Claude already connected when the guide
+// opens) is `already` (the store keeps the steps its first read found proven by a check; a choice, a word or a step
+// proven by its own run never is).
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
@@ -70,6 +73,8 @@ export interface JourneyStep {
   after?: Text[];
   /** Not done, and its action is turned off on this server by its owner: the capability it needs. */
   off?: Capability;
+  /** Done, proven by its check before the person did anything in this session: already in place, taken as it is. */
+  already?: true;
   /** The quest's step as written, its `run` picked for this system, its choices and fields in the guide's words (0.3). */
   def: QuestStepLike;
 }
@@ -113,11 +118,28 @@ export function evaluateGame(game: GameAnswer, save: SaveAnswer | null | undefin
   });
 }
 
+export interface JourneyOptions {
+  now?: number;
+  world?: WorldState;
+  /**
+   * Which done steps are `already` in place (proven before the person acted): `all`, every step done by its proof now
+   * (the first read of a session), or the keys (`beat/step`) found so at that first read. Absent: none.
+   */
+  already?: "all" | ReadonlySet<string>;
+}
+
+/**
+ * A step done by its own proof on the machine: its check passed, and it is not a mark of a run or an answer (`seen`,
+ * or a chart's consent, need or value step: the release holds the person's answer).
+ */
+const byProof = (sv: { status: string; check?: CheckResult; step: Step }) =>
+  sv.status === "done" && sv.check?.status === "pass" && !!sv.step.check && sv.step.check.type !== "seen" && !releaseOf(sv.step as QuestStepLike);
+
 /**
  * The steps of a guide, in order, with their state. `onboarding` is an alta.onboarding file (its quest beats are read;
  * `only` says which steps each shows), `game` the answer of GET /api/game, `save` the answer of GET /api/save.
  */
-export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save?: SaveAnswer | null, o: { now?: number; world?: WorldState } = {}): JourneyView {
+export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save?: SaveAnswer | null, o: JourneyOptions = {}): JourneyView {
   const onb = onboarding as Onboarding;
   const host = game.host, os: OS = host?.os ?? game.os ?? "macos";
   const ev = evaluateGame(game, save, o);
@@ -170,13 +192,14 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       const answer = releaseOf(s as QuestStepLike) ? releaseAnswerOf(s as QuestStepLike) : s.saves ? save?.answers?.[s.saves] : sv?.answer;
       const state: JourneyStepState = !sv ? "skipped" : doneStatus(sv.status) ? "done" : lock ? "locked" : "todo";
       const cap = state === "todo" || state === "locked" ? capOf(def) : null;
+      const already = state === "done" && !!sv && byProof(sv) && (o.already === "all" || !!o.already?.has(`${b.id}/${s.id}`));
       steps.push({
         beat: b.id, quest: v.quest.uid, step: s.id, kind: kindOf(def), title,
         ...(hint ? { hint } : {}), ...(s.optional ? { optional: true } : {}),
         state, ...(state === "locked" ? { after: [...new Set((lock ?? []).map(m => next.get(m)).filter((t): t is Text => !!t))] } : {}),
         ...(cap && game.caps && game.caps[cap] !== true ? { off: cap } : {}),
         ...(sv?.status === "failing" ? { failing: true } : {}), ...(sv?.short ? { short: sv.short as Text } : {}),
-        ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), def,
+        ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), ...(already ? { already: true as const } : {}), def,
       });
     }
   }
@@ -298,6 +321,8 @@ export interface JourneyS {
   view?: JourneyView;
   /** The error word of the last read that failed. */
   error?: string;
+  /** The steps (`beat/step`) proven by their check at the first read and done since: shown `already` in place. */
+  already?: string[];
 }
 export type JourneyE =
   | { type: "refresh"; fresh?: boolean }
@@ -308,8 +333,10 @@ export type JourneyX = { type: "load"; fresh: boolean } | { type: "store"; key: 
 
 const settle = (s: JourneyS): JourneyS => {
   if (!s.game) return s;
-  const view = journey(s.onboarding, s.game, s.save);
-  return patch(s, { view, state: view.complete ? "complete" : "ready", error: undefined });
+  // The first read: every step proven by its check is already in place; after it, only those still done.
+  const view = journey(s.onboarding, s.game, s.save, { already: s.already ? new Set(s.already) : "all" });
+  const already = view.steps.filter(x => x.already).map(x => `${x.beat}/${x.step}`);
+  return patch(s, { view, already, state: view.complete ? "complete" : "ready", error: undefined });
 };
 
 export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding }> = {

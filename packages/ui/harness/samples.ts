@@ -32,7 +32,8 @@ export function runStates(lang: string): Record<string, RunS> {
     blocked: base({ state: "blocked", plan: plan({ ...BASE_CARD, blocked: L("Only 12 GB free on the disk: it needs 20 GB.", "Seulement 12 Go libres sur le disque : il en faut 20.") }) }),
     missing: base({ state: "missing", plan: plan({ title: L("Sign in to ChatGPT (Codex)", "Connecte-toi à ChatGPT (Codex)"), missing: { executor: "pkg.install", args: { pkg: "codex" }, text: L("Codex is not installed yet.", "Codex n'est pas encore installé.") } }) }),
     stale: base({ state: "stale", plan: plan() }),
-    "plan-error": base({ state: "plan-error", error: "plan failed" }),
+    // The server's problems as it lists them (a stack after the first line is never shown).
+    "plan-error": base({ state: "plan-error", error: "plan failed", problems: ["args.path: must start with ~/ or /Volumes/", "openclaw config get failed: exit 1\n    at plan (server/runs.mjs:120:11)"] }),
     unavailable: base({ state: "unavailable", error: "not in this version" }),
     off: base({ state: "off", error: "turned off" }),
     agreeing: base({ state: "agreeing", plan: plan() }),

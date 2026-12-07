@@ -38,7 +38,13 @@ test.describe("plan card", () => {
       if (state === "planning") await expect(card).toHaveAttribute("aria-busy", "true");
       if (state === "blocked") await expect(card.getByRole("alert")).toContainText("12 GB");
       if (state === "missing") await expect(card.getByRole("button", { name: "Install it first" })).toBeVisible();
-      if (state === "error") await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
+      if (state === "error") {
+        await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
+        // Why: the server's problems under the sentence, the first line of each, never a stack.
+        const problems = card.getByRole("list", { name: "Why it could not be prepared" });
+        await expect(problems.getByRole("listitem")).toHaveText(["args.path: must start with ~/ or /Volumes/", "openclaw config get failed: exit 1"]);
+        await expect(card).not.toContainText("server/runs.mjs");
+      }
       if (state === "stale") await expect(card.getByRole("button", { name: "Install" })).toHaveCount(0);
       // Turned off by the owner and "this version cannot" are two states with their own words.
       if (state === "off") await expect(card.locator('[data-part="off"]')).toHaveText("This action is turned off on this server. Its owner can turn it on.");

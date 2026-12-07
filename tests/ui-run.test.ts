@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { phasePercent } from "../core/runs/card";
 import { trace } from "../packages/ui-core/src/machine";
 import {
-  POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
+  POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, planProblems, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
 import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
@@ -17,6 +17,22 @@ const plan = (card = BASE_CARD): Plan => ({ planId: "p1", executor: "setup.base"
 const at = (state: RunPhase, more: Partial<RunS> = {}): RunS => ({ ...S0, state, plan: plan(), ...more });
 const v = (state: RunView["state"], more: Partial<RunView> = {}): RunView => ({ id: "r1", executor: "setup.base", state, ...more });
 const step = (s: RunS, e: RunE) => runMachine.reduce(s, e);
+
+describe("a plan that could not be prepared: its problems, readable", () => {
+  it("the first line of each, trimmed, without repeats or empties; nothing outside plan-error", () => {
+    const problems = ["name is required", "  spawn ENOENT: python3\n    at Process.spawn (node:internal)\n    at x.js:1:1", "", "name is required"];
+    expect(planProblems(at("plan-error", { error: "bad values", problems }))).toEqual(["name is required", "spawn ENOENT: python3"]);
+    expect(planProblems(at("plan-error", { error: "plan failed" }))).toEqual([]);
+    expect(planProblems(at("planned", { problems }))).toEqual([]);
+  });
+  it("a very long line is cut, and only the first few are kept", () => {
+    const long = "x".repeat(400);
+    const [one] = planProblems(at("plan-error", { problems: [long] }));
+    expect(one.length).toBeLessThanOrEqual(200);
+    expect(one.endsWith("…")).toBe(true);
+    expect(planProblems(at("plan-error", { problems: ["a", "b", "c", "d", "e", "f", "g"] }))).toEqual(["a", "b", "c", "d", "e"]);
+  });
+});
 
 describe("run flow: the transition table", () => {
   const rows: [string, RunS, RunE, RunPhase, string[]][] = [

@@ -1,7 +1,8 @@
 // <alta-journey>: the steps of a guide (alta.onboarding), for an interface that is not the game (docs/ui/COMPONENTS.md
 // §17). A sober vertical list: each step with its state (done, now, to do, later, not needed here), the current one
 // highlighted, "n of total" above. A locked step (its quest waits for another one, alta.onboarding/0.3) says what
-// comes first; a step whose action the owner turned off on this server says so, in its own words. With `play`, the current beat's steps are drawn under the list in an
+// comes first; a step whose action the owner turned off on this server says so, in its own words; a step proven before
+// the person did anything here (its `already`) says it is already in place. With `play`, the current beat's steps are drawn under the list in an
 // <alta-step-chain>, which hosts each step's own element (plan card and run, sign-in, choice, values, proof); an
 // answer picked there is kept in the save and the journey is read again. It runs nothing by itself.
 // With `play panel`, the step is played in the panel on demand instead (an <alta-quest-rail mode="on-demand"> at the
@@ -182,6 +183,7 @@ export class AltaJourney extends AltaElement {
     this.data("kind", x.kind, li);
     this.data("failing", x.failing ? true : null, li);
     this.data("off", x.off ? true : null, li);
+    this.data("already", x.already ? true : null, li);
     this.data("step", x.step, li);
     this.data("quest", x.quest, li);
     this.attr(li, "aria-current", x.state === "current" ? "step" : null);
@@ -200,7 +202,8 @@ export class AltaJourney extends AltaElement {
     const title = this.node(k("title"), "span", "step-title");
     this.text(title, textOf(x.title, lang));
     const word = this.node(k("state"), "span", "step-state");
-    this.text(word, x.off && x.state !== "skipped" ? this.t("journey.state.off") : this.t(`journey.state.${x.state}` as StringKey));
+    // Done before the person did anything here (its proof passed at the first read): already in place, taken as it is.
+    this.text(word, x.off && x.state !== "skipped" ? this.t("journey.state.off") : x.already ? this.t("journey.state.already") : this.t(`journey.state.${x.state}` as StringKey));
     let hint: HTMLElement | null = null;
     // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint (a chart's
     // consent: its first paragraph; the whole of what it asks for is under the list, in the chain).
