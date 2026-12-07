@@ -64,6 +64,40 @@ type RepairPolicy = (typeof REPAIR_POLICIES)[number];
 const DEFAULT_REPAIR_POLICY: RepairPolicy
 ```
 
+### `ALERT_STATUSES` <Badge type="info" text="const" />
+
+Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
+alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads): `ready` when the sender can
+use it, with `provider` the id of the provider it goes with (an open list: `telegram`…); `none` when there is no alert
+channel (nothing leaves the machine: the messages exist only in the game, Company and the journal); `unusable` when
+the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing), with
+`provider` when the file names one. Never the destination, never where the token is kept. Its words: `alertWords`
+(core/system/titles.ts).
+
+```ts
+const ALERT_STATUSES = ["ready", "none", "unusable"] as const
+```
+
+### `AlertStatus` <Badge type="info" text="type" />
+
+```ts
+type AlertStatus = (typeof ALERT_STATUSES)[number];
+```
+
+### `Alert` <Badge type="info" text="interface" />
+
+```ts
+interface Alert { status: AlertStatus; provider?: string }
+```
+
+### `ALERT_PROVIDER_ID` <Badge type="info" text="const" />
+
+A provider id in `alert.provider`: the id of a row of the provider table, or of a channel the sender knows.
+
+```ts
+const ALERT_PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
+```
+
 ### `OBJECT_KINDS` <Badge type="info" text="const" />
 
 ```ts
@@ -287,6 +321,8 @@ interface SystemDocument {
   /** The machine's name. */
   target: string;
   repair: RepairPolicy;
+  /** Where the guard tells the owner outside the game. */
+  alert: Alert;
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
@@ -298,7 +334,7 @@ interface SystemDocument {
 A document with nothing installed yet.
 
 ```ts
-const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY): SystemDocument => …
+const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }): SystemDocument => …
 ```
 
 ### `CONDITION_HEALTH` <Badge type="info" text="const" />

@@ -292,6 +292,10 @@
   "summary": "A `host` check must say the mode: local or hosted."
  },
  {
+  "id": "check.alert",
+  "summary": "An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel."
+ },
+ {
   "id": "check.transcription",
   "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today."
  },
@@ -1397,7 +1401,7 @@
  },
  {
   "id": "system.status",
-  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'."
+  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'."
  },
  {
   "id": "system.id",

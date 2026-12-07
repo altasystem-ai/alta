@@ -302,6 +302,7 @@
       "need",
       "runtime",
       "transcription",
+      "alert",
       "all",
       "embeddings"
      ]
@@ -478,12 +479,13 @@
      "anchor": "step-check-provider",
      "depth": 1,
      "type": "enum",
-     "required": true,
-     "description": "The provider of the memory's embeddings an `embeddings` check reads: `ollama` (on the machine) is the only one today.",
+     "required": false,
+     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
      "values": [
-      "ollama"
+      "ollama",
+      "telegram"
      ],
-     "when": "when `type` is `embeddings`"
+     "when": "when `type` is `embeddings` or `alert`"
     },
     {
      "name": "check.local",
@@ -763,6 +765,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "alert.connect",
       "transcription.connect",
       "connector.connect",
       "automation.run",

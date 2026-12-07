@@ -237,7 +237,7 @@ The chart and the release say what is wanted. The document says what is seen.
 Example (shortened):
 
 ```json
-{ "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
+{ "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto", "alert": { "status": "ready", "provider": "telegram" },
   "releases": [ { "chart": "morning-brief", "version": "1.2.0", "revision": 3, "target": "mac-mini",
     "sync": "synced", "health": "degraded",
     "objects": [
@@ -347,6 +347,15 @@ about it in its own words; it still cannot grant or run anything.
 Why the alert channel and not a chat channel of the runtime: an alert must not depend on what it watches. The guard
 works when the Gateway is down, so its message goes by a path that does not pass through the runtime: the engine's
 own sender, direct HTTPS to the channel of `alert.json`.
+
+Who writes `alert.json` (lot 2h): the chart `alta-os`, through the needs rule and not a step of its own. It declares
+a second need `alert` (a channel with `push`, optional), bound with no question to the owner's Telegram when it is
+connected (or connected by the same install), left out when the owner has only the game's inbox; its part `alert`
+(`alert.connect`) writes the file from the binding, the token a reference to where Alta keeps it, never the token. An
+optional need never asks for a connection of its own, and does not lower the chart's declared locality (`alta-os`
+stays `local`; a release bound to Telegram is `local-first`). The chart names no provider: the part runs whenever the
+need is bound, and the executor knows the alert forms (a provider without one: `Unsupported`). The document says where
+alerts go (`alert: { status: "ready" | "none" | "unusable", provider? }`), so "no alert channel" is said, not guessed.
 
 ### 6. `todo`: what is left to do (proposed)
 
@@ -471,6 +480,11 @@ no legacy (authors' choice, reviewed; lot 5d). The part `map` of
 - **The document is as old as the last round**: `at` and `readAt` say it. A reader never shows an old document as
   fresh.
 - A run the owner has open in the game is still not seen by the separate guard process (§13, unchanged).
+- **The alert channel of an owner who connected Telegram through the terminal** (5h): the part `alert` of `alta-os`
+  writes a reference to the bot token where Alta keeps it (`ai.altasystem.telegram-bot/default`), never the token.
+  When the token was typed in a Terminal window, only the runtime has it: the part's card is blocked ("Alta does not
+  keep your bot's token yet") until the agents part keeps the token in that item. Nothing is sent meanwhile; the
+  document says `alert: { "status": "none" }`.
 
 ## Rules
 
@@ -610,6 +624,7 @@ examples) are published to `agent-charts` (lot 5e).
 | 2e | Telling: the guard's lines in the game's inbox; on the external channel an immediate message for a todo or a stop and the daily summary; the `told` lines, `lastRepair` | `server/charts/tell.mjs`, `server/routes/repairs.mjs` | 2c |
 | 2f | `alta repairs policy auto\|ask`; `alta repairs list` shows the policy and the class of each repair; `grant` and `revoke` stay as overrides under `ask`; `GET /api/repairs` gains `policy` | `tools/cli/src/repairs.ts`, `server/routes/repairs.mjs`, their tests and docs page | 2c |
 | 2g | The consent block, `alta template`, `allow_repair = true` written by the installer (local and hosted), the author guide "say how your chart repairs itself" | `server/lib/releases.mjs` (`template`), the engine's installer, `docs-site/` | 2c |
+| 2h | The alert channel is a need: `alta-os` declares `alert` (channel, `push`, optional) and a part `alert` (`alert.connect`) that writes `alert.json` from the binding; an optional need never asks for a connection of its own; an optional need does not lower the declared locality; `when: { need }` without `is`; the card's `unsupported`; the check `alert { provider? }`; `alert: { status, provider? }` in the document | `core/charts/needs.ts`, `engine/chart.json`, `server/exec/alert-connect.mjs`, `server/checks/alert.mjs`, `server/lib/alert.mjs`, `core/system/document.ts`, `server/system/document.mjs`, `engine/scripts/run/pulse.py` (the keychain on Linux) | 2e |
 
 **Lot 3. The texts.**
 
@@ -693,6 +708,23 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   (`~/.config/alta/alert.json`), independent of the runtime, and no longer the channel bound to `need:channel` of
   `alta-os`: an alert must not depend on what it watches, and the guard works when the Gateway is down. With no alert
   channel configured, the message exists only in the game, Company and the journal.
+- 2026-12-08, implementing 2h (authors' choice, to tell Cedric): nothing wrote `~/.config/alta/alert.json`, so a new
+  owner was never told outside the game. `alta-os` now declares a need `alert` (`kind: channel`, `features: ["push"]`,
+  `optional: true`) with a part `alert` (executor `alert.connect`, `when` the need is bound to `telegram`) that writes
+  the file from the binding: the owner's Telegram group the engine recorded (`telegram_group`), the token as
+  `token_source: "keychain:ai.altasystem.telegram-bot/default"` (the item Alta already keeps; `pulse.py` resolves it,
+  now through the Secret Service on Linux too). The needs rule gains one sentence: an optional need never asks for a
+  connection of its own (bound only to what is connected or what another need of the same chart goes with; else left
+  out). With only the game's inbox, the need is left out and the document's new field `alert` says `none` ("no alert
+  channel").
+- 2026-12-08, review of 2h (#88): an optional need does not lower the declared locality floor, because the chart
+  works without it: `alta-os` stays `local` ("can run 100% local" is a promise), and a release whose `alert` is bound
+  to Telegram is `local-first`, its consent step says so as for any provider (alta-chart §8). The document's `alert`
+  is `{ status: "ready" | "none" | "unusable", provider? }`, `provider` an open list (the bound provider's id): the
+  format never lists providers. The chart names no provider for the alert: its part says `when: { "need": "alert" }`
+  (a `when` on a need without `is`: whenever it is bound) and `alert.connect { provider: "need:alert" }`; the executor
+  holds the alert forms in code, and for a provider without one its card says `unsupported`: the part is
+  `Unsupported`, not a failure. Its proof is `{ "type": "alert" }` (`provider` is now optional).
 - 2026-12-07, review of lot 1, the parts' conditions: the run engine writes a release record's `conditions`, one per
   part (`part-<id>`, the id of its install step): `Running` when the step's run starts, then `Ready` when the step's
   proof passes, `Failed` with its reason otherwise (alta-chart §14). A need, a value, a sign-in step and the release

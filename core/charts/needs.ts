@@ -89,6 +89,11 @@ export interface Provider {
   signinWhere?: Text;
   /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
   phrase: Text;
+  /**
+   * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
+   * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
+   */
+  alert?: string;
 }
 
 type T2 = { en: string; fr: string };
@@ -133,7 +138,7 @@ export const PROVIDERS: readonly Provider[] = [
       { id: "need-telegram-reconnect", kind: "channel.reconnect", args: { channel: "telegram" } },
       { id: "need-telegram-pair", kind: "channel.pair", args: { channel: "telegram" } },
     ],
-    phrase: t("on Telegram", "sur Telegram"),
+    phrase: t("on Telegram", "sur Telegram"), alert: "telegram-bot",
   },
   {
     id: "world", kind: "channel", label: t("Here, in the game", "Ici, dans le jeu"), features: ["reply", "files", "buttons"], local: true, word: "none",
@@ -171,6 +176,10 @@ export const bindsRuntime = (p: Provider | undefined): boolean => !!p && p.kind 
 /** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
 export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(bindsRuntime).map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
+/** The providers the guard can alert on (their `alert` word), in the table's order. */
+export const ALERT_PROVIDERS: readonly string[] = PROVIDERS.filter(p => p.alert).map(p => p.id);
+/** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
+export const alertProvider = (channel: string): string => PROVIDERS.find(p => p.alert === channel)?.id ?? channel;
 export const providersOf = (kind: NeedKind) => PROVIDERS.filter(p => p.kind === kind);
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -328,6 +337,13 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
   return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
 
+/** Why an optional need is left out when none of its candidates is connected: it never asks for a connection itself. */
+function notConnectedReason(n: NeedOf): Text {
+  const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
+  const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
+  return t(`Asks for ${what.en}${feat.en} you have not connected.`, `Demande ${what.fr}${feat.fr} que tu n'as pas connecté.`);
+}
+
 /** Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first. */
 export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
   const order = (p: Provider) => { const i = (n.prefer ?? []).indexOf(p.id); return i < 0 ? 100 + PROVIDERS.indexOf(p) : i; };
@@ -356,22 +372,31 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
  * a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
  * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
- * The player's own pick (`world.picked`) comes before 3 when it is a candidate.
+ * The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+ * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
+ * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "you have not connected").
  */
 export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding> {
   const out: Record<string, Binding> = {};
   const connected = new Set([...(world.connected ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)]);
   const ready = (p: Provider) => connected.has(p.id) || !p.signins.length;
   const enabled = [...(world.enabled ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)];
-  for (const n of Object.values(needsOf(chart))) {
-    const cands = fitting(n, machine, !!world.localOnly, enabled);
-    const ids = cands.map(p => p.id);
+  // The needs that are not optional first: an optional need may join a provider one of them goes with.
+  const all = Object.values(needsOf(chart));
+  for (const n of [...all.filter(x => !x.optional), ...all.filter(x => x.optional)]) {
+    const fit = fitting(n, machine, !!world.localOnly, enabled);
+    const ids = fit.map(p => p.id);
     const base = { need: n.id, kind: n.kind, candidates: ids, optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
-    if (!cands.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!world.localOnly) }; continue; }
+    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!world.localOnly) }; continue; }
     const pick = world.picked?.[n.id];
-    const picked = cands.find(p => p.id === pick);
+    const picked = fit.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
+    // An optional need never asks for a connection of its own: only a candidate already connected (or that needs
+    // none), or one another need of this chart goes with (bound, or to connect), is kept; none: it is left out.
+    const joined = new Set(Object.values(out).filter(b => b.status === "bound" || b.status === "connect").map(b => b.provider));
+    const cands = n.optional ? fit.filter(p => ready(p) || joined.has(p.id)) : fit;
+    if (!cands.length) { out[n.id] = { ...base, status: "skip", rule: 2, reason: notConnectedReason(n) }; continue; }
     const mine = world.owner?.[n.kind];
     // An opt-in provider is never bound without a question, unless it is the owner's own default.
     if (cands.length === 1 && cands[0].optIn && mine !== cands[0].id) { out[n.id] = { ...base, status: "choose", provider: cands[0].id, rule: 3 }; continue; }
@@ -381,7 +406,8 @@ export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Ho
     const other = cands.find(p => connected.has(p.id));
     out[n.id] = other ? { ...base, status: "choose", provider: other.id, rule: 5 } : { ...base, status: "choose", provider: cands[0].id, rule: 6 };
   }
-  return out;
+  // In the chart's order.
+  return Object.fromEntries(all.map(n => [n.id, out[n.id]]));
 }
 
 /** The provider each need goes with (bound, to connect, or preselected), as the `chosen` map keys "need:<id>". */

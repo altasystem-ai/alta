@@ -319,6 +319,7 @@
                     "need",
                     "runtime",
                     "transcription",
+                    "alert",
                     "all",
                     "embeddings"
                   ],
@@ -713,7 +714,7 @@
                         "enum": [
                           "ollama"
                         ],
-                        "description": "The provider of the memory's embeddings an `embeddings` check reads: `ollama` (on the machine) is the only one today."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
                       }
                     }
                   }
@@ -737,6 +738,28 @@
                       "local": {
                         "const": true,
                         "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "alert"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "telegram"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
                       }
                     }
                   }
@@ -1084,6 +1107,7 @@
                         "app.open",
                         "channel.connect",
                         "channel.pair-approve",
+                        "alert.connect",
                         "transcription.connect",
                         "connector.connect",
                         "automation.run",
@@ -1161,6 +1185,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1236,6 +1261,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1311,6 +1337,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",

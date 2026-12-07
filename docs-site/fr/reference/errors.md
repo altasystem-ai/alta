@@ -474,6 +474,12 @@ A `host` check must say the mode: local or hosted.
 
 **Réparer :** Write `"check": { "type": "host", "mode": "hosted" }`.
 
+### `check.alert` {#check-alert}
+
+An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel.
+
+**Réparer :** Write `"check": { "type": "alert" }`, or `{ "type": "alert", "provider": "telegram" }` for one provider.
+
 ### `check.transcription` {#check-transcription}
 
 A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.
@@ -2160,7 +2166,7 @@ A key the document, a release, an object, a todo, an `outside` entry or a text d
 
 ### `system.status` {#system-status}
 
-A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.
+A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.
 
 **Réparer :** Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`).
 

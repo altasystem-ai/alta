@@ -40,6 +40,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
+| [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | carte de plan | macos, linux | oui |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | carte de plan | macos, linux | non |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | carte de plan | macos | non |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | carte de plan | macos, linux | oui |
@@ -447,6 +448,20 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ```json
 "run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `alert.connect` {#alert-connect}
+
+Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | text | at most 32 characters, `^[a-z][a-z0-9-]{0,31}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "alert.connect", "args": { "provider": { "input": "provider" }} }
 ```
 
 ## `transcription.connect` {#transcription-connect}

@@ -71,6 +71,7 @@
  "run.agree.runtime.bind": "Brancher",
  "run.agree.agent.render-main": "Nomme-le",
  "run.agree.transcription.connect": "Active-la",
+ "run.agree.alert.connect": "Active-les",
  "run.agree.channel.connect": "Connecte-le",
  "run.agree.connector.connect": "Connecte-le",
  "run.agree.tablet.pair": "Connecte-la",
