@@ -124,7 +124,7 @@ Dans le jeu, ce même plan est une quête. Sa première étape est le oui de la 
 (drawn from the CLI)
 ```
 
-Ensuite, `alta status` liste les releases de la machine, et `alta uninstall` annule chaque partie dans l'ordre inverse.
+Ensuite, `alta status` montre chaque release de la machine, conforme ou non et qui fonctionne ou non, et `alta uninstall` annule chaque partie dans l'ordre inverse.
 
 </Step>
 

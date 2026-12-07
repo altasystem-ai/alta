@@ -9,7 +9,7 @@
 //   alta upgrade <chart>       a new revision of an installed release (skipped when pinned, never to a lower version)
 //   alta rollback <chart> [n]  a new revision with an earlier one's version, values and kept files
 //   alta uninstall <chart>     each part's undo, then the release record goes to the archive
-//   alta status [<chart>]      the releases of this machine (read only); --history <chart>: its revisions
+//   alta status [<chart>]      this machine's state document (alta.system/1) from its server; --todo; --history <chart>: its revisions
 //   alta chart inspect <x>     reads a chart without installing it (read only); chart pin|unpin <chart>: keep a version
 //   alta repo list|add|remove|update   where this machine installs charts from: its folders and the repositories added
 //   alta search [<words>]      the charts of those repositories, from their cached indexes (never the network)
@@ -73,8 +73,8 @@ export interface CommandSpec {
   args: { name: string; required: boolean; description: string }[];
   options: { name: string; type: "string" | "number" | "flag"; default?: string; description: string }[];
   /** Commands as an author types them, each with what it shows (the docs replay them and print the real output;
-   *  `server`: it needs a machine's server, `network`: it reaches a repository, so the docs do not replay them). */
-  examples: { title: string; command: string; server?: boolean; network?: boolean }[];
+   *  `server`: it needs a machine's server (`"read"`: it only reads it), `network`: it reaches a repository, so the docs do not replay them). */
+  examples: { title: string; command: string; server?: boolean | "read"; network?: boolean }[];
   /** The page of the docs for this command. */
   docs: string;
 }
@@ -200,14 +200,22 @@ export const COMMANDS: readonly CommandSpec[] = [
     options: [{ name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/uninstall` },
-  { verb: "status", usage: "alta status [<chart>] [--history <chart>] [--json]",
-    summary: "the releases of this machine: version, revision, state and pin; --history: each revision of one release (read only)",
-    args: [{ name: "chart", required: false, description: "One release only." }],
+  { verb: "status", usage: "alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--json]",
+    summary: "this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only)",
+    args: [{ name: "chart", required: false, description: "One release: one line per object, with what differs." }],
     options: [
-      { name: "history", type: "string", description: "Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback." },
-      JSON_OPT("the releases (alta.status/1), or the history (alta.history/1)"),
+      { name: "todo", type: "flag", description: "What is left to do: each todo's title, its reason and why it is not done by itself." },
+      { name: "history", type: "string", description: "Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server." },
+      JSON_OPT("the state document as the server serves it (alta.system/1), or the history (alta.history/1)"),
+      SERVER_OPTS[0],
     ],
-    examples: [{ title: "The releases here", command: "alta status" }, { title: "For a script", command: "alta status --json" }, { title: "The revisions of one release", command: "alta status --history morning-brief", server: true }],
+    examples: [
+      { title: "The releases here", command: "alta status", server: "read" },
+      { title: "One release, object by object", command: "alta status morning-brief", server: "read" },
+      { title: "What is left to do", command: "alta status --todo", server: "read" },
+      { title: "For a script", command: "alta status --json", server: "read" },
+      { title: "The revisions of one release", command: "alta status --history morning-brief", server: true },
+    ],
     docs: `${DOCS_URL}/reference/cli/status` },
   { verb: "repo", usage: "alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [--json]",
     summary: "where this machine installs charts from: its folders and the repositories you add; update fetches their indexes (the only network use, with pull)",
@@ -548,7 +556,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 
   if (verb === "status") {
     if (pos.length > 1) return usage();
-    return status(pos[0], { json: !!opt.json, history: str(opt.history) }, io);
+    return status(pos[0], { json: !!opt.json, history: str(opt.history), todo: !!opt.todo, server: str(opt.server) }, io);
   }
 
   if (verb === "repo") {

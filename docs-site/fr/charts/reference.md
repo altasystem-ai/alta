@@ -25,7 +25,7 @@ Tout ce qui, sur les charts, est exact plutôt qu'expliqué : le format, les com
 | [`alta package`](/fr/reference/cli/package) | affiche l'empreinte et le contenu du chart ; `--public` refuse un chart personnel ([Partage un agent](/fr/charts/guides/share)) |
 | [`alta publish`](/fr/reference/cli/publish) | affiche le bloc source d'un chart commité |
 | [`alta install`](/fr/reference/cli/install) | affiche le plan ; `--yes` le lance |
-| [`alta status`](/fr/reference/cli/status) | les releases d'une machine et leurs conditions |
+| [`alta status`](/fr/reference/cli/status) | l'état d'une machine : conformité et santé par release et par objet, et ce qui reste à faire |
 | [`alta upgrade`](/fr/reference/cli/upgrade) | passe une release à une nouvelle version |
 | [`alta uninstall`](/fr/reference/cli/uninstall) | défait une release, partie par partie |
 | [`alta repo`](/fr/reference/cli/repo) | les dépôts depuis lesquels une machine installe |

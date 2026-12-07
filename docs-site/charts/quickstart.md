@@ -124,7 +124,7 @@ In the game, the same plan is a quest. Its first step is the owner's yes: a risk
 (drawn from the CLI)
 ```
 
-`alta status` then lists the releases of the machine, and `alta uninstall` undoes each part in reverse order.
+`alta status` then shows each release of the machine, in sync or not and working or not, and `alta uninstall` undoes each part in reverse order.
 
 </Step>
 

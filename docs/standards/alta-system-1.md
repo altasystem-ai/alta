@@ -11,7 +11,8 @@ and is announced in the changelog.
 A chart and its release record say what is **wanted** on a machine. This document says what is **seen**: per
 installed chart and per object, on two axes, **sync** (does what is seen match what the release wants?) and
 **health** (does it work?), and what is left to do. There is one document per machine. The game, the Company app and
-the command line read it; an interface never computes a state, it shows the document's.
+the command line (`alta status`, which prints the document's `at` with it, and the document itself with `--json`) read
+it; an interface never computes a state, it shows the document's.
 
 It follows Argo CD for the two axes and their words, and Kubernetes for the state of an object (`status`, `reason`,
 `message`, a time) and for the observed revision (`observedGeneration`). It borrows no API per kind of object, no

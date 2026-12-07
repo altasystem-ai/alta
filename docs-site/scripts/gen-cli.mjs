@@ -17,6 +17,7 @@ const T = {
     cmd: "Command", what: "What it does", reserved: "Reserved for a later version (they exit with code 3):", standards: "Standards it reads", kind: "Kind", current: "Current", all: "Accepted",
     noOut: "Starts the game server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
     noServer: "Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.",
+    noServerRead: "Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.",
     noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problems found", 2: "bad usage", 3: "not in this version" }, mcp: "The author MCP server: [MCP setup](/reference/mcp/setup).", note: "",
@@ -28,6 +29,7 @@ const T = {
     cmd: "Commande", what: "Ce qu'elle fait", reserved: "Réservées pour une version suivante (elles sortent avec le code 3) :", standards: "Standards lus", kind: "Sorte", current: "Actuel", all: "Acceptés",
     noOut: "Démarre le serveur du jeu et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
     noServer: "Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
+    noServerRead: "Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.",
     noNet: "Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.",
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problèmes trouvés", 2: "mauvais usage", 3: "pas dans cette version" }, mcp: "Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup).",
@@ -52,7 +54,7 @@ const own = (help, c) => c.docs === `${help.docs}/reference/cli/${c.verb}`;
 export function replay(help) {
   const dir = mkdtempSync(join(tmpdir(), "alta-cli-"));
   const real = realpathSync(dir);
-  // `alta status` reads the releases of a home: the temporary folder's, empty.
+  // The examples read a home (the releases, the pulled charts): the temporary folder's, empty.
   const home = process.env.WORLD_HOME;
   process.env.WORLD_HOME = dir;
   try {
@@ -91,7 +93,7 @@ function commandPage(help, c, outs, lang) {
   const example = e => {
     const r = outs[e.command], lines = [`<p class="alta-api-caption">${e.title}</p>\n`, "```sh [Terminal]", e.command, "```\n"];
     if (r) lines.push(`\`\`\`${/^[{[]/.test(r.out) ? "json" : "text"} [${t.out}${r.code ? ` · exit ${r.code}` : ""}]`, r.out || "(nothing)", "```\n");
-    else lines.push(`<p class="alta-api-caption is-note">${e.server ? t.noServer : e.network ? t.noNet : t.noOut}</p>\n`);
+    else lines.push(`<p class="alta-api-caption is-note">${e.server === "read" ? t.noServerRead : e.server ? t.noServer : e.network ? t.noNet : t.noOut}</p>\n`);
     return lines;
   };
   const json = c.examples.filter(e => / --json\b/.test(e.command)), cli = c.examples.filter(e => !json.includes(e));
