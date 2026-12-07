@@ -182,7 +182,10 @@ describe("the guard loop, under auto (the default)", () => {
   });
 
   it("3 attempts, then the guard gives up: the proof's object is degraded with RepairGaveUp, its since moves, once in the ledger", async () => {
+    expect(guardState().proofs["alta-os/ollama-up"].incident.asked).toBe("switch-off");
     await round(T + 10 * M);
+    // A repair runs: the guard no longer asks (its todo closes).
+    expect(guardState().proofs["alta-os/ollama-up"].incident.asked).toBeUndefined();
     await round(T + 15 * M);
     expect(ran.filter(r => r === "restart-ollama")).toHaveLength(3);
     const sinceBefore = guardState().objects[proofObject("ollama-up")].since;
@@ -198,6 +201,8 @@ describe("the guard loop, under auto (the default)", () => {
     expect(st.objects[proofObject("ollama-up")].since).not.toBe(sinceBefore);
     const obj = systemDoc().releases.find((r: any) => r.chart === "alta-os").objects.find((x: any) => x.id === proofObject("ollama-up"));
     expect(obj).toMatchObject({ health: "degraded", reason: "RepairGaveUp" });
+    // The stop opens a todo: the step of the part the proof watches (RFC 0004 §5e and §6).
+    expect(systemDoc().todo.find((x: any) => x.chart === "alta-os" && x.step === "part-memory")).toMatchObject({ why: "RepairGaveUp", needs: "person" });
     await round(T + 25 * M);
     expect(ledger().filter(l => l.proof === "ollama-up" && l.result === "gave-up")).toHaveLength(1);
     expect(guardState().objects[proofObject("ollama-up")].since).toBe(new Date(T + 20 * M).toISOString());

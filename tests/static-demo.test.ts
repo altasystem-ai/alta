@@ -28,6 +28,7 @@ describe("the shim: the API of the static demo, in the page", () => {
   it("reads come from the demo's own files; the save stays in the browser", () => {
     expect(route("GET", `${O}/api/world`, O)).toEqual({ kind: "file", file: DATA.world });
     expect(route("GET", `${O}/api/game`, O)).toEqual({ kind: "file", file: DATA.game });
+    expect(route("GET", `${O}/api/system`, O)).toEqual({ kind: "file", file: DATA.system });
     // Deployed in a folder: the same.
     expect(route("GET", `${O}/try/api/game`, O)).toEqual({ kind: "file", file: DATA.game });
     expect(route("GET", `${O}/api/save`, O)).toMatchObject({ kind: "answer", status: 404 });

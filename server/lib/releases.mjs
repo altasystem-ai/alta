@@ -336,7 +336,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const all = V.withDefaults(c.values, values);
   const r = release(id);
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
-  const carries = carriesFor(id);
+  const carries = carriesFor(c);
   return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
     fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
@@ -354,7 +354,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
-  const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(id) }), grants);
+  const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
@@ -487,7 +487,7 @@ export function rollbackPlan({ id, revision }, host) {
   const no = K.revisionRefusal(r, c.version, "rollback");
   return { chart: c, values: all, installable: Q.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined }),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined }),
     ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -568,13 +568,13 @@ export function fromChart(id, host, { demo = false } = {}) {
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(id), sources: sources(), change, ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}) } };
 }
 
 /**
@@ -607,7 +607,7 @@ export function chartFragments(host, played = new Set()) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

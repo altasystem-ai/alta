@@ -675,6 +675,12 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   condition's health to what it creates and is listed as a `part/<id>` proof; a connection reads its provider's proof
   from the installed system chart, not from a chart named in code; `GET /api/system` serves the example document in
   demo.
+- 2026-12-07, implementing 2d: a repair the guard asks for opens a todo like a stop does (the request is the guard's
+  "a person must act"); its `needs` is the class of the first repair of the proof that is not `safe`, `person` when
+  none is, and a stop needs a `person`. A need's provider proof offers the provider's first sign-in step, or the need's
+  step when the provider has none. An unfinished install step is one the release record's `conditions` show waiting
+  for the owner or failed (`NeedsInput`, `Blocked` but not `Busy`, `Planned`, `Failed`, `Drifted`). The guard forgets
+  its request when a repair runs, so the todo closes while the repair is tried.
 - 2026-12-07, requested by the Company thread (3c): an agent's `summary` (3a) is served. An object of `alta.system/1`
   gains an optional `summary: Text`, filled today for an agent from its chart's `agents[].summary`; `GET /api/charts`
   gives each chart's `agents: [{ id, name, summary? }]` for the Company app's list of what can be installed (a system

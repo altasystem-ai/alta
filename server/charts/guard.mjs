@@ -168,6 +168,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (stop) inc.stop = stop;
       else if (decision.do !== "wait") delete inc.stop;
       if (decision.do === "run") {
+        // A repair runs: the guard no longer asks (the todo of a request closes; a later request is journaled again).
+        delete inc.asked;
         const t0 = Date.now();
         const r = await run(decision.repair);
         const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };

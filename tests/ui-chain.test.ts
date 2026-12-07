@@ -33,6 +33,17 @@ describe("step chain: the transition table", () => {
     expect(r[3].s.state).toBe("complete");
     expect(r[3].s.said).toEqual({ complete: true });
   });
+  it("says the done step's place among the steps, not how many are done (a step skipped, a step proven out of order)", () => {
+    const s = chainMachine.initial({ steps: steps(4, [{ optional: true }]) });
+    const skipped = chainMachine.reduce(s, { type: "skip", id: "s1" }).s;
+    expect(chainMachine.reduce(skipped, { type: "done", id: "s2" }).s.said).toEqual({ n: 2, total: 4, id: "s2" });
+    // s3 proves itself before s2 (the machine already had it): step 3 of 4, though one step is done.
+    expect(chainMachine.reduce(s, { type: "done", id: "s3" }).s.said).toEqual({ n: 3, total: 4, id: "s3" });
+    // Redrawn with a step added before it: its place follows.
+    const d = chainMachine.reduce(s, { type: "done", id: "s3" }).s;
+    const more = chainMachine.reduce(d, { type: "load", steps: [...steps(1).map(x => ({ ...x, id: "s0" })), ...d.steps], keep: true }).s;
+    expect(more.said).toEqual({ n: 4, total: 5, id: "s3" });
+  });
   it("a locked step is never current; an optional one can be skipped", () => {
     const s = chainMachine.initial({ steps: steps(3, [{ optional: true }, { locked: "Sign in first" }]) });
     expect(words(s)).toEqual(["current", "locked", "next"]);

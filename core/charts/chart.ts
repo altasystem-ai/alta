@@ -317,8 +317,12 @@ const ICON_MAX = 256 * 1024;
 /** A path inside the chart: relative, with `/`, never `..`, never absolute. */
 export const safePath = (p: unknown) => typeof p === "string" && !!p && !p.startsWith("/") && !p.includes("\\") && !p.split("/").some(s => s === ".." || s === "") && !/^[a-z]:/i.test(p);
 
-/** Alta's charts that are a whole folder of the Alta OS repository: their folder is not named after their id. */
-export const ROOT_CHARTS: Readonly<Record<string, string>> = { "alta-os": "engine", "core-agents": "agents" };
+/**
+ * The folder of Alta's charts that are a whole folder of the Alta OS repository, not named after their id: the system
+ * chart (found by its kind `system`) is `engine/`, the core agents `agents/`. Undefined for any other chart.
+ */
+export const rootFolder = (c: Pick<Chart, "id" | "kind" | "origin">): string | undefined =>
+  c.origin !== "alta" ? undefined : c.kind === "system" ? "engine" : c.id === "core-agents" ? "agents" : undefined;
 /** Where an agent's files are, in its chart folder: agents/<id>/, or <id>/ for the core agents (the folder agents/ itself). */
 export const agentDir = (c: Pick<Chart, "id" | "origin">, agent: string) => (c.origin === "alta" && c.id === "core-agents" ? `${agent}/` : `agents/${agent}/`);
 
@@ -362,7 +366,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (typeof c.id !== "string" || !CHART_ID.test(c.id)) say("chart.id", "id", "an id is 2 to 41 lower-case letters, digits and dashes, starting with a letter");
   else if (RESERVED_IDS.includes(c.id)) say("chart.id", "id", `${c.id} is reserved (${RESERVED_IDS.join(", ")})`);
   else if (c.origin !== "alta" && reservedPrefix(c.id)) say("chart.id", "id", `${c.id} starts with ${reservedPrefix(c.id)}, a prefix reserved for official charts (${RESERVED_PREFIXES.join(", ")}): choose another id`);
-  else if (env.folder !== undefined && env.folder !== c.id && !(c.origin === "alta" && ROOT_CHARTS[c.id] === env.folder)) say("chart.id", "id", `the folder is named ${env.folder}: the folder name equals the id`);
+  else if (env.folder !== undefined && env.folder !== c.id && rootFolder(c) !== env.folder) say("chart.id", "id", `the folder is named ${env.folder}: the folder name equals the id`);
   if (!isVersion(c.version)) say("chart.version", "version", "a semver version such as 0.1.0");
   const kindOk = CHART_KINDS.includes(c.kind);
   if (!kindOk) say("chart.kind", "kind", `unknown kind ${String(c.kind)} (${CHART_KINDS.join(", ")})`);
