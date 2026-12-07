@@ -1,6 +1,6 @@
 // ?page=rail: the approved rail mock rebuilt from the components. The world on the left (the Daemon's rings and its
 // line), the rail on the right with "Wake your Daemon", "Prepare your Mac" current, played by the fake client.
-// &size=normal|wide|full|collapsed · &sheet=peek|half|full on a phone · &persist=<key> · &done=film,base
+// &size=normal|wide|full|collapsed · &sheet=peek|half|full on a phone · &persist=<key> · &done=film,consent,part-base
 import { textOf } from "../../ui-core/src/index";
 import type { Params } from "./fixtures";
 import { h } from "./dom";
@@ -19,7 +19,7 @@ export function railPage(provider: HTMLElement, p: Params) {
   }) as HTMLElement & { quest?: unknown; done?: string[]; answers?: unknown; unlocks?: unknown; client?: unknown; host?: unknown; railStore?: { send(e: unknown): void } };
   rail.client = questClient({ slow: true });
   rail.host = LOCAL_MAC;
-  rail.done = (p.q.get("done") ?? "film").split(",").filter(Boolean);
+  rail.done = (p.q.get("done") ?? "film,consent").split(",").filter(Boolean);
   rail.answers = {};
   rail.unlocks = WAKE_UNLOCKS;
   rail.quest = { ...WAKE_INPUT, eyebrow: fr ? "Quête" : "Quest" };

@@ -124,7 +124,8 @@ export const SECTIONS: Section[] = [
     name: "step-chain", tag: "alta-step-chain",
     lead: ["A quest's steps: done ones folded, the current one open with what it needs, the next ones outlined.", "Les étapes d'une quête : celles faites repliées, l'actuelle ouverte avec ce qu'il lui faut, les suivantes en creux."],
     cells: () => [
-      { label: "prepare your Mac", make: () => wakeChain({ done: ["film"] }) },
+      { label: "the consent", make: () => wakeChain({ done: ["film"] }) },
+      { label: "prepare your Mac", make: () => wakeChain({ done: ["film", "consent"] }) },
       { label: "choose its mind", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine"] }) },
       { label: "sign in", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind"] }) },
       { label: "complete", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"] }) },
