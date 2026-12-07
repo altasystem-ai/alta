@@ -669,3 +669,9 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   still applies: "asked, unless the owner gave a standing grant" replaces "always asked" (section 5a). Until
   `alta repairs policy` (2f), a `repair` value in `system.toml` that is neither `auto` nor `ask`, or a file that
   cannot be read, is read as `ask`; the guard writes the problem once in its journal and `GET /api/repairs` shows it.
+- 2026-12-07, implementing 2d: a repair the guard asks for opens a todo like a stop does (the request is the guard's
+  "a person must act"); its `needs` is the class of the first repair of the proof that is not `safe`, `person` when
+  none is, and a stop needs a `person`. A need's provider proof offers the provider's first sign-in step, or the need's
+  step when the provider has none. An unfinished install step is one the release record's `conditions` show waiting
+  for the owner or failed (`NeedsInput`, `Blocked` but not `Busy`, `Planned`, `Failed`, `Drifted`). The guard forgets
+  its request when a repair runs, so the todo closes while the repair is tried.

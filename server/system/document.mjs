@@ -12,8 +12,9 @@
 // Until a runtime answers `observe` (RFC 0004 lot 4), agents, automations and skills are `sync: unknown`
 // (`NotObserved`) and take their health from the alive proofs that name them. A connection (one per need) is synced
 // when its release has a binding for it, and takes its health from its provider's alive proof. An alive proof's health
-// comes from the guard's readings. Parts (their `check`), `observedRevision`, `outside` and `todo` come with their own
-// lots; the ready and installed proofs are read by no round, so they are not listed yet.
+// comes from the guard's readings. `todo` is core/system/todo.ts's, from the guard's stops and requests, the
+// differences and the unfinished install steps. Parts (their `check`), `observedRevision` and `outside` come with their
+// own lots; the ready and installed proofs are read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
@@ -31,6 +32,7 @@ const V = await core("charts/values.ts");
 const B = await core("charts/bindings.ts");
 const N = await core("charts/needs.ts");
 const R = await core("charts/repairs.ts");
+const T = await core("system/todo.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
@@ -143,7 +145,18 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), target, objects });
   });
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases };
+  // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
+  // unfinished install steps, as steps of each chart's install quest.
+  const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
+    const incidents = {};
+    for (const p of chart.proofs?.alive ?? []) {
+      const inc = entries[`${record.chart}/${p.id}`]?.incident;
+      if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
+    }
+    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
+  }));
+
+  return { ...S.emptyDocument(target, at, repair), releases: docReleases, todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
