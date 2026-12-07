@@ -71,6 +71,7 @@
  "run.agree.runtime.bind": "Connect",
  "run.agree.agent.render-main": "Name it",
  "run.agree.transcription.connect": "Turn it on",
+ "run.agree.alert.connect": "Turn them on",
  "run.agree.channel.connect": "Connect",
  "run.agree.connector.connect": "Connect",
  "run.agree.tablet.pair": "Connect",

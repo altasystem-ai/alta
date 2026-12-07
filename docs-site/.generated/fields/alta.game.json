@@ -302,6 +302,7 @@
       "need",
       "runtime",
       "transcription",
+      "alert",
       "all"
      ]
     },
@@ -480,6 +481,18 @@
      "required": true,
      "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
      "when": "when `type` is `transcription`"
+    },
+    {
+     "name": "check.provider",
+     "anchor": "step-check-provider",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider.",
+     "values": [
+      "telegram"
+     ],
+     "when": "when `type` is `alert`"
     },
     {
      "name": "check.of",
@@ -750,6 +763,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "alert.connect",
       "transcription.connect",
       "connector.connect",
       "automation.run",

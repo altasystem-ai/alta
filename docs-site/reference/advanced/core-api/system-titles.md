@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/titles.ts"><code>core/system/titles.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Words, not ids (RFC 0004 §7): the title of a proof and the words of a state of alta.system/1, in English and French. The texts are in content/copy/&lt;lang&gt;/system.json; the words of the condition reasons stay in content/copy/&lt;lang&gt;/conditions.json (`condition.reason.<Reason>`). Pure: the copy tables are given by the caller. proofTitle a proof's own `title` (an alive proof, alta-chart §12), else the standard sentence of its check type with the check's fields filled in ("The automation morning-brief ran in the last 80 h") statusWords the words of a sync or health status reasonWords the words of a reason (a new reason of §2, or a condition reason of alta-chart §14)
+Words, not ids (RFC 0004 §7): the title of a proof and the words of a state of alta.system/1, in English and French. The texts are in content/copy/&lt;lang&gt;/system.json; the words of the condition reasons stay in content/copy/&lt;lang&gt;/conditions.json (`condition.reason.<Reason>`). Pure: the copy tables are given by the caller. proofTitle a proof's own `title` (an alive proof, alta-chart §12), else the standard sentence of its check type with the check's fields filled in ("The automation morning-brief ran in the last 80 h") statusWords the words of a sync or health status reasonWords the words of a reason (a new reason of §2, or a condition reason of alta-chart §14) alertWords the words of where the guard tells the owner outside the game (the document's `alert`)
 
 **Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
@@ -89,4 +89,19 @@ The words of a reason; `copy` holds system.json and conditions.json.
 
 ```ts
 const reasonWords = (reason: Reason, copy: Copy): Text => …
+```
+
+### `alertKey` <Badge type="info" text="const" />
+
+```ts
+const alertKey = (status: AlertStatus) => …
+```
+
+### `alertWords` <Badge type="info" text="function" />
+
+The words of the document's `alert`: "Alerts go to Telegram, …" for `ready` (the provider's name from the provider
+table, else its id as is), "No alert channel: …" for `none`.
+
+```ts
+function alertWords(alert: Alert, copy: Copy): Text
 ```

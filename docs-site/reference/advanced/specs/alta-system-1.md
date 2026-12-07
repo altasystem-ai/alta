@@ -63,7 +63,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": { "status": "ready", "provider": "telegram" }, "releases": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -72,9 +72,31 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1) §13) |
+| `alert` | yes | where the guard tells the owner outside the game: `{ status, provider? }` (below) |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+
+`alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1) §13
+"Telling"), its channel only, never the destination nor where the token is kept:
+
+```
+alert: { status: "ready" | "none" | "unusable", provider?: string }
+```
+
+`status` is a closed list (`ALERT_STATUSES`, rule `system.status`). `provider` is the id of the provider the alert
+channel goes with, from the provider table (`alertProvider`, [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs): the file's `telegram-bot` is
+`telegram`), or the file's channel word as is when no provider has it. It is an open list: the format never lists the
+providers, so a new alert provider changes no reader. It is required with `ready`, possible with `unusable` (when the
+file names a channel) and absent with `none` (rule `system.format`). A reader says it with its words (`alertWords`,
+[`core/system/titles.ts`](/reference/advanced/core-api/system-titles); `system.alert.<status>` in `content/copy/<lang>/system.json`, `{provider}` replaced by the
+provider's name):
+
+| `status` | When | Words |
+|---|---|---|
+| `ready` | the engine's sender can use the file | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
+| `none` | no alert channel: the need `alert` of `alta-os` is left out (only the game's inbox) or the file is absent | "No alert channel: what the guard tells stays in the game, Company and the journal." / « Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal. » |
+| `unusable` | the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing) | "The alert channel cannot be used: nothing leaves the machine until it is set again." / « Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau. » |
 
 No other key (rule `system.key`, on every object of the document). The whole example is
 [`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json): one chart, an automation turned off by hand, a
@@ -245,7 +267,9 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 
 **The machine's name** (`target`, `TARGET_ID`): a lower-case letter, then lower-case letters, digits or `-`, 32
 characters at most (the grammar of a target, [alta-runtime-0.1](alta-runtime-0.1) §3.1). Never a serial number or
-a user name.
+a user name. It is `target = "…"` in `~/.config/alta/system.toml`: the server writes it on first start when absent
+(`m-` and six random lower-case letters or digits; again at a guard round if it went missing), never in `--demo`; the
+owner may rename it, and a value that is there, valid or not, is never rewritten.
 
 **An object id** (`objectId`, `parseObjectId`) is `<target>/<chart>/<kind>/<local id>`: unique per machine, chart and
 object, so two documents can be put side by side with no clash.

@@ -1,7 +1,8 @@
 // The machine's document alta.system/1 built by the server (RFC 0004 §4, lot 1d), in a temporary home with the fakes:
 // the guard round writes ~/.local/state/alta/system.json (mode 600) from the release records and its own readings;
 // agents, automations and skills are `sync: unknown` while the runtime cannot tell (`observe` answers "unknown"); a connection is synced when
-// its need has a binding; `since` moves only when a status changes; nothing is written for a machine with no name.
+// its need has a binding; `since` moves only when a status changes; a machine with no name is named by the round, nothing is
+// written under a name that is not one.
 // No repair runs: the round's `run` is a fake that is never allowed (the machine switch stays off).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,10 +68,21 @@ describe("the server's alta.system/1 document", () => {
     D = await import("../server/system/document.mjs" as any);
   });
 
-  it("a machine with no name: the round runs and writes no document", async () => {
+  it("a machine with no name: the round names it first (RFC 0004 §8), then writes the document under that name", async () => {
     setTarget(null);
     await guard.guardOnce({ caps: {}, now: T - 600_000, check, run, observe });
+    const name = /^target = "(m-[a-z0-9]{6})"$/m.exec(readFileSync(join(HOME, ".config/alta/system.toml"), "utf8"))?.[1];
+    expect(name).toBeTruthy();
+    expect(readDoc().target).toBe(name);
+    rmSync(docPath);
+    rmSync(join(HOME, ".local/state/alta/guard"), { recursive: true, force: true });
+  });
+
+  it("a name that is not one: kept as the owner wrote it, the round runs and writes no document", async () => {
+    setTarget('target = "Mac Mini"');
+    await guard.guardOnce({ caps: {}, now: T - 600_000, check, run, observe });
     expect(existsSync(docPath)).toBe(false);
+    expect(readFileSync(join(HOME, ".config/alta/system.toml"), "utf8")).toBe('target = "Mac Mini"\n');
     setTarget('target = "local"');
     expect((await D.writeSystem({ guard: { proofs: {} }, now: T, observe })).written).toBe(false);
     expect(existsSync(docPath)).toBe(false);
@@ -225,7 +237,7 @@ describe("the server's alta.system/1 document", () => {
 
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
-    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", releases: [], todo: [] });
+    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
   });
 });
