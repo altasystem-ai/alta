@@ -114,7 +114,6 @@ export const make = (manifest, update) => {
         title: say("Install Hermes Agent", "Installer Hermes Agent"),
         command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v0.23.6, sha256 checked); hermes gateway install --start-now`,
         writes: ["~/.hermes/", "~/.local/bin/hermes", "~/.zshrc, ~/.zprofile (a PATH line)", "the gateway's login service"],
-        progress: true,
         undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; the game never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; le jeu n'efface jamais rien.") },
       };
       if (ready(d)) return { ...base, already: true, writes: [],
@@ -126,12 +125,14 @@ export const make = (manifest, update) => {
           ? say(`Hermes Agent ${d.version} is outside ${manifest.runtime}: its installer brings it to the version this adapter knows.`, `Hermes Agent ${d.version} est hors de ${manifest.runtime} : son installeur l'amène à la version que cet adaptateur connaît.`)
           : say("Hermes Agent is not on this machine: its own installer puts it in ~/.hermes, with no account and no model, then its gateway starts.", "Hermes Agent n'est pas sur cette machine : son propre installeur le met dans ~/.hermes, sans compte ni modèle, puis sa gateway démarre.") };
     },
-    async run(a, { log, host } = {}) {
+    async run(a, { log, host, progress } = {}) {
       const start = host?.jobs?.start ?? startJob;
       if (update) return { ok: false, error: "not yet" };
       const before = await detect(manifest);
       if (ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }
+      // The two phases of runtime.install (core/runs/phases.ts): the program, then its service.
       const gateway = async () => {
+        progress?.("service");
         const mid = await detect(manifest);
         if (!mid.present || !mid.inRange) return { ok: false, error: mid.detail };
         if (!mid.healthy) {
@@ -146,6 +147,7 @@ export const make = (manifest, update) => {
       try { it = await installer(); } catch (e) { return { ok: false, error: String(e?.message ?? e) }; }
       // Minutes of work: a job, so the run answers now and the page follows the job.
       const job = start();
+      progress?.("program");
       (async () => {
         const r = await run(it.file, it.argv, { log });
         if (!r.ok) return job.end(false, (r.err.trim().split("\n").pop() || "the installer did not finish").slice(0, 200));

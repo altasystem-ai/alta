@@ -4,7 +4,9 @@
 //
 // What the player sees first: the title, the short list of what gets installed or changed (`items`: a name and a few
 // words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are
-// folded under "Details". An executor without `items` falls back to its `writes`.
+// folded under "Details". An executor without `items` falls back to its `writes`. What the run leaves as it is
+// (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its
+// milestones in order, which the run's progress names (`RunProgress`) and the page shows as the run's parts.
 
 /** A text of a card: one string (English, or a name the same in every language), or `{ en, fr }`. */
 export type CardText = string | { en: string; fr?: string; [lang: string]: string | undefined };
@@ -19,6 +21,26 @@ export interface CardItem {
   done?: boolean;
 }
 
+/**
+ * One milestone of a run, in order (the card's `phases`, from the executor table: core/runs/executors.ts). `weight`
+ * is its share of the whole run relative to the others (default 1): the percentage of the run is counted from it.
+ */
+export interface CardPhase {
+  /** A word of the executor's own (`a-z`, `0-9`, `-`), unique in the list: what the run's progress names. */
+  id: string;
+  /** What happens in this milestone, in a few words, in every language ("Postgres and the brain"). */
+  title: CardText;
+  /** Its share of the run, relative to the others (a positive number; default 1). */
+  weight?: number;
+}
+
+/**
+ * Where a run is (the run view's `progress`, server/runs/engine.mjs): the phase going now (an id of the card's
+ * `phases`) and the percentage of the WHOLE run (0 to 100, never going back), counted by the server from the phases'
+ * weights and the share of the current phase the executor reported. `at`: when it last moved.
+ */
+export interface RunProgress { phase: string; percent: number; at?: string }
+
 export interface PlanCard {
   /** What happens, in one line (the card's head). */
   title?: CardText;
@@ -28,6 +50,13 @@ export interface PlanCard {
   body?: CardText;
   /** The short list of what is installed or changed (at most 12 shown). */
   items?: CardItem[];
+  /** What the run leaves as it is, the same way as `items`, under a "kept" heading (at most 12 shown). */
+  kept?: CardItem[];
+  /**
+   * The run's milestones, in order (set by the server from the executor table, never by an executor's plan): the
+   * run's progress names one of them, and the page shows them as the run's parts.
+   */
+  phases?: CardPhase[];
   /** How long it takes, roughly ("5 to 20 min"): a chip. */
   duration?: CardText;
   /** What it downloads, roughly ("about 1 GB"): a chip. */
@@ -39,6 +68,12 @@ export interface PlanCard {
   /** One short line the person must know before agreeing (macOS asks for the password in its own window): shown
    *  under the action, outside "Details". */
   notice?: CardText;
+  /** The verb on the button that agrees, one to three words ("Start clean"); else the executor's kind says it
+   *  (Install, Sign in…). A quest step's own `cta` comes first. */
+  cta?: CardText;
+  /** The one sentence a brief card says under the step's title; else the items still to install, or the title.
+   *  A quest step's own `lead` comes first. */
+  lead?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
@@ -48,8 +83,6 @@ export interface PlanCard {
   following?: string;
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
-  /** The executor reports a percentage while it runs. */
-  progress?: boolean;
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
@@ -85,6 +118,48 @@ export function cardText(x: CardText | undefined | null, lang: string): string {
 export function cardItems(card: PlanCard): CardItem[] {
   if (Array.isArray(card.items) && card.items.length) return card.items.slice(0, 12);
   return (card.writes ?? []).slice(0, 12).map(w => ({ name: w }));
+}
+
+/** What the run leaves as it is (at most 12). */
+export function cardKept(card: PlanCard): CardItem[] {
+  return Array.isArray(card.kept) ? card.kept.slice(0, 12) : [];
+}
+
+const weightOf = (p: CardPhase) => (typeof p.weight === "number" && Number.isFinite(p.weight) && p.weight > 0 ? p.weight : 1);
+
+/**
+ * The percentage of the whole run when `phase` is going and `within` percent of it is done (0 to 100): the weights
+ * of the phases before it, plus that share of its own, over the weights of all. An unknown phase gives null.
+ */
+export function phasePercent(phases: readonly CardPhase[], phase: string, within = 0): number | null {
+  const i = phases.findIndex(p => p.id === phase);
+  if (i < 0) return null;
+  const total = phases.reduce((n, p) => n + weightOf(p), 0);
+  const before = phases.slice(0, i).reduce((n, p) => n + weightOf(p), 0);
+  const share = Math.max(0, Math.min(100, Number.isFinite(within) ? within : 0)) / 100;
+  return Math.max(0, Math.min(100, Math.round(((before + share * weightOf(phases[i])) / total) * 100)));
+}
+
+/** The state of one phase of a run: done, going now, or still to do. */
+export type PhaseState = "done" | "running" | "todo";
+/** One phase of a run as the page shows it: its title in the reader's language and its state. */
+export interface PhasePart { id: string; name: string; state: PhaseState }
+
+/**
+ * The parts of a run, from its card's `phases` and its progress: the phases before the one going are done, the one
+ * going is running, the rest to do; all done once the run `ended` well. Before any progress, nothing is going yet
+ * (all to do). Without phases, none.
+ */
+export function phaseParts(card: PlanCard | undefined | null, progress: { phase?: string } | undefined | null, lang = "en", ended = false): PhasePart[] {
+  const phases = Array.isArray(card?.phases) ? card!.phases : [];
+  const at = progress?.phase ? phases.findIndex(p => p.id === progress.phase) : -1;
+  return phases.map((p, i) => ({ id: p.id, name: cardText(p.title, lang), state: ended || i < at ? "done" : i === at ? "running" : "todo" }));
+}
+
+/** The phase going now (its id and title in the reader's language), or null before any progress or for an unknown id. */
+export function phaseNow(card: PlanCard | undefined | null, progress: { phase?: string } | undefined | null, lang = "en"): { id: string; title: string } | null {
+  const p = progress?.phase ? card?.phases?.find(x => x.id === progress.phase) : undefined;
+  return p ? { id: p.id, title: cardText(p.title, lang) } : null;
 }
 
 /** The status of a report line: done, a warning, failed, or a plain line. */
@@ -177,8 +252,9 @@ export function knownReason(text: string): Reason | null {
 }
 
 /**
- * What a run is doing, read from a line of its log while it runs. A line of a run still going is never said as a
- * reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
+ * What a run is doing, read from a line of its log while it runs: only a fallback, for a run that has not named a
+ * phase of its card yet (`RunProgress`; the phase's title is what the page says first). A line of a run still going is
+ * never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
  * (`run.doing.<key>`, `run.doing.<key>.pct` when the program gave its own percentage), and that percentage. Unknown
  * lines give null.
  *   model     the local model downloading: the engine's "downloading qwen3:4b in the background", "waiting for … to

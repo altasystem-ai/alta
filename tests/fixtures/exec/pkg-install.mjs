@@ -1,4 +1,4 @@
-// Test executor (tests/runs.test.ts) under the id pkg.install: reports progress in steps (env.stepMs apart), stops
+// Test executor (tests/runs.test.ts) under the id pkg.install: reports progress by its phases, one unknown (ignored), (env.stepMs apart), stops
 // when cancelled, and installs nothing.
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
@@ -12,7 +12,8 @@ export default {
   probe() { return { installed: true }; },
   plan(a) { return { summary: `Install ${a.pkg}`, writes: [`the ${a.pkg} package`], undo: { command: `brew uninstall ${a.pkg}` } }; },
   async run(a, { signal, progress, env }) {
-    for (const [p, label] of [[10, "download"], [50, "unpack"], [90, "link"]]) { progress(p, label); await wait(env.stepMs ?? 50, signal); }
+    // pkg.install's phases (download, weight 2; install, weight 1): 10 %, 50 % and 90 % of the whole run.
+    for (const [phase, within] of [["download", 15], ["download", 75], ["nope", 99], ["install", 70]]) { progress(phase, within); await wait(env.stepMs ?? 50, signal); }
     return { ok: true };
   },
 };

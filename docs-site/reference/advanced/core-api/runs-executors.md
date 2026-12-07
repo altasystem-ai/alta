@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runs/executors.ts"><code>core/runs/executors.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The closed list of executors (PLAN-V2 §3.3), as the core knows it: quest steps (`run.do`) and store items (`install`, `undo`) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress. `executorTableProblems()` keeps those promises coherent (tested on the whole table).
+The closed list of executors (PLAN-V2 §3.3), as the core knows it: quest steps (`run.do`) and store items (`install`, `undo`) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises coherent (tested on the whole table).
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -77,6 +77,14 @@ type Installs =
   | { workflow: string };
 ```
 
+### `Phases` <Badge type="info" text="type" />
+
+The phases of an executor: one list, or one per value of one of its closed arguments.
+
+```ts
+type Phases = readonly CardPhase[] | { by: string; lists: Readonly<Record<string, readonly CardPhase[]>> };
+```
+
 ### `ExecutorInfo` <Badge type="info" text="interface" />
 
 ```ts
@@ -108,8 +116,14 @@ interface ExecutorInfo {
   /** The card records sound (local only: needs audio, never hosted). */
   capture?: "audio";
   installs?: Installs;
-  /** The executor reports a percentage while it runs. */
+  /** The executor reports where it is while it runs: one of its `phases`, and how much of it is done. */
   progress?: boolean;
+  /**
+   * The milestones of its run, in order (core/runs/phases.ts), which the server puts on the plan card: one list, or
+   * one per value of a closed argument (`{ by: "part", lists: { machine: […], … } }`). Exactly the executors with
+   * `progress` declare them.
+   */
+  phases?: Phases;
   /**
    * The run asks the player for something while it goes (POST /api/runs/input): "code", the code a sign-in page
    * shows, typed in the page and handed to the program's standard input as a secret (AGENTS.md §2).
@@ -217,6 +231,15 @@ const executorInfo = (id: string) => …
 const executorAccepts = (id: string, os: OS) => …
 ```
 
+### `executorPhases` <Badge type="info" text="function" />
+
+The phases of an executor's run for these arguments (the card's `phases`): its list, or the list of the value its
+`by` argument has. Undefined for an executor without phases or an argument value without a list.
+
+```ts
+function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS): CardPhase[] | undefined
+```
+
 ### `paramValues` <Badge type="info" text="const" />
 
 The closed list of a parameter, if it has one.
@@ -243,7 +266,8 @@ const paramRequired = (s: ParamSpec) => …
 
 Coherence of the table itself (tested on EXECUTORS; a row that breaks it never ships): a card-less executor writes
 nothing; a sound recorder runs only where there is audio, never hosted; the "page" way of a secret exists exactly
-when an argument is a `secret`; `installs` names a known package, workflow or argument.
+when an argument is a `secret`; `installs` names a known package, workflow or argument; an executor that reports
+progress declares its phases (and only it), each list with unique ids and a title in English and French.
 
 ```ts
 function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS): string[]

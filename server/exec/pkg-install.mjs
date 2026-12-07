@@ -91,7 +91,10 @@ const executable = f => { try { accessSync(f, constants.X_OK); return statSync(f
 export const scriptTarget = p => join(HOME, p.script.dest, p.bin);
 
 // Homebrew's step lines and the share of the work done when one is seen.
-const STAGES = [[/^==> (Fetching|Downloading)/, 20], [/^==> (Pouring|Installing|Linking|Moving|Artifacts)/, 70], [/^==> (Caveats|Summary)/, 90], [/^🍺/, 95]];
+// Homebrew's own lines and the phase they move the run to (core/runs/phases.ts PKG_PHASES), with the share of it done.
+const STAGES = [[/^==> (Fetching|Downloading)/, "download", 0], [/^==> (Pouring|Installing|Linking|Moving|Artifacts)/, "install", 0], [/^==> (Caveats|Summary)/, "install", 70], [/^🍺/, "install", 90]];
+/** The rank of a stage (phase, share): a later one moves the run, an earlier one never. */
+const rank = (phase, within) => (phase === "install" ? 100 : 0) + within;
 const SHOWN_LINE = /^(==> |🍺|Error:|Warning:)/;
 const clean = l => l.replace(/\x1b\[[0-9;]*m/g, "").replace(/[^\x20-\x7e -￿]/g, "").slice(0, 200);
 
@@ -109,7 +112,6 @@ function planScript(p, probe) {
     writes: [`${p.label} in ~/.local/bin and ~/.local/share/claude, by ${p.script.maker}'s installer`],
     reversible: true,
     undo: { how: "command", command: p.script.undo, text: { en: `To remove it later: ${p.script.undo}`, fr: `Pour l'enlever plus tard : ${p.script.undo}` } },
-    progress: true,
     items: [{ name: p.label, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
     duration: { en: "1 to 5 min", fr: "1 à 5 min" },
     ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
@@ -141,7 +143,7 @@ function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
 
 // The installer's own lines (Anthropic's: "Setting up Claude Code...", "✔ Claude Code successfully installed!",
 // "Version: …", "Location: …") and the share of the work done when one is seen.
-const SCRIPT_STAGES = [[/setting up|installing/i, 60], [/successfully installed|installation complete/i, 95]];
+const SCRIPT_STAGES = [[/setting up|installing/i, 30], [/successfully installed|installation complete/i, 90]];
 
 /** The maker's installer: download the script to a private file, then bash runs that file. */
 async function runScript(a, p, { signal, log, progress }) {
@@ -154,23 +156,22 @@ async function runScript(a, p, { signal, log, progress }) {
   delete env.ELECTRON_RUN_AS_NODE;
   try {
     log(`downloading ${p.script.url}`);
-    progress(5);
+    progress("download");
     const got = await spawnLines(tools.curl, argv.download(p, file), { env, cwd: dir, signal, timeoutMs: 6 * 60 * 1000, line: l => log(l) });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     let text = "";
     try { if (statSync(file).size <= 1024 * 1024) text = readFileSync(file, "utf8"); } catch {}
     if (got !== 0 || !text.startsWith("#!")) return { ok: false, error: `the installer of ${p.label} could not be downloaded from ${new URL(p.script.url).host}`, pkg: a.pkg };
-    progress(30);
+    progress("install");
     log(`running ${p.script.maker}'s installer`);
-    let pct = 30;
+    let pct = 0;
     const code = await spawnLines(tools.bash, argv.script(p, file), { env, cwd: dir, signal, timeoutMs: 20 * 60 * 1000,
-      line: l => { log(l); for (const [re, n] of SCRIPT_STAGES) if (re.test(l) && n > pct) { pct = n; progress(n); } } });
+      line: l => { log(l); for (const [re, n] of SCRIPT_STAGES) if (re.test(l) && n > pct) { pct = n; progress("install", n); } } });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (code !== 0) return { ok: false, error: `the installer of ${p.label} stopped (exit ${code})`, pkg: a.pkg };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  progress(100);
   const found = executable(scriptTarget(p)) || !!programPath(p.bin);
   log(found ? `${p.bin} is installed` : `${p.bin} was not found after the install`);
   return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
@@ -228,8 +229,7 @@ export default {
       writes: [`${p.label}${v}, installed by Homebrew`],
       reversible: true,
       undo: { how: "command", command: undo, text: { en: `To remove it later: ${undo}`, fr: `Pour l'enlever plus tard : ${undo}` } },
-      progress: true,
-      items: [{ name: `${p.label}${v}`, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
+        items: [{ name: `${p.label}${v}`, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
       duration: { en: "1 to 5 min", fr: "1 à 5 min" },
       ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
       ...(probe && !probe.brew ? {
@@ -248,8 +248,8 @@ export default {
     const brew = programPath("brew");
     if (!brew) return { ok: false, error: "Homebrew is not installed on this machine" };
     log(`running ${shown(argv.install(p))}`);
-    progress(5);
-    let pct = 5, tail = "";
+    progress("download");
+    let at = 0, tail = "";
     const code = await new Promise(resolve => {
       const child = spawn(brew, argv.install(p), {
         stdio: ["ignore", "pipe", "pipe"],
@@ -265,7 +265,7 @@ export default {
           const l = clean(raw.trim());
           if (!SHOWN_LINE.test(l)) continue;
           log(l);
-          for (const [re, n] of STAGES) if (re.test(l) && n > pct) { pct = n; progress(n); }
+          for (const [re, phase, n] of STAGES) if (re.test(l) && rank(phase, n) > at) { at = rank(phase, n); progress(phase, n); }
         }
       };
       child.stdout.setEncoding("utf8").on("data", take);
@@ -275,7 +275,6 @@ export default {
     });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (code !== 0) return { ok: false, error: `Homebrew could not install ${p.label}`, pkg: a.pkg };
-    progress(100);
     const found = !!programPath(p.bin);
     log(found ? `${p.bin} is installed` : `${p.bin} was not found after the install`);
     return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };

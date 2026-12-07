@@ -890,7 +890,7 @@ Rules:
 ### Jobs
 
 An executor whose work goes on after its run has answered declares `job: true` in the executor table (with
-`progress: true`). The contract:
+`progress: true` and its `phases`). The contract:
 
 - The run's result names the job by a random id. Never a path, a pid or an argument.
 - States: `running`, `done`, `failed`, `unknown`.
