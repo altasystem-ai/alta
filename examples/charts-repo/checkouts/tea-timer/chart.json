@@ -8,8 +8,8 @@
     "fr": "Minuteur à thé"
   },
   "summary": {
-    "en": "An agent that reminds you when your tea is ready.",
-    "fr": "Un agent qui te prévient quand ton thé est prêt."
+    "en": "An agent that says when the tea is ready.",
+    "fr": "Un agent qui prévient quand le thé est prêt."
   },
   "author": "quiet-lab",
   "license": "MIT",

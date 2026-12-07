@@ -8,8 +8,8 @@
     "fr": "Transcription locale"
   },
   "summary": {
-    "en": "Your voice notes turned into text on this machine (whisper, local): nothing you say leaves it.",
-    "fr": "Tes messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce que tu dis n'en sort."
+    "en": "Voice notes turned into text on this machine (whisper, local): nothing said leaves it.",
+    "fr": "Les messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",

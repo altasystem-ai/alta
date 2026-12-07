@@ -160,11 +160,11 @@ requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
 ready when:   agent helper
 
-files (4, tree digest 2b8ec31bea431d90e933d1b57de9da8d070913fbca375c4083fac0413feef9ea):
+files (4, tree digest 8ee3b587f7bcf981b6308d93b7f9e6b0adc16a95b114d1ef1b0f18de4511079c):
   README.md                                    138  cf99df079af0
   agents/helper/AGENTS.md                       94  ebdf78bbcf13
   agents/helper/SOUL.md                        132  e076ab815e8e
-  chart.json                                  2064  0ddf04c01a08
+  chart.json                                  2079  4d5fa40a274e
 ```
 
 <p class="alta-api-caption">Plan its install on a runtime</p>

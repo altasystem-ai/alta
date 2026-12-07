@@ -12,7 +12,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
 | [`core/charts/bindings.ts`](./charts-bindings) | 10 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog the game reads (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
-| [`core/charts/chart.ts`](./charts-chart) | 52 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
+| [`core/charts/chart.ts`](./charts-chart) | 54 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 13 |  |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |

@@ -437,6 +437,23 @@ The rule id at the end of a problem line, or undefined.
 const chartRuleOf = (line: string) => …
 ```
 
+### `chartTexts` <Badge type="info" text="function" />
+
+Every Text of a chart (any `{ en, fr }` object outside its pieces), with its field, in the order of the file.
+
+```ts
+function chartTexts(c: unknown): [string, { en: string; fr: string }][]
+```
+
+### `addressWords` <Badge type="info" text="function" />
+
+The words of a Text that address the reader (§3, "Texts address nobody"): French tu and vous (an error), English
+you and your (a warning). Empty: the text addresses nobody.
+
+```ts
+function addressWords(t: { en?: unknown; fr?: unknown }): { fr: string[]; en: string[] }
+```
+
 ### `safePath` <Badge type="info" text="const" />
 
 A path inside the chart: relative, with `/`, never `..`, never absolute.

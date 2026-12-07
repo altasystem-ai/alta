@@ -689,8 +689,8 @@
       "chart": "briefing",
       "step": "ready-1",
       "title": {
-        "en": "Link your tablet",
-        "fr": "Relier ta tablette"
+        "en": "Link the tablet",
+        "fr": "Relier la tablette"
       },
       "why": "ProofFails",
       "needs": "person"

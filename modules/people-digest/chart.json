@@ -5,11 +5,11 @@
   "kind": "module",
   "title": {
     "en": "People digest",
-    "fr": "Nouvelles de tes proches"
+    "fr": "Nouvelles des proches"
   },
   "summary": {
     "en": "Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.",
-    "fr": "Un résumé privé quotidien de tes proches, à partir de l'historique WhatsApp en lecture seule, pour le point du jour."
+    "fr": "Un résumé privé quotidien des proches, à partir de l'historique WhatsApp en lecture seule, pour le point du jour."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",

@@ -118,6 +118,22 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 
+### Texts address nobody
+
+Every Text of a chart (its `title`, `summary`, `why` and `changes`; a value's `label` and `hint`, a choice's; a need's
+and a sign-in's `why`; a service's `purpose`; an agent's `name` and `summary`; the `title` of a skill, an automation, a
+part, a proof or a repair) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
+ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). This is an error (`chart.texts-address`).
+In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
+
+- "Un agent qui écrit chaque matin", not "Un agent qui t'écrit chaque matin". "Le fuseau horaire du propriétaire",
+  not "Le fuseau horaire du propriétaire". "An agent that writes every morning", not "An agent that writes to you every morning".
+- The tone belongs to the piece that shows the chart, never to the chart: the journey (`alta.onboarding`, the words of
+  its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
+  right in both.
+- What a chart carries from another standard keeps that standard's voice and is not checked by this rule: its quests
+  (`branch`), its `universe` and its cutscene (`scene`).
+
 ### Marketplace metadata
 
 `publisher`, `homepage`, `keywords`, `categories`, `icon` and `changes` help a person find a chart and judge it before
@@ -766,7 +782,7 @@ A fixed service the chart talks to whatever the player binds (here a weather ser
 "needs": { "mind": {} },
 "external": {
   "services": [
-    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for your town.", "fr": "Lit la météo de ta ville." },
+    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for the owner's town.", "fr": "Lit la météo de la ville du propriétaire." },
       "hosts": ["api.weather.example.org"], "phase": ["run"], "account": "none", "data": ["location"] }
   ]
 }
@@ -1475,6 +1491,7 @@ object accepts.
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
 | `chart.status` | not `ready` or `draft` |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
@@ -1633,7 +1650,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
   "version": "0.3.0",
   "kind": "agent",
   "title": { "en": "Morning brief", "fr": "Point du matin" },
-  "summary": { "en": "An agent that writes to you every morning.", "fr": "Un agent qui t'écrit chaque matin." },
+  "summary": { "en": "An agent that writes every morning.", "fr": "Un agent qui écrit chaque matin." },
   "author": "someone",
   "license": "MIT",
   "price": "free",
@@ -1732,8 +1749,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "kind": "module",
   "title": { "en": "Sunrise", "fr": "Lever du soleil" },
   "summary": {
-    "en": "Sunrise and sunset for your next wake-up, where you are.",
-    "fr": "Le lever et le coucher du soleil pour ton prochain réveil, là où tu es."
+    "en": "Sunrise and sunset for the next wake-up, where the owner is.",
+    "fr": "Le lever et le coucher du soleil pour le prochain réveil, là où se trouve le propriétaire."
   },
   "author": "Alta",
   "license": "MIT",
@@ -1785,7 +1802,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "version": "0.1.0",
   "kind": "team",
   "title": { "en": "Studio", "fr": "Studio" },
-  "summary": { "en": "A writer and an editor who work on your drafts.", "fr": "Un rédacteur et un relecteur pour tes brouillons." },
+  "summary": { "en": "A writer and an editor who work on the drafts.", "fr": "Un rédacteur et un relecteur pour les brouillons." },
   "author": "Alta", "license": "LicenseRef-Proprietary", "price": "paid", "origin": "alta",
   "support": { "platforms": [{ "os": "macos", "arch": ["arm64"] }, { "os": "linux" }], "hosted": "ok" },
   "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
@@ -1793,7 +1810,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "capabilities": ["install"],
   "needs": { "mind": {} },
   "values": {
-    "folder": { "kind": "path", "label": { "en": "Where are your drafts?", "fr": "Où sont tes brouillons ?" } }
+    "folder": { "kind": "path", "label": { "en": "Where are the drafts?", "fr": "Où sont les brouillons ?" } }
   },
   "agents": [
     {
@@ -1853,10 +1870,10 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "kind": "system",
   "values": {
     "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
-    "slug": { "kind": "text", "label": { "en": "A short name for you", "fr": "Un nom court pour toi" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
-    "display-name": { "kind": "text", "label": { "en": "Your name, as shown in documents", "fr": "Ton nom, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
-    "language": { "kind": "text", "label": { "en": "The language your agents use with you", "fr": "La langue que tes agents utilisent avec toi" }, "max": 40, "from": "answers.language" },
-    "timezone": { "kind": "text", "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" }, "from": "answers.timezone" }
+    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
+    "display-name": { "kind": "text", "label": { "en": "The owner's name, as shown in documents", "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
+    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": "answers.language" },
+    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": "answers.timezone" }
   },
   "main": { "name": "$name", "requires": ["mind"] }
 }
