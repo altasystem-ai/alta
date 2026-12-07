@@ -62,8 +62,8 @@ describe("Alta's own charts", () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("twelve modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "google", "google-tools", "ipad", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
+  it("thirteen modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "google", "google-tools", "ipad", "local-transcription", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
   });
   it("the workflows a step may install are the module charts", () => {
     expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module").map(x => x.c.id).sort());

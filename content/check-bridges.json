@@ -4,7 +4,7 @@
     "mail-allow-gmail-read": { "type": "module", "id": "google" },
     "mail-allow-calendar": { "type": "module", "id": "google" },
     "brief-get-a-test": { "type": "module", "id": "briefing" },
-    "voice-local-transcription-ready": { "type": "config", "path": "tools.media.models" },
+    "voice-local-transcription-ready": { "type": "transcription", "local": true },
     "backup-first-encrypted-backup": { "type": "automation", "key": "backup", "enabled": true }
   },
   "quests": {

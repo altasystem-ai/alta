@@ -24,7 +24,7 @@ export const REQUIRES = { machine: [], mind: ["machine"], memory: ["machine", "m
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
   machine: ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
-  mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
+  mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
   memory: ["R1", "S3", "X", "G1"],
   agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
@@ -127,7 +127,6 @@ export const PART_ITEMS = {
       { ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
       { ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
       { ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
-      { ids: ["V1"], name: t("Local voice", "Voix locale"), what: t("transcription on this machine", "transcription sur cette machine") },
     ],
   },
   memory: {

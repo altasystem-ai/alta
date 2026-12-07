@@ -214,11 +214,30 @@ async function jDoIt(page: Page, id: string, fill?: (s: Locator) => Promise<void
 
 test("the voice quest: transcription, the settings to open, then the player's own yes proves itself", async ({ page, request }) => {
   test.setTimeout(120_000);
-  // The machine of the first test, before its voice: no audio models set in OpenClaw yet.
+  // The machine of the first test, before its voice: no audio models set in OpenClaw yet, no voice model.
   rmSync(join(HOME, ".fake-openclaw-config.json"), { force: true });
+  const model = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
+  rmSync(model, { force: true });
   writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify([])); // the microphone not allowed yet
   const errors = await journal(page, request, "core.voice");
-  await jDoIt(page, "local-transcription-ready");
+  // The voice model is missing: the card installs the module local-transcription first, then turns transcription on.
+  const t = now(page, "local-transcription-ready");
+  await expect(t).toBeVisible({ timeout: 20_000 });
+  const card = t.locator("alta-plan-card").first();
+  await expect(card).toHaveAttribute("data-state", "missing", { timeout: 15_000 });
+  await expect(card.locator('[data-part="missing"]')).toContainText("local-transcription");
+  await card.locator('[data-part="install-first"]').click();
+  await expect(card.locator('[data-part="title"]')).toContainText("local-transcription");
+  await t.locator('alta-agreement [data-part="action"]').first().click();
+  await expect(card.locator('[data-part="missing"]')).toHaveCount(0, { timeout: 20_000 });
+  await expect(card).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await shot(page, "voice-transcription-card");
+  await t.locator('alta-agreement [data-part="action"]').first().click();
+  await expect.poll(() => stepState(page, "local-transcription-ready"), { message: "transcription proves itself", timeout: 40_000 }).toBe("done");
+  expect(existsSync(model)).toBe(true);
+  const calls = readCalls();
+  expect(calls.some(c => c.bin === "alta-step" && c.argv.join(" ").includes("modules apply") && c.argv.join(" ").includes("local-transcription"))).toBe(true);
+  expect(calls.some(c => c.bin === "openclaw" && c.argv.slice(0, 3).join(" ") === "config set tools.media.models")).toBe(true);
   // Only the player can say yes in macOS's window: the game opens Talk mode in one click (macOS then asks for the
   // microphone and speech recognition), then looks.
   const talk = now(page, "open-talk-mode");
