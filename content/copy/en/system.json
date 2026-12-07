@@ -61,5 +61,6 @@
  "system.check.need": "The provider of {id} answers",
  "system.check.runtime": "The runtime {id} is installed",
  "system.check.runtime.alive": "The runtime {id} answers",
- "system.check.transcription": "Voice notes are transcribed on this machine"
+ "system.check.transcription": "Voice notes are transcribed on this machine",
+ "system.check.embeddings": "The embeddings model of {provider} is on this machine"
 }

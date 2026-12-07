@@ -34,6 +34,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the player's server, by reading the machine | 0.3 |
 | [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the player's server, by reading the machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the player's server, by reading the machine | 0.3 |
+| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the player's server, by reading the machine | 0.3 |
 | [`model`](#model) | the runtime's default model thinks with that mind. | the player's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the player's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the player's server, by reading the machine | 0.3 |
@@ -326,6 +327,20 @@ Passes when: voice notes are transcribed on this machine by the runtime, and no 
 
 ```json
 "check": { "type": "transcription", "local": true }
+```
+
+## `embeddings` {#embeddings}
+
+Passes when: the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`.
+
+| Field | What it is | Required |
+|---|---|---|
+| `provider` | `ollama`: the only provider today | yes |
+
+**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+
+```json
+"check": { "type": "embeddings", "provider": "ollama" }
 ```
 
 ## `model` {#model}

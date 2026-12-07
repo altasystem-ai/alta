@@ -296,6 +296,10 @@
   "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today."
  },
  {
+  "id": "check.embeddings",
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
+ },
+ {
   "id": "check.part",
   "summary": "A `part` check must name a part of the Alta install."
  },

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A fake `ollama` for the tests (its own folder, not bin/: the tests of pkg.install need ollama absent until the fake
 // Homebrew installs it; a test that pulls adds this folder to WORLD_BIN_PATH). Models kept in $WORLD_HOME/.fake-ollama.json, never a download.
-//   list           NAME ID SIZE MODIFIED, one line per model pulled
+//   list           NAME ID SIZE MODIFIED, one line per model pulled. FAKE_OLLAMA_FAIL=list: the server does not answer
+//                  ("could not connect to ollama app", exit 1), as when the Ollama service is down.
 //   pull <model>   prints "pulling manifest", then progress lines 0% … 100% on standard error (FAKE_OLLAMA_STEP_MS
 //                  apart, default 20), "success", and keeps the model. FAKE_OLLAMA_FAIL=pull: "pull model manifest:
 //                  file does not exist", exit 1.
@@ -16,6 +17,7 @@ const models = () => (f && existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) :
 const tag = m => (m.includes(":") ? m : `${m}:latest`);
 
 if (argv[0] === "list") {
+  if (fails("ollama", "list")) { process.stderr.write("Error: could not connect to ollama app, is it running?\n"); process.exit(1); }
   process.stdout.write("NAME\tID\tSIZE\tMODIFIED\n" + models().map(m => `${m}\tabc123def456\t2.0 GB\t1 minute ago\n`).join(""));
   process.exit(0);
 }

@@ -54,7 +54,7 @@ export const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen",
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "embeddings"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;

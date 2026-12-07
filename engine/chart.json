@@ -424,8 +424,8 @@
       {
         "id": "embeddings-model",
         "check": {
-          "type": "model",
-          "mind": "local"
+          "type": "embeddings",
+          "provider": "ollama"
         },
         "every": "1h",
         "repair": [

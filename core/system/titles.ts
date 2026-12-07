@@ -25,6 +25,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
   script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""],
+  embeddings: [""],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };

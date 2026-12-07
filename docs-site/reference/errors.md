@@ -478,6 +478,12 @@ A `transcription` check says where voice notes are transcribed: `local: true` (o
 
 **Fix:** Write `"check": { "type": "transcription", "local": true }`.
 
+### `check.embeddings` {#check-embeddings}
+
+An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.
+
+**Fix:** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
+
 ### `check.part` {#check-part}
 
 A `part` check must name a part of the Alta install.

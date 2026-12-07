@@ -149,6 +149,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, proof: proof.id, status: "not-due" }); continue; }
       const res = check ? await check(proof.check) : await runCheck(proof.check, { ...env, chart: id });
       ps.lastAt = now;
+      // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run.
+      if (res.status === "unverifiable") { st.proofs[key] = ps; out.push({ chart: id, proof: proof.id, status: res.status }); continue; }
       const passed = res.status === "pass";
       const before = ps.incident;
       const inc = R.nextIncident(before, id, proof.id, passed, now);

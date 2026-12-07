@@ -61,5 +61,6 @@
  "system.check.need": "Le fournisseur de {id} répond",
  "system.check.runtime": "Le runtime {id} est installé",
  "system.check.runtime.alive": "Le runtime {id} répond",
- "system.check.transcription": "Les notes vocales sont transcrites sur cette machine"
+ "system.check.transcription": "Les notes vocales sont transcrites sur cette machine",
+ "system.check.embeddings": "Le modèle d'embeddings de {provider} est sur cette machine"
 }

@@ -9,7 +9,7 @@
 //
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
-import { CHECK_TYPE_IDS, STEP_KINDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, HUMAN_REASONS, INSTALL_PARTS, MINDS, PERMISSIONS, QUEST_TYPES, SEEN_KEY, SIGNIN_MINDS } from "../../../core/quests/standard";
+import { CHECK_TYPE_IDS, STEP_KINDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, HUMAN_REASONS, INSTALL_PARTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, QUEST_TYPES, SEEN_KEY, SIGNIN_MINDS } from "../../../core/quests/standard";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -96,6 +96,7 @@ const QUEST_DEFS: Record<string, Schema> = {
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
           when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
+          when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
         ],
       })),

@@ -301,7 +301,8 @@
       "chart",
       "need",
       "runtime",
-      "transcription"
+      "transcription",
+      "embeddings"
      ]
     },
     {
@@ -470,6 +471,18 @@
      "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
      "when": "when `type` is `chart`"
+    },
+    {
+     "name": "check.provider",
+     "anchor": "step-check-provider",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The provider of the memory's embeddings an `embeddings` check reads: `ollama` (on the machine) is the only one today.",
+     "values": [
+      "ollama"
+     ],
+     "when": "when `type` is `embeddings`"
     },
     {
      "name": "check.local",
