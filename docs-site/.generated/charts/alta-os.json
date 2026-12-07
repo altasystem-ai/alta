@@ -116,12 +116,20 @@
     "platforms": [
       {
         "os": "macos"
+      },
+      {
+        "os": "linux"
       }
     ],
+    "hosted": "ok",
     "notes": {
       "macos": {
         "en": "Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against fakes only, never on a real Linux host.",
         "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
+      },
+      "linux": {
+        "en": "Linux is the hosted world's system: its image already has the base programs, so the part base exists on a Mac only.",
+        "fr": "Linux est le système du monde hébergé : son image a déjà les programmes de base, donc la partie base n'existe que sur un Mac."
       }
     }
   },
@@ -139,7 +147,11 @@
   ],
   "needs": {
     "mind": {},
-    "channel": {}
+    "channel": {
+      "prefer": [
+        "world"
+      ]
+    }
   },
   "services": [
     {
@@ -161,6 +173,7 @@
         "fr": "La base du Mac"
       },
       "do": "setup.base",
+      "host": "local",
       "undo": "none",
       "proof": [
         {
@@ -214,7 +227,8 @@
         "model": "need:mind"
       },
       "requires": [
-        "machine"
+        "machine",
+        "need:mind"
       ],
       "undo": "command",
       "proof": [
@@ -315,6 +329,10 @@
   ],
   "proofs": {
     "ready": [
+      {
+        "type": "part",
+        "id": "mind"
+      },
       {
         "type": "part",
         "id": "memory"

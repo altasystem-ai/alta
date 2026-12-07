@@ -1885,6 +1885,15 @@
           "$ref": "#/$defs/when",
           "description": "Only when a value is one of a list."
         },
+        "host": {
+          "enum": [
+            "local",
+            "hosted",
+            "hosted-free",
+            "hosted-paid"
+          ],
+          "description": "Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`."
+        },
         "resources": {
           "$ref": "#/$defs/resources",
           "description": "What it needs of the machine."

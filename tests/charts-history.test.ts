@@ -48,9 +48,9 @@ describe("release history, pure", () => {
   it("renders a rollback as a quest of its own, a valid fragment", () => {
     const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/video-editor/chart.json"), "utf8"));
     const f = chartToQuests(c, { removing: true, rollback: { from: "0.3.0" } });
-    expect(checkFragment(f, game0)).toEqual([]);
+    expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     expect(f.quests.map(q => q.uid)).toEqual(["core.video-editor.install", "core.video-editor.rollback", "core.video-editor.remove"]);
-    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "ready-1"]);
+    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
   });
 });
 

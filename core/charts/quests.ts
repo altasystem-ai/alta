@@ -41,8 +41,8 @@ export const GAME_RENDERING = [
   { chart: "requires", game: "talent tree", how: "a check step per chart required: the tree shows what unlocks what" },
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
-  { chart: "value", game: "quest step", how: "value-<id>: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
-  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with your Claude subscription · change\"); need-<id> lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to your Claude subscription\", the runtime named by its manifest title)" },
+  { chart: "value", game: "quest step", how: "`value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
+  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with your Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to your Claude subscription\", the runtime named by its manifest title)" },
 ] as const;
 
 type T2 = { en: string; fr: string };
@@ -83,6 +83,32 @@ function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T
     case "pkg.install": return t(`Install ${x}`, `Installer ${x}`);
     default: return t(`Do: ${p.id}`, `Faire : ${p.id}`);
   }
+}
+
+/**
+ * The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its
+ * arguments name: the agent an `agent.create` makes (its model, channel, permissions, and the automations of that
+ * agent), the automation an `automation.enable` turns on. In the chart's order of appearance.
+ */
+export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] } {
+  const needs: string[] = [], values: string[] = [];
+  const walk = (x: unknown): void => {
+    if (typeof x === "string") {
+      const n = needRefOf(x), v = refOf(x);
+      if (n !== undefined && !needs.includes(n)) needs.push(n);
+      if (v !== undefined && !values.includes(v)) values.push(v);
+    } else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === "object") Object.values(x).forEach(walk);
+  };
+  walk((p.requires ?? []).filter(r => needRefOf(r) !== undefined));
+  walk(p.args ?? {});
+  const named = String(p.args?.agent ?? p.args?.key ?? "");
+  if (p.do === "agent.create") {
+    walk((c.agents ?? []).find(a => a.id === named));
+    walk((c.automations ?? []).filter(a => a.agent === named));
+  }
+  if (p.do === "automation.enable") walk((c.automations ?? []).find(a => a.key === named));
+  return { needs, values };
 }
 
 /** Inputs a sign-in's step asks at that moment: the executor's secret and one-time arguments the chart cannot write. */
@@ -328,10 +354,10 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
   };
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
   for (const p of partOrder(chart, chosen, o.host)) {
-    const args = Object.values(p.args ?? {});
-    for (const n of [...(p.requires ?? []).map(needRefOf), ...args.map(needRefOf)]) if (n !== undefined) placeNeed(n);
+    const refs = partRefs(chart, p);
+    for (const n of refs.needs) placeNeed(n);
     for (const r of p.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));
-    for (const a of args) { const r = refOf(a); if (r !== undefined) placeValue(r); }
+    for (const v of refs.values) placeValue(v);
     const e = expanded.get(p.id);
     if (e && !bindIds.has(e.id)) push(partStep(e));
   }

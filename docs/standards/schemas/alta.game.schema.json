@@ -625,6 +625,60 @@
                       }
                     }
                   }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "chart"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                        "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                      },
+                      "need": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "value",
+                            "need"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "value",
+                            "version"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "need",
+                            "version"
+                          ]
+                        }
+                      ]
+                    }
+                  }
                 }
               ]
             },
@@ -714,7 +768,7 @@
               "type": "null"
             }
           ],
-          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`).",
+          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release).",
           "examples": [
             "answers.daemon.name"
           ]

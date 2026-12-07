@@ -444,6 +444,18 @@ A `part` check must name a part of the Alta install.
 
 **Réparer :** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules).
 
+### `check.chart` {#check-chart}
+
+A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.
+
+**Réparer :** Write `"check": { "type": "chart", "id": "<chart>", "value": "<value id>" }` (or `"need": "<need id>"`), with an id the chart declares.
+
+### `step.saves` {#step-saves}
+
+`saves: "values.<id>"` writes a value of a chart's release: only a step the game generates from a chart has it.
+
+**Réparer :** Keep a game answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
+
 ### `choice.recommended` {#choice-recommended}
 
 A choice step shows "Recommended" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).
@@ -1520,9 +1532,15 @@ A part runs an executor that is not in the closed list.
 
 ### `chart.part-os` {#chart-part-os}
 
-The executor does not run on a listed system, or not hosted where the chart says ok.
+The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.
 
-**Réparer :** Restrict `support`, or use an executor that runs there.
+**Réparer :** Restrict `support`, give the part `"host": "local"`, or use an executor that runs there.
+
+### `chart.part-host` {#chart-part-host}
+
+A part's `host` is not a host condition, or excludes every host the chart supports.
+
+**Réparer :** Write `"host": "local"` (or hosted, hosted-free, hosted-paid on a chart that runs hosted), or leave it out.
 
 ### `chart.part-args` {#chart-part-args}
 

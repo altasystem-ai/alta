@@ -10,7 +10,7 @@ outline: [2,3]
 
 Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner chooses at install, how a value is used elsewhere ("$&lt;id&gt;" as the whole string of a field) and the one-value conditions (`when`). Pure. A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 
@@ -148,6 +148,31 @@ provider that need is bound to (claude, codex, local, telegram, none); undefined
 
 ```ts
 function resolveRefs<T extends Record<string, unknown>>(args: T | undefined, chosen: Record<string, unknown>): Record<string, unknown>
+```
+
+### `ValueSources` <Badge type="info" text="interface" />
+
+What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`).
+
+```ts
+interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown> }
+```
+
+### `prefilled` <Badge type="info" text="function" />
+
+The values a chart's `from` fills on this machine: each value whose `from` names an answer that is there and passes
+the value's rules (RFC 0003 §2: written at the consent, shown with "change"). Never a secret (a value never is one).
+
+```ts
+function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}): Record<string, unknown>
+```
+
+### `answerProblems` <Badge type="info" text="function" />
+
+Problems of one answer to one value of a chart (a value step, the check `chart { id, value }`); never echoes it.
+
+```ts
+function answerProblems(values: Record<string, Value> | undefined, id: string, x: unknown): string[]
 ```
 
 ### `chosenProblems` <Badge type="info" text="function" />

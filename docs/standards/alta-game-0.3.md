@@ -19,6 +19,7 @@ of the game it joins (`checkFragment`).
 | `run.args` | `Record<string, ArgValue>` | literals, or `{ "input": "<id>" }` (a value of the form), or `{ "answer": "answers.<key>" }` (an answer already given, `Save.answers`). When the player changes that answer later ("Change" on the choice, also on a quest already done), a step whose `run` reads it and that has a check is played again: its earlier proof is set aside until its run succeeds with the new value (`Save.redo`); the same answer picked again changes nothing |
 | `human` | `speak \| approve \| device \| external \| judge \| before` | why only the player can do this step |
 | `provenBy` | step id | the step has no proof of its own: it is done as soon as that step of the same quest is proven |
+| `saves` | `"answers.<key>"`, or `"values.<id>"` on a generated step only | where a choice step's answer is kept: `Save.answers`. `"values.<id>"` is written by the value steps a chart generates (`value-<id>`, alta-chart §15): the answer goes to the chart's release record (`POST /api/charts/answer`), never to the save; in a file it is refused (rule `step.saves`) |
 
 ```json
 { "id": "connect-your-google", "kind": "action",
