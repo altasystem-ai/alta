@@ -10,7 +10,7 @@ outline: [2,3]
 
 Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -152,6 +152,11 @@ interface Provider {
   signinWhere?: Text;
   /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
   phrase: Text;
+  /**
+   * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
+   * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
+   */
+  alert?: string;
 }
 ```
 
@@ -191,6 +196,22 @@ const RUNTIME_BOUND_MINDS: readonly string[]
 
 ```ts
 const provider = (id: unknown) => …
+```
+
+### `ALERT_PROVIDERS` <Badge type="info" text="const" />
+
+The providers the guard can alert on (their `alert` word), in the table's order.
+
+```ts
+const ALERT_PROVIDERS: readonly string[]
+```
+
+### `alertProvider` <Badge type="info" text="const" />
+
+The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is.
+
+```ts
+const alertProvider = (channel: string): string => …
 ```
 
 ### `providersOf` <Badge type="info" text="const" />
@@ -361,7 +382,9 @@ Binds every need of a chart (pure). The first rule that applies:
 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
 a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The player's own pick (`world.picked`) comes before 3 when it is a candidate.
+The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
+need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "you have not connected").
 
 ```ts
 function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding>

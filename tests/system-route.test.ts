@@ -33,7 +33,7 @@ const until = async (ok: (r: { status: number; body: any }) => boolean) => {
   for (let i = 0; i < 40 && !ok(r); i++) { await new Promise(res => setTimeout(res, 100)); r = await get(); }
   return r;
 };
-const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", releases: [], todo: [] });
+const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
 
 beforeAll(async () => {
   const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });

@@ -18,6 +18,7 @@ import { checkResources, mergeResources, missing as missingResources, shortText,
 import { EXECUTOR_IDS, executorAccepts, executorInfo, paramKind, paramValues, type ParamSpec } from "../runs/executors";
 import { SIGNIN_TOOL_IDS, defaultFlow, signinArgsProblems, type SigninFlow } from "../runs/signin";
 import { isRange } from "../charts/semver";
+import { ALERT_PROVIDERS } from "../charts/needs";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP, isAnswerRef, isInputRef, paramProblems, safePattern, type ArgValue, type Input } from "../runs/inputs";
 
 export type { ArgValue, Input, InputKind } from "../runs/inputs";
@@ -55,6 +56,7 @@ export interface Check { type: string; [k: string]: unknown }
 // Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
+// Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
 
 /** Why a step stays with the player (0.3, required on a manual step). */
 export const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const;
@@ -89,6 +91,8 @@ export const CHECK_TYPE_IDS = [
   "agent", "chart", "need", "runtime",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   "transcription",
+  // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
+  "alert",
   // Every check of a list passes: the step of a chart's part, its first proof and those that name a need (generated).
   "all",
 ] as const;
@@ -823,6 +827,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
+  if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
   if (c.type === "all") {

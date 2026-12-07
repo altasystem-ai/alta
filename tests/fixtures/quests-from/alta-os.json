@@ -18,7 +18,7 @@
     {
       "id": "from-settle", "uid": "core.from-settle", "act": 1, "giver": "daemon", "requires": ["core.from-wake"],
       "title": { "en": "Settle in", "fr": "Installe-toi" }, "reward": { "xp": 60 },
-      "from": { "chart": "alta-os", "parts": ["memory", "agents", "map", "modules"], "needs": ["channel"], "ready": true },
+      "from": { "chart": "alta-os", "parts": ["memory", "agents", "alert", "map", "modules"], "needs": ["channel", "alert"], "ready": true },
       "steps": [
         { "id": "part-memory", "hint": { "en": "Its memory, on your machine.", "fr": "Sa mémoire, sur ta machine." } }
       ]

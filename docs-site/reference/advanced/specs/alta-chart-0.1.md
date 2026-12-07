@@ -225,7 +225,10 @@ service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `
 executor is missing.
 
 `when: { need: "<id>", is: [ "<provider id>", … ] }` holds when that need is bound to one of these providers (section
-4a); an unknown need or provider is `chart.when`.
+4a); without `is`, `when: { need: "<id>" }` holds when the need is bound to any provider (an optional need not left
+out). An unknown need or provider is `chart.when`. A part that writes for its need's provider says `{ need }` and
+leaves the provider to its executor: a provider the executor has no form for is `Unsupported` there (section 14),
+never a condition written in the chart.
 
 ## 4a. Needs
 
@@ -244,7 +247,7 @@ Need {
   features?: string[]               what the provider must offer, closed list per kind
   prefer?: string[]                 the recommendation order when the player must choose
   reuse?: "ask"                     ask each time, even when the player has a default ("owner" is the default)
-  optional?: true                   the chart works without it
+  optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
@@ -290,7 +293,8 @@ the sites stay the same whichever browser is bound:
   bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
 - **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
   `run`, an account, data `browsing` ("what your agent does on the site, as you"). The browser runs on the host, but
-  a browser need with sites is never local: `cloud`, or `local-first` when the need is optional (§8). With "100%
+  a browser need with sites is never local once bound: `cloud`, or `local-first` when the need is optional (§8; an
+  optional need left unbound does not lower the declared floor). With "100%
   local", it has no candidate (unmet, or left out when optional): "Asks for a browser signed in to online sites; you
   chose 100% local."
 - A new version that adds a site is a widening (§8): the consent again.
@@ -308,7 +312,7 @@ One form everywhere, the whole string `"need:<id>"`:
 | `parts[].args.*` | the engine's word for the bound provider (`claude`, `codex`, `local`, `telegram`, `none`), when the executor's closed list holds every candidate's word (`chart.ref-kind`) |
 | a proof `{ "type": "need", "id": "<id>" }` | the provider's own proof (below) |
 | an argument of a proof (a part's, a `ready` or an `alive` proof): `{ "type": "model", "mind": "need:<id>" }` | the id of the provider the need is bound to (`model { mind: "local" }`), resolved from the release's bindings; the proof is left out when the need has no provider |
-| `when: { "need": "<id>", "is": ["<provider>"] }` | only when that need is bound to one of these providers |
+| `when: { "need": "<id>", "is": ["<provider>"] }` | only when that need is bound to one of these providers; without `is`, whenever it is bound |
 
 A reference to an unknown need is `chart.ref-unknown`; one of the wrong kind (`agents[].model: "need:channel"`) is
 `chart.need-kind`; so is a proof argument the check would refuse for one of the need's providers
@@ -346,6 +350,11 @@ from a chart.
   : il peut voir et utiliser chaque site où tu es connecté, et ton historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
 
+A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
+(`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`world` is the game's own inbox).
+`ALERT_PROVIDERS` lists them: the providers the executor `alert.connect` has an alert form for, and those a check
+`alert` may name.
+
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
 is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `local`).
@@ -363,7 +372,11 @@ first rule that applies:
    local ones only. The player's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
-   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead.
+   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
+   connection of its own**: after rule 0, its candidates are only those already connected (or that need no
+   connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
+   optional are bound first); with none, it is left out too ("Asks for a channel with push you have not connected.").
+   Rules 3 to 6 then read those candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The player's choice**: the player's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
@@ -733,6 +746,12 @@ The three levels describe **run time**. Installing may still download something:
   `local-first` when the need is optional). Before any binding, the catalogue lists the worst case among the providers
   each need may take, and the best case says "can run 100% local" when every need has a local candidate and no fixed
   service is required at run time. A need's network use is covered by its generated service: lint never asks for it.
+- **An optional need does not lower the declared floor.** The chart works without it, so "can run 100% local" stays
+  true of a chart whose only online use is an optional need (the alert channel of `alta-os`, section 13): lint
+  computes the floor with every optional need unbound, and an unbound optional need counts for nothing. The level of
+  an install is still computed from its bindings: an optional need bound to an online provider makes that release
+  `local-first`, never `local`, and its consent step says so as for any provider (its generated service, `required:
+  false`).
 
 #### What lint can prove: the floor
 
@@ -746,7 +765,7 @@ covered by a service with the same phase and hosts (`external.undeclared`, `exte
 | a part or a repair whose executor reaches the network | `net` and `hosts` of the executor ([`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors)), refined by its arguments (`NET_BY_ARG` in [`core/charts/external.ts`](/reference/advanced/core-api/charts-external): which module, which backup place, which channel) | `run`: `cloud` for a part, `local-first` for a repair; `install`: none | yes, same phase, every host |
 | a sign-in whose tool or executor has hosts | the sign-in table ([`core/runs/signin.ts`](/reference/advanced/core-api/runs-signin)), the executor | `cloud` if required, `local-first` if optional | yes, phase `run` |
 | an agent's model, or a value that picks it, whose provider is not local | `LOCAL_PROVIDERS` (`ollama`) and `MODEL_WORDS` (`claude`, `codex`, `local`) | `cloud`; a fallback model: `local-first` | yes, phase `run` |
-| a need, all of whose candidates are remote | `PROVIDERS` (section 4a) | `cloud`; optional: `local-first` | no: its service is generated |
+| a need, all of whose candidates are remote | `PROVIDERS` (section 4a) | `cloud`; optional: none while unbound (the chart works without it), `local-first` once bound to an online provider | no: its service is generated |
 | a browser need's `sites` | the need itself (section 4a) | `cloud`; optional: `local-first`, whichever browser | no: a service per site is generated |
 | an agent's `channel.kind` other than `none` | `CHANNEL_HOSTS` | `cloud` | yes, phase `run` |
 | a tool of `permissions.tools.allow` that reaches the network | the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make` | at least `local-first` | no: the agent chooses the hosts, so the chart cannot be `local` |
@@ -1220,14 +1239,38 @@ Nothing is repaired silently. One record, the journal line; the same facts every
 | Where | What | When |
 |---|---|---|
 | The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
-| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; with no alert channel configured, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; written by the chart `alta-os` from its need `alert` (below); with no alert channel, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
 | The document | `lastRepair` of each object: its last journal line that names a repair | every round |
 
 The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
 the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
 channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
 Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
-machine: the message exists only in the game, Company and the journal. Each message that left is one line `{ marker: "TOLD", result: "told", where,
+machine: the message exists only in the game, Company and the journal, and the machine's document says so (`alert:
+{ "status": "none" }`, [alta-system-1](alta-system-1) §1).
+
+**The alert channel is a need.** The chart `alta-os` declares a second channel need, `alert` (`"kind": "channel"`,
+`"features": ["push"]`, `"optional": true`): a channel that can write first, which only a provider with an `alert`
+word can be (`telegram`). By the rules of section 4a it is bound with no question to the owner's Telegram when it is
+connected, or when the same install connects it for the need `channel`; when the owner has no external channel (only
+the game's own inbox, `world`), it is left out, and nothing leaves the machine. Its part `alert` (executor
+`alert.connect { provider: "need:alert" }`, `when: { "need": "alert" }`: whenever the need is bound, after the part
+`agents`) writes the file from the binding. The chart names no provider: the executor holds the alert forms in code
+(one per provider of `ALERT_PROVIDERS`), and for a provider with no alert form its card says so (`unsupported`) and the
+part is `Unsupported` (section 14), not a failure. For Telegram, mode 600:
+
+```json
+{ "channel": "telegram-bot",
+  "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
+```
+
+The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
+The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
+Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
+group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
+mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
+(`need-telegram`) is already carried once per world. A file the owner wrote by hand (ntfy) is replaced only after the
+part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
 (`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
 `count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`
@@ -1613,6 +1656,12 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `runtime.bind { kind: "mind", provider }` (the runtime's verb `bind`; generated for a mind need, section 4a) |
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
+| provider fields | `alert?: string`: the alert file's channel word of a provider the guard can alert on (`ALERT_PROVIDERS`, section 13) |
+| executors | `alert.connect { provider }` (section 13, "Telling"): any provider id; one with no alert form makes the card `unsupported` |
+| checks | `alert { provider? }`: the owner's alert channel is set and usable, and names that provider when one is given |
+| plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
+| `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
+| locality | an optional need left unbound does not lower the declared floor |
 
 ## 20. Command line
 
@@ -1869,6 +1918,29 @@ that already thinks with a local model and has Telegram paired, there is no sign
   ]
 }
 ```
+
+### The alert channel, a need (from the chart `alta-os`)
+
+```json
+{
+  "needs": {
+    "mind": {},
+    "channel": { "prefer": ["world"] },
+    "alert": { "kind": "channel", "features": ["push"], "optional": true,
+      "why": { "en": "A way to tell the owner when something needs attention, even when the agents are down.", "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés." } }
+  },
+  "parts": [
+    { "id": "alert", "title": { "en": "The alert channel", "fr": "Le canal d'alerte" }, "do": "alert.connect",
+      "args": { "provider": "need:alert" }, "when": { "need": "alert" },
+      "requires": ["agents", "need:alert"], "undo": "auto", "proof": [{ "type": "alert" }] }
+  ]
+}
+```
+
+An owner who talks to their agents on Telegram gets alerts there, with no question ("will write to you on Telegram");
+one who chose the game's inbox has no alert channel, and the chart says it is left out. The need is optional, so it
+does not lower the declared floor: `alta-os` stays `"locality": "local"` ("can run 100% local"); a release whose
+`alert` is bound to Telegram is `local-first`, and its consent step lists Telegram.
 
 ### The main agent and the owner's values (from the chart `alta-os`)
 

@@ -258,7 +258,7 @@ function localityOf(c: ChartLike, values: Record<string, unknown> = {}, executor
 ### `valueCombos` <Badge type="info" text="function" />
 
 Every set of values worth trying: each choice and boolean, and "nothing chosen" when that is possible; with
-`needs: true`, each provider a need may be bound to too ("need:&lt;id&gt;"). Capped.
+`needs: true`, each provider a need may be bound to too ("need:&lt;id&gt;"), and none for an optional need. Capped.
 
 ```ts
 function valueCombos(c: ChartLike, cap = 64, o: { needs?: boolean } = {}): Record<string, unknown>[]
