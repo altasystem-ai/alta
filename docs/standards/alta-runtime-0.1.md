@@ -3,10 +3,11 @@
 Code: `core/runtimes/` (`runtime.ts` types and `checkRuntime`, `registry.ts` the table of adapters, read from
 `registry.gen.ts` that `npm run runtimes:gen` writes from `runtimes/*/runtime.json` (a test fails when it is stale: an
 adapter is added without editing core), `tools.ts` the Alta tools and `translateTools`, `capabilities.ts`
-`requiredCapabilities` and `degrade`, `select.ts` `bindRuntime`, `locality.ts`), `server/runtimes/` (the dispatcher: an
-abstract executor or check goes to the adapter of the runtime its chart is bound to), `runtimes/<id>/` (one folder per
+`requiredCapabilities` and `degrade`, `select.ts` `bindRuntime`, `locality.ts`, `observe.ts` the answer of `observe` and
+its conformance), `server/runtimes/` (the dispatcher: an abstract executor or check goes to the adapter of the runtime
+its chart is bound to; `observe`), `runtimes/<id>/` (one folder per
 adapter: its manifest `runtime.json`, its code, its tests, its chart `runtime-<id>`), `engine/lib/alta_runtime.py` (the
-engine's reader), `docs/standards/schemas/alta.runtime.schema.json` (the manifest's JSON Schema, from the SDK). Tests: `tests/runtimes*.test.ts`, `tests/runtime-purity.test.ts`, `engine/tests/test_runtimes.py`.
+engine's reader), `docs/standards/schemas/alta.runtime.schema.json` (the manifest's JSON Schema, from the SDK). Tests: `tests/runtimes*.test.ts` (`tests/runtimes-observe.test.ts` for §3.2), `tests/runtime-purity.test.ts`, `engine/tests/test_runtimes.py`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -145,7 +146,7 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+An adapter answers twelve verbs, and a thirteenth it may leave out, `observe` (section 3.2). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -161,10 +162,11 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
-| `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once" }` | same |
+| `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
 | `send` | yes | `{ agent, text }` (the text arrives on standard input of the runtime, never in argv) | `Result` |
+| `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
 `RenderInput` is everything the runtime needs, resolved by the server from the installed chart and its release, so an
 adapter never reads Alta's files and can run in another process:
@@ -172,6 +174,8 @@ adapter never reads Alta's files and can run in another process:
 ```
 RenderInput {
   chart: string, agent: string
+  owner: Owner                                  the owner label to write on the agent and its automations (§3.2):
+                                                { chart, revision } of the release; given by the server, never a chart
   name?: Text                                   the agent's name: its chart entry's `name`; for the runtime's own
                                                 main agent (`agent: "main"`, executor agent.render-main), a string:
                                                 the system chart's `main.name` resolved (alta-chart §9, "The main agent")
@@ -204,7 +208,8 @@ part's arguments. The adapter's `plan` says what it writes, its `apply` reads th
 
 A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills }` with `files` and `tools` absent: the
 adapter changes nothing else. `automation.set` names the agent because a runtime may keep its schedules per agent;
-the adapter keeps its own map from `(chart, key)` to the runtime's job.
+the adapter keeps its own map from `(chart, key)` to the runtime's job. The server adds the automation's `owner` label
+when one installed chart declares its key (§3.2).
 
 `PlanCard` and `Result` are the shapes of the executors' cards and runs ([runs-routes-checks](runs-routes-checks.md)):
 `{ title, why, command, writes[], undo, note? }` and `{ ok, error?, job? }`.
@@ -228,6 +233,59 @@ targets (a cluster), with no change to a chart:
 - The rules written "on a machine" (one apply at a time, one owner per service, the services registry, the guard loop,
   jobs) hold **per target**.
 - Locality (§5.4) and resources (alta-chart §6) are computed per target, from that target's runtime and host.
+
+### 3.2 `observe` and the owner label
+
+`observe` is the one read of what the runtime holds, for the comparison of a release with the machine (its sync). It
+is read only, and closed:
+
+```
+observe {} → Observe {
+  agents:      "unknown" | [ { agent, owner?: Owner, present: boolean } ]
+  automations: "unknown" | [ { key, agent?, owner?: Owner, state: "on" | "off" | "unknown",
+                               lastRun?: { at: ISO date, ok: boolean | "unknown" }, next?: ISO date } ]
+  skills:      "unknown" | [ { id, agent?, owner?: Owner, present: boolean, version?: string } ]
+}
+Owner { chart: "<chart id>", revision: number }
+```
+
+- **A closed answer.** These keys and no other (`OBSERVE_KINDS`, `core/runtimes/observe.ts`). A runtime that cannot
+  tell answers `"unknown"`, for a list or for a field typed so; it invents nothing. `agent`, `key` and `id` are the
+  runtime's own names, one word each (`OBJECT_NAME`); dates are ISO 8601 with their zone; one entry per object (an
+  automation's or a skill's `agent` and its name; an agent's name).
+- **Everything the runtime holds.** It lists every agent, automation and skill on its target, from a chart or not. The
+  input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and
+  never reads a release record: the server compares.
+- **The owner label.** Each agent, automation or skill a chart created carries `Owner`: the chart's id and the release
+  revision it was last written for. The server gives it, from the release record: `owner` in `RenderInput` (the agent
+  and its automations) and in `automation.set` (the chart that declares that key). The adapter writes it when it
+  creates or changes the object (`agent.render`, an automation of `RenderInput`, `automation.set`, a skill install
+  that names its chart) and returns it in `observe`. Where it keeps it is the adapter's matter: a field of the runtime
+  when it has one, else the adapter's own map. A chart cannot write a label. What has no label is **outside any
+  chart** (an agent made by hand in the runtime): it is listed, and never touched.
+- **It costs nothing**, like an `alive` proof: local state or the runtime's own status command, no model call, no
+  network beyond `127.0.0.1`.
+- **No secret, no account, no model name, no file content** (the rules below). An agent has no `model` field.
+- **The dispatcher** (`observe(id?, ctx?)`, `server/runtimes/index.mjs`) calls it with the target in `ctx.target`
+  (another target than `local` is refused, `RuntimeTarget`) and hands on a closed answer (`closeObserve`): an adapter
+  **without the verb** answers `"unknown"` for the three lists, and so does an adapter that fails; a list that is not
+  of the shape above becomes `"unknown"`, keys outside it are dropped. The objects of an `"unknown"` list are
+  `sync: unknown`, never `synced`.
+
+Rules of an answer (`observeProblems`, rule ids `observe.*`; the conformance, `observeConformance`):
+
+| Id | Says |
+|---|---|
+| `observe.key` | a key outside the closed answer, an item, an owner label or a last run |
+| `observe.shape` | a list missing, a list that is neither a list nor `"unknown"`, a field of the wrong type, a name that is not one word |
+| `observe.owner` | an owner label whose `chart` is not a chart id or whose `revision` is not a whole number from 1 |
+| `observe.date` | `lastRun.at` or `next` that is not an ISO 8601 date and time with its zone |
+| `observe.duplicate` | the same object listed twice |
+| `observe.stable` | (conformance) two answers in a row differ |
+| `observe.private` | (conformance) the answer holds a model id, an account or a line of a file the adapter was given |
+
+The conformance charts say what `observe` shows once their agents are rendered (`runtimes/conformance/expect.json`,
+`observe.after`): each agent present and each automation listed, with the chart's label, or that list `"unknown"`.
 
 Rules, for every adapter:
 
@@ -272,6 +330,9 @@ written in the dispatcher).
 
 The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
 their fields. A check the bound adapter does not answer is `unverifiable`, never `pass`.
+
+No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
+dispatcher (§3.2).
 
 ## 5. Choosing the runtime
 
@@ -469,7 +530,8 @@ alta runtime test <id>                      the conformance charts (hello, clock
 1. `alta runtime new <id>` writes `runtimes/<id>/` (manifest, `adapter.mjs` with the twelve verbs, tests), then
    `npm run runtimes:gen` adds it to the registry.
 2. Fill the manifest honestly: a capability it cannot enforce is `none`; map each Alta tool to the units that give it.
-3. Implement `describe` and `detect`, then the verbs; each writing verb's `plan` first.
+3. Implement `describe` and `detect`, then the verbs; each writing verb's `plan` first. Keep the owner label the
+   server gives and answer `observe` (§3.2); until then the dispatcher answers `"unknown"` for it.
 4. `alta runtime test <id>` passes the conformance charts.
 5. Write its chart `runtime-<id>`.
 

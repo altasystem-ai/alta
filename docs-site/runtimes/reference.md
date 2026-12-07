@@ -1,7 +1,7 @@
 ---
 title: The alta.runtime/0.1 reference
 type: reference
-description: "The manifest of a runtime adapter, its twelve capabilities and their levels, the twelve verbs an adapter answers, the Alta tools and how each adapter gives them, how executors and checks are routed to it, and the rules of alta lint."
+description: "The manifest of a runtime adapter, its twelve capabilities and their levels, the verbs an adapter answers (twelve, and `observe`), the Alta tools and how each adapter gives them, how executors and checks are routed to it, and the rules of alta lint."
 ---
 
 # `alta.runtime/0.1`
@@ -124,16 +124,18 @@ Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))
 | `agent.remove` | yes | `{ chart, agent }` (the workspace goes to the archive) | the same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state and, with an agent, where the agent's own folder, its working folder and each of its chart files are, as absolute paths |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }`; a secret only in `ctx.secrets` | the same |
-| `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once" }` (the agent, because a runtime may keep schedules per agent) | the same |
+| `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner? }` (the agent, because a runtime may keep schedules per agent) | the same |
 | `check` | no | `{ type, … }` one check of the closed list | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check |
 | `send` | yes | `{ agent, text }` (the text goes to the runtime's standard input, never its arguments) | a result |
+| `observe` | no | `{}` | every agent, automation and skill the runtime holds, each with its owner label `{ chart, revision }` when a chart created it; a list the runtime cannot read is `"unknown"`. An adapter may leave it out: the dispatcher then answers `"unknown"` ([the specification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
 
 `RenderInput` is everything the runtime needs to render one agent. The server builds it from the installed chart and its release, so an adapter never reads Alta's files and can run in another process:
 
 ```text [RenderInput]
 RenderInput {
   chart: string, agent: string
+  owner: { chart, revision }                    the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
