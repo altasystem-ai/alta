@@ -1177,7 +1177,13 @@ Rules of the grant:
 
 ### The decision (`decideRepair`, pure, `core/charts/repairs.ts`)
 
-An **incident** opens when an `alive` proof has failed `grace` times in a row, and closes when it passes.
+An **incident** opens when an `alive` proof has failed `grace` times in a row, and closes when it passes. A reading
+`unverifiable` is neither: it counts no failure, opens or closes nothing and runs no repair (the proof's object is
+`unknown`); a check answers it when what it reads cannot be told, as `embeddings` while Ollama does not answer.
+A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
+stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
+runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`.
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
@@ -1642,7 +1648,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 |---|---|
 | executors | `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
-| checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
+| checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
@@ -1907,7 +1913,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
       { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
-      { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
+      { "id": "embeddings-model", "check": { "type": "embeddings", "provider": "ollama" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
     ]
   },
   "repairs": [
