@@ -448,6 +448,7 @@ list and the chips first; everything else folds under "Details".
 | `lead` | Text | the one sentence a brief card says under the step's title; a quest step's own `lead` comes first |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
+| `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
 | `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
 `items` are filled by `setup.base` (Homebrew, git, Python, Node, ticked when found), `setup.alta-plan` and
@@ -481,7 +482,10 @@ While a run goes, `progress: { phase, percent, at }` shows where it is (`RunProg
 by the server (`phasePercent`): the weights of the phases before it, plus the share of the current one the executor
 reported, over the weights of all. Before the executor names a phase, the view has no `progress`. When the run ends
 well, `progress` is its last phase at 100, except while a job it left still goes (the job's own progress keeps
-coming). A finished run of an
+coming). Within a phase, an executor whose program prints no percentage moves by milestones it declares on the
+program's own lines ([`server/runs/milestones.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runs/milestones.mjs): each pattern with the share of the phase it reaches, and an
+optional small creep between two milestones, never past the next one): `setup.base` is the example. The page also
+shows the time the run has been going. A finished run of an
 executor with `undo: "auto"` says `undo: { how: "auto", available: true }`; its undo runs with what the run kept in
 memory (`ctx.keep`), never shown and lost when the server restarts. The one click (`direct`) is for an executor with
 `card: "none"`, which writes nothing; `/api/ask` goes through `engine.direct("agent.message")`, its shown text and
