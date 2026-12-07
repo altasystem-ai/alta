@@ -13,7 +13,7 @@
 // A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, or `skipped` (its
 // `when` does not hold with the answers, it is not shown on this host or system, its beat is not played here, or its
 // quest cannot be played here).
-import { beatShows, beatsFor, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
+import { beatShows, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import type { WorldState } from "../../../../core/worldmodel/types";
@@ -55,7 +55,7 @@ export interface JourneyStep {
   short?: Text;
   /** The answer it keeps, when given (a choice's id, a value typed). */
   answer?: string;
-  /** The quest's step as written, its `run` picked for this system. */
+  /** The quest's step as written, its `run` picked for this system, its choices and fields in the guide's words (0.3). */
   def: QuestStepLike;
 }
 export interface JourneyView {
@@ -110,9 +110,9 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     for (const s of v.quest.steps) {
       if (!beatShows(b, s.id)) continue;
       const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
-      const def = stepLike(s, os);
-      // 0.3: the guide's own words for the step, in place of the quest's.
+      // 0.3: the guide's own words for the step, its choices and its fields, in place of the quest's.
       const own = b.steps?.[s.id];
+      const def = inGuideWords(stepLike(s, os), own);
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
       const answer = s.saves ? save?.answers?.[s.saves] : sv?.answer;
       steps.push({
