@@ -70,6 +70,12 @@ while (!done) {
       await shot(`${failed ? "failed" : "blocked"}-${step}`);
       process.exitCode = 1; break;
     }
+    // A macOS window (the admin password) that nobody can answer in an unattended run: said at once, not after the stall.
+    const dialog = await vis(`#rail [data-step="${step}"] alta-run-progress[data-state="waiting"]`);
+    if (dialog && /system window/i.test(await dialog.innerText().catch(() => ""))) {
+      log("BLOCKED", step, "on a macOS window (the admin password?): the VM needs --sudo-free for an unattended run");
+      await shot(`dialog-${step}`); process.exitCode = 1; break;
+    }
     if (UNTIL === "wake" && quest === "Build its home") { done = true; break; }
     // The step's own controls, in the order a person meets them.
     const choice = await vis(`#rail [data-step="${step}"] [data-part="choice"][data-choice="${MIND}"]`);

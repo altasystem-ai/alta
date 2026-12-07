@@ -170,6 +170,8 @@ function open(url) {
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https:\/\/[^\s]+$/.test(u)) shell.openExternal(u); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (event, target) => { try { if (new URL(target).origin !== origin) event.preventDefault(); } catch { event.preventDefault(); } });
   win.webContents.on('will-attach-webview', event => event.preventDefault());
+  // The window is the app's: always its name, never the title of the universe being played ("Alta Galaxy").
+  win.on('page-title-updated', event => event.preventDefault());
   win.once('ready-to-show', () => { if (process.env.WORLD_SHELL_HIDDEN !== '1') win.show(); });
   win.on('closed', () => { win = null; });
   win.loadURL(url.href);
