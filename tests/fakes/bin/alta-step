@@ -122,7 +122,6 @@ function lines(part, o, ans, st) {
       ["R7 provider", "set OpenClaw's model provider", "provider set"], ["R8 main agent", "create the agent main", "agent main ready"],
       ["R9 gateway", "install the Gateway service", "Gateway running"], ["R10 inference", "one live question (one paid call)", "it answered"],
       ["R11 telegram", "later: your agent sets Telegram up with you", null], ["R13 1password", "not chosen", null],
-      ["V1 voice", "whisper model (about 550 MB), audio models, Talk voice", "local voice ready"],
     ];
     case "memory": return [
       ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", "install postgresql@18 + pgvector", "Postgres running"],
@@ -284,12 +283,13 @@ async function part(pid, rest) {
   }
   if (pid === "agents") { s.slug = o.slug ?? ans.slug ?? s.slug; s.telegram = o.channel === "none" ? "skip" : ans.telegram ?? s.telegram; }
   if (pid === "modules" && o.with) s.modules = [...new Set([...(s.modules ?? []), ...o.with.split(",")])];
-  saveFake(s);
-  // V1 (local voice) sets OpenClaw's audio models, as the real engine does: written in the fake openclaw's config.
-  if (pid === "mind" && (!o.steps || o.steps.split(",").includes("V1"))) {
-    const cfg = join(HOME, ".fake-openclaw-config.json");
-    writeFileSync(cfg, JSON.stringify({ ...read(cfg, {}), "tools.media.models": [{ provider: "local", model: "whisper" }] }));
+  // The module local-transcription downloads its voice model (modules/local-transcription/scripts/install.sh): a small
+  // stand-in file at the same path, so transcription.connect finds it.
+  if (pid === "modules" && o.with?.split(",").includes("local-transcription")) {
+    const m = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
+    mkdirSync(dirname(m), { recursive: true }); if (!existsSync(m)) writeFileSync(m, "fake whisper model\n");
   }
+  saveFake(s);
   mkdirSync(STATE, { recursive: true });
   writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {} }) + "\n");
   // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.

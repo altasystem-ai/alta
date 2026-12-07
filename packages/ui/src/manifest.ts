@@ -40,10 +40,10 @@ export const MANIFEST: ComponentEntry[] = [
   },
   {
     name: "plan-card", tag: "alta-plan-card", mvp: true,
-    states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "error"],
+    states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "off", "error"],
     data: { going: [""], density: ["brief"], "row:done": [""], "chip:chip": ["size", "duration", "resource"] },
     events: ["alta-plan", "alta-plan-error", "alta-details-toggle", "alta-install-first"],
-    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
+    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "off", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
       "lead", "facts", "notice", "other-way", "terminal"],
     slots: ["before-rows", "after-cost", "actions"],
     nests: ["agreement", "terminal"],
@@ -134,7 +134,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "planning", "ready", "starting", "waiting", "checking", "proving", "done", "failed", "expired", "cancelled", "blocked", "unavailable"],
     data: {
       kind: ["link-code", "device-code", "email-link", "secret", "tool-browser"], wait: ["link", "code", "device", "email", "tool"],
-      problem: ["refused", "incomplete", "local", "address", "verification"], block: ["screen", "missing", "first", "card"],
+      problem: ["refused", "incomplete", "local", "address", "verification"], block: ["screen", "missing", "first", "card", "off"],
       "kind:state": ["picked"], "kind:index": [], density: ["brief"],
     },
     events: ["alta-signin-state", "alta-open-link", "alta-signin-done", "alta-signin-failed", "alta-signin-switch"],
@@ -223,8 +223,8 @@ export const MANIFEST: ComponentEntry[] = [
     name: "journey", tag: "alta-journey", mvp: false,
     states: ["loading", "ready", "complete", "error"],
     data: {
-      "step:state": ["done", "current", "todo", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
-      "step:failing": [""], "step:step": [], "step:quest": [],
+      "step:state": ["done", "current", "todo", "locked", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
+      "step:failing": [""], "step:off": [""], "step:step": [], "step:quest": [],
     },
     events: ["alta-journey-change", "alta-journey-complete"],
     parts: [

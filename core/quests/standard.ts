@@ -50,10 +50,11 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.2 types: entity {id, state[]}, world {kind, state[], min?, max?}, mission {}, item {id}, task {id}, bin,
 // signin {tool} (or {mind}), model {mind}, seen {key}.
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
-// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (no previous install is
-// active, or it was set aside: engine/STEPS.md §7).
+// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
+// a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
+// Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 
 /** Why a step stays with the player (0.3, required on a manual step). */
 export const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const;
@@ -86,6 +87,8 @@ export const CHECK_TYPE_IDS = [
   // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in the runtime's list; a chart is installed; a
   // need of a chart is met (its bound provider's own proof); a runtime is installed or alive (alta-runtime §4).
   "agent", "chart", "need", "runtime",
+  // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
+  "transcription",
 ] as const;
 
 /** A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake"). */
@@ -768,6 +771,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
+  if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
   if (c.type === "automation" && c.ranWithinHours !== undefined && !(typeof c.ranWithinHours === "number" && c.ranWithinHours > 0 && c.ranWithinHours <= 24 * 366)) p.push(`${at}: automation check takes ranWithinHours (hours, more than 0)`);

@@ -35,6 +35,7 @@ import alta_owner  # noqa: E402
 import alta_platforms  # noqa: E402
 
 BOOTSTRAP = os.path.join(HERE, "alta-bootstrap")
+FRESH = os.path.join(HERE, "alta-fresh-start")
 HOME = os.path.expanduser("~")
 STATE = os.path.join(HOME, ".local", "state", "alta", "steps")
 SCHEMA, LIST_SCHEMA = "alta.step/1", "alta.steps/1"
@@ -51,7 +52,7 @@ PARTS = (
     ("machine", "The machine", [], ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
      "machine name, power, CLI packages and apps, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
      "skills, LaunchAgents lint"),
-    ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
+    ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
      "the Daemon's model (local, claude or codex), Claude Code and its sign-in, OpenClaw provider, main agent, "
      "Gateway, one inference check, Telegram, 1Password if chosen, local voice"),
     ("memory", "The memory", ["machine", "mind"], ["R1", "S3", "X", "G1"],
@@ -185,6 +186,20 @@ def emit(obj):
     return obj["exit"]
 
 
+def mark_clean_start():
+    """Before the machine part writes anything: the clean-start note on a machine with no previous install
+    (`alta-fresh-start mark`, engine/STEPS.md §7). The base writes it first on a Mac; in a hosted world, where the base
+    is not a step of the game, this is the first part that writes. Never over an install; never stops the part."""
+    try:
+        r = subprocess.run([sys.executable, "-I", FRESH, "mark", "--by", "machine", "--json"], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=30)
+        said = [l.split(None, 2)[-1] for l in r.stderr.splitlines() if len(l.split(None, 2)) == 3]
+        if said:
+            print(f"NOTE  machine  clean start: {said[-1]}", file=sys.stderr)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"NOTE  machine  the clean-start note was not written: {e}", file=sys.stderr)
+
+
 def cmd_part(pid, argv):
     if not argv or argv[0] not in MODES:
         return usage(f"{pid} needs a mode: plan, apply or check")
@@ -238,6 +253,8 @@ def cmd_part(pid, argv):
                                    f"{h['os']}); --untested-platform runs it anyway")
     if mode == "apply" and missing:
         return done("blocked", f"apply {pid} needs {', '.join(missing)} applied first: alta-step {missing[0]} apply")
+    if mode == "apply" and pid == "machine":
+        mark_clean_start()
     env = dict(os.environ)
     env.setdefault("ALTA_HOSTING", "later")   # repos stay on this machine; GitLab hosting is offered later
     if "--model" in passthrough:   # the machine library reads the model choice from ALTA_MODEL
