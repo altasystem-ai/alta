@@ -446,6 +446,15 @@ the context returning it); `:name` segments are parameters. `POST /api/quests/*`
 the `probe` and `task` checks of the generated quests are added to `checks`),
 `installed` (`{}` until S1), and the quests of `content/quests/*.json` merged into the game.
 
+### Another interface: `--ui <dir>`
+
+`node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built game
+(`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-World-Token` header), the exact
+Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `world-ready` are the same. The
+folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
+code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the game reads the same `/api/game`,
+`/api/save` and `/api/runs/*`, and can draw the guide's steps with the `journey` of `@altasystem/ui-core`.
+
 ## Checks
 
 `server/checks/index.mjs`, `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model,
