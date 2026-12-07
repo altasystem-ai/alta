@@ -18,31 +18,31 @@ describe("the lines of a document", () => {
     const l = systemLines(EXAMPLE, {}, NOW);
     expect(l[0]).toBe("mac-mini: read at 2026-12-07 13:40 UTC (3 h ago); repairs: auto");
     expect(l[1]).toMatch(/^CHART +VERSION +REV +SYNC +HEALTH$/);
-    expect(l[2]).toMatch(/^morning-brief +0\.4\.0 +2 +out-of-sync +degraded$/);
+    expect(l[2]).toMatch(/^morning-brief +0\.4\.0 +2 +Not as wanted +Broken$/);
     expect(l).toContain("outside any chart: Helper (agent)");
     expect(l.at(-1)).toBe("2 to do: alta status --todo");
   });
   it("one release: one line per object, by its title, with what differs", () => {
     const l = systemLines(EXAMPLE, { chart: "morning-brief" }, NOW);
-    expect(l[1]).toBe("morning-brief 0.4.0, revision 2: out-of-sync, degraded");
+    expect(l[1]).toBe("morning-brief 0.4.0, revision 2: Not as wanted, Broken");
     expect(l[2]).toMatch(/^KIND +OBJECT +SYNC +HEALTH +SINCE +WHAT DIFFERS$/);
-    expect(l.find(x => x.includes("Morning brief"))).toMatch(/^automation +Morning brief +out-of-sync +healthy +2026-12-07 09:12 UTC +ObjectModified; wanted on, seen off; turned off in the runtime$/);
-    expect(l.find(x => x.includes("Its chat channel"))).toMatch(/degraded .*SigninMissing; token refused$/);
+    expect(l.find(x => x.includes("Morning brief"))).toMatch(/^automation +Morning brief +Not as wanted +Works +2026-12-07 09:12 UTC +It was changed outside of its chart; wanted on, seen off; turned off in the runtime$/);
+    expect(l.find(x => x.includes("Its chat channel"))).toMatch(/Broken .*A sign-in is missing; token refused$/);
     // A proof with no sync of its own says so with a dash.
-    expect(l.find(x => x.includes("The agent exists"))).toMatch(/^proof +The agent exists +- +healthy/);
+    expect(l.find(x => x.includes("The agent exists"))).toMatch(/^proof +The agent exists +- +Works/);
     expect(l.join("\n")).not.toMatch(/mac-mini\/morning-brief\//); // words, not ids
     expect(l.at(-1)).toBe("2 to do: alta status morning-brief --todo");
   });
   it("the todos, by their title, their reason and why they are not done by themselves", () => {
     const l = systemLines(EXAMPLE, { todo: true }, NOW);
     expect(l[1]).toMatch(/^CHART +TO DO +WHY$/);
-    expect(l[2]).toMatch(/^morning-brief +Reconnect Telegram +SigninMissing \(a person must act\)$/);
+    expect(l[2]).toMatch(/^morning-brief +Reconnect Telegram +A sign-in is missing \(a person must act\)$/);
     expect(l).toHaveLength(4);
     expect(systemLines({ ...EXAMPLE, todo: [] }, { todo: true }, NOW).slice(1)).toEqual(["nothing to do"]);
   });
   it("a pin, an older revision still on the machine, an empty machine", () => {
     const r = { ...EXAMPLE.releases[0], pinned: true, observedRevision: 1 };
-    expect(systemLines({ ...EXAMPLE, releases: [r] }, {}, NOW)[2]).toMatch(/^morning-brief +0\.4\.0 +2 \(objects at 1\) +out-of-sync +degraded +pinned$/);
+    expect(systemLines({ ...EXAMPLE, releases: [r] }, {}, NOW)[2]).toMatch(/^morning-brief +0\.4\.0 +2 \(objects at 1\) +Not as wanted +Broken +pinned$/);
     expect(systemLines({ ...EXAMPLE, releases: [], outside: [], todo: [] }, {}, NOW).slice(1)).toEqual(["no release on this machine"]);
   });
   it("how old, in words", () => {
@@ -94,12 +94,12 @@ describe("alta status, through a test server", () => {
     const all = await alta("status");
     expect(all.code, all.err).toBe(EXIT.ok);
     expect(all.out).toMatch(/^mac-mini: read at 2026-12-07 13:40 UTC \(\d+ (h|days) ago\); repairs: auto\n/);
-    expect(all.out).toMatch(/\nmorning-brief +0\.4\.0 +2 +out-of-sync +degraded\n/);
+    expect(all.out).toMatch(/\nmorning-brief +0\.4\.0 +2 +Not as wanted +Broken\n/);
     const one = await alta("status", "morning-brief");
     expect(one.code).toBe(EXIT.ok);
-    expect(one.out).toMatch(/\nautomation +Morning brief +out-of-sync +healthy .*wanted on, seen off/);
+    expect(one.out).toMatch(/\nautomation +Morning brief +Not as wanted +Works .*wanted on, seen off/);
     const todo = await alta("status", "--todo");
-    expect(todo.out).toMatch(/Turn the morning brief back on +ObjectModified \(a person must act\)/);
+    expect(todo.out).toMatch(/Turn the morning brief back on +It was changed outside of its chart \(a person must act\)/);
     expect((await alta("status", "morning-brief", "--todo")).out).toMatch(/Reconnect Telegram/);
     const none = await alta("status", "video-editor");
     expect(none.code).toBe(EXIT.problems);
