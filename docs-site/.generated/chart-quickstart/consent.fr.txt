@@ -1,12 +1,12 @@
 Morning Brief demande : 1 agent(s) : Helper ; 1 connexion(s). Chaque changement montre sa propre carte avant de tourner.
 
-- Morning Brief pensera avec ton abonnement Claude · changer
+- Morning Brief pensera avec l'abonnement Claude · changer
 
-Risque : moyen. Lis pourquoi ci-dessous avant d'accepter.
-- Il installe des programmes sur ta machine.
-- Il te demande de te connecter (Claude).
+Risque : moyen. Les raisons sont ci-dessous.
+- Il installe des programmes sur cette machine.
+- Il demande une connexion (Claude).
 - Un agent peut aller sur le réseau où il veut (channel.send).
 - Il parle à des services en ligne quand il tourne (Claude).
 
 A besoin de services en ligne pour marcher.
-- Claude : Il pense avec ton abonnement Claude : ce que tu demandes part chez Claude. Il faut un compte payant. Ce qui sort de ta machine : ce que tu demandes.
+- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.

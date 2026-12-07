@@ -3,8 +3,8 @@
 | `Unknown` | Not read yet |
 | `Unsupported` | Not for this machine |
 | `Blocked` | Waiting for something else first |
-| `NeedsInput` | Needs your answer |
-| `Planned` | Ready to do, waits for your yes |
+| `NeedsInput` | Needs an answer |
+| `Planned` | Ready to do, waits for a yes |
 | `Running` | Running |
 | `Ready` | Ready |
 | `Drifted` | Was working, not any more |
@@ -29,14 +29,14 @@
 | `Busy` | Something else is being installed: it waits its turn. |
 | `JobLost` | The server restarted while it ran: checked again. |
 | `ProofFails` | Its check does not pass any more. |
-| `RepairGaveUp` | The repair was tried and did not work: it asks you now. |
-| `RepairFlapping` | It keeps breaking: repairs stopped, it asks you. |
+| `RepairGaveUp` | The repair was tried and did not work: it now waits for an answer. |
+| `RepairFlapping` | It keeps breaking: repairs stopped, it waits for an answer. |
 | `RepairsPaused` | Repairs are paused on this machine. |
 | `ApplyFailed` | It did not install. |
 | `JobFailed` | The work in the background stopped. |
 | `EngineSilent` | The install engine did not answer. |
 | `Draft` | A draft: not offered yet. |
-| `NeedUnmet` | No mind or channel you can use fits what it asks. |
+| `NeedUnmet` | No usable mind or channel fits what it asks. |
 | `RuntimeMissing` | No runtime that can run it is installed or available here. |
 | `RuntimeLacks` | The runtime of this world cannot do something it needs. |
 | `RuntimeDegraded` | Installed without a part the runtime cannot carry. |

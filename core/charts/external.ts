@@ -116,25 +116,25 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
 
 /** Words for the three levels, and for "not declared" (the consent step, `alta template`, a market page). */
 export const LOCALITY_WORDS: Readonly<Record<Locality | "undeclared", Text>> = {
-  local: { en: "Runs on your machine only.", fr: "Tourne seulement sur ta machine." },
+  local: { en: "Runs on this machine only.", fr: "Tourne seulement sur cette machine." },
   "local-first": { en: "Works with the network off. Some extras use online services.", fr: "Marche sans réseau. Quelques extras passent par des services en ligne." },
   cloud: { en: "Needs online services to work.", fr: "A besoin de services en ligne pour marcher." },
   undeclared: { en: "Its author did not say whether it uses the network.", fr: "Son auteur n'a pas dit s'il utilise le réseau." },
 };
 /** Words for what leaves the machine. */
 export const DATA_WORDS: Readonly<Record<ExternalDataKind, Text>> = {
-  none: { en: "nothing of yours", fr: "rien de toi" },
-  prompts: { en: "what you ask", fr: "ce que tu demandes" },
+  none: { en: "nothing personal", fr: "rien de personnel" },
+  prompts: { en: "what it is asked", fr: "ce qu'on lui demande" },
   files: { en: "files", fr: "des fichiers" },
   messages: { en: "messages", fr: "des messages" },
   contacts: { en: "contacts", fr: "des contacts" },
   calendar: { en: "calendar events", fr: "des événements d'agenda" },
   audio: { en: "sound", fr: "du son" },
   images: { en: "images", fr: "des images" },
-  location: { en: "your location", fr: "ta position" },
-  identifiers: { en: "who you are (an account, an address)", fr: "qui tu es (un compte, une adresse)" },
-  usage: { en: "how you use it", fr: "comment tu t'en sers" },
-  browsing: { en: "what your agent does on the site, as you", fr: "ce que ton agent fait sur le site, en ton nom" },
+  location: { en: "the location", fr: "la position" },
+  identifiers: { en: "who the owner is (an account, an address)", fr: "qui est le propriétaire (un compte, une adresse)" },
+  usage: { en: "how it is used", fr: "comment il est utilisé" },
+  browsing: { en: "what the agent does on the site, in the owner's name", fr: "ce que l'agent fait sur le site, au nom du propriétaire" },
 };
 
 // ---------------------------------------------------------------- hosts

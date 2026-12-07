@@ -303,7 +303,8 @@
       "runtime",
       "transcription",
       "alert",
-      "all"
+      "all",
+      "embeddings"
      ]
     },
     {
@@ -474,6 +475,19 @@
      "when": "when `type` is `chart`"
     },
     {
+     "name": "check.provider",
+     "anchor": "step-check-provider",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
+     "values": [
+      "ollama",
+      "telegram"
+     ],
+     "when": "when `type` is `embeddings` or `alert`"
+    },
+    {
      "name": "check.local",
      "anchor": "step-check-local",
      "depth": 1,
@@ -481,18 +495,6 @@
      "required": true,
      "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
      "when": "when `type` is `transcription`"
-    },
-    {
-     "name": "check.provider",
-     "anchor": "step-check-provider",
-     "depth": 1,
-     "type": "enum",
-     "required": false,
-     "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider.",
-     "values": [
-      "telegram"
-     ],
-     "when": "when `type` is `alert`"
     },
     {
      "name": "check.of",

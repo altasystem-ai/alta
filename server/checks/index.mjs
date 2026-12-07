@@ -44,6 +44,8 @@ export const TABLE = {
   alert: "alert.mjs",
   // Every check of a list (declared, or the step the game builds for a chart's part, core/charts/quests.ts).
   all: "all.mjs",
+  // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
+  embeddings: "embeddings.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, model, permission, skill, runtime, transcription.

@@ -57,6 +57,7 @@ export interface Check { type: string; [k: string]: unknown }
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
+// Memory: embeddings {provider} (the embeddings model the memory indexes with is on this machine; not the mind).
 
 /** Why a step stays with the player (0.3, required on a manual step). */
 export const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const;
@@ -75,6 +76,10 @@ const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** The minds a Daemon can think with, as checks and executors name them. */
 export const MINDS = ["claude", "codex", "local"] as const;
 export type Mind = (typeof MINDS)[number];
+/** The providers an `embeddings` check names (only the local one today), and the embeddings model of each: the model
+ *  the memory part pulls and indexes with (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal). */
+export const EMBEDDINGS_PROVIDERS = ["ollama"] as const;
+export const EMBEDDINGS_MODELS: Readonly<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>> = { ollama: "qwen3-embedding:0.6b" };
 /** Minds signed in through their own command line tool (`signin` check, `llm.signin` executor). */
 export const SIGNIN_MINDS: readonly Mind[] = ["claude", "codex"];
 /**
@@ -96,6 +101,8 @@ export const CHECK_TYPE_IDS = [
   // Every check of a list passes (one list, never nested): declared by an author, and what the game builds for the step
   // of a chart's part (its first proof and those that name a need).
   "all",
+  // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
+  "embeddings",
 ] as const;
 
 /** A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake"). */
@@ -827,6 +834,7 @@ export function checkProblems(at: string, c: Check): string[] {
     || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
+  if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
   if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);

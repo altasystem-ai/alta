@@ -29,7 +29,7 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
  * The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
  * need whose provider `bindsRuntime` (every mind: Claude, ChatGPT, a model on this machine): after its sign-ins when it
  * has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
- * resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to your Claude
+ * resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
  * subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
  */
 export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined {
@@ -38,7 +38,7 @@ export function bindPart(b: Binding, runtime?: string, after?: string, waits: st
   const ph = p!.phrase as T2, name = runtimeById(runtime)?.title as T2 | undefined;
   return {
     id: bindPartId(b.need),
-    title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let your agents think with ${ph.en}`, fr: `Fais penser tes agents avec ${ph.fr}` },
+    title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let the agents think with ${ph.en}`, fr: `Faire penser les agents avec ${ph.fr}` },
     do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}` },
     ...(after || waits.length ? { requires: [...(after ? [`signin:${after}`] : []), ...waits] } : {}),
     undo: "command",
@@ -63,7 +63,7 @@ export function mainPart(c: Chart): ChartPart | undefined {
   if (!name || (c.parts ?? []).some(p => p.id === MAIN_PART_ID)) return undefined;
   return {
     id: MAIN_PART_ID,
-    title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+    title: { en: "Name the main agent", fr: "Nommer l'agent principal" },
     do: "agent.render-main", args: { name },
     ...(Array.isArray(m?.requires) && m!.requires.length ? { requires: [...m!.requires] } : {}),
     undo: "auto",

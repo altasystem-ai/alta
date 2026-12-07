@@ -320,7 +320,8 @@
                     "runtime",
                     "transcription",
                     "alert",
-                    "all"
+                    "all",
+                    "embeddings"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -697,6 +698,31 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "embeddings"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "ollama"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "transcription"
                       }
                     },
@@ -733,7 +759,7 @@
                         "enum": [
                           "telegram"
                         ],
-                        "description": "The provider the owner's alert channel goes with (`alert`): `telegram`. Absent: any provider."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
                       }
                     }
                   }

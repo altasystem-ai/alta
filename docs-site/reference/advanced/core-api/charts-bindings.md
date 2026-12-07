@@ -41,7 +41,7 @@ const bindPartId = (need: string) => …
 The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
 need whose provider `bindsRuntime` (every mind: Claude, ChatGPT, a model on this machine): after its sign-ins when it
 has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
-resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to your Claude
+resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
 subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
 
 ```ts

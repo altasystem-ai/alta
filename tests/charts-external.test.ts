@@ -261,10 +261,10 @@ describe("how the consent step says it", () => {
     const hint = consent.hint as { en: string; fr: string };
     expect(hint.en).toContain(LOCALITY_WORDS.cloud.en);
     expect(hint.fr).toContain(LOCALITY_WORDS.cloud.fr);
-    expect(hint.en).toContain("- Claude: It thinks with your Claude subscription: what you ask goes to Claude.");
-    expect(hint.en).toContain("A paid account is needed. What leaves your machine: what you ask.");
-    expect(hint.fr).toContain("- Claude : Il pense avec ton abonnement Claude : ce que tu demandes part chez Claude.");
-    expect(hint.fr).toContain("Il faut un compte payant. Ce qui sort de ta machine : ce que tu demandes.");
+    expect(hint.en).toContain("- Claude: It thinks with the Claude subscription: what it is asked goes to Claude.");
+    expect(hint.en).toContain("A paid account is needed. What leaves this machine: what it is asked.");
+    expect(hint.fr).toContain("- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude.");
+    expect(hint.fr).toContain("Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.");
     // The same chart bound to a model on this machine: its own level, no online mind.
     const l = chartToQuests(editor(), { world: { picked: { mind: "local" } } }).quests[0].steps[0].hint as { en: string };
     expect(l.en).toContain(LOCALITY_WORDS["local-first"].en);
@@ -275,7 +275,7 @@ describe("how the consent step says it", () => {
     expect(b.en).not.toContain("- Claude");
     expect(b.en).toContain("- Telegram");
     const v = chartToQuests(load("modules/local-voice")).quests[0].steps[0].hint as { en: string; fr: string };
-    expect(v.en).toContain("Runs on your machine only.");
+    expect(v.en).toContain("Runs on this machine only.");
     expect(v.en).toContain("- Hugging Face: Downloads the voice models once");
     expect(v.en).toContain("Only to install.");
     expect(v.fr).toContain("Seulement pour l'installer.");
