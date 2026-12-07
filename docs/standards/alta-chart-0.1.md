@@ -772,6 +772,7 @@ The mind's service (Claude, ChatGPT, or none for a model on the machine) is not 
 ```
 agents: [ {
   id, name: Text, emoji?, role?: AgentRole, domain?
+  summary?: Text                        what it does, one sentence
   files: string[]                       under agents/<id>/: text given to the agent
   model: "need:<id>" | { from: "$<value>" } | { decision: string } | { id: "provider/model" }, fallbacks?: string[]
   channel?: "need:<id>" | { kind: "telegram" | "whatsapp" | "none", session?: string }
@@ -782,7 +783,7 @@ agents: [ {
   when?: When
 } ]
 
-skills: [ { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ]
+skills: [ ( { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
 automations: [ {
   key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main"
@@ -808,6 +809,9 @@ hooks: { <id>: { kind: "value" | "section" | "record" | "addendum" | "extend", c
 
 Rules:
 
+- **Words, not ids.** An interface shows a skill by its `title`, and without it by the name written in its `SKILL.md`
+  (its id last). An agent's `summary` says in one sentence what it does. Both are optional; when written, they are a
+  Text in English and French, like the chart's `title` and `summary` (`chart.texts`).
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The object forms are the pinned forms; they stay valid. For a core agent of origin `alta`, the engine maps a
   mind need to the agent's own decision `<agent id>-model` and a channel need to its channel answer.
@@ -965,7 +969,7 @@ An executor whose work goes on after its run has answered declares `job: true` i
 proofs: {
   installed?: Check[]
   ready: Check[]
-  alive?: [ { id, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ], part?: "<part id>" } ]
+  alive?: [ { id, title?: Text, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ], part?: "<part id>" } ]
 }
 ```
 
@@ -985,6 +989,8 @@ Rules:
 - An `alive` check costs nothing: no model call, no network beyond `127.0.0.1` and the tools' own status commands
   (`chart.alive-cost`; the check table marks each type `cheap`).
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
+- `title` says what an `alive` proof proves, in words ("Telegram answers"). Without it, an interface shows the
+  standard sentence of its check type. When written, it is a Text in English and French (`chart.texts`).
 - `part` names the part of this chart the `alive` proof watches (the generated part `main` included): its `repair`
   applies to the proof's repairs (section 13), and a failure the guard cannot repair offers that part's step. It must be a part of
   the chart (`chart.alive-part`). Without it the machine's policy applies. An `alive` proof with a `repair` list, no
@@ -1406,7 +1412,7 @@ object accepts.
 | `chart.version` | not a semver |
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
 | `chart.status` | not `ready` or `draft` |
-| `chart.texts` | `title` or `summary` without English and French |
+| `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
@@ -1592,6 +1598,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
     {
       "id": "brief",
       "name": { "en": "Brief", "fr": "Brief" },
+      "summary": { "en": "A short brief every morning, on the chosen channel.", "fr": "Un court point chaque matin, sur le canal choisi." },
       "files": ["SOUL.md", "IDENTITY.md", "AGENTS.md"],
       "model": "need:mind",
       "channel": "need:channel",
@@ -1634,7 +1641,8 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
     "installed": [{ "type": "agent", "id": "brief" }],
     "ready": [{ "type": "need", "id": "channel" }, { "type": "automation", "key": "morning-brief", "enabled": true }],
     "alive": [
-      { "id": "ran", "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"], "part": "schedule" }
+      { "id": "ran", "title": { "en": "The morning brief went out", "fr": "Le point du matin est parti" },
+        "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"], "part": "schedule" }
     ]
   },
   "repairs": [

@@ -122,7 +122,10 @@ function missingOf(info, args) {
     text: { en: `${pkg} is not installed on this machine. Install it first, then come back.`, fr: `${pkg} n'est pas installé sur cette machine. Installe-le d'abord, puis reviens.` } };
 }
 
-/** An engine with its own state (one per server; tests make their own). `env`: { caps, host, now?, journal?, execDir? }. */
+/**
+ * An engine with its own state (one per server; tests make their own). `env`: { caps, host, now?, journal?, execDir?,
+ * onEnd?({ executor, state, writes }) }: `onEnd` is told each run that ended, whatever its end.
+ */
 export function createEngine(env) {
   const now = () => (env.now ? env.now() : Date.now());
   const iso = () => new Date(now()).toISOString();
@@ -355,6 +358,8 @@ export function createEngine(env) {
         if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
         current = null;
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });
+        // What the server does once a run ended (the machine's document computed again): it never fails the run.
+        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes }); } catch {}
         for (const k of [...runs.keys()].slice(0, Math.max(0, runs.size - KEEP_RUNS))) runs.delete(k);
       }
     })();

@@ -145,6 +145,8 @@ interface Permissions {
 ```ts
 interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
+  /** One sentence of what the agent does, so an interface shows words (§9). */
+  summary?: Text;
   files: string[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
@@ -245,7 +247,11 @@ interface ChartPart {
 `part`: the part of this chart the proof watches (its failure offers that part's step); absent, the machine's policy applies.
 
 ```ts
-interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
+interface AliveProof {
+  id: string;
+  /** What the proof says, in words; without it, the standard sentence of its check type (§12). */
+  title?: Text;
+  check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 ```
 
 ### `Proofs` <Badge type="info" text="interface" />
@@ -356,7 +362,8 @@ interface Chart {
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
-  skills?: ({ slug: string; path: string } | { ref: string; version: string; sha256: string })[];
+  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
+  skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   services?: Service[];
   uses?: string[];

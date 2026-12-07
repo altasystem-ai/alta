@@ -12,6 +12,7 @@ import { REF_HOSTS } from "../core/platform/platform";
 import { grantable, REPAIR_KINDS } from "../core/charts/repairs";
 import { EXECUTORS, WORKFLOWS } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { SCHEMAS } from "../packages/sdk/src/schemas";
 import { readdirSync, existsSync } from "node:fs";
 import { basename } from "node:path";
 
@@ -274,5 +275,40 @@ describe("a part's repair and the part an alive proof watches (RFC 0004 §5a)", 
   });
   it("both fields are optional: no chart of today becomes invalid", () => {
     expect(errorsOf(brief())).toEqual([]);
+  });
+});
+
+describe("words, not ids: a skill's title, an agent's summary, an alive proof's title (RFC 0004 §7)", () => {
+  // The brief's agent `brief` and its alive proofs `ran`, `signed-in`. A skill shipped with the chart is added here.
+  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const both = { en: "Morning words", fr: "Mots du matin" };
+  const fields = (c: unknown) => errorsOf(c).map(p => `${p.rule} ${p.field}`);
+  it("each is optional: a chart without them stays valid", () => {
+    const c = brief();
+    expect(c.agents[0].summary).toBeUndefined();
+    expect(errorsOf({ ...c, skills: [{ slug: "notes", path: "skills/notes" }] })).toEqual([]);
+  });
+  it("in English and French, they pass", () => {
+    const c = brief();
+    c.agents[0].summary = both;
+    c.proofs.alive[0].title = both;
+    c.skills = [{ slug: "notes", path: "skills/notes", title: both }, { ref: "@someone/notes", version: "1.0.0", sha256: "a".repeat(64), title: both }];
+    expect(errorsOf(c)).toEqual([]);
+  });
+  it("without one of the two languages, or not a text, chart.texts names the field", () => {
+    for (const bad of [{ en: "Only English" }, { fr: "Seulement français" }, "Morning words", { en: "", fr: "" }, null]) {
+      const c = brief();
+      c.agents[0].summary = bad;
+      c.proofs.alive[1].title = bad;
+      c.skills = [{ slug: "notes", path: "skills/notes", title: bad }];
+      expect(fields(c), JSON.stringify(bad)).toEqual(["chart.texts agents[0].summary", "chart.texts skills[0].title", "chart.texts proofs.alive[1].title"]);
+    }
+  });
+  it("the JSON schema describes the three fields", () => {
+    const defs = (SCHEMAS["alta.chart"] as any).$defs ?? (SCHEMAS["alta.chart"] as any).definitions;
+    expect(defs.agent.properties.summary.description).toMatch(/English and French/);
+    expect(defs.alive.properties.title.description).toMatch(/standard sentence/);
+    const root = (SCHEMAS["alta.chart"] as any).properties;
+    expect(root.skills.items.properties.title.description).toMatch(/SKILL\.md/);
   });
 });

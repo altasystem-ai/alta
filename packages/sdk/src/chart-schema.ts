@@ -102,6 +102,7 @@ export const CHART_DEFS: Record<string, Schema> = {
   agent: d("One agent the chart creates.", obj({
     id: d("The agent's id, unique in the chart.", str({ pattern: PART })),
     name: text("Its name"),
+    summary: text("What it does, in one sentence"),
     emoji: d("Its emoji.", str({ maxLength: 8 })),
     role: d(`Its role: ${AGENT_ROLES.join(", ")}.`, { enum: [...AGENT_ROLES] }),
     domain: d("What it takes care of, in a few words.", str({ maxLength: 120 })),
@@ -158,6 +159,7 @@ export const CHART_DEFS: Record<string, Schema> = {
   }, ["id", "do", "proof"])),
   alive: d("A proof read on a period by the guard loop.", obj({
     id: d("The proof id.", str({ pattern: PART })),
+    title: text("What it proves, in words (absent: the standard sentence of its check type)"),
     check: d("A cheap read-only check.", ref("check")),
     every: d("Its period, 5m at least (default 15m).", str({ pattern: DURATION })),
     grace: d("Failures in a row before it counts (default 2).", { type: "integer", minimum: 1, maximum: 20 }),
@@ -216,7 +218,7 @@ export const CHART_ROOT: Schema = {
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
     agents: d("The agents it creates.", arr(ref("agent"))),
-    skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr({ type: "object" })),
+    skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)") } }))),
     automations: d("Its automations, all created off.", arr(ref("automation"))),
     services: d("Services it owns.", arr(ref("service"))),
     uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
