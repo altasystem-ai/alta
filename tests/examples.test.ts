@@ -55,7 +55,8 @@ const K = (s: string) => new Set(s.split(" "));
 const KEYS = {
   onboarding: K("schema narrator beats cutscenes"),
   beat: K("id kind host say quest auto steps stops done track wait only"),
-  onbStep: K("say sayDone input setup cutscene title hint"),
+  onbStep: K("say sayDone input setup cutscene title hint choices inputs"),
+  words: K("label hint"),
   input: K("saves placeholder ask"),
   stop: K("walk say tick host"),
   game: K("schema langs branches"),
@@ -78,7 +79,10 @@ function unknownKeys(o: any, kind: Kind, at: string, out: string[] = []): string
   const each = (v: any, k: Kind, p: string) => Array.isArray(v) && v.forEach((x, i) => unknownKeys(x, k, `${p}[${i}]`, out));
   if (kind === "onboarding") each(o.beats, "beat", `${at}.beats`);
   if (kind === "beat") {
-    for (const [sid, s] of Object.entries(o.steps ?? {})) { unknownKeys(s, "onbStep", `${at}.steps.${sid}`, out); unknownKeys((s as any).input, "input", `${at}.steps.${sid}.input`, out); }
+    for (const [sid, s] of Object.entries(o.steps ?? {})) {
+      unknownKeys(s, "onbStep", `${at}.steps.${sid}`, out); unknownKeys((s as any).input, "input", `${at}.steps.${sid}.input`, out);
+      for (const what of ["choices", "inputs"]) for (const [id, w] of Object.entries((s as any)[what] ?? {})) unknownKeys(w, "words", `${at}.steps.${sid}.${what}.${id}`, out);
+    }
     each(o.stops, "stop", `${at}.stops`);
   }
   if (kind === "game") each(o.branches, "branch", `${at}.branches`);

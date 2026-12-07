@@ -116,6 +116,11 @@ everything the inner components emit bubbles through.
 **Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
 step the person reopened to read), `answers` prop, `host` prop.
 
+**Line.** The current step's line (`why`, else its `hint`) is the guide's: an `alta-narrator-line` (`step-why`) with
+the guide's name, avatar and typing. `line="plain"` says it as a plain sentence instead (`p` part `step-why`, no
+name, no avatar, no typing; `data-line="plain"` on the host), for an interface with no narrator. `voice="outside"`
+leaves the hint out (a guide says it elsewhere).
+
 **Parts.** `list`, `step`, `mark` (the square), `connector` (the line between marks), `step-head`, `step-title`,
 `step-value` (the chosen answer, shown on a folded step), `step-seal`, `step-body`, `step-why`, `locked-reason`.
 **Slots.** `step:<id>` replaces one step's body; `after`.
@@ -521,7 +526,8 @@ highlighted; "n of total" above. With `play`, the step to do now is played under
 
 **Renders.** The `journey()` view of `@altasystem/ui-core`: the guide's quest beats (`only` says which steps of each
 quest), GET /api/game (the quests, the checks, the host) and GET /api/save (the answers). A step's state comes from
-the quest standard's own evaluation, never from the element.
+the quest standard's own evaluation, never from the element. A guide's own words (`steps.<id>.title`, `hint`, `choices.<id>`, `inputs.<id>`) are
+put in place of the quest's before the chain draws the step, so its choices and fields say them.
 
 **States.** Host: `loading | ready | complete | error`. Each `step` part: `data-state="done | current | todo |
 skipped"` (`skipped`: its `when` does not hold, it is not played on this host or system), `data-kind` (what it hosts),
@@ -531,7 +537,8 @@ skipped"` (`skipped`: its `when` does not hold, it is not played on this host or
 changes; `alta-journey-complete` `{ done, total }` once.
 
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
-from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`.
+from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
+stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
 (a choice, a value) go to the save (POST /api/save).
 

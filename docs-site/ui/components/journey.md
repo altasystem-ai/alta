@@ -1,13 +1,13 @@
 ---
 title: "alta-journey"
 type: "reference"
-description: "The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list."
+description: "The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list (`line=\"plain\"` passes to its chain)."
 ---
 
 
 # `<alta-journey>`
 
-The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list.
+The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list (`line="plain"` passes to its chain).
 
 [All components](/ui/components/)
 

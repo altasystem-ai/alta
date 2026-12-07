@@ -1,13 +1,13 @@
 ---
 title: "alta-journey"
 type: "reference"
-description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste."
+description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste (`line=\"plain\"` passe à sa chaîne)."
 ---
 
 
 # `<alta-journey>`
 
-Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste.
+Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste (`line="plain"` passe à sa chaîne).
 
 [Tous les composants](/fr/ui/components/)
 

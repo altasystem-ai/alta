@@ -5,6 +5,7 @@
 // answer picked there is kept in the save and the journey is read again. It runs nothing by itself.
 // With `play panel`, the step is played in the panel on demand instead (an <alta-quest-rail mode="on-demand"> at the
 // side of the page): it opens only when the step needs the person, in its brief view; `seal` is passed to it.
+// `line="plain"` is passed to the chain (its line stays hidden here: the list row already says it).
 //
 //   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
 //   el.journey = createJourneyStore(…)   or the page gives its own store
@@ -21,7 +22,7 @@ interface ChainLike extends HTMLElement {
 
 export class AltaJourney extends AltaElement {
   static component = "journey";
-  static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading", "panel", "seal"]; }
+  static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading", "panel", "seal", "line"]; }
   private _onboarding?: unknown;
   private _journey?: Store<JourneyS, JourneyE>;
   /** The store was made here (and is stopped here). */
@@ -135,6 +136,9 @@ export class AltaJourney extends AltaElement {
     let play: HTMLElement | null = null;
     if (this.hasAttribute("play") && view && cur) {
       const c = this.chain();
+      // line="plain" goes to the chain; inside the journey its line stays hidden (the list row already says it).
+      const line = this.getAttribute("line");
+      if (line !== null) c.setAttribute("line", line); else c.removeAttribute("line");
       c.answers = { ...(s?.save?.answers ?? {}) };
       c.show({ id: cur.quest, title: cur.title }, journeyChainSteps(view, cur.beat, lang));
       play = this.hasAttribute("panel") ? this.panel(c) : c;

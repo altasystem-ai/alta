@@ -53,7 +53,7 @@ const PRIMARY = [
 
 export class AltaStepChain extends AltaElement {
   static component = "step-chain";
-  static get observedAttributes() { return ["lang", "density", "voice"]; }
+  static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
   private _quest?: ChainQuestInput;
   private watching?: { id: string; off: () => void };
   private lastNeed = "";
@@ -111,6 +111,8 @@ export class AltaStepChain extends AltaElement {
   get chainStore(): Store<ChainS, unknown> { return this.chain as Store<ChainS, unknown>; }
   /** Whether only the step to do now is drawn (the panel on demand). */
   get brief(): boolean { return this.getAttribute("density") === "brief"; }
+  /** Whether a step's line is said plainly (`line="plain"`): no narrator's name, avatar or typing. */
+  get plainLine(): boolean { return this.getAttribute("line") === "plain"; }
   /** The run of the step to do now, if it has one. */
   currentRun(): RunS | undefined { const id = this.chain.get().current; return id ? this.hosted.get(id)?.run?.() : undefined; }
   /** Calls `fn` at each change of the run of the step in front (the rail's chip follows it while the panel is closed). */
@@ -344,6 +346,7 @@ export class AltaStepChain extends AltaElement {
     const lang = this.langOf;
     const brief = this.brief;
     this.data("density", brief ? "brief" : null);
+    this.data("line", this.plainLine ? "plain" : null);
     if (brief) { this.renderBrief(s, lang); this.sayNeed(s); return; }
     const list = this.node("list", "ol", "list");
     this.attr(list, "aria-label", this.t("chain.label"));
@@ -394,9 +397,16 @@ export class AltaStepChain extends AltaElement {
         // voice="outside": a guide says the hint elsewhere (the panel on demand), so only the step's own line is drawn.
         const hint = this.getAttribute("voice") === "outside" ? undefined : step.hint;
         if (st === "current" && (step.why || hint)) {
-          const why = this.custom<HTMLElement & { line?: Text }>(k(`why-${step.id}`), "alta-narrator-line", "step-why");
-          why.line = (step.why ?? hint)!;
-          kids.push(why);
+          if (this.plainLine) {
+            // line="plain": the sentence alone, no speaker, no avatar, no typing.
+            const why = this.node(k(`why-plain-${step.id}`), "p", "step-why");
+            this.text(why, textOf((step.why ?? hint)!, lang));
+            kids.push(why);
+          } else {
+            const why = this.custom<HTMLElement & { line?: Text }>(k(`why-${step.id}`), "alta-narrator-line", "step-why");
+            why.line = (step.why ?? hint)!;
+            kids.push(why);
+          }
         }
         kids.push(...this.dense(this.hostedOf(step).nodes, false));
         this.kids(body, kids);

@@ -153,7 +153,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "active", "complete"],
     data: {
       "step:state": ["done", "current", "next", "locked", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
-      "step:proof": ["machine", "word"], "step:open": [""], "step:fresh": [""], density: ["brief"],
+      "step:proof": ["machine", "word"], "step:open": [""], "step:fresh": [""], density: ["brief"], line: ["plain"],
       "brief:step": [], "brief:kind": ["consent", "value", "signin", "part", "proof", "require"],
       "proof:state": ["unread", "checking", "pass", "fail", "unverifiable", "word", "late"],
       "progress:state": ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"],
