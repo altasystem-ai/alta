@@ -69,7 +69,7 @@ describe("pkg.install", () => {
 
   it("needs --allow-install: 403 before anything runs", async () => {
     const n = calls(home).length;
-    await expect(engine({}).plan("pkg.install", { pkg: "ollama" })).rejects.toMatchObject({ status: 403, body: { cap: "install" } });
+    await expect(engine({}).plan("pkg.install", { pkg: "ollama" })).rejects.toMatchObject({ status: 403, body: { error: "turned off", cap: "install", flag: "--allow-install" } });
     expect(since(n)).toEqual([]);
   });
 

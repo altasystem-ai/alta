@@ -315,8 +315,11 @@ describe("the server, local mode", () => {
     const f = await fetch(`${s.base}/api/forge`, { method: "POST", headers: H(s), body: "{}" });
     // Lot W landed: the area exists, and its capability is off without --allow-forge.
     expect(f.status).toBe(existsSync(new URL("../server/routes/forge.mjs", import.meta.url)) ? 403 : 404);
+    if (f.status === 403) expect(await f.json()).toEqual({ error: "turned off", cap: "forge", flag: "--allow-forge" });
     const p = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H(s), body: JSON.stringify({ executor: "workflow.install", args: {} }) });
     expect(p.status).toBe(403);
+    // Turned off by the owner, in a stable word: the page tells it apart from "not in this version".
+    expect(await p.json()).toEqual({ error: "turned off", cap: "install", flag: "--allow-install" });
     const q = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H(s), body: JSON.stringify({ executor: "agent.message", args: { agent: "main", text: "hi" } }) });
     const plan = await q.json();
     expect(plan.planId).toBeTruthy();

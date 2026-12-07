@@ -115,7 +115,7 @@ export const panelMachine: Machine<PanelS, PanelE, PanelX, { sealMs?: number }> 
 export function runNeed(s: RunS | undefined): PanelNeed {
   switch (s?.state) {
     case undefined: case "idle": case "planning": return "none";
-    case "planned": case "already": case "stale": case "missing": case "blocked": case "refused": case "declined": case "unavailable": case "undone": return "agree";
+    case "planned": case "already": case "stale": case "missing": case "blocked": case "refused": case "declined": case "unavailable": case "off": case "undone": return "agree";
     case "plan-error": case "failed": case "cancelled": return "failed";
     case "done": return "done";
     case "proving": return s.proof === "late" ? "input" : "running";

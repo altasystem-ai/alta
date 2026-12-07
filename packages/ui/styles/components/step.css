@@ -100,7 +100,7 @@
   /* The cost is plain facts beside the action, a middle dot between them. */
   :where([data-aui="plan-card"]) :where([data-part="cost"]) :where([data-chip]) { padding: 0; background: none; color: inherit; font-size: inherit; border-radius: 0; }
   :where([data-aui="plan-card"]) :where([data-part="cost"]) :where([data-chip] + [data-chip])::before { content: "·"; margin: 0 var(--aui-space-2); }
-  :where([data-aui="plan-card"]) :where([data-part="blocked"], [data-part="stale"], [data-part="missing"], [data-part="already"], [data-part="unavailable"], [data-part="error"], [data-part="note"]) {
+  :where([data-aui="plan-card"]) :where([data-part="blocked"], [data-part="stale"], [data-part="missing"], [data-part="already"], [data-part="unavailable"], [data-part="off"], [data-part="error"], [data-part="note"]) {
     font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); padding-left: var(--aui-space-3);
     border-left: 2px solid var(--aui-color-line-strong);
   }

@@ -19,7 +19,7 @@ const open = async (page: Page, q: string) => {
 const cell = (page: Page, label: string) => page.locator(`[data-cell="${label}"]`);
 
 test.describe("plan card", () => {
-  for (const [label, state] of [["planned", "planned"], ["planning", "planning"], ["already", "already"], ["blocked", "blocked"], ["missing", "missing"], ["stale", "stale"], ["error", "error"], ["unavailable", "unavailable"]]) {
+  for (const [label, state] of [["planned", "planned"], ["planning", "planning"], ["already", "already"], ["blocked", "blocked"], ["missing", "missing"], ["stale", "stale"], ["error", "error"], ["unavailable", "unavailable"], ["off", "off"]]) {
     test(`state ${label}`, async ({ page }) => {
       await open(page, `c=plan-card&state=${label}`);
       const card = cell(page, label).locator("alta-plan-card");
@@ -40,6 +40,9 @@ test.describe("plan card", () => {
       if (state === "missing") await expect(card.getByRole("button", { name: "Install it first" })).toBeVisible();
       if (state === "error") await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
       if (state === "stale") await expect(card.getByRole("button", { name: "Install" })).toHaveCount(0);
+      // Turned off by the owner and "this version cannot" are two states with their own words.
+      if (state === "off") await expect(card.locator('[data-part="off"]')).toHaveText("This action is turned off on this server. Its owner can turn it on.");
+      if (state === "unavailable") await expect(card.locator('[data-part="unavailable"]')).toContainText("This version");
     });
   }
 

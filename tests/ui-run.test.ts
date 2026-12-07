@@ -27,7 +27,8 @@ describe("run flow: the transition table", () => {
     ["already done", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, already: true }) }, "already", []],
     ["a run of this executor still going: followed, never a silent card", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, blocked: "already running", following: "r9" }) }, "running", ["poll"]],
     ["not in this version", at("planning"), { type: "plan-failed", status: 404, code: "not in this version" }, "unavailable", []],
-    ["capability off", at("planning"), { type: "plan-failed", status: 403, code: "capability setup is off" }, "unavailable", []],
+    ["turned off by the owner: its own state, never \"unavailable\"", at("planning"), { type: "plan-failed", status: 403, code: "turned off" }, "off", []],
+    ["another 403 (a token, an origin) is not \"turned off\"", at("planning"), { type: "plan-failed", status: 403, code: "origin" }, "plan-error", []],
     ["problems with the values", at("planning"), { type: "plan-failed", status: 400, code: "bad values", problems: ["name is required"] }, "plan-error", []],
     ["a value changed", at("planned"), { type: "values", values: { name: "x" } }, "stale", []],
     ["stale is planned again", at("stale"), { type: "plan" }, "planning", ["plan"]],
@@ -45,9 +46,10 @@ describe("run flow: the transition table", () => {
     ["the plan was forgotten (the card stayed open past its time)", at("agreeing"), { type: "agree-failed", status: 404, code: "unknown plan" }, "planning", ["plan"]],
     ["the plan was used", at("agreeing"), { type: "agree-failed", status: 409, code: "plan already used" }, "planning", ["plan"]],
     ["busy", at("agreeing"), { type: "agree-failed", status: 409, code: "an action is already going" }, "refused", []],
-    ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "capability off" }, "refused", []],
+    ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "turned off" }, "refused", []],
     ["blocked, planned again (the machine changed)", at("blocked"), { type: "plan" }, "planning", ["plan"]],
     ["unavailable, asked again", at("unavailable"), { type: "plan" }, "planning", ["plan"]],
+    ["turned off, asked again (the owner turned it on)", at("off"), { type: "plan" }, "planning", ["plan"]],
     ["a plan that failed, asked again", at("plan-error"), { type: "plan" }, "planning", ["plan"]],
     ["already done, planned again", at("already"), { type: "plan" }, "planning", ["plan"]],
     ["refused, planned again", at("refused"), { type: "plan" }, "planning", ["plan"]],
@@ -121,6 +123,7 @@ describe("run flow: the transition table", () => {
     expect(words(at("agreeing"))).toEqual(["planned", "agreeing", "starting", "unread"]);
     expect(words(at("proving", { proof: "checking" }))).toEqual(["planned", "agreed", "proving", "checking"]);
     expect(words(at("plan-error"))).toEqual(["error", "disabled", "idle", "unread"]);
+    expect(words(at("off"))).toEqual(["off", "disabled", "idle", "unread"]);
     expect(trace(runMachine, S0, [{ type: "plan" }]).at(-1)!.s.state).toBe("planning");
   });
 });
@@ -136,7 +139,7 @@ async function play(name: string, events: (s: RunS) => RunE | null, o: { proof?:
     await clock.advance(1000);
     const e = events(store.get());
     if (e) store.send(e);
-    if (["done", "failed", "cancelled", "blocked", "unavailable", "refused", "undone"].includes(store.get().state) && !events(store.get())) break;
+    if (["done", "failed", "cancelled", "blocked", "unavailable", "off", "refused", "undone"].includes(store.get().state) && !events(store.get())) break;
     if ((o.ms ?? 60000) < i * 1000) break;
   }
   store.stop();
@@ -155,6 +158,7 @@ describe("run flow: the fake client's scenarios end to end", () => {
     expect((await play("blocked", () => null)).s.state).toBe("blocked");
     expect((await play("already", agreeWhenReady)).seen).toEqual(["planning", "already", "agreeing", "proving", "done"]);
     expect((await play("old-server", () => null)).s.state).toBe("unavailable");
+    expect((await play("turned-off", () => null)).s.state).toBe("off");
   });
   it("a program missing: its own card first, then the step's card again, then done", async () => {
     const r = await play("missing", s => (s.state === "missing" ? { type: "install-first" } : agreeWhenReady(s)));

@@ -119,11 +119,12 @@ export class AltaPlanCard extends AltaElement {
       this.data("variant", "primary", extra);
       this.text(extra, this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
+    else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") {
       say("error", this.t("plan.error"), true);
       extra = this.retry();
     }
-    if (state === "error" || state === "unavailable") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
+    if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
     if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
     let lead: HTMLElement | null = null;
     if (s?.note && (state === "planned" || state === "planning")) { lead = this.node("lead", "p", "note"); this.text(lead, this.t(s.note)); }
@@ -239,8 +240,9 @@ export class AltaPlanCard extends AltaElement {
       this.data("variant", "primary", extra);
       this.text(extra, this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
+    else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") { say("error", this.t("plan.error"), true); extra = this.retry(); }
-    if (state === "error" || state === "unavailable") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
+    if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
     if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
 
     // The action, the size and the duration beside it; the notice under it.

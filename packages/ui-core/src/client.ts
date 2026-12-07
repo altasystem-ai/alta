@@ -54,6 +54,9 @@ export class AltaError extends Error {
   }
 }
 
+/** The server's `error` word for a request whose capability its owner did not turn on (403): not "unavailable". */
+export const TURNED_OFF = "turned off";
+
 /** The server's answer to a secret sent to a version that does not take secrets typed in the page. */
 export const SECRETS_COMING = "secrets are not in this version";
 

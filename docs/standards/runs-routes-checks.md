@@ -372,16 +372,23 @@ the player runs that part once in a Terminal.
 
 | Call | Route | Errors |
 |---|---|---|
-| `plan(id, args)` | `POST /api/runs/plan {executor, args}` → `{ planId, executor, card, expiresAt }` | 404 unknown; 403 capability off; **409 unsupported before any probe**; 400 `secret-in-args` (before any file is read); 404 not in this version; 400 bad arguments |
+| `plan(id, args)` | `POST /api/runs/plan {executor, args}` → `{ planId, executor, card, expiresAt }` | 404 unknown; 403 `turned off` (see below); **409 unsupported before any probe**; 400 `secret-in-args` (before any file is read); 404 not in this version; 400 bad arguments |
 | `planStep(step, values, answers)` | `POST /api/runs/plan {quest, step, values}` → the same, plus `secretIds`, `saves` | as `plan`; 404 unknown step; 400 `bad inputs` (in words); 400 `secret-in-args` when a secret input's value is sent |
 | `run(planId, { agree, secrets? })` | `POST /api/runs/run {planId, agree: true, secrets?}` → the run | 400 without agreement; 400 `bad secrets` (see Secrets); 410 expired (5 min); 409 used, busy, another run going, or something missing |
 | `get(id)` | `GET /api/runs/:id` → `{ id, executor, state, startedAt, endedAt?, log[], result?, progress?, undo?, undoOf? }` | 404 |
 | `cancel(id)` | `POST /api/runs/cancel {id}` | 404 |
 | `input(id, body)` | `POST /api/runs/input {id, code}` → the run's view and `accepted`: a code for a running action that asks one (`asks: "code"` in the table; today `signin.cli` in `link-code`); the code goes to the run's secret holder, never in the answer | 404; 409 asks nothing or not waiting; 400 bad secrets or not HTTPS when hosted |
-| `undo(id)` | `POST /api/runs/undo {id}` → the undo's own run (`undoOf`) | 404; 409 not `undo: "auto"`, not finished ok, or already undone; 403 capability off |
+| `undo(id)` | `POST /api/runs/undo {id}` → the undo's own run (`undoOf`) | 404; 409 not `undo: "auto"`, not finished ok, or already undone; 403 `turned off` |
 | `direct(id, args, { click })` | `POST /api/runs/direct {executor, args}` or `{quest, step, values}` → the finished run | 409 unless `card: "none"` and `writes: false`; then as `plan` and `run` |
 | `list()` | `GET /api/runs` → `{ executors: [{ id, cap, writes, card, undo, progress, present, capOn, unsupported }] }` | |
 | a system window waits | `GET /api/runs/waiting` → `{ waiting: { what: "password", executor, since } \| null, app }`: macOS's password dialog of a background install is open (`server/lib/sysdialog.mjs`; the askpass helper drops an empty mark in a private folder while it is open; never what is typed). `app`: the Mac app can step aside. `POST /api/runs/waiting/show` → `{ shown }`: asks the app to step aside so the dialog is in front | |
+
+A capability the owner did not turn on (the server was started without `--allow-<cap>`, `server/lib/caps.mjs`) is
+always the same answer, from the run engine, a route of the table or `/api/missions`: **403 `{ error: "turned off",
+cap, flag }`** (`flag`: `--allow-<cap>`). It is not "unavailable": `404 not in this version` (this version has no such
+executor or area) and `409 unsupported` (this host cannot) say the server cannot do it; `turned off` says its owner
+did not allow it. `GET /api/game` gives `caps`, so a page can say it before any click. Other 403s (`token`, `origin`,
+`host`, `gateway`) are about the request, never about the action.
 
 The arguments are checked in this order: no secret (an argument the table declares `kind: "secret"`, or a value
 that looks like a credential: 400 `secret-in-args`), plain values only (a `{input}` or `{answer}` reference must be
@@ -392,7 +399,12 @@ host's system. The engine reads those core files itself, with Node's type stripp
 
 ### The plan card
 
-`PlanCard` in `core/runs/card.ts` is what `plan` returns as `card`, the same for every executor. A *Text* is one
+`PlanCard` in `core/runs/card.ts` is what `plan` returns as `card`, the same for every executor. When there is no
+card, the page still says why, in a state of its own (`<alta-plan-card>`, `planCardState` of
+`@altasystem/ui-core`): `unavailable` for 404 `not in this version` ("This version of the app cannot do this step
+yet."), `off` for 403 `turned off` ("This action is turned off on this server. Its owner can turn it on."), `error`
+for anything else. A sign-in shows `turned off` as `blocked` with `block: "off"`, and `<alta-journey>` marks a step
+not done whose executor's capability is off in `caps` (`off`). A *Text* is one
 string (a name the same in every language, or English) or `{ en, fr }`. The quest card shows the title, the short
 list and the chips first; everything else folds under "Details".
 

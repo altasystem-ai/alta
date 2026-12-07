@@ -10,7 +10,7 @@ export type { MotionToken } from "./motion";
 export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, fill, fr, hasKey, stringStyle, t } from "./strings/index";
 export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
-export { AltaError, SECRETS_COMING, clientOver, createAltaClient } from "./client";
+export { AltaError, SECRETS_COMING, TURNED_OFF, clientOver, createAltaClient } from "./client";
 export type { AltaClient, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
