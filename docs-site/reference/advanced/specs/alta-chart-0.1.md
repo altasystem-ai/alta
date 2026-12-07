@@ -118,6 +118,22 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 
+### Texts address nobody
+
+Every Text of a chart (its `title`, `summary`, `why` and `changes`; a value's `label` and `hint`, a choice's; a need's
+and a sign-in's `why`; a service's `purpose`; an agent's `name` and `summary`; the `title` of a skill, an automation, a
+part, a proof or a repair) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
+ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). This is an error (`chart.texts-address`).
+In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
+
+- "Un agent qui écrit chaque matin", not "Un agent qui t'écrit chaque matin". "Le fuseau horaire du propriétaire",
+  not "Le fuseau horaire du propriétaire". "An agent that writes every morning", not "An agent that writes to you every morning".
+- The tone belongs to the piece that shows the chart, never to the chart: the journey (`alta.onboarding`, the words of
+  its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
+  right in both.
+- What a chart carries from another standard keeps that standard's voice and is not checked by this rule: its quests
+  (`branch`), its `universe` and its cutscene (`scene`).
+
 ### Marketplace metadata
 
 `publisher`, `homepage`, `keywords`, `categories`, `icon` and `changes` help a person find a chart and judge it before
@@ -771,7 +787,7 @@ A fixed service the chart talks to whatever the player binds (here a weather ser
 "needs": { "mind": {} },
 "external": {
   "services": [
-    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for your town.", "fr": "Lit la météo de ta ville." },
+    { "id": "weather", "name": "Open weather", "purpose": { "en": "Reads the forecast for the owner's town.", "fr": "Lit la météo de la ville du propriétaire." },
       "hosts": ["api.weather.example.org"], "phase": ["run"], "account": "none", "data": ["location"] }
   ]
 }
@@ -1130,7 +1146,7 @@ Rules of the grant:
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
   proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`. A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
   or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
   `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1)) and `target` the machine's name,
@@ -1191,10 +1207,31 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }`; `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
+| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
 | `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |
+| `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "world"`, up to its newest line |
+
+### Telling (RFC 0004 §5h)
+
+Nothing is repaired silently. One record, the journal line; the same facts everywhere ([`server/charts/tell.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/tell.mjs)):
+
+| Where | What | When |
+|---|---|---|
+| The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; with no alert channel configured, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The document | `lastRepair` of each object: its last journal line that names a repair | every round |
+
+The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
+the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
+channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
+Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
+machine: the message exists only in the game, Company and the journal. Each message that left is one line `{ marker: "TOLD", result: "told", where,
+about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
+(`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
+`count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`
+(mode 600).
 
 ## 14. Conditions
 
@@ -1440,6 +1477,7 @@ object accepts.
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
 | `chart.status` | not `ready` or `draft` |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
@@ -1598,7 +1636,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
   "version": "0.3.0",
   "kind": "agent",
   "title": { "en": "Morning brief", "fr": "Point du matin" },
-  "summary": { "en": "An agent that writes to you every morning.", "fr": "Un agent qui t'écrit chaque matin." },
+  "summary": { "en": "An agent that writes every morning.", "fr": "Un agent qui écrit chaque matin." },
   "author": "someone",
   "license": "MIT",
   "price": "free",
@@ -1697,8 +1735,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "kind": "module",
   "title": { "en": "Sunrise", "fr": "Lever du soleil" },
   "summary": {
-    "en": "Sunrise and sunset for your next wake-up, where you are.",
-    "fr": "Le lever et le coucher du soleil pour ton prochain réveil, là où tu es."
+    "en": "Sunrise and sunset for the next wake-up, where the owner is.",
+    "fr": "Le lever et le coucher du soleil pour le prochain réveil, là où se trouve le propriétaire."
   },
   "author": "Alta",
   "license": "MIT",
@@ -1750,7 +1788,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "version": "0.1.0",
   "kind": "team",
   "title": { "en": "Studio", "fr": "Studio" },
-  "summary": { "en": "A writer and an editor who work on your drafts.", "fr": "Un rédacteur et un relecteur pour tes brouillons." },
+  "summary": { "en": "A writer and an editor who work on the drafts.", "fr": "Un rédacteur et un relecteur pour les brouillons." },
   "author": "Alta", "license": "LicenseRef-Proprietary", "price": "paid", "origin": "alta",
   "support": { "platforms": [{ "os": "macos", "arch": ["arm64"] }, { "os": "linux" }], "hosted": "ok" },
   "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
@@ -1758,7 +1796,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "capabilities": ["install"],
   "needs": { "mind": {} },
   "values": {
-    "folder": { "kind": "path", "label": { "en": "Where are your drafts?", "fr": "Où sont tes brouillons ?" } }
+    "folder": { "kind": "path", "label": { "en": "Where are the drafts?", "fr": "Où sont les brouillons ?" } }
   },
   "agents": [
     {
@@ -1818,10 +1856,10 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "kind": "system",
   "values": {
     "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
-    "slug": { "kind": "text", "label": { "en": "A short name for you", "fr": "Un nom court pour toi" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
-    "display-name": { "kind": "text", "label": { "en": "Your name, as shown in documents", "fr": "Ton nom, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
-    "language": { "kind": "text", "label": { "en": "The language your agents use with you", "fr": "La langue que tes agents utilisent avec toi" }, "max": 40, "from": "answers.language" },
-    "timezone": { "kind": "text", "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" }, "from": "answers.timezone" }
+    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
+    "display-name": { "kind": "text", "label": { "en": "The owner's name, as shown in documents", "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
+    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": "answers.language" },
+    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": "answers.timezone" }
   },
   "main": { "name": "$name", "requires": ["mind"] }
 }

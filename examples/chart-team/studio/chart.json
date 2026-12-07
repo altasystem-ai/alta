@@ -8,8 +8,8 @@
     "fr": "Studio"
   },
   "summary": {
-    "en": "A writer and an editor who work on your drafts.",
-    "fr": "Un rédacteur et un relecteur pour tes brouillons."
+    "en": "A writer and an editor who work on the drafts.",
+    "fr": "Un rédacteur et un relecteur pour les brouillons."
   },
   "author": "Alta",
   "license": "LicenseRef-Proprietary",
@@ -58,8 +58,8 @@
     "folder": {
       "kind": "path",
       "label": {
-        "en": "Where are your drafts?",
-        "fr": "Où sont tes brouillons ?"
+        "en": "Where are the drafts?",
+        "fr": "Où sont les brouillons ?"
       }
     }
   },

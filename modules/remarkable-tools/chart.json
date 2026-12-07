@@ -22,8 +22,8 @@
         "id": "remarkable-cloud",
         "name": "reMarkable",
         "purpose": {
-          "en": "Sends documents to your reMarkable and pulls your handwriting back, through its cloud.",
-          "fr": "Envoie des documents sur ta reMarkable et récupère ton écriture, par son cloud."
+          "en": "Sends documents to the reMarkable and pulls the handwriting back, through its cloud.",
+          "fr": "Envoie des documents sur la reMarkable et récupère l'écriture, par son cloud."
         },
         "homepage": "https://my.remarkable.com",
         "hosts": [

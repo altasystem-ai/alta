@@ -76,8 +76,24 @@ export function releaseBindings(chart, r, host) {
   return N.bind(chart, { ...w, owner, enabled: own }, host);
 }
 
-/** Once per world: alta-os carries the alive proof and repairs of the providers it binds; another chart, the rest. */
-export const carriesFor = id => p => id === "alta-os" || !Object.values(release("alta-os")?.bindings ?? {}).includes(p);
+/** The release record of the installed system chart (the one whose chart file has kind `system`), or null. */
+export function systemRelease() {
+  for (const id of releaseIds()) {
+    const r = release(id);
+    if (typeof r?.folder === "string" && readJson(join(r.folder, "chart.json"))?.kind === "system") return r;
+  }
+  return null;
+}
+
+/**
+ * Once per world: the system chart (kind `system`) carries the alive proof and repairs of the providers it binds;
+ * another chart, the rest. `chart` is the chart file (its `kind` is read, never its id).
+ */
+export function carriesFor(chart) {
+  if (chart?.kind === "system") return () => true;
+  const bound = Object.values(systemRelease()?.bindings ?? {});
+  return p => !bound.includes(p);
+}
 
 /**
  * The chart.json of an installed chart and its folder: { chart, raw, folder, release } or null. `chart` is the chart
@@ -88,7 +104,7 @@ export function installedChart(id) {
   if (!r || typeof r.folder !== "string") return null;
   const raw = readJson(join(r.folder, "chart.json"));
   if (raw?.id !== id) return null;
-  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(id) }), raw, folder: r.folder, release: r };
+  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder: r.folder, release: r };
 }
 
 /** A path inside `folder` (never outside it), or null. */

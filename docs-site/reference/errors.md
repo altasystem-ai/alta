@@ -1144,6 +1144,12 @@ A text is missing its English or its French (the chart's title, summary or why; 
 
 **Fix:** Write `{ "en": "…", "fr": "…" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`).
 
+### `chart.texts-address` {#chart-texts-address}
+
+A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.
+
+**Fix:** Write it for nobody: "Un agent qui écrit chaque matin", not "qui t'écrit"; "An agent that writes every morning", not "that writes to you". The journey (`alta.onboarding`) says tu or vous in its own words.
+
 ### `chart.author` {#chart-author}
 
 The chart needs an author.

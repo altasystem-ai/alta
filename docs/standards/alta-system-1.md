@@ -38,8 +38,8 @@ the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the tab
 reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
 `automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
 alive proof that names the part); a `Ready` part changes nothing.
-With `--demo`, the route serves the example document `examples/system/system.json`, its `at` set to the moment it is
-served, and reads nothing of the machine.
+With `--demo`, the route serves the demo document `content/demo/system.demo.json` (the demo world's charts), its
+`at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 
 ## 1. The document
 
@@ -120,6 +120,11 @@ reasons of a difference (`SYNC_REASONS`):
 The five reasons of a difference are a list of their own: they are not reasons of a condition, and the rule
 `condition.reason` of alta-chart §14 does not cover them.
 
+**Words.** An interface shows words, not these ids (`core/system/titles.ts`): each status of the two axes and each
+reason of a difference has English and French words in `content/copy/<lang>/system.json` (`system.sync.<status>`,
+`system.health.<status>`, `system.reason.<Reason>`); a condition reason keeps its words in `conditions.json`
+(`condition.reason.<Reason>`).
+
 ## 3. Releases
 
 | Field | Required | Rule |
@@ -155,8 +160,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 |---|---|---|
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
-| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
-| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1.md) §9), absent when the chart gives none |
+| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-0.1](alta-chart-0.1.md), "Texts address nobody") |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1.md) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -174,6 +179,11 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 - **The state flattened** (`objectState`): an object carries the two states of section 2 in its fields. `sync` and
   `health` are their two statuses; `reason`, `message` and `since` are those of the axis that is not fine, health
   first when both are not. When both are fine, `since` is the later of the two (when the object last changed).
+- **The title** (`titles.ts`). An agent: its `name`. An automation: its `title`. A connection: its provider's name.
+  A skill: its `title`, else the `name:` its `SKILL.md` writes, else its id. A proof: an alive proof's own `title`,
+  else the standard sentence of its check type with the check's fields filled in ("The automation morning-brief ran in
+  the last 80 h"; `system.check.<type>[.<variant>]` in `system.json`, one per check type of
+  [runs-routes-checks](runs-routes-checks.md)), else its id. The texts address nobody.
 - **What differs.** `wanted` and `seen` hold a compared field only (present or not, `on` or `off`, a version), never a
   value of the release, a file's content, a secret, an account or a model name. On a `synced` object they are equal
   when either is given (`system.diff`).
@@ -214,10 +224,25 @@ A todo is a step of the chart's own install quest to do again (`chartToQuests`, 
 |---|---|
 | `chart` | the chart's id |
 | `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
-| `title` | what to do, in words, in English and French |
+| `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
 
+Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; the first cause of a step gives its
+`why` and `needs`:
+
+| Cause | `step` | `why` | `needs` |
+|---|---|---|---|
+| the guard stopped: an `alive` proof is `degraded` with `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` | the proof's `part-<part id>`; for a need's provider proof (`need-<provider>`), the provider's first sign-in step (`signin-need-telegram`), or the need's step when the provider has no sign-in | the stop's reason | `person` |
+| the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
+| an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person` |
+| a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
+| the install is not finished: a step of the release record's `conditions` (alta-chart §14, keyed by step id) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that step | the condition's reason, else `ValueMissing`, `NeedUnmet`, `SigninMissing`, `PartFirst` or `ProofFails` by the kind of step | as above for a part, else `person` |
+| a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
+
+- A step the chart's install quest does not have is never a todo. An `alive` proof that names no `part` and is not a
+  need's proof has no step: no todo; the object is shown `degraded` with its reason.
+- While the guard runs a repair or waits for one (grace, settle, backoff), there is no todo for its proof.
 - One todo per chart and step: two objects of one part make one todo (`system.todo-step`).
 - A todo closes by itself when its cause is gone; it is never ticked by hand.
 

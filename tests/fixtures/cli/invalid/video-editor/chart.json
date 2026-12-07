@@ -8,12 +8,12 @@
     "fr": "Monteur vidéo"
   },
   "summary": {
-    "en": "Drop your rushes in a folder; get a cut teaser back.",
-    "fr": "Dépose tes rushes dans un dossier ; récupère un teaser monté."
+    "en": "Rushes dropped in a folder; a cut teaser back.",
+    "fr": "Des rushes déposés dans un dossier ; un teaser monté en retour."
   },
   "why": {
-    "en": "The first cut is the slowest part of editing. Let an agent do it, you keep the final say.",
-    "fr": "Le premier montage est le plus long. Laisse un agent le faire, tu gardes le dernier mot."
+    "en": "The first cut is the slowest part of editing. An agent does it, the owner keeps the final say.",
+    "fr": "Le premier montage est le plus long. Un agent le fait, le propriétaire garde le dernier mot."
   },
   "author": "Alta",
   "license": "Proprietary",
@@ -64,8 +64,8 @@
     "rushes": {
       "kind": "path",
       "label": {
-        "en": "Where do you drop your rushes?",
-        "fr": "Où déposes-tu tes rushes ?"
+        "en": "Where are the rushes dropped?",
+        "fr": "Où sont déposés les rushes ?"
       },
       "default": "~/Movies/Alta/inbox"
     }

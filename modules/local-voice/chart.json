@@ -8,8 +8,8 @@
     "fr": "Voix locale"
   },
   "summary": {
-    "en": "Your Daemon's own voice, made and spoken on your Mac (Qwen3-TTS, local): a preset, a voice you describe, or yours.",
-    "fr": "La voix de ton Daemon, créée et parlée sur ton Mac (Qwen3-TTS, en local) : un modèle, une voix que tu décris, ou la tienne."
+    "en": "The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.",
+    "fr": "La voix du Daemon, créée et parlée sur ce Mac (Qwen3-TTS, en local) : un modèle, une voix décrite, ou celle du propriétaire."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -37,8 +37,8 @@
         "id": "huggingface",
         "name": "Hugging Face",
         "purpose": {
-          "en": "Downloads the voice models once (about 4 GB); then everything runs on your Mac.",
-          "fr": "Télécharge les modèles de voix une fois (environ 4 Go) ; ensuite tout tourne sur ton Mac."
+          "en": "Downloads the voice models once (about 4 GB); then everything runs on this Mac.",
+          "fr": "Télécharge les modèles de voix une fois (environ 4 Go) ; ensuite tout tourne sur ce Mac."
         },
         "hosts": [
           "huggingface.co",

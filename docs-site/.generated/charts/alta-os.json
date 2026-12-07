@@ -8,7 +8,7 @@
     "fr": "Alta OS"
   },
   "summary": {
-    "en": "The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.",
+    "en": "The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.",
     "fr": "La base d'Alta : les programmes de base du Mac, la machine, l'esprit, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
   },
   "author": "Alta",
@@ -84,8 +84,8 @@
         "id": "ollama",
         "name": "Ollama",
         "purpose": {
-          "en": "Downloads the local models (memory search, and the mind when you pick one on this machine).",
-          "fr": "Télécharge les modèles locaux (la recherche dans la mémoire, et l'esprit quand tu en choisis un sur cette machine)."
+          "en": "Downloads the local models (memory search, and the mind when one is picked on this machine).",
+          "fr": "Télécharge les modèles locaux (la recherche dans la mémoire, et l'esprit quand il est choisi sur cette machine)."
         },
         "hosts": [
           "ollama.com",
@@ -161,20 +161,20 @@
         "fr": "Son nom"
       },
       "hint": {
-        "en": "The name of your main agent: a first name, 40 characters at most",
-        "fr": "Le nom de ton agent principal : un prénom, 40 caractères au plus"
+        "en": "The name of the main agent: a first name, 40 characters at most",
+        "fr": "Le nom de l'agent principal : un prénom, 40 caractères au plus"
       },
       "max": 40
     },
     "slug": {
       "kind": "text",
       "label": {
-        "en": "A short name for you",
-        "fr": "Un nom court pour toi"
+        "en": "A short name for the owner",
+        "fr": "Un nom court pour le propriétaire"
       },
       "hint": {
-        "en": "Lowercase letters and digits, such as your first name",
-        "fr": "Des minuscules et des chiffres, comme ton prénom"
+        "en": "Lowercase letters and digits, such as a first name",
+        "fr": "Des minuscules et des chiffres, comme un prénom"
       },
       "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
       "from": "answers.slug"
@@ -182,8 +182,8 @@
     "display-name": {
       "kind": "text",
       "label": {
-        "en": "Your name, as shown in documents",
-        "fr": "Ton nom, tel qu'il apparaît dans les documents"
+        "en": "The owner's name, as shown in documents",
+        "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents"
       },
       "max": 80,
       "from": "answers.display_name"
@@ -191,8 +191,8 @@
     "language": {
       "kind": "text",
       "label": {
-        "en": "The language your agents use with you",
-        "fr": "La langue que tes agents utilisent avec toi"
+        "en": "The language the agents use with the owner",
+        "fr": "La langue que les agents utilisent avec le propriétaire"
       },
       "max": 40,
       "from": "answers.language"
@@ -200,8 +200,8 @@
     "timezone": {
       "kind": "text",
       "label": {
-        "en": "Your time zone",
-        "fr": "Ton fuseau horaire"
+        "en": "The owner's time zone",
+        "fr": "Le fuseau horaire du propriétaire"
       },
       "hint": {
         "en": "Such as Europe/Paris",

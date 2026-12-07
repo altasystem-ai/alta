@@ -724,6 +724,10 @@
   "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary)."
  },
  {
+  "id": "chart.texts-address",
+  "summary": "A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart."
+ },
+ {
   "id": "chart.author",
   "summary": "The chart needs an author."
  },

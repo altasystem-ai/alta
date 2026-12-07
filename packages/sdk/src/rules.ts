@@ -231,6 +231,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.kind", "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).", "Use agent, team, module, package, skill, system, quest-pack, universe or cosmetic, with the sections the message names."],
     ["chart.status", "`status` is not ready or draft.", "Write `\"status\": \"draft\"` while you work on it, or leave it out."],
     ["chart.texts", "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`)."],
+    ["chart.texts-address", "A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.", "Write it for nobody: \"Un agent qui écrit chaque matin\", not \"qui t'écrit\"; \"An agent that writes every morning\", not \"that writes to you\". The journey (`alta.onboarding`) says tu or vous in its own words."],
     ["chart.author", "The chart needs an author.", "Add `\"author\"`."],
     ["chart.license", "The chart needs a license.", "Add `\"license\"`, e.g. `\"MIT\"`."],
     ["chart.price", "The price is malformed, or the chart carries its amount.", "Write `\"price\": \"free\"` or `\"paid\"`; the amount lives in the catalog."],

@@ -6,7 +6,7 @@
 //
 // 1. vite builds the client in mode "static-demo": client/features/static-demo answers the client's /api/* calls in
 //    the page, from the demo's own files; the save stays in the browser; every write is refused.
-// 2. The answers of /api/world and /api/game are written once, here, from the demo state (content/), as the demo
+// 2. The answers of /api/world, /api/game and /api/system are written once, here, from the demo state (content/), as the demo
 //    server would give them, with every capability off. Nothing is read from this machine: the checks that read the
 //    map (module, automation) run on the demo map; the others (a program, a file, a local service) say so and fail.
 //    No program is run, no request is made.
@@ -89,6 +89,8 @@ export async function buildDemo({ out = DEFAULT_OUT, root = ROOT, quiet = false 
   mkdirSync(data, { recursive: true });
   writeFileSync(join(data, "world.json"), JSON.stringify(worldData(root)) + "\n");
   writeFileSync(join(data, "game.json"), JSON.stringify(await gameData(root)) + "\n");
+  // /api/system: the demo document the server serves in demo (its `at` stays the file's: the output has no date).
+  writeFileSync(join(data, "system.json"), readFileSync(join(root, "content/demo/system.demo.json"), "utf8"));
   const index = join(out, "index.html");
   writeFileSync(index, withPolicy(readFileSync(index, "utf8")));
   writeFileSync(join(out, "README.txt"), [
@@ -97,7 +99,7 @@ export async function buildDemo({ out = DEFAULT_OUT, root = ROOT, quiet = false 
     "the save stays in the visitor's browser (localStorage). Rebuild: node scripts/demo-build.mjs --out DIR",
     "",
   ].join("\n"));
-  return { out, files: ["demo-data/world.json", "demo-data/game.json", "README.txt"] };
+  return { out, files: ["demo-data/world.json", "demo-data/game.json", "demo-data/system.json", "README.txt"] };
 }
 
 /** A throwaway build, for tests and captures. */

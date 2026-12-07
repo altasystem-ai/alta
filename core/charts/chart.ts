@@ -309,6 +309,37 @@ const LOCAL_MODEL = /^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$/;
 const SECRET_ARG = /^(token|key|code|password|secret)$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
+
+/**
+ * The pieces a chart carries from other standards (its quests, its universe, its cutscene): their words speak in the
+ * piece's own voice and are checked by their own standard, not as the chart's texts.
+ */
+const PIECES: readonly string[] = ["branch", "universe", "scene"];
+/** Every Text of a chart (any `{ en, fr }` object outside its pieces), with its field, in the order of the file. */
+export function chartTexts(c: unknown): [string, { en: string; fr: string }][] {
+  const out: [string, { en: string; fr: string }][] = [];
+  const walk = (x: unknown, at: string) => {
+    if (Array.isArray(x)) x.forEach((y, i) => walk(y, `${at}[${i}]`));
+    else if (isObj(x)) {
+      if (typeof x.en === "string" && typeof x.fr === "string") out.push([at, { en: x.en, fr: x.fr }]);
+      for (const [k, v] of Object.entries(x)) if (!(at === "" && PIECES.includes(k))) walk(v, at ? `${at}.${k}` : k);
+    }
+  };
+  walk(c, "");
+  return out;
+}
+/** French words that say tu or vous to the reader (whole words, any case), and the elision t' (t'écrit, T'envoie). */
+const FR_ADDRESS = /(?<![\p{L}\p{N}_])(?:t['’](?=\p{L})|(?:tu|te|ton|ta|tes|toi|vous|votre|vos)(?![\p{L}\p{N}_'’]))/giu;
+/** English words that speak to the reader. */
+const EN_ADDRESS = /(?<![\p{L}\p{N}_'’])(?:you|your|yours|yourself)(?![\p{L}\p{N}_'’])/giu;
+/**
+ * The words of a Text that address the reader (§3, "Texts address nobody"): French tu and vous (an error), English
+ * you and your (a warning). Empty: the text addresses nobody.
+ */
+export function addressWords(t: { en?: unknown; fr?: unknown }): { fr: string[]; en: string[] } {
+  const all = (s: unknown, re: RegExp) => (typeof s === "string" ? [...s.matchAll(re)].map(m => m[0]) : []);
+  return { fr: all(t.fr, FR_ADDRESS), en: all(t.en, EN_ADDRESS) };
+}
 const SIZE = { json: 256 * 1024, text: 256 * 1024, total: 20 * 1024 * 1024 };
 const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const KEYWORD = /^[a-z0-9][a-z0-9-]{1,23}$/;
@@ -317,8 +348,12 @@ const ICON_MAX = 256 * 1024;
 /** A path inside the chart: relative, with `/`, never `..`, never absolute. */
 export const safePath = (p: unknown) => typeof p === "string" && !!p && !p.startsWith("/") && !p.includes("\\") && !p.split("/").some(s => s === ".." || s === "") && !/^[a-z]:/i.test(p);
 
-/** Alta's charts that are a whole folder of the Alta OS repository: their folder is not named after their id. */
-export const ROOT_CHARTS: Readonly<Record<string, string>> = { "alta-os": "engine", "core-agents": "agents" };
+/**
+ * The folder of Alta's charts that are a whole folder of the Alta OS repository, not named after their id: the system
+ * chart (found by its kind `system`) is `engine/`, the core agents `agents/`. Undefined for any other chart.
+ */
+export const rootFolder = (c: Pick<Chart, "id" | "kind" | "origin">): string | undefined =>
+  c.origin !== "alta" ? undefined : c.kind === "system" ? "engine" : c.id === "core-agents" ? "agents" : undefined;
 /** Where an agent's files are, in its chart folder: agents/<id>/, or <id>/ for the core agents (the folder agents/ itself). */
 export const agentDir = (c: Pick<Chart, "id" | "origin">, agent: string) => (c.origin === "alta" && c.id === "core-agents" ? `${agent}/` : `agents/${agent}/`);
 
@@ -362,7 +397,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (typeof c.id !== "string" || !CHART_ID.test(c.id)) say("chart.id", "id", "an id is 2 to 41 lower-case letters, digits and dashes, starting with a letter");
   else if (RESERVED_IDS.includes(c.id)) say("chart.id", "id", `${c.id} is reserved (${RESERVED_IDS.join(", ")})`);
   else if (c.origin !== "alta" && reservedPrefix(c.id)) say("chart.id", "id", `${c.id} starts with ${reservedPrefix(c.id)}, a prefix reserved for official charts (${RESERVED_PREFIXES.join(", ")}): choose another id`);
-  else if (env.folder !== undefined && env.folder !== c.id && !(c.origin === "alta" && ROOT_CHARTS[c.id] === env.folder)) say("chart.id", "id", `the folder is named ${env.folder}: the folder name equals the id`);
+  else if (env.folder !== undefined && env.folder !== c.id && rootFolder(c) !== env.folder) say("chart.id", "id", `the folder is named ${env.folder}: the folder name equals the id`);
   if (!isVersion(c.version)) say("chart.version", "version", "a semver version such as 0.1.0");
   const kindOk = CHART_KINDS.includes(c.kind);
   if (!kindOk) say("chart.kind", "kind", `unknown kind ${String(c.kind)} (${CHART_KINDS.join(", ")})`);
@@ -373,6 +408,12 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   }
   for (const k of ["title", "summary"] as const) if (!bothLangs(c[k])) say("chart.texts", k, `${k} in English and French ({ "en": …, "fr": … })`);
   if (c.why !== undefined && !bothLangs(c.why)) say("chart.texts", "why", "why in English and French");
+  for (const [at, t] of chartTexts(c)) {
+    const w = addressWords(t);
+    const quote = (xs: string[]) => [...new Set(xs)].map(x => `"${x}"`).join(", ");
+    if (w.fr.length) say("chart.texts-address", `${at}.fr`, `${quote(w.fr)} addresses the reader: a chart's text addresses nobody ("Un agent qui écrit chaque matin", not "qui t'écrit"); the tone belongs to the journey`);
+    if (w.en.length) warn("chart.texts-address", `${at}.en`, `${quote(w.en)} addresses the reader: write it for nobody when an impersonal form exists ("An agent that writes every morning")`);
+  }
   if (typeof c.author !== "string" || !c.author.trim()) say("chart.author", "author", "who made it");
   if (typeof c.license !== "string" || !c.license.trim()) say("chart.license", "license", "its license, such as MIT");
   if (c.price !== "free" && c.price !== "paid") say("chart.price", "price", "free or paid (the amount lives in the catalog)");

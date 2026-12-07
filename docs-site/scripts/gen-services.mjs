@@ -28,7 +28,7 @@ export const COMMANDS = [
 export const CHANNEL = { kind: "telegram" };
 export const TELEGRAM = {
   id: "telegram", name: "Telegram",
-  purpose: { en: "The agent writes to you on Telegram.", fr: "L'agent t'écrit sur Telegram." },
+  purpose: { en: "The agent writes on Telegram.", fr: "L'agent écrit sur Telegram." },
   hosts: ["api.telegram.org"], phase: ["run"], account: "free", data: ["messages"],
 };
 export const NEEDS = { mind: {}, channel: {} };

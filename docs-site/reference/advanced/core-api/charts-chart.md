@@ -437,6 +437,23 @@ The rule id at the end of a problem line, or undefined.
 const chartRuleOf = (line: string) => …
 ```
 
+### `chartTexts` <Badge type="info" text="function" />
+
+Every Text of a chart (any `{ en, fr }` object outside its pieces), with its field, in the order of the file.
+
+```ts
+function chartTexts(c: unknown): [string, { en: string; fr: string }][]
+```
+
+### `addressWords` <Badge type="info" text="function" />
+
+The words of a Text that address the reader (§3, "Texts address nobody"): French tu and vous (an error), English
+you and your (a warning). Empty: the text addresses nobody.
+
+```ts
+function addressWords(t: { en?: unknown; fr?: unknown }): { fr: string[]; en: string[] }
+```
+
 ### `safePath` <Badge type="info" text="const" />
 
 A path inside the chart: relative, with `/`, never `..`, never absolute.
@@ -445,12 +462,13 @@ A path inside the chart: relative, with `/`, never `..`, never absolute.
 const safePath = (p: unknown) => …
 ```
 
-### `ROOT_CHARTS` <Badge type="info" text="const" />
+### `rootFolder` <Badge type="info" text="const" />
 
-Alta's charts that are a whole folder of the Alta OS repository: their folder is not named after their id.
+The folder of Alta's charts that are a whole folder of the Alta OS repository, not named after their id: the system
+chart (found by its kind `system`) is `engine/`, the core agents `agents/`. Undefined for any other chart.
 
 ```ts
-const ROOT_CHARTS: Readonly<Record<string, string>>
+const rootFolder = (c: Pick<Chart, "id" | "kind" | "origin">): string | undefined => …
 ```
 
 ### `agentDir` <Badge type="info" text="const" />
