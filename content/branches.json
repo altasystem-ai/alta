@@ -2401,8 +2401,8 @@
         "fr": "Brancher"
        },
        "lead": {
-        "en": "OpenClaw thinks with your Claude subscription.",
-        "fr": "OpenClaw réfléchit avec ton abonnement Claude."
+        "en": "From now on, it thinks with your Claude subscription.",
+        "fr": "Désormais, il réfléchit avec ton abonnement Claude."
        },
        "when": {
         "answer": "answers.wake.mind",
@@ -2471,8 +2471,8 @@
         "fr": "Brancher"
        },
        "lead": {
-        "en": "OpenClaw thinks with your ChatGPT subscription.",
-        "fr": "OpenClaw réfléchit avec ton abonnement ChatGPT."
+        "en": "From now on, it thinks with your ChatGPT subscription.",
+        "fr": "Désormais, il réfléchit avec ton abonnement ChatGPT."
        },
        "when": {
         "answer": "answers.wake.mind",

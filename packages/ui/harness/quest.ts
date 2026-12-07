@@ -1,6 +1,7 @@
 // "Wake your Daemon" played whole in the harness: the real quest's steps (content/branches.json), a fake client that
 // plans each step with its own card, runs it, signs in and proves it. Nothing talks to a server.
-import type { PlanCard } from "../../../core/runs/card";
+import { phasePercent, type PlanCard } from "../../../core/runs/card";
+import { ALTA_PART_PHASES } from "../../../core/runs/phases";
 import type { Host } from "../../../core/platform/platform";
 import { REF_HOSTS } from "../../../core/platform/platform";
 import type { RunView, Target, UnlockItem } from "../../ui-core/src/index";
@@ -20,7 +21,7 @@ export const CARDS: Record<string, PlanCard> = {
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
       { name: L("Its folders", "Ses dossiers"), what: L("in ~/Daemon", "dans ~/Daemon") },
     ],
-    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), progress: true, ways: ["page", "terminal"],
+    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), phases: ALTA_PART_PHASES.machine.map(p => ({ ...p })), ways: ["page", "terminal"],
     command: "openclaw setup --tools gh,jq,ripgrep --home ~/Daemon",
     undo: { how: "auto", text: L("Any time, from Settings.", "Quand tu veux, depuis les réglages.") },
   },
@@ -35,7 +36,7 @@ export const CARDS: Record<string, PlanCard> = {
       { name: L("The service", "Le service"), what: L("keeps it running", "le fait tourner") },
       { name: L("Transcription", "Transcription"), what: L("on this Mac", "sur ce Mac") },
     ],
-    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), progress: true, ways: ["page"],
+    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), phases: ALTA_PART_PHASES.mind.map(p => ({ ...p })), ways: ["page"],
   },
   name: {
     title: L("Name your Daemon", "Nomme ton Daemon"),
@@ -59,8 +60,13 @@ const HOLD_LOG = [
 export function questClient(o: { slow?: boolean; run?: "hold" | "fail" } = {}): FakeClient {
   let planned = "";
   const runStep: Record<string, string> = {};
-  const going = (id: string, p: number, label: string): RunView => ({ id, executor: "setup", state: "running", progress: { percent: p, label }, log: [{ at: "", msg: label }] });
-  const ok = (id: string): RunView => ({ id, executor: "setup", state: "ok", progress: { percent: 100 }, result: { ok: true } });
+  // A run going in the phase `at` of its step's card (its index), the percentage counted from the phases' weights.
+  const going = (id: string, step: string, at: number, label: string): RunView => {
+    const phases = (CARDS[step] ?? BASE_CARD).phases ?? [];
+    const ph = phases[Math.min(at, phases.length - 1)];
+    return { id, executor: "setup", state: "running", ...(ph ? { progress: { phase: ph.id, percent: phasePercent(phases, ph.id, 50) ?? 0 } } : {}), log: [{ at: "", msg: label }] };
+  };
+  const ok = (id: string): RunView => ({ id, executor: "setup", state: "ok", result: { ok: true } });
   const sc: Scenario = {
     plan: (t: Target, n) => {
       planned = "step" in t ? t.step : "";
@@ -76,10 +82,11 @@ export function questClient(o: { slow?: boolean; run?: "hold" | "fail" } = {}): 
         if (c.codes < 1) return live(n < 2 ? "link" : "code");
         return c.sinceCode <= 1 ? live("checking") : ok(id);
       }
-      if (o.run === "hold") return { id, executor: "setup", state: "running", progress: { percent: 42, label: "Installing Command line tools" }, log: HOLD_LOG };
+      // Held at 42 % in the second phase of the step's card: what the panel, the chip and the quest all say.
+      if (o.run === "hold") { const v = going(id, step, 1, ""); return { ...v, progress: v.progress && { ...v.progress, percent: 42 }, log: HOLD_LOG }; }
       if (o.run === "fail" && n >= 1) return { id, executor: "setup", state: "failed", log: [...HOLD_LOG, { at: "", msg: "curl: (6) Could not resolve host: github.com" }], result: { ok: false, changed: false, fails: [{ text: L("Couldn't download it: this Mac isn't reaching the internet.", "Téléchargement impossible : ce Mac n'atteint pas internet.")[new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en"] }], error: "curl: (6) Could not resolve host: github.com" } };
-      if (n < 1 * k) return going(id, 10, "Starting");
-      if (n < 2 * k) return going(id, 55, step === "base" ? "Installing Git and Python 3.13" : "Working");
+      if (n < 1 * k) return going(id, step, 1, "Starting");
+      if (n < 2 * k) return going(id, step, 2, step === "base" ? "Installing Git and Python 3.13" : "Working");
       return ok(id);
     },
     proofs: ["pass"],

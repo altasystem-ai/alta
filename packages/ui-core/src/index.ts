@@ -14,7 +14,7 @@ export { AltaError, SECRETS_COMING, clientOver, createAltaClient } from "./clien
 export type { AltaClient, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
-  createRunStore, failLines, planCardState, progressState, proofState, runEffects, runMachine,
+  createRunStore, failLines, planCardState, progressState, proofState, runEffects, runMachine, runNow,
 } from "./flows/run";
 export type { AgreementState, PlanCardState, ProgressState, ProofResult, ProofState, RunE, RunInput, RunPhase, RunS, RunStoreOptions, RunX } from "./flows/run";
 export { FIELD_STATES, VALUES_STATES, fieldProblem, fieldState, fieldsOf, formProblems, formState, planValues, sayProblem, shownField, startValues } from "./flows/values";

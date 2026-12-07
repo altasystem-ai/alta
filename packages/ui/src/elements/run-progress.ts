@@ -4,7 +4,7 @@
 import { reportLine } from "../../../../core/runs/card";
 import { isAllowedLink } from "../../../../core/runs/signin";
 import { cardText } from "../../../../core/runs/card";
-import { activity, activityPhrase, canUndo, failLines, progressState, runGlance, type ProgressState, type RunS, type StringKey } from "../../../ui-core/src/index";
+import { activity, activityPhrase, canUndo, failLines, progressState, runGlance, runNow, type ProgressState, type RunS, type StringKey } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { qrSvg } from "../qr";
 
@@ -56,10 +56,12 @@ export class AltaRunProgress extends AltaElement {
     fill.style.setProperty("--aui-progress", `${shown}%`);
     this.attr(bar, "aria-valuenow", known || state === "done" ? String(Math.round(shown)) : null);
     const line = this.node("line", "p");
-    // A known activity (a model downloading) first, even in a background job: it says how far it is.
-    const phrase = state === "running" ? activityPhrase(r) : null;
-    const said = phrase ? this.t(phrase.key, phrase.vars)
-      : state === "running" && s?.job ? (r?.progress?.label ? activity(r) || this.t("run.job") : this.t("run.job"))
+    // The phase going (the run's one state, the same the panel and the chip say), even in a background job; before
+    // the run names one, a known activity (a model downloading), else its last line.
+    const phase = state === "running" ? runNow(s, this.langOf).title : undefined;
+    const phrase = state === "running" && !phase ? activityPhrase(r) : null;
+    const said = phase ? phase : phrase ? this.t(phrase.key, phrase.vars)
+      : state === "running" && s?.job ? this.t("run.job")
       : state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : (state === "running" && activity(r)) || this.t(SAY[state]);
@@ -233,10 +235,12 @@ export class AltaRunProgress extends AltaElement {
     this.data("progress", going || state === "proving" ? (known ? "known" : "unknown") : null);
     this.data("job", s?.job ? true : null);
 
-    // What it says now: a waiting state in its words, else the known activity, else the state's sentence.
-    const phrase = state === "running" ? activityPhrase(r) : null;
+    // What it says now: a waiting state in its words, else the phase going, else the known activity, else the state's
+    // sentence.
+    const phrase = state === "running" && !g.now ? activityPhrase(r) : null;
     const said = state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
+      : state === "running" && g.now ? g.now
       : phrase ? this.t(phrase.key, phrase.vars) : state === "running" && s?.job ? this.t("run.job")
       : (state === "running" && g.line) || this.t(SAY[state]);
     const status = this.node("status", "span", null, { role: "status", "aria-live": "polite" });
