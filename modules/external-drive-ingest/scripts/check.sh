@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/check.sh [--link-dir DIR]   (workflow external-drive-ingest, alta-system/workflows)
+# scripts/check.sh [--link-dir DIR]   (module external-drive-ingest)
 # Read-only, offline. Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json present; every command executable and syntax clean (zsh -n / bash -n / Python compile in memory)
 #   - each ~/.local/bin/<command> is a symlink resolving to this clone's copy.

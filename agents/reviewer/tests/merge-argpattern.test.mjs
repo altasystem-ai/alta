@@ -3,7 +3,7 @@
 // OpenClaw matches argPattern (ECMAScript) against argv without argv[0], joined by single spaces; join() below does the same.
 // Card c1e3a431: the gate merges the reviewed commit by its full SHA, never a branch name.
 // Card c00758d1: one entry per checkout, -C fixed to {{os_repo}} (OS) or {{engine}} (engine runtime checkout).
-// Card 30381a0d (2026-11-29): a third entry, -C fixed to {{workflows}} (alta-system/workflows checkout), plus the
+// Card 30381a0d (2026-11-29): a third entry, -C fixed to {{workflows}} (the modules checkout, ~/alta_system/alta-os/modules), plus the
 // read-only entries for that checkout (tests/run.sh, agent-precommit.sh --scan-tree).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,8 +15,8 @@ const root = pjoin(dirname(fileURLToPath(import.meta.url)), "..");
 const approvals = JSON.parse(readFileSync(pjoin(root, "exec-approvals.json"), "utf8"));
 
 const REPO = "/Users/x/alta_system/{{OWNER_SLUG}}-system/{{OWNER_OS_REPO}}";
-const ENGINE = "/Users/x/alta_system/alta-system/os";
-const WORKFLOWS = "/Users/x/alta_system/alta-system/workflows";
+const ENGINE = "/Users/x/alta_system/alta-os/engine";
+const WORKFLOWS = "/Users/x/alta_system/alta-os/modules";
 // alta-bootstrap fills {{os_repo}}, {{engine}} and {{workflows}} with absolute paths before the entries reach the approvals store
 const render = (l) => l.replaceAll("{{os_repo}}", REPO).replaceAll("{{engine}}", ENGINE).replaceAll("{{workflows}}", WORKFLOWS);
 // each argPattern as one line `argPattern = '''<pattern>'''`, the form the checks below read
@@ -139,10 +139,10 @@ test("any other cwd is denied by every merge-gate entry (worktree, engine subfol
     "/Users/x/.local/share/worktrees/{{OWNER_OS_REPO}}/some-branch",
     "/Users/x/.local/share/worktrees/engine/some-branch",
     `${ENGINE}/tools`, `${ENGINE}-old`, `${ENGINE}/`, `${ENGINE}/..`, `${REPO}/..`, `${REPO}x`,
-    "/Users/x/alta_system/alta-system/install", "/tmp/engine", "engine", ".", "~/alta_system/alta-system/os",
-    `/Users/x/alta_system/alta-system/os ${ENGINE}`, `${ENGINE} -C /tmp/evil`,
+    "/Users/x/alta_system/alta-os", "/tmp/engine", "engine", ".", "~/alta_system/alta-os/engine",
+    `/Users/x/alta_system/alta-os/engine ${ENGINE}`, `${ENGINE} -C /tmp/evil`,
     "/Users/x/.local/share/worktrees/workflows-packages", "/Users/x/.local/share/worktrees/workflows/remarkable-v020",
-    `${WORKFLOWS}/briefing`, `${WORKFLOWS}-old`, `${WORKFLOWS}/`, `${WORKFLOWS}/..`, "workflows", "~/alta_system/alta-system/workflows",
+    `${WORKFLOWS}/briefing`, `${WORKFLOWS}-old`, `${WORKFLOWS}/`, `${WORKFLOWS}/..`, "workflows", "modules", "~/alta_system/alta-os/modules",
     `${WORKFLOWS} -C /tmp/evil`, `${WORKFLOWS} ${REPO}`, `${REPO} ${WORKFLOWS}`,
   ]) {
     assert.ok(!both(ok(repo)), `merge denied in ${repo}`);
@@ -207,7 +207,7 @@ test("workflows privacy scan: --scan-tree fixed to the checkout, link and resolv
     for (const a of ["", "--scan-tree", `--scan-tree ${REPO}`, `--scan-tree ${ENGINE}`, `--scan-tree ${WORKFLOWS}/`, `--scan-tree ${WORKFLOWS}/..`,
       `--scan-tree ${WORKFLOWS}-old`, `--scan-tree ${WORKFLOWS} x`, `--scan-tree ${WORKFLOWS}; push`, `--scan-tree ${WORKFLOWS} && id`,
       `--scan-tree ${WORKFLOWS}\nid`, "--scan-tree /tmp", "--scan-text", "--pre-push origin x", `--pre-push ${WORKFLOWS}`,
-      `x --scan-tree ${WORKFLOWS}`, "--scan-tree ~/alta_system/alta-system/workflows", `--scan-tree $(id)`])
+      `x --scan-tree ${WORKFLOWS}`, "--scan-tree ~/alta_system/alta-os/modules", `--scan-tree $(id)`])
       assert.doesNotMatch(a, re, a);
   }
 });

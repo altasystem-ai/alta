@@ -1,9 +1,8 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
 """Contract test of the `deliver` backends, version 1 (DELIVER.md): put and pull of every backend that declares
-`provides.deliver = 1` in its chart (chart.json, package.module), on fixtures. The remarkable package is the folder
-remarkable-tools next to this module, else a clone in $ALTA_PACKAGES (default ~/alta_system/alta-system/packages)
-named remarkable; the briefing workflow next to this one
-(<workflows checkout>/briefing); a missing one is a SKIP. No network, no device: a temp HOME with a fake
+`provides.deliver = 1` in its chart (chart.json, package.module), on fixtures. The remarkable backend is the module
+remarkable-tools next to this one, the briefing hook the module briefing next to this one
+(<modules dir>/briefing); a missing one is a SKIP. No network, no device: a temp HOME with a fake
 rmapi and a fake rmc for the reMarkable, a temp iCloud Drive root and a fake brctl for the iPad. Also checks the
 optional BRIEFING_DELIVERY_TARGET hook of briefing-render.sh (briefing workflow) (default path unchanged) when Chrome is
 installed. Needs ~/.local/share/rmc-venv/bin/python (pymupdf) for the fixtures and the page diff; without it those
@@ -15,11 +14,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 REAL_HOME = os.path.expanduser("~")
 VENV_PY = os.path.join(REAL_HOME, ".local/share/rmc-venv/bin/python")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-PKGS = os.path.expanduser(os.environ.get("ALTA_PACKAGES") or "~/alta_system/alta-system/packages")
-CHECKOUT = os.path.dirname(REPO)   # <workflows checkout>/ipad
-_RM_INREPO = os.path.join(CHECKOUT, "remarkable-tools")
-MOD = lambda m: REPO if m == "ipad" else (_RM_INREPO if m == "remarkable" and os.path.isdir(_RM_INREPO)
-                                          else os.path.join(os.path.dirname(REPO) if m == "briefing" else PKGS, m))
+CHECKOUT = os.path.dirname(REPO)   # <modules dir>, holding ipad, briefing, remarkable-tools
+MOD = lambda m: os.path.join(CHECKOUT, {"remarkable": "remarkable-tools"}.get(m, m))
 RM = os.path.join(MOD("remarkable"), "rm-deliver")
 IPAD = os.path.join(REPO, "ipad-deliver")
 RENDER = os.path.join(MOD("briefing"), "briefing-render.sh")
@@ -332,7 +328,7 @@ def main():
         if os.access(RM, os.X_OK):
             test_remarkable(tmp, pdf, venv_ok)
         else:
-            skip("remarkable backend", f"no package clone at {MOD('remarkable')}")
+            skip("remarkable backend", f"no module at {MOD('remarkable')}")
         test_ipad(tmp, pdf, venv_ok)
         if "--no-render" in sys.argv[1:]:
             skip("briefing-render hook", "--no-render")

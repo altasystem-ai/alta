@@ -25,9 +25,8 @@ rm -f "$P"; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --hea
 [ $NOUP = 1 ] && { echo "NOUPLOAD would put to $F" >&2; echo "$P"; exit 0; }
 DT="${BRIEFING_DELIVERY_TARGET:-remarkable}"
 if [ "$DT" != remarkable ]; then
-  # backend module: a sibling workflow (<workflows checkout>/<id>, e.g. ipad), else a package clone
-  # (${ALTA_PACKAGES_DIR:-~/alta_system/alta-system/packages}/<id>, e.g. remarkable's rm-deliver)
-  TD="${0:A:h:h}/$DT"; [ -f "$TD/chart.json" ] || TD="${ALTA_PACKAGES_DIR:-$HOME/alta_system/alta-system/packages}/$DT"; DS=""
+  # backend module: a sibling module (<modules dir>/<id>, e.g. ipad or remarkable-tools)
+  TD="${0:A:h:h}/$DT"; DS=""
   if [[ "$DT" =~ '^[a-z0-9][a-z0-9-]{0,40}$' ]] && [ -f "$TD/chart.json" ]; then
     DS=$(/usr/bin/python3 -I -c 'import json,re,sys
 m=((json.load(open(sys.argv[1])).get("package") or {}).get("module") or {})

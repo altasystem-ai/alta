@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--skills-dir DIR] [--no-skills] [--no-pages]   (workflow rhythms, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--skills-dir DIR] [--no-skills] [--no-pages]   (module rhythms)
 #
 # Idempotent installer, run from the folder rhythms:
 #   engine  the clock is the Engine's: ~/.local/bin/alta-rhythm (linked at S4). Missing: FAIL (Engine too old), nothing

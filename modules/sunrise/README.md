@@ -1,7 +1,7 @@
 # sunrise (workflow)
 
-Sunrise and sunset for the next wake-up at the owner's current place. Workflow `sunrise` of alta-system/workflows (formerly the tool repo `alta-system/tools/sunrise`, retired),
-MANIFEST module `sunrise`. The morning and bedtime briefs and the morning podcast print its line.
+Sunrise and sunset for the next wake-up at the owner's current place. Module `sunrise`
+(`~/alta_system/alta-os/modules/sunrise`), MANIFEST module `sunrise`. The morning and bedtime briefs and the morning podcast print its line.
 
 ## Interface
 | Item | Value |
@@ -30,8 +30,7 @@ The module's chart (`chart.json`) declares one value: `node`, the OpenClaw node 
 `ALTA_TOOL_DIRS=<clone parent> alta-hook check sunrise`. No value (or no `alta-hook`): the cached place only.
 
 ## Install
-It ships as the folder `sunrise/` (the client's clone of alta-system/workflows, pinned by the `alta-system/workflows`
-entry of the owner's `alta.lock`). From that folder:
+It ships as the module folder `~/alta_system/alta-os/modules/sunrise/`, installed by the app. From that folder:
 
 ```
 scripts/install.sh --dry-run     # show what it would do

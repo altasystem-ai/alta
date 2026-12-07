@@ -1,9 +1,9 @@
-# remarkable (workflow remarkable of alta-system/workflows)
+# remarkable (module remarkable)
 
 The Alta side of the reMarkable. The device pipe (`rm-watch.py`, `rm-pull-annotations.py`, `rm-redraw.py`,
 `rm-append-lines.py`, `rm-write-queue.py`, `rm-new-notebook.py`, `rm-send.py`, `rm-deliver`) is the standalone package
-`alta-system/packages/remarkable` (R-058: no OpenClaw, no Alta paths), pinned in the owner's `alta.lock`. This
-workflow adds:
+in the module `remarkable-tools` (`~/alta_system/alta-os/modules/remarkable-tools`; R-058: no OpenClaw, no Alta paths). This
+module adds:
 
 - skills `remarkable` (send, pull, create) and `remarkable-redraw` (tagged sketch to clean diagram);
 - `remarkable-night-writes.sh`: `rm-write-queue.py apply --report-dir <OpenClaw workspace>/memory`, run by the

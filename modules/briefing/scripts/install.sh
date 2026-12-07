@@ -1,11 +1,11 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR] [--no-skills] [--skills-dir DIR]   (workflow briefing, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR] [--no-skills] [--skills-dir DIR]   (module briefing)
 #
 # Idempotent installer, run from the folder briefing (the Engine; the OS repo until
 # the flip):
-#   link    ~/.local/bin/<cmd> -> <this checkout>/alta-system/workflows/briefing/<cmd> for each command of CMDS
+#   link    ~/.local/bin/<cmd> -> <modules dir>/briefing/<cmd> (~/alta_system/alta-os/modules/briefing) for each command of CMDS
 #             KEEP    already linked here
-#             RELINK  a symlink to another path (the retired package clone packages/briefing, or OS repo tools/): re-pointed
+#             RELINK  a symlink to another path (not this module's copy, or dangling): re-pointed
 #             ARCHIVE a regular file: moved to ~/.local/share/archive/<date>/briefing/ first (never deleted)
 #             LINK    no entry yet
 #   retire  ~/.local/bin/briefing-hook (the package's wrapper; callers use alta-hook now): moved to the archive
@@ -18,7 +18,7 @@
 # failed, 2 = bad usage.
 set -euo pipefail
 ROOT=${0:A:h:h}
-CHECKOUT=${ROOT:h}   # the alta-system/workflows checkout
+CHECKOUT=${ROOT:h}   # the modules dir (~/alta_system/alta-os/modules)
 ENGINE=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' ${ALTA_SYSTEM_TOML:-$HOME/.config/alta/system.toml} 2>/dev/null | head -1)}; ENGINE=${~ENGINE}
 [[ -z $ENGINE && -L $HOME/.local/bin/alta-hook ]] && ENGINE=${${:-$HOME/.local/bin/alta-hook}:A:h:h:h}   # <engine>/scripts/run/alta-hook
 ID=briefing

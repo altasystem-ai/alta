@@ -45,8 +45,8 @@ t "check FAILs on a broken config" eval 'PEOPLE_DIGEST_CONFIG=$T/owner/bad.json 
 t "without config dear_names is off" eval 'out=$(HOME=$T/empty PEOPLE_DIGEST_CONFIG=$T/none.json /usr/bin/python3 -I -c "import runpy; print(len(runpy.run_path(\"$ROOT/people-digest.py\")[\"parse_dear\"]()))") && [[ $out == 0 ]]'
 t "watch-list accept writes to the configured watch list only" eval 'nd --watchlist-accept "Alice Martin" --relation amie >/dev/null && grep -q "Alice Martin" $T/owner/wl.md && [[ ! -e $H/.openclaw ]]'
 # link transitions
-mkdir -p $T/os/tools/people-digest && cp $ROOT/people-digest.py $T/os/tools/people-digest/ && ln -sfn $T/os/tools/people-digest/people-digest.py $L
-t "check WARNs (exit 0) on the pre-extraction link" eval 'out=$(chk) && [[ $out == *"WARN"*"pre-extraction"* ]]'
+mkdir -p $T/stale/people-digest && cp $ROOT/people-digest.py $T/stale/people-digest/ && ln -sfn $T/stale/people-digest/people-digest.py $L
+t "check FAILs on a link to another copy" eval 'out=$(chk); [[ $? -ne 0 && $out == *"FAIL $L resolves to"* ]]'
 t "install re-points it" eval 'out=$(inst) && [[ $out == *RELINK* ]] && [[ ${L:A} == $ROOT/people-digest.py ]]'
 rm $L; print 'old copy' > $L
 t "install archives a regular file, never deletes it" eval 'inst >/dev/null && [[ -L $L ]] && ls $H/.local/share/archive/*/people-digest/people-digest.py.* >/dev/null'

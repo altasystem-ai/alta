@@ -93,7 +93,7 @@
       "packages": {
         "remarkable-tools": {
           "version": ">=0.2, <0.3",
-          "via": "~/.local/bin/rm-*.py, rm-deliver (scripts/install.sh of the package clone)"
+          "via": "~/.local/bin/rm-*.py, rm-deliver (scripts/install.sh of the module remarkable-tools)"
         }
       },
       "workflows": {},

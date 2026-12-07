@@ -256,7 +256,7 @@ motion      --aui-dur-*, --aui-ease-*   (section 5)
 `galaxy` is written as **aliases to the game's existing variables** with fallbacks:
 `--aui-color-accent: var(--accent, #f80); --aui-color-surface: var(--panel, #111); --aui-condition-ready: var(--q-proof, var(--ok, #6c6)); …`
 So the three universes keep dressing the components through `skin.css` with no change, and the theme also works
-outside the game. `alta` takes its values from the Alta System design system (`~/alta_system/alta-system/os`, read
+outside the game. `alta` takes its values from the Alta System design system (`~/alta_system/alta-os/engine`, read
 only: values are copied into `themes/alta.css` with the source file and date in a comment).
 
 ### 4.3 How a developer changes the look: four levels

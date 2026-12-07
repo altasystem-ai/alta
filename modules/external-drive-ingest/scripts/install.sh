@@ -1,7 +1,7 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR]   (workflow external-drive-ingest, alta-system/workflows)
+# scripts/install.sh [--dry-run] [--link-dir DIR]   (module external-drive-ingest)
 #
-# Idempotent installer, run from the folder external-drive-ingest (the alta-system/workflows clone).
+# Idempotent installer, run from the module folder external-drive-ingest (~/alta_system/alta-os/modules/external-drive-ingest).
 # For each command of the tool:
 #   link   ~/.local/bin/<command> -> <this clone>/<command>
 #            KEEP    already linked here

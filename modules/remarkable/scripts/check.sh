@@ -1,14 +1,14 @@
 #!/bin/zsh
-# scripts/check.sh [--link-dir DIR]   (workflow remarkable, alta-system/workflows)
+# scripts/check.sh [--link-dir DIR]   (module remarkable)
 # Read-only, offline. Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json, skills and remarkable-night-writes.sh present, syntax clean
 #   - ~/.local/bin/remarkable-night-writes.sh links to this checkout's copy (or the runtime / other Alta checkout's);
 #     not linked yet from a linked worktree = WARN (new at merge)
-#   - the remarkable package is linked (~/.local/bin/rm-deliver into a packages/remarkable clone) and its check passes
-#     (scripts/check.sh --no-selftest of that clone); still on the retired OS repo copy tools/remarkable = WARN (transition)
+#   - the remarkable package is linked (~/.local/bin/rm-deliver into the module remarkable-tools) and its check passes
+#     (scripts/check.sh --no-selftest of that module)
 set -uo pipefail
 ROOT=${0:A:h:h}
-CHECKOUT=${ROOT:h}   # the alta-system/workflows checkout
+CHECKOUT=${ROOT:h}   # the modules dir
 _common=$(env -u GIT_DIR -u GIT_WORK_TREE git -C $ROOT rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 RT=""; [[ $_common == */.git && ${_common:h:A} != ${CHECKOUT:A} ]] && RT=${_common:h:A}
 ALT=()
@@ -45,15 +45,13 @@ for c in $CMDS; do
 done
 
 d=$LINKDIR/rm-deliver
-if [[ -L $d && -e $d && ( ${d:A} == */remarkable-tools/rm-deliver || ${d:A} == */packages/remarkable/rm-deliver ) ]]; then
+if [[ -L $d && -e $d && ${d:A} == */remarkable-tools/rm-deliver ]]; then
   pkg=${d:A:h}
   ok "package remarkable linked ($pkg)"
   if out=$(zsh $pkg/scripts/check.sh --link-dir $LINKDIR --no-selftest 2>&1); then ok "package check ($(print -r -- $out | tail -1))"
   else fail "package check: $(print -r -- $out | grep -m3 FAIL | tr '\n' ' ')"; fi
-elif [[ -L $d && -e $d && ${d:A} == */tools/remarkable/rm-deliver ]]; then
-  warn "package remarkable not switched yet: $d still resolves to the retired copy ${d:A}; run scripts/install.sh of the pinned clone ~/alta_system/alta-system/packages/remarkable (>= v0.2.0)"
 else
-  fail "package remarkable not linked: $d does not resolve into a packages/remarkable clone (run its scripts/install.sh)"
+  fail "package remarkable not linked: $d does not resolve into the module remarkable-tools (run ${CHECKOUT}/remarkable-tools/scripts/install.sh)"
 fi
 print "END fail=$fails"
 (( fails == 0 ))

@@ -15,8 +15,8 @@ Read `SOUL.md`, then the charter `{{agents}}/architect/ARCHITECT.md`.
 ## Offer a workflow (improve wakes)
 When the improve loop sees the owner ask main for the same kind of thing three times or more (a report, a
 conversion, a sync), I propose turning it into a workflow: one short message to the owner saying what it would do
-and how often, and, on "yes", a plan in `architect/plans/` and a card for main. A workflow that already exists in
-alta-system/workflows is offered as is (`alta-step modules apply --with <id>`), not rebuilt.
+and how often, and, on "yes", a plan in `architect/plans/` and a card for main. A workflow that already exists as a module in
+`~/alta_system/alta-os/modules` is offered as is (`alta-step modules apply --with <id>`), not rebuilt.
 Offer rules (same for every core agent): an offer is a suggestion, never pushed. One offer per wake at most, the
 same offer at most once every 7 days, never again after a clear "no" (until the owner brings it up). Each ask is noted
 as a comment on my one open offers card (`blocked`, `wait:{{owner_slug}}`, P3, label `src:<me>`, title "<me> · offers"),

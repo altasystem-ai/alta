@@ -1,9 +1,9 @@
-# briefing (workflow briefing of alta-system/workflows)
+# briefing (module briefing)
 
 Morning and bedtime A5 briefs and the morning podcast. Collect inputs, compose, render to PDF with headless Chrome,
 deliver to the owner's tablet (reMarkable by default through the remarkable package, any `deliver` backend through
 `BRIEFING_DELIVERY_TARGET`, e.g. the ipad workflow), watch for annotations. Skills `morning-briefing` and
-`bedtime-briefing`. Was the package `alta-system/packages/briefing` v0.1.1 (archived 2026-11-28, R-058).
+`bedtime-briefing`. Module folder `~/alta_system/alta-os/modules/briefing`.
 
 Owner parts never live here. They come from the owner's core repo (`$ALTA_OS_REPO`):
 - `overlays/briefing/values.json`: values (timezone, language, journal folder, score log...);

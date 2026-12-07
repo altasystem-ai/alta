@@ -1,17 +1,16 @@
 #!/bin/zsh
-# scripts/check.sh [--link-dir DIR] [--no-selftest]   (workflow briefing, alta-system/workflows)
+# scripts/check.sh [--link-dir DIR] [--no-selftest]   (module briefing)
 # Read-only, offline. Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json present; each command executable and parses (python compile / zsh -n)
 #   - each ~/.local/bin/<cmd> is a symlink resolving to this checkout's copy. From a linked worktree, a link to the
 #     runtime checkout's copy is OK too (R-051); so is a link to the other Alta checkout's copy (Engine or OS repo,
-#     from ALTA_ENGINE / ALTA_OS_REPO / system.toml). A link still on the retired package clone
-#     (packages/briefing) or OS repo tools/ is a WARN: run scripts/install.sh.
+#     from ALTA_ENGINE / ALTA_OS_REPO / system.toml). A link to any other copy is a FAIL: run scripts/install.sh.
 #   - no ~/.local/bin/briefing-hook left (retired package wrapper)
 #   - fillers: each hook command of <core>/overlays/briefing/hooks.json links to <core>/overlays/briefing/hooks/<name>
 #   - tests/selftest.sh (temp HOME, no network), unless --no-selftest
 set -uo pipefail
 ROOT=${0:A:h:h}
-CHECKOUT=${ROOT:h}   # the alta-system/workflows checkout
+CHECKOUT=${ROOT:h}   # the modules dir (~/alta_system/alta-os/modules)
 ENGINE=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' ${ALTA_SYSTEM_TOML:-$HOME/.config/alta/system.toml} 2>/dev/null | head -1)}; ENGINE=${~ENGINE}
 [[ -z $ENGINE && -L $HOME/.local/bin/alta-hook ]] && ENGINE=${${:-$HOME/.local/bin/alta-hook}:A:h:h:h}   # <engine>/scripts/run/alta-hook
 _common=$(env -u GIT_DIR -u GIT_WORK_TREE git -C $ROOT rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
@@ -52,8 +51,6 @@ for c in $CMDS; do
     elif [[ ${link:A} == ${src:A} ]]; then ok "$link -> $src"
     elif [[ -n $RT && ${link:A} == $RT/$ID/$c ]]; then ok "$link -> ${link:A} (runtime checkout; this is a linked worktree)"
     elif [[ ${link:A} == */$ID/$c ]] && (( ${ALT[(Ie)${link:A:h:h}]} )); then ok "$link -> ${link:A} (Engine or OS repo checkout)"
-    elif [[ ${link:A} == */packages/$ID/$c || ${link:A} == */tools/$ID/$c || ${link:A} == */tools/morning-podcast/$c ]]; then
-      warn "$link still resolves to the retired copy ${link:A}; run scripts/install.sh"
     else fail "$link resolves to ${link:A}, not to $src (scripts/install.sh)"; fi
   elif [[ -e $link ]]; then fail "$link is a regular file (scripts/install.sh archives it and links)"
   else fail "$link missing (scripts/install.sh)"; fi

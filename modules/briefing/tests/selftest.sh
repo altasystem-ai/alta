@@ -1,5 +1,5 @@
 #!/bin/zsh
-# tests/selftest.sh (workflow briefing of alta-system/workflows): offline, temp HOME, fake owner. Exit 1 on any failure.
+# tests/selftest.sh (module briefing): offline, temp HOME, fake owner. Exit 1 on any failure.
 #   1. briefing-selftest.sh: hook points of both collects (good, failing, slow, out-of-contract, missing hooks) and the
 #      brief composer (section D)
 #   2. alta-hook of this checkout finds the module's chart.json (value default with an empty owner registry)
