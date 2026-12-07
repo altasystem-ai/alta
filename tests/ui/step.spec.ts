@@ -38,7 +38,7 @@ test.describe("plan card", () => {
       if (state === "planning") await expect(card).toHaveAttribute("aria-busy", "true");
       if (state === "blocked") await expect(card.getByRole("alert")).toContainText("12 GB");
       if (state === "missing") await expect(card.getByRole("button", { name: "Install it first" })).toBeVisible();
-      if (state === "error") await expect(card.getByRole("button", { name: "Read the plan again" })).toBeVisible();
+      if (state === "error") await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
       if (state === "stale") await expect(card.getByRole("button", { name: "Install" })).toHaveCount(0);
     });
   }
