@@ -145,6 +145,10 @@ describe("the main agent (kind system only)", () => {
     expect(rules({ ...c, main: { name: "$awake" } })).toEqual(["chart.main-name"]);
     expect(rules({ ...os(), main: { name: "Nova" } })).toEqual(["chart.main-name"]);
     expect(rules({ ...os(), main: "Nova" })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: { name: { fr: "Nova" } } })).toEqual(["chart.main-name"]);
+    expect(errorsOf({ ...os(), main: { name: { en: "Nova" } } })).toEqual([]);
+    const own = os(); own.parts.push({ ...own.parts[0], id: "main", requires: undefined });
+    expect(rules(own)).toContain("chart.main-kind");
     expect(rules({ ...os(), main: { name: "$name", model: "need:mind" } })).toEqual(["chart.unknown-key"]);
   });
 });

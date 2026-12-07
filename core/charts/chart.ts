@@ -735,6 +735,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   });
 
   // ---- the main agent (kind system only): the runtime's own, described, never created nor removed
+  if (kindOk && c.kind === "system" && Array.isArray(c.parts) && c.parts.some(p => p?.id === "main"))
+    say("chart.main-kind", "parts", "the part id main is the part a system chart's main generates: choose another id");
   if (c.main !== undefined) {
     if (kindOk && c.kind !== "system") say("chart.main-kind", "main", `only a system chart describes the runtime's main agent; a ${c.kind} chart declares its own agents (agents)`);
     else if (!isObj(c.main)) say("chart.main-name", "main", "an object: { \"name\": \"$<value>\" }");
@@ -743,10 +745,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       const n = (c.main as MainAgent).name;
       if (typeof n === "string") {
         const r = refOf(n);
-        if (!r) say("chart.main-name", "main.name", `${n}: a reference is "$" and a value id, as the whole string; or a name in English and French`);
+        if (!r) say("chart.main-name", "main.name", `${n}: a reference is "$" and a value id, as the whole string; or a name with English ({ "en": … })`);
         else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
         else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
-      } else if (n !== undefined && !bothLangs(n)) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name in English and French");
+      } else if (n !== undefined && !(isObj(n) && typeof n.en === "string" && !!n.en.trim())) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name with English ({ \"en\": … })");
     }
   }
 

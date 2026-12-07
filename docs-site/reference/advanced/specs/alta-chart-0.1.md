@@ -852,7 +852,7 @@ Rules:
 - A closed object: `name` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
   shape later, such as `model: "need:<id>"` (the mind the main agent thinks with), without breaking a chart.
 - `name` is a reference `"$<id>"` to one value of kind `text` (`chart.main-name`; an unknown id is `chart.ref-unknown`),
-  or a Text. The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
+  or a Text with English. The part id `main` is reserved in a system chart (`chart.main-kind`). The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
 - `main` **generates a part** (like a bound need generates `bind-need-<id>`): `main` (step `part-main`), the executor
   `agent.render-main { name: "$name" }`, which is the bound runtime's verb `agent.render { agent: "main", name }`
   ([alta-runtime-0.1](alta-runtime-0.1) §3) and nothing else. It comes right after the part that sets the main
@@ -1354,8 +1354,8 @@ object accepts.
 | `chart.ref-kind` | the value's kind does not fit the argument |
 | `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have |
 | `chart.range` | a version range that is not in the grammar |
-| `chart.main-kind` | `main` on a chart that is not of kind `system` |
-| `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text nor a reference to one text value |
+| `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
+| `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
 | `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
