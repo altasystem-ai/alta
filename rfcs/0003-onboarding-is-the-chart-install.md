@@ -376,7 +376,9 @@ A mind bound to `claude` or `codex` is bound into the runtime by the generated p
 (`runtime.bind`). A **local** mind has no such part: the runtime is set to the local model by the engine's part
 `mind` (`setup.alta-apply { part: "mind", model: "local" }`) when it pulls the model, not by `runtime.bind`. On a
 runtime other than OpenClaw the local mind therefore depends on that part, not on the adapter. A later change can move
-it to `bind { kind: "mind", provider: "local" }` without changing any step id.
+it to `bind { kind: "mind", provider: "local" }` without changing any step id. Done since: every mind goes through
+`part-bind-need-<id>` (`runtime.bind`), the local one included, proven by `model { mind: "need:<id>" }`; a new provider
+makes the bind and the part `mind` steps to do again (alta-chart §4a, "What a binding adds").
 
 **The runtime chart.** `alta-os` requires the chart `runtime-openclaw` (`requires.charts`). In this round the
 behaviour stays: the part `machine` installs the runtime and writes the runtime chart's release, so the step

@@ -16,7 +16,7 @@ import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
 import { sources } from "./sources.mjs";
-import { chartFragments, fromChart, installed } from "./lib/releases.mjs";
+import { chartFragments, fromChart, installed, readyCharts } from "./lib/releases.mjs";
 import { core } from "./lib/core.mjs";
 
 const F = await core("quests/from.ts");
@@ -107,12 +107,14 @@ export async function quests() {
   // A chart a quest's `from` renders is installed by those quests, not by its generated install quest.
   const host = describeHost();
   const played = new Set(F.fromQuests(g).keys());
-  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
+  // A Ready release changes a need only by a new revision: its need steps come with no "change" (RFC 0003 §7).
+  const ready = DEMO && !CAPS.install ? new Set() : await readyCharts();
+  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played, ready), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
   // value steps it plays write the release, and the steps it serves next read it back.
-  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install }));
+  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install, ready }));
   return { w, g, gameSource, frags, charts };
 }
 

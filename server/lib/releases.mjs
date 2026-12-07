@@ -403,6 +403,22 @@ async function isReady(id) {
   return true;
 }
 
+/**
+ * The installed charts with needs whose release is Ready (isReady): their need steps are rendered with no "change"
+ * (an answer is then changed by a new revision, never by POST /api/charts/answer). Read only; cached for 5 s per state
+ * of the releases (the game reads it on every poll).
+ */
+let readyMemo = { key: "", at: 0, ids: new Set() };
+export async function readyCharts() {
+  const ids = Object.keys(installed()).filter(id => { const r = release(id); return r && !r.removing && r.bindings && Object.keys(r.bindings).length; });
+  const key = JSON.stringify(ids.map(id => { const r = release(id); return [id, r.revision, r.bindings, r.valuesDigest]; }));
+  if (readyMemo.key === key && Date.now() - readyMemo.at < 5000) return readyMemo.ids;
+  const out = new Set();
+  for (const id of ids) if (await isReady(id)) out.add(id);
+  readyMemo = { key, at: Date.now(), ids: out };
+  return out;
+}
+
 /** Merges answers into the engine's answers file (the owner profile), mode 600, atomic. Plain words only. */
 function writeOwner(fields) {
   const file = answersPath();
@@ -528,15 +544,16 @@ export function forget(id) {
 /**
  * A chart a quest's `from` names (RFC 0003 §4), and how to render it here: an installed chart from its release (its
  * values and bindings), else the chart of the catalog with the player's bindings. `demo`: the catalog only, nothing
- * of the player's read. Undefined when the server has no chart of that id.
+ * of the player's read. `ready`: the charts whose release is Ready (readyCharts). Undefined when the server has no
+ * chart of that id.
  */
-export function fromChart(id, host, { demo = false } = {}) {
+export function fromChart(id, host, { demo = false, ready = new Set() } = {}) {
   const r = demo ? null : release(id);
   const kept = r && readJson(join(r.folder, "chart.json"));
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}) } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}) } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
@@ -568,14 +585,14 @@ function ownRuntime(c, have) {
  * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
  * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
  */
-export function chartFragments(host, played = new Set()) {
+export function chartFragments(host, played = new Set(), ready = new Set()) {
   const have = installed(), out = [], src = sources();
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

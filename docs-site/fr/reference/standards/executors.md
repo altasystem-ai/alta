@@ -26,7 +26,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | carte de plan | macos, linux | non |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | carte de plan | macos | non |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
-| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" \| "codex" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider. | carte de plan | macos, linux | oui |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again. | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
 | [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | carte de plan | macos, linux | oui |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | carte de plan | macos, linux | oui |
@@ -194,12 +194,12 @@ Aucun argument : écris `"args": {}`.
 
 ## `runtime.bind` {#runtime-bind}
 
-Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" | "codex" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider.
+Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `kind` | choice | `mind` | oui |
-| `provider` | choice | `claude`, `codex` | oui |
+| `provider` | choice | `claude`, `codex`, `local` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool · **Progression** oui
 
