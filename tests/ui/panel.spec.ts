@@ -102,6 +102,49 @@ test("a run that fails: one sentence, nothing was changed, Try again, and what t
   await expect(term.locator('[data-part="line"]').last()).toHaveText("curl: (6) Could not resolve host: github.com");
 });
 
+test("a run that ended: the chip leaves Working; a proof that cannot be read here asks, with Check again", async ({ page }) => {
+  await open(page, "at=connect-claude&run=unverifiable");
+  await rail(page).getByRole("button", { name: "Connect", exact: true }).click();
+  const chip = rail(page).locator('[data-part="run-chip"]');
+  await expect(chip).toBeVisible();
+  // The run ended: its proof is being read, the chip says so (never "Working…" at 100 %).
+  await expect(chip.locator('[data-part="chip-line"]')).toHaveText("Done. Checking it worked…", { timeout: 8000 });
+  await expect(chip.locator('[data-part="chip-line"]')).not.toHaveText(/Working/);
+  // Read again a few times, then said: the panel opens on the step, the chip is gone, Check again is there.
+  await expect(rail(page)).toHaveAttribute("data-need", "input", { timeout: 15_000 });
+  await expect(rail(page)).toHaveAttribute("data-panel", "open");
+  await expect(chip).toHaveCount(0);
+  const proof = rail(page).locator('[data-aui="proof-badge"]');
+  await expect(proof).toHaveAttribute("data-state", "unverifiable");
+  await expect(proof).toContainText("Cannot be checked here");
+  await proof.getByRole("button", { name: "Check again" }).click();
+  await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
+});
+
+test("a step with a field: one button, the action's; it says what to fill, then agrees", async ({ page }) => {
+  await open(page, "at=name&seal=0");
+  const brief = rail(page).locator('[data-part="brief"]');
+  const buttons = () => brief.getByRole("button").filter({ visible: true }).allInnerTexts();
+  await expect(brief.locator('[data-part="action"]')).toHaveText("Fill in the field first");
+  expect(await buttons()).toEqual(["Fill in the field first"]);
+  // Pressed while the field is empty (it says it cannot agree yet, and still answers): the field says what it needs
+  // and takes the focus.
+  await expect(brief.locator('[data-part="action"]')).toHaveAttribute("aria-disabled", "true");
+  await brief.locator('[data-part="action"]').click({ force: true });
+  await expect(brief.locator('[data-part="field"]')).toHaveAttribute("data-state", "invalid");
+  await page.keyboard.type("Nova");
+  await expect(brief.locator("alta-plan-card")).toHaveAttribute("data-state", "planned");
+  expect(await buttons()).toEqual(["Give this name", "Details"]);
+  // Typing again: the plan follows the field; the same one button, no other one meanwhile.
+  await page.keyboard.type("h");
+  const now = await brief.evaluate(b => ({ state: b.querySelector("alta-plan-card")?.getAttribute("data-state"), buttons: [...b.querySelectorAll("button")].filter(x => x.checkVisibility()).map(x => x.textContent) }));
+  expect(now.state).toBe("stale");
+  expect(now.buttons.filter(t => t !== "Details")).toEqual(["Give this name"]);
+  await expect(brief.locator("alta-plan-card")).toHaveAttribute("data-state", "planned");
+  await brief.getByRole("button", { name: "Give this name" }).click();
+  await expect(rail(page)).toHaveAttribute("data-panel", "sealing", { timeout: 10_000 });
+});
+
 test("the seal: a step proven shows it, then closes; what the next step asks opens after it", async ({ page }) => {
   await open(page, "at=base&seal=0");
   await install(page).click();
