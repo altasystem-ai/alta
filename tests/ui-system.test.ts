@@ -1,54 +1,102 @@
 // The System view of @altasystem/ui-core (packages/ui-core/src/flows/system.ts): the items of an alta.system/1
 // document (the core's shapes, core/system/document.ts) and of the catalog, their two states, groups and actions, what
-// runs outside any chart; the demo source (the standard's example, valid by checkSystem), the server's source and the
-// switch from the demo to the server as soon as GET /api/system answers.
+// runs outside any chart; words for every value; the demo source (the demo world's document as it is), the server's
+// source and the switch from the demo to the server as soon as GET /api/system answers.
 import { describe, expect, it } from "vitest";
 import {
-  CONDITION_STATES, HEALTH_MARK, HEALTH_STATUSES, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_TABS, checkSystem, hasKey, itemOf,
-  liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems,
+  CONDITION_STATES, HEALTH_MARK, HEALTH_STATUSES, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_STALE_MINUTES, SYSTEM_TABS, checkSystem,
+  hasKey, isStale, itemOf, liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems, todoObject,
 } from "../packages/ui-core/src/index";
-import { DEMO_CATALOG, DEMO_SYSTEM, DEMO_SYSTEM_OBSERVED, systemDemo } from "../packages/ui-core/src/testing/fake-client";
-import { HEALTH_STATUSES as CORE_HEALTH, SYSTEM_FORMAT } from "../core/system/document";
-import example from "../examples/system/system.json";
+import { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
+import { HEALTH_STATUSES as CORE_HEALTH, REPAIR_RESULTS, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS } from "../core/system/document";
+import { REPAIR_KIND_IDS } from "../core/charts/repairs";
+import { en } from "../packages/ui-core/src/strings/en";
+import { fr } from "../packages/ui-core/src/strings/fr";
+import demoDoc from "../content/demo/system.demo.json";
 
 const view = () => systemView(DEMO_SYSTEM, DEMO_CATALOG);
-const K = (kind: string, id: string) => `mac-mini/morning-brief/${kind}/${id}`;
+const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
 
-describe("the demo: the standard's example", () => {
-  it("is valid by checkSystem, as it is and before the runtimes observe", () => {
-    expect(checkSystem(example)).toEqual([]);
-    expect(checkSystem(DEMO_SYSTEM_OBSERVED)).toEqual([]);
+describe("the demo: the demo world's document, as it is", () => {
+  it("is content/demo/system.demo.json unchanged, valid by checkSystem", () => {
+    expect(DEMO_SYSTEM).toEqual(demoDoc);
     expect(checkSystem(DEMO_SYSTEM)).toEqual([]);
   });
   it("the shapes are the core's, re-exported", () => {
     expect(HEALTH_STATUSES).toBe(CORE_HEALTH);
   });
-  it("before the runtimes observe, agents, skills and automations are not read yet (sync and health unknown)", () => {
-    for (const r of DEMO_SYSTEM.releases) for (const o of r.objects) {
-      if (["agent", "skill", "automation"].includes(o.kind)) expect([o.sync, o.health]).toEqual(["unknown", "unknown"]);
-    }
-    expect(itemOf(view(), K("automation", "morning-brief"))).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved", group: "installed" });
-    expect(itemOf(systemView(DEMO_SYSTEM_OBSERVED, DEMO_CATALOG), K("automation", "morning-brief"))).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", group: "todo" });
+  it("its catalog is the charts' own: every installed chart in it, at its version, and two only available", () => {
+    for (const r of DEMO_SYSTEM.releases) expect(DEMO_CATALOG.find(c => c.id === r.chart)).toMatchObject({ version: r.version, installed: r.version });
+    expect(DEMO_CATALOG.filter(c => !c.installed).map(c => c.id)).toEqual(["local-voice", "people-digest"]);
+    expect(DEMO_CATALOG.find(c => c.id === "alta-os")!.agents!.at(-1)).toEqual({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
+  });
+});
+
+describe("every value has words", () => {
+  const both = (key: string) => { expect(en, key).toHaveProperty([key]); expect(fr, key).toHaveProperty([key]); };
+  it("each repair result, each repair kind, each need, each reason", () => {
+    for (const r of REPAIR_RESULTS) both(`system.result.${r}`);
+    for (const k of REPAIR_KIND_IDS) both(`system.repairKind.${k}`);
+    for (const n of TODO_NEEDS) both(`system.needs.${n}`);
+    for (const r of SYSTEM_REASONS) both(`reason.${r}`);
+    for (const s of SYNC_STATUSES) both(`system.sync.${s}`);
+    for (const h of HEALTH_STATUSES) both(`system.health.${h}`);
+  });
+  it("the marks are the standard's condition marks", () => {
+    for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
+    for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
   });
 });
 
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 3, agent: 1, skill: 0, automation: 1, connection: 2, proof: 5 });
-    expect(tabCounts(v, { outside: true }).agent).toBe(2);
+    expect(tabCounts(v)).toEqual({ chart: 8, agent: 5, skill: 9, automation: 7, connection: 6, proof: 25 });
+    expect(tabCounts(v, { outside: true }).agent).toBe(6);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
   });
-  it("the groups: to do, installed, available; outside only on request", () => {
+  it("\"to do\" is \"has a todo\": the chart of the todo, and the object its step names exactly", () => {
     expect(tabGroups(view(), "chart").map(x => [x.group, x.items.map(i => i.id)])).toEqual([
-      ["todo", ["morning-brief"]], ["available", ["google", "local-voice"]],
+      ["todo", ["briefing"]], ["installed", ["alta-os", "core-agents", "google", "rhythms", "sunrise"]], ["available", ["local-voice", "people-digest"]],
     ]);
-    expect(tabGroups(view(), "agent").map(x => x.group)).toEqual(["installed"]);
+    expect(tabGroups(view(), "proof").find(g => g.group === "todo")!.items.map(i => i.key)).toEqual([K("briefing", "proof", "ready/1")]);
     expect(tabGroups(view(), "agent", { outside: true }).map(x => x.group)).toEqual(["installed", "outside"]);
-    expect(tabGroups(view(), "proof").map(x => [x.group, x.items.map(i => i.id)])).toEqual([
-      ["todo", ["ready/1", "part/schedule"]], ["installed", ["installed/1", "alive/ran", "part/agent"]],
-    ]);
+  });
+  it("a todo goes to an object only when its step names it exactly (part-, ready-, need-), else stays with its chart", () => {
+    expect(todoObject("part-install")).toEqual({ kind: "proof", local: "part/install" });
+    expect(todoObject("ready-2")).toEqual({ kind: "proof", local: "ready/2" });
+    expect(todoObject("need-channel")).toEqual({ kind: "connection", local: "channel" });
+    for (const s of ["value-name", "signin-need-telegram"]) expect(todoObject(s)).toBeUndefined();
+    const doc = structuredClone(DEMO_SYSTEM);
+    // A degraded object with no todo of its own: shown as it is, not "to do", no action; its reason's todo is the chart's.
+    Object.assign(doc.releases[0].objects.find(o => o.id.endsWith("connection/channel"))!, { health: "degraded", reason: "SigninMissing" });
+    doc.releases[0].health = "degraded";
+    doc.todo.push({ chart: "alta-os", step: "signin-need-telegram", title: { en: "Sign in again", fr: "Se reconnecter" }, why: "SigninMissing", needs: "person" },
+      { chart: "alta-os", step: "need-mind", title: { en: "Choose a mind", fr: "Choisir un esprit" }, why: "NeedUnmet", needs: "person" });
+    expect(checkSystem(doc)).toEqual([]);
+    const v = systemView(doc, DEMO_CATALOG);
+    expect(itemOf(v, K("alta-os", "connection", "channel"))).toMatchObject({ health: "degraded", group: "installed" });
+    expect(itemOf(v, K("alta-os", "connection", "channel"))!.action).toBeUndefined();
+    expect(itemOf(v, K("alta-os", "connection", "mind"))).toMatchObject({ group: "todo", action: { do: "step", step: "need-mind" }, todo: [{ step: "need-mind" }] });
+    expect(itemOf(v, "chart:alta-os")).toMatchObject({ group: "todo", action: { do: "step", step: "signin-need-telegram" } });
+    expect(itemOf(v, "chart:alta-os")!.todo!.map(t => t.step)).toEqual(["signin-need-telegram", "need-mind"]);
+  });
+  it("a todo's own step is its object's action; a chart's action is its first todo; the plan for what is available", () => {
+    const v = view();
+    expect(itemOf(v, K("briefing", "proof", "ready/1"))).toMatchObject({ action: { chart: "briefing", do: "step", step: "ready-1" }, todo: [{ why: "ProofFails", needs: "person" }] });
+    expect(itemOf(v, "chart:briefing")!.action).toMatchObject({ do: "step", step: "ready-1" });
+    expect(itemOf(v, "chart:local-voice")!.action).toEqual({ chart: "local-voice", do: "install" });
+    expect(itemOf(v, "outside/agent/scratch")).toMatchObject({ group: "outside", chart: "", name: "Scratch" });
+    expect(itemOf(v, "outside/agent/scratch")!.action).toBeUndefined();
+  });
+  it("no repair is ever picked here: under `ask` a failing proof has no repair action, only its todo's step", () => {
+    const doc = structuredClone(DEMO_SYSTEM);
+    doc.repair = "ask";
+    Object.assign(doc.releases[0].objects.find(o => o.id.endsWith("alive/ollama-up"))!, { health: "degraded", reason: "ProofFails" });
+    const v = systemView(doc, DEMO_CATALOG);
+    expect(itemOf(v, K("alta-os", "proof", "alive/ollama-up"))!.action).toBeUndefined();
+    expect(v.items.some(i => (i.action?.do as string) === "repair")).toBe(false);
   });
   it("two states per object, as the document says; available and outside have none; an alive proof has no sync", () => {
     for (const i of view().items) {
@@ -56,71 +104,43 @@ describe("systemView(): charts and objects, grouped", () => {
       expect(HEALTH_STATUSES).toContain(i.health);
       if (i.sync) expect(SYNC_STATUSES).toContain(i.sync);
     }
-    expect(itemOf(view(), K("proof", "alive/ran"))!.sync).toBeUndefined();
-  });
-  it("the marks are the standard's condition marks; the reasons RFC 0004 adds have words", () => {
-    for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
-    for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
+    expect(itemOf(view(), K("alta-os", "proof", "alive/ollama-up"))!.sync).toBeUndefined();
   });
   it("an agent's grey line: its object's summary, else its chart's from the catalog, else nothing (the main agent)", () => {
-    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual(example.releases[0].objects[0].summary);
+    expect(itemOf(view(), K("alta-os", "agent", "main"))).toMatchObject({ role: "", name: { fr: "Agent principal" } });
     const doc = structuredClone(DEMO_SYSTEM);
-    const brief = doc.releases[0].objects.find(o => o.kind === "agent")!;
-    delete brief.summary;
-    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "brief"))!.role).toEqual({ en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" });
-    expect(itemOf(systemView(doc, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("agent", "brief"))!.role).toBe("");
-    // A system chart's main agent: no summary anywhere, its line says only where it comes from.
-    doc.releases[0].objects.push({ kind: "agent", id: "mac-mini/morning-brief/agent/main", title: { en: "Main agent", fr: "Agent principal" }, sync: "unknown", health: "unknown", reason: "NotObserved", since: doc.at });
-    expect(checkSystem(doc)).toEqual([]);
-    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "main"))).toMatchObject({ role: "", name: { fr: "Agent principal" }, group: "installed" });
-  });
-  it("a part that is not ready is a proof part/<id>: its title, its two states, its own step", () => {
-    expect(itemOf(view(), K("proof", "part/schedule"))).toMatchObject({
-      name: example.releases[0].objects.find(o => o.id.endsWith("part/schedule"))!.title, sync: "out-of-sync", group: "todo",
-      action: { do: "step", step: "part-schedule" },
-    });
-  });
-  it("an install under way (progressing) and what was never read (unknown) stay installed, never to do", () => {
-    const doc = structuredClone(DEMO_SYSTEM_OBSERVED);
-    Object.assign(doc.releases[0].objects.find(o => o.kind === "agent")!, { health: "progressing", sync: "synced" });
-    const v = systemView(doc, DEMO_CATALOG);
-    expect(itemOf(v, K("agent", "brief"))).toMatchObject({ health: "progressing", group: "installed" });
-    expect(itemOf(view(), K("agent", "brief"))).toMatchObject({ health: "unknown", group: "installed" });
+    const g = doc.releases.find(r => r.chart === "core-agents")!.objects.find(o => o.id.endsWith("agent/guardian"))!;
+    const said = { en: "Keeps watch", fr: "Veille" };
+    const cat = DEMO_CATALOG.map(c => c.id !== "core-agents" ? c : { ...c, agents: c.agents!.map(a => a.id === "guardian" ? { ...a, summary: said } : a) });
+    expect(itemOf(systemView(doc, cat), K("core-agents", "agent", "guardian"))!.role).toEqual(said);
+    g.summary = { en: "Its own", fr: "La sienne" };
+    expect(itemOf(systemView(doc, cat), K("core-agents", "agent", "guardian"))!.role).toEqual(g.summary);
+    expect(itemOf(systemView(doc, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("core-agents", "agent", "operator"))!.role).toBe("");
   });
   it("the chart it comes from, the contents of a chart, a local id", () => {
-    expect(itemOf(view(), K("connection", "channel"))).toMatchObject({ id: "channel", chart: "morning-brief", chartName: { fr: "Point du matin" }, group: "todo", reason: "SigninMissing" });
-    expect(localId(K("proof", "alive/ran"))).toBe("alive/ran");
-    expect(itemOf(view(), "chart:morning-brief")!.contents).toHaveLength(9);
-  });
-  it("the actions: an object's own step, else the one of its reason; the install plan; none for what works or is outside", () => {
-    const v = view();
-    expect(itemOf(v, "chart:morning-brief")!.action).toMatchObject({ do: "step", step: "signin-need-telegram" });
-    expect(itemOf(v, K("connection", "channel"))!.action).toMatchObject({ do: "step", step: "signin-need-telegram" });
-    expect(itemOf(v, K("proof", "part/schedule"))!.action).toMatchObject({ do: "step", step: "part-schedule" });
-    expect(itemOf(v, "chart:google")!.action).toEqual({ chart: "google", do: "install" });
-    expect(itemOf(v, K("connection", "mind"))!.action).toBeUndefined();
-    expect(itemOf(v, "outside/agent/helper")).toMatchObject({ group: "outside", chart: "", name: "Helper" });
-    expect(itemOf(v, "outside/agent/helper")!.action).toBeUndefined();
-  });
-  it("under `ask`, a failing proof offers its repair", () => {
-    const doc = structuredClone(DEMO_SYSTEM);
-    doc.repair = "ask";
-    const ran = doc.releases[0].objects.find(o => o.id === K("proof", "alive/ran"))!;
-    Object.assign(ran, { health: "degraded", reason: "ProofFails" });
-    expect(itemOf(systemView(doc, DEMO_CATALOG), K("proof", "alive/ran"))!.action).toEqual({ chart: "morning-brief", do: "repair", repair: "rerun" });
+    expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Points du jour" } });
+    expect(localId(K("alta-os", "proof", "alive/ollama-up"))).toBe("alive/ollama-up");
+    expect(itemOf(view(), "chart:alta-os")!.contents).toHaveLength(8);
   });
   it("without a document: only the catalog, all available", () => {
     const v = systemView(undefined, DEMO_CATALOG);
     expect(tabItems(v, "chart").every(i => i.group === "available")).toBe(true);
     expect(tabItems(v, "agent")).toEqual([]);
   });
+  it("a document is out of date past three rounds of the guard", () => {
+    const now = Date.parse("2026-12-04T09:00:00Z");
+    expect(SYSTEM_STALE_MINUTES).toBe(15);
+    expect(isStale("2026-12-04T08:50:00Z", now)).toBe(false);
+    expect(isStale("2026-12-04T08:44:00Z", now)).toBe(true);
+    expect(isStale("not a date", now)).toBe(true);
+  });
 });
 
 describe("the sources", () => {
   it("the demo answers a valid document and the catalog; loadSystem reads both", async () => {
     const v = await loadSystem(systemDemo());
-    expect(v.target).toBe("mac-mini");
-    expect(tabCounts(v).chart).toBe(3);
+    expect(v).toMatchObject({ target: "maya-mac", at: DEMO_SYSTEM.at, demo: true });
+    expect(tabCounts(v).chart).toBe(8);
   });
   it("fails as a server that does not answer; refuses a document checkSystem refuses", async () => {
     await expect(loadSystem(systemDemo({ fail: true }))).rejects.toMatchObject({ code: "network" });
@@ -146,21 +166,22 @@ describe("the sources", () => {
     const s = server({ "/api/system": { status: 200, json: DEMO_SYSTEM }, "/api/charts": charts });
     const v = await loadSystem(systemSourceOver(s.transport, { token: "tk" }));
     expect(v.items.length).toBe(view().items.length);
+    expect(v.demo).toBeUndefined();
     expect(s.seen).toEqual([{ path: "/api/system", token: "tk" }, { path: "/api/charts", token: "tk" }]);
   });
   it("the demo until the server serves GET /api/system (404), then the server", async () => {
     const modes: string[] = [];
     const routes: Record<string, { status: number; json: unknown }> = { "/api/charts": charts };
     const s = server(routes);
-    const src = liveOrDemo(systemSourceOver(s.transport), systemDemo({ observed: true }), m => modes.push(m));
+    const src = liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m));
     const before = await loadSystem(src);
     expect(modes).toEqual(["demo"]);
-    expect(itemOf(before, K("automation", "morning-brief"))!.sync).toBe("out-of-sync");
+    expect(before.demo).toBe(true);
     // A server with the route: a new page reads it.
     routes["/api/system"] = { status: 200, json: DEMO_SYSTEM };
     const after = await loadSystem(liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m)));
     expect(modes).toEqual(["demo", "live"]);
-    expect(itemOf(after, K("automation", "morning-brief"))!.sync).toBe("unknown");
+    expect(after.demo).toBeUndefined();
   });
   it("a machine the route has not read yet (404 NoTarget, NoDocument): what is available, said so; never the demo", async () => {
     for (const reason of ["NoTarget", "NoDocument"]) {
@@ -169,6 +190,7 @@ describe("the sources", () => {
       const v = await loadSystem(liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m)));
       expect(modes).toEqual(["live"]);
       expect(v.unread).toBe(true);
+      expect(v.demo).toBeUndefined();
       expect(tabGroups(v, "chart").map(g => g.group)).toEqual(["available"]);
     }
   });

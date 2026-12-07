@@ -1,20 +1,20 @@
 // <alta-system-drawer>: the one drawer of the System view (docs/ui/COMPONENTS.md §19, PROVISIONAL), on the right,
 // the same for every kind: a chart or an object, its two states (sync, then health: RFC 0004 §2) with the reason and
-// since when, its action, its last repair, then what it holds. "Comes from" and the contents are links: they open that
+// since when, its action, what is left to do (each todo with why and what it needs), its last repair, then what it
+// holds. Every value is a word of the document's closed lists, never an id shown raw. "Comes from" and the contents are links: they open that
 // item in the same drawer. It is open only while `item` names an item of its view; Escape and the close button close
-// it (`alta-system-close`). Its action is an event (`alta-system-action`): the page plays the step, shows the plan,
-// asks for the repair.
+// it (`alta-system-close`). Its action is an event (`alta-system-action`): the page plays the step or shows the plan.
 //
 //   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/note-keeper/agent/keeper")
 import {
-  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, textOf, type StringKey, type SystemItem, type SystemView,
+  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, textOf, type StringKey, type SystemItem, type SystemView, type Todo,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { chartKindWord, wordOf } from "./system-list";
 
 export const SYSTEM_DRAWER_STATES = ["closed", "open"] as const;
 
-type Row = { key: string; label: string; value: string; link?: string; mark?: SystemItem };
+type Row = { key: string; label: string; value: string; note?: string; link?: string; mark?: SystemItem };
 
 export class AltaSystemDrawer extends AltaElement {
   static component = "system-drawer";
@@ -47,9 +47,16 @@ export class AltaSystemDrawer extends AltaElement {
     const d = new Date(at);
     return isNaN(+d) ? at : d.toLocaleString(this.langOf, { dateStyle: "medium", timeStyle: "short" });
   }
-  /** The words of a reason: the spec's list, then the ones RFC 0004 adds; else the reason itself. */
+  /** The words of a reason (the document's closed list: every one has words, tests/ui-system.test.ts). */
   private reasonWords(r: string): string {
-    return hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : r;
+    return hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : "";
+  }
+  /** What is left to do, one row each: its title, then why and what it needs, in words. */
+  private todoRows(todo: readonly Todo[] | undefined, lang: string): Row[] {
+    return (todo ?? []).map(t => ({
+      key: `todo:${t.step}`, label: this.t("system.step"), value: textOf(t.title, lang),
+      note: [this.reasonWords(t.why), this.t(`system.needs.${t.needs}` as StringKey)].filter(Boolean).join(" · "),
+    }));
   }
 
   protected render() {
@@ -114,16 +121,16 @@ export class AltaSystemDrawer extends AltaElement {
       this.text(state, this.t("system.notInstalled"));
     }
 
-    // Why: the reason in words, what the runtime said (its own words, in grey), since when.
+    // Why: the reason in words, what the runtime said (its own words, in grey), since when (with or without a reason).
     let why: HTMLElement | null = null;
-    if (i.reason || i.message) {
+    if (i.reason || i.message || i.since) {
       why = this.node("why", "div", "why");
       let words: HTMLElement | null = null;
       if (i.reason) { words = this.node("why-words", "p", "why-words"); this.text(words, this.reasonWords(i.reason)); }
       let said: HTMLElement | null = null;
       if (i.message) { said = this.node("why-message", "p", "why-message"); this.text(said, i.message); }
       let since: HTMLElement | null = null;
-      if (i.since && i.reason) { since = this.node("since", "p", "since"); this.text(since, this.t("condition.since", { time: this.when(i.since) })); }
+      if (i.since) { since = this.node("since", "p", "since"); this.text(since, this.t("condition.since", { time: this.when(i.since) })); }
       this.kids(why, [words, said, since]);
     }
 
@@ -134,7 +141,7 @@ export class AltaSystemDrawer extends AltaElement {
       const a = i.action;
       const b = this.button("action", "action", () => {
         const now = this.item?.action;
-        if (now) this.emit("alta-system-action", { chart: now.chart, do: now.do, ...(now.step ? { step: now.step } : {}), ...(now.repair ? { repair: now.repair } : {}) });
+        if (now) this.emit("alta-system-action", { chart: now.chart, do: now.do, ...(now.step ? { step: now.step } : {}) });
       });
       this.data("do", a.do, b);
       this.text(b, a.label ? textOf(a.label, lang) : this.t(`system.action.${a.do}` as StringKey));
@@ -153,7 +160,7 @@ export class AltaSystemDrawer extends AltaElement {
 
   private chartSections(i: SystemItem, lang: string) {
     const v = this._view!;
-    const todo: Row[] = (i.todo ?? []).map(t => ({ key: `todo:${t.step}`, label: this.t("system.step"), value: textOf(t.title, lang) }));
+    const todo = this.todoRows(i.todo, lang);
     const contents: Row[] = (i.contents ?? []).map(k => itemOf(v, k)).filter((x): x is SystemItem => !!x).map(x => ({
       key: x.key, label: this.t(`system.kind.${x.kind}` as StringKey), value: textOf(x.name, lang), link: x.key, mark: x,
     }));
@@ -165,6 +172,7 @@ export class AltaSystemDrawer extends AltaElement {
     const details: Row[] = [];
     if (i.release) {
       details.push({ key: "version", label: this.t("system.row.version"), value: this.t("system.version", { version: i.release.version, revision: i.release.revision }) });
+      if (i.release.observedRevision !== undefined) details.push({ key: "observed", label: this.t("system.row.observed"), value: String(i.release.observedRevision) });
       if (i.release.pinned) details.push({ key: "pinned", label: this.t("system.row.pinned"), value: this.t("system.pinned") });
     } else if (i.catalog) details.push({ key: "version", label: this.t("system.row.version"), value: i.catalog.version });
     if (i.release) details.push({ key: "policy", label: this.t("system.row.policy"), value: this.t(`system.policy.${v.repair}` as StringKey) });
@@ -178,27 +186,29 @@ export class AltaSystemDrawer extends AltaElement {
   private objectSections(i: SystemItem, lang: string) {
     const o = i.object!;
     const rows: Row[] = [];
-    const onoff = (x: unknown) => this.t(`system.onoff.${x === "on" || x === "off" ? x : "unknown"}` as StringKey);
-    // A compared field: present or not, or its value (a version); never a secret (alta.system/1).
-    const compared = (x: unknown) => (x === true ? this.t("system.present") : x === false ? this.t("system.absent") : x === undefined ? "—" : String(x));
+    // A compared field (alta.system/1): present or not, `on` or `off`, or a version; never a secret. Not given: unknown.
+    const compared = (x: unknown) => (x === true ? this.t("system.present") : x === false ? this.t("system.absent")
+      : x === "on" || x === "off" ? this.t(`system.onoff.${x}` as StringKey) : x === undefined ? this.t("system.onoff.unknown") : String(x));
     rows.push({ key: "from", label: this.t("system.row.from"), value: textOf(i.chartName, lang), link: `chart:${i.chart}` });
     if (o.kind === "automation") {
-      rows.push({ key: "wanted", label: this.t("system.row.wanted"), value: onoff(o.wanted ?? "unknown") });
-      rows.push({ key: "seen", label: this.t("system.row.seen"), value: onoff(o.seen ?? "unknown") });
+      if (o.wanted !== undefined) rows.push({ key: "wanted", label: this.t("system.row.wanted"), value: compared(o.wanted) });
+      if (o.seen !== undefined) rows.push({ key: "seen", label: this.t("system.row.seen"), value: compared(o.seen) });
       rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok === "unknown" ? "system.run.unknown" : o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: this.when(o.lastRun.at) }) : this.t("system.never") });
     } else if (o.sync === "out-of-sync" && (o.wanted !== undefined || o.seen !== undefined)) {
       rows.push({ key: "wanted-seen", label: this.t("system.sync"), value: this.t("system.wantedSeen", { wanted: compared(o.wanted), seen: compared(o.seen) }) });
     }
     if (o.kind === "proof") {
       rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? this.when(o.readAt) : this.t("system.never") });
-      if (o.repairs?.length) rows.push({ key: "repairs", label: this.t("system.row.repairs"), value: o.repairs.join(", ") });
+      // How many repairs its chart declares for it (their ids are the chart's, not words).
+      if (o.repairs?.length) rows.push({ key: "repairs", label: this.t("system.row.repairs"), value: String(o.repairs.length) });
     }
-    // The last repair: what the guard did by itself (`auto`), or what waits for a yes.
+    // The last repair: what the guard did by itself (`auto`), or what waits for a yes, said by its kind.
     const repaired: Row[] = o.lastRepair ? [{
       key: "last", label: this.when(o.lastRepair.at),
-      value: this.t(`system.result.${o.lastRepair.result}` as StringKey, { repair: o.lastRepair.repair }),
+      value: this.t(`system.result.${o.lastRepair.result}` as StringKey, { repair: this.t(`system.repairKind.${o.lastRepair.kind}` as StringKey) }),
     }] : [];
     return [
+      { id: "todo", label: this.t("system.group.todo"), rows: this.todoRows(i.todo, lang) },
       { id: "repaired", label: this.t("system.lastRepair"), rows: repaired },
       { id: "details", label: this.t("system.details"), rows },
     ];
@@ -234,9 +244,11 @@ export class AltaSystemDrawer extends AltaElement {
         val = this.node(k(`v:${id}:${r.key}`), "span", "row-value");
         this.text(val, r.value);
       }
+      let note: HTMLElement | null = null;
+      if (r.note) { note = this.node(k(`n:${id}:${r.key}`), "span", "row-note"); this.text(note, r.note); }
       let word: HTMLElement | null = null;
       if (r.mark) { word = this.node(k(`w:${id}:${r.key}`), "span", "row-word"); this.text(word, wordOf(this, r.mark)); }
-      this.kids(li, [mark, lab, val, word]);
+      this.kids(li, [mark, lab, val, note, word]);
       return li;
     }));
     this.kids(sec, [h, ul]);

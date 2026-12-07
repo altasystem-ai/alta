@@ -29,6 +29,8 @@
   :where([data-aui="system-list"]) :where([data-part="loading"], [data-part="empty"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
   :where([data-aui="system-list"]) :where([data-part="error"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-bad); }
   :where([data-aui="system-list"]) :where([data-part="retry"]) { align-self: flex-start; }
+  :where([data-aui="system-list"]) :where([data-part="read"]) { margin: 0; font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+  :where([data-aui="system-list"]) :where([data-part="read"][data-flag]) { color: var(--aui-color-ink-soft); }
   :where([data-aui="system-list"]) :where([data-part="unread"]) {
     margin: 0; padding: var(--aui-space-3) var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-line-strong);
     font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
@@ -130,6 +132,7 @@
   }
   :where([data-aui="system-drawer"]) :where([data-part="row-label"]) { flex: none; width: 112px; color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) :where([data-part="row-value"]) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  :where([data-aui="system-drawer"]) :where([data-part="row-note"]) { flex: 1 0 100%; padding-inline-start: calc(112px + var(--aui-space-3)); font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
   :where([data-aui="system-drawer"]) :where([data-part="link"]) { flex: 1 1 0; min-width: 0; text-align: start; }
   :where([data-aui="system-drawer"]) :where([data-part="row-word"]) { flex: none; font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
 }

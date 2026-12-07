@@ -39,7 +39,7 @@ export type { RunGlance, PanelE, PanelNeed, PanelS, PanelState, PanelView, Panel
 // The System view, over the system state document alta.system/1 (the core's shapes, re-exported).
 export {
   HEALTH_MARK, HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_GROUPS,
-  SYSTEM_REASONS, SYSTEM_TABS, TODO_NEEDS, checkSystem, itemOf, liveOrDemo, loadSystem, localId, needsOwner, systemSource, systemSourceOver,
+  SYSTEM_REASONS, SYSTEM_TABS, TODO_NEEDS, checkSystem, itemOf, liveOrDemo, loadSystem, localId, SYSTEM_STALE_MINUTES, isStale, todoObject, systemSource, systemSourceOver,
   systemView, tabCounts, tabGroups, tabItems,
 } from "./flows/system";
 export type {

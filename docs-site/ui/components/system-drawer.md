@@ -28,7 +28,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-group` | the element | `todo`, `installed`, `available`, `outside` |
 | `data-axis` | `axis` | `sync`, `health` |
 | `data-value` | `axis` | `synced`, `out-of-sync`, `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
-| `data-do` | `action` | `step`, `install`, `repair` |
+| `data-do` | `action` | `step`, `install` |
 | `data-section` | `section` | `todo`, `contents`, `details`, `repaired` |
 | `data-key` | `link` | any |
 
@@ -44,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
+`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `row-note` · `link` · `row-word`
 
 ## Draws inside itself
 

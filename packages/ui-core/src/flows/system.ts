@@ -9,7 +9,8 @@
 // Two axes: `sync` (does what is seen match what is wanted?) and `health` (does it work?). An object carries both,
 // with the reason, message and since when of the axis that is not fine. The view never computes a state: it shows the
 // document's. `unknown` is a state of its own (the runtime's `observe` may answer it), never a guess. Repairs are
-// `auto` by default: an object's last repair is shown, what the guard could not do is in `todo`.
+// `auto` by default: an object's last repair is shown, what the guard could not do is in `todo`. The view never picks
+// a repair or guesses which object a todo is for: a todo goes to the object its step names exactly, else to its chart.
 import {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
   type Compared, type HealthStatus, type ObjectKind, type OutsideObject, type Reason, type RepairPolicy, type RepairResult,
@@ -52,12 +53,25 @@ export interface SystemSource {
   /** The document, or null while the server has none for this machine yet (no name, or not written yet). */
   system(): Promise<SystemDocument | null>;
   charts(): Promise<CatalogChart[]>;
+  /** What it answered last: the server's document, or the demo's (shown as such). None: the server's. */
+  mode?(): "live" | "demo" | undefined;
 }
+
+/**
+ * After how long a document is out of date: three rounds of the guard, which writes it every 5 minutes
+ * (alta-chart §13). A reader never shows an old document as fresh (alta.system/1 §1): past this, it says so.
+ */
+export const SYSTEM_STALE_MINUTES = 15;
+/** Whether a document computed `at` is out of date `now` (an `at` that is not a date is out of date). */
+export const isStale = (at: string, now: number = Date.now()): boolean => {
+  const t = Date.parse(at);
+  return !Number.isFinite(t) || now - t > SYSTEM_STALE_MINUTES * 60_000;
+};
 
 // ------------------------------------------------------------------ the view
 
-/** What a row's action does: do a step of the chart's install quest again, open the install plan, or a repair. */
-export interface SystemAction { chart: string; do: "step" | "install" | "repair"; step?: string; repair?: string; label?: Text }
+/** What a row's action does: do a step of the chart's install quest again (a todo), or open the install plan. */
+export interface SystemAction { chart: string; do: "step" | "install"; step?: string; label?: Text }
 
 export interface SystemItem {
   /** `chart:<id>`, an object's own id, or `outside/<kind>/<id>`. */
@@ -78,26 +92,38 @@ export interface SystemItem {
   /** "available" for a chart only available. */
   available?: true;
   action?: SystemAction;
-  /** A chart: its kind, origin and release; its todos and the keys of its objects. */
+  /** A chart: its kind, origin and release; the keys of its objects. */
   chartKind?: string; origin?: string; release?: SystemRelease; catalog?: CatalogChart;
-  todo?: Todo[]; contents?: string[];
+  contents?: string[];
+  /** A chart: all its todos. An object: the todo whose step names it exactly. */
+  todo?: Todo[];
   /** An object: the object itself. */
   object?: SystemObject;
 }
 
 export interface SystemView {
+  /** When the document was computed (shown, with "out of date" past SYSTEM_STALE_MINUTES). */
   at?: string; target?: string; repair: RepairPolicy; items: SystemItem[];
   /** The server has no document for this machine yet: only what is available is shown, and it says so. */
   unread?: true;
+  /** The document is the demo's, not this machine's: shown as such. */
+  demo?: true;
 }
 export interface SystemGroupView { group: SystemGroup; items: SystemItem[] }
 
 const chartKey = (id: string) => `chart:${id}`;
 /** The local id of an object id `<target>/<chart>/<kind>/<local id>` (a proof's local id may hold a slash). */
 export const localId = (id: string) => id.split("/").slice(3).join("/") || id;
-/** Waits for the owner: it does not work, or what is wanted is not in place. */
-export const needsOwner = (x: { sync?: SyncStatus; health?: HealthStatus }) =>
-  x.health === "degraded" || x.health === "missing" || x.sync === "out-of-sync";
+/**
+ * The object a todo's step names exactly, by its local id (alta.system/1 §6): `part-<id>` the part's own proof
+ * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`. Any other step names no object.
+ */
+export function todoObject(step: string): { kind: ObjectKind; local: string } | undefined {
+  const m = /^(part|ready|need)-(.+)$/.exec(step);
+  if (!m) return undefined;
+  return m[1] === "need" ? { kind: "connection", local: m[2] } : { kind: "proof", local: `${m[1]}/${m[2]}` };
+}
+const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, label: t.title });
 
 /**
  * The view of a document and the catalog: one item per chart (installed or available) and per object, each in its
@@ -111,29 +137,23 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
   for (const r of doc?.releases ?? []) {
     const c = byId.get(r.chart);
     const name: Text = c?.title ?? r.chart;
+    // "To do" is "has a todo": the document's, never a reading of the states here.
     const waits = todos.filter(t => t.chart === r.chart);
-    const step = waits[0] ? { chart: r.chart, do: "step" as const, step: waits[0].step, label: waits[0].title } : undefined;
     items.push({
       key: chartKey(r.chart), kind: "chart", id: r.chart, chart: r.chart, name, role: c?.summary ?? "", chartName: name,
-      group: needsOwner(r) || waits.length ? "todo" : "installed", sync: r.sync, health: r.health,
-      ...(step ? { action: step } : {}), chartKind: c?.kind, origin: c?.origin, release: r, ...(c ? { catalog: c } : {}),
-      todo: waits, contents: r.objects.map(o => o.id),
+      group: waits.length ? "todo" : "installed", sync: r.sync, health: r.health,
+      ...(waits[0] ? { action: stepAction(r.chart, waits[0]) } : {}), chartKind: c?.kind, origin: c?.origin, release: r,
+      ...(c ? { catalog: c } : {}), todo: waits, contents: r.objects.map(o => o.id),
     });
     for (const o of r.objects) {
-      // Under `ask`, a proof that fails offers its first repair; else the chart's step that is left to do.
-      const repair = policy === "ask" && o.kind === "proof" && o.health === "degraded" ? o.repairs?.[0] : undefined;
-      // Its own step (a part proof `part/<id>` and the step `part-<id>`), else the one that answers its reason, else the
-      // chart's first.
-      const own = waits.find(t => t.step === localId(o.id).replace("/", "-")) ?? waits.find(t => t.why === o.reason);
-      const its = own ? { chart: r.chart, do: "step" as const, step: own.step, label: own.title } : step;
-      const action: SystemAction | undefined = !needsOwner(o) ? undefined : repair ? { chart: r.chart, do: "repair", repair } : its;
+      const own = waits.filter(t => { const x = todoObject(t.step); return !!x && x.kind === o.kind && x.local === localId(o.id); });
       items.push({
         key: o.id, kind: o.kind, id: localId(o.id), chart: r.chart, name: o.title ?? localId(o.id),
         // Its own `summary`, else its chart's agent summary from the catalog, else nothing.
         role: o.summary || (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
-        group: needsOwner(o) ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
+        group: own.length ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
         ...(o.reason ? { reason: o.reason } : {}), ...(o.message ? { message: o.message } : {}), since: o.since,
-        ...(action ? { action } : {}), object: o,
+        ...(own[0] ? { action: stepAction(r.chart, own[0]), todo: own } : {}), object: o,
       });
     }
   }
@@ -170,10 +190,11 @@ export const itemOf = (v: SystemView, key: string | undefined | null): SystemIte
 /** Reads a source: the document and the catalog together. A document that is not a valid alta.system/1 is refused. */
 export async function loadSystem(source: SystemSource): Promise<SystemView> {
   const [doc, catalog] = await Promise.all([source.system(), source.charts()]);
-  if (doc === null) return { ...systemView(undefined, catalog), unread: true };
+  const demo = source.mode?.() === "demo" ? { demo: true as const } : {};
+  if (doc === null) return { ...systemView(undefined, catalog), unread: true, ...demo };
   const problems = checkSystem(doc);
   if (problems.length) throw Object.assign(new Error(`not ${SYSTEM_FORMAT}`), { code: "format", problems });
-  return systemView(doc, catalog);
+  return { ...systemView(doc, catalog), ...demo };
 }
 
 // ------------------------------------------------------------------ the sources
@@ -222,5 +243,6 @@ export function liveOrDemo(live: SystemSource, demo: SystemSource, said: (mode: 
     system: () => { const p = pick(s => s.system()); reading = p.catch(() => {}); return p; },
     // The document decides: the catalog is read from the same side once it is known.
     charts: async () => { if (!mode) await reading; return mode === "demo" ? demo.charts() : live.charts(); },
+    mode: () => mode,
   };
 }

@@ -10,7 +10,7 @@
 //   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
 //   outside                         also list what runs outside any chart
 import {
-  HEALTH_MARK, SYSTEM_TABS, hasKey, itemOf, loadSystem, tabCounts, tabGroups, textOf,
+  HEALTH_MARK, SYSTEM_TABS, hasKey, isStale, itemOf, loadSystem, tabCounts, tabGroups, textOf,
   type StringKey, type SystemItem, type SystemSource, type SystemTab, type SystemView,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -168,7 +168,17 @@ export class AltaSystemList extends AltaElement {
     // The server has no document for this machine yet: say so above what is available.
     let unread: HTMLElement | null = null;
     if (view?.unread && this.state === "ready") { unread = this.node("unread", "p", "unread", { role: "note" }); this.text(unread, this.t("system.unread")); }
-    this.kids(panel, [unread, ...content]);
+    // When the document was read, and whether it is the demo's or out of date (never an old document shown as fresh).
+    let read: HTMLElement | null = null;
+    if (view?.at && this.state === "ready") {
+      read = this.node("read", "p", "read");
+      const flag = view.demo ? "demo" : isStale(view.at) ? "stale" : null;
+      this.data("flag", flag, read);
+      const d = new Date(view.at);
+      const time = isNaN(+d) ? view.at : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
+      this.text(read, [this.t("system.read", { time }), flag && this.t(`system.read.${flag}` as StringKey)].filter(Boolean).join(" · "));
+    }
+    this.kids(panel, [read, unread, ...content]);
 
     let drawer: DrawerLike | null = null;
     if (view) {
@@ -256,8 +266,8 @@ export class AltaSystemList extends AltaElement {
 export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: { available?: true; sync?: string; health?: string }): string {
   if (i.available) return el.t("system.word.available");
   const words = [i.sync && el.t(`system.sync.${i.sync}` as StringKey), i.health && el.t(`system.health.${i.health}` as StringKey)].filter(Boolean);
-  // Not read on either axis: said once.
-  return (words.length === 2 && words[0] === words[1] ? words.slice(1) : words).join(" · ");
+  // Not read on either axis: said once (the states compared, not their words).
+  return (i.sync === "unknown" && i.health === "unknown" ? words.slice(1) : words).join(" · ");
 }
 
 /** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */

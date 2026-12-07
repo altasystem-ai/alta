@@ -228,6 +228,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-prompt", '& [data-part="prompt"]');
   addVariant("aui-part-proof", '& [data-part="proof"]');
   addVariant("aui-part-qr", '& [data-part="qr"]');
+  addVariant("aui-part-read", '& [data-part="read"]');
   addVariant("aui-part-reason", '& [data-part="reason"]');
   addVariant("aui-part-recheck", '& [data-part="recheck"]');
   addVariant("aui-part-release-note", '& [data-part="release-note"]');
@@ -239,6 +240,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-row-label", '& [data-part="row-label"]');
   addVariant("aui-part-row-mark", '& [data-part="row-mark"]');
   addVariant("aui-part-row-name", '& [data-part="row-name"]');
+  addVariant("aui-part-row-note", '& [data-part="row-note"]');
   addVariant("aui-part-row-role", '& [data-part="row-role"]');
   addVariant("aui-part-row-value", '& [data-part="row-value"]');
   addVariant("aui-part-row-what", '& [data-part="row-what"]');

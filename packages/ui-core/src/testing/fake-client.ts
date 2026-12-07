@@ -234,4 +234,4 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
 export const SCENARIO_NAMES = Object.keys(SCENARIOS);
 
 // The System view's demo source (provisional, as the view is).
-export { DEMO_CATALOG, DEMO_SYSTEM, DEMO_SYSTEM_OBSERVED, beforeObserve, systemDemo } from "./system-demo";
+export { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "./system-demo";

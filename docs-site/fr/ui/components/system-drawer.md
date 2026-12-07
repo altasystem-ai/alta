@@ -28,7 +28,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-group` | l'élément | `todo`, `installed`, `available`, `outside` |
 | `data-axis` | `axis` | `sync`, `health` |
 | `data-value` | `axis` | `synced`, `out-of-sync`, `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
-| `data-do` | `action` | `step`, `install`, `repair` |
+| `data-do` | `action` | `step`, `install` |
 | `data-section` | `section` | `todo`, `contents`, `details`, `repaired` |
 | `data-key` | `link` | libre |
 
@@ -44,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `link` · `row-word`
+`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `row-note` · `link` · `row-word`
 
 ## Dessine en lui-même
 

@@ -33,13 +33,14 @@ it("reads the real route: not read yet, then the machine's document", async () =
 
   // A named machine with its document (here the demo's, as the guard round would write one).
   mkdirSync(join(home, ".config/alta"), { recursive: true });
-  writeFileSync(join(home, ".config/alta/system.toml"), `target = "mac-mini"\n`);
+  writeFileSync(join(home, ".config/alta/system.toml"), `target = "maya-mac"\n`);
   mkdirSync(join(home, ".local/state/alta"), { recursive: true });
   writeFileSync(join(home, ".local/state/alta/system.json"), JSON.stringify(DEMO_SYSTEM));
   const after = await read();
   expect(after.unread).toBeUndefined();
-  expect(after.target).toBe("mac-mini");
-  expect(itemOf(after, "mac-mini/morning-brief/connection/channel")).toMatchObject({ health: "degraded", group: "todo" });
+  expect(after.demo).toBeUndefined();
+  expect(after.target).toBe("maya-mac");
+  expect(itemOf(after, "maya-mac/briefing/proof/ready/1")).toMatchObject({ health: "degraded", group: "todo" });
 });
 
 it("without the token: an error, never the demo", async () => {

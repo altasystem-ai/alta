@@ -36,6 +36,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-sync` | `row-word` | `synced`, `out-of-sync`, `unknown` |
 | `data-health` | `row-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-available` | `row-word` | présent ou absent |
+| `data-flag` | `read` | `stale`, `demo` |
 
 ## Événements
 
@@ -48,7 +49,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`tabs` · `tab` · `tab-word` · `tab-count` · `panel` · `loading` · `error` · `retry` · `empty` · `unread` · `group` · `group-title` · `rows` · `row-item` · `row` · `mark` · `row-words` · `row-name` · `row-role` · `row-word` · `drawer`
+`tabs` · `tab` · `tab-word` · `tab-count` · `panel` · `loading` · `error` · `retry` · `empty` · `read` · `unread` · `group` · `group-title` · `rows` · `row-item` · `row` · `mark` · `row-words` · `row-name` · `row-role` · `row-word` · `drawer`
 
 ## Dessine en lui-même
 
