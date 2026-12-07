@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -300,6 +300,10 @@
         {
           "type": "part",
           "id": "mind"
+        },
+        {
+          "type": "model",
+          "mind": "need:mind"
         }
       ]
     },

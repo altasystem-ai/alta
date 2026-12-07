@@ -4,6 +4,8 @@
 // game), when it was read and that it is the demo, a row's two states in words, the one drawer with its two axes, why,
 // since, its todo with why and what it needs, its last repair in words, its links, its action as an event, Escape that
 // closes it and gives the focus back, what is not read yet, the words with "vous", and the states without a server.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const open = async (page: Page, q = "") => {
@@ -57,7 +59,7 @@ test("the tabs, the groups, when it was read, a row that opens the drawer, its t
   await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("no tablet linked");
   await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
   // Its todo: what to do, why, and what it needs.
-  await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link your tablet"]);
+  await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link the tablet"]);
   await expect(drawer(page).locator('[data-section="todo"] [data-part="row-note"]')).toHaveText(["Its check does not pass any more. · A person must act"]);
   await expect(ready).toHaveAttribute("aria-expanded", "true");
 
@@ -70,10 +72,10 @@ test("the tabs, the groups, when it was read, a row that opens the drawer, its t
   await expect(drawer(page)).toHaveAttribute("data-kind", "chart");
   await expect(drawer(page).locator('[data-part="eyebrow"]')).toHaveText("Module · from Alta");
   await expect(drawer(page).locator('[data-section="contents"] [data-part="section-row"]')).toHaveCount(6);
-  await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link your tablet"]);
+  await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link the tablet"]);
   await drawer(page).locator('[data-section="contents"] [data-part="link"]', { hasText: "The briefs are as installed" }).click();
   await expect(drawer(page)).toHaveAttribute("data-kind", "proof");
-  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["In sync", "Works"]);
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["As wanted", "Works"]);
   // Since when, even without a reason.
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveCount(0);
   await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
@@ -107,9 +109,9 @@ test("the arrows move between the tabs; what the runtime has not read yet says s
   const plan = K("core-agents", "automation", "guardian-night-plan");
   await change(page, plan, { sync: "unknown", health: "unknown", reason: "NotObserved" });
   // Neither axis read: said once.
-  await expect(row(page, plan).locator('[data-part="row-word"]')).toHaveText("Not read yet");
+  await expect(row(page, plan).locator('[data-part="row-word"]')).toHaveText("Not read");
   await row(page, plan).click();
-  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("The runtime did not say.");
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("The runtime cannot tell its state.");
   await expect(drawer(page).locator('[data-part="action"]')).toHaveCount(0);
 
   // Outside any chart: no state, a note, never an action.
@@ -127,15 +129,15 @@ test("an install under way says so", async ({ page }) => {
   await open(page, "&tab=agent");
   const g = K("core-agents", "agent", "guardian");
   await change(page, g, { health: "progressing", sync: "synced" });
-  await expect(row(page, g).locator('[data-part="row-word"]')).toHaveText("In sync · In progress");
+  await expect(row(page, g).locator('[data-part="row-word"]')).toHaveText("As wanted · In progress");
 });
 
 test("an automation turned off in the runtime: what was wanted and seen, in words", async ({ page }) => {
   const plan = K("core-agents", "automation", "guardian-night-plan");
   await open(page, `&tab=automation&open=${plan}`);
   await change(page, plan, { sync: "out-of-sync", reason: "ObjectModified" }, { sync: "out-of-sync", reason: "ObjectModified", wanted: "on", seen: "off" });
-  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Different", "Works"]);
-  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It was changed outside its chart.");
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Not as wanted", "Works"]);
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It was changed outside of its chart.");
   // Wanted, seen, last run.
   await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["on", "off", /went well/]);
 });
@@ -181,4 +183,53 @@ test("without a server: the error and its retry; a bare machine: only what is av
   await open(page, "&unread");
   await expect(page.locator('alta-system-list [data-part="unread"]')).toHaveCount(1);
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveCount(0);
+});
+
+// The document the server writes once the runtime is observed (tests/fixtures/system/observed.json, checked against the
+// server by tests/ui-system-observed.test.ts): each state of the sync axis, said in the standard's words.
+const observed = async (page: Page, q: string, open: string) => {
+  await open_(page, q);
+  const doc = JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/system/observed.json"), "utf8"));
+  await page.evaluate(async ([doc, open, root]) => {
+    const m = await import(`/@fs${root}/packages/ui-core/src/index.ts`);
+    const el = document.querySelector("alta-system-list") as HTMLElement & { view: unknown };
+    el.view = m.systemView(doc, []);
+    el.setAttribute("open", open);
+  }, [doc, open, process.cwd()] as const);
+};
+const open_ = open;
+const M = (kind: string, id: string) => `m-test01/morning-brief/${kind}/${id}`;
+
+test("the server's sync states: modified, missing, extra, wanted and seen; outside on a company's page only", async ({ page }) => {
+  await observed(page, "&tab=agent", M("agent", "brief"));
+  await expect(row(page, M("agent", "brief")).locator('[data-part="row-word"]')).toHaveText("Not as wanted · Unknown");
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It was changed outside of its chart.");
+  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("written for revision 2, not 3");
+  // The mark is seen, the words are read: never both.
+  await expect(row(page, M("agent", "brief")).locator('alta-condition[data-part="mark"]')).toHaveAttribute("aria-hidden", "true");
+  await expect(row(page, "outside/agent/mine")).toHaveCount(1);
+  await row(page, M("agent", "old")).click();
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its chart no longer asks for it.");
+  await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["wanted absent, seen present"]);
+
+  await page.getByRole("tab", { name: /Skills/ }).click();
+  await row(page, M("skill", "summarize")).click();
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Not as wanted", "Missing"]);
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It is not there.");
+  await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["wanted present, seen absent"]);
+
+  // The chart: the revision its objects carry, its contents each with its state.
+  await observed(page, "&lang=fr", "chart:morning-brief");
+  await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]').nth(1)).toHaveText("2");
+  await expect(drawer(page).locator('[data-section="contents"] [data-part="row-mark"]').first()).toHaveAttribute("aria-hidden", "true");
+  await page.getByRole("tab", { name: /Automatismes/ }).click();
+  await row(page, M("automation", "daily")).click();
+  await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Pas comme voulu", "Fonctionne"]);
+  await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["éteint", "allumé", /bien passé/]);
+  await expect(row(page, "outside/automation/by-hand")).toHaveCount(1);
+
+  // A game leaves out what is outside any chart.
+  await observed(page, "&game&tab=agent", M("agent", "old"));
+  await expect(row(page, "outside/agent/mine")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /Agents/ })).toHaveText("Agents2");
 });

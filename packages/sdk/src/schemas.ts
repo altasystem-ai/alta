@@ -98,6 +98,8 @@ const QUEST_DEFS: Record<string, Schema> = {
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
+          // all { of }: the step of a chart's part whose proofs name a need (generated, never declared).
+          when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 2, maxItems: 16, items: { type: "object", required: ["type"] } } } }),
         ],
       })),
       choices: nullable(arr(obj({

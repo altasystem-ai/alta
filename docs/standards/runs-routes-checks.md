@@ -294,13 +294,22 @@ play every flow; nothing in the tests signs in to a real account.
 | `signin.cli`, way `terminal` or flow `tool-browser` | `tool` | the tool's own login (`claude auth login`, `codex login`, `gh auth login --web`) | `signin { tool }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "claude"` | only when the run below fails, or on Linux: the bound runtime's own command; OpenClaw: `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "local"` | OpenClaw: `ollama pull <model>` when Ollama answers and lacks it, then `openclaw models set ollama/<model>` | `model { mind: "local" }` |
 
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1.md) §3), routed to
 the bound runtime's adapter (`server/exec/runtime-bind.mjs`): the adapter draws the card and runs its own command. A
-chart generates it after the sign-ins of each mind need bound to `claude` or `codex` (alta-chart §4a, "What a binding
-adds"); a quest may name it. Its `provider` is the closed list of the minds a runtime is pointed at after their
-sign-in (`bindsRuntime` in `core/charts/needs.ts`): signing in is not enough, the runtime must then think with that
-account. A local mind is set in the runtime with the model the engine pulls (part `mind`), not by this executor.
+chart generates it for each mind need, after the sign-ins of its provider when it has some (alta-chart §4a, "What a
+binding adds"); a quest may name it. Its `provider` is the closed list of the minds a runtime is pointed at
+(`bindsRuntime` in `core/charts/needs.ts`: every mind): signing in is not enough, the runtime must then think with that
+account; a model on this machine is bound the same way, so changing the mind always binds the new one. Its proof is
+`model { mind: "need:<id>" }`, resolved to the provider the need is bound to: after a change of provider the step is to
+do again.
+
+For `provider: "local"` (OpenClaw) nothing is asked and no terminal is needed: the model is the one the engine's part
+`mind` picks (`ALTA_LOCAL_MODEL`, else `qwen3:14b` from 32 GB of memory, `qwen3:8b` from 16 GB, `qwen3:4b` below).
+When Ollama answers and does not have it, `ollama pull <model>` runs first (its lines go to the run's log); when Ollama
+does not answer yet (a first install: the part `mind` starts it and downloads the model right after this step), the
+model is only named. Then `openclaw models set ollama/<model>`; the Gateway keeps running.
 
 For `provider: "claude"` nothing is asked (OpenClaw reuses the local Claude Code sign-in, no secret), but OpenClaw
 runs `models auth login` only in a terminal. So on a Mac the server runs the commands itself, each under a
@@ -339,6 +348,7 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 | `agent.render-main { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file or no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written | `identity` (the check reads both) |
 | `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | on a Mac, the server itself under a pseudo-terminal: `gateway stop --force`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` (or `gateway restart`); when that fails, or on Linux, a Terminal window runs `gateway stop`, the login, `gateway start` | command | `model { mind: "claude" }` (`models status --json`, tried again twice 2 s apart when it fails just after the restart) |
 | `runtime.bind { kind: mind, provider: codex }` | same | a Terminal window runs `gateway stop`, `models auth login --provider openai --set-default`, `gateway start` | command | `model { mind: "codex" }` |
+| `runtime.bind { kind: mind, provider: local }` | same | `ollama pull <model>` (when Ollama answers and lacks it), then `openclaw models set ollama/<model>` | command | `model { mind: "local" }` |
 | `channel.connect { channel: telegram }`, way `page` | `channels list --json` | `secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -` (the token on standard input), then `config set channels.telegram.botToken --ref-source store --ref-provider default --ref-id TELEGRAM_BOT_TOKEN`, then `config set channels.telegram.enabled true --strict-json` | command: `channels remove --channel telegram --delete`, `secrets store rm TELEGRAM_BOT_TOKEN --yes` | `channel { id: "telegram" }` |
 | `channel.connect { channel: telegram }`, way `terminal` | same | a Terminal window runs `channels add --channel telegram` (OpenClaw's guided setup) | same | same |
 | `channel.connect { channel: whatsapp }`, way `tool` | same | a Terminal window runs `channels login --channel whatsapp` (a QR code for the phone) | `channels remove --channel whatsapp --delete` | `channel { id: "whatsapp" }` |
@@ -607,6 +617,11 @@ the core when it knows the host.
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |
 | `model { mind: "local" }` | default model of a local provider (ollama, lmstudio, omlx, vllm, sglang, llama.cpp, apple-fm) | the default model is not a local one |
+
+A chart's proof may write the mind as `"need:<id>"` (`model { mind: "need:mind" }`): the server reads the provider that
+need is bound to (alta-chart §4a, "References"). The step of a chart's part is proven by its first proof and by each proof
+that names a need: `all { of: [ … ] }` when that makes more than one, generated by the game, never declared; it passes
+when each passes, fails as soon as one fails (`server/checks/all.mjs`).
 | `permission { name }` | `openclaw nodes status --json`: the node of the Mac app (`clientId: "openclaw-macos"` or `deviceFamily: "Mac"`, the connected one first) has `permissions.<key>` true (`speech` → `speechRecognition`, `screen` → `screenRecording`, the others by their name) | "the OpenClaw app is not connected on this Mac", or "may not use … yet" |
 | `channel { id, state? }` | `openclaw channels list --json`: `chat.<id>.accounts` is not empty; with `state: "paired"` also `openclaw pairing list <id> --json` has no `requests` | "`<id>` has no account in OpenClaw yet", or "a pairing request still waits" |
 | `transcription { local: true }` | `openclaw infer audio providers --json`: a provider `local/…` with the audio capability is `configured`, and no provider outside `local/…` is configured or selected (OpenClaw would pick that one first). Answered by the bound runtime; a runtime without transcription answers unverifiable | "voice notes would go to an online service first", or "no transcription on this machine yet" |

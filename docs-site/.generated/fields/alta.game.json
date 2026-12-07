@@ -302,6 +302,7 @@
       "need",
       "runtime",
       "transcription",
+      "all",
       "embeddings"
      ]
     },
@@ -492,6 +493,16 @@
      "required": true,
      "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
      "when": "when `type` is `transcription`"
+    },
+    {
+     "name": "check.of",
+     "anchor": "step-check-of",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step.",
+     "bounds": "2 to 16 items",
+     "when": "when `type` is `all`"
     },
     {
      "name": "choices",

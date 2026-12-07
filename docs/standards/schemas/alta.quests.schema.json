@@ -288,6 +288,7 @@
                     "need",
                     "runtime",
                     "transcription",
+                    "all",
                     "embeddings"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
@@ -705,6 +706,37 @@
                       "local": {
                         "const": true,
                         "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "all"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "of"
+                    ],
+                    "properties": {
+                      "of": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 16,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ]
+                        },
+                        "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step."
                       }
                     }
                   }
