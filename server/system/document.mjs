@@ -36,6 +36,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
+import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { inside, installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
@@ -127,7 +128,8 @@ export function stepConditions(record) {
 const createdBy = p => T.createdBy(p ?? {});
 
 /**
- * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
+ * The document, pure: `{ target, at, repair?, alert?, releases, guard, round? }`.
+ *   alert     where the guard tells the owner outside the game (`alertState`): `{ status: "none" }` when absent
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
@@ -143,7 +145,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], observed = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
   const claimed = new Map(observed.map(o => [o.runtime, new Set()]));
@@ -323,7 +325,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
   const outside = observed.flatMap(o => Y.outsideObjects(o.answer, claimed.get(o.runtime)))
     .filter((x, i, all) => all.findIndex(y => y.kind === x.kind && y.id === x.id) === i);
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases, ...(outside.length ? { outside } : {}), todo };
+  return { ...S.emptyDocument(target, at, repair, alert), releases: docReleases, ...(outside.length ? { outside } : {}), todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -332,6 +334,19 @@ export function objectStates(doc) {
   for (const r of doc?.releases ?? []) for (const o of r.objects ?? [])
     out[o.id] = { ...(o.sync ? { sync: o.sync } : {}), health: o.health, ...(o.reason ? { reason: o.reason } : {}), since: o.since };
   return out;
+}
+
+/**
+ * The document's `alert` (alta-system-1 §1), from the owner's alert file (server/lib/alert.mjs): `{ status: "ready",
+ * provider }` when the engine's sender can use it (the provider of its channel: telegram-bot → telegram), `{ status:
+ * "none" }` when there is none, `{ status: "unusable", provider? }` when the sender would refuse it. Never the
+ * destination nor the token's place.
+ */
+export function alertState(home = HOME) {
+  const a = readAlert(home);
+  const provider = a.channel ? { provider: N.alertProvider(a.channel) } : {};
+  if (a.problem) return { status: "unusable", ...provider };
+  return a.channel ? { status: "ready", ...provider } : { status: "none" };
 }
 
 /**
@@ -399,7 +414,7 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   if (!target) return { written: false, path, problems: [problem] };
   const releases = installedReleases();
   const observed = await observeRuntimes(releases, ask, { cached });
-  const doc = buildDocument({ target, at: iso(now), repair, releases, guard, round, observed, journal });
+  const doc = buildDocument({ target, at: iso(now), repair, alert: alertState(), releases, guard, round, observed, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

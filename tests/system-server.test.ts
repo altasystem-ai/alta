@@ -225,7 +225,7 @@ describe("the server's alta.system/1 document", () => {
 
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
-    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", releases: [], todo: [] });
+    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
   });
 });

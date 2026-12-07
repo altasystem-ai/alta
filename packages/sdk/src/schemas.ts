@@ -14,6 +14,7 @@ import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../c
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
+import { ALERT_PROVIDERS } from "../../../core/charts/needs";
 import { ENTITY_KINDS, AGENT_ROLES } from "../../../core/worldmodel/types";
 import { SHOT_FX } from "../../../core/cinematics/cinematics";
 import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../core/universe/pack";
@@ -25,7 +26,7 @@ import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import {
-  SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 
 export type Schema = { [k: string]: unknown };
@@ -97,6 +98,7 @@ const QUEST_DEFS: Record<string, Schema> = {
           when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
+          when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
           // all { of }: the step of a chart's part whose proofs name a need (generated, never declared).
           when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 2, maxItems: 16, items: { type: "object", required: ["type"] } } } }),
         ],
@@ -418,7 +420,7 @@ const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ patt
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
 const SYSTEM: Schema = obj({
-  format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] },
+  format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] }, alert: obj({ status: { enum: [...ALERT_STATUSES] }, provider: str({ pattern: ALERT_PROVIDER_ID.source }) }, ["status"], { additionalProperties: false }),
   releases: arr(obj({
     chart: str({ pattern: CHART_ID }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
     observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
@@ -446,7 +448,7 @@ const SYSTEM: Schema = obj({
   todo: arr(obj({
     chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
   }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
-}, ["format", "at", "target", "repair", "releases", "todo"], { additionalProperties: false });
+}, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
 
 function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };

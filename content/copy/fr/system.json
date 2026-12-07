@@ -62,5 +62,10 @@
  "system.check.need": "Le fournisseur de {id} répond",
  "system.check.runtime": "Le runtime {id} est installé",
  "system.check.runtime.alive": "Le runtime {id} répond",
- "system.check.transcription": "Les notes vocales sont transcrites sur cette machine"
+ "system.check.transcription": "Les notes vocales sont transcrites sur cette machine",
+ "system.check.alert": "Le canal d'alerte est réglé",
+ "system.check.alert.provider": "Le canal d'alerte part sur {provider}",
+ "system.alert.ready": "Les alertes partent sur {provider}, même quand les agents sont arrêtés.",
+ "system.alert.none": "Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal.",
+ "system.alert.unusable": "Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau."
 }

@@ -43,9 +43,10 @@ describe("Alta's own charts and the examples", () => {
     expect(p[0].field).toBe("parts[0].do");
     expect(p[0].msg).toContain("*.googleapis.com");
   });
-  it("alta-os is local with a local mind, cloud with Claude, and its range says so (its needs, bound)", () => {
+  it("alta-os is local with a local mind (its optional alert channel does not lower it), cloud with Claude, and its range says so (its needs, bound)", () => {
     const c = load("engine");
     expect(localityOf(c, { "need:mind": "local", "need:channel": "world" })).toBe("local");
+    expect(localityOf(c, { "need:mind": "local", "need:channel": "world", "need:alert": "telegram" })).toBe("local-first");
     expect(localityOf(c, { "need:mind": "claude", "need:channel": "world" })).toBe("cloud");
     expect(localityOf(c, { "need:mind": "local", "need:channel": "telegram" })).toBe("cloud");
     expect(localityRange(c)).toEqual({ best: "local", worst: "cloud" });

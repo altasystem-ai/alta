@@ -51,15 +51,15 @@ const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
 export const CHART_DEFS: Record<string, Schema> = {
   text2: d("A text in English and French. It addresses nobody: no tu or vous in French, no you or your in English when an impersonal form exists (chart.texts-address).", { type: "object", properties: { en: d("The English text.", { type: "string", minLength: 1 }), fr: d("The French text.", { type: "string", minLength: 1 }) }, required: ["en", "fr"] }),
   check: d("A read-only check of the closed list, such as { \"type\": \"bin\", \"name\": \"ffmpeg\" }.", { type: "object", properties: { type: d("The check type.", str()) }, required: ["type"] }),
-  when: d("A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is`.", { anyOf: [
+  when: d("A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is` (a need without `is`: when it is bound to any provider).", { anyOf: [
     obj({
       value: d("The id of a choice or boolean value.", str({ pattern: PART })),
       is: d("The choice ids (or true, false) for which it holds.", arr({ anyOf: [{ type: "string" }, { type: "boolean" }] }, { minItems: 1 })),
     }, ["value", "is"]),
     obj({
       need: d("The id of a need of the chart.", str({ pattern: PART })),
-      is: d(`The providers for which it holds (${PROVIDER_IDS.join(", ")}).`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
-    }, ["need", "is"]),
+      is: d(`The providers for which it holds (${PROVIDER_IDS.join(", ")}). Absent: whenever the need is bound, to any provider.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
+    }, ["need"]),
   ] }),
   need: d("Something the chart needs (a mind, a channel, a browser), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
     kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),

@@ -27,8 +27,11 @@ export interface Value {
   choices?: Choice[];
 }
 
-/** A condition on one value, or on the provider a need is bound to: absent, always. */
-export type When = { value: string; is: (string | boolean)[] } | { need: string; is: string[] };
+/**
+ * A condition on one value, or on the provider a need is bound to (without `is`: bound to any provider, an optional
+ * need not left out): absent, always.
+ */
+export type When = { value: string; is: (string | boolean)[] } | { need: string; is?: string[] };
 /** The key of a need's binding in the chosen values ("need:mind" → "claude"). */
 export const needKey = (id: string) => `need:${id}`;
 
@@ -85,10 +88,11 @@ export function valueFits(v: Value, spec: ParamSpec): boolean {
 export function whenProblems(at: string, w: unknown, values: Record<string, Value>, needs: Record<string, NeedOf> = {}): string[] {
   const n = w as { need?: unknown; is?: unknown };
   if (n && typeof n === "object" && "need" in n) {
-    if (typeof n.need !== "string" || !Array.isArray(n.is) || !n.is.length || Object.keys(n).some(k => k !== "need" && k !== "is")) return [`${at}: when is { "need": "<id>", "is": [ "<provider>", … ] }`];
+    if (typeof n.need !== "string" || (n.is !== undefined && (!Array.isArray(n.is) || !n.is.length)) || Object.keys(n).some(k => k !== "need" && k !== "is")) return [`${at}: when is { "need": "<id>" } (bound), or { "need": "<id>", "is": [ "<provider>", … ] }`];
     const need = needs[n.need];
     if (!need) return [`${at}: when names an unknown need ${n.need}`];
-    return n.is.filter(x => provider(x)?.kind !== need.kind).map(x => `${at}: when: ${String(x)} is not a provider of a ${need.kind}`);
+    if (n.is === undefined) return [];
+    return (n.is as unknown[]).filter(x => provider(x)?.kind !== need.kind).map(x => `${at}: when: ${String(x)} is not a provider of a ${need.kind}`);
   }
   const o = w as { value: string; is: (string | boolean)[] };
   if (!o || typeof o !== "object" || typeof o.value !== "string" || !Array.isArray(o.is) || !o.is.length) return [`${at}: when is { "value": "<id>", "is": [ … ] }, or { "need": "<id>", "is": [ … ] }`];
@@ -107,6 +111,7 @@ export function whenProblems(at: string, w: unknown, values: Record<string, Valu
 export function holds(w: When | undefined, chosen: Record<string, unknown>): boolean {
   if (!w) return true;
   const v = "need" in w ? chosen[needKey(w.need)] : chosen[w.value];
+  if (!w.is) return provider(v) !== undefined;
   return w.is.some(x => x === v || String(x) === String(v));
 }
 

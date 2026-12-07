@@ -40,6 +40,8 @@ export const TABLE = {
   runtime: "runtime.mjs",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   transcription: "transcription.mjs",
+  // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
+  alert: "alert.mjs",
   // Every check of a list: the step of a chart's part, its first proof and those that name a need (core/charts/quests.ts).
   all: "all.mjs",
 };
