@@ -153,6 +153,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
     resources: d("What it needs of the machine.", ref("resources")),
     undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
+    repair: d("`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.", { enum: ["ask"] }),
     proof: d("The read-only checks that prove it.", arr(ref("check"))),
   }, ["id", "do", "proof"])),
   alive: d("A proof read on a period by the guard loop.", obj({
@@ -162,6 +163,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     grace: d("Failures in a row before it counts (default 2).", { type: "integer", minimum: 1, maximum: 20 }),
     when: d("Only when a value is one of a list.", ref("when")),
     repair: d("The repairs that may be tried, in order.", arr(str({ pattern: PART }))),
+    part: d("The part of this chart the proof watches: a failure offers that part's step. Absent: the machine's policy applies.", str({ pattern: PART })),
   }, ["id", "check"])),
   repair: d("A named fix from the closed list of repair kinds.", obj({
     id: d("The repair id.", str({ pattern: PART })),

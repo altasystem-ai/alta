@@ -1347,6 +1347,17 @@
      ]
     },
     {
+     "name": "repair",
+     "anchor": "part-repair",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.",
+     "values": [
+      "ask"
+     ]
+    },
+    {
      "name": "proof",
      "anchor": "part-proof",
      "depth": 0,
@@ -1422,6 +1433,15 @@
      "type": "string[]",
      "required": false,
      "description": "The repairs that may be tried, in order."
+    },
+    {
+     "name": "part",
+     "anchor": "alive-part",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The part of this chart the proof watches: a failure offers that part's step. Absent: the machine's policy applies.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     }
    ]
   },

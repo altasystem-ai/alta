@@ -1052,6 +1052,10 @@
   "summary": "`undo` promises more than the executor can undo."
  },
  {
+  "id": "chart.part-repair",
+  "summary": "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less."
+ },
+ {
   "id": "chart.proof-ready",
   "summary": "`proofs.ready` is missing or empty for an agent, a team or a module."
  },
@@ -1062,6 +1066,10 @@
  {
   "id": "chart.alive-every",
   "summary": "An alive period under 5 minutes, a bad duration, or a bad grace."
+ },
+ {
+  "id": "chart.alive-part",
+  "summary": "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer)."
  },
  {
   "id": "chart.alive-cost",

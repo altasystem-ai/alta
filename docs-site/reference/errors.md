@@ -1636,6 +1636,12 @@ A part that writes has no proof.
 
 **Fix:** Use the executor's own undo, or none.
 
+### `chart.part-repair` {#chart-part-repair}
+
+A part's `repair` that is not `"ask"`: a part may be more careful than the machine's repair policy, never less.
+
+**Fix:** Write `"repair": "ask"`, or remove it (the machine's policy applies).
+
 ### `chart.proof-ready` {#chart-proof-ready}
 
 `proofs.ready` is missing or empty for an agent, a team or a module.
@@ -1653,6 +1659,12 @@ A proof is not a check of the closed list, or a check that reads the game instea
 An alive period under 5 minutes, a bad duration, or a bad grace.
 
 **Fix:** Write `"every": "15m"` (5m at least) and a grace from 1 to 20.
+
+### `chart.alive-part` {#chart-alive-part}
+
+An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).
+
+**Fix:** Name the part the proof watches: `"part": "<part id>"`.
 
 ### `chart.alive-cost` {#chart-alive-cost}
 

@@ -1578,6 +1578,12 @@
   "anchor": "chart-part-undo"
  },
  {
+  "id": "chart.part-repair",
+  "standard": "chart",
+  "summary": "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less.",
+  "anchor": "chart-part-repair"
+ },
+ {
   "id": "chart.proof-ready",
   "standard": "chart",
   "summary": "`proofs.ready` is missing or empty for an agent, a team or a module.",
@@ -1594,6 +1600,12 @@
   "standard": "chart",
   "summary": "An alive period under 5 minutes, a bad duration, or a bad grace.",
   "anchor": "chart-alive-every"
+ },
+ {
+  "id": "chart.alive-part",
+  "standard": "chart",
+  "summary": "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).",
+  "anchor": "chart-alive-part"
  },
  {
   "id": "chart.alive-cost",

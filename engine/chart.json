@@ -417,7 +417,8 @@
         "every": "5m",
         "repair": [
           "restart-ollama"
-        ]
+        ],
+        "part": "memory"
       },
       {
         "id": "embeddings-model",
@@ -428,7 +429,8 @@
         "every": "1h",
         "repair": [
           "pull-embeddings"
-        ]
+        ],
+        "part": "memory"
       }
     ]
   },

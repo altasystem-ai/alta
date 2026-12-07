@@ -136,9 +136,12 @@ export interface ChartPart {
   host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
+  /** More careful than the machine's repair policy, never less: what this part installed is always asked. Absent: the machine's policy. */
+  repair?: "ask";
   proof: Check[];
 }
-export interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[] }
+/** `part`: the part of this chart the proof watches (its failure offers that part's step); absent, the machine's policy applies. */
+export interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
 export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
 
@@ -282,9 +285,9 @@ const KEYS: Record<string, readonly string[]> = {
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   service: ["$comment", "id", "label", "port", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
-  part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "proof"],
+  part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "repair", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
-  alive: ["$comment", "id", "check", "every", "grace", "when", "repair"],
+  alive: ["$comment", "id", "check", "every", "grace", "when", "repair", "part"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
   requires: ["$comment", "alta", "runtime", "charts", "skills"],
   requiredChart: ["$comment", "id", "version", "optional"],
@@ -902,6 +905,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const ok = u === "none" || (u === "auto" && exUndo === "auto") || (u === "command" && (exUndo === "command" || exUndo === "auto")) || (u === "archive" && (exUndo === "archive" as string));
     if (!["auto", "command", "archive", "none"].includes(u)) say("chart.part-undo", `${at}.undo`, "auto, command, archive or none");
     else if (!ok) say("chart.part-undo", `${at}.undo`, `${p.do} is undone "${exUndo}": the part cannot promise "${u}"`);
+    // A part may be more careful than the machine's repair policy, never less: there is no "auto" and no "off".
+    if (p.repair !== undefined && p.repair !== "ask") say("chart.part-repair", `${at}.repair`, `${JSON.stringify(p.repair)}: a part only says "ask"; leave it out for the machine's policy`);
   });
   const graph = new Map<string, string[]>();
   // The part `main` generates (kind system) is a part like the others here: its `requires` follow the same rules,
@@ -970,6 +975,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (a.grace !== undefined && !(Number.isInteger(a.grace) && a.grace >= 1 && a.grace <= 20)) say("chart.alive-every", `${at}.grace`, "failures in a row before it counts: 1 to 20 (default 2)");
       when(at, a.when);
       for (const r of a.repair ?? []) if (!repairs.some(x => x?.id === r)) say("repair.proof", `${at}.repair`, `${r} is not a repair of this chart`);
+      // The part it watches: a failure offers that part's step. Without it, a proof with repairs that is not a need's
+      // proof has no step to offer when it gives up.
+      if (a.part !== undefined) { if (typeof a.part !== "string" || !partIds.has(a.part)) say("chart.alive-part", `${at}.part`, `${String(a.part)} is not a part of this chart`); }
+      else if (Array.isArray(a.repair) && a.repair.length && a.check.type !== "need") warn("chart.alive-part", `${at}.part`, "name the part this proof watches: a failure will have no step to offer");
     });
   }
 
