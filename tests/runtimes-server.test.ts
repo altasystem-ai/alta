@@ -252,7 +252,8 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
   it("every field, from the installed chart and its release", () => {
     installRelease("morning-brief", "examples/chart-agent/morning-brief", { values: { hour: "06:45" }, render: { timezone: "Europe/Paris", owner_display: "Sam" } });
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
-    expect(Object.keys(i).sort()).toEqual(["agent", "automations", "chart", "files", "name", "tools"]);
+    expect(Object.keys(i).sort()).toEqual(["agent", "automations", "chart", "files", "name", "owner", "tools"]);
+    expect(i.owner).toEqual({ chart: "morning-brief", revision: 1 });
     expect(i).toMatchObject({ chart: "morning-brief", agent: "brief", name: { en: "Brief", fr: "Brief" } });
     expect(i.files.map((f: any) => f.path)).toEqual(["SOUL.md", "IDENTITY.md", "AGENTS.md"]);
     expect(i.files.every((f: any) => typeof f.text === "string" && !f.text.includes("{{home}}"))).toBe(true);
@@ -262,7 +263,7 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     expect(i.automations[0].text.length).toBeGreaterThan(0);
     expect(i.automations[0].text.length).toBeLessThanOrEqual(4000);
     expect(JSON.parse(JSON.stringify(i))).toEqual(i);
-    expect(automationOwner("morning-brief")).toEqual({ chart: "morning-brief", agent: "brief" });
+    expect(automationOwner("morning-brief")).toEqual({ chart: "morning-brief", agent: "brief", owner: { chart: "morning-brief", revision: 1 } });
     expect(automationOwner("nothing-here")).toEqual({});
   });
   it("what the server cannot resolve is an error, never a guess", () => {
@@ -281,7 +282,7 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     expect(s.seen.at(-1)!.input).toMatchObject({ chart: "not-installed", agent: "brief", error: "the chart not-installed is not installed" });
     const on = (await import("../server/exec/automation-toggle.mjs")).default.byId["automation.enable"];
     await on.run({ key: "morning-brief" }, { log() {} });
-    expect(s.seen.at(-1)).toMatchObject({ verb: "automation.set", input: { chart: "morning-brief", agent: "brief", key: "morning-brief", state: "on" } });
+    expect(s.seen.at(-1)).toMatchObject({ verb: "automation.set", input: { chart: "morning-brief", agent: "brief", owner: { chart: "morning-brief", revision: 1 }, key: "morning-brief", state: "on" } });
   });
   it("the adapter openclaw takes RenderInput without a step (an adapter in another process gets no step)", async () => {
     const i = renderInput({ chart: "morning-brief", agent: "brief" });

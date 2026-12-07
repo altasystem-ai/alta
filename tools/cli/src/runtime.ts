@@ -13,7 +13,11 @@
 //                                the home WORLD_HOME names (required): for each conformance chart the runtime can run, a
 //                                release record of the chart, each agent's RenderInput (server/runtimes/render-input.mjs)
 //                                to agent.render plan and apply, the check agent, locate, its automations on and off
-//                                (automation.set), then agent.remove and the check again; the release record goes to
+//                                (automation.set, with the chart's owner label); once every agent of the chart is
+//                                rendered, `observe` (alta-runtime §3.2) against expect.json `observe.after` (each
+//                                agent present and each automation listed with the chart's label, or that list
+//                                "unknown") and its conformance (closed, the same twice, no model and no line of an
+//                                agent's files); then agent.remove and the check again; the release record goes to
 //                                the archive after. It writes to that runtime: run it in a test machine (a VM), or with
 //                                the sandbox on (WORLD_SANDBOX=1, the fakes). Never from a packaged `alta` (no server).
 //
@@ -28,6 +32,7 @@ import { RUNTIMES, runtimeById } from "../../../core/runtimes/registry";
 import { RUNTIME_CAPABILITIES, RUNTIME_ID, RUNTIME_SCHEMA, checkRuntime, type RuntimeManifest } from "../../../core/runtimes/runtime";
 import { degrade, requiredCapabilities, type Degrade } from "../../../core/runtimes/capabilities";
 import { bindRuntime, type BindRuntime } from "../../../core/runtimes/select";
+import { observeConformance } from "../../../core/runtimes/observe";
 import type { Host } from "../../../core/platform/platform";
 import { check } from "./check";
 import { releaseRecords } from "./release";
@@ -297,6 +302,38 @@ async function serverSide(): Promise<{ R: Json; RI: Json; C: Json } | { error: s
  * The live conformance (alta-runtime §11): the verbs of runtime `id`, through the dispatcher, with RenderInput, on each
  * conformance chart it can run. Writes to that runtime; every record it writes goes to the archive after.
  */
+/**
+ * `observe` once a conformance chart's agents are rendered (alta-runtime §3.2, expect.json `observe.after`): each agent
+ * listed present and each automation listed (when the runtime schedules), with `owner`; or that list "unknown". Then
+ * the conformance of two answers in a row (`observeConformance`) with `forbidden`: the model ids and the lines of the
+ * agents' files the adapter was given.
+ */
+export async function liveObserve(R: Json, id: string, chart: string, want: { agents?: string[]; automations?: string[] } | undefined, owner: Json, schedules: boolean,
+  forbidden: string[], say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
+  if (!want) { say(chart, "observe", false, "no observe.after for this chart in expect.json"); return; }
+  let first: unknown, second: unknown;
+  try { first = await R.call(id, "observe", {}, "check"); second = await R.call(id, "observe", {}, "check"); } catch (e) {
+    // An adapter without the verb: the dispatcher answers "unknown" for it, which conforms.
+    if ((e as { code?: string }).code === "RuntimeLacksVerb" || !R.answers?.(id, "observe", "check")) { say(chart, "observe", true, "unknown: the adapter has no observe"); return; }
+    say(chart, "observe", false, (e as Error).message); return;
+  }
+  const problems = observeConformance(first, second, forbidden);
+  say(chart, "observe conformance", !problems.length, problems.length ? problems.map(p => `${p.at || "-"}: ${p.msg} [${p.id}]`).join("; ") : "closed, the same twice, nothing private");
+  const seen = (await R.observe(id)) as Json;
+  const same = (o: unknown) => JSON.stringify(o) === JSON.stringify(owner);
+  if (seen.agents === "unknown") say(chart, "observe agents", true, "unknown: the runtime cannot tell");
+  else for (const a of want.agents ?? []) {
+    const x = (seen.agents as Json[]).find(y => y.agent === a);
+    say(chart, `observe agent ${a}`, x?.present === true && same(x?.owner), x ? `present ${x.present}, owner ${JSON.stringify(x.owner ?? null)}` : "not listed");
+  }
+  if (!schedules) return;
+  if (seen.automations === "unknown") say(chart, "observe automations", true, "unknown: the runtime cannot tell");
+  else for (const k of want.automations ?? []) {
+    const x = (seen.automations as Json[]).find(y => y.key === k);
+    say(chart, `observe automation ${k}`, !!x && same(x.owner), x ? `${x.state}, owner ${JSON.stringify(x.owner ?? null)}` : "not listed");
+  }
+}
+
 async function liveConformance(id: string, dir: string, m: RuntimeManifest, expect: Json, say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
   const home = process.env.WORLD_HOME;
   if (!home) { say("-", "live", false, "--live needs WORLD_HOME: the home of the runtime to test (a test machine's own, or a temporary one with the sandbox on)"); return; }
@@ -322,9 +359,14 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
       installedAt: new Date().toISOString(), conditions: {}, folder: join(dir, c), runtime: record, reason: "conformance" }), { mode: 0o600 });
     try {
       const schedules = ((m.capabilities as Record<string, string>).schedule ?? "none") !== "none";
+      const rendered: string[] = [], forbidden: string[] = [];
+      let owner: Json | undefined;
       for (const a of chart.agents ?? []) {
         const input = RI.renderInput({ chart: chart.id, agent: a.id });
         if (input.error) { say(c, `${a.id}: RenderInput`, false, input.error); continue; }
+        owner = input.owner;
+        for (const f of input.files) forbidden.push(...String(f.text).split("\n").map((l: string) => l.trim()).filter((l: string) => l.length > 24));
+        if (typeof input.model === "string") forbidden.push(input.model);
         say(c, `${a.id}: RenderInput`, true, `${input.files.length} files, tools ${input.tools?.allow?.length ?? 0} allowed, ${input.automations?.length ?? 0} automations`);
         const card = await call("agent.render", input, "plan");
         say(c, `${a.id}: render plan`, isObj(card) && !card.error && !card.blocked && !!(card.title || card.summary), isObj(card) ? String(card.summary ?? card.title?.en ?? card.error ?? "") : "no card");
@@ -338,10 +380,15 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
         say(c, `${a.id}: locate`, typeof l?.home === "string" && typeof l?.work === "string" && !missing.length, missing.length ? `not found: ${missing.join(", ")}` : `${paths.size} files; home ${l?.home}`);
         for (const au of schedules ? input.automations ?? [] : []) {
           for (const state of ["on", "off"]) {
-            const r = await call("automation.set", { chart: chart.id, agent: a.id, key: au.key, state }, "apply");
+            const r = await call("automation.set", { chart: chart.id, agent: a.id, key: au.key, state, owner: input.owner }, "apply");
             say(c, `${au.key}: ${state}`, r?.ok === true, r?.ok ? "applied" : String(r?.error ?? "failed"));
           }
         }
+        if (done?.ok === true) rendered.push(a.id);
+      }
+      if (owner && rendered.length === (chart.agents ?? []).length) await liveObserve(R, id, c, expect.observe?.after?.[c], owner, schedules, forbidden, say);
+      for (const a of chart.agents ?? []) {
+        if (!rendered.includes(a.id)) continue;
         const gone = await call("agent.remove", { chart: chart.id, agent: a.id }, "apply");
         say(c, `${a.id}: remove`, gone?.ok === true, gone?.ok ? "removed (its files in the archive)" : String(gone?.error ?? "failed"));
         const after = await call("check", { type: "agent", id: a.id }, "check");

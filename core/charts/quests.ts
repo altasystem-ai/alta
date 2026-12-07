@@ -337,7 +337,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (p.do === "agent.create" || p.do === "agent.archive") args.chart = c.id;
+    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install") args.chart = c.id;
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));

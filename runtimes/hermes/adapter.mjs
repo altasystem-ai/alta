@@ -13,6 +13,7 @@
 //   repair            gateway restart (service.restart, runtime.recover), automation.rerun lib/ops.mjs
 //   check             runtime, agent, skill, automation, channel, model                    lib/*.mjs
 //   send              the text on hermes' standard input (`chat -Q --query-file -`)        here
+//   observe           profiles, jobs.json, skills/ and the owner labels: files only        lib/observe.mjs
 //   runtime.update, config.set, read: { ok: false, error: "not yet" }
 //
 // What Hermes cannot do the way the interface asks, and what the adapter does instead: runtimes/hermes/README.md.
@@ -23,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import * as A from "./lib/agent.mjs";
 import * as O from "./lib/ops.mjs";
 import { detect, gatewayState, make, runtimeCheck } from "./lib/install.mjs";
+import { observe } from "./lib/observe.mjs";
 import { agentHome, hermesHome, hm, pflag, program, say } from "./lib/hm.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -158,6 +160,7 @@ const verbs = {
   "config.set": later("Change a setting"),
   read: later("Read"),
   check,
+  observe: () => observe(),
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */

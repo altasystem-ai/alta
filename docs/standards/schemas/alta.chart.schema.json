@@ -1952,6 +1952,12 @@
           ],
           "description": "How it is undone: `auto`, `command`, `archive` or `none`."
         },
+        "repair": {
+          "enum": [
+            "ask"
+          ],
+          "description": "`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy."
+        },
         "proof": {
           "type": "array",
           "items": {
@@ -2006,6 +2012,11 @@
             "pattern": "^[a-z][a-z0-9-]{0,31}$"
           },
           "description": "The repairs that may be tried, in order."
+        },
+        "part": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The part of this chart the proof watches: a failure offers that part's step. Absent: the machine's policy applies."
         }
       },
       "required": [

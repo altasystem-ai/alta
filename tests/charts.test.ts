@@ -237,3 +237,42 @@ describe("order, widening and repairs", () => {
     for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
   });
 });
+
+describe("a part's repair and the part an alive proof watches (RFC 0004 §5a)", () => {
+  // The brief's parts: agent, schedule. Its alive proofs: ran (automation, repair rerun), signed-in (sign-in).
+  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const warningsOf = (c: unknown) => chartProblems(c).filter(p => p.level === "warning" && p.rule === "chart.alive-part");
+  it("a part may say repair: \"ask\", and nothing else (no auto, no off)", () => {
+    const ok = brief(); ok.parts[1].repair = "ask";
+    expect(errorsOf(ok)).toEqual([]);
+    for (const v of ["off", "auto", "", true, ["ask"]]) {
+      const c = brief(); c.parts[1].repair = v;
+      expect(rules(c), JSON.stringify(v)).toEqual(["chart.part-repair"]);
+      expect(errorsOf(c)[0].field).toBe("parts[1].repair");
+    }
+  });
+  it("an alive proof names a part of the chart, or the generated part main", () => {
+    const ok = brief(); ok.proofs.alive[0].part = "schedule";
+    expect(errorsOf(ok)).toEqual([]);
+    expect(warningsOf(ok).map(p => p.field)).toEqual(["proofs.alive[1].part"]);
+    for (const v of ["nope", 3, "signin:telegram"]) {
+      const c = brief(); c.proofs.alive[0].part = v;
+      expect(rules(c), JSON.stringify(v)).toEqual(["chart.alive-part"]);
+      expect(errorsOf(c)[0].field).toBe("proofs.alive[0].part");
+    }
+    const os = load("engine"); os.proofs.alive[0].part = "main";
+    expect(errorsOf(os).filter(p => p.rule === "chart.alive-part")).toEqual([]);
+  });
+  it("warns on an alive proof with repairs, no part, and that is not a need's proof: a failure has no step to offer", () => {
+    expect(warningsOf(brief()).map(p => p.field)).toEqual(["proofs.alive[0].part", "proofs.alive[1].part"]);
+    // no repair list: nothing to warn about
+    const bare = brief(); delete bare.proofs.alive[0].repair; bare.proofs.alive[1].repair = [];
+    expect(warningsOf(bare)).toEqual([]);
+    // a need's proof: its step is the need's own
+    const need = brief(); need.needs = { mind: {} }; need.proofs.alive[1].check = { type: "need", id: "mind" };
+    expect(warningsOf(need).map(p => p.field)).toEqual(["proofs.alive[0].part"]);
+  });
+  it("both fields are optional: no chart of today becomes invalid", () => {
+    expect(errorsOf(brief())).toEqual([]);
+  });
+});

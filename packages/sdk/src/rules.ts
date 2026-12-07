@@ -2,7 +2,7 @@
 // it means and how to fix it. The docs generate the errors page from this table (one anchor per id, never renamed),
 // and the CLI prints the fix and the page under each problem. Additive: explain() and Problem are unchanged.
 
-export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "mission" | "support" | "file";
+export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "system" | "mission" | "support" | "file";
 export interface RuleInfo {
   /** The id printed in brackets by `alta lint`, e.g. `step.kind`. */
   id: string;
@@ -313,9 +313,11 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.part-cycle", "Parts require each other.", "Remove one of the requirements."],
     ["chart.part-proof", "A part that writes has no proof.", "Add a read-only check to `proof`: the run alone never proves it."],
     ["chart.part-undo", "`undo` promises more than the executor can undo.", "Use the executor's own undo, or none."],
+    ["chart.part-repair", "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less.", "Write `\"repair\": \"ask\"`, or remove it (the machine's policy applies)."],
     ["chart.proof-ready", "`proofs.ready` is missing or empty for an agent, a team or a module.", "Add the checks that say it works once, end to end."],
     ["chart.proof-check", "A proof is not a check of the closed list, or a check that reads the game instead of the machine.", "Use a read-only check type, e.g. `{ \"type\": \"bin\", \"name\": \"ffmpeg\" }`."],
     ["chart.alive-every", "An alive period under 5 minutes, a bad duration, or a bad grace.", "Write `\"every\": \"15m\"` (5m at least) and a grace from 1 to 20."],
+    ["chart.alive-part", "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).", "Name the part the proof watches: `\"part\": \"<part id>\"`."],
     ["chart.alive-cost", "An alive check of a type that is not cheap.", "Use a check that costs nothing: no model call, no network beyond 127.0.0.1."],
     ["chart.quest-uid", "A quest of the chart does not carry the chart id in its uid, or is already in the game.", "Write uids such as `core.<chart id>.<name>`."],
     ["chart.quest-override", "The chart's quests do not fit the game, or a fragment removes or adds a step.", "Only replace texts, with the same step ids."],
@@ -326,6 +328,7 @@ export const RULES: readonly RuleInfo[] = [
     ["repair.owner", "A restart of a service the chart only uses.", "Only the owner chart restarts a service."],
     ["repair.args", "A repair holds a value reference, a secret, or an argument its kind does not take.", "Write literals only, the arguments of the kind."],
     ["repair.proof", "An alive proof names a repair the chart does not have.", "Declare the repair in `repairs`, or fix the id."],
+    ["repair.class", "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.", "Give the kind the class `person`."],
   ]),
   // The catalog the game reads and the right of use of a paid chart (core/charts/catalog.ts).
   ...rows("chart", [
@@ -405,6 +408,16 @@ export const RULES: readonly RuleInfo[] = [
     ["runtime.tools", "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.", "Map each Alta tool to the runtime's own unit or units (`\"fs.read\": \"read_file\"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`."],
     ["runtime.home", "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).", "Write `\"home\": \"~/.<runtime>\"`, and only if the runtime has named second installs, `\"profile\": { \"home\": \"~/.<runtime>-{profile}\", \"env\": \"<RUNTIME>_PROFILE\" }`."],
     ["runtime.unknown-key", "A key the manifest does not have.", "Remove it, or check its spelling."],
+  ]),
+  // The state of a machine (core/system/document.ts `systemProblems`, alta.system/1): the server writes it and never
+  // serves one that fails these rules; `alta lint` checks a saved copy.
+  ...rows("system", [
+    ["system.format", "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.", "Write the field as the table of the standard says: `\"format\": \"alta.system/1\"`, ISO dates, `{ \"en\": …, \"fr\": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`."],
+    ["system.key", "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.", "Remove it, or check its spelling against the standard's tables."],
+    ["system.status", "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.", "Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`)."],
+    ["system.id", "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.", "Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`)."],
+    ["system.todo-step", "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.", "Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo."],
+    ["system.diff", "A `synced` object whose `wanted` and `seen` differ.", "Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`."],
   ]),
 ];
 

@@ -1,4 +1,4 @@
-// The adapter openclaw (docs/standards/alta-runtime-0.1.md §2.2, §3): the eleven verbs, called in the server's process
+// The adapter openclaw (docs/standards/alta-runtime-0.1.md §2.2, §3): its verbs (and `observe`, §3.2), called in the server's process
 // through the dispatcher (server/runtimes/index.mjs), with JSON in and JSON out.
 //
 // Each writing verb is executor-shaped underneath: the files of exec/ are the executors OpenClaw has always had (their
@@ -21,6 +21,12 @@
 //   read              runtime.read                               exec/read.mjs
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
 //   check             { type, … }                                checks/*.mjs
+//   observe           {}                                         lib/owners.mjs (read only)
+//
+// The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
+// automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own
+// file in OpenClaw's home (lib/owners.mjs, runtimes/openclaw/README.md), and returned by `observe`. agent.remove and the
+// undo of agent.create take the agent's label away.
 //
 // `config.set` and `read` are the bind-free helpers of §4. A verb called without `step` reads its abstract fields
 // (§3) and picks the same file. agent.create gets agent.render's RenderInput itself (the server resolved the chart);
@@ -28,7 +34,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import agentChart, { locate, workspace } from "./exec/agent-chart.mjs";
+import agentChart, { cronArgs, locate, workspace } from "./exec/agent-chart.mjs";
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
@@ -54,6 +60,7 @@ import * as identityMd from "./lib/identity-md.mjs";
 import { controlUi, program } from "./lib/oc.mjs";
 import { manifest } from "./lib/manifest.mjs";
 import { transcriber } from "./lib/transcribe.mjs";
+import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 
 export { manifest };
 
@@ -87,6 +94,22 @@ const WHOLE = new Set(["agent.create"]);
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
 /**
+ * The owner labels a step writes once it went well (lib/owners.mjs): [kind, name][] for the verb's input and the
+ * executor's arguments. agent.create labels the agent and each automation it created; skill.install the skill;
+ * automation.set the job of its key. Nothing when the input has no well-formed `owner`.
+ */
+const LABELS = {
+  "agent.create": (i, a) => [["agents", a.agent], ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
+  "skill.install": (i, a) => [["skills", String(a.ref ?? "").split("/")[1]]],
+  "automation.enable": i => [["automations", i.key]], "automation.disable": i => [["automations", i.key]], "automation.run": i => [["automations", i.key]],
+};
+/** The labels a step takes away once it went well: the agent archived, or the agent created then undone. */
+const UNLABELS = { "agent.archive": (i, a) => [["agents", a.agent]] };
+
+/** What a step's labels add to its plan card: the labels file, in `writes`. */
+const labelled = (id, i, card) => (LABELS[id] && ownerOf(i?.owner) && Array.isArray(card?.writes) ? { ...card, writes: [...card.writes, `${labelsFile().shown} (the owner label)`] } : card);
+
+/**
  * A verb over the executors: `pick(input)` → [executor id, its arguments] from the abstract fields, used when the
  * input names no step. `steps`: the executor ids this verb accepts. An executor of WHOLE gets the input itself (its
  * envelope aside) in every mode but `validate`, which checks the step's arguments.
@@ -96,30 +119,41 @@ function verb(steps, pick) {
     const [id, picked] = i?.step ? [i.step.do, i.step.args ?? {}] : (pick(i ?? {}) ?? []);
     if (!steps.includes(id) || !EXECUTORS[id]) fail(`openclaw: ${String(id)} is not a step of this verb`);
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
-    return { ex: EXECUTORS[id], args: whole ?? picked, checked: picked };
+    return { id, ex: EXECUTORS[id], args: whole ?? picked, checked: picked };
   };
+  const card = async (id, ex, args, probe, env, i) => labelled(id, i, await ex.plan(args, probe, env));
   return {
     validate: i => { const { ex, checked } = of(i); return ex.validate(checked) ?? []; },
     probe: async (i, ctx = {}) => { const { ex, args } = of(i); return ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null; },
     plan: async (i, ctx = {}) => {
-      const { ex, args } = of(i);
+      const { id, ex, args } = of(i);
       const probe = Object.hasOwn(i, "probe") ? i.probe : ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null;
-      const card = await ex.plan(args, probe, ctx.env);
-      return { ...card, planIntegrity: planIntegrity(card, probe) };
+      const c = await card(id, ex, args, probe, ctx.env, i);
+      return { ...c, planIntegrity: planIntegrity(c, probe) };
     },
     apply: async (i, ctx = {}) => {
-      const { ex, args } = of(i);
+      const { id, ex, args } = of(i);
       // Optional for now: an apply that names the plan it agreed to runs only while a fresh plan is the same.
       if (typeof i.planIntegrity === "string") {
         const probe = ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null;
-        if (planIntegrity(await ex.plan(args, probe, ctx.env), probe) !== i.planIntegrity) return { ok: false, error: "the state changed since the plan; plan again" };
+        if (planIntegrity(await card(id, ex, args, probe, ctx.env, i), probe) !== i.planIntegrity) return { ok: false, error: "the state changed since the plan; plan again" };
       }
-      return ex.run(args, ctx);
+      const r = await ex.run(args, ctx);
+      // The step went well: its labels follow. A label not written does not undo the step (observe then lists the
+      // object without it, and the next render writes it).
+      if (r?.ok === true) try {
+        const owner = ownerOf(i.owner);
+        if (owner) for (const [kind, name] of LABELS[id]?.(i, args) ?? []) label(kind, name, owner);
+        for (const [kind, name] of UNLABELS[id]?.(i, args) ?? []) unlabel(kind, name);
+      } catch { ctx.log?.("the owner label was not written"); }
+      return r;
     },
-    undo: (i, ctx = {}) => {
-      const { ex, args } = of(i);
+    undo: async (i, ctx = {}) => {
+      const { id, ex, args } = of(i);
       if (typeof ex.undo !== "function") return { ok: false, error: "nothing to undo" };
-      return ex.undo(args, { ...ctx, result: i.result, state: i.kept });
+      const r = await ex.undo(args, { ...ctx, result: i.result, state: i.kept });
+      if (r?.ok === true && id === "agent.create") try { unlabel("agents", args.agent); } catch { ctx.log?.("the owner label was not taken away"); }
+      return r;
     },
     check: async i => { const { ex, args } = of(i); return typeof ex.verify === "function" ? ex.verify(args) : { ok: false, error: "no proof here" }; },
   };
@@ -152,7 +186,7 @@ const verbs = {
   // the runtime's own main agent (`main`) and a name alone, its name.
   "agent.render": verb(["agent.create", "skill.install", "agent.render-main"], i =>
     Array.isArray(i.files) || i.error !== undefined ? ["agent.create", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]
-      : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ref: i.skills[0]?.id }]
+      : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ...(i.chart ? { chart: i.chart } : {}), ref: i.skills[0]?.id }]
         : i.agent === "main" && typeof i.name === "string" ? ["agent.render-main", { name: i.name }] : null),
   "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]),
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
@@ -168,6 +202,8 @@ const verbs = {
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   locate: (i, ctx) => locate(i, ctx),
   check,
+  // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.
+  observe,
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */

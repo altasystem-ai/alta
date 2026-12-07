@@ -40,3 +40,4 @@ RFC's header table.
 | [0001](0001-locality-and-external-services.md) | Locality and external services | comment |
 | [0002](0002-onboarding-only.md) | A guide that shows some steps of a quest (`only`) | accepted |
 | [0003](0003-onboarding-is-the-chart-install.md) | The onboarding is the install of the chart `alta-os` | accepted |
+| [0004](0004-reconciliation.md) | Reconciliation: two axes, one document per machine, automatic repair | accepted |

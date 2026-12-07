@@ -1,0 +1,706 @@
+{
+ "schema": "alta.system",
+ "title": "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)",
+ "description": "The state of a machine: per installed chart and per object, what is seen on two axes, sync (does it match the release?) and health (does it work?), and what is left to do. The machine's server writes it; an interface shows it and never computes a state.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "system",
+   "anchor": "system",
+   "description": "The state of a machine: per installed chart and per object, what is seen on two axes, sync (does it match the release?) and health (does it work?), and what is left to do. The machine's server writes it; an interface shows it and never computes a state.",
+   "fields": [
+    {
+     "name": "format",
+     "anchor": "system-format",
+     "depth": 0,
+     "type": "\"alta.system/1\"",
+     "required": true,
+     "description": "The standard: `alta.system/1`."
+    },
+    {
+     "name": "at",
+     "anchor": "system-at",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When the document was computed, as an ISO date and time. A reader never shows an old document as fresh.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "target",
+     "anchor": "system-target",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The machine's name: a lower-case letter, then lower-case letters, digits or dashes, 32 at most. Never a serial number or a user name.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "repair",
+     "anchor": "system-repair",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "The machine's repair policy: `auto` (what can be redone without a person is repaired, then told) or `ask` (every repair waits for a yes).",
+     "values": [
+      "auto",
+      "ask"
+     ]
+    },
+    {
+     "name": "releases",
+     "anchor": "system-releases",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "One entry per installed chart on a machine: its release record and the objects it put there."
+    },
+    {
+     "name": "releases.chart",
+     "anchor": "system-releases-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The chart's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.version",
+     "anchor": "system-releases-version",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The installed version, from the release record.",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.revision",
+     "anchor": "system-releases-revision",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The release record's revision, from 1; it grows with each upgrade or rollback.",
+     "bounds": "at least 1",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.pinned",
+     "anchor": "system-releases-pinned",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true` when the release is pinned; absent otherwise."
+    },
+    {
+     "name": "releases.observedRevision",
+     "anchor": "system-releases-observedrevision",
+     "depth": 1,
+     "type": "integer",
+     "required": false,
+     "description": "The revision the runtime's objects carry, only when it is not `revision`. Lower: an upgrade or a rollback is under way, and the release is `progressing`.",
+     "bounds": "at least 1",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.target",
+     "anchor": "system-releases-target",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The machine the release is on (the document's own, today).",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.sync",
+     "anchor": "system-releases-sync",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The worst sync of its objects: `out-of-sync`, then `unknown`, then `synced`; `unknown` with no object that has a sync.",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ],
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.health",
+     "anchor": "system-releases-health",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The worst health of its objects: `degraded`, then `missing`, `progressing`, `unknown`, `healthy`; `unknown` with no object.",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ],
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.objects",
+     "anchor": "system-releases-objects",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "What the release put on the machine: its agents, skills, automations, connections (one per need) and proofs.",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.objects.kind",
+     "anchor": "system-releases-objects-kind",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "What the object is: `agent`, `skill`, `automation`, `connection` or `proof`.",
+     "values": [
+      "agent",
+      "skill",
+      "automation",
+      "connection",
+      "proof"
+     ]
+    },
+    {
+     "name": "releases.objects.id",
+     "anchor": "system-releases-objects-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "`<target>/<chart>/<kind>/<local id>`, unique across machines. A proof's local id is `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$`"
+    },
+    {
+     "name": "releases.objects.title",
+     "anchor": "system-releases-objects-title",
+     "depth": 2,
+     "type": "object",
+     "required": true,
+     "description": "What the object is, in words, in English and French."
+    },
+    {
+     "name": "releases.objects.title.en",
+     "anchor": "system-releases-objects-title-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "releases.objects.title.fr",
+     "anchor": "system-releases-objects-title-fr",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "releases.objects.sync",
+     "anchor": "system-releases-objects-sync",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Does what is seen match what the release wants: `synced`, `out-of-sync` or `unknown`. Every object has it, except an `alive`, `ready` or `installed` proof.",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ]
+    },
+    {
+     "name": "releases.objects.health",
+     "anchor": "system-releases-objects-health",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "Does it work: `healthy`, `progressing`, `degraded`, `missing` or `unknown`.",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
+     "name": "releases.objects.reason",
+     "anchor": "system-releases-objects-reason",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Why, as one word of the closed list: a reason of a condition or of a difference (`ObjectMissing`, `ObjectModified`, `ObjectExtra`, `PartDrift`, `NotObserved`). That of the axis that is not fine, health first.",
+     "values": [
+      "OsNotListed",
+      "ArchNotListed",
+      "HostedNo",
+      "NeedsMissing",
+      "ResourcesShort",
+      "RequiresMissing",
+      "PartFirst",
+      "SigninFirst",
+      "CapabilityOff",
+      "ServiceOwned",
+      "ValueMissing",
+      "SigninMissing",
+      "AnswerMissing",
+      "Busy",
+      "JobLost",
+      "ProofFails",
+      "RepairGaveUp",
+      "RepairFlapping",
+      "RepairsPaused",
+      "ApplyFailed",
+      "JobFailed",
+      "EngineSilent",
+      "Draft",
+      "NeedUnmet",
+      "RuntimeMissing",
+      "RuntimeLacks",
+      "RuntimeDegraded",
+      "ObjectMissing",
+      "ObjectModified",
+      "ObjectExtra",
+      "PartDrift",
+      "NotObserved"
+     ]
+    },
+    {
+     "name": "releases.objects.message",
+     "anchor": "system-releases-objects-message",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "One short plain line, 200 characters at most, with no secret, account or model name.",
+     "bounds": "at most 200 characters, matches `^[^\\r\\n]*\\S[^\\r\\n]*$`"
+    },
+    {
+     "name": "releases.objects.since",
+     "anchor": "system-releases-objects-since",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "When the status last changed (not when it was last read), as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "releases.objects.wanted",
+     "anchor": "system-releases-objects-wanted",
+     "depth": 2,
+     "type": "boolean | string",
+     "required": false,
+     "description": "The compared field as the release wants it: `true` or `false` (present or not), or one short word (`on`, `off`, a version). Never a value, a file, a secret, an account or a model."
+    },
+    {
+     "name": "releases.objects.seen",
+     "anchor": "system-releases-objects-seen",
+     "depth": 2,
+     "type": "boolean | string",
+     "required": false,
+     "description": "The compared field as the machine has it, in the same words as `wanted`. Equal to `wanted` on a `synced` object."
+    },
+    {
+     "name": "releases.objects.lastRun",
+     "anchor": "system-releases-objects-lastrun",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "An automation's last run."
+    },
+    {
+     "name": "releases.objects.lastRun.at",
+     "anchor": "system-releases-objects-lastrun-at",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "When it ran, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "releases.objects.lastRun.ok",
+     "anchor": "system-releases-objects-lastrun-ok",
+     "depth": 3,
+     "type": "boolean | \"unknown\"",
+     "required": true,
+     "description": "Whether it went well: `true`, `false` or `unknown`."
+    },
+    {
+     "name": "releases.objects.readAt",
+     "anchor": "system-releases-objects-readat",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "When this object was last read, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "releases.objects.repairs",
+     "anchor": "system-releases-objects-repairs",
+     "depth": 2,
+     "type": "string[]",
+     "required": false,
+     "description": "The ids of the chart's repairs that can be tried for it."
+    },
+    {
+     "name": "releases.objects.lastRepair",
+     "anchor": "system-releases-objects-lastrepair",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Its last line in the repairs journal."
+    },
+    {
+     "name": "releases.objects.lastRepair.at",
+     "anchor": "system-releases-objects-lastrepair-at",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "When, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "releases.objects.lastRepair.repair",
+     "anchor": "system-releases-objects-lastrepair-repair",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The chart's repair id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,40}$`"
+    },
+    {
+     "name": "releases.objects.lastRepair.kind",
+     "anchor": "system-releases-objects-lastrepair-kind",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "The repair kind, from the closed list.",
+     "values": [
+      "service.restart",
+      "model.pull",
+      "runtime.recover",
+      "signin.refresh",
+      "channel.reconnect",
+      "automation.rerun",
+      "part.reapply",
+      "signin.again",
+      "channel.pair"
+     ]
+    },
+    {
+     "name": "releases.objects.lastRepair.result",
+     "anchor": "system-releases-objects-lastrepair-result",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "What happened: `ran`, `failed`, `fixed`, `asked`, `gave-up`, `paused`, `todo` or `told`.",
+     "values": [
+      "ran",
+      "failed",
+      "fixed",
+      "asked",
+      "gave-up",
+      "paused",
+      "todo",
+      "told"
+     ]
+    },
+    {
+     "name": "outside",
+     "anchor": "system-outside",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "What the runtime holds with no chart's owner label (an agent made by hand, for example). It has no state and is never repaired nor deleted."
+    },
+    {
+     "name": "outside.kind",
+     "anchor": "system-outside-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "What it is: `agent`, `skill` or `automation`.",
+     "values": [
+      "agent",
+      "skill",
+      "automation"
+     ]
+    },
+    {
+     "name": "outside.id",
+     "anchor": "system-outside-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The runtime's id of it, 128 characters at most.",
+     "bounds": "at most 128 characters, matches `\\S`"
+    },
+    {
+     "name": "outside.name",
+     "anchor": "system-outside-name",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its name in the runtime, 128 characters at most.",
+     "bounds": "at most 128 characters, matches `\\S`"
+    },
+    {
+     "name": "todo",
+     "anchor": "system-todo",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "What is left to do: each entry is a step of a chart's own install quest to do again, with its plan card, its inputs and its proof."
+    },
+    {
+     "name": "todo.chart",
+     "anchor": "system-todo-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The chart's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "todo.step",
+     "anchor": "system-todo-step",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "A step id of the chart's install quest: `need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`. One todo per chart and step.",
+     "bounds": "matches `^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$`"
+    },
+    {
+     "name": "todo.title",
+     "anchor": "system-todo-title",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "What to do, in words, in English and French."
+    },
+    {
+     "name": "todo.title.en",
+     "anchor": "system-todo-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "todo.title.fr",
+     "anchor": "system-todo-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "todo.why",
+     "anchor": "system-todo-why",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Why, as one reason of the closed list.",
+     "values": [
+      "OsNotListed",
+      "ArchNotListed",
+      "HostedNo",
+      "NeedsMissing",
+      "ResourcesShort",
+      "RequiresMissing",
+      "PartFirst",
+      "SigninFirst",
+      "CapabilityOff",
+      "ServiceOwned",
+      "ValueMissing",
+      "SigninMissing",
+      "AnswerMissing",
+      "Busy",
+      "JobLost",
+      "ProofFails",
+      "RepairGaveUp",
+      "RepairFlapping",
+      "RepairsPaused",
+      "ApplyFailed",
+      "JobFailed",
+      "EngineSilent",
+      "Draft",
+      "NeedUnmet",
+      "RuntimeMissing",
+      "RuntimeLacks",
+      "RuntimeDegraded",
+      "ObjectMissing",
+      "ObjectModified",
+      "ObjectExtra",
+      "PartDrift",
+      "NotObserved"
+     ]
+    },
+    {
+     "name": "todo.needs",
+     "anchor": "system-todo-needs",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Why it is not done by itself: it needs a `person`, costs `money`, or touches `data`.",
+     "values": [
+      "person",
+      "money",
+      "data"
+     ]
+    }
+   ]
+  }
+ ]
+}

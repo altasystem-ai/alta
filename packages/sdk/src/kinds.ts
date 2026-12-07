@@ -11,6 +11,7 @@ import { checkUniverse, type Copy, type Universe } from "../../../core/universe/
 import { checkCatalog, checkLicense } from "../../../core/charts/catalog";
 import { checkIndex } from "../../../core/charts/index-format";
 import { checkRepos } from "../../../core/charts/repos";
+import { checkSystem } from "../../../core/system/document";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkMissionRequest, MISSION_AGENTS } from "../../../core/missions/missions";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -19,9 +20,10 @@ import { explain, type Problem } from "./explain";
 
 
 export type Kind =
-  | "game" | "quests" | "onboarding" | "cinematics" | "universe" | "universe-folder" | "chart" | "catalog" | "license" | "index" | "repos";
+  | "game" | "quests" | "onboarding" | "cinematics" | "universe" | "universe-folder" | "chart" | "catalog" | "license" | "index" | "repos" | "system";
 
-export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string }
+/** `key`: the field that names the standard, `schema` unless said (`alta.system/1` says it in `format`). */
+export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string; key?: "schema" | "format" }
 /** Every kind the SDK validates, with the page of docs/standards that describes it. */
 export const KINDS: readonly KindInfo[] = [
   { kind: "game", schemas: ["alta.game/0.1", "alta.game/0.2", "alta.game/0.3"], title: "game (branches of quests)", guide: "docs/standards/alta-game-0.3.md" },
@@ -35,14 +37,15 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "license", schemas: ["alta.license/0.2"], title: "right of use of a paid chart", guide: "docs/standards/alta-chart-0.1.md" },
   { kind: "index", schemas: ["alta.index/0.1"], title: "index of a charts repository (index.json)", guide: "docs/standards/alta-index-0.1.md" },
   { kind: "repos", schemas: ["alta.repos/0.1"], title: "the repositories a machine reads charts from (repos.json)", guide: "docs/standards/alta-index-0.1.md" },
+  { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 
-/** The kind of a parsed JSON document, from its `schema` field; undefined when it is not a content file. */
+/** The kind of a parsed JSON document, from its `schema` field (or `format`, for a kind that says so); undefined when it is not a content file. */
 export function detect(doc: unknown): Kind | undefined {
-  const s = (doc as { schema?: unknown })?.schema;
-  if (typeof s !== "string") return undefined;
-  return KINDS.find(k => k.schemas.includes(s))?.kind;
+  if (!doc || typeof doc !== "object") return undefined;
+  const d = doc as Record<string, unknown>;
+  return KINDS.find(k => { const s = d[k.key ?? "schema"]; return typeof s === "string" && k.schemas.includes(s); })?.kind;
 }
 
 /** What a document is checked against. Everything is optional: what is missing is reported as a warning. */
@@ -174,6 +177,8 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
     // A file on disk: its addresses are checked as a remote index's are (https only, no credentials).
     case "index": return { problems: checkIndex(doc), warnings };
     case "repos": return { problems: checkRepos(doc), warnings };
+    // The state of a machine, as the server writes it: its own check, the one the server runs before serving it.
+    case "system": return { problems: checkSystem(doc), warnings };
   }
 }
 

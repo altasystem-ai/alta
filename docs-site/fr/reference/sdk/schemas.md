@@ -33,7 +33,7 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 function schemaFor(schemaField: string): Schema | undefined
 ```
 
-The schema of a document, by its `schema` field.
+The schema of a document, by its `schema` field (or `format`: `alta.system/1`).
 
 ### `validateSchema` {#validateschema}
 

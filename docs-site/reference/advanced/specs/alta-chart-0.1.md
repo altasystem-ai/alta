@@ -922,6 +922,7 @@ parts: [ {
   host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
   undo?: "auto" | "command" | "archive" | "none"
+  repair?: "ask"                        what this part installed is always asked; absent: the machine's policy
   proof: Check[]                        what `check` reads; role installed
 } ]
 ```
@@ -945,6 +946,10 @@ Rules:
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
+- `repair` makes the part more careful than the machine's repair policy, never less: with `"ask"`, a repair of what
+  this part installed always waits for the owner's yes, whatever the machine's policy (section 13). `"ask"` is the
+  only value: there is no `"off"`, since a broken object that is never repaired and offers nothing to do would be a
+  silent state (`chart.part-repair`).
 - Order: `requires` first, then the order of the list. One apply at a time on a machine (the engine's lock): a second
   one answers `busy`.
 
@@ -967,7 +972,7 @@ An executor whose work goes on after its run has answered declares `job: true` i
 proofs: {
   installed?: Check[]
   ready: Check[]
-  alive?: [ { id, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ] } ]
+  alive?: [ { id, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ], part?: "<part id>" } ]
 }
 ```
 
@@ -987,6 +992,10 @@ Rules:
 - An `alive` check costs nothing: no model call, no network beyond `127.0.0.1` and the tools' own status commands
   (`chart.alive-cost`; the check table marks each type `cheap`).
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
+- `part` names the part of this chart the `alive` proof watches (the generated part `main` included): its `repair`
+  applies to the proof's repairs (section 13), and a failure the guard cannot repair offers that part's step. It must be a part of
+  the chart (`chart.alive-part`). Without it the machine's policy applies. An `alive` proof with a `repair` list, no
+  `part`, and that is not a need's proof has no step to offer when it fails: a warning (`chart.alive-part`).
 - `{ "type": "need", "id": "<need id>" }` (optional `chart`: a need of another chart) is the proof of the provider
   bound to that need (section 4a): `signin { tool: claude }` for Claude, `channel { id: telegram, state: paired }` for
   Telegram, `model { mind: local }` for a local model; a provider with no proof (`world`) meets it. A chart need not
@@ -1013,17 +1022,35 @@ come from the provider's row (section 4a) and are carried once per world by the 
 
 ### Repair kinds (closed, in code: `REPAIR_KINDS` in [`core/charts/repairs.ts`](/reference/advanced/core-api/charts-repairs))
 
-| Kind | Does | Executor | May be granted |
-|---|---|---|---|
-| `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`) | `service.restart { id }` | yes |
-| `model.pull` | downloads again a local model this chart declared, when it is missing or damaged | `model.pull { model }` | yes; needs the free disk of the chart's `resources` |
-| `signin.refresh` | asks the tool to renew its session with what it already holds; no secret typed, same account, same scopes | `signin.refresh { tool }` | not yet: always asked |
-| `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | yes; a runtime chart only |
-| `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | **never**: always asked |
-| `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | not yet: always asked |
-| `part.reapply` | applies one part again when its check says drift | the part's executor | **never**: always a plan card |
-| `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | **never** |
-| `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | **never** |
+| Kind | Does | Executor | Class | May be granted |
+|---|---|---|---|---|
+| `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`) | `service.restart { id }` | `safe` | yes |
+| `model.pull` | downloads again a local model this chart declared, when it is missing or damaged | `model.pull { model }` | `safe` | yes; needs the free disk of the chart's `resources` |
+| `signin.refresh` | asks the tool to renew its session with what it already holds; no secret typed, same account, same scopes | `signin.refresh { tool }` | `person` (until verified on a machine) | not yet: always asked |
+| `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart only |
+| `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
+| `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
+| `part.reapply` | applies one part again when its check says drift | the part's executor | `person` | **never**: always a plan card |
+| `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | `person` | **never** |
+| `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | `person` | **never** |
+
+### Classes and the policy (`auto | ask`)
+
+Each repair kind has a **class**, closed and in code (`class` on `REPAIR_KINDS`); a chart cannot change one:
+
+| Class | What | Runs by itself under `auto` |
+|---|---|---|
+| `safe` | puts back something the chart owns, with nothing typed, nothing paid, nothing removed; doing it twice is doing it once | yes |
+| `person` | a person must type, choose or look: a code, a key, a pairing, or a change the owner may have made on purpose | never: asked, `needs: "person"` |
+| `money` | may cost money or model calls | never: asked, `needs: "money"` |
+| `data` | removes, archives or writes over the owner's data (no kind of the list has it yet) | never: asked, `needs: "data"` |
+
+The machine has one **policy**: `auto` (the default) or `ask`. Under `auto` a `safe` repair runs without a grant,
+and a grant adds nothing to it and cannot allow another class. Under `ask` only a repair the owner granted runs, as
+below. Only a `safe` kind may be granted. The rule `repair.class` (`executorTableProblems`, on the tables in code)
+refuses a kind without a class, a `safe` kind whose executor is not marked `repair: "auto"` (or is a part's or a
+sign-in's), takes a secret, pays or widens (`pay`, `forge`) or removes (`undo: "archive"`), and a granted kind that is
+not `safe`. The list below holds under `auto` too.
 
 What can never run under a grant, whatever a chart says (`executorTableProblems` enforces it on the executor's
 `repair: "auto"` flag):
@@ -1034,6 +1061,9 @@ What can never run under a grant, whatever a chart says (`executorTableProblems`
 - anything that pays (`pay`) or sends the owner's data somewhere new;
 - installing, updating or downgrading a chart, or changing a value;
 - touching a service, an automation or a model another chart owns.
+
+A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are always
+asked, whatever the machine's repair policy (`auto` or `ask`). A part can make the policy more careful, never less.
 
 Chart rules: `repair.kind` (unknown kind), `repair.target` (the service, model, automation, tool or channel is not
 declared by this chart), `repair.owner` (restart of a service the chart only `uses`), `repair.args` (a value
@@ -1095,15 +1125,19 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
-  | { do: "run", repair }        a granted repair, due now
-  | { do: "wait", until }        backoff, settle time, or the machine is busy
-  | { do: "ask", repairs }       nothing granted, or nothing left to try
-  | { do: "give-up", reason }    attempts used up
+  | { do: "run", repair, class, grant? }   an allowed repair, due now (grant: under ask, the grant that allows it)
+  | { do: "wait", until }                  backoff, settle time, or the machine is busy
+  | { do: "ask", repairs, needs? }         nothing allowed, or nothing left to try (needs: the class, under auto)
+  | { do: "give-up", reason }              attempts used up
 ```
+
+`state.policy` is the machine's policy. A repair is **allowed** when the policy is `auto` and its class is `safe`, or
+when the policy is `ask` and the owner granted it. Under `auto`, a list with no `safe` repair is asked with the reason
+`not-safe` and `needs`, the class of its first repair.
 
 | Rule | Value |
 |---|---|
-| Order | the proof's `repair` list, in order; each granted repair is tried before the next |
+| Order | the proof's `repair` list, in order; each allowed repair is tried before the next |
 | Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
@@ -1453,16 +1487,19 @@ object accepts.
 | `chart.part-cycle` | parts that require each other |
 | `chart.part-proof` | a writing part without a proof |
 | `chart.part-undo` | promises more than the executor can undo |
+| `chart.part-repair` | a part's `repair` that is not `"ask"` |
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
 | `chart.proof-ready` | `ready` missing or empty for an agent, a team or a module |
 | `chart.proof-check` | a proof that is not a check of the closed list |
 | `chart.alive-every` | a period under 5 minutes, or a bad duration |
 | `chart.alive-cost` | an `alive` check of a type that is not cheap |
+| `chart.alive-part` | an `alive` proof's `part` that names no part of the chart (with a `repair` list, no `part`, and not a need's proof: a warning, a failure has no step to offer) |
 | `repair.kind` | unknown repair kind |
 | `repair.target` | the repair's target is not declared by this chart |
 | `repair.owner` | restarting a service the chart does not own |
 | `repair.args` | a value reference or a secret in a repair |
 | `repair.proof` | an `alive` proof names an unknown repair |
+| `repair.class` | in the tables in code: a repair kind without a class, a `safe` kind that is not `repair: "auto"` or needs a secret, pays, widens or removes, a granted kind that is not `safe` (§13) |
 | `chart.quest-override` | a fragment in `quests/` removes or adds a step |
 | `chart.resources-unreachable` | (warning) the chart fits no reference machine |
 | `condition.reason` | a reason without English and French words |
@@ -1604,7 +1641,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
     "installed": [{ "type": "agent", "id": "brief" }],
     "ready": [{ "type": "need", "id": "channel" }, { "type": "automation", "key": "morning-brief", "enabled": true }],
     "alive": [
-      { "id": "ran", "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"] }
+      { "id": "ran", "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"], "part": "schedule" }
     ]
   },
   "repairs": [
@@ -1734,8 +1771,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "proofs": {
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"] },
-      { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"] },
+      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
+      { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
     ]
   },
   "repairs": [

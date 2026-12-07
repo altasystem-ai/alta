@@ -1638,6 +1638,12 @@ A part that writes has no proof.
 
 **Réparer :** Use the executor's own undo, or none.
 
+### `chart.part-repair` {#chart-part-repair}
+
+A part's `repair` that is not `"ask"`: a part may be more careful than the machine's repair policy, never less.
+
+**Réparer :** Write `"repair": "ask"`, or remove it (the machine's policy applies).
+
 ### `chart.proof-ready` {#chart-proof-ready}
 
 `proofs.ready` is missing or empty for an agent, a team or a module.
@@ -1655,6 +1661,12 @@ A proof is not a check of the closed list, or a check that reads the game instea
 An alive period under 5 minutes, a bad duration, or a bad grace.
 
 **Réparer :** Write `"every": "15m"` (5m at least) and a grace from 1 to 20.
+
+### `chart.alive-part` {#chart-alive-part}
+
+An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).
+
+**Réparer :** Name the part the proof watches: `"part": "<part id>"`.
 
 ### `chart.alive-cost` {#chart-alive-cost}
 
@@ -1715,6 +1727,12 @@ A repair holds a value reference, a secret, or an argument its kind does not tak
 An alive proof names a repair the chart does not have.
 
 **Réparer :** Declare the repair in `repairs`, or fix the id.
+
+### `repair.class` {#repair-class}
+
+In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: "auto"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.
+
+**Réparer :** Give the kind the class `person`.
 
 ### `catalog.schema` {#catalog-schema}
 
@@ -2111,3 +2129,43 @@ A repair kind that is not in the closed list.
 A key the manifest does not have.
 
 **Réparer :** Remove it, or check its spelling.
+
+## L'état d'une machine {#standard-system}
+
+Standard : [L'état d'une machine](/reference/advanced/specs/alta-system-1)
+
+### `system.format` {#system-format}
+
+A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.
+
+**Réparer :** Write the field as the table of the standard says: `"format": "alta.system/1"`, ISO dates, `{ "en": …, "fr": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`.
+
+### `system.key` {#system-key}
+
+A key the document, a release, an object, a todo, an `outside` entry or a text does not have.
+
+**Réparer :** Remove it, or check its spelling against the standard's tables.
+
+### `system.status` {#system-status}
+
+A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.
+
+**Réparer :** Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`).
+
+### `system.id` {#system-id}
+
+A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.
+
+**Réparer :** Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`).
+
+### `system.todo-step` {#system-todo-step}
+
+A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.
+
+**Réparer :** Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo.
+
+### `system.diff` {#system-diff}
+
+A `synced` object whose `wanted` and `seen` differ.
+
+**Réparer :** Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`.

@@ -3,7 +3,7 @@
 The second runtime of [alta-runtime-0.1](../../docs/standards/alta-runtime-0.1.md): Hermes Agent by Nous Research
 (`hermes-agent.nousresearch.com`, `github.com/NousResearch/hermes-agent`). Manifest `runtime.json`, code
 `adapter.mjs` and `lib/` (`install.mjs` detect and install, `agent.mjs` render, locate and remove, `ops.mjs` bind,
-automation.set and repair, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
+automation.set and repair, `observe.mjs` the owner label and `observe`, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
 `tests/runtimes-hermes.test.ts` on the fake `tests/fakes/hermes/`.
 
 ## What was seen (Hermes Agent v0.23.6, a Tart VM of macOS 26.6, Apple Silicon)
@@ -63,13 +63,57 @@ restart, or its install when it is missing), `automation.rerun`.
 
 ## Verbs
 
-All twelve of §3 plus `locate`; `runtime.update`, `config.set` and `read` answer `{ ok: false, error: "not yet" }`.
+All twelve of §3, `locate` and `observe` (§3.2, below); `runtime.update`, `config.set` and `read` answer
+`{ ok: false, error: "not yet" }`.
 Checks: `runtime` (installed, alive), `agent`, `skill`, `automation`, `channel`; every other type is unverifiable.
 
 ```sh
 npx vitest run tests/runtimes-hermes.test.ts
 node tools/cli/bin/alta.mjs lint runtimes/hermes/runtime-hermes
 ```
+
+## The owner label and `observe`
+
+**Where the label lives.** Hermes has no field to keep it: a profile has a description, a job a name, a skill its
+SKILL.md, and none of them is Alta's to fill with a chart's id. So the adapter keeps it in each profile, beside
+`alta-files.json` and `alta-jobs.json`: **`<profile>/alta-owner.json`** (`~/.hermes/alta-owner.json` for `main`,
+Hermes' default profile), mode 600, written whole then renamed:
+
+```json
+{ "agent": { "chart": "clock", "revision": 2 },
+  "jobs":   { "<Hermes job id>": { "chart": "clock", "revision": 2 } },
+  "skills": { "<skill folder>":  { "chart": "clock", "revision": 2 } } }
+```
+
+It goes where the profile goes: `agent.remove` archives both. Who writes it:
+
+| Verb | Labels |
+|---|---|
+| `agent.render` (a whole RenderInput) | the agent, the job of each of its automations, its skills, from the input's `owner` |
+| `agent.render` with skills only (`skill.install`) | those skills, when the input has an `owner`; with none, nothing is labelled |
+| `automation.set` with `owner` | that job (the one-shot copy `:once` gets none) |
+
+An input with no `owner` labels nothing and keeps the labels there. A label that changes alone (an upgrade that
+changes nothing else) is a write of its own: the plan card is not `already`, it names `alta-owner.json`, and `apply`
+runs no Hermes command. A skill is labelled by its folder name (a hub skill `owner/repo/name` by `name`, where Hermes
+puts it).
+
+**What `observe {}` reads.** Files only: no program, no network, no model. `main` when `~/.hermes/config.yaml` is
+there, and each folder of `~/.hermes/profiles/` with a `config.yaml` (agents, all `present: true`); each profile's
+`cron/jobs.json` (automations); each profile's `skills/<name>/SKILL.md` and `skills/<category>/<name>/SKILL.md`
+(skills); and the labels. A profile, job or skill made by hand has no label: it is listed, outside any chart.
+
+| Answer | From | `"unknown"` or left out |
+|---|---|---|
+| automation `key` | `<key>` of a job named `alta:<chart>:<key>`, else Hermes' job id (a job's name is free text) | |
+| `state` | the job's `enabled` | `"unknown"` when it is not true or false |
+| `lastRun { at, ok }` | `last_run_at`, `last_status` (`ok` true, `error` false) | `ok` is `"unknown"` for any other status; no `lastRun` when the date has no zone |
+| `next` | `next_run_at`, for a job that is on | left out when the date has no zone |
+| a whole list | | automations `"unknown"` when a `jobs.json` is there and cannot be read |
+| skill `version` | the `version:` line of SKILL.md's front matter, nothing else of it | left out when there is none |
+
+Never a model, a key, an account, a job's prompt or a file's text. The one-shot copies `alta:<chart>:<key>:once`
+that `automation.set once` makes are runs, not automations: not listed. Hermes not installed: three empty lists.
 
 ## What Hermes asked of the interface, and where it stands
 
@@ -145,4 +189,5 @@ adapter now uses an ISO time with `--repeat 1` (proven above).
 
 Not proven: Telegram (no bot token in the VM; the token path is covered by the fake's tests only), the browser
 binds (config written, no browsing turn), a Claude or Codex mind (no account), `runtime.install` from nothing (the
-installer was seen earlier, not re-run as a job in the VM), MCP exclusions on a real server, a hub skill install.
+installer was seen earlier, not re-run as a job in the VM), MCP exclusions on a real server, a hub skill install, `observe` and the owner label (fakes only: `next_run_at` and
+the words of `last_status` other than `ok` are read as Hermes' cron is understood, not seen in the VM).

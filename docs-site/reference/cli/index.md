@@ -49,3 +49,4 @@ type: "index"
 | license | `alta.license/0.2` | `alta.license/0.2` |
 | index | `alta.index/0.1` | `alta.index/0.1` |
 | repos | `alta.repos/0.1` | `alta.repos/0.1` |
+| system | `alta.system/1` | `alta.system/1` |

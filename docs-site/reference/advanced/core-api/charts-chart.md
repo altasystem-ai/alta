@@ -234,14 +234,18 @@ interface ChartPart {
   host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
+  /** More careful than the machine's repair policy, never less: what this part installed is always asked. Absent: the machine's policy. */
+  repair?: "ask";
   proof: Check[];
 }
 ```
 
 ### `AliveProof` <Badge type="info" text="interface" />
 
+`part`: the part of this chart the proof watches (its failure offers that part's step); absent, the machine's policy applies.
+
 ```ts
-interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[] }
+interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 ```
 
 ### `Proofs` <Badge type="info" text="interface" />

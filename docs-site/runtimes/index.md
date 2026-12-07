@@ -22,7 +22,7 @@ alta runtime list
 An adapter is code of the Alta OS repository, one folder per runtime under `runtimes/<id>/`, reviewed like every closed list and never downloaded. It holds:
 
 - its **manifest**, `runtime.json`: what the runtime is, the versions it speaks to, where it runs, the level of each capability, the providers it can use, the repairs it carries out, and which of its own tools give each Alta tool;
-- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…), every input and output in JSON;
+- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…), and a thirteenth it may leave out, `observe`,, every input and output in JSON;
 - its tests, and its **runtime chart** `runtime-<id>`, the chart of kind `runtime` that installs the runtime and proves it alive.
 
 The executors and checks a chart names stay the same closed lists. Those that act on the runtime (`agent.create`, `automation.enable`, `channel.connect`, `runtime.recover`…) are sent to the adapter of the runtime the chart is bound to. The server resolves everything an adapter needs (the agent's files, its model, its tools, its skills) and sends it in the verb's input: an adapter never reads Alta's own files. The whole contract is on the [reference page](/runtimes/reference).

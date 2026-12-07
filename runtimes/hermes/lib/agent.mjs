@@ -24,6 +24,9 @@
 //                  The text is argv: Hermes has no prompt file for a job (it is the chart's text, never a secret).
 //   remove         the profile's folder moves to ~/.local/share/archive/<date>/hermes/ (its jobs with it); the host
 //                  gateway rescans the profiles and drops it. Never `hermes profile delete`.
+//   its label      the RenderInput's `owner` { chart, revision } → <profile>/alta-owner.json, for the agent, the jobs of
+//                  its automations and its skills (lib/observe.mjs: Hermes has no field for it). A skill install with
+//                  no `owner` labels nothing.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readdir, rename, writeFile } from "node:fs/promises";
@@ -31,6 +34,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
 import { translateTools } from "../../lib/tools.mjs";
 import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
+import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
 const KEY = /^[a-z][a-z0-9-]{0,63}$/;
@@ -109,6 +113,8 @@ export function validate(i) {
   const p = [];
   // The server could not build the input (the chart is not installed, has no such agent): say it, change nothing.
   if (text(i?.error)) return [i.error];
+  const op = ownerProblem(i?.owner);
+  if (op) p.push(op);
   if (!text(i?.agent) || !AGENT.test(i.agent)) p.push("agent: a lowercase id");
   if (i?.chart !== undefined && (!text(i.chart) || !CHART_ID.test(i.chart))) p.push("chart: a chart id");
   const skillsOnly = i?.files === undefined && Array.isArray(i?.skills);
@@ -154,7 +160,21 @@ export function probe(i, manifest) {
     return { key: a.key, state: !j ? "new" : same && j.workdir === workOf(i.agent) ? "same" : "edit" };
   });
   const skills = (i.skills ?? []).filter(s => (s.dir ? !sameDir(s.dir, join(home, "skills", s.id)) : !skillAt(i.agent, hubName(s.id)))).map(s => s.id);
-  return { present, files, toolsChange, modelChange, cwdChange, jobs, skills, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
+  const ownerChange = present && labelsDiffer(i.agent, labelsFor(i));
+  return { present, files, toolsChange, modelChange, cwdChange, jobs, skills, ownerChange, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
+}
+
+/**
+ * The owner labels a RenderInput asks for (lib/observe.mjs): the agent (a full render), the jobs of its automations
+ * that are there, its skills by folder name. None when the input has no `owner`.
+ */
+export function labelsFor(i) {
+  const o = ownerOf(i?.owner);
+  if (!o) return {};
+  const jobs = {}, skills = {};
+  for (const a of schedulable(i)) { const j = jobOf(i.agent, i.chart, a.key); if (typeof j?.id === "string") jobs[j.id] = o; }
+  for (const s of i.skills ?? []) skills[s.dir ? s.id : hubName(s.id)] = o;
+  return { ...(i.files !== undefined ? { agent: o } : {}), jobs, skills };
 }
 
 /** The profile's config as `hermes config` would show it: the fake keeps JSON; the real one YAML, read by Hermes. */
@@ -188,8 +208,8 @@ function sameDir(a, b) {
 export function plan(i, p) {
   const name = nameOf(i.name) ?? i.agent;
   const skillsOnly = i.files === undefined;
-  const nothing = p && !p.error && p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same");
-  const writes = skillsOnly ? (p?.skills ?? []).map(s => `${shownHome(i.agent)}/skills/${s}/`) : [`${shownHome(i.agent)}/`];
+  const nothing = p && !p.error && p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange;
+  const writes = skillsOnly ? [...(p?.skills ?? []).map(s => `${shownHome(i.agent)}/skills/${s}/`), ...(p?.ownerChange ? [`${shownHome(i.agent)}/alta-owner.json`] : [])] : [`${shownHome(i.agent)}/`];
   const notes = [];
   if (p?.narrowed?.length) notes.push(`left out (Hermes allows whole toolsets only): ${p.narrowed.join(", ")}`);
   if (p?.error) return { summary: `Create the agent ${i.agent} on Hermes`, title: say(`Create the agent ${name}`, `Créer l'agent ${name}`), command: "", writes: [],
@@ -200,7 +220,7 @@ export function plan(i, p) {
       body: say(`Copies ${p?.skills?.length ?? 0} skill(s) into the agent's skills on Hermes.`, `Copie ${p?.skills?.length ?? 0} compétence(s) dans les compétences de l'agent sur Hermes.`),
       command: `cp -R <skill> ${shownHome(i.agent)}/skills/`, writes: nothing ? [] : writes, reversible: true,
       undo: { how: "archive", text: say("A skill replaced goes to the archive first.", "Une compétence remplacée part d'abord aux archives.") },
-      ...((p?.skills?.length ?? 0) === 0 ? { already: true } : {}) };
+      ...((p?.skills?.length ?? 0) === 0 && !p?.ownerChange ? { already: true } : {}) };
   }
   const jobsNew = p?.jobs?.filter(j => j.state !== "same").length ?? 0;
   return {
@@ -250,7 +270,9 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   const home = agentHome(i.agent);
   if (i.files === undefined) {
     if (!existsSync(home)) return { ok: false, error: `the agent ${i.agent} is not on Hermes yet` };
-    return copySkills(i.agent, i.skills ?? [], { log, signal });
+    const r = await copySkills(i.agent, i.skills ?? [], { log, signal });
+    if (r.ok && writeLabels(i.agent, labelsFor(i))) log?.(`owner label written for ${i.agent}'s skills`);
+    return r;
   }
   // No tools in the input: the chart gives the agent no permissions, the profile keeps Hermes' default toolsets.
   const t = i.tools ? toolsFor(i.tools, manifest) : { disabled: [], mcpOff: {}, narrowed: [], unenforceable: [] };
@@ -300,6 +322,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   }
   await writeFile(join(home, "alta-jobs.json"), JSON.stringify(map, null, 2), { mode: 0o600 });
   if (i.skills?.length) { const r = await copySkills(i.agent, i.skills, { log, signal }); if (!r.ok) return r; }
+  if (writeLabels(i.agent, labelsFor(i))) log?.(`owner label written: ${i.owner.chart} revision ${i.owner.revision}`);
   log?.(`agent ${i.agent} rendered on Hermes`);
   return { ok: true };
 }
@@ -307,9 +330,9 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
 /** check of agent.render: the profile is there and holds what the input says. */
 export function renderCheck(i, manifest) {
   if (validate(i).length) return { ok: false };
-  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? sameDir(s.dir, join(agentHome(i.agent), "skills", s.id)) : !!skillAt(i.agent, hubName(s.id)))) };
+  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? sameDir(s.dir, join(agentHome(i.agent), "skills", s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
   const p = probe(i, manifest);
-  return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") };
+  return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange };
 }
 
 /** locate: where Hermes keeps its state (`runtime`) and, with an agent, where its files are (two folders on Hermes). */

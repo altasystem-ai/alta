@@ -24,5 +24,13 @@
         { "lacks": ["multi-agent"], "state": "blocked" }
       ]
     }
+  },
+  "observe": {
+    "$comment": "The verb observe (alta-runtime §3.2) on the conformance charts. After each agent of a chart is rendered (agent.render with its RenderInput, `owner` { chart, revision }), `observe {}` lists each agent of `agents` present and each automation of `automations` (when the runtime schedules), each with that owner label; or that list is \"unknown\" (a runtime that cannot read it). The answer is closed (core/runtimes/observe.ts `observeProblems`), the same twice in a row, and holds no model id, no account and no line of an agent's files (`observeConformance`).",
+    "after": {
+      "hello": { "agents": ["hello"], "automations": [] },
+      "clock": { "agents": ["clock"], "automations": ["clock-daily"] },
+      "drill": { "agents": ["caller", "runner"], "automations": ["drill-daily"] }
+    }
   }
 }

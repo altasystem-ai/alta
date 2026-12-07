@@ -24,6 +24,9 @@ import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
+import {
+  SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+} from "../../../core/system/document";
 
 export type Schema = { [k: string]: unknown };
 
@@ -403,6 +406,46 @@ const RUNTIME: Schema = obj({
   extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
 }, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home"], { additionalProperties: false });
 
+// The state of a machine (alta.system/1, docs/standards/alta-system-1.md); `checkSystem` is the reference. The rules
+// that need more than one field (an id that starts with its release's target and chart, ids and todos listed once, a
+// release's axes as the roll-up of its objects, `wanted` equal to `seen` on a synced object) are its own.
+const SYS_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const SYS_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:-]{0,63}";
+const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
+const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
+const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
+const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
+const SYSTEM: Schema = obj({
+  format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] },
+  releases: arr(obj({
+    chart: str({ pattern: CHART_ID }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
+    observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
+    sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    objects: arr({
+      ...obj({
+        kind: { enum: [...OBJECT_KINDS] }, id: str({ pattern: SYS_OBJECT_ID }), title: SYS_TEXT(),
+        sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
+        message: str({ pattern: "^[^\\r\\n]*\\S[^\\r\\n]*$", maxLength: 200 }), since: str({ pattern: SYS_DATE }),
+        wanted: SYS_COMPARED(), seen: SYS_COMPARED(),
+        lastRun: obj({ at: str({ pattern: SYS_DATE }), ok: { anyOf: [{ type: "boolean" }, { const: "unknown" }] } }, ["at", "ok"], { additionalProperties: false }),
+        readAt: str({ pattern: SYS_DATE }),
+        repairs: arr(str({ pattern: SYS_REPAIR_ID })),
+        lastRepair: obj({ at: str({ pattern: SYS_DATE }), repair: str({ pattern: SYS_REPAIR_ID }), kind: { enum: [...REPAIR_KIND_IDS] }, result: { enum: [...REPAIR_RESULTS] } }, ["at", "repair", "kind", "result"], { additionalProperties: false }),
+      }, ["kind", "id", "title", "health", "since"], { additionalProperties: false }),
+      // Every object has a sync, except a proof that is not a part's (`alive`, `ready`, `installed`).
+      allOf: [
+        when({ properties: { kind: { enum: OBJECT_KINDS.filter(k => k !== "proof") } }, required: ["kind"] }, { required: ["sync"] }),
+        when({ properties: { id: { pattern: "/proof/part/" } }, required: ["id"] }, { required: ["sync"] }),
+        when({ properties: { id: { pattern: "/proof/(alive|ready|installed)/" } }, required: ["id"] }, { not: { required: ["sync"] } }),
+      ],
+    }),
+  }, ["chart", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
+  outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
+  todo: arr(obj({
+    chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+  }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
+}, ["format", "at", "target", "repair", "releases", "todo"], { additionalProperties: false });
+
 function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
@@ -420,6 +463,7 @@ export const SCHEMAS: Readonly<Record<string, Schema>> = {
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),
   "alta.runtime": document("alta.runtime", "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)", RUNTIME, {}),
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
+  "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
 };
 export interface SchemaField {
   /** `<definition>.<field>…`, e.g. `step.check.type`; `*` stands for a key the author chooses (an id). */
@@ -479,7 +523,7 @@ for (const [file, doc] of Object.entries(SCHEMAS)) {
   }
 }
 
-/** The schema of a document, by its `schema` field. */
+/** The schema of a document, by its `schema` field (or `format`: `alta.system/1`). */
 export function schemaFor(schemaField: string): Schema | undefined {
   const name = schemaField.split("/")[0];
   return SCHEMAS[name];

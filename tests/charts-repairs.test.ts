@@ -1,11 +1,12 @@
 // Repairs and standing grants (docs/standards/alta-chart-0.1.md §13): decideRepair, one test per row of its table,
-// the grants file, and what a grant's digest covers.
+// the classes and the policy (auto | ask, RFC 0004 section 5), the grants file, and what a grant's digest covers.
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, REPAIR_RULES,
-  type GrantsFile, type Incident, type RepairHistory, type RepairState,
+  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, repairClass, REPAIR_CLASSES, REPAIR_KINDS,
+  REPAIR_POLICIES, REPAIR_RULES, type GrantsFile, type Incident, type RepairHistory, type RepairKind, type RepairState,
 } from "../core/charts/repairs";
+import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import alta from "../engine/chart.json";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -17,7 +18,8 @@ const grant = (repair: string, kind = "service.restart", digest = digests[repair
 const granted = (...g: GrantsFile["grants"]): GrantsFile => ({ ...emptyGrants(), grants: g });
 const incident = (o: Partial<Incident> = {}): Incident => ({ chart: "alta-os", proof: "ollama-up", openedAt: T0, failures: 2, attempts: {}, ...o });
 const none: RepairHistory = { runs: [], incidents: [{ at: T0, chart: "alta-os", proof: "ollama-up" }] };
-const state = (o: Partial<RepairState> = {}): RepairState => ({ capOn: true, paused: false, busy: null, digests, ...o });
+const state = (o: Partial<RepairState> = {}): RepairState => ({ capOn: true, paused: false, busy: null, digests, policy: "ask", ...o });
+const auto = (o: Partial<RepairState> = {}) => state({ policy: "auto", ...o });
 const G = granted(grant("restart-ollama"));
 
 describe("decideRepair: every row of the table", () => {
@@ -93,6 +95,123 @@ describe("decideRepair: every row of the table", () => {
     expect(nextIncident(i, "alta-os", "ollama-up", true, T0)).toBeNull();
     expect(nextIncident(i, "alta-os", "ollama-up", false, T0)).toMatchObject({ failures: 3 });
     expect(nextIncident(null, "alta-os", "ollama-up", false, T0)).toMatchObject({ failures: 1, openedAt: T0 });
+  });
+});
+
+describe("classes (RFC 0004 section 5b): closed, in code, on the repair kinds", () => {
+  it("each kind has its class: safe, person, money or data", () => {
+    expect(REPAIR_CLASSES).toEqual(["safe", "person", "money", "data"]);
+    expect(Object.fromEntries(REPAIR_KINDS.map(k => [k.kind, k.class]))).toEqual({
+      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe",
+      "signin.refresh": "person", "channel.reconnect": "person", "signin.again": "person", "channel.pair": "person",
+      "part.reapply": "person", "automation.rerun": "money",
+    });
+    expect(repairClass("nope")).toBeUndefined();
+  });
+  it("only a safe kind can be granted (a grant cannot allow another class)", () => {
+    for (const k of REPAIR_KINDS.filter(k => k.grant === "yes")) expect(k.class, k.kind).toBe("safe");
+  });
+  it("repair.class: the tables agree (executorTableProblems)", () => {
+    expect(executorTableProblems()).toEqual([]);
+  });
+  it("repair.class: a kind without a class", () => {
+    const kinds = REPAIR_KINDS.map(k => k.kind === "model.pull" ? { ...k, class: undefined as never } : k);
+    expect(executorTableProblems(EXECUTORS, kinds)).toEqual(["model.pull: repair.class: a repair kind has a class (safe, person, money, data)"]);
+  });
+  it("repair.class: a safe kind whose executor is not marked repair auto, is a part or a sign-in", () => {
+    const off = EXECUTORS.map(e => e.id === "service.restart" ? { ...e, repair: undefined } : e);
+    expect(executorTableProblems(off, REPAIR_KINDS).join("\n")).toContain("service.restart: repair.class: a safe repair runs an executor marked repair \"auto\"");
+    const part = REPAIR_KINDS.map(k => k.kind === "part.reapply" ? { ...k, class: "safe" as const } : k);
+    expect(executorTableProblems(EXECUTORS, part).join("\n")).toContain("part.reapply: repair.class: a safe repair runs an executor marked repair \"auto\"");
+  });
+  it("repair.class: a safe kind that needs a secret, pays, widens or removes", () => {
+    const bad = (over: Partial<(typeof EXECUTORS)[number]>) =>
+      executorTableProblems(EXECUTORS.map(e => e.id === "runtime.recover" ? { ...e, ...over } : e), REPAIR_KINDS).filter(x => x.includes("repair.class")).join("\n");
+    expect(bad({ secret: { via: ["tool"] } })).toContain("runtime.recover: repair.class: a safe repair needs no secret");
+    expect(bad({ cap: "pay" })).toContain("runtime.recover: repair.class: a safe repair never pays or widens");
+    expect(bad({ cap: "forge" })).toContain("runtime.recover: repair.class: a safe repair never pays or widens");
+    expect(bad({ undo: "archive" })).toContain("runtime.recover: repair.class: a safe repair never removes");
+  });
+  it("repair.class: a granted kind that is not safe", () => {
+    const kinds = REPAIR_KINDS.map(k => k.kind === "automation.rerun" ? { ...k, grant: "yes" as const } : k);
+    expect(executorTableProblems(EXECUTORS, kinds)).toContain("automation.rerun: repair.class: only a safe repair may be granted");
+  });
+});
+
+// One test per row of RFC 0004 section 5: the policy table (5a), the class table (5b), "allowed to run" (5c) and the
+// stop (5e, today's numbers).
+describe("decideRepair: the policy (auto | ask)", () => {
+  // A proof whose list holds one repair of the given kind (the chart's own declaration otherwise unchanged).
+  const one = (kind: RepairKind, args: Record<string, string> = {}) => {
+    const r = { id: "r", kind, args };
+    return { ...chart, repairs: [...(chart.repairs ?? []), r], proofs: { alive: [{ id: "ollama-up", repair: ["r"] }] } };
+  };
+  it("the two policies, auto by default (in the guard, when system.toml says nothing)", () => {
+    expect(REPAIR_POLICIES).toEqual(["auto", "ask"]);
+  });
+  it("5a auto: a safe repair runs by itself, with no grant, and says its class", () => {
+    expect(decideRepair(incident(), chart, emptyGrants(), none, auto(), T0)).toEqual({ do: "run", repair: chart.repairs!.find(r => r.id === "restart-ollama"), class: "safe", attempt: 1 });
+  });
+  it("5a ask: nothing granted is asked, as today", () => {
+    expect(decideRepair(incident(), chart, emptyGrants(), none, state(), T0)).toEqual({ do: "ask", repairs: ["restart-ollama"], reason: "not-granted" });
+  });
+  it("5a ask: a standing grant still lets one repair run without a question (the owner's override)", () => {
+    expect(decideRepair(incident(), chart, G, none, state(), T0)).toMatchObject({ do: "run", repair: { id: "restart-ollama" }, class: "safe", grant: { repair: "restart-ollama" } });
+  });
+  it("5a auto: a grant adds nothing to the safe class (the run is the policy's, not the grant's)", () => {
+    const d = decideRepair(incident(), chart, G, none, auto(), T0);
+    expect(d).toMatchObject({ do: "run", class: "safe" });
+    expect(d).not.toHaveProperty("grant");
+  });
+  for (const kind of ["service.restart", "model.pull", "runtime.recover"] as const)
+    it(`5b safe: ${kind} runs by itself in auto`, () => {
+      expect(decideRepair(incident(), one(kind, kind === "service.restart" ? { id: "ollama" } : kind === "model.pull" ? { model: "x" } : {}), emptyGrants(), none, auto(), T0))
+        .toMatchObject({ do: "run", repair: { kind }, class: "safe" });
+    });
+  for (const [kind, needs] of [
+    ["signin.again", "person"], ["channel.pair", "person"], ["signin.refresh", "person"], ["channel.reconnect", "person"],
+    ["part.reapply", "person"], ["automation.rerun", "money"],
+  ] as const)
+    it(`5b ${needs}: ${kind} never runs by itself in auto, it is asked with its class`, () => {
+      expect(decideRepair(incident(), one(kind), emptyGrants(), none, auto(), T0)).toEqual({ do: "ask", repairs: ["r"], reason: "not-safe", needs });
+    });
+  it("5b data: a kind of the class data never runs by itself in auto (none is in the list yet)", () => {
+    expect(REPAIR_KINDS.filter(k => k.class === "data")).toEqual([]);
+  });
+  it("5c auto: the proof's list in order; a repair that is not safe is skipped for the next safe one", () => {
+    const c = { ...one("automation.rerun"), proofs: { alive: [{ id: "ollama-up", repair: ["r", "restart-ollama"] }] } };
+    expect(decideRepair(incident(), c, emptyGrants(), none, auto(), T0)).toMatchObject({ do: "run", repair: { id: "restart-ollama" }, class: "safe" });
+  });
+  it("5c auto: a grant cannot allow another class", () => {
+    const c = one("automation.rerun");
+    const forged = granted({ ...grant("r", "automation.rerun"), digest: sha(grantSubject(c, "r")!) });
+    expect(decideRepair(incident(), c, forged, none, auto({ digests: { r: sha(grantSubject(c, "r")!) } }), T0)).toMatchObject({ do: "ask", reason: "not-safe", needs: "money" });
+    expect(decideRepair(incident(), c, forged, none, state({ digests: { r: sha(grantSubject(c, "r")!) } }), T0)).toMatchObject({ do: "ask", reason: "not-granted" });
+  });
+  it("5c auto: the machine switch off still asks everything", () => {
+    expect(decideRepair(incident(), chart, emptyGrants(), none, auto({ capOn: false }), T0)).toMatchObject({ do: "ask", reason: "switch-off" });
+  });
+  it("5c auto: paused is the one button that stops every automatic repair", () => {
+    expect(decideRepair(incident(), chart, emptyGrants(), none, auto({ paused: true }), T0)).toMatchObject({ do: "ask", reason: "paused" });
+  });
+  it("5e auto: 3 attempts of one repair in one incident, then give up (today's numbers)", () => {
+    expect(REPAIR_RULES).toMatchObject({ attempts: 3, flapping: 3, circuit: 10, backoffS: [0, 60, 300] });
+    const used = incident({ attempts: { "restart-ollama": { count: 3, last: T0 } } });
+    expect(decideRepair(used, chart, emptyGrants(), none, auto(), T0 + 600_000)).toEqual({ do: "give-up", reason: "RepairGaveUp", condition: "Drifted" });
+  });
+  it("5e auto: 3 incidents of one proof in 24 h stop it (flapping)", () => {
+    const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "ollama-up" }));
+    expect(decideRepair(incident(), chart, emptyGrants(), { runs: [], incidents }, auto(), T0)).toMatchObject({ do: "ask", reason: "flapping" });
+  });
+  it("5e auto: 10 automatic runs on the machine in 24 h pause everything (circuit breaker)", () => {
+    const runs = Array.from({ length: 10 }, (_, k) => ({ at: T0 - k * 60_000, chart: `c${k}`, repair: "r", kind: "service.restart" as const }));
+    expect(decideRepair(incident(), chart, emptyGrants(), { ...none, runs }, auto(), T0)).toMatchObject({ do: "ask", reason: "circuit-breaker", pause: true });
+  });
+  it("5e auto: the daily cap and the backoff hold as under a grant", () => {
+    const runs = Array.from({ length: 6 }, (_, k) => ({ at: T0 - k * 3_600_000, chart: "alta-os", repair: "restart-ollama", kind: "service.restart" as const }));
+    expect(decideRepair(incident(), chart, emptyGrants(), { ...none, runs }, auto(), T0 + 1)).toMatchObject({ do: "ask", reason: "daily-cap" });
+    const first = incident({ attempts: { "restart-ollama": { count: 1, last: T0 } } });
+    expect(decideRepair(first, chart, emptyGrants(), none, auto(), T0 + 40_000)).toEqual({ do: "wait", until: T0 + 60_000, reason: "backoff" });
   });
 });
 

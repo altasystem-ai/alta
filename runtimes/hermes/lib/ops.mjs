@@ -17,7 +17,8 @@
 //                  Chromium, apart from the owner's); vm-chromium: the same, headless (the server's Chromium).
 //   automation.set the profile's job alta:<chart>:<key>: on `cron resume`, off `cron pause`, once `cron run` when it is
 //                  on (the host gateway's next tick), else a one-shot copy `alta:<chart>:<key>:once` at an ISO time a minute ahead (Hermes
-//                  refuses to run a paused job, and `resume --run-now` would leave it on).
+//                  refuses to run a paused job, and `resume --run-now` would leave it on). The input's `owner` (the
+//                  chart that declares the key) is written on the job's label (lib/observe.mjs); the copy has none.
 //   repair         service.restart, runtime.recover: `hermes gateway restart --yes` (installs the service first when
 //                  it is not there); automation.rerun: `cron run` of the automation's job.
 
@@ -26,6 +27,7 @@ import { join } from "node:path";
 import { gatewayState } from "./install.mjs";
 import { AGENT, jobOf, jobsOf } from "./agent.mjs";
 import { agentHome, envHas, hm, pflag, say, setEnv, shown, why } from "./hm.mjs";
+import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 const URL_OK = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !x.username && !x.password && !x.search && !x.hash; } catch { return false; } };
 const MODEL = /^[\w.:/@+-]{1,200}$/;
@@ -172,6 +174,8 @@ export function autoValidate(i) {
   if (!text(i?.chart)) p.push("chart: the chart of the automation");
   if (!text(i?.key) || !/^[a-z][a-z0-9-]{0,63}$/.test(i.key)) p.push("key: the automation's key");
   if (!STATES.includes(i?.state)) p.push("state: on, off or once");
+  const op = ownerProblem(i?.owner);
+  if (op) p.push(op);
   return p;
 }
 /**
@@ -185,23 +189,29 @@ const autoArgs = (i, job) => i.state === "once" && !job.enabled
     "--repeat", "1", "--deliver", "local", ...(job.workdir ? ["--workdir", job.workdir] : [])]
   : [...pflag(i.agent), "cron", i.state === "on" ? "resume" : i.state === "off" ? "pause" : "run", job.id];
 
+/** The label automation.set writes on the job: { jobs: { id: owner } }, or none when the input has no owner. */
+const labelOf = (i, j) => { const o = ownerOf(i?.owner); return o && typeof j?.id === "string" ? { jobs: { [j.id]: o } } : {}; };
 export function autoProbe(i) {
   const j = jobOf(i.agent, i.chart, i.key);
-  return { job: j ? { id: j.id, name: j.name, enabled: !!j.enabled, ...(i.state === "once" && !j.enabled ? { prompt: j.prompt ?? "", workdir: j.workdir ?? null } : {}) } : null };
+  return { job: j ? { id: j.id, name: j.name, enabled: !!j.enabled, ...(i.state === "once" && !j.enabled ? { prompt: j.prompt ?? "", workdir: j.workdir ?? null } : {}) } : null,
+    ownerChange: !!j && labelsDiffer(i.agent, labelOf(i, j)) };
 }
 export function autoPlan(i, p) {
   const j = p?.job;
-  const already = !!j && ((i.state === "on" && j.enabled) || (i.state === "off" && !j.enabled));
+  const stateSame = !!j && ((i.state === "on" && j.enabled) || (i.state === "off" && !j.enabled));
+  const already = stateSame && !p?.ownerChange;
+  const home = i.agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${i.agent}`;
   const verb = { on: say("Turn on", "Allumer"), off: say("Turn off", "Éteindre"), once: say("Run once", "Lancer une fois") }[i.state] ?? say("Switch", "Basculer");
   return {
     summary: `${verb.en} the automation ${i.key} on Hermes`,
     title: say(`${verb.en} ${i.key}`, `${verb.fr} ${i.key}`),
     body: !j ? say(`The automation ${i.key} is not on Hermes.`, `L'automatisation ${i.key} n'est pas sur Hermes.`)
       : already ? say(`Nothing to do: ${i.key} is already ${i.state}.`, `Rien à faire : ${i.key} est déjà ${i.state === "on" ? "allumée" : "éteinte"}.`)
+      : stateSame ? say(`${i.key} is already ${i.state}: only its chart's label is written.`, `${i.key} est déjà ${i.state === "on" ? "allumée" : "éteinte"} : seule l'étiquette de son chart est écrite.`)
       : i.state === "once" ? say(`Hermes runs ${i.key} at its gateway's next tick (about a minute); it costs a model turn.`, `Hermes lance ${i.key} au prochain tour de sa gateway (environ une minute) ; ça coûte un tour de modèle.`)
       : say(`Hermes ${i.state === "on" ? "resumes" : "pauses"} the job ${i.key}.`, `Hermes ${i.state === "on" ? "reprend" : "met en pause"} la tâche ${i.key}.`),
-    command: j ? shown(autoArgs(i, j)) : "",
-    writes: already || !j ? [] : [`${i.agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${i.agent}`}/cron/jobs.json`],
+    command: j && !stateSame ? shown(autoArgs(i, j)) : "",
+    writes: !j ? [] : [...(stateSame ? [] : [`${home}/cron/jobs.json`]), ...(p?.ownerChange ? [`${home}/alta-owner.json`] : [])],
     ...(i.state === "once" ? { spends: "model" } : {}),
     reversible: i.state !== "once",
     undo: { how: i.state === "once" ? "none" : "auto", text: i.state === "once" ? say("A run once started is not taken back.", "Un lancement commencé ne se reprend pas.") : say("Switch it back.", "Rebascule-la.") },
@@ -214,7 +224,9 @@ export async function autoApply(i, { signal, log } = {}) {
   if (p.length) return { ok: false, error: p.join("; ") };
   const j = jobOf(i.agent, i.chart, i.key);
   if (!j) return { ok: false, error: `no automation ${i.key} on Hermes` };
-  if ((i.state === "on" && j.enabled) || (i.state === "off" && !j.enabled)) return { ok: true, changed: false };
+  const labelled = writeLabels(i.agent, labelOf(i, j));
+  if (labelled) log?.(`automation ${i.key}: owner label written`);
+  if ((i.state === "on" && j.enabled) || (i.state === "off" && !j.enabled)) return { ok: true, changed: labelled };
   const r = await hm(autoArgs(i, j), { signal, timeout: 60000 });
   if (!r.ok) return { ok: false, error: why(r, `hermes cron failed`) };
   // Hermes says some refusals on stdout with exit 0.
@@ -225,7 +237,7 @@ export async function autoApply(i, { signal, log } = {}) {
 export function autoCheck(i) {
   const j = jobOf(i.agent, i.chart, i.key);
   if (!j) return { ok: false };
-  return { ok: i.state === "once" ? true : i.state === "on" ? !!j.enabled : !j.enabled };
+  return { ok: (i.state === "once" ? true : i.state === "on" ? !!j.enabled : !j.enabled) && !labelsDiffer(i.agent, labelOf(i, j)) };
 }
 
 // ---------------------------------------------------------------- repair
