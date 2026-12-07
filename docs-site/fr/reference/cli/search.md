@@ -96,6 +96,7 @@ alta search --locality local
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 external-drive-ingest    0.2.1      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+local-transcription      0.1.0      module      local           modules        Your voice notes turned into text on this machine (whisper, local): nothing you say leaves it.
 local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.0      module      local           modules        Your Daemon's own voice, made and spoken on your Mac (Qwen3-TTS, local): a preset, a voice you describe, or yours.
 people-digest            0.1.0      module      local           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.

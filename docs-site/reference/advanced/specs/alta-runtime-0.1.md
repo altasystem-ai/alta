@@ -94,6 +94,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `exec.allowlist` | let an agent run only the programs of a list, and refuse every other |
 | `mind.choice` | let each agent think with its own mind |
 | `mind.local` | think with a model on the machine |
+| `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
@@ -127,7 +128,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `agent.render` | yes | `RenderInput` (below) | same |
 | `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
 | `locate` | no | `{ agent }` | `{ home, work, files: { path, at }[] }`: where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
-| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once" }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
@@ -220,10 +221,11 @@ written in the dispatcher).
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
 | `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
+| `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
-| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
+| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
 The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
@@ -278,6 +280,7 @@ consent step.
 | an agent with `permissions.exec.mode: "allowlist"` | `exec.allowlist` |
 | two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
 | a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
+| a part `transcription.connect` | `transcription` |
 | an MCP server (a `package` of kind MCP, once the field exists) | `mcp` |
 
 ### 5.3 Degradation, computed

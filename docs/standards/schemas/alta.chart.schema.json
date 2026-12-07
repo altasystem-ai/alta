@@ -1833,6 +1833,7 @@
             "app.open",
             "channel.connect",
             "channel.pair-approve",
+            "transcription.connect",
             "connector.connect",
             "automation.run",
             "prefs.set",

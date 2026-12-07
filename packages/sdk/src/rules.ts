@@ -106,6 +106,7 @@ export const RULES: readonly RuleInfo[] = [
     ["check.account", "An `account` check must name a service it knows, and a scope of that service.", "Write `\"check\": { \"type\": \"account\", \"service\": \"google\", \"scope\": \"gmail\" }` (scope gmail or calendar, or none)."],
     ["check.backup", "A `backup` check takes `maxAgeHours` (a number of hours) and `restoreTested` (true).", "Write `\"check\": { \"type\": \"backup\", \"maxAgeHours\": 26 }`."],
     ["check.host", "A `host` check must say the mode: local or hosted.", "Write `\"check\": { \"type\": \"host\", \"mode\": \"hosted\" }`."],
+    ["check.transcription", "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.", "Write `\"check\": { \"type\": \"transcription\", \"local\": true }`."],
     ["check.part", "A `part` check must name a part of the Alta install.", "Write `\"check\": { \"type\": \"part\", \"id\": \"memory\" }` (machine, mind, memory, agents, map or modules)."],
     ["choice.recommended", "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).", "Keep `\"recommended\": true` on one choice only, one that can be picked on every host and every machine where the step shows."],
     ["choice.host", "A choice names a host the game does not know.", "Use local, hosted, hosted-free or hosted-paid in the choice's `host`."],

@@ -51,7 +51,7 @@ PARTS = (
     ("machine", "The machine", [], ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
      "machine name, power, CLI packages and apps, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
      "skills, LaunchAgents lint"),
-    ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
+    ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
      "the Daemon's model (local, claude or codex), Claude Code and its sign-in, OpenClaw provider, main agent, "
      "Gateway, one inference check, Telegram, 1Password if chosen, local voice"),
     ("memory", "The memory", ["machine", "mind"], ["R1", "S3", "X", "G1"],
