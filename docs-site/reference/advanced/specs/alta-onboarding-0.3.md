@@ -1,14 +1,14 @@
 ---
-title: "alta.onboarding/0.3: a guide that shows some steps of a quest"
+title: "alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words"
 type: "reference"
 ---
 
-# alta.onboarding/0.3: a guide that shows some steps of a quest
+# alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-onboarding-0.3.md"><code>docs/standards/alta-onboarding-0.3.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) (`checkOnboarding`, `beatShows`, `beatDone`). Tests: [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts),
-`tests/ui-journey.test.ts`. Everything of [alta.onboarding/0.2](alta-onboarding-0.2) still holds; this page says
+[`tests/ui-journey.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/ui-journey.test.ts). Everything of [alta.onboarding/0.2](alta-onboarding-0.2) still holds; this page says
 what 0.3 adds. RFC: 0002 (`rfcs/0002-onboarding-only.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -38,12 +38,30 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "machine", "mind", "name"] }
 ```
 
+## 0.3 adds a step's own words
+
+A line of `steps` (0.2: `scene`, `chapter`, `beat`) may also give the guide's own words for that step:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `title` | text (`{ "en": …, "fr": … }`, English required) | the step's title in this guide, in place of the quest's |
+| `hint` | text | the step's hint in this guide, in place of the quest's |
+
+The quest is not changed: its own title and hint stay for any other guide, and its checks, inputs and runs are the
+same. An interface that is not the game uses this to say a step in neutral words.
+
+```json
+{ "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "name"],
+  "steps": { "name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } } } }
+```
+
 ## Validation
 
 `checkOnboarding` refuses, in addition to the rules of 0.2 (rule ids of `alta lint` in brackets):
 
-1. `only` in a file that declares 0.1 or 0.2 (`onboarding.v3-field`);
+1. `only`, or a step's `title` or `hint`, in a file that declares 0.1 or 0.2 (`onboarding.v3-field`);
 2. `only` on a beat that is not a `quest` beat, empty, with a value that is not a step id, or naming a step twice
    (`beat.only`);
 3. a key of `steps` that is not in `only`: a line for a step the guide never shows (`beat.only`);
-4. with `opts.game`: a step id that is not a step of the beat's quest, or steps out of the quest's order (`beat.only`).
+4. with `opts.game`: a step id that is not a step of the beat's quest, or steps out of the quest's order (`beat.only`);
+5. a step's `title` that is not a text with English (`beat.step-title`).

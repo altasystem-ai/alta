@@ -664,6 +664,12 @@ The beat plays a scene that does not exist.
 
 **Fix:** List step ids of the quest in its order, e.g. `"only": ["mind", "name"]`.
 
+### `beat.step-title` {#beat-step-title}
+
+A step's `title` in the guide is empty or not a text.
+
+**Fix:** Write `{ "en": "…", "fr": "…" }`.
+
 ### `beat.input-saves` {#beat-input-saves}
 
 The place an input is saved to is malformed.

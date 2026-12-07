@@ -168,7 +168,7 @@ export function renderGuide() {
   $("gOffline").hidden = !S.offline; $("gOffline").textContent = T("ui.offline");
   let canGo = true, later = false, focusKey = b.id;
   // The quest is drawn in the quest panel (client/quests/rail.ts); the card keeps the narrator and the buttons.
-  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}) } : null);
+  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}), ...(b.steps ? { words: b.steps } : {}) } : null);
   setBeatInputs(b.kind === "quest" ? (quest, id) => (quest === b.quest ? b.steps?.[id]?.input : undefined) : null);
   if (b.kind === "quest" || b.kind === "tour") {
     const v = questOf(b.quest!)!;

@@ -1380,6 +1380,14 @@
               "cutscene": {
                 "type": "string",
                 "description": "A scene to play on this step, by id (from the cinematics)."
+              },
+              "title": {
+                "$ref": "#/$defs/textRequired",
+                "description": "What this guide calls the step, in place of the quest's title (0.3)."
+              },
+              "hint": {
+                "$ref": "#/$defs/text",
+                "description": "The line under the step, in place of the quest's hint (0.3)."
               }
             }
           },

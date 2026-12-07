@@ -41,7 +41,7 @@ type RailEl = HTMLElement & {
 type ChainEl = HTMLElement & { bodyFor?: BodyFor; planExtra?: PlanExtra; answers?: Record<string, unknown>; show(q: { id: string; title?: unknown }, steps: ChainStep[]): void; focusCurrent(): void; rehost(id: string): void };
 
 /** Who decides the quest in the rail: the guide (its beat), else the player. */
-const focus: { beat?: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[] }; picked?: string } = {};
+const focus: { beat?: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[]; words?: Record<string, { title?: unknown; hint?: unknown }> }; picked?: string } = {};
 let rail: RailEl | null = null;
 let provider: HTMLElement | null = null;
 
@@ -179,7 +179,7 @@ function tight() {
 }
 
 /** The guide plays a quest beat: its quest is in the rail, with the narrator's line on its current step. */
-export function railBeat(b: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[] } | null) {
+export function railBeat(b: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[]; words?: Record<string, { title?: unknown; hint?: unknown }> } | null) {
   focus.beat = b ?? undefined;
   syncRail();
 }
@@ -261,7 +261,11 @@ export function syncRail() {
   chain.planExtra ??= recorderExtra;
   chain.answers = { ...(S.save.answers ?? {}) };
   const b = focus.beat?.uid === v.quest.uid ? focus.beat : undefined;
-  const steps = shownSteps(v, b?.auto, b?.only).map(sv => chainStepOf(v, sv, b?.line?.(sv)));
+  // A guide's own words for a step (alta.onboarding/0.3 `steps.<id>.title`, `hint`), in place of the quest's.
+  const steps = shownSteps(v, b?.auto, b?.only).map(sv => {
+    const c = chainStepOf(v, sv, b?.line?.(sv)), w = b?.words?.[sv.step.id];
+    return w ? { ...c, ...(w.title ? { title: w.title as ChainStep["title"] } : {}), ...(w.hint && c.hint ? { hint: w.hint as ChainStep["hint"] } : {}) } : c;
+  });
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
   refreshBodies();
 }

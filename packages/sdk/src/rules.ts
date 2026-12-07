@@ -147,6 +147,7 @@ export const RULES: readonly RuleInfo[] = [
     ["beat.setup-id", "A setup id is malformed.", "Use a short lower-case id."],
     ["beat.scene", "The beat plays a scene that does not exist.", "Use the id of a scene of your cinematics file."],
     ["beat.only", "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.", "List step ids of the quest in its order, e.g. `\"only\": [\"mind\", \"name\"]`."],
+    ["beat.step-title", "A step's `title` in the guide is empty or not a text.", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`."],
     ["beat.input-saves", "The place an input is saved to is malformed.", "Write `<pack>.<name>` in lower case."],
   ]),
   ...rows("cinematics", [

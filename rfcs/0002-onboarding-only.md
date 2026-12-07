@@ -27,12 +27,23 @@ steps of the quest: the quest's own state (`evaluate`) does not change. A step n
 this host, or whose `when` does not hold, is skipped as before. The beat is over when the quest is done, or when every
 required step it shows that is present here is done or declared (`beatDone`).
 
+A line of `steps` may also give the guide's own words for a step, in place of the quest's:
+
+```
+steps.<id>.title?: Text    English required
+steps.<id>.hint?:  Text
+```
+
+The quest keeps its own words for every other guide: an interface that is not the game says a step in neutral words
+without a second copy of the quest.
+
 ## Rules
 
-- `onboarding.v3-field` (error): `only` in a file that declares 0.1 or 0.2. Fix: declare `alta.onboarding/0.3`.
+- `onboarding.v3-field` (error): `only`, or a step's `title` or `hint`, in a file that declares 0.1 or 0.2. Fix: declare `alta.onboarding/0.3`.
 - `beat.only` (error): `only` on a beat that is not a quest beat, empty, repeated, naming a step that is not one of
   the quest's, out of the quest's order, or a key of `steps` not in `only`. Fix: list step ids of the quest in its
   order.
+- `beat.step-title` (error): a step's `title` that is not a text with English. Fix: `{ "en": "…", "fr": "…" }`.
 
 ## Compatibility
 
@@ -41,7 +52,7 @@ declared 0.3. A reader of 0.2 refuses a 0.3 file (unknown schema string), as the
 
 ## Security and privacy
 
-Nothing new runs: `only` hides steps from a guide; it adds no executor, check or route, and proves nothing.
+Nothing new runs: `only` hides steps from a guide and `title`/`hint` are words; it adds no executor, check or route, and proves nothing.
 
 ## How it is shown
 

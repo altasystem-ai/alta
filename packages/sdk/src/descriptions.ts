@@ -180,6 +180,8 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "beat.steps.*.input.ask": "The question above the field.",
   "beat.steps.*.setup": "The id of a setup plan the step shows.",
   "beat.steps.*.cutscene": "A scene to play on this step, by id (from the cinematics).",
+  "beat.steps.*.title": "What this guide calls the step, in place of the quest's title (0.3).",
+  "beat.steps.*.hint": "The line under the step, in place of the quest's hint (0.3).",
   "beat.stops": "The stops of a `tour` beat, at least one.",
   "beat.stops.walk": "Where the avatar walks, by entity id.",
   "beat.stops.say": "What the narrator says there.",

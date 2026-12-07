@@ -1722,6 +1722,22 @@
      "description": "A scene to play on this step, by id (from the cinematics)."
     },
     {
+     "name": "steps.<id>.title",
+     "anchor": "beat-steps-title",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What this guide calls the step, in place of the quest's title (0.3)."
+    },
+    {
+     "name": "steps.<id>.hint",
+     "anchor": "beat-steps-hint",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The line under the step, in place of the quest's hint (0.3)."
+    },
+    {
      "name": "stops",
      "anchor": "beat-stops",
      "depth": 0,

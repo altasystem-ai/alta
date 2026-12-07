@@ -62,7 +62,7 @@ Each rule `alta lint` applies to a guide, with its section on the [errors page](
 
 | Version | What it adds | Read by the game |
 |---|---|---|
-| `alta.onboarding/0.3` | On a quest beat: `only`, the steps of the quest this guide shows | current |
+| `alta.onboarding/0.3` | On a quest beat: `only`, the steps of the quest this guide shows; a step's own `title` and `hint` in this guide | current |
 | `alta.onboarding/0.2` | On a step: `setup` and `cutscene`; on a beat: `auto` (a proof the game gives by itself), `wait` and `host` | yes, as written |
 | `alta.onboarding/0.1` | Beats, lines, quests and tours | yes, as written |
 

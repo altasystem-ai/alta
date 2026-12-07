@@ -618,6 +618,12 @@
   "anchor": "beat-only"
  },
  {
+  "id": "beat.step-title",
+  "standard": "onboarding",
+  "summary": "A step's `title` in the guide is empty or not a text.",
+  "anchor": "beat-step-title"
+ },
+ {
   "id": "beat.input-saves",
   "standard": "onboarding",
   "summary": "The place an input is saved to is malformed.",

@@ -239,3 +239,14 @@ describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () =
     expect(check({ ...neutral, schema: "alta.onboarding/0.3" })).toEqual(check(neutral));
   });
 });
+
+describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title`, `hint`)", () => {
+  const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
+  const realUids = new Set(allQuests(real).map(x => x.q.uid));
+  const file = (st: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", steps: { name: st } }] });
+  it("needs 0.3, and a title is a text", () => {
+    expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
+    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.name: title and hint need 0.3");
+    expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.name: title must be a text");
+  });
+});

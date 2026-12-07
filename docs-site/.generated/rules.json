@@ -412,6 +412,10 @@
   "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it."
  },
  {
+  "id": "beat.step-title",
+  "summary": "A step's `title` in the guide is empty or not a text."
+ },
+ {
   "id": "beat.input-saves",
   "summary": "The place an input is saved to is malformed."
  },
