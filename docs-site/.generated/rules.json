@@ -721,7 +721,7 @@
  },
  {
   "id": "chart.texts",
-  "summary": "A text is missing its English or its French."
+  "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary)."
  },
  {
   "id": "chart.author",

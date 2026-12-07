@@ -103,6 +103,10 @@
         "en": "Brief",
         "fr": "Brief"
       },
+      "summary": {
+        "en": "A short brief every morning, on the chosen channel.",
+        "fr": "Un court point chaque matin, sur le canal choisi."
+      },
       "files": [
         "SOUL.md",
         "IDENTITY.md",
@@ -206,6 +210,10 @@
     "alive": [
       {
         "id": "ran",
+        "title": {
+          "en": "The morning brief went out",
+          "fr": "Le point du matin est parti"
+        },
         "check": {
           "type": "automation",
           "key": "morning-brief",
