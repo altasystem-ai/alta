@@ -13,7 +13,7 @@ automation.set and repair, `observe.mjs` the owner label and `observe`, `hm.mjs`
 | `bash install.sh --non-interactive --skip-computer-use` (tag v0.23.6, sha256 `8d965a52…9068a`) | needs git (the Command Line Tools); clones into `~/.hermes/hermes-agent`, uv 0.13.5, Python 3.14, Node, the browser; writes `~/.local/bin/hermes` and a PATH line in `~/.zshrc` and `~/.zprofile`; 3 min 30 s; no account, no model |
 | `~/.hermes/hermes-agent/install-stamp.json` | `displayVersion: "0.23.6"`: the version, with no program run (`hermes --version` also asks git whether an update exists) |
 | `~/.hermes/gateway_state.json` | `{ pid, gateway_state: "running", served_profiles: [...] }`: the host gateway, one for every profile |
-| `hermes gateway install --start-now`, `hermes gateway restart --yes` | the launchd service `ai.hermes.gateway`; a restart drains running turns, about 7 s |
+| `hermes gateway install --start-now`, `hermes gateway restart` | the launchd service `ai.hermes.gateway`; a restart drains running turns, about 7 s. With live work and no terminal, `restart` refuses (exit 1); `--yes` is Hermes' alias of `--interrupt` and interrupts that work |
 | `hermes profile create <id> --no-alias --description …` | `~/.hermes/profiles/<id>/` (config.yaml, .env, SOUL.md, workspace/, cron/, memories/, skills/); exit 1 if it exists; without `--no-alias` it writes `~/.local/bin/<id>` |
 | `hermes -p <id> config set <path> <value>` / `config get <path> --json` | YAML lists accepted as JSON; config.yaml written in block style (list items indented four spaces) |
 | `agent.disabled_toolsets` | subtracted last in the CLI, the gateway and cron alike (cron also always drops `cronjob`, `clarify`) |
@@ -58,14 +58,16 @@ Hermes' own naming (Hermes turns a `-` of a server name into `_`; an Alta server
 `provides`: mind `claude` (Hermes reads Claude Code's own sign-in; a key from the run's secrets goes to the profile's
 .env), `codex` (Hermes' sign-in or Codex CLI's), `local`; channel `telegram`; browser `agent-chrome` (headed, its own
 persistent profile) and `vm-chromium` (headless). `owner-chrome` is not offered: Hermes' `use_real_profile` drives a
-copy of the owner's profile, not the owner's Chrome. `repairs`: `service.restart`, `runtime.recover` (both a gateway
-restart, or its install when it is missing), `automation.rerun`.
+copy of the owner's profile, not the owner's Chrome. `repairs`: `service.restart`, `runtime.recover` (both `hermes gateway
+restart` of a dead gateway only: its state file is there and names no live process; with no state file, or a live
+process in any state, they refuse and change nothing; never `--yes`), `automation.rerun`.
 
 ## Verbs
 
 All twelve of §3, `locate` and `observe` (§3.2, below); `runtime.update`, `config.set` and `read` answer
 `{ ok: false, error: "not yet" }`.
-Checks: `runtime` (installed, alive), `agent`, `skill`, `automation`, `channel`; every other type is unverifiable.
+Checks: `runtime` (installed, alive), `agent`, `skill`, `automation`, `channel` (unverifiable while the gateway does
+not run: the gateway serves the channel); every other type is unverifiable.
 
 ```sh
 npx vitest run tests/runtimes-hermes.test.ts
@@ -186,7 +188,9 @@ Driven through the dispatcher (`server/runtimes/index.mjs` `call("hermes", …)`
 | `send hello "Reply with exactly the words: hello from hermes"` | `{ ok: true, reply: "hello from hermes" }`, 17.7 s: **a real model turn** |
 | `automation.set once` clock-daily (paused) | a one-shot job ran 110 s later, `last_status: ok`, output "Sunday, 2026-12-06 07:43 UTC"; the job itself still paused: **a real automation run** |
 | `automation.set on`, `off`, `off` again; `check automation` | ok, ok, `changed: false`; pass (on), pass (off) |
-| `repair service.restart` | `hermes gateway restart --yes`, 7.6 s; alive passes |
+| `repair service.restart` | `hermes gateway restart --yes`, 7.6 s; alive passes (before the rule below) |
+| `repair runtime.recover`, gateway running (2026-12-08) | plan `blocked`; apply `{ ok: false, error: "refused: Hermes' gateway is alive…" }` in 1 ms, nothing run, same pid |
+| … after `hermes gateway stop` (state `stopped`, pid gone; alive fails) | plan not blocked; apply `hermes gateway restart` (no `--yes`), `{ ok: true }` in 6.8 s; alive passes, the gateway supervised by launchd again |
 
 Then `WORLD_HOME=$HOME node tools/cli/bin/alta.mjs runtime test hermes --live`: **conformant, 0 failed, 34 checked**
 (hello and clock rendered, checked, located, clock's automation on and off, removed to the archive, checked gone;
