@@ -48,6 +48,10 @@ gateway-recover [--dry-run]
           OK, DRY, RECOVERED, REFUSED (exit 3), FAIL (exit 1). Keys under lifecycle.json "gateway_watch":
           auto_recover, min_heartbeat_age_s, recover_timeout_s, restart_wait_s, app_grace_s, app_quit_wait_s,
           app_bundle_id (default ai.openclaw.mac), port (default: the lock record's).
+tell      one message to the owner, its text on standard input (the guard's telling, RFC 0004 §5h: the server's
+          server/charts/tell.mjs runs it): through the same alert channel and sender as gateway-watch (alert.json,
+          direct HTTPS, never through the Gateway). Prints `SENT <channel>` (exit 0), `SKIP no alert channel` when
+          alert.json is missing (exit 0: nowhere to tell), or `FAIL tell: <reason>` (exit 1). The text is never logged.
 check     read-only: `pulse_fresh` line (age of the last pulse and its exit). Not installed -> OK not-installed.
           Installed and older than 70 min or last exit != 0 -> FAIL (exit 1). Then `gateway_watch` lines: repo plist
           present, installed watcher fresh (last run < 15 min), alert.json mode 600 when present (content never read).
@@ -966,6 +970,24 @@ def send_alert(conf, text, timeout=15):
         return False, f"{ch} http {e.code}"
     except Exception as e:
         return False, _secret_free(f"{ch} {e.__class__.__name__}: {e}"[:200], token)
+
+
+def tell_main(text=None, alert_path=None, sender=None):
+    """One message to the owner's alert channel (the guard's telling): the text on stdin, at most 3500 characters."""
+    text = (sys.stdin.read() if text is None else text).strip()[:3500]
+    if not text:
+        print("FAIL tell: no text")
+        return 1
+    conf, problem = load_alert(alert_path)
+    if problem == "missing":
+        print("SKIP no alert channel")
+        return 0
+    if problem:
+        print(f"FAIL tell: alert.json {problem}")
+        return 1
+    ok, reason = (sender or send_alert)(conf, text)
+    print(f"SENT {conf.get('channel') or 'telegram-bot'}" if ok else f"FAIL tell: {reason}"[:200])
+    return 0 if ok else 1
 
 
 def probe_gateway(timeout):
@@ -2244,6 +2266,22 @@ def selftest():
                    check_watch(T + 1800, td, os.path.join(td, "none"), __file__, noalert), 0)
         expect("check prints no secret", any(x in co.getvalue() for x in ("SECRETTOKEN42", "INLINE99", tok)), False)
 
+    # tell: the guard's message, through the same channel and sender; no network
+    with tempfile.TemporaryDirectory() as td:
+        ap, got = os.path.join(td, "alert.json"), []
+        snd = lambda conf, text: (got.append(text) or True, "telegram-bot http 200")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            expect("tell no alert.json", tell_main("hello", ap, snd), 0)
+            open(ap, "w").write(json.dumps({"channel": "telegram-bot", "telegram-bot": {"chat_id": 1, "token_source": "env:X"}}))
+            os.chmod(ap, 0o600)
+            expect("tell empty text", tell_main("  ", ap, snd), 1)
+            expect("tell sent", tell_main("hello", ap, snd), 0)
+            expect("tell failed", tell_main("hello", ap, lambda c, t: (False, "telegram-bot http 500")), 1)
+        expect("tell markers", [l.split()[0] for l in out.getvalue().splitlines()], ["SKIP", "FAIL", "SENT", "FAIL"])
+        expect("tell one message", got, ["hello"])
+        expect("tell text never printed", "hello" in out.getvalue(), False)
+
     # token sources
     os.environ["ALTA_PULSE_SELFTEST_TOK"] = "envtok"
     expect("token env", resolve_token("env:ALTA_PULSE_SELFTEST_TOK"), ("envtok", None))
@@ -2305,6 +2343,8 @@ def main(argv):
             traceback.print_exc()
             print(f"FAIL gateway-recover {e.__class__.__name__}: {e}"[:300])
             return 1
+    if argv[0] == "tell":
+        return tell_main()
     if argv[0] == "check":
         return check()
     if argv[0] == "status":

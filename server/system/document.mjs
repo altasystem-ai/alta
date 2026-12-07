@@ -42,6 +42,7 @@ import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
 import { boundRuntime, observe, worldRuntime } from "../runtimes/index.mjs";
+import { lastRepairs } from "../charts/tell.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -124,12 +125,14 @@ const createdBy = p => T.createdBy(p ?? {});
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
  *   observed  the runtimes' answers to `observe`: `[{ runtime, answer }]`; a release's `runtime` names its own (absent
  *             or not answered: "unknown" everywhere, every object `NotObserved`)
+ *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], observed = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const claimed = new Map(observed.map(o => [o.runtime, new Set()]));
   const readings = guard?.parts;
+  const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
   const system = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
@@ -176,7 +179,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       const flat = S.objectState(sync ? { type: "sync", since: at, ...sync } : undefined, { type: "health", since: at, ...health });
       const old = Object.hasOwn(before, oid) ? before[oid] : null;
       const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason;
-      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra });
+      objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra, ...(last.has(oid) ? { lastRepair: last.get(oid) } : {}) });
     };
 
     // The proofs that name an object: the alive proofs, and each check of a part's `check` the guard read.
@@ -335,19 +338,19 @@ export async function observeRuntimes(releases, ask = observe) {
 }
 
 /**
- * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair?, observe? }`:
- * the guard's state, this round's rows, the machine's repair policy (read with `readPolicy`, server/charts/grants.mjs,
- * when not given) and how a runtime is observed (the dispatcher's `observe`, read only). Nothing is written while the
- * machine has no name (no `target` in system.toml) or when the document fails `checkSystem`. Resolves to
- * `{ written, path, doc?, problems? }`.
+ * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair?, journal?,
+ * observe? }`: the guard's state, this round's rows, the machine's repair policy (read with `readPolicy`,
+ * server/charts/grants.mjs, when not given), the repairs journal's lines and how a runtime is observed (the
+ * dispatcher's `observe`, read only). Nothing is written while the machine has no name (no `target` in system.toml)
+ * or when the document fails `checkSystem`. Resolves to `{ written, path, doc?, problems? }`.
  */
-export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, observe: ask = observe } = {}) {
+export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe } = {}) {
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
   const releases = installedReleases();
   const observed = await observeRuntimes(releases, ask);
-  const doc = buildDocument({ target, at: iso(now), repair, releases, guard, round, observed });
+  const doc = buildDocument({ target, at: iso(now), repair, releases, guard, round, observed, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
