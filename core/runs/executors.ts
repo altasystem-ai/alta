@@ -16,6 +16,7 @@ import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
 import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
+import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/repairs";
 
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
 /**
@@ -365,9 +366,13 @@ export const paramRequired = (s: ParamSpec) => (Array.isArray(s) ? true : (s as 
  * Coherence of the table itself (tested on EXECUTORS; a row that breaks it never ships): a card-less executor writes
  * nothing; a sound recorder runs only where there is audio, never hosted; the "page" way of a secret exists exactly
  * when an argument is a `secret`; `installs` names a known package, workflow or argument; an executor that reports
- * progress declares its phases (and only it), each list with unique ids and a title in English and French.
+ * progress declares its phases (and only it), each list with unique ids and a title in English and French. And the
+ * rule `repair.class` on the repair kinds (core/charts/repairs.ts): every kind has a class; a `safe` kind runs an
+ * executor of this table marked `repair: "auto"` that takes no secret, never pays or widens (`pay`, `forge`) and never
+ * removes (`undo: "archive"`); only a `safe` kind may be granted. The kinds are checked against the whole table by
+ * default, and against a partial list only when given.
  */
-export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS): string[] {
+export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS, kinds: readonly RepairKindInfo[] = list === EXECUTORS ? REPAIR_KINDS : []): string[] {
   const p: string[] = [];
   const ids = new Set<string>();
   for (const e of list) {
@@ -424,6 +429,17 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS)
       const o = s as Exclude<ParamSpec, readonly string[]>;
       if (o.pattern !== undefined && (o.pattern.length > 200 || !o.pattern.startsWith("^") || !o.pattern.endsWith("$"))) p.push(`${e.id}: ${k}: pattern must be anchored, 200 characters at most`);
     }
+  }
+  for (const k of kinds) {
+    const at = `${k.kind}: repair.class`;
+    if (!REPAIR_CLASSES.includes(k.class)) { p.push(`${at}: a repair kind has a class (${REPAIR_CLASSES.join(", ")})`); continue; }
+    if (k.grant === "yes" && k.class !== "safe") p.push(`${at}: only a safe repair may be granted`);
+    if (k.class !== "safe") continue;
+    const e = list.find(x => x.id === k.executor);
+    if (!e || e.repair !== "auto") { p.push(`${at}: a safe repair runs an executor marked repair "auto"`); continue; }
+    if (e.secret || Object.values(e.args ?? {}).some(s => paramKind(s) === "secret")) p.push(`${at}: a safe repair needs no secret`);
+    if (e.cap === "pay" || e.cap === "forge") p.push(`${at}: a safe repair never pays or widens`);
+    if (e.undo === "archive") p.push(`${at}: a safe repair never removes`);
   }
   return p;
 }

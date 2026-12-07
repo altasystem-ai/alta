@@ -1,12 +1,28 @@
 // Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may
-// declare, and which of them the owner may allow to run without being asked each time (a standing grant). Pure.
+// declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow
+// to run without being asked each time under `ask` (a standing grant). Pure.
 
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
   | "part.reapply" | "signin.again" | "channel.pair";
 
+/**
+ * What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
+ * something the chart owns, nothing typed, nothing paid, nothing removed, doing it twice is doing it once. `person`: a
+ * person must type, choose or look. `money`: may cost money or model calls. `data`: removes, archives or writes over
+ * the owner's data. Only `safe` runs by itself under `auto`; the others are always asked, with their class as `needs`.
+ */
+export type RepairClass = "safe" | "person" | "money" | "data";
+export const REPAIR_CLASSES: readonly RepairClass[] = ["safe", "person", "money", "data"];
+
+/** The machine's repair policy (RFC 0004 section 5a): `auto` (the default) or `ask`. */
+export type RepairPolicy = "auto" | "ask";
+export const REPAIR_POLICIES: readonly RepairPolicy[] = ["auto", "ask"];
+
 export interface RepairKindInfo {
   kind: RepairKind;
+  /** Its class: only `safe` runs by itself under `auto` (the rule `repair.class`, in `executorTableProblems`). */
+  class: RepairClass;
   /**
    * The executor that does it; "part" and "signin": the executor of the part or the sign-in the repair names.
    */
@@ -27,22 +43,26 @@ export interface RepairKindInfo {
 /**
  * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
  * be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
- * automation.rerun is always asked (a run may cost a model call).
+ * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
+ * and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` (a changed object
+ * or a drifted part is always asked; a missing object put back by itself comes with the sync repair).
  */
 export const REPAIR_KINDS: readonly RepairKindInfo[] = [
-  { kind: "service.restart", executor: "service.restart", grant: "yes", args: ["id"], settleS: 30, dailyCap: 6 },
-  { kind: "model.pull", executor: "model.pull", grant: "yes", args: ["model"], settleS: 30, dailyCap: 6 },
-  { kind: "runtime.recover", executor: "runtime.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
-  { kind: "signin.refresh", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
-  { kind: "channel.reconnect", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
-  { kind: "automation.rerun", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
-  { kind: "part.reapply", executor: "part", grant: "never", args: ["part"], settleS: 30, dailyCap: 6 },
-  { kind: "signin.again", executor: "signin", grant: "never", args: ["signin"], settleS: 30, dailyCap: 6 },
-  { kind: "channel.pair", executor: "channel.pair-approve", grant: "never", args: ["channel"], settleS: 30, dailyCap: 6 },
+  { kind: "service.restart", class: "safe", executor: "service.restart", grant: "yes", args: ["id"], settleS: 30, dailyCap: 6 },
+  { kind: "model.pull", class: "safe", executor: "model.pull", grant: "yes", args: ["model"], settleS: 30, dailyCap: 6 },
+  { kind: "runtime.recover", class: "safe", executor: "runtime.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
+  { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
+  { kind: "channel.reconnect", class: "person", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
+  { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
+  { kind: "part.reapply", class: "person", executor: "part", grant: "never", args: ["part"], settleS: 30, dailyCap: 6 },
+  { kind: "signin.again", class: "person", executor: "signin", grant: "never", args: ["signin"], settleS: 30, dailyCap: 6 },
+  { kind: "channel.pair", class: "person", executor: "channel.pair-approve", grant: "never", args: ["channel"], settleS: 30, dailyCap: 6 },
 ];
 export const REPAIR_KIND_IDS: readonly string[] = REPAIR_KINDS.map(r => r.kind);
 export const repairKind = (k: unknown) => REPAIR_KINDS.find(r => r.kind === k);
 export const grantable = (k: unknown) => repairKind(k)?.grant === "yes";
+/** The class of a repair kind; undefined for a kind outside the closed list. */
+export const repairClass = (k: unknown): RepairClass | undefined => repairKind(k)?.class;
 
 /** A repair a chart declares. */
 export interface Repair { id: string; kind: RepairKind; args?: Record<string, string | number | boolean>; title?: { en?: string; fr?: string }; suggest?: boolean }
@@ -183,12 +203,19 @@ export interface RepairState {
   busy: null | "apply" | "job" | "owner-run";
   /** sha256 of grantSubject(chart, repair id), per repair id of the chart. */
   digests: Record<string, string>;
+  /**
+   * The machine's policy (`repair` in system.toml, `auto` when absent: the caller reads it). `auto`: a `safe` repair
+   * runs by itself and grants add nothing; `ask`: only a granted repair runs.
+   */
+  policy: RepairPolicy;
 }
 
 export type RepairDecision =
-  | { do: "run"; repair: Repair; grant: Grant; attempt: number }
+  /** `grant`: under `ask`, the owner's grant that allows it; absent under `auto`, where the class `safe` allows it. */
+  | { do: "run"; repair: Repair; class: RepairClass; grant?: Grant; attempt: number }
   | { do: "wait"; until: number; reason: "grace" | "settle" | "backoff" | "busy" }
-  | { do: "ask"; repairs: string[]; reason: "not-granted" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true }
+  /** `not-safe` (under `auto`): no repair of the list is `safe`; `needs` is the class of the first one, for its todo. */
+  | { do: "ask"; repairs: string[]; reason: "not-granted" | "not-safe" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true; needs?: Exclude<RepairClass, "safe"> }
   | { do: "give-up"; reason: "RepairGaveUp"; condition: "Drifted" };
 
 /** The incident after one reading of the proof: null when it passes (the only success), else one more failure. */
@@ -200,7 +227,8 @@ export function nextIncident(prev: Incident | null, chart: string, proof: string
 /**
  * What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
  * the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
- * of the proof's list in order (granted, under its daily cap and its three attempts, after its backoff).
+ * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+ * allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
  */
 export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision {
   const proof = (chart.proofs?.alive ?? []).find(a => a.id === incident.proof);
@@ -221,19 +249,24 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     const settle = (repairKind(incident.lastRun.kind)?.settleS ?? 30) * 1000;
     if (now < incident.lastRun.at + settle) return { do: "wait", until: incident.lastRun.at + settle, reason: "settle" };
   }
-  let tried = false, capped = false;
+  const auto = state.policy === "auto";
+  let tried = false, capped = false, unsafe: Exclude<RepairClass, "safe"> | undefined;
   for (const r of list) {
-    const grant = grantFor(grants, chart.id, r, state.digests[r.id]);
-    if (!grant) continue;
+    const cls = repairClass(r.kind);
+    if (!cls) continue;
+    const grant = auto ? undefined : grantFor(grants, chart.id, r, state.digests[r.id]);
+    if (auto && cls !== "safe") { unsafe ??= cls; continue; }
+    if (!auto && !grant) continue;
     const a = incident.attempts[r.id] ?? { count: 0, last: 0 };
     if (a.count >= REPAIR_RULES.attempts) { tried = true; continue; }
     const cap = repairKind(r.kind)?.dailyCap ?? 6;
     if (recent.filter(x => x.chart === chart.id && x.repair === r.id).length >= cap) { capped = true; continue; }
     const due = a.count === 0 ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
     if (now < due) return { do: "wait", until: due, reason: "backoff" };
-    return { do: "run", repair: r, grant, attempt: a.count + 1 };
+    return { do: "run", repair: r, class: cls, ...(grant ? { grant } : {}), attempt: a.count + 1 };
   }
   if (tried) return { do: "give-up", reason: "RepairGaveUp", condition: "Drifted" };
   if (capped) return { do: "ask", repairs: ids, reason: "daily-cap" };
+  if (auto && unsafe) return { do: "ask", repairs: ids, reason: "not-safe", needs: unsafe };
   return { do: "ask", repairs: ids, reason: "not-granted" };
 }

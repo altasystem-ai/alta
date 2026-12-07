@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/repairs.ts"><code>core/charts/repairs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may declare, and which of them the owner may allow to run without being asked each time (a standing grant). Pure.
+Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow to run without being asked each time under `ask` (a standing grant). Pure.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -22,11 +22,44 @@ type RepairKind =
   | "part.reapply" | "signin.again" | "channel.pair";
 ```
 
+### `RepairClass` <Badge type="info" text="type" />
+
+What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
+something the chart owns, nothing typed, nothing paid, nothing removed, doing it twice is doing it once. `person`: a
+person must type, choose or look. `money`: may cost money or model calls. `data`: removes, archives or writes over
+the owner's data. Only `safe` runs by itself under `auto`; the others are always asked, with their class as `needs`.
+
+```ts
+type RepairClass = "safe" | "person" | "money" | "data";
+```
+
+### `REPAIR_CLASSES` <Badge type="info" text="const" />
+
+```ts
+const REPAIR_CLASSES: readonly RepairClass[]
+```
+
+### `RepairPolicy` <Badge type="info" text="type" />
+
+The machine's repair policy (RFC 0004 section 5a): `auto` (the default) or `ask`.
+
+```ts
+type RepairPolicy = "auto" | "ask";
+```
+
+### `REPAIR_POLICIES` <Badge type="info" text="const" />
+
+```ts
+const REPAIR_POLICIES: readonly RepairPolicy[]
+```
+
 ### `RepairKindInfo` <Badge type="info" text="interface" />
 
 ```ts
 interface RepairKindInfo {
   kind: RepairKind;
+  /** Its class: only `safe` runs by itself under `auto` (the rule `repair.class`, in `executorTableProblems`). */
+  class: RepairClass;
   /**
    * The executor that does it; "part" and "signin": the executor of the part or the sign-in the repair names.
    */
@@ -49,7 +82,9 @@ interface RepairKindInfo {
 
 The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
 be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
-automation.rerun is always asked (a run may cost a model call).
+automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
+and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` (a changed object
+or a drifted part is always asked; a missing object put back by itself comes with the sync repair).
 
 ```ts
 const REPAIR_KINDS: readonly RepairKindInfo[]
@@ -71,6 +106,14 @@ const repairKind = (k: unknown) => …
 
 ```ts
 const grantable = (k: unknown) => …
+```
+
+### `repairClass` <Badge type="info" text="const" />
+
+The class of a repair kind; undefined for a kind outside the closed list.
+
+```ts
+const repairClass = (k: unknown): RepairClass | undefined => …
 ```
 
 ### `Repair` <Badge type="info" text="interface" />
@@ -198,6 +241,11 @@ interface RepairState {
   busy: null | "apply" | "job" | "owner-run";
   /** sha256 of grantSubject(chart, repair id), per repair id of the chart. */
   digests: Record<string, string>;
+  /**
+   * The machine's policy (`repair` in system.toml, `auto` when absent: the caller reads it). `auto`: a `safe` repair
+   * runs by itself and grants add nothing; `ask`: only a granted repair runs.
+   */
+  policy: RepairPolicy;
 }
 ```
 
@@ -205,9 +253,11 @@ interface RepairState {
 
 ```ts
 type RepairDecision =
-  | { do: "run"; repair: Repair; grant: Grant; attempt: number }
+  /** `grant`: under `ask`, the owner's grant that allows it; absent under `auto`, where the class `safe` allows it. */
+  | { do: "run"; repair: Repair; class: RepairClass; grant?: Grant; attempt: number }
   | { do: "wait"; until: number; reason: "grace" | "settle" | "backoff" | "busy" }
-  | { do: "ask"; repairs: string[]; reason: "not-granted" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true }
+  /** `not-safe` (under `auto`): no repair of the list is `safe`; `needs` is the class of the first one, for its todo. */
+  | { do: "ask"; repairs: string[]; reason: "not-granted" | "not-safe" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true; needs?: Exclude<RepairClass, "safe"> }
   | { do: "give-up"; reason: "RepairGaveUp"; condition: "Drifted" };
 ```
 
@@ -223,7 +273,8 @@ function nextIncident(prev: Incident | null, chart: string, proof: string, passe
 
 What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
 the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
-of the proof's list in order (granted, under its daily cap and its three attempts, after its backoff).
+of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
 
 ```ts
 function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision
