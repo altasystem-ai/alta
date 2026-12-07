@@ -24,6 +24,13 @@ export function uiDirProblem(dir) {
 }
 /** The folder whose files are served: the --ui folder, else the built game. */
 export const STATIC = UI_DIR ? resolve(UI_DIR) : DIST;
+// --runtime-profile <name> (or ALTA_RUNTIME_PROFILE): the named second install of the runtime this server works with, on
+// a runtime whose manifest has a `profile` block (alta-runtime §2.3: its `profile.home`, such as ~/.<runtime>-<name>). Absent: the
+// runtime's default home. Lent to every verb as `ctx.profile`; the server refuses to start with a malformed name.
+export const RUNTIME_PROFILE = (opt("--runtime-profile", process.env.ALTA_RUNTIME_PROFILE ?? "") || "").trim() || null;
+/** Why a runtime profile name cannot be used (null: it can, or none was given). */
+export const runtimeProfileProblem = (p = RUNTIME_PROFILE) =>
+  p === null || /^[a-z][a-z0-9-]{0,31}$/.test(p) ? null : `--runtime-profile ${p}: 1 to 32 lower-case letters, digits and dashes, starting with a letter`;
 // WORLD_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
 export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/alta/world");
 export const SAVE = join(SAVE_DIR, "save.json");

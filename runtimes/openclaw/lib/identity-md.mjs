@@ -1,11 +1,12 @@
 // The Daemon's name, where it lives (read only here, except setName, which only computes a new text):
 //
-//   ~/.openclaw/workspace/IDENTITY.md   OpenClaw's own file, the agent reads it at each session. Its template says
+// (paths under OpenClaw's home, alta-runtime §2.3: ~/.openclaw, or ~/.openclaw-<profile> with a profile)
+//   <home>/workspace/IDENTITY.md        OpenClaw's own file, the agent reads it at each session. Its template says
 //                                         - **Name:**
 //                                           _(pick something you like)_
 //                                       The value is on the same line or on the indented line(s) under it. A template
 //                                       hint `_(…)_` (or `(…)`) is no name: it reads as empty.
-//   ~/.openclaw/openclaw.json           `agents.entries.main.identity.name` (what `openclaw agents set-identity --agent
+//   <home>/openclaw.json                `agents.entries.main.identity.name` (what `openclaw agents set-identity --agent
 //                                       main --name <name>` writes, docs/cli/agents.md), or an `agents.list[]` row
 //                                       with id "main" and `identity.name`.
 //
@@ -13,9 +14,13 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { runtimeHome } from "../../lib/home.mjs";
+import { manifest } from "./manifest.mjs";
 
-export const identityPath = home => join(home, ".openclaw/workspace/IDENTITY.md");
-export const configPath = home => join(home, ".openclaw/openclaw.json");
+/** OpenClaw's home for the account whose home folder is `home` (its profile's, when the owner chose one). */
+const ocHome = home => runtimeHome(manifest, undefined, home).home;
+export const identityPath = home => join(ocHome(home), "workspace", "IDENTITY.md");
+export const configPath = home => join(ocHome(home), "openclaw.json");
 
 const LABEL = /^(\s*(?:[-*+]\s+)?)(\*\*Name:\*\*|\*\*Name\*\*:|Name:)[ \t]*(.*)$/i;
 const ITEM = /^\s*[-*+]\s/;

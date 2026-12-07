@@ -23,6 +23,15 @@ export function altaOsDir(env = process.env, home = HOME) {
   return d && d.startsWith("/") ? d : join(home, "alta_system", "alta-os");
 }
 
+/**
+ * The environment every engine program is started with (alta-runtime §2.3): where the world's runtime keeps its state,
+ * from its adapter's `locate` (ALTA_RUNTIME, ALTA_RUNTIME_HOME, ALTA_RUNTIME_PROFILE). The engine never assumes it.
+ * Imported when called: the dispatcher loads the adapters, which load executors that call this.
+ */
+export async function engineEnv() {
+  try { return (await import("../runtimes/index.mjs")).runtimeEnv(); } catch { return {}; }
+}
+
 /** Does the app carry Alta OS? (a checkout of the game does too: the same three folders). */
 export const carried = (root = ROOT) => PARTS.every(p => existsSync(join(root, p)));
 

@@ -5,7 +5,9 @@
 // files. Commands, from `openclaw agents --help` and `openclaw config --help` of OpenClaw 2026.12.2:
 //
 //   probe    openclaw agents list --json                                   is the agent there already
-//   create   1. its text files are written into ~/.openclaw/workspace-<agent>/ (a workspace already there is moved
+// <home> is OpenClaw's home (alta-runtime §2.3, runtimes/lib/home.mjs): ~/.openclaw, or ~/.openclaw-<profile>.
+//
+//   create   1. its text files are written into <home>/workspace-<agent>/ (a workspace already there is moved
 //               to the archive first, never deleted)
 //            2. openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json
 //            3. openclaw agents set-identity --agent <agent> --name <name> --json
@@ -18,7 +20,8 @@
 //   undo     (archive) the workspace moves to ~/.local/share/archive/<date>/openclaw/, then
 //            openclaw agents delete <agent> --force --json
 //   archive  the same as the undo of create, as a step of its own (a chart's removal)
-//   locate   home = work = ~/.openclaw/workspace-<agent>/; files: the files present in it
+//   locate   runtime: { home, profile? }; with an agent, home = work = <home>/workspace-<agent>/ (main:
+//            <home>/workspace/); files: the files present in it
 //
 // The flags of `agents add` and `agents delete` and the `tools` path were read in the help, not yet run on a real
 // machine. Never `main` (the Daemon is not a chart's). Proof: the check `agent { id }`.
@@ -29,6 +32,7 @@ import { cp, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { nativeLists } from "../../lib/tools.mjs";
+import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
 
@@ -36,7 +40,9 @@ export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
 const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 /** A render mark left in a text (no value for it): `{{name}}`. */
 const MARK = /\{\{([a-z_]+)\}\}/g;
-export const workspace = agent => join(HOME, ".openclaw", `workspace-${agent}`);
+export const workspace = agent => join(runtimeHome(manifest).home, `workspace-${agent}`);
+/** The workspace as a plan card shows it (`~/…`). */
+const shownWorkspace = agent => `${runtimeHome(manifest).shown}/workspace-${agent}`;
 const addArgs = (agent, dir, model) => ["agents", "add", agent, "--workspace", dir, ...(model ? ["--model", model] : []), "--non-interactive", "--json"];
 const identityArgs = (agent, name) => ["agents", "set-identity", "--agent", agent, "--name", name, "--json"];
 const toolsArgs = (agent, tools) => ["config", "set", `agents.entries.${agent}.tools`, JSON.stringify(tools), "--strict-json"];
@@ -109,11 +115,16 @@ export function cronArgs(agent, au) {
 /** OpenClaw's own tool lists of an input's Alta tools (the manifest's map). */
 export const toolsOf = tools => nativeLists(tools, manifest);
 
-/** Where OpenClaw keeps an agent (the verb `locate`): one folder, its home and its work; the files present in it. */
-export function locate(i) {
-  const agent = String(i?.agent ?? "");
+/**
+ * The verb `locate`: where OpenClaw keeps its state (`runtime`: its home and profile) and, with an agent, the agent's one
+ * folder (its home and its work) and the files present in it.
+ */
+export function locate(i, ctx = {}) {
+  const runtime = locateRuntime(manifest, ctx);
+  if (i?.agent === undefined) return { runtime };
+  const agent = String(i.agent);
   if (!AGENT.test(agent)) return { error: "agent: a lowercase id" };
-  const dir = agent === "main" ? join(HOME, ".openclaw", "workspace") : workspace(agent);
+  const dir = agent === "main" ? join(runtime.home, "workspace") : join(runtime.home, `workspace-${agent}`);
   const files = [];
   const walk = (d, depth) => {
     let names = [];
@@ -128,7 +139,7 @@ export function locate(i) {
     }
   };
   walk(dir, 0);
-  return { home: dir, work: dir, files };
+  return { runtime, home: dir, work: dir, files };
 }
 
 async function remove(a, { signal, log } = {}) {
@@ -158,8 +169,8 @@ const create = {
       body: say(
         `Its ${probe?.files ?? 0} text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? " The folder already there goes to the archive first." : ""}`,
         `Ses ${probe?.files ?? 0} fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? " Le dossier déjà là part d'abord aux archives." : ""}`),
-      command: shown(addArgs(a.agent, `~/.openclaw/workspace-${a.agent}`, probe?.model)),
-      writes: [`~/.openclaw/workspace-${a.agent}/`, "OpenClaw's list of agents"],
+      command: shown(addArgs(a.agent, shownWorkspace(a.agent), probe?.model)),
+      writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: true,
       undo: { how: "archive", text: say("Removing it moves its folder to the archive and takes it out of OpenClaw's list.", "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw.") },
       ...(probe?.error ? { blocked: say(`Not possible: ${probe.error}.`, `Pas possible : ${probe.error}.`) } : {}),
@@ -210,7 +221,7 @@ const archive = {
         "Its folder moves to the archive (~/.local/share/archive/), nothing is deleted, and OpenClaw no longer lists it.",
         "Son dossier part aux archives (~/.local/share/archive/), rien n'est effacé, et OpenClaw ne le liste plus."),
       command: shown(deleteArgs(a.agent)),
-      writes: [`~/.openclaw/workspace-${a.agent}/`, "OpenClaw's list of agents"],
+      writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: false,
       undo: { how: "none", text: say("Its folder stays in the archive: installing the chart again brings the agent back.", "Son dossier reste aux archives : réinstaller le chart ramène l'agent.") },
       ...(probe && !probe.listed && !probe.workspace ? { note: say("This agent is not here: nothing to do.", "Cet agent n'est pas là : rien à faire.") } : {}),

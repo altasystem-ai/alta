@@ -162,7 +162,7 @@ const verbs = {
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text }]),
   "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
-  locate: i => locate(i),
+  locate: (i, ctx) => locate(i, ctx),
   check,
 };
 

@@ -9,10 +9,11 @@
 //                               (the contract of an adapter in another process, over JSON-RPC): a function, a Buffer, a
 //                               date, a number that is not finite, a symbol or a class instance is refused. A key whose
 //                               value is undefined counts as absent (JSON drops it). `ctx` is what the run lends the
-//                               verb and never crosses as data: { target, signal, log, progress, keep, secrets?, env,
-//                               host, … } (over JSON-RPC: notifications and the program's standard input). `secrets`:
+//                               verb and never crosses as data: { target, profile, signal, log, progress, keep, secrets?,
+//                               env, host, … } (over JSON-RPC: notifications and the program's standard input). `secrets`:
 //                               { <name>: value }, the run's secrets (a token typed in the page), never in the input.
-//                               `host`: what the server lends every adapter (HOST below: jobs).
+//                               `host`: what the server lends every adapter (HOST below: jobs). `profile`: the owner's
+//                               runtime profile (--runtime-profile, alta-runtime §2.3), null for the default install.
 //   worldRuntime()              the runtime of a step outside a chart (alta-runtime §4): the world's recorded runtime
 //                               (an installed runtime chart, `runtime-<id>`), else the first of the registry that is
 //                               installed (its adapter's `installed()` helper, cached per process), else the first of
@@ -22,6 +23,9 @@
 //                               parsers its tests use); empty for an adapter that offers none.
 //   locate(id, agent)           where the runtime keeps an agent's folders and files (the verb `locate`), or null when
 //                               it does not answer at once.
+//   runtimePaths(id?)           where the runtime keeps its state: { home, profile? } (the verb `locate` with no agent).
+//   runtimeEnv(id?)             what a program of Alta that works on the runtime's files (the engine) is started with:
+//                               ALTA_RUNTIME, ALTA_RUNTIME_HOME, ALTA_RUNTIME_PROFILE (alta-runtime §2.3).
 //
 // Modes of a writing verb: `plan` (reads the live state, returns the plan card), `apply` (after the owner's yes), `check`
 // (reads, returns proofs). The run engine also asks `validate` (the step's arguments, before anything runs), `probe`
@@ -35,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { release } from "../lib/charts.mjs";
 import { jobState, startJob } from "../lib/jobs.mjs";
 import { registryOrder } from "./manifests.mjs";
+import { RUNTIME_PROFILE } from "../lib/paths.mjs";
 
 export { registryOrder };
 
@@ -126,7 +131,7 @@ export function call(id, verb, input = {}, mode = "apply", ctx = {}) {
   const target = ctx?.target ?? LOCAL_TARGET;
   if (target !== LOCAL_TARGET) throw Object.assign(new Error(`the runtime ${id} acts on this machine only (target ${target})`), { code: "RuntimeTarget" });
   // An answer may name its target (`target`); absent, it is this machine's.
-  const out = fn(crossed(input, `${verb} input`), { ...ctx, target, host: HOST, ...secretsOf(ctx) });
+  const out = fn(crossed(input, `${verb} input`), { ...ctx, target, profile: RUNTIME_PROFILE, host: HOST, ...secretsOf(ctx) });
   return out && typeof out.then === "function" ? out.then(o => crossed(o, `${verb} answer`)) : crossed(out, `${verb} answer`);
 }
 
@@ -142,17 +147,40 @@ export function boundRuntime(chartId) {
   return typeof id === "string" && adapter(id) ? id : worldRuntime();
 }
 
-/**
- * Where a runtime keeps an agent (the verb `locate`): { home, work, files: [{ path, at }] }, absolute paths; null when
- * the adapter does not answer it, or not at once (a caller that reads files does so synchronously).
- */
-export function locate(id, agent) {
+/** The verb `locate` answered at once, or null (not answered, a promise, an error). */
+function locateNow(id, input) {
   if (!answers(id, "locate", "check")) return null;
   try {
-    const out = call(id, "locate", { agent }, "check");
+    const out = call(id, "locate", input, "check");
     if (out && typeof out.then === "function") { out.catch(() => {}); return null; }
-    return out && typeof out.home === "string" && typeof out.work === "string" && Array.isArray(out.files) ? out : null;
+    return out && typeof out === "object" && typeof out.runtime?.home === "string" && out.runtime.home.startsWith("/") ? out : null;
   } catch { return null; }
+}
+
+/**
+ * Where a runtime keeps an agent (the verb `locate`): { runtime, home, work, files: [{ path, at }] }, absolute paths;
+ * null when the adapter does not answer it, or not at once (a caller that reads files does so synchronously).
+ */
+export function locate(id, agent) {
+  const out = locateNow(id, { agent });
+  return out && typeof out.home === "string" && typeof out.work === "string" && Array.isArray(out.files) ? out : null;
+}
+
+/** Where a runtime keeps its state (alta-runtime §2.3): { home, profile? }, absolute; null when it does not say. */
+export function runtimePaths(id = worldRuntime()) {
+  const r = id ? locateNow(id, {})?.runtime : null;
+  return r ? { home: r.home, ...(typeof r.profile === "string" ? { profile: r.profile } : {}) } : null;
+}
+
+/**
+ * The environment a program of Alta that works on the runtime's own files (the engine: alta-step, install-alta-os.sh,
+ * alta-fresh-start, alta-prefs) is started with (alta-runtime §2.3): ALTA_RUNTIME (the world's runtime id),
+ * ALTA_RUNTIME_HOME (its home, absolute) and ALTA_RUNTIME_PROFILE (only with a profile). Empty when no runtime says
+ * where it lives.
+ */
+export function runtimeEnv(id = worldRuntime()) {
+  const p = runtimePaths(id);
+  return p ? { ALTA_RUNTIME: id, ALTA_RUNTIME_HOME: p.home, ...(p.profile ? { ALTA_RUNTIME_PROFILE: p.profile } : {}) } : {};
 }
 
 /** What the release record keeps of the runtime bound at install (alta-runtime §9): { id, version?, adapter, target }. */

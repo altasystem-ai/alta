@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bin, childEnv } from "../lib/bins.mjs";
+import { PROFILE_ENV, bin, childEnv } from "../lib/bins.mjs";
 import { PLATFORM } from "../lib/sandbox.mjs";
 
 /** The windows this server opened: id → its pid file and when it opened. In memory only. */
@@ -64,12 +64,14 @@ export function script(path, args, banner, pidFile, { before = [], after = [] } 
   // The banner keeps letters, digits and plain punctuation only: no quote, no $, no backslash can reach the shell.
   const line = String(banner).replace(/[^A-Za-z0-9 .,:;()«»àâçéèêëîïôûùüœÀÉ-]/g, " ").slice(0, 200);
   const pid = pidFile ? `echo $$ > '${pidFile}'\n` : "";
+  // The runtime's profile (alta-runtime §2.3): a Terminal window does not inherit the server's environment.
+  const vars = Object.entries(PROFILE_ENV).filter(([k, v]) => /^[A-Z][A-Z0-9_]{1,63}$/.test(k) && /^[a-z][a-z0-9-]{0,31}$/.test(v)).map(([k, v]) => `export ${k}='${v}'\n`).join("");
   const call = l => `'${path}' ${l.map(a => `'${a}'`).join(" ")}`;
   // `before` / `after`: the same program, best effort (an error there never stops the main command or hides its code).
   const pre = before.map(l => `${call(l)} || true\n`).join("");
-  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${pid}${pre}exec ${call(args)}\n`;
+  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}exec ${call(args)}\n`;
   const post = after.map(l => `${call(l)} || true\n`).join("");
-  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${pid}${pre}${call(args)}\nrc=$?\n${post}exit $rc\n`;
+  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}${call(args)}\nrc=$?\n${post}exit $rc\n`;
 }
 
 /**
