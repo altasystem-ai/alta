@@ -35,6 +35,7 @@ import unicodedata
 
 import alta_platform as P
 import alta_ollama as OL
+import alta_runtime as RT
 
 HOME = os.path.expanduser("~")
 ANSWERS_FILE = os.path.join(HOME, ".config", "alta", "onboarding.json")
@@ -1102,7 +1103,7 @@ def alta_first_conversation(m):
     already given (clean M4 Pro run, 2026-12-02). Never overwrites an existing Alta file."""
     if not m.writes:
         return
-    ws = os.path.join(HOME, ".openclaw", "workspace")
+    ws = RT.runtime_path("workspace")
     if not os.path.isdir(ws) or os.path.exists(os.path.join(ws, ".alta-onboarding-done")):
         return
     try:
@@ -1254,7 +1255,7 @@ def r8_main_agent(m):
         o.diff("no agent with id 'main' yet (the OpenClaw setup creates it)")
     else:
         o.warn("no agent with id 'main' (openclaw agents list): the engine installs into 'main'. Run 'openclaw agents add "
-               "main --workspace ~/.openclaw/workspace' and move the channel bindings, or re-run the onboarding with "
+               f"main --workspace {RT.runtime_home(tilde=True)}/workspace' and move the channel bindings, or re-run the onboarding with "
                "--agent-name main")
     alta_first_conversation(m)   # before the Alta window's chat can reach the Daemon
 
@@ -1661,7 +1662,7 @@ def g1_memory_gateway(m):
         m.out.ok("mcp.servers.gbrain is set: your agents reach your memory")
         return
     if not m.writes:
-        m.out.diff("connect gbrain to the Gateway (one scoped token in ~/.openclaw/.env, mcp.servers.gbrain, one restart)")
+        m.out.diff(f"connect gbrain to the Gateway (one scoped token in {RT.runtime_home(tilde=True)}/.env, mcp.servers.gbrain, one restart)")
         return
     gbrain_into_gateway(m)
 
@@ -1750,7 +1751,7 @@ GBRAIN_MCP_ENTRY = ('{"url":"http://127.0.0.1:3131/mcp","transport":"streamable-
 def gbrain_into_gateway(m):
     """Your Daemon's memory, in the Gateway: alta-bootstrap loads the one shared `gbrain serve --http` (127.0.0.1:3131)
     but never mints or stores a token, so a fresh install had a brain no agent could reach ("gbrain not connected",
-    clean run on a Mac mini, 2026-12-02). A token scoped read,write, kept only in ~/.openclaw/.env (0600) as
+    clean run on a Mac mini, 2026-12-02). A token scoped read,write, kept only in the runtime's .env (0600) as
     GBRAIN_MCP_BEARER; openclaw.json holds the ${} reference only; the Gateway reads .env when it starts, so it is
     restarted once. The token stays in this process's memory: never in an argv, a log or the output."""
     o = m.out
@@ -1765,7 +1766,7 @@ def gbrain_into_gateway(m):
     if not P.service_status("ai.altasystem.gbrain-mcp"):
         o.warn("your memory's server is not running yet: run this command again")
         return
-    envf = os.path.join(HOME, ".openclaw", ".env")
+    envf = RT.runtime_path(".env")
     try:
         old = open(envf, encoding="utf-8").read().splitlines()
     except OSError:

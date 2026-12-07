@@ -239,6 +239,25 @@ class AltaMapTest(unittest.TestCase):
         self.assertEqual(m["daemon"]["name"], "Vega")                  # IDENTITY.md first
         self.assertEqual(m["counts"]["mock"], 4)                       # the Daemon is not one of the counted rows
 
+    def test_daemon_read_from_the_runtime_profile_home(self):
+        # A named second install (alta-runtime §2.3): ALTA_RUNTIME_PROFILE=work, the runtime's home is ~/.openclaw-work.
+        self.env["ALTA_RUNTIME_PROFILE"] = "work"
+        ws = os.path.join(self.tmp, ".openclaw-work", "workspace")
+        os.makedirs(ws)
+        with open(os.path.join(ws, "IDENTITY.md"), "w") as f:
+            f.write("- **Name:** Orion\n")
+        m = self.collect("--os-repo", self.os_repo, "--no-checks")
+        self.assertEqual(m["daemon"]["name"], "Orion")
+        self.assertEqual(m["daemon"]["prov"], "measured")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, ".openclaw")), [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(self.tmp, ".openclaw")) for f in fs + ["/"]])   # nothing read or written there
+        # The server's ALTA_RUNTIME_HOME wins over the profile.
+        other = os.path.join(self.tmp, "elsewhere")
+        os.makedirs(os.path.join(other, "workspace"))
+        with open(os.path.join(other, "workspace", "IDENTITY.md"), "w") as f:
+            f.write("- **Name:** Lyra\n")
+        self.env["ALTA_RUNTIME_HOME"] = other
+        self.assertEqual(self.collect("--os-repo", self.os_repo, "--no-checks")["daemon"]["name"], "Lyra")
+
     def write_layout(self, body):
         open(os.path.join(self.os_repo, "overlays", "galaxy", "layout.toml"), "w").write(body)
 

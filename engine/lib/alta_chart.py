@@ -272,6 +272,12 @@ def _channel(aid, ch):
     return ch or {"kind": "none"}
 
 
+def _runtime_home_tilde():
+    """The runtime's home as a manifest writes it (~/...), from the one helper (lib/alta_runtime.runtime_home)."""
+    import alta_runtime
+    return alta_runtime.runtime_home(tilde=True)
+
+
 def _native_tools(agents_dir, tools):
     """An agent's Alta tools (alta-runtime §6) as the runtime's own names {allow, deny}: the engine installs the core
     agents on the default runtime, so its manifest's map translates them (lib/alta_runtime.native_lists). The manifest is
@@ -297,7 +303,7 @@ def agent(agents_dir, aid):
         with open(ex, encoding="utf-8") as f:
             tools["exec"] = json.load(f)
     d = {"id": aid, "display_name": _en(a.get("name")), "emoji": a.get("emoji"), "owner": "{{owner_slug}}",
-         "domain": a.get("domain"), "manifest_module": f"agent-{aid}", "workspace": f"~/.openclaw/workspace-{aid}",
+         "domain": a.get("domain"), "manifest_module": f"agent-{aid}", "workspace": f"{_runtime_home_tilde()}/workspace-{aid}",
          "template": "alta-system/engine@{{template_ref}}",
          "model": {**_decision(aid, a.get("model")), "primary": "{{model_primary}}", "fallbacks": list(a.get("fallbacks") or [])},
          "channel": _channel(aid, a.get("channel")), "tools": tools}

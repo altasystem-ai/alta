@@ -24,6 +24,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alta_runtime  # noqa: E402
+
 CHART = "chart.json"
 SCHEMA = "alta.chart/0.1"
 DEFAULT_FILES = ("SOUL.md", "IDENTITY.md", "AGENTS.md")
@@ -62,7 +65,7 @@ def read(repo):
     files = a.get("files") if isinstance(a.get("files"), list) else list(DEFAULT_FILES)
     inst = a.get("instance") if isinstance(a.get("instance"), list) else []
     return {"chart": c.get("id"), "id": aid, "owner": str(c.get("author") or ""), "domain": str(a.get("domain") or ""),
-            "workspace": os.path.expanduser("~/.openclaw/workspace-" + aid),
+            "workspace": alta_runtime.runtime_path("workspace-" + aid),
             "files": [(f"agents/{aid}/{f}", f) for f in files if isinstance(f, str)],
             "instance": [g for g in inst if isinstance(g, str)], "privacy": privacy(c)}
 

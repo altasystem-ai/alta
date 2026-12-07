@@ -74,7 +74,7 @@ Eligibility (opt-out, owner decision 2026-11-25): every internal todo card is el
 Order: urgent > high > normal > low, then position, then createdAt.
 
 check: the inputs above are readable (FAIL otherwise), then the main workspace block (card 0db1d253): the main
-agent's AGENTS.md ($ALTA_MAIN_WORKSPACE, default ~/.openclaw/workspace) holds the managed block
+agent's AGENTS.md ($ALTA_MAIN_WORKSPACE, default <runtime home>/workspace, lib/alta_runtime) holds the managed block
 `<!-- alta-engine:task-board BEGIN ref=... -->` ... `<!-- alta-engine:task-board END -->` written by alta-bootstrap step
 M1 from templates/main-workspace/task-board.md (lib/alta_blocks.py; {{owner_name}} matches any text). OK = equal to
 the template; WARN = drift; NEED = no block but an unmarked "Task board" section (the owner converts it by hand; not a
@@ -103,7 +103,11 @@ Dates without an offset use the machine's local time zone. Runs under python3 >=
 import json, os, re, shutil, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
-ENV = dict(os.environ, PATH=f"{HOME}/.local/bin:{HOME}/.openclaw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (alta-runtime §2.3)
+sys.path.pop(0)
+RT.select_profile()   # the runtime's program, when this runs it, uses the same install
+ENV = dict(os.environ, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins()]) + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 PRIO = {"urgent": 0, "high": 1, "normal": 2, "low": 3}
 EXCLUDE_LABELS = {"external", "irreversible", "prod", "private"}
 EXCLUDE_PREFIXES = ("owner:", "wait:")
@@ -891,7 +895,7 @@ def block_check(agents_file=None, template=None):
     hand, never a FAIL); FAIL block missing with no unmarked section, broken markers, unreadable files."""
     lib = blocks_lib()
     template = template or os.path.join(ENGINE, "templates", "main-workspace", BLOCK_MODULE + ".md")
-    ws = os.path.expanduser(os.environ.get("ALTA_MAIN_WORKSPACE") or os.path.join(HOME, ".openclaw", "workspace"))
+    ws = os.path.expanduser(os.environ.get("ALTA_MAIN_WORKSPACE") or RT.runtime_path("workspace"))
     agents_file = agents_file or os.path.join(ws, "AGENTS.md")
     try:
         raw = open(template, encoding="utf-8").read()

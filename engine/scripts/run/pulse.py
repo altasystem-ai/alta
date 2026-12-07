@@ -103,6 +103,10 @@ HOME = os.path.expanduser("~")
 LIFE = os.environ.get("ALTA_LIFECYCLE_DIR") or os.path.join(HOME, ".local/share/lifecycle")
 CONFIG_PATH = os.environ.get("ALTA_LIFECYCLE_CONFIG") or os.path.join(HOME, ".config/alta/lifecycle.json")
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+sys.path.insert(0, os.path.join(REPO, "lib"))
+import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (alta-runtime §2.3)
+sys.path.pop(0)
+RT.select_profile()   # the runtime's program, when this runs it, uses the same install
 PLIST = os.path.join(HOME, "Library/LaunchAgents/ai.altasystem.pulse.plist")
 WATCH_LABEL = "ai.altasystem.gateway-watch"
 WATCH_PLIST = os.path.join(HOME, f"Library/LaunchAgents/{WATCH_LABEL}.plist")
@@ -110,7 +114,7 @@ WATCH_REPO_PLIST = os.path.join(REPO, "launchagents", f"{WATCH_LABEL}.plist")
 ALERT_PATH = os.path.join(HOME, ".config/alta/alert.json")  # no env override: an env var must not redirect alerts
 GATEWAY_CMD = ["openclaw", "gateway", "health", "--json"]
 WATCH_FRESH_S = 15 * 60
-ENV = dict(os.environ, PATH=f"{HOME}/.local/bin:{HOME}/.openclaw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+ENV = dict(os.environ, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins()]) + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 FRESH_S = 70 * 60
 LOG_MAX = 1024 * 1024
 DEFAULTS = {"launchagent_prefix": "ai.altasystem.", "dispatcher_job": "Task board · dispatcher", "hemisphere": "north",
@@ -1093,11 +1097,8 @@ def gw_cfg(path=None):
 
 
 def oc_state_dir():
-    sd = os.environ.get("OPENCLAW_STATE_DIR")
-    if sd:
-        return os.path.expanduser(sd)
-    prof = os.environ.get("OPENCLAW_PROFILE")
-    return os.path.join(HOME, f".openclaw-{prof}" if prof and prof != "default" else ".openclaw")
+    """The runtime's home (lib/alta_runtime.runtime_home: ALTA_RUNTIME_HOME, else the manifest and ALTA_RUNTIME_PROFILE)."""
+    return RT.runtime_home()
 
 
 def oc_lock_dir(state_dir=None):
