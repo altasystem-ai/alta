@@ -26,6 +26,9 @@ find it and roll it back. Nothing is published yet.
 - **Added** release history: every install, upgrade and rollback is a revision; a release can be pinned.
 - **Changed** a value that looks like a key only counts when `sk-` starts a word: `disk-cleanup` is no longer a
   `chart.privacy-secret` finding.
+- **Added** `alta.onboarding/0.3`: `only` on a quest beat shows some steps of its quest, and a step's `title` and
+  `hint` give the guide's own words for it (rules `onboarding.v3-field`, `beat.only`, `beat.step-title`; RFC 0002).
+  A 0.2 file reads the same. See [Onboarding](https://docs.altasystem.ai/reference/standards/onboarding).
 
 ### CLI
 
@@ -34,6 +37,19 @@ find it and roll it back. Nothing is published yet.
 - **Changed** `alta template` prints the risk level, its reasons and the network lines before the plan, as the
   consent step does.
 - **Changed** `@altasystem/sdk` and `@altasystem/cli` are at 0.3.0.
+
+### UI components
+
+- **Added** the journey: `journey()`, `createJourneyStore()`, `journeyClient()` and `proveFromGame()` in
+  `@altasystem/ui-core`, the element `<alta-journey>` in `@altasystem/ui`. An interface that is not the game plays a
+  guide's steps (plan, sign-in, choice, values, proof) over the same quests, with no film and no map.
+- **Added** French "vous" (`register: "formal"`) and neutral words (`words: "neutral"`), set by `configure()` or on
+  `<alta-provider>`. French "tu" stays the default.
+
+### Server
+
+- **Added** `--ui <dir>`: the server serves another interface's static files instead of `dist/`, with the same
+  token, Host and Origin checks and the same routes.
 
 ### Docs
 
