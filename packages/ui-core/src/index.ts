@@ -1,5 +1,5 @@
 // @altasystem/ui-core: the headless half of the Alta UI library. Pure state machines of the flows the chart standard
-// needs (plan → agreement → run → proof, sign-in, choice, values, step chain, rail sizes), the client of the owner's
+// needs (plan → agreement → run → proof, sign-in, choice, values, step chain, rail sizes, a guide's journey), the client of the owner's
 // server, the words in English and French. The machines need no DOM; nothing here draws.
 export { CHART_SCHEMA, CONDITION_STATES, CONDITION_WORDS, REASONS, WORST_FIRST, conditionWord, textOf, worst } from "./model";
 export type { ConditionState, ConditionView, ConditionWord, GrantView, Reason, RepairView, Text, UnlockItem, ValueKind, ValueSpec } from "./model";
@@ -7,8 +7,8 @@ export { patch, run, trace } from "./machine";
 export type { FxContext, Machine, Perform, Store } from "./machine";
 export { EASE, MOTION, duration, motionOff } from "./motion";
 export type { MotionToken } from "./motion";
-export { LANGS, baseLang, configureStrings, en, fill, fr, hasKey, t } from "./strings/index";
-export type { HostT, StringKey, StringTables, Strings } from "./strings/index";
+export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, fill, fr, hasKey, stringStyle, t } from "./strings/index";
+export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
 export { AltaError, SECRETS_COMING, clientOver, createAltaClient } from "./client";
 export type { AltaClient, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
@@ -25,6 +25,10 @@ export { SIGNIN_BLOCKS, SIGNIN_FLOWS, SIGNIN_STATES, SIGNIN_WAITS, createSigninS
 export type { SigninBlock, SigninE, SigninFlow, SigninInput, SigninS, SigninState, SigninStoreOptions, SigninStores, SigninWait, SigninX } from "./flows/signin";
 export { CHAIN_STATES, STEP_KINDS, STEP_STATES, applies, chainMachine, chainSteps, currentOf, kindOf, stepState } from "./flows/chain";
 export type { ChainE, ChainQuest, ChainS, ChainState, ChainStep, QuestStepLike, StepKind, StepState } from "./flows/chain";
+export {
+  JOURNEY_STATES, JOURNEY_STEP_STATES, createJourneyStore, evaluateGame, journey, journeyChainSteps, journeyClient, journeyMachine, proveFromGame, saveAnswers,
+} from "./flows/journey";
+export type { GameAnswer, JourneyE, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
