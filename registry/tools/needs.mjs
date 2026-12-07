@@ -435,36 +435,14 @@ function checkNeedRefs(k) {
 		...r,
 		field: `of[${i}].${r.field}`
 	})));
-	const refs = (o, pre = "") => Object.entries(o).flatMap(([f, v]) => {
+	return Object.entries(k).filter(([f]) => f !== "type" && f !== "when").flatMap(([field, v]) => {
 		const n = needRefOf(v);
 		return n === void 0 ? [] : [{
-			field: `${pre}${f}`,
+			field,
 			need: n
 		}];
 	});
-	const inputs = k.type === "part" && isObj(k.inputs) ? refs(k.inputs, "inputs.") : [];
-	return [...refs(Object.fromEntries(Object.entries(k).filter(([f]) => f !== "type" && f !== "when" && f !== "inputs"))), ...inputs];
 }
-/** A check with one argument set: `field` as `checkNeedRefs` names it (`mind`, or `inputs.channel`, never inside `all`). */
-function withCheckArg(k, field, v) {
-	const o = k;
-	if (field.startsWith("inputs.")) return {
-		...o,
-		inputs: {
-			...o.inputs,
-			[field.slice(7)]: v
-		}
-	};
-	return {
-		...o,
-		[field]: v
-	};
-}
-/**
-* The engine's word of a provider (claude, codex, local, telegram, none): what a part is applied with when an argument
-* names the need it is bound to (`resolveRefs`), and what a `part` check compares with the part's marker.
-*/
-var providerWord = (id) => provider(id)?.word;
 /**
 * A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
 * `model { mind: "need:mind" }` bound to `local` reads `model { mind: "local" }`. Undefined when a need it names has no
@@ -480,11 +458,11 @@ function resolveCheckNeeds(k, providerOf) {
 			of
 		};
 	}
-	let out = k;
+	const out = { ...k };
 	for (const r of refs) {
 		const p = providerOf(r.need);
 		if (p === void 0) return void 0;
-		out = withCheckArg(out, r.field, p);
+		out[r.field] = p;
 	}
 	return out;
 }
@@ -754,4 +732,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, withCheckArg };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf };

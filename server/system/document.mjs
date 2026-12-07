@@ -59,6 +59,8 @@ export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 const iso = ms => new Date(ms).toISOString();
+/** A proof's health as an object's health: its status, its reason and message when it has them. */
+const healthOfProof = h => ({ status: h.status, ...(h.reason ? { reason: h.reason } : {}), ...(h.message ? { message: h.message } : {}) });
 const isText = t => t && typeof t === "object" && typeof t.en === "string" && t.en.trim() && typeof t.fr === "string" && t.fr.trim();
 const word = s => ({ en: String(s), fr: String(s) });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -81,15 +83,24 @@ export function skillMdName(file) {
  * `unverifiable`: `unknown`. A failure within the proof's grace is not yet a state (`healthy`); after it, `degraded`
  * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
- * round has no open incident, so it last passed.
+ * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
+ * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
+ * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
+ * time, in ms.
  */
-export function proofHealth(proof, entry, row) {
+export const UNREADABLE_AFTER_MS = 24 * 3600 * 1000;
+export function proofHealth(proof, entry, row, now = Date.now()) {
   if (!entry?.lastAt) return { status: "unknown" };
   const readAt = iso(entry.lastAt);
   if (row?.result === "ran") return { status: "progressing", readAt };
-  const status = row?.status && row.status !== "not-due" ? row.status : entry.incident ? "fail" : "pass";
+  const unreadable = Number.isFinite(entry.unreadableSince) ? entry.unreadableSince : null;
+  const status = row?.status && row.status !== "not-due" ? row.status : unreadable !== null ? "unverifiable" : entry.incident ? "fail" : "pass";
   if (status === "pass") return { status: "healthy", readAt };
-  if (status === "unverifiable") return { status: "unknown", readAt };
+  if (status === "unverifiable") {
+    if (unreadable !== null && now - unreadable >= UNREADABLE_AFTER_MS)
+      return { status: "unknown", reason: "Unreadable", message: `unreadable since ${iso(unreadable)}`, readAt };
+    return { status: "unknown", readAt };
+  }
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
   if ((entry.incident?.failures ?? 0) < grace) return { status: "healthy", readAt };
   return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
@@ -133,7 +144,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
- *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } },
+ *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt, unreadableSince? } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
  *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
@@ -147,6 +158,7 @@ const createdBy = p => T.createdBy(p ?? {});
  */
 export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
+  const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
   const claimed = new Map(observed.map(o => [o.runtime, new Set()]));
   const readings = guard?.parts;
@@ -163,7 +175,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
-    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`))]));
+    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`), atMs)]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     const owner = { chart: id, revision: record.revision };
@@ -239,7 +251,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
       const h = namedHealth(w.kind, w.local);
       const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
-        : h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }
+        : h ? healthOfProof(h)
         : cmp.read ? { status: "unknown" } : { status: "unknown", reason: "NotObserved" };
       const readAt = later(h?.readAt, cmp.read ? seenAt : undefined);
       add(w.kind, w.local, title, cmp.sync, health, {
@@ -259,7 +271,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // What carries this chart's label and is no longer wanted (`ObjectExtra`): shown, health from its proofs.
     for (const x of Y.extraObjects(id, wanted, answer)) {
       const h = namedHealth(x.kind, x.local);
-      add(x.kind, x.local, word(x.local), { status: "out-of-sync", reason: "ObjectExtra" }, h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) } : { status: "unknown" },
+      add(x.kind, x.local, word(x.local), { status: "out-of-sync", reason: "ObjectExtra" }, h ? healthOfProof(h) : { status: "unknown" },
         { wanted: false, seen: true, readAt: seenAt });
     }
 
@@ -278,15 +290,15 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
         const own = alive.find(x => x.id === proofId);
         const carrier = own || !system ? id : system.record.chart;
         const proof = own ?? (system?.chart?.proofs?.alive ?? []).find(x => x.id === proofId);
-        h = proofHealth(proof, entries[`${carrier}/${proofId}`], rows.get(`${carrier}/${proofId}`));
+        h = proofHealth(proof, entries[`${carrier}/${proofId}`], rows.get(`${carrier}/${proofId}`), atMs);
       }
-      add("connection", need, p.label, { status: "synced" }, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }, h.readAt ? { readAt: h.readAt } : {});
+      add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
     }
 
     for (const p of alive) {
       const h = aliveHealth.get(p.id);
       const repairs = (p.repair ?? []).filter(r => REPAIR_ID.test(String(r)) && (chart.repairs ?? []).some(x => x.id === r));
-      add("proof", S.proofLocalId("alive", p.id), W.proofTitle(p, COPY), undefined, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) },
+      add("proof", S.proofLocalId("alive", p.id), W.proofTitle(p, COPY), undefined, healthOfProof(h),
         { ...(h.readAt ? { readAt: h.readAt } : {}), ...(repairs.length ? { repairs } : {}) });
     }
 

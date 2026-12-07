@@ -7,7 +7,7 @@
 // The document's shapes are the core's (core/system/document.ts), re-exported here, never copied.
 //
 // Two axes: `sync` (does what is seen match what is wanted?) and `health` (does it work?). An object carries both,
-// with the reason, message and since when of the axis that is not fine. The view never computes a state: it shows the
+// with the reason and since when of the axis that is not fine (never its `message`, a technical detail). The view never computes a state: it shows the
 // document's. `unknown` is a state of its own (the runtime's `observe` may answer it), never a guess. Repairs are
 // `auto` by default: an object's last repair is shown, what the guard could not do is in `todo`. The view never picks
 // a repair or guesses which object a todo is for: a todo goes to the object its step names exactly, else to its chart.
@@ -88,7 +88,7 @@ export interface SystemItem {
   group: SystemGroup;
   /** The two axes; absent for a chart only available and for what is outside any chart (it has no state). */
   sync?: SyncStatus; health?: HealthStatus;
-  reason?: Reason; message?: string; since?: string;
+  reason?: Reason; since?: string;
   /** "available" for a chart only available. */
   available?: true;
   action?: SystemAction;
@@ -152,7 +152,7 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
         // Its own `summary`, else its chart's agent summary from the catalog, else nothing.
         role: o.summary || (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
         group: own.length ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
-        ...(o.reason ? { reason: o.reason } : {}), ...(o.message ? { message: o.message } : {}), since: o.since,
+        ...(o.reason ? { reason: o.reason } : {}), since: o.since,
         ...(own[0] ? { action: stepAction(r.chart, own[0]), todo: own } : {}), object: o,
       });
     }

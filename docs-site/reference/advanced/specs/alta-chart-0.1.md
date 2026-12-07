@@ -997,17 +997,6 @@ Rules:
   proven by its first proof and by each proof that names a need: the game builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
   then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
-- **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
-  engine's marker) lists in that proof the needs it is applied with: `"inputs": { "<argument>": "need:<id>" }`, one
-  entry per argument of its `args` whose value is `"need:<id>"`, under that argument's name and with the same value
-  (`{ "args": { "part": "agents", "channel": "need:channel" }, "proof": [{ "type": "part", "id": "agents", "inputs":
-  { "channel": "need:channel" } }] }`). The engine keeps in the marker what the part was applied with (its `model` and
-  `channel`, engine/STEPS.md §4); the check passes only when each input matches the provider the need is bound to
-  now, in the engine's words (`world` is `none`), and fails otherwise ("applied with channel none, now telegram"), so
-  the part is to apply again. A marker that does not keep an input fails too. The list is written by the author and
-  checked both ways: a need an argument passes and `inputs` does not list is `chart.part-inputs-missing`; an entry no
-  argument passes is `chart.part-inputs-unused`; an entry under another name or with another value, or `inputs`
-  outside a part's own proof, is `chart.part-inputs`.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
@@ -1206,7 +1195,9 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
 stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
 runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
-its `runtime { state: "alive" }` proof fails and runs `runtime.recover`.
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
+when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
+with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
@@ -1332,7 +1323,8 @@ Reasons (closed, each with English and French words in [`content/copy`](https://
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
-of its proofs).
+of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
+section 13, "The decision").
 
 Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-api/charts-conditions)):
 
@@ -1641,9 +1633,6 @@ object accepts.
 | `chart.part-requires` | names an unknown part, sign-in or need |
 | `chart.part-cycle` | parts that require each other |
 | `chart.part-proof` | a writing part without a proof |
-| `chart.part-inputs` | an `inputs` entry of a part's `part` proof under another name or with another value than the argument that passes the need, or `inputs` outside a part's own proof |
-| `chart.part-inputs-missing` | a part applied with a need (`"need:<id>"` in its `args`) whose `part` proof does not list it in `inputs` |
-| `chart.part-inputs-unused` | an `inputs` entry naming a need no argument of the part passes |
 | `chart.part-undo` | promises more than the executor can undo |
 | `chart.part-repair` | a part's `repair` that is not `"ask"` |
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
@@ -1693,6 +1682,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
+| condition reasons | `Unreadable` (section 13, "The decision") |
 
 ## 20. Command line
 

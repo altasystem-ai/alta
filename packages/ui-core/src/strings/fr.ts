@@ -147,6 +147,7 @@ export const fr: Record<StringKey, string> = {
   "reason.RuntimeMissing": "Aucun runtime capable de le faire tourner n'est installé ici.",
   "reason.RuntimeLacks": "Le runtime ne sait pas faire une chose dont il a besoin.",
   "reason.RuntimeDegraded": "Installé sans une partie que le runtime ne sait pas porter.",
+  "reason.Unreadable": "Sa vérification ne se lit plus depuis plus d'un jour.",
 
   "secret.label": "Secret",
   "secret.required": "Il faut le remplir.",

@@ -40,3 +40,4 @@
 | `RuntimeMissing` | Aucun moteur capable de le faire tourner n'est installé ou disponible ici. |
 | `RuntimeLacks` | Le moteur de ce monde ne sait pas faire une chose dont il a besoin. |
 | `RuntimeDegraded` | Installé sans une partie que le moteur ne sait pas porter. |
+| `Unreadable` | Sa vérification ne se lit plus depuis plus d'un jour. |

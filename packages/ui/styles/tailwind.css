@@ -389,7 +389,6 @@
 @custom-variant aui-part-waiting (& [data-part="waiting"]);
 @custom-variant aui-part-waiting-you (& [data-part="waiting-you"]);
 @custom-variant aui-part-why (& [data-part="why"]);
-@custom-variant aui-part-why-message (& [data-part="why-message"]);
 @custom-variant aui-part-why-words (& [data-part="why-words"]);
 @custom-variant aui-part-word (& [data-part="word"]);
 @custom-variant aui-part-writes (& [data-part="writes"]);

@@ -35,5 +35,6 @@
  "condition.reason.NeedUnmet": "Aucun esprit ni canal utilisable ne convient à ce qu'il demande.",
  "condition.reason.RuntimeMissing": "Aucun moteur capable de le faire tourner n'est installé ou disponible ici.",
  "condition.reason.RuntimeLacks": "Le moteur de ce monde ne sait pas faire une chose dont il a besoin.",
- "condition.reason.RuntimeDegraded": "Installé sans une partie que le moteur ne sait pas porter."
+ "condition.reason.RuntimeDegraded": "Installé sans une partie que le moteur ne sait pas porter.",
+ "condition.reason.Unreadable": "Sa vérification ne se lit plus depuis plus d'un jour."
 }
