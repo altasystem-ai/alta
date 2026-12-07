@@ -267,6 +267,11 @@ interface Step {
   human?: HumanReason | null;
   /** 0.3: the id of another step of the same quest whose proof proves this one too. */
   provenBy?: string | null;
+  /**
+   * 0.3, set by the game on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
+   * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
+   */
+  selector?: string | null;
 }
 ```
 

@@ -102,6 +102,7 @@ const QUEST_DEFS: Record<string, Schema> = {
         resources: ref("resources"),
       }, ["id"]))),
       saves: nullable(str()),
+      selector: nullable(str({ pattern: "^(consent|ready|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$" })),
       cmd: nullable(perOS(str())),
       open: nullable(perOS(str({ pattern: "^https://" }))),
       when: nullable(obj({ answer: str(), equals: str() }, ["answer", "equals"])),

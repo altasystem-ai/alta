@@ -584,6 +584,16 @@
      "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release)."
     },
     {
+     "name": "selector",
+     "anchor": "step-selector",
+     "depth": 0,
+     "type": "string",
+     "nullable": true,
+     "required": false,
+     "description": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A quest's `from` and a guide's `only` name it.",
+     "bounds": "matches `^(consent|ready|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$`"
+    },
+    {
      "name": "cmd",
      "anchor": "step-cmd",
      "depth": 0,

@@ -462,6 +462,12 @@
   "anchor": "step-saves"
  },
  {
+  "id": "step.selector",
+  "standard": "quests",
+  "summary": "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.",
+  "anchor": "step-selector"
+ },
+ {
   "id": "choice.recommended",
   "standard": "quests",
   "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).",

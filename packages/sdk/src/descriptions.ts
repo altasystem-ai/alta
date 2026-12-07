@@ -63,6 +63,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "resources.gpu": "`true`: a GPU the models can use (Apple Silicon's unified memory counts).",
   "resources.arch": "The processor families it runs on: `arm64`, `x64`.",
   "step.saves": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release).",
+  "step.selector": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A quest's `from` and a guide's `only` name it.",
   "step.cmd": "A command the player copies and runs themselves (`command` step), or one per system.",
   "step.open": "An `https://` page the step opens (`link` step), or one per system.",
   "step.when": "Show the step only when an earlier answer has a value.",

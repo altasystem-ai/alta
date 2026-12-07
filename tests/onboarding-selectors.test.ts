@@ -5,19 +5,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { beatDone, beatShown, beatShows, checkOnboarding, generatedOf, selectorOf, selectorSteps, type SelectorChart } from "../core/onboarding/onboarding";
-import { chartToQuests } from "../core/charts/quests";
+import { beatDone, beatShown, beatShows, checkOnboarding, selectorOf, selectorSteps } from "../core/onboarding/onboarding";
 import type { Chart } from "../core/charts/chart";
-import { allQuests, upgradeGame, type Game } from "../core/quests/standard";
+import { expandFrom } from "../core/quests/from";
+import { allQuests, checkGame, checkKey, upgradeGame, type Game } from "../core/quests/standard";
 import { REF_HOSTS } from "../core/platform/platform";
 import { journey, type GameAnswer } from "../packages/ui-core/src/index";
-import { checkKey } from "../core/quests/standard";
 
 const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const L = (en: string) => ({ en, fr: en });
 
-// alta-os with the values and the main agent of RFC 0003 §8 (the chart of this repository gets them in another change).
+// alta-os with values of RFC 0003 §8 (the chart of this repository gets them in another change).
 const CHART = {
   ...json("engine/chart.json"),
   values: {
@@ -25,32 +24,23 @@ const CHART = {
     slug: { kind: "text", label: { en: "Short name", fr: "Nom court" }, from: "answers.slug" },
     tone: { kind: "choice", label: { en: "Tone", fr: "Ton" }, default: "warm", choices: [{ id: "warm", label: L("Warm") }, { id: "dry", label: L("Dry") }] },
   },
-  main: { name: "$name" },
 } as unknown as Chart;
-// The generated install on a Mac with nothing connected; `part-main` (the main agent's name, RFC 0003 §8) comes right
-// after the value it references, as the install order places it.
-const RENDERED = (() => {
-  const s = chartToQuests(CHART, { host: REF_HOSTS.local, installed: { "runtime-openclaw": "0.1.0" } }).quests[0].steps as any[];
-  const at = s.findIndex(x => x.id === "value-name");
-  return [...s.slice(0, at + 1), { id: "part-main", kind: "action", title: L("Name your main agent"), run: { do: "agent.render", args: { name: "" } }, check: { type: "identity" } }, ...s.slice(at + 1)];
-})();
-const GEN = (keep: (id: string) => boolean) => RENDERED.filter(s => keep(s.id));
 const WAKE_FROM = { chart: "alta-os", parts: ["base", "machine", "mind"], needs: ["mind"], values: ["name"] };
 const SETTLE_FROM = { chart: "alta-os", parts: ["memory", "agents", "map", "modules"], needs: ["channel"], values: ["slug", "tone"], ready: true as const };
 
-/** The real game, core.wake and core.settle as `from` quests are served (own steps, then the generated ones). */
-function servedGame(): Game {
+/** The real game with core.wake and core.settle as `from` quests: the film stays an own step of core.wake, which gives
+ *  the need step its own words. */
+function fromGame(): Game {
   const g = json("content/branches.json");
   for (const b of g.branches) for (const q of b.quests) {
-    if (q.uid === "core.wake") {
-      q.from = WAKE_FROM;
-      q.steps = [q.steps.find((s: any) => s.id === "film"), ...GEN(id => id === "consent" || generatedOf(id, WAKE_FROM, CHART))];
-    }
-    if (q.uid === "core.settle") { q.from = SETTLE_FROM; q.steps = GEN(id => id !== "consent" && generatedOf(id, SETTLE_FROM, CHART)); }
+    if (q.uid === "core.wake") { q.from = WAKE_FROM; q.steps = [q.steps.find((s: any) => s.id === "film"), { id: "need-mind", title: L("Choose its mind") }]; }
+    if (q.uid === "core.settle") { q.from = SETTLE_FROM; q.steps = []; }
   }
-  return g;
+  return upgradeGame(g);
 }
-const quest = (uid: string) => allQuests(upgradeGame(servedGame())).find(x => x.q.uid === uid)!.q;
+/** The game as the server serves it on a Mac with nothing connected (core/quests/from.ts `expandFrom`). */
+const servedGame = (): Game => expandFrom(fromGame(), id => (id === "alta-os" ? { chart: CHART, options: { host: REF_HOSTS.local, installed: { "runtime-openclaw": "0.1.0" } } } : undefined));
+const quest = (uid: string) => allQuests(servedGame()).find(x => x.q.uid === uid)!.q;
 
 describe("selectorOf: a selector, a step id, or neither", () => {
   it("reads the five selectors and refuses the ill-formed ones", () => {
@@ -66,30 +56,39 @@ describe("selectorOf: a selector, a step id, or neither", () => {
 
 describe("beatShown: the steps of a from quest a guide shows", () => {
   const wake = quest("core.wake"), settle = quest("core.settle");
+  it("each generated step carries the selector it comes with, as served", () => {
+    const by = Object.fromEntries(wake.steps.map(s => [s.id, s.selector]));
+    expect(by).toMatchObject({ film: undefined, consent: "consent", "part-base": "part:base", "need-mind": "need:mind", "signin-need-claude": "need:mind", "part-bind-need-mind": "need:mind", "value-name": "value:name" });
+  });
   it("need:mind: the need step, the sign-ins of its provider, the bind; consent comes with any generated step", () => {
     expect([...beatShown({ only: ["part:base", "part:machine", "need:mind", "part:mind", "value:name"] }, wake)!]).toEqual(
-      ["part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "consent"]);
+      ["part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "consent"]);
     expect([...beatShown({ only: ["film"] }, wake)!]).toEqual(["film"]);
     expect([...beatShown({ only: ["film", "need-mind"] }, wake)!]).toEqual(["film", "need-mind", "consent"]);
   });
-  it("value:<id> brings part-main when the main agent's name references it: by the chart, or by the install order", () => {
-    expect(selectorSteps({ kind: "value", id: "name" }, wake.steps, CHART as SelectorChart)).toEqual(["value-name", "part-main"]);
-    expect(selectorSteps({ kind: "value", id: "name" }, wake.steps)).toEqual(["value-name", "part-main"]);
-    const both = [{ id: "value-name" }, { id: "value-slug" }, { id: "part-main" }];
-    expect(selectorSteps({ kind: "value", id: "name" }, both)).toEqual(["value-name"]);
-    expect(selectorSteps({ kind: "value", id: "slug" }, both)).toEqual(["value-slug", "part-main"]);
-    expect(selectorSteps({ kind: "value", id: "name" }, both, CHART as SelectorChart)).toEqual(["value-name", "part-main"]);
-    expect(selectorSteps({ kind: "value", id: "slug" }, both, CHART as SelectorChart)).toEqual(["value-slug"]);
-  });
-  it("ready: every ready-<n>; signin:<id>; a part or need with no step here shows nothing", () => {
+  it("a selector shows the steps whose selector it is, nothing guessed from ids", () => {
+    const steps = [
+      { id: "need-a", selector: "need:a" }, { id: "signin-need-claude", selector: "need:a" }, { id: "need-b", selector: "need:b" },
+      { id: "value-name", selector: "value:name" }, { id: "value-slug", selector: "value:slug" }, { id: "part-main", selector: "value:name" },
+      { id: "signin-google", selector: "signin:google" }, { id: "ready-1", selector: "ready" }, { id: "ready-2", selector: "ready" }, { id: "part-x" },
+    ];
+    expect(selectorSteps({ kind: "need", id: "a" }, steps)).toEqual(["need-a", "signin-need-claude"]);
+    expect(selectorSteps({ kind: "need", id: "b" }, steps)).toEqual(["need-b"]);
+    expect(selectorSteps({ kind: "value", id: "name" }, steps)).toEqual(["value-name", "part-main"]);
+    expect(selectorSteps({ kind: "value", id: "slug" }, steps)).toEqual(["value-slug"]);
+    expect(selectorSteps({ kind: "signin", id: "google" }, steps)).toEqual(["signin-google"]);
+    expect(selectorSteps({ kind: "ready" }, steps)).toEqual(["ready-1", "ready-2"]);
+    expect(selectorSteps({ kind: "part", id: "x" }, steps)).toEqual([]);
     expect([...beatShown({ only: ["ready"] }, settle)!]).toEqual(settle.steps.map(s => s.id).filter(id => /^ready-/.test(id)));
-    expect(selectorSteps({ kind: "signin", id: "google" }, [{ id: "signin-google" }, { id: "signin-need-claude" }])).toEqual(["signin-google"]);
-    expect(selectorSteps({ kind: "need", id: "browser" }, wake.steps)).toEqual([]);
-    const sites = [{ id: "need-web", choices: [{ id: "agent-browser" }] }, { id: "signin-need-web-site-1" }, { id: "signin-need-web-site-2" }, { id: "part-x" }];
-    expect(selectorSteps({ kind: "need", id: "web" }, sites)).toEqual(["need-web", "signin-need-web-site-1", "signin-need-web-site-2"]);
+  });
+  it("selector is the game's: a file that writes it is refused (step.selector)", () => {
+    const g = json("content/branches.json");
+    g.branches[0].quests[0].steps[0].selector = "part:base";
+    const q = g.branches[0].quests[0];
+    expect(checkGame(g)).toContain(`${q.uid}/${q.steps[0].id}: selector is only on a step generated from a chart; remove it (a guide's only names the step or a selector)`);
   });
   it("a selector on a quest without from shows nothing; beatShows and beatDone read the expansion", () => {
-    const plain = { steps: [{ id: "part-base" }, { id: "consent" }] };
+    const plain = { steps: [{ id: "part-base", selector: "part:base" }, { id: "consent", selector: "consent" }] };
     expect([...beatShown({ only: ["part:base"] }, plain)!]).toEqual([]);
     expect(beatShows({ only: ["need:mind"] }, "signin-need-claude", wake)).toBe(true);
     expect(beatShows({ only: ["need:mind"] }, "part-base", wake)).toBe(false);
@@ -100,11 +99,12 @@ describe("beatShown: the steps of a from quest a guide shows", () => {
 });
 
 describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)", () => {
-  const game = upgradeGame(servedGame());
+  // The game as its files write it: `from` quests not rendered yet.
+  const game = fromGame();
   const uids = new Set(allQuests(game).map(x => x.q.uid));
   const file = (beat: Record<string, unknown>, uid = "core.wake") => ({ schema: "alta.onboarding/0.3", beats: [{ id: "w", kind: "quest", quest: uid, ...beat }] });
   /** `alta lint` with the game and the chart; `null`: without the chart. */
-  const lint = (beat: Record<string, unknown>, uid?: string, charts: readonly SelectorChart[] | null = [CHART as SelectorChart]) =>
+  const lint = (beat: Record<string, unknown>, uid?: string, charts: readonly Chart[] | null = [CHART]) =>
     checkOnboarding(file(beat, uid), uids, undefined, { game, ...(charts ? { charts } : {}) });
   const realGame = upgradeGame(json("content/branches.json"));
 
@@ -148,14 +148,15 @@ describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)"
     expect(lint({ only: ["need:mind", "value:name"], steps: { "signin-need-codex": { title: L("x") }, "part-bind-need-mind": { title: L("x") } } })).toEqual([]);
     expect(lint({ only: ["need:mind"], steps: { "part-base": { title: L("x") } } })).toContain("w.part-base: not in only");
     expect(lint({ only: ["part:base"], steps: { "signin-need-claude": { title: L("x") } } })).toContain("w.signin-need-claude: not in only");
-    // A provider of another kind than the need's: only the chart can tell.
+    // A provider of another kind than the need's: the chart tells.
     expect(lint({ only: ["need:mind", "value:name"], steps: { "signin-need-telegram": { title: L("x") } } })).toEqual(["w.signin-need-telegram: not a step of core.wake"]);
     expect(lint({ only: ["need:mind"], steps: { "signin-need-telegram": { title: L("x") } } }, undefined, null)).toEqual([]);
   });
   it("a need step's choices are providers of its kind inside accept; a value step's, its choices or its field", () => {
     expect(lint({ only: ["need:mind", "value:name"], steps: { "need-mind": { choices: { local: { label: L("x") }, codex: { hint: L("y") } } } } })).toEqual([]);
     expect(lint({ only: ["need:mind", "value:name"], steps: { "need-mind": { choices: { telegram: { label: L("x") } } } } })).toEqual(["w.need-mind: choices.telegram is not a choice of core.wake/need-mind"]);
-    expect(lint({ only: ["need:mind"], steps: { "need-mind": { choices: { nope: { label: L("x") } } } } }, undefined, null)).toEqual(["w.need-mind: choices.nope is not a choice of core.wake/need-mind"]);
+    // Without the chart, the words of a generated step are not checked: the chart says what it has.
+    expect(lint({ only: ["need:mind"], steps: { "need-mind": { choices: { nope: { label: L("x") } } } } }, undefined, null)).toEqual([]);
     expect(lint({ only: ["value:name"], steps: { "value-name": { inputs: { slug: { label: L("x") } } } } })).toEqual(["w.value-name: inputs.slug is not an input of core.wake/value-name"]);
     expect(lint({ only: ["need:channel", "value:tone", "ready"], steps: { "value-tone": { choices: { warm: { label: L("x") }, cold: { label: L("y") } } } } }, "core.settle"))
       .toEqual(["w.value-tone: choices.cold is not a choice of core.settle/value-tone"]);
@@ -183,7 +184,7 @@ describe("journey(): a guide that names what a from quest renders", () => {
     const v = journey(guide, answer(), {});
     const ready = quest("core.settle").steps.map(s => s.id).filter(id => /^ready-/.test(id));
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
-      "wake/consent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind", "wake/value-name", "wake/part-main",
+      "wake/consent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind", "wake/value-name",
       "settle/part-memory", ...ready.map(id => `settle/${id}`),
     ]);
     expect(v.current?.step).toBe("consent");
@@ -198,7 +199,7 @@ describe("journey(): a guide that names what a from quest renders", () => {
     // The two choices are answered (the consent, the provider); the other steps are proven by their checks.
     const save = { answers: { "core.wake/consent": "agree", "core.wake/need-mind": "claude" } };
     const v = journey(guide, answer(checks), save);
-    expect(v.steps.filter(s => s.beat === "wake").map(s => s.state)).toEqual(Array(7).fill("done"));
+    expect(v.steps.filter(s => s.beat === "wake").map(s => s.state)).toEqual(Array(6).fill("done"));
     expect(v.current?.step).toBe("part-memory");
   });
 });

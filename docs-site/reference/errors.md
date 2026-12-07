@@ -496,6 +496,12 @@ A `chart` check takes `value` or `need` (an id of that chart), one of them and w
 
 **Fix:** Keep a game answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
 
+### `step.selector` {#step-selector}
+
+`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.
+
+**Fix:** Remove `selector`; a guide names the step by its id or by a selector in `only`.
+
 ### `choice.recommended` {#choice-recommended}
 
 A choice step shows "Recommended" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).

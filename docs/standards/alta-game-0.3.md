@@ -20,6 +20,7 @@ of the game it joins (`checkFragment`).
 | `human` | `speak \| approve \| device \| external \| judge \| before` | why only the player can do this step |
 | `provenBy` | step id | the step has no proof of its own: it is done as soon as that step of the same quest is proven |
 | `saves` | `"answers.<key>"`, or `"values.<id>"` on a generated step only | where a choice step's answer is kept: `Save.answers`. `"values.<id>"` is written by the value steps a chart generates (`value-<id>`, alta-chart §15): the answer goes to the chart's release record (`POST /api/charts/answer`), never to the save; in a file it is refused (rule `step.saves`) |
+| `selector` | on a generated step only | the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`; alta-chart §15), set by the game; a guide's `only` names it (alta-onboarding-0.3). In a file it is refused (rule `step.selector`) |
 | `cta` | Text | the verb on the button that does the step's `run`, one to three words ("Start clean"), 32 characters at most in each language; else the executor's card's `cta`, else the verb of the executor's kind (Install, Sign in…) |
 | `lead` | Text | the one sentence a brief view says under the step's title: what the step does for the player, 200 characters at most; else the executor's card's `lead`, else the card's title when it says more than the step's title, else the items still to install |
 

@@ -43,14 +43,16 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 
 A quest with `from` (alta-game-0.3) gets its action steps from a chart's install, with generated ids (`part-<id>`,
 `need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-0.1 §15). Which of them exist depends on
-the machine and on the provider each need is bound to. An entry of `only` may name what the quest renders instead of
-those ids:
+the machine and on the provider each need is bound to. Each generated step, as the game serves it, carries the
+selector it comes with (`selector`, computed from the chart and its bindings: `"need:mind"` on `need-mind`,
+`signin-need-claude` and `part-bind-need-mind`, `"value:name"` on `part-main`, `"ready"` on every `ready-<n>`). An entry
+of `only` may name that selector instead of the ids; it shows the steps of the quest whose `selector` it is:
 
 | Entry of `only` | Shows |
 |---|---|
 | `"<step id>"` | that step |
 | `"part:<id>"` | `part-<id>` |
-| `"need:<id>"` | `need-<id>`, the sign-ins of its provider (`signin-need-claude`, `signin-need-telegram-pair`), its site steps (`signin-need-<id>-site-<n>`), `part-bind-need-<id>` |
+| `"need:<id>"` | `need-<id>`, the sign-ins its provider generates (`signin-need-claude`, `signin-need-telegram-pair`), its site steps (`signin-need-<id>-site-<n>`), `part-bind-need-<id>` |
 | `"value:<id>"` | `value-<id>`, and `part-main` when the main agent's name references that value (`main.name: "$<id>"`) |
 | `"signin:<id>"` | `signin-<id>` (a sign-in of the chart's own `signins`) |
 | `"ready"` | every `ready-<n>` |
@@ -69,9 +71,9 @@ those ids:
 - `steps.need-<id>.choices.<provider id>` rewords one provider; the ids are the providers of the need's kind inside its
   `accept`, on any machine. `steps.value-<id>.choices.<choice id>` and `steps.value-<id>.inputs.<value id>` reword a
   value's choices or its field. A provider added later shows with its own words in every guide.
-- The game and `journey()` expand the selectors against the quest as the server serves it (`beatShown`). There the
-  chart is not at hand: `part-main` goes with the value whose step is the last value step before it, which is where
-  the install order places the value its name references.
+- The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
+  (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
+  (`installSteps`, `renderable` of [`core/quests/from.ts`](/reference/advanced/core-api/quests-from)).
 
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake",
@@ -150,10 +152,10 @@ words. The answer saved is the same whatever words were shown.
    or a generated step of what its `from` names), or steps out of the quest's order (`beat.only`);
 5. with `opts.game`: a selector on a beat whose quest has no `from`, or naming something its `from` does not name;
    with the chart (`opts.charts`), a required value of the `from` with neither `from` nor `default` that `only` leaves
-   out, and a `steps` key for a provider sign-in or `part-main` that the beat's selectors cannot show (`beat.only`);
+   out, and a `steps` key for a generated step the beat's selectors cannot show on any machine (`beat.only`);
 6. a step's `title` that is not a text with English (`beat.step-title`).
 7. a step's `choices` that is not an object of choice ids, a choice with neither `label` nor `hint`, a key other than
    those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
-   quest; on a need step, an id that is not a provider of the need's kind inside its `accept` (every provider id,
-   without the chart) (`beat.step-choice`);
+   quest; with the chart, on a need step, an id that is not a provider of the need's kind inside its `accept`
+   (`beat.step-choice`);
 8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`).
