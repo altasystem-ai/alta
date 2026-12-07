@@ -195,6 +195,12 @@ export interface ChartQuestsOptions {
   sources?: ValueSources;
   /** The machine's repair policy (`repair` in system.toml, `auto` when absent): the consent says what runs by itself. */
   repairPolicy?: RepairPolicy;
+  /**
+   * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
+   * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
+   * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
+   */
+  change?: "words" | "control";
 }
 
 /** The title of a need step, by kind. */
@@ -221,17 +227,19 @@ export const answeredBinding = (b: Binding): boolean => (b.status === "bound" ||
  * table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
-export function needStep(chartId: string, b: Binding): Step | undefined {
+export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
   if (b.status === "unmet" || b.status === "skip" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
-  const ids = answered ? b.candidates : [b.provider!, ...b.candidates.filter(x => x !== b.provider)];
+  // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
+  // of a step that recommends none (ui-core `releaseAnswerOf`).
+  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
   const choices = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
-  const more = b.candidates.length > 1;
+  const more = words && b.candidates.length > 1;
   const hint = answered && chosen
     ? t(`${providerLine(chosen).en}${more ? " · change" : ""}`, `${providerLine(chosen).fr}${more ? " · changer" : ""}`)
     : why;
@@ -251,11 +259,11 @@ function valueWords(v: Value, x: unknown): T2 {
  * and one input; the answer goes to the release (`saves: "values.<id>"`), proven by `chart { id, value }`. `given`:
  * the answer already there (the release's, or what `from` fills): the step then shows it with "change".
  */
-export function valueStep(chartId: string, id: string, v: Value, given?: unknown): Step {
+export function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true): Step {
   const saves = `values.${id}`;
   const check = { type: "chart", id: chartId, value: id } as Check;
   const answered = given !== undefined && given !== "";
-  const hint = answered ? (() => { const w = valueWords(v, given); return t(`${w.en} · change`, `${w.fr} · changer`); })() : v.hint as T2 | undefined;
+  const hint = answered ? (() => { const w = valueWords(v, given); return words ? t(`${w.en} · change`, `${w.fr} · changer`) : w; })() : v.hint as T2 | undefined;
   const base = { id: `value-${id}`, title: v.label, ...(hint ? { hint } : {}), saves, check };
   if (v.kind === "choice") return { ...base, kind: "choice", choices: v.choices } as Step;
   if (v.kind === "boolean") return { ...base, kind: "choice", choices: [{ id: "true", label: t("Yes", "Oui") }, { id: "false", label: t("No", "Non") }] } as Step;
@@ -302,7 +310,8 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const net = networkLines(c, chosen);
   const risk = riskLines(riskOf(chart, {}, bindingIds(bindings)));
   // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
-  const bound = bindingLines(title, bindings);
+  const words = o.change !== "control";
+  const bound = bindingLines(title, bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
@@ -317,6 +326,8 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
     hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on your machine"}. Each change shows its own card before it runs.${netEn}`,
       `${title.fr} demande : ${fr.join(" ; ") || "rien sur ta machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
     choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
+    // The release is written at the consent (RFC 0003 §7): its record is the proof the owner agreed.
+    check: { type: "chart", id: c.id },
   } as Step);
 
   // 2. Charts required first.
@@ -364,7 +375,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
-    const st = needStep(c.id, b);
+    const st = needStep(c.id, b, words);
     if (!st) return;
     const before = owner;
     owner = `need:${n}`;
@@ -383,7 +394,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
     const v = values[id];
     if (!v || placed.has(`value-${id}`)) return;
     owner = `value:${id}`;
-    push(valueStep(c.id, id, v, given[id]));
+    push(valueStep(c.id, id, v, given[id], words));
   };
   // The part `main` of a system chart comes with the value its name references (RFC 0003 §4); with a literal name,
   // with the consent.

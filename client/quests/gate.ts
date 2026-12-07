@@ -3,6 +3,7 @@
 // server that refuses an action never sees a plan request for it.
 
 import { executorInfo } from "../../core/runs/executors";
+import { releaseOf, type QuestStepLike } from "../../packages/ui-core/src/flows/chain";
 import { pick } from "../../core/platform/platform";
 import type { StepView } from "../../core/quests/standard";
 import { call } from "../app/api";
@@ -36,8 +37,12 @@ export function gateOf(executor: string): string | null {
   return null;
 }
 
-/** Why the step's action cannot run here (null when it can, or when it has no action on this system). */
+/**
+ * Why the step's action cannot run here (null when it can, or when it has no action on this system). A chart's step
+ * (its consent, a need, a value) writes the release: the server takes it only with the capability install.
+ */
 export function stepGate(sv: StepView): string | null {
+  if (releaseOf(sv.step as QuestStepLike)) return S.caps.install ? null : T("run.capOff", { cap: "install" });
   const spec = pick(sv.step.run ?? null, os());
   return spec ? gateOf(spec.do) : null;
 }

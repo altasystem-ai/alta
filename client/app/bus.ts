@@ -25,6 +25,8 @@ export interface Events {
   "runs:table": void;
   /** A run of the quest panel started or changed state (the narrator says why a run stopped). */
   "rail:run": void;
+  /** The quest panel on demand opened, closed or shows a seal (alta-panel): the narrator's bubble follows it. */
+  "rail:panel": { state: "closed" | "open" | "sealing"; need: string; step: string | null };
 }
 export type EventName = keyof Events;
 type Handler<K extends EventName> = (payload: Events[K]) => void;

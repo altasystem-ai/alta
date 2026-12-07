@@ -7,7 +7,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { api, expect, freshChecks, openGame, railStep, readCalls, resetSave, test } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
 
 const SHOTS = process.env.WORLD_E2E_SHOTS;
 async function shot(page: Page, name: string) {
@@ -23,6 +23,7 @@ function beforeSignIn() {
   writeFileSync(join(steps, "machine.json"), JSON.stringify({ part: "machine", status: "ok", at: new Date().toISOString(), engine: "fake", summary: {} }));
   writeFileSync(join(home, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
   for (const f of [".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json"]) rmSync(join(home, f), { force: true });
+  forgetRelease();
 }
 
 test("sign in to Claude in the player's own browser, then connect OpenClaw: link, code, proof", async ({ page, request }) => {
@@ -30,23 +31,22 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
   beforeSignIn();
   await resetSave(request, "write");
   const before = readCalls().length; // the journal of the fakes is shared by every test of the write server
-  await api(request, "write", "POST", "/api/save", {
-    v: 2, lang: "en", introSeen: true, onb: { at: "wake" },
-    answers: { "answers.wake.mind": "claude", "answers.wake.name": "Nova" }, seen: { "trailer:space": true },
-  });
+  // The consent given, Claude picked, the name answered: the release of alta-os.
+  await answerChart(request, { needs: { mind: "claude" }, values: { name: "Nova" } });
+  await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
   await freshChecks(request); // the machine as it is now, not the checks of the spec before
   await page.setViewportSize(DESK);
   const errors = await openGame(page, "write", "nointro&guide");
   // The quest panel shows the step to do now: the sign-in (<alta-signin>).
-  const now = railStep(page, "signin-claude");
-  await expect(now).toHaveAttribute("aria-current", "step", { timeout: 15_000 });
+  const now = nowStep(page, "signin-need-claude");
+  await expect(now).toBeVisible({ timeout: 15_000 });
   // The film step is proven by the game itself (the trailer was seen).
-  await expect(railStep(page, "film")).toHaveAttribute("data-state", "done");
+  expect(await stepState(page, "film")).toBe("done");
 
   const signin = now.locator("alta-signin");
   await expect(signin).toHaveAttribute("data-kind", "link-code");
-  // On this Mac (a screen and Terminal), the Terminal window stays the other way.
-  await expect(signin.locator('[data-part="kind"]')).toHaveText(["A link, then a code", "In a Terminal window"]);
+  // The panel on demand shows its one action; on this Mac the Terminal window stays the other way (below, once it runs).
+  await expect(signin.locator('alta-agreement [data-part="action"]')).toHaveText("Sign in");
   await page.waitForTimeout(500);
   await shot(page, "signin-1-card");
   await signin.locator('alta-agreement [data-part="action"]').click();
@@ -98,8 +98,8 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
   // The right code: signed in, the step proves itself.
   await expect(field).toBeVisible({ timeout: 15_000 });
   await paste("good-code#fake-state");
-  await expect(railStep(page, "connect-claude")).toHaveAttribute("aria-current", "step", { timeout: 20_000 });
-  await expect(railStep(page, "signin-claude")).toHaveAttribute("data-state", "done");
+  await expect(nowStep(page, "part-bind-need-mind")).toBeVisible({ timeout: 20_000 });
+  expect(await stepState(page, "signin-need-claude")).toBe("done");
   await shot(page, "signin-5-done");
 
   // The code is nowhere the page can read back, nor in the run's journal.
@@ -114,10 +114,10 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
   expect(signinCalls.filter(c => c.bin === "claude" && c.argv.join(" ") === "auth login").length).toBe(2);
   expect(JSON.stringify(signinCalls)).not.toContain("good-code");
 
-  const connect = railStep(page, "connect-claude");
+  const connect = nowStep(page, "part-bind-need-mind");
   await expect(connect.locator("alta-plan-card")).toContainText("openclaw models auth login --provider anthropic --method cli --set-default", { timeout: 15_000 });
   await connect.locator('alta-agreement [data-part="action"]').click();
-  await expect(railStep(page, "connect-claude")).toHaveAttribute("data-state", "done", { timeout: 20_000 });
+  await proven(page, "part-bind-need-mind", 20_000);
 
   const calls = readCalls().slice(before);
   expect(calls.some(c => c.bin === "openclaw" && c.argv.join(" ") === "models auth login --provider anthropic --method cli --set-default")).toBe(true);
@@ -127,12 +127,12 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
 test("without the right, the step says which option is missing", async ({ page, request }) => {
   // The demo server has no capability: no action is offered, and the step says --allow-setup.
   await resetSave(request, "demo");
-  await api(request, "demo", "POST", "/api/save", { v: 2, lang: "fr", introSeen: true, onb: { at: "wake" }, answers: { "answers.wake.mind": "claude", "answers.wake.name": "Nova" }, seen: { "trailer:space": true } });
+  await api(request, "demo", "POST", "/api/save", { v: 2, lang: "fr", introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
   // The guide steps aside from a step that cannot run here; the quest panel still shows the step.
   await openGame(page, "demo");
   await expect.poll(() => page.evaluate(() => (window as any).__world.rail)).toBe("core.wake");
   // On the demo machine nothing is installed: the step that brings OpenClaw (the machine part) waits, and says why.
-  const now = railStep(page, "machine");
+  const now = railStep(page, "part-machine");
   await expect(now).not.toHaveAttribute("aria-current", "step");
   await expect(now.locator("alta-agreement")).toHaveCount(0);
   await expect(now.locator('[data-part="locked-reason"]')).toContainText("--allow-setup");

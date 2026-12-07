@@ -1,24 +1,44 @@
-// The "Wake your Daemon" quest as the game ships it (content/branches.json, read only), and the machines the harness
-// pretends to run on. The rail, the chain and the choices of the harness show the real quest's words.
+// The "Wake your Daemon" quest as the game serves it: core.wake of content/branches.json (read only) renders the chart
+// alta-os (engine/chart.json, `from`), here for a Mac with nothing connected, the mind recommended (Claude). The rail, the
+// chain and the choices of the harness show the real quest's words and the chart's generated steps.
 import branches from "../../../content/branches.json";
+import altaOs from "../../../engine/chart.json";
+import { renderFrom } from "../../../core/charts/quests";
+import type { Chart } from "../../../core/charts/chart";
 import type { Host } from "../../../core/platform/platform";
-import type { Choice } from "../../../core/quests/standard";
+import type { Choice, Game, QuestDef } from "../../../core/quests/standard";
+import { expandFrom } from "../../../core/quests/from";
 
 type T = { en: string; fr?: string };
-export interface WakeStep { id: string; kind: string; title: T; hint?: T; choices?: Choice[] }
-export interface WakeQuest { uid: string; title: T; summary: T; quote: T; why: T; reward?: { xp?: number; skills?: string[] }; steps: WakeStep[] }
+export interface WakeStep { id: string; kind: string; title: T; hint?: T; choices?: Choice[]; selector?: string; check?: { type: string; [k: string]: unknown }; run?: { do: string; args?: Record<string, unknown> }; inputs?: unknown[]; saves?: string }
+export interface WakeQuest { uid: string; title: T; summary: T; quote: T; why: T; reward?: { xp?: number; skills?: string[] }; from?: { chart: string }; steps: WakeStep[] }
 
-function find(o: unknown): WakeQuest | undefined {
-  if (Array.isArray(o)) { for (const x of o) { const r = find(x); if (r) return r; } return undefined; }
+function find(o: unknown, uid: string): QuestDef | undefined {
+  if (Array.isArray(o)) { for (const x of o) { const r = find(x, uid); if (r) return r; } return undefined; }
   if (o && typeof o === "object") {
     const r = o as Record<string, unknown>;
-    if (r.uid === "core.wake" && Array.isArray(r.steps)) return r as unknown as WakeQuest;
-    for (const v of Object.values(r)) { const x = find(v); if (x) return x; }
+    if (r.uid === uid && Array.isArray(r.steps)) return r as unknown as QuestDef;
+    for (const v of Object.values(r)) { const x = find(v, uid); if (x) return x; }
   }
   return undefined;
 }
-export const WAKE = find(branches)!;
-export const MIND = WAKE.steps.find(s => s.id === "mind")!.choices!;
+/** A quest of the game as a server on a Mac serves it (the runtime chart counted there: the part machine installs it). */
+export function served(uid: string, consent = uid === "core.wake"): WakeQuest {
+  const q = find(branches, uid)!;
+  return renderFrom(q, altaOs as unknown as Chart, { host: { os: "macos", arch: "arm64", mode: "local", has: [] }, installed: { "runtime-openclaw": "0.1.0" }, consent, change: "control" }) as unknown as WakeQuest;
+}
+export const WAKE = served("core.wake");
+
+/** What the harness's fake server keeps of the release of alta-os: the consent, the values, the needs picked. */
+export interface FakeRelease { values?: Record<string, string>; picked?: Record<string, string>; connected?: string[] }
+/** The whole game as a server serves it for a host: each quest with `from` rendered from alta-os and this release. */
+export function servedGame(host: Host, r: FakeRelease = {}): Game {
+  return expandFrom(branches as unknown as Game, id => (id === "alta-os" ? {
+    chart: altaOs as unknown as Chart,
+    options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(r.values ? { values: r.values } : {}), world: { picked: r.picked ?? {}, connected: r.connected ?? [] } },
+  } : undefined));
+}
+export const MIND = WAKE.steps.find(s => s.id === "need-mind")!.choices!;
 
 const GiB = 2 ** 30;
 /** A MacBook Air of 8 GB: the local model is greyed with its reason. */

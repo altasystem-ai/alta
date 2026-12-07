@@ -268,6 +268,12 @@ export const en = {
   "chain.notYet": "Not seen yet. Do it, then check again.",
   "chain.requireOpen": "Open that quest",
   "chain.require": "Install {name} first",
+  "chain.change": "Change",
+  "chain.changeTitle": "Change: {title}",
+  "chain.notKept": "Not kept: {why}",
+  "chain.notKept.off": "Not kept: the owner of this server turned installs off.",
+  "chain.notKept.ready": "Not kept: it is ready now. This answer changes with an upgrade.",
+  "chain.sending": "Sending your answer…",
 
   // journey (the steps of a guide, outside the game)
   "journey.label": "Setup steps",

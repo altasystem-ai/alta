@@ -72,11 +72,11 @@ Un joueur arrive de l'une de deux façons : il télécharge Alta sur sa machine,
 
 <Step title="Raconte une quête avec tes mots" id="quest">
 
-Un temps `quest` joue une quête du jeu. Sous `steps`, donne une réplique par étape, avec l'`id` de l'étape pour clé. Une étape peut demander une valeur (`input`, gardée sous `saves`) et répondre une fois faite avec `sayDone`, où `{name}` est la réponse.
+Un temps `quest` joue une quête du jeu. Sous `steps`, donne une réplique par étape, avec l'`id` de l'étape pour clé. Une quête qui installe un chart (`from`) nomme ses étapes avec les ids que le chart leur donne (`value-name`, `part-main`) : une étape peut répondre une fois faite avec `sayDone`, où `{name}` est le nom donné.
 
 <template #code>
 
-<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/name -->
+<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/part-main -->
 ```json [my-guide/onboarding.json]
 (tiré de l'exemple)
 ```

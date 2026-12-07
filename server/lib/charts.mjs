@@ -41,9 +41,9 @@ function releaseIds() {
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`).
  */
-export function world({ picked, localOnly } = {}) {
+export function world({ picked, localOnly, except } = {}) {
   const answers = readJson(answersPath()) ?? {};
-  const connected = [...new Set(releaseIds().flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
+  const connected = [...new Set(releaseIds().filter(id => id !== except).flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
   return { owner: N.ownerFromAnswers(answers), connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
@@ -60,10 +60,20 @@ export function sources() {
   return { answers, owner: { ...pick("slug"), ...pick("display_name"), ...pick("language"), ...pick("timezone"), ...N.ownerFromAnswers(answers) } };
 }
 
-/** The bindings of a release: the providers it was installed with, kept (they follow the player only through a new plan). */
+/**
+ * The bindings of a release: the providers it was installed with, kept (they follow the player only through a new plan).
+ * A system chart's own answers make the owner's defaults (its need answer writes the owner profile): for it, a
+ * provider it picked is not connected by that pick (RFC 0003 §2: the sign-ins of "a bound provider not connected yet"),
+ * so its sign-in steps stay, each proven by its own check (done at once when the sign-in holds); only the other
+ * releases' providers count. Any other chart: its providers and the owner's defaults count as connected.
+ */
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
-  return N.bind(chart, { ...world({ picked: kept }), connected: [...world().connected, ...Object.values(kept)] }, host);
+  if (chart?.kind !== "system") return N.bind(chart, { ...world({ picked: kept }), connected: [...world().connected, ...Object.values(kept)] }, host);
+  const own = Object.values(kept).filter(x => typeof x === "string");
+  const w = world({ picked: kept, except: chart.id });
+  const owner = Object.fromEntries(Object.entries(w.owner ?? {}).filter(([, p]) => !own.includes(p)));
+  return N.bind(chart, { ...w, owner, enabled: own }, host);
 }
 
 /** Once per world: alta-os carries the alive proof and repairs of the providers it binds; another chart, the rest. */

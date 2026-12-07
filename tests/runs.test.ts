@@ -239,7 +239,7 @@ describe("a plan on a busy machine", () => {
   it("a step's plan answers without waiting for a round of checks", async () => {
     const H = { "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" };
     const t0 = Date.now();
-    const r = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H, body: JSON.stringify({ quest: "core.wake", step: "signin-claude", values: {} }) });
+    const r = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H, body: JSON.stringify({ quest: "core.wake", step: "signin-need-claude", values: {} }) });
     expect(r.status).toBe(200);
     expect(Date.now() - t0).toBeLessThan(2500);
     expect(calls(s.home).filter(c => c.bin === "openclaw")).toEqual([]);
@@ -259,12 +259,12 @@ describe("the runs routes", () => {
   beforeAll(async () => { s = await startServer(["--allow-ask", "--allow-setup"]); });
   afterAll(() => s?.stop());
   it("plans a step of this server's game by its quest and id, never a step sent by the page", async () => {
-    const p = await post("/api/runs/plan", { quest: "core.wake", step: "signin-claude", values: {} });
+    const p = await post("/api/runs/plan", { quest: "core.wake", step: "signin-need-claude", values: {} });
     expect(p.status).toBe(200);
     expect(p.body).toMatchObject({ executor: "signin.cli", secretIds: [], card: { command: expect.stringMatching(/claude auth login/), undo: { how: "command" } } });
     expect((await post("/api/runs/plan", { quest: "core.wake", step: "nope" })).status).toBe(404);
-    expect((await post("/api/runs/plan", { quest: "../x", step: "signin-claude" })).status).toBe(400);
-    expect((await post("/api/runs/plan", { quest: "core.wake", step: "signin-claude", step2: { run: { do: "agent.message" } } })).body.executor).toBe("signin.cli");
+    expect((await post("/api/runs/plan", { quest: "../x", step: "signin-need-claude" })).status).toBe(400);
+    expect((await post("/api/runs/plan", { quest: "core.wake", step: "signin-need-claude", step2: { run: { do: "agent.message" } } })).body.executor).toBe("signin.cli");
   });
   it("refuses a secret in a plan, or in the agreement of an executor without a secret argument, and the one click of an executor with a card", async () => {
     expect(await post("/api/runs/plan", { executor: "llm.signin", args: { mind: "claude" }, secrets: { k: "v" } })).toMatchObject({ status: 400, body: { error: "secret-in-args" } });

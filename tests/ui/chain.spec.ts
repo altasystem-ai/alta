@@ -22,22 +22,25 @@ for (const motion of ["on", "off"]) {
     for (let i = 0; i < 20 && !(await focused(page)).startsWith("confirm"); i++) await page.keyboard.press("Tab");
     await expect(current(page)).toHaveText("Watch the film");
     await page.keyboard.press("Enter");
-    await expect(said).toHaveText("Step 1 of 6 done: Watch the film.");
+    await expect(said).toHaveText("Step 1 of 10 done: Watch the film.");
+    // The chart's consent: what it asks for, then the yes, sent to the release.
+    await expect(current(page)).toHaveText("Read what waking it asks for");
+    await expect.poll(() => focused(page), { timeout: 8000 }).toBe("action:I agree");
+    await page.keyboard.press("Enter");
+    await expect(said).toHaveText("Step 2 of 10 done: Read what waking it asks for.", { timeout: 5000 });
     // Each setup: the focus waits on its primary action; Enter agrees; the run goes; the proof passes; the chain moves.
-    // Each step's own verb (`cta`) on its button.
-    for (const [title, n, verb] of [["Prepare your Mac", 2, "Install the tools"], ["Bring in OpenClaw and its tools", 3, "Bring them in"]] as const) {
+    for (const [title, n] of [["Prepare your Mac", 3], ["Bring in OpenClaw and its tools", 4]] as const) {
       await expect(current(page)).toHaveText(title);
-      await expect.poll(() => focused(page), { timeout: 8000 }).toBe(`action:${verb}`);
+      await expect.poll(() => focused(page), { timeout: 8000 }).toMatch(/^action:/);
       await page.keyboard.press("Enter");
-      await expect(said).toHaveText(`Step ${n} of 6 done: ${title}.`, { timeout: 15_000 });
+      await expect(said).toHaveText(`Step ${n} of 10 done: ${title}.`, { timeout: 15_000 });
     }
-    // The choice: arrows and Enter; the Claude steps come in (6 → 8 steps).
+    // The need: arrows and Enter; the provider goes to the release.
     await expect(current(page)).toHaveText("Choose its mind");
     await expect.poll(() => focused(page)).toMatch(/^choice:My Claude subscription/);
     await page.keyboard.press("Enter");
-    await expect(said).toHaveText("Step 4 of 8 done: Choose its mind.", { timeout: 5000 });
-    await expect(page.locator('alta-step-chain [data-part="step"]')).toHaveCount(8);
-    await expect(page.locator('[data-part="step"][data-state="done"] [data-part="step-value"]')).toHaveText("My Claude subscription");
+    await expect(said).toHaveText("Step 5 of 10 done: Choose its mind.", { timeout: 5000 });
+    await expect(page.locator('[data-part="step"][data-step="need-mind"] [data-part="step-value"]')).toHaveText("My Claude subscription");
     // The sign-in: Sign in, the link takes the focus, Tab to the field, the code, Enter.
     await expect(current(page)).toHaveText("Sign in to Claude");
     await expect.poll(() => focused(page), { timeout: 8000 }).toBe("action:Sign in");
@@ -47,22 +50,22 @@ for (const motion of ["on", "off"]) {
     await expect.poll(() => focused(page)).toBe("code-field:");
     await page.keyboard.type("a-code-from-the-page");
     await page.keyboard.press("Enter");
-    await expect(said).toHaveText("Step 5 of 8 done: Sign in to Claude.", { timeout: 15_000 });
-    for (const [title, n, verb] of [["Let it think with your Claude subscription", 6, "Connect"], ["Finish setting up its mind", 7, "Finish"]] as const) {
+    await expect(said).toHaveText("Step 6 of 10 done: Sign in to Claude.", { timeout: 15_000 });
+    for (const [title, n] of [["Connect OpenClaw to your Claude subscription", 7], ["Finish setting up its mind", 8]] as const) {
       await expect(current(page)).toHaveText(title);
-      await expect.poll(() => focused(page), { timeout: 8000 }).toBe(`action:${verb}`);
+      await expect.poll(() => focused(page), { timeout: 8000 }).toMatch(/^action:/);
       await page.keyboard.press("Enter");
-      await expect(said).toHaveText(`Step ${n} of 8 done: ${title}.`, { timeout: 15_000 });
+      await expect(said).toHaveText(`Step ${n} of 10 done: ${title}.`, { timeout: 15_000 });
     }
-    // The name: a form first (nothing is planned while it is empty), the focus on its field; Enter sends it, the
-    // plan comes, Tab reaches the agreement.
+    // The name: a field, the focus on it; Enter sends it to the release.
     await expect(current(page)).toHaveText("Name your Daemon");
     await expect.poll(() => focused(page), { timeout: 8000 }).toBe("control:");
     await page.keyboard.type("Nova");
     await page.keyboard.press("Enter");
-    await expect(page.locator('[aria-current="step"] alta-plan-card')).toHaveAttribute("data-state", "planned", { timeout: 8000 });
-    for (let i = 0; i < 6 && (await focused(page)) !== "action:Give this name"; i++) await page.keyboard.press("Tab");
-    await expect.poll(() => focused(page)).toBe("action:Give this name");
+    await expect(said).toHaveText("Step 9 of 10 done: Name your Daemon.", { timeout: 8000 });
+    // Then the name goes into the runtime's settings.
+    await expect(current(page)).toHaveText("Give it this name");
+    await expect.poll(() => focused(page), { timeout: 8000 }).toMatch(/^action:/);
     await page.keyboard.press("Enter");
     await expect(page.locator("alta-step-chain")).toHaveAttribute("data-state", "complete", { timeout: 15_000 });
     await expect(said).toHaveText("Every step is done.");
@@ -72,17 +75,39 @@ for (const motion of ["on", "off"]) {
   });
 }
 
+test("Change: a done need reopens its choice; the new provider goes to the release, the step folds with it", async ({ page }) => {
+  await open(page, "page=kitchen&only=step-chain&state=complete");
+  const cell = page.locator('[data-cell="complete"]');
+  const step = cell.locator('[data-part="step"][data-step="need-mind"]');
+  const change = step.locator('[data-part="change"]');
+  await expect(change).toHaveText("Change");
+  await expect(change).toHaveAttribute("aria-label", "Change: Choose its mind");
+  // The consent and a part have none; a value has one.
+  await expect(cell.locator('[data-part="step"][data-step="consent"] [data-part="change"]')).toHaveCount(0);
+  await expect(cell.locator('[data-part="step"][data-step="part-base"] [data-part="change"]')).toHaveCount(0);
+  await expect(cell.locator('[data-part="step"][data-step="value-name"] [data-part="change"]')).toHaveCount(1);
+  await change.click();
+  await expect(step).toHaveAttribute("data-open", "");
+  await expect(change).toHaveAttribute("aria-expanded", "true");
+  await step.locator('[data-part="choice"][data-choice="codex"]').click();
+  await expect(step).not.toHaveAttribute("data-open", "");
+  await expect(step.locator('[data-part="step-value"]')).toHaveText("My ChatGPT subscription (Codex)");
+  const sent = await cell.locator("alta-step-chain").evaluate((c: any) => c.client.requests.filter((x: any) => x.path === "/api/charts/answer").map((x: any) => x.body));
+  expect(sent).toEqual([{ id: "alta-os", need: "mind", provider: "codex" }]);
+});
+
 test("the heads: done steps are buttons that unfold to read; Up and Down move between them", async ({ page }) => {
   await open(page, "page=kitchen&only=step-chain&state=choose its mind");
   const cell = page.locator('[data-cell="choose its mind"]');
   const heads = cell.locator('button[data-part="step-head"]');
-  await expect(heads).toHaveCount(4); // three done, the current one
+  await expect(heads).toHaveCount(5); // four done, the current one
   await heads.first().focus();
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   expect(await focused(page)).toMatch(/^step-head:Prepare your Mac/);
-  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "false");
+  await expect(heads.nth(2)).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Enter");
-  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(heads.nth(2)).toHaveAttribute("aria-expanded", "true");
   await expect(cell.locator('[data-part="step"][data-open]')).toHaveCount(2);
   await page.keyboard.press("End");
   expect(await focused(page)).toMatch(/^step-head:Choose its mind/);

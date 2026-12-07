@@ -6,6 +6,7 @@ import type { AgentRole, Entity } from "../../core/worldmodel/types";
 import enCopy from "../../content/copy/en.json";
 import frCopy from "../../content/copy/fr.json";
 import { S } from "./state";
+import { releaseAnswerOf, type QuestStepLike } from "../../packages/ui-core/src/flows/chain";
 
 // Each lot keeps its texts in its own file, content/copy/<lang>/<lot>.json, merged over the shared ones.
 const parts = import.meta.glob("../../content/copy/*/*.json", { eager: true, import: "default" }) as Record<string, Record<string, string>>;
@@ -28,10 +29,14 @@ export const kindLabel = (e: Entity) => (e.kind === "agent" || e.kind === "core"
 export const kindGloss = (e: Entity) => (e.kind === "agent" || e.kind === "core") && e.role ? roleGloss(e.role) : word(`vocab.kind.${e.kind}.gloss`, S.U.vocabulary.kinds[e.kind].gloss ?? "");
 /**
  * The Daemon's real name when known (the server reads IDENTITY.md, never its template hint, then OpenClaw's config:
- * server/lib/identity-md.mjs), else the name the player gave it in the game (`answers.wake.name`); the universe word
- * otherwise.
+ * server/lib/identity-md.mjs), else the name the player gave it in the game (the value `name` of the chart the wake
+ * quest renders, kept in its release: its step `value-name`); the universe word otherwise.
  */
-export const daemonName = () => S.identity ?? (S.save?.answers?.["answers.wake.name"] as string | undefined) ?? roleLabel("daemon");
+export const daemonName = () => S.identity ?? givenName() ?? roleLabel("daemon");
+function givenName(): string | undefined {
+  const sv = S.ev?.views?.find(v => v.quest.uid === "core.wake")?.steps.find(s => s.step.id === "value-name");
+  return sv?.status === "done" ? releaseAnswerOf(sv.step as QuestStepLike) : undefined;
+}
 export const agentName = (r: string) => r === "daemon" ? daemonName() : roleLabel(r);
 export const avatarName = () => S.identity ?? word("vocab.avatar", S.U.vocabulary.avatar.label);
 

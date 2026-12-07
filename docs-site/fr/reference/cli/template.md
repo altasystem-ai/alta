@@ -156,7 +156,7 @@ alta template my-agent --renderer game
 
 ```text [Sortie]
 core.my-agent.install  Install My Agent
-  consent                  choice  What this asks for
+  consent                  choice  What this asks for  [achievement: chart my-agent]
   requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
   need-mind                choice  The mind it thinks with  [achievement: chart my-agent]
   signin-need-claude       action  Connect your Claude subscription.  [runs signin.cli]  [achievement: signin]

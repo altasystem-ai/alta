@@ -17,6 +17,7 @@ import * as fx from "../fx";
 import { pick } from "../../core/platform/platform";
 import { focusRail, railBeat, railFailSay, railHasFocus, railSeal } from "../quests/rail";
 import { setBeatInputs } from "../quests/bodies";
+import { releaseOf, type QuestStepLike } from "../../packages/ui-core/src/flows/chain";
 import { stepGate } from "../quests/gate";
 import { closePanel } from "../ui/panel";
 import { closeWindow } from "../ui/window";
@@ -44,6 +45,18 @@ export const guideOn = () => !!S.save.onb && !S.save.onb.done && !$("guide").hid
 bus.on("state", () => { if (guideOn()) renderGuide(); });
 bus.on("rail:run", () => { if (guideOn()) renderGuide(); });
 let gLine = 0, gStop = 0, gBusy = false, gAdvancing = false, gTyping = 0;
+// The quest panel on demand (client/quests/rail.ts): while it shows a seal, the next line waits for it to close; while
+// it is open for the player, the bubble points to it.
+let panel: "closed" | "open" | "sealing" = "closed";
+bus.on("rail:panel", d => {
+  const was = panel;
+  panel = d.state;
+  $("guide").dataset.panel = d.state;
+  const point = $("gPoint");
+  point.hidden = d.state !== "open";
+  point.textContent = T(innerWidth < 720 ? "onb.panel.sheet" : "onb.panel.side");
+  if (was === "sealing" && d.state !== "sealing" && guideOn()) renderGuide();
+});
 const vars = () => ({ name: daemonName() });
 export const say = (x: any) => L(x).replace(/\{(\w+)\}/g, (_m, k) => String((vars() as any)[k] ?? ""));
 
@@ -137,8 +150,10 @@ function firstOpen(v: QuestView, b?: Beat) {
   const input = (s: StepView) => b?.steps?.[s.step.id]?.input;
   // A failing step that acts (Step.run: a sign-in to open) never steps aside: its action is what the player does next;
   // unless it cannot run here (capability off, another system): then its row says why, and it steps aside.
-  const runsHere = (s: StepView) => !!pick(s.step.run ?? null, S.host?.os ?? S.os) && !stepGate(s);
-  const aside = (s: StepView) => s.status === "failing" && !runsHere(s) && (!input(s) || !!S.save.answers?.[input(s)!.saves]);
+  // A chart's step (consent, need, value) acts too: it writes the release.
+  const runsHere = (s: StepView) => (!!pick(s.step.run ?? null, S.host?.os ?? S.os) || !!releaseOf(s.step as QuestStepLike)) && !stepGate(s);
+  // A chart's step the server cannot write here steps aside before it is ever tried (its release is never written).
+  const aside = (s: StepView) => (s.status === "failing" || (!!releaseOf(s.step as QuestStepLike) && !!stepGate(s))) && !runsHere(s) && (!input(s) || !!S.save.answers?.[input(s)!.saves]);
   // When only stepped-aside steps are left, none is current: their rows say what is missing, and Later is offered.
   return v.steps.find(s => waits(s) && !aside(s));
 }
@@ -207,7 +222,8 @@ export function renderGuide() {
     if (b.kind === "tour") canGo = true;
     else {
       canGo = done;
-      later = !canGo && !b.auto && v.steps.every(s => !beatShows(b, s.step.id) || s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing");
+      later = !canGo && !b.auto && v.steps.every(s => !beatShows(b, s.step.id) || s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing"
+        || (!!releaseOf(s.step as QuestStepLike) && !!stepGate(s)));
       if (gBusy) canGo = false;
     }
     const key = v.quest.uid + (done ? "done" : v.status);
@@ -220,7 +236,8 @@ export function renderGuide() {
       const shown = $("gSay").dataset.full ?? "";
       if (!sNow && failSaid.has(shown)) sNow = say(b.say);
       if (sNow && !failSaid.has(sNow)) failSaid.clear();
-      if (sNow && shown !== sNow) typeLine(sNow);
+      // A seal in the panel: the next step's line waits for it to close (rail:panel says it again).
+      if (sNow && shown !== sNow && panel !== "sealing") typeLine(sNow);
     }
     lastGuideQuest = key;
     if (now) focusKey = `${b.id}/${now.step.id}`;
@@ -305,6 +322,7 @@ function endGuide(last: Beat | undefined) {
   save.introSeen = true;
   persist();
   $("guide").hidden = true;
+  $("gPoint").hidden = true;
   document.body.classList.remove("guiding");
   railBeat(null); setBeatInputs(null);
   recompute(false);

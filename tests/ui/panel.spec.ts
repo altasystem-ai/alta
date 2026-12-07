@@ -9,37 +9,38 @@ const open = async (page: Page, q: string) => {
   await expect(page.locator("html[data-ready]")).toHaveCount(1);
 };
 const rail = (page: Page) => page.locator("alta-quest-rail");
-// The step's own verb (`cta` of the quest step), in place of the executor's "Install".
-const install = (page: Page) => rail(page).getByRole("button", { name: "Install the tools", exact: true });
+// A generated part step: the executor's own verb.
+const install = (page: Page) => rail(page).getByRole("button", { name: "Install", exact: true });
 
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1280, height: 800 }); });
 
 test("a step to agree to: the panel opens, briefly; the hint is the guide's line, never in the panel", async ({ page }) => {
-  await open(page, "at=base");
+  await open(page, "at=part-base");
   await expect(rail(page)).toHaveAttribute("data-panel", "open");
   await expect(rail(page)).toHaveAttribute("data-need", "agree");
   await expect(rail(page)).toHaveAttribute("data-view", "brief");
   const head = rail(page).locator('[data-part="header"]');
   await expect(head.locator('[data-part="eyebrow"]')).toHaveText("Wake your Daemon");
-  await expect(head.locator('[data-part="mark"][data-state="done"]')).toHaveCount(1);
+  // The film and the consent.
+  await expect(head.locator('[data-part="mark"][data-state="done"]')).toHaveCount(2);
   await expect(head.locator('[data-part="mark"][data-state="current"]')).toHaveCount(1);
   await expect(rail(page).getByRole("heading", { name: "Prepare your Mac" })).toBeVisible();
   // One primary action, its size and duration beside it, the heads-up under it; the rest folded.
   const card = rail(page).locator('[data-aui="plan-card"][data-density="brief"]');
-  expect(await card.getByRole("button").filter({ visible: true }).allInnerTexts()).toEqual(["Install the tools", "Details"]);
-  // The step's own sentence (`lead`), said once, above the card.
-  await expect(rail(page).locator('[data-part="brief-lead"]')).toHaveText("Homebrew, Git, Python and Node: the tools everything else needs.");
-  await expect(card.locator('[data-part="lead"]')).toHaveCount(0);
+  expect(await card.getByRole("button").filter({ visible: true }).allInnerTexts()).toEqual(["Install", "Details"]);
+  // A generated step has no sentence of its own: the card's lead says what the part does, once.
+  await expect(rail(page).locator('[data-part="brief-lead"]')).toHaveCount(0);
+  await expect(card.locator('[data-part="lead"]')).toHaveText("Homebrew, Git, Python 3.13, and Node.");
   await expect(card.locator('[data-part="facts"]')).toHaveText("about 1 GB · 5 to 60 min");
   await expect(card.locator('[data-part="notice"]')).toContainText("macOS asks for your password");
   await expect(card.getByText("In a Terminal window instead")).toBeHidden();
   await expect(rail(page).locator('[data-part="step-why"]')).toHaveCount(0);
   await expect(page.locator('[data-test="guide"]')).toContainText("Homebrew, git, Python and Node");
-  await expect(rail(page).locator('[data-part="footer"]')).toContainText("Step 2 of 6");
+  await expect(rail(page).locator('[data-part="footer"]')).toContainText("Step 3 of 10");
 });
 
 test("Details: the items, the other way, the exact command in a terminal with Copy", async ({ page }) => {
-  await open(page, "at=base");
+  await open(page, "at=part-base");
   const card = rail(page).locator('[data-aui="plan-card"]');
   await card.getByRole("button", { name: "Details" }).click();
   await expect(card.getByRole("button", { name: "Details" })).toHaveAttribute("aria-expanded", "true");
@@ -51,7 +52,7 @@ test("Details: the items, the other way, the exact command in a terminal with Co
 });
 
 test("a run going: the panel closes, the chip keeps it in sight, and opens it again with the parts and the log", async ({ page }) => {
-  await open(page, "at=base&run=hold");
+  await open(page, "at=part-base&run=hold");
   const seen: unknown[] = [];
   await page.exposeFunction("__seen", (d: unknown) => seen.push(d));
   await page.evaluate(() => document.addEventListener("alta-panel", e => (window as unknown as { __seen(d: unknown): void }).__seen((e as CustomEvent).detail)));
@@ -87,7 +88,7 @@ test("a run going: the panel closes, the chip keeps it in sight, and opens it ag
 });
 
 test("a run that fails: one sentence, nothing was changed, Try again, and what the program said, folded", async ({ page }) => {
-  await open(page, "at=base&run=fail");
+  await open(page, "at=part-base&run=fail");
   await install(page).click();
   await expect(rail(page)).toHaveAttribute("data-need", "failed");
   await expect(rail(page)).toHaveAttribute("data-panel", "open");
@@ -103,8 +104,8 @@ test("a run that fails: one sentence, nothing was changed, Try again, and what t
 });
 
 test("a run that ended: the chip leaves Working; a proof that cannot be read here asks, with Check again", async ({ page }) => {
-  await open(page, "at=connect-claude&run=unverifiable");
-  await rail(page).getByRole("button", { name: "Connect", exact: true }).click();
+  await open(page, "at=part-bind-need-mind&run=unverifiable");
+  await rail(page).locator('alta-agreement [data-part="action"]').first().click();
   const chip = rail(page).locator('[data-part="run-chip"]');
   await expect(chip).toBeVisible();
   // The run ended: its proof is being read, the chip says so (never "Working…" at 100 %).
@@ -121,32 +122,25 @@ test("a run that ended: the chip leaves Working; a proof that cannot be read her
   await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
 });
 
-test("a step with a field: one button, the action's; it says what to fill, then agrees", async ({ page }) => {
-  await open(page, "at=name&seal=0");
+test("a value to type (a chart's value step): its field, its one button; the answer goes to the release, typing keeps the panel open", async ({ page }) => {
+  await open(page, "at=value-name&seal=0");
   const brief = rail(page).locator('[data-part="brief"]');
+  await expect(rail(page)).toHaveAttribute("data-need", "input");
+  await expect(rail(page)).toHaveAttribute("data-panel", "open");
   const buttons = () => brief.getByRole("button").filter({ visible: true }).allInnerTexts();
-  await expect(brief.locator('[data-part="action"]')).toHaveText("Fill in the field first");
-  expect(await buttons()).toEqual(["Fill in the field first"]);
-  // Pressed while the field is empty (it says it cannot agree yet, and still answers): the field says what it needs
-  // and takes the focus.
-  await expect(brief.locator('[data-part="action"]')).toHaveAttribute("aria-disabled", "true");
-  await brief.locator('[data-part="action"]').click({ force: true });
-  await expect(brief.locator('[data-part="field"]')).toHaveAttribute("data-state", "invalid");
-  await page.keyboard.type("Nova");
-  await expect(brief.locator("alta-plan-card")).toHaveAttribute("data-state", "planned");
-  expect(await buttons()).toEqual(["Give this name", "Details"]);
-  // Typing again: the plan follows the field; the same one button, no other one meanwhile.
-  await page.keyboard.type("h");
-  const now = await brief.evaluate(b => ({ state: b.querySelector("alta-plan-card")?.getAttribute("data-state"), buttons: [...b.querySelectorAll("button")].filter(x => x.checkVisibility()).map(x => x.textContent) }));
-  expect(now.state).toBe("stale");
-  expect(now.buttons.filter(t => t !== "Details")).toEqual(["Give this name"]);
-  await expect(brief.locator("alta-plan-card")).toHaveAttribute("data-state", "planned");
-  await brief.getByRole("button", { name: "Give this name" }).click();
+  expect(await buttons()).toEqual(["Continue"]);
+  await brief.locator('[data-part="control"]').first().click();
+  await page.keyboard.type("Nova", { delay: 40 });
+  // Typing: the panel stays open.
+  await expect(rail(page)).toHaveAttribute("data-panel", "open");
+  await brief.getByRole("button", { name: "Continue" }).click();
   await expect(rail(page)).toHaveAttribute("data-panel", "sealing", { timeout: 10_000 });
+  const sent = await rail(page).evaluate((r: any) => r.client.requests.filter((x: any) => x.path === "/api/charts/answer").map((x: any) => x.body));
+  expect(sent).toEqual([{ id: "alta-os", value: "name", answer: "Nova" }]);
 });
 
 test("the seal: a step proven shows it, then closes; what the next step asks opens after it", async ({ page }) => {
-  await open(page, "at=base&seal=0");
+  await open(page, "at=part-base&seal=0");
   await install(page).click();
   await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
   await expect(rail(page).locator('[data-part="seal-title"]')).toHaveText("Prepare your Mac");
@@ -158,7 +152,7 @@ test("the seal: a step proven shows it, then closes; what the next step asks ope
 });
 
 test("the seal closes by itself after its time", async ({ page }) => {
-  await open(page, "at=base&seal=1500");
+  await open(page, "at=part-base&seal=1500");
   await install(page).click();
   await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
   await expect(rail(page).locator('[data-part="seal-note"]')).toHaveText("Closing…");
@@ -166,7 +160,7 @@ test("the seal closes by itself after its time", async ({ page }) => {
 });
 
 test("closed by the person: the close button and Escape; the focus does not stay inside", async ({ page }) => {
-  await open(page, "at=base");
+  await open(page, "at=part-base");
   await rail(page).getByRole("button", { name: "Close" }).click();
   await expect(rail(page)).toHaveAttribute("data-panel", "closed");
   await page.evaluate(() => (window as unknown as { __rail: { open(): void } }).__rail.open());
@@ -178,7 +172,7 @@ test("closed by the person: the close button and Escape; the focus does not stay
 });
 
 test("All steps: every step, with the size control; back to this step", async ({ page }) => {
-  await open(page, "at=base");
+  await open(page, "at=part-base");
   await rail(page).getByRole("button", { name: "All steps" }).click();
   await expect(rail(page)).toHaveAttribute("data-view", "chain");
   await expect(rail(page).locator('[data-part="size-button"]')).not.toHaveCount(0);
@@ -190,7 +184,7 @@ test("All steps: every step, with the size control; back to this step", async ({
 });
 
 test("a choice: one row each, the recommended one said and marked, one Continue", async ({ page }) => {
-  await open(page, "at=mind");
+  await open(page, "at=need-mind");
   await expect(rail(page)).toHaveAttribute("data-need", "choose");
   const group = rail(page).locator('[data-aui="choice-group"][data-density="brief"]');
   await expect(group.getByRole("radio")).toHaveCount(3);
@@ -201,7 +195,7 @@ test("a choice: one row each, the recommended one said and marked, one Continue"
 });
 
 test("a sign-in: open the page, the code, waiting for you; a phone scans a QR code instead", async ({ page }) => {
-  await open(page, "at=signin-claude");
+  await open(page, "at=signin-need-claude");
   await rail(page).getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(rail(page)).toHaveAttribute("data-need", "input");
   const si = rail(page).locator('[data-aui="signin"][data-density="brief"]');
@@ -215,15 +209,15 @@ test("a sign-in: open the page, the code, waiting for you; a phone scans a QR co
 
 test("reduced motion: the panel moves without movement", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?page=panel&fonts=off&at=base");
+  await page.goto("/?page=panel&fonts=off&at=part-base");
   await expect(rail(page)).toHaveAttribute("data-panel", "open");
   const durations = await rail(page).evaluate(e => getComputedStyle(e).transitionDuration);
   expect(durations.split(",").every(d => parseFloat(d) === 0)).toBe(true);
 });
 
 test("French: tu, and the panel's words", async ({ page }) => {
-  await open(page, "at=base&lang=fr");
-  await expect(rail(page).locator('[data-part="footer"]')).toContainText("Étape 2 sur 6");
+  await open(page, "at=part-base&lang=fr");
+  await expect(rail(page).locator('[data-part="footer"]')).toContainText("Étape 3 sur 10");
   await expect(rail(page).getByRole("button", { name: "Toutes les étapes" })).toBeVisible();
   await expect(rail(page).locator('[data-part="notice"]')).toContainText("te demande ton mot de passe");
 });
@@ -233,28 +227,28 @@ test("Alta Company: a guide's journey played in the panel on demand", async ({ p
   const panel = page.locator('alta-journey [data-part="panel"]');
   await expect(panel).toHaveAttribute("data-mode", "on-demand");
   await expect(panel).toHaveAttribute("data-panel", "open");
-  await expect(panel.getByRole("heading", { name: "Prepare your Mac" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "What the setup asks for" })).toBeVisible();
 });
 
 const SHOTS = ["galaxy", "alta&scheme=dark", "alta&scheme=light&lang=fr"];
 for (const theme of SHOTS) {
   const tag = theme.replace(/&scheme=/, "-").replace(/&lang=/, "-");
   test(`shots: the panel, ${theme}`, async ({ page }) => {
-    await open(page, `theme=${theme}&at=base`);
+    await open(page, `theme=${theme}&at=part-base`);
     await expect(page).toHaveScreenshot(`panel-ask-${tag}.png`, { maxDiffPixelRatio: 0.01 });
-    await open(page, `theme=${theme}&at=base&run=hold`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
+    await open(page, `theme=${theme}&at=part-base&run=hold`);
+    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
     await expect(rail(page).locator('[data-part="chip-percent"]')).toBeVisible();
     await expect(page).toHaveScreenshot(`panel-chip-${tag}.png`, { maxDiffPixelRatio: 0.01 });
-    await open(page, `theme=${theme}&at=base&run=fail`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
+    await open(page, `theme=${theme}&at=part-base&run=fail`);
+    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
     await expect(rail(page)).toHaveAttribute("data-need", "failed");
     await rail(page).locator('[data-part="log-toggle"]').click();
     await expect(page).toHaveScreenshot(`panel-failed-${tag}.png`, { maxDiffPixelRatio: 0.01 });
-    await open(page, `theme=${theme}&at=mind`);
+    await open(page, `theme=${theme}&at=need-mind`);
     await expect(page).toHaveScreenshot(`panel-choice-${tag}.png`, { maxDiffPixelRatio: 0.01 });
-    await open(page, `theme=${theme}&at=base&seal=0`);
-    await install(page).or(rail(page).getByRole("button", { name: "Installer les outils", exact: true })).click();
+    await open(page, `theme=${theme}&at=part-base&seal=0`);
+    await install(page).or(rail(page).getByRole("button", { name: "Installer", exact: true })).click();
     await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
     await expect(page).toHaveScreenshot(`panel-seal-${tag}.png`, { maxDiffPixelRatio: 0.01 });
   });
