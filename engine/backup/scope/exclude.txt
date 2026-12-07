@@ -13,9 +13,10 @@ GPUCache
 GPUPersistentCache
 ShaderCache
 .DS_Store
-~/.openclaw/tmp
-# OpenClaw install itself (re-installable; config, workspaces and agent state are kept)
-~/.openclaw/runtime
+{{RUNTIME_HOME}}/tmp
+# OpenClaw install itself (re-installable; config, workspaces and agent state are kept); {{RUNTIME_HOME}}: the
+# runtime's home (engine/lib/alta_runtime.py)
+{{RUNTIME_HOME}}/runtime
 # third-party archives (re-downloadable)
 ~/alta_system/archive/third-party
 # raw Postgres data files: never copied live, the pg_dump in dumps/ is the backup (this path: add-on supabase)

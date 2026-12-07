@@ -2809,6 +2809,10 @@ def render_plist(path):
         d = plistlib.loads(text.encode("utf-8"))
     except Exception as e:  # noqa: BLE001 - any parse error is a template bug
         return text, problems + [f"does not parse ({e})"]
+    prof = RT.profile_env()
+    if prof:   # a runtime profile (alta-runtime §2.3): the job works on the same install. Without one: the template as is.
+        d["EnvironmentVariables"] = {**(d.get("EnvironmentVariables") or {}), **prof}
+        text = plistlib.dumps(d, sort_keys=False).decode("utf-8")
     prog = d.get("Program") or (d.get("ProgramArguments") or [None])[0]
     if not (isinstance(prog, str) and prog.startswith("/")):
         problems.append(f"program is not an absolute path ({prog!r})")
@@ -5415,7 +5419,7 @@ nf()
 
 SHIM_OPENCLAW = r'''#!/usr/bin/env python3
 import json, os, sys
-S = os.environ["BOOTSTRAP_FAKE_STATE"]; st = json.load(open(S))
+''' + f"sys.path.insert(0, {os.path.join(ENGINE, 'lib')!r})\nimport alta_runtime as RT  # its home, as OpenClaw's own (profile included)\n" + r'''S = os.environ["BOOTSTRAP_FAKE_STATE"]; st = json.load(open(S))
 a = [x for x in sys.argv[1:] if x not in ("--json", "--strict-json", "--all", "--expect-final")]
 st.setdefault("oc_calls", []).append(a)
 if "TELEGRAM_BOT_TOKEN" in os.environ: st.setdefault("token_env", []).append("openclaw " + " ".join(a[:2]))
@@ -5436,7 +5440,7 @@ if a[:2] == ["config", "set"]:
     cur = st["config"]; ks = a[2].split(".")
     for k in ks[:-1]: cur = cur.setdefault(k, {})
     cur[ks[-1]] = json.loads(a[3])
-    log = os.path.join(os.environ["HOME"], ".openclaw", "logs")
+    log = RT.runtime_path("logs")
     os.makedirs(log, exist_ok=True)
     import datetime
     open(os.path.join(log, "openclaw-%s.log" % datetime.date.today().isoformat()), "a").write("config hot reload applied\n")
@@ -5991,7 +5995,7 @@ def selftest():
     for d in (home, bindir, gitbase):
         os.makedirs(d)
     state = os.path.join(tmp, "state.json")
-    live_cfg = os.path.join(HOME, ".openclaw", "openclaw.json")
+    live_cfg = RT.runtime_path("openclaw.json")   # the real runtime's config: the selftest must leave it alone
     live_before = os.path.getmtime(live_cfg) if os.path.exists(live_cfg) else None
     json.dump({"groups": {}, "projects": {}, "git_base": gitbase,
                "config": {"agents": {"entries": {"main": {"name": "main"}}},
@@ -6190,7 +6194,7 @@ def selftest():
     t("plan proposes the group and core, no repo per core agent (O5 removed)", "create group testowner-os" in out
       and "(private, empty)" not in out and not re.search(r"^  \S+\s+O5 ", out, re.M)
       and "seeded from the owner template" in out, out[-600:])
-    skills_dir = os.path.join(home, ".openclaw", "agents", "main", "agent", "workshop-skills")
+    skills_dir = RT.runtime_path("agents", "main", "agent", "workshop-skills", env={"HOME": home})
     la_dst = os.path.join(home, "Library", "LaunchAgents", GBRAIN_MCP + ".plist")
 
     def launchd(s=state):
@@ -6427,7 +6431,7 @@ def selftest():
       str(_names))
 
     def _ws(a, rel=None):
-        return os.path.join(home, ".openclaw", f"workspace-{a}", *( [rel] if rel else []))
+        return RT.runtime_path(f"workspace-{a}", *([rel] if rel else []), env={"HOME": home})
     _recs = {a: json.load(open(_ws(a, RENDER_RECORD))) if os.path.exists(_ws(a, RENDER_RECORD)) else {} for a in CORE_AGENTS}
     t("step 1 render: every core agent's [link].files are in its workspace, recorded in .alta-render.json (engine ref + sha256)",
       all(os.path.isfile(_ws(a, "AGENTS.md")) and os.path.isfile(_ws(a, "SOUL.md")) and "{{" not in open(_ws(a, "SOUL.md")).read()

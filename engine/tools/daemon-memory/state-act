@@ -294,8 +294,11 @@ def manifest_ids(s):
 
 
 def read_lines(path):
+    """The scope lines, {{RUNTIME_HOME}} expanded (engine/lib/alta_runtime.py) as alta-backup does."""
+    sys.path.insert(0, os.path.join(REPO, "lib"))
+    import alta_runtime as RT
     try:
-        return [l.strip() for l in read_text(path).splitlines() if l.strip() and not l.strip().startswith("#")]
+        return [RT.expand_home(l.strip()) for l in read_text(path).splitlines() if l.strip() and not l.strip().startswith("#")]
     except OSError:
         return None
 

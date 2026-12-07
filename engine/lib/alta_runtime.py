@@ -182,6 +182,32 @@ def select_profile(env=None, root=None):
     return {var: prof}
 
 
+def profile_env(env=None, root=None):
+    """What a job started outside this process (a LaunchAgent) needs to work on the same install: with
+    ALTA_RUNTIME_PROFILE, {"ALTA_RUNTIME_PROFILE": p, <profile.env>: p} (and ALTA_RUNTIME when it is not the default);
+    without a profile, {} (a default install's jobs carry nothing more)."""
+    env = os.environ if env is None else env
+    prof = env.get("ALTA_RUNTIME_PROFILE") or ""
+    if not prof:
+        return {}
+    e = {k: env[k] for k in ("HOME", "ALTA_RUNTIME") if env.get(k)}
+    e["ALTA_RUNTIME_PROFILE"] = prof
+    select_profile(e, root)   # refuses a malformed profile; adds the runtime's own variable
+    e.pop("HOME", None)
+    if e.get("ALTA_RUNTIME") == DEFAULT:
+        e.pop("ALTA_RUNTIME")
+    return e
+
+
+HOME_PLACEHOLDER = "{{RUNTIME_HOME}}"
+
+
+def expand_home(text, env=None):
+    """A line of an engine file that names the runtime's folder ({{RUNTIME_HOME}}, e.g. the backup scope), with it
+    replaced by runtime_home(); text without it is returned as is."""
+    return text.replace(HOME_PLACEHOLDER, runtime_home(env)) if HOME_PLACEHOLDER in text else text
+
+
 def runtime_path(*parts, env=None):
     """A path under the runtime's home (runtime_home)."""
     return os.path.join(runtime_home(env), *parts)

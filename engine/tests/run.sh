@@ -83,6 +83,7 @@ run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-
 run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E
 run "test_bootstrap_runtime_home.py (the runtime's home)"    $PY -I $E/tests/test_bootstrap_runtime_home.py $E
+run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh
 run "test-alta-backup-r2.sh"                       zsh $E/tests/test-alta-backup-r2.sh
 run "test-transient-automations.sh"                zsh $E/tests/test-transient-automations.sh
