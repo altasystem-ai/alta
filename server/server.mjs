@@ -25,6 +25,7 @@ import { DIST, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./
 import { CAPS } from "./lib/caps.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
+import { ensureTarget } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { findControlUi } from "./game.mjs";
@@ -58,6 +59,11 @@ if (main) {
   const problems = modeProblems();
   if (problems.length) { console.error(problems.join("\n")); process.exit(2); }
   assertSandbox({ home: HOME });
+  // This machine's name (RFC 0004 §8): written once when system.toml has none (never in --demo); the guard round
+  // writes it too. A name that is there and is not one is kept, and said here.
+  const named = ensureTarget();
+  if (named.wrote) console.log(`This machine is named ${named.target} (target in ~/.config/alta/system.toml; you may rename it).`);
+  else if (named.problem && !DEMO) console.error(named.problem);
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");
