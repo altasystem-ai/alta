@@ -41,6 +41,8 @@ export class AltaQuestRail extends AltaElement {
   answers?: Record<string, unknown>;
   private _unlocks?: UnlockItem[];
   private chainEl?: ChainLike;
+  /** On demand, the chain was asked to say its need again (after a switch to on demand, or another quest). */
+  private wasOnDemand = false;
   private opener?: HTMLElement | null;
   private mq?: MediaQueryList;
   private ro?: ResizeObserver;
@@ -57,7 +59,7 @@ export class AltaQuestRail extends AltaElement {
   private chipWatch?: { step: string; off: () => void };
 
   get quest(): RailQuest | undefined { return this._quest; }
-  set quest(q: RailQuest | undefined) { this._quest = q; if (this.ownChain) { this.chainEl = undefined; this.offChain?.(); } this.requestRender(); }
+  set quest(q: RailQuest | undefined) { this._quest = q; this.wasOnDemand = false; if (this.ownChain) { this.chainEl = undefined; this.offChain?.(); } this.requestRender(); }
   get unlocks(): UnlockItem[] | undefined { return this._unlocks; }
   set unlocks(v: UnlockItem[] | undefined) { this._unlocks = v; this.requestRender(); }
   /** The chain inside (a page that proves its own steps draws them with its `show`). */
@@ -238,7 +240,14 @@ export class AltaQuestRail extends AltaElement {
   protected render() {
     const s = this.rail?.get();
     if (!s) return;
-    if (this.onDemand) { this.renderOnDemand(s); return; }
+    if (this.onDemand) {
+      // Turned on demand, or given another quest: the chain says again what the step in front needs (it said it
+      // before, when the panel was not listening), and the panel hears it.
+      if (!this.wasOnDemand) { this.wasOnDemand = true; queueMicrotask(() => (this.chainEl as { needAgain?: () => void } | undefined)?.needAgain?.()); }
+      this.renderOnDemand(s);
+      return;
+    }
+    this.wasOnDemand = false;
     this.data("mode", null); this.data("panel", null); this.data("view", null); this.data("need", null);
     if (this.chainEl) { this.chainEl.removeAttribute("density"); this.chainEl.removeAttribute("voice"); this.chainEl.hidden = false; }
     const lang = this.langOf;

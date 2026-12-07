@@ -113,6 +113,8 @@ export class AltaStepChain extends AltaElement {
     for (const id of fresh) this.chain.send({ type: "done", id, value: steps.find(x => x.id === id)?.value });
     if (fresh.length && hadFocus) this.focusCurrent();
   }
+  /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
+  needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */
   rehost(id: string) { this.hosted.get(id)?.stop(); this.hosted.delete(id); this.requestRender(); }
 
