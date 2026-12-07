@@ -5,7 +5,7 @@
 import type { PlanCard, SigninLive } from "../../../../core/runs/card";
 import { SIGNIN_TOOLS } from "../../../../core/runs/signin";
 import { BASE_MAC_PHASES, PKG_PHASES } from "../../../../core/runs/phases";
-import { clientOver, SECRETS_COMING, type AltaClient, type Plan, type RunView, type Target } from "../client";
+import { clientOver, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
 import type { ProofResult } from "../flows/run";
 
 type Reply = { status: number; json: unknown };
@@ -151,6 +151,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   /** Waits on its link for ever: the page's clock expires it. */
   "signin-expire": { ...signinScenario("link-code"), views: (n, id) => sview(id, "link-code", n < 1 ? "starting" : "code") },
   "old-server": { plan: { status: 404, json: { error: "not in this version" } } },
+  /** Its owner started the server without the action's capability. */
+  "turned-off": { plan: { status: 403, json: { error: TURNED_OFF, cap: "setup", flag: "--allow-setup" } } },
   "secrets-old": { agree: { status: 400, json: { error: SECRETS_COMING } } },
   busy: { agree: { status: 409, json: { error: "an action is already going" } } },
   expired: { agree: n => (n === 1 ? { status: 410, json: { error: "plan expired" } } : { status: 200, json: going("run-2", 0, "Starting") }), views: (n, id) => (n < 1 ? going(id, 50, "Working") : view(id, "ok", { result: { ok: true } })), proofs: ["pass"] },

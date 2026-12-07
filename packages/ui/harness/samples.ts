@@ -34,6 +34,7 @@ export function runStates(lang: string): Record<string, RunS> {
     stale: base({ state: "stale", plan: plan() }),
     "plan-error": base({ state: "plan-error", error: "plan failed" }),
     unavailable: base({ state: "unavailable", error: "not in this version" }),
+    off: base({ state: "off", error: "turned off" }),
     agreeing: base({ state: "agreeing", plan: plan() }),
     refused: base({ state: "refused", plan: plan(), refusal: "busy" }),
     declined: base({ state: "declined", plan: plan() }),

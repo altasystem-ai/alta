@@ -50,8 +50,8 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.2 types: entity {id, state[]}, world {kind, state[], min?, max?}, mission {}, item {id}, task {id}, bin,
 // signin {tool} (or {mind}), model {mind}, seen {key}.
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
-// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (no previous install is
-// active, or it was set aside: engine/STEPS.md §7).
+// restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
+// a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).

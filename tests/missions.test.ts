@@ -150,7 +150,7 @@ describe("missions over HTTP, with the fake openclaw", () => {
   it("403 without --allow-ask, and nothing reaches openclaw; reading still works", async () => {
     const s = await server([]);
     const r = await api(s, "POST", "/api/missions", { agent: "operator", text: "hello" });
-    expect(r).toMatchObject({ status: 403, body: { cap: "ask" } });
+    expect(r).toMatchObject({ status: 403, body: { error: "turned off", cap: "ask", flag: "--allow-ask" } });
     expect(calls(s.home).filter(x => x.argv[0] === "agent")).toEqual([]);
     expect((await api(s, "GET", "/api/missions")).status).toBe(200);
   });

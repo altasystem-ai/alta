@@ -23,6 +23,7 @@ The closed list `data-state` takes on the element.
 - <span id="state-already"></span>`already`
 - <span id="state-missing"></span>`missing`
 - <span id="state-unavailable"></span>`unavailable`
+- <span id="state-off"></span>`off`
 - <span id="state-error"></span>`error`
 
 ## Other attributes
@@ -49,7 +50,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
 
 ## Slots
 
