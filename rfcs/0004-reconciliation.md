@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| State | draft |
+| State | accepted (decided by the owner on 2026-12-07) |
 | Format | `alta.system/1` (new), `alta.chart/0.1` (§9, §11 to §14), `alta.runtime/0.1` (a verb, a label), the route `GET /api/system`, the removal of `alta.map/1` (all unreleased: changed in place) |
 | Issue | none (asked by the owner on 2026-12-07, after a comparison of RFC 0003 with Kubernetes and Argo CD) |
 | Authors | the maintainers |
@@ -10,22 +10,23 @@
 ## Decided and proposed
 
 The owner decided the points D1 to D10 below on 2026-12-07 (times in UTC, his words quoted). **Everything else in
-this RFC is a proposal of its authors**: the exact field names, lists and numbers, written so that the owner can
-accept, change or refuse them before any code. Each section title says which it is.
+this RFC is a proposal of its authors**: the exact field names, lists and numbers. Each section title says which
+it is. The points the review of the draft settled are marked **authors' choices (reviewed)**: they are not the
+owner's decisions, and are listed at the end of "Open questions".
 
 | | What | Status |
 |---|---|---|
 | D1 | The state of an installed chart has **two axes**, as in Argo CD: **sync** (the machine matches the chart and its values, or not, and what differs) and **health** (its proofs pass: healthy, progressing, degraded, missing). « Les 2 axes au lieu d'un avec Argo CD, c'est super intéressant […] je veux qu'on reprenne effectivement ce type-là » (13:18 UTC) | **Decided** |
 | D2 | **Automatic repair** is part of the product, and **what happened is always told**. « La boucle de réparation automatique, elle est importante » ; « les gens veulent que ça marche et OK, on doit leur dire ce qui s'est passé » (13:18 UTC) | **Decided** |
-| D3 | **One document per machine** is enough: no API per kind of object with its own database. Several machines will be needed later. « Un document suffit […] mais à un moment, on va avoir besoin d'avoir du multi-machine » (13:18 UTC) | **Decided** |
+| D3 | **One document per machine** is enough: no API per kind of object with its own database. Several machines will be needed later. « OK, si tu penses qu'un document suffit, ça va, mais à un moment, on va avoir besoin d'avoir du multi-machine » (13:18 UTC) | **Decided** |
 | D4 | **The repair policy is `auto` or `ask`, and `auto` is the default**, as Argo CD's self-heal. « La réparation automatique avec auto ask, en auto comme argocd, c'est parfait » (13:20 UTC) | **Decided** |
 | D5 | **The single state document is in the standard**, read by World and the Company app (`alta.system/1`, `GET /api/system`). « Je valide tout ça » (13:27 UTC, on the questions put to him) | **Decided** |
 | D6 | **All of it before the release**: the five lots of "Implementation", the verb `observe` and the owner label included. « Je valide tout ça » (13:27 UTC) | **Decided** |
 | D7 | **The default is `auto` everywhere**, in World as in the Company app. « Je valide tout ça » (13:27 UTC) | **Decided** |
 | D8 | **The World map in its present form (`alta.map/1`) is removed and rebuilt on the document**, after the onboarding work under way is out. « Je valide tout ça » (13:27 UTC) | **Decided** |
 | D9 | **What runs outside any chart** is shown in the Company app's System view and not in World; it is never repaired nor deleted. « Ok je valide, oui dans Company non dans World » (13:28 UTC) | **Decided** |
-| D10 | **Each lot updates the docs and the command line; the specifications are published to `agent-charts` at the end.** « À la fin tu publies dans agent-charts, tu mets à jour la doc, le CLI, etc. » (13:28 UTC) | **Decided** |
-| P | The exact fields of the document, of `observe` and of the label; how each axis is computed; where the policy is written; a part's `ask` and `off`; the safety classes; the stop after N failures; `todo`; readable titles; the multi-machine reserves; the rules; the split into pull requests | **Proposed** |
+| D10 | **At the end, the specifications are published to `agent-charts`, and the docs and the command line are updated.** « yes a la fin tu publie dans agent-charts, tu met a jour la doc, le cli etc » (13:28 UTC). That each lot updates the docs and the command line as it goes is the authors' reading | **Decided** |
+| P | The exact fields of the document, of `observe` and of the label; how each axis is computed; where the policy is written; a part's `ask`; the safety classes; the stop after N failures; `todo`; readable titles; the multi-machine reserves; the rules; the split into pull requests | **Proposed** |
 
 ## Problem
 
@@ -83,7 +84,7 @@ State { type: "sync" | "health", status, reason?: Reason, message?: string, sinc
 | | | `progressing` | an install, an upgrade, a job or a repair runs, or a proof waits for its settle time |
 | | | `degraded` | a proof fails (after its `grace`), or the last apply failed |
 | | | `missing` | the object the release asks for is not there |
-| | | `unknown` (proposed, not in D1) | a proof answered `unverifiable`, or was never read |
+| | | `unknown` (not in D1; authors' choice, reviewed) | a proof answered `unverifiable`, or was never read |
 
 The two axes are independent: an automation can be installed as asked and broken (`synced`, `degraded`); an agent
 whose permissions were changed by hand is `out-of-sync` and `healthy`; an agent removed in the runtime is
@@ -264,7 +265,7 @@ an apply or a job runs); the closed list of repair kinds; success only by the pr
 **What this RFC adds.** No second loop, no second decision function, no second journal.
 
 *a. The policy* (decided: the two values, and `auto` by default everywhere; proposed: where it is written, and a
-part's `ask` and `off`).
+part's `ask`).
 
 | Policy | What the guard does |
 |---|---|
@@ -274,10 +275,10 @@ part's `ask` and `off`).
 - The machine has one policy: `repair = "auto" | "ask"` in `~/.config/alta/system.toml`, `auto` when absent, shown
   as `repair` on the document. `alta repairs policy auto|ask` writes it. The default is the same in World and in
   the Company app (D7).
-- A part of a chart may be more careful than the machine, never less (proposed): `parts[].repair?: "ask" | "off"`.
-  `ask`: what that part installed is always asked. `off`: it is shown in the document and never repaired, with no
-  todo (for a part the author knows a person tunes by hand). An `alive` proof names the part it watches with
-  `proofs.alive[].part?: "<part id>"`; without it the machine's policy applies.
+- A part of a chart may be more careful than the machine, never less (authors' choice, reviewed):
+  `parts[].repair?: "ask"`: what that part installed is always asked. There is no `off`: a broken object that is
+  never repaired and has no todo would be a silent state; it can be added if an author asks for it. An `alive`
+  proof names the part it watches with `proofs.alive[].part?: "<part id>"`; without it the machine's policy applies.
 - Under `ask`, a standing grant (alta-chart §13) still lets one repair run without a question, as today:
   `alta repairs grant` and `revoke` stay, as the owner's overrides of `ask` for one repair of one chart. Under
   `auto` a grant adds nothing to the `safe` class and cannot allow another class. `alta repairs list` shows, per
@@ -299,15 +300,16 @@ The list "what can never run under a grant" of §13 is unchanged and holds under
 *c. What "allowed to run" means.* In `decideRepair`, a repair runs when **either** the policy is `auto` and its
 class is `safe`, **or** the owner gave a standing grant for it (today's rule). The consent step says it in one
 block per chart ("Fixed without asking, and reported: …", section "How it is shown"). The machine switch
-(`--allow-repair`, `allow_repair` in `system.toml`) is written `true` by the installer on the owner's machine;
+(`--allow-repair`, `allow_repair = true` in `system.toml`) is written by the installer, on the owner's machine
+and in a hosted world alike (authors' choice, reviewed: the direct consequence of D4 and D7, `auto` everywhere);
 `paused` stays the one button that stops every automatic repair at once. This replaces the rule of 5 December
-("every box is unticked", "the installer never writes it") for the `safe` class, by D4.
+("every box is unticked", "the installer never writes it") for the `safe` class.
 
 *d. The round also reads sync.* After the proofs, the round calls `observe` once per runtime and the parts' `check`
 (at most once an hour for a part, and after each apply), compares (section 2) and writes the document.
 
-*e. Stop and alert after N failures* (proposed). A guard against going round in circles. The numbers are those of
-`REPAIR_RULES` today and do not change: **3 attempts** of one repair in one incident, then the next repair of the
+*e. Stop and alert after N failures* (authors' choice, reviewed: today's numbers are kept). A guard against going
+round in circles. The numbers are those of `REPAIR_RULES` today and do not change: **3 attempts** of one repair in one incident, then the next repair of the
 proof's list, then give up; 3 incidents of one proof in 24 h; 10 automatic runs on the machine in 24 h. What
 changes is what a stop does. Today it writes one journal line. With this RFC it also:
 
@@ -325,16 +327,19 @@ New values of `result`: `todo` (a todo was opened, with its `step`), `told` (the
 sync repair is a line with `kind: "part.reapply"` and its `object`. Still no value, no argument beyond the declared
 ones, no output of a program.
 
-*h. How the person is told.* One record, the journal line; three places, the same facts:
+*h. How the person is told* (authors' choice, reviewed). One record, the journal line; the same facts everywhere:
 
 | Where | What | When |
 |---|---|---|
 | The document (`lastRepair`, `todo`) | the last journal line of each object; the open todos | every round |
 | The game, the Company app, `alta status` | read the document: the two states, "Ollama had stopped, restarted at 14:02, works again", the todos as steps; `GET /api/repairs` gives the journal's last lines | when they read |
-| A message on the owner's channel | one when an automatic repair closed an incident, one when a todo opens, one when the circuit breaker pauses. Written by the guard itself (no model): to the game's inbox (`world`), and to the channel bound to `need:channel` of `alta-os` when there is one | once per incident, once per todo |
+| The game's inbox (`world`) | one line per repair that ran, per todo that opens, per stop. Written by the guard itself (no model) | as it happens |
+| The external channel bound to `need:channel` of `alta-os` (Telegram, …), when there is one | **at once**: a todo opens (a person must act), the guard gives up, or the circuit breaker pauses. **Once a day**: one summary of the repairs that succeeded | at once, or daily |
 
-Rule: **nothing is repaired silently.** A `ran` or `fixed` line with no `told` line is shown as new by every
-reader until it is told. The Guardian agent keeps its role (alta-chart §13): it reads the same journal and speaks
+Rule: **nothing is repaired silently**, and it holds through display: in the game and in the Company app every
+repair is always visible (the document, the journal, the game's inbox). A `ran` or `fixed` line with no `told`
+line is shown as new by every reader until it is seen. Only the external channel waits for the daily summary, and
+only for what succeeded. The Guardian agent keeps its role (alta-chart §13): it reads the same journal and speaks
 about it in its own words; it still cannot grant or run anything.
 
 ### 6. `todo`: what is left to do (proposed)
@@ -348,13 +353,18 @@ todo: [ { chart, step, title: Text, why: Reason, needs: "person" | "money" | "da
 ```
 
 `step` is a step id of `chartToQuests` (RFC 0003, section 2), so doing a todo is doing that step again: the same
-plan card, the same inputs, the same proof. Nothing new can be run through a todo.
+plan card, the same inputs, the same proof. Nothing new can be run through a todo. The ids are those
+`core/charts/quests.ts` produces: `need-<need id>`, `value-<value id>`, `part-<part id>`, `part-bind-need-<need
+id>`, `part-main`, `ready-<n>`, and `signin-<sign-in id>`, where the sign-in ids of a provider are those of its
+row (`signin-need-claude`, `signin-need-codex`, `signin-need-telegram`, `signin-need-telegram-pair`). A sign-in
+step is generated only while its provider is not connected: a todo for a failed sign-in renders the quest with
+that provider not connected, which is what its failing proof says.
 
 | Cause | `step` | `why` |
 |---|---|---|
 | an install is not finished: a value or a need has no answer, a part is not applied | that `value-<id>`, `need-<id>`, `signin-…`, `part-<id>` | `ValueMissing`, `NeedUnmet`, `SigninMissing`, `PartFirst` |
-| the proof of a need's provider fails (a session expired, a channel lost) | `signin-need-<provider>` (or its site step) | `SigninMissing` |
-| an object is `ObjectModified`, or a part answers `drift` | `part-<part id>` | `ObjectModified`, `PartDrift` |
+| the proof of a need's provider fails (a session expired, a channel lost) | the provider's sign-in step, `signin-need-<provider>[-<suffix>]` (or its site step) | `SigninMissing` |
+| an object is `ObjectModified`, or a part answers `drift`: always asked, never put back by itself (authors' choice, reviewed) | `part-<part id>` | `ObjectModified`, `PartDrift` |
 | an object is `ObjectMissing` and its class is not `safe`, or the policy is `ask` | `part-<part id>` | `ObjectMissing` |
 | a repair gave up, flaps, or repairs are paused | `part-<part id>` of the proof's `part` | `RepairGaveUp`, `RepairFlapping`, `RepairsPaused` |
 
@@ -421,8 +431,8 @@ comes from the universe. Its readers, and what each becomes:
 | `content/demo/system-map.demo.json`, the fake `alta-step` | a demo document `content/demo/system.demo.json` |
 | `--map`, `WORLD_MAP` (`server/lib/paths.mjs`) | removed |
 
-The engine's `alta-map` and its own pages (`engine/views/`) also write and read that file: they are removed with
-it, or kept inside the engine with a file the product no longer reads (to settle in lot 5d). The part `map` of
+The engine's `alta-map` and its own pages built on that file (`engine/views/`) are removed with the format, with
+no legacy (authors' choice, reviewed; lot 5d). The part `map` of
 `alta-os`, which installs the guard's job, keeps its id in this RFC.
 
 ### 10. What is borrowed from Kubernetes and Argo CD, and what is not (proposed, for the record)
@@ -448,8 +458,8 @@ it, or kept inside the engine with a file the product no longer reads (to settle
   addition to its closed answer.
 - **Extra objects** are shown (`ObjectExtra`) and have no todo: `chartToQuests` has no step that removes one
   object. Removing goes through an upgrade or an uninstall, with their plan cards.
-- **"Keep my change."** A person who changed an object on purpose sees `out-of-sync` until they put it back or the
-  part is `off`. There is no way yet to accept a change into the release.
+- **"Keep my change."** A person who changed an object on purpose sees `out-of-sync` and its todo until they
+  put it back. There is no way yet to accept a change into the release.
 - **Devices, peers, the market, proposed modules** were entities of the map from other sources. They are not the
   state of an installed chart and are not in the document.
 - **The document is as old as the last round**: `at` and `readAt` say it. A reader never shows an old document as
@@ -460,8 +470,8 @@ it, or kept inside the engine with a file the product no longer reads (to settle
 
 New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its errors-page anchor), all proposed:
 
-- `chart.part-repair` (error): `repair` on a part that is not `ask` or `off`. Fix: one of the two, or remove it
-  (the machine's policy applies).
+- `chart.part-repair` (error): `repair` on a part that is not `"ask"`. Fix: `"repair": "ask"`, or remove it (the
+  machine's policy applies).
 - `chart.alive-part` (error): `part` on an `alive` proof that names no part of the chart. (warning): an `alive`
   proof with a `repair` list, no `part`, and that is not a need's proof: a failure will have no step to offer. Fix:
   name the part the proof watches.
@@ -499,7 +509,7 @@ New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its e
 - **No new power.** `observe` and `GET /api/system` only read. Everything that writes is an executor that exists,
   with its constant argv; a todo replays a step of the chart, with its plan card.
 - **A chart cannot widen automatic repair.** The classes are in code. A part can only make the policy more careful
-  (`ask`, `off`). Nothing that needs a secret, pays, widens or removes runs by itself, whatever a chart says: the
+  (`ask`). Nothing that needs a secret, pays, widens or removes runs by itself, whatever a chart says: the
   list of §13 stands.
 - **A chart cannot claim another chart's objects.** Only the adapter writes the owner label, from the release the
   server gave it. An object without a label is never touched.
@@ -590,9 +600,9 @@ examples) are published to `agent-charts` (lot 5e).
 | 2b | `parts[].repair`, `proofs.alive[].part`, the rules `chart.part-repair` and `chart.alive-part` | `core/charts/chart.ts`, `packages/sdk/src/rules.ts` and `schemas.ts`, alta-chart §11 to §13 | |
 | 2c | The guard reads the policy (`repair` in `system.toml`), keeps `objects` and `since`, writes the new journal fields; a stop sets the object and its reason | `server/charts/guard.mjs`, `server/charts/grants.mjs`, `tests/guard.test.ts` | 2a, 2b, 1d |
 | 2d | `todo` in the document, from the unfinished steps and the guard's stops | `core/system/todo.ts`, `server/system/document.mjs` | 2c |
-| 2e | Telling: the guard's message to the game's inbox and the bound channel, the `told` lines, `lastRepair` | `server/charts/tell.mjs`, `server/routes/repairs.mjs` | 2c |
+| 2e | Telling: the guard's lines in the game's inbox; on the external channel an immediate message for a todo or a stop and the daily summary; the `told` lines, `lastRepair` | `server/charts/tell.mjs`, `server/routes/repairs.mjs` | 2c |
 | 2f | `alta repairs policy auto\|ask`; `alta repairs list` shows the policy and the class of each repair; `grant` and `revoke` stay as overrides under `ask`; `GET /api/repairs` gains `policy` | `tools/cli/src/repairs.ts`, `server/routes/repairs.mjs`, their tests and docs page | 2c |
-| 2g | The consent block, `alta template`, the installer's `allow_repair`, the author guide "say how your chart repairs itself" | `server/lib/releases.mjs` (`template`), the engine's installer, `docs-site/` | 2c |
+| 2g | The consent block, `alta template`, `allow_repair = true` written by the installer (local and hosted), the author guide "say how your chart repairs itself" | `server/lib/releases.mjs` (`template`), the engine's installer, `docs-site/` | 2c |
 
 **Lot 3. The texts.**
 
@@ -620,24 +630,24 @@ examples) are published to `agent-charts` (lot 5e).
 | 5a | `WorldState` from `alta.system/1` (without `outside`, D9), the demo document | `core/worldmodel/`, `content/demo/system.demo.json`, `server/game.mjs` | lots 1, 4 |
 | 5b | The repair quests from the todos | `core/quests/sources/repair.ts`, its tests | 2d |
 | 5c | The map draws the two axes; each universe's words for the statuses | `client/world/`, `universes/` | 5a |
-| 5d | The removal: `--map`, `WORLD_MAP`, the probe `map`, `env.map`, the fake's map file, the engine's map file as the product reads it | `server/lib/paths.mjs`, `server/sources.mjs`, `server/charts/guard.mjs`, `tests/fakes`, `engine/views/` | 5a, 5b, 4f |
+| 5d | The removal: `--map`, `WORLD_MAP`, the probe `map`, `env.map`, the fake's map file, the engine's `alta-map` and its pages | `server/lib/paths.mjs`, `server/sources.mjs`, `server/charts/guard.mjs`, `tests/fakes`, `engine/views/` | 5a, 5b, 4f |
 | 5e | The specifications published to `agent-charts`; this RFC set to `implemented` | the export of `docs/standards/`, `rfcs/` | all |
 
 ## Open questions
 
-Nothing is open from the owner: the five questions put to him are answered (D5 to D9).
+None. The owner answered the five questions put to him (D5 to D9).
 
-The authors' own points, which this draft settles one way and the review can change:
+**Authors' choices (reviewed).** Settled by the review of the draft, not by the owner; each can be reopened:
 
-1. A part's `ask` and `off` (section 5a): kept, or only the machine's policy?
-2. The stop after 3 attempts (section 5e): keep today's numbers (this draft), or others?
-3. A changed object (`ObjectModified`) is always asked, never put back by itself (section 5b).
-4. The installer turns the machine switch `allow_repair` on, as a consequence of D4 and D7 (section 5c).
-5. One message per automatic repair (section 5h), or a daily summary with an immediate message only when a person
-   must act?
-6. Health `unknown` as a fifth value (section 2), or folded into `progressing`?
-7. The engine's own pages built from `alta-map` (`engine/views/`): removed with the format, or kept inside the
-   engine (lot 5d)?
+- A part may say `repair: "ask"`; there is no `off` (section 5a).
+- The stop keeps today's numbers: 3 attempts per repair and per incident, 3 incidents of a proof in 24 h, 10
+  automatic runs in 24 h (section 5e).
+- A changed object (`ObjectModified`) is always asked, never put back by itself (sections 5b and 6).
+- The installer writes `allow_repair = true`, for hosted worlds too: the consequence of D4 and D7 (section 5c).
+- Every repair is always visible in the game and the Company app; the external channel gets an immediate message
+  only when a person must act or the guard stops, and one daily summary of what succeeded (section 5h).
+- Health has `unknown` as a fifth value (section 2).
+- The engine's pages built on `alta-map` are removed with the format (section 9).
 
 ## Changes during comment
 
@@ -646,3 +656,8 @@ The authors' own points, which this draft settles one way and the review can cha
   document, `needs` on a todo, the texts of section 7, five lots, the five open questions). The owner then answered
   them (13:27 and 13:28 UTC): D5 to D10, the verb `observe` and the owner label included. "Implementation" is
   split into pull requests; `alta status` moves onto the document and `alta repairs grant` stays an override.
+- 2026-12-07, review of the draft: accepted. D3 and D10 quote the owner's exact words. `off` is removed from a
+  part's `repair`; the stop's numbers, `ObjectModified` always asked, health `unknown`, the installer's
+  `allow_repair = true` (hosted too) and the removal of the engine's map pages are settled as authors' choices; the
+  external channel gets an immediate message only for a todo or a stop, and a daily summary of the repairs that
+  succeeded. The step ids of `todo` were checked against `chartToQuests` on `engine/chart.json`.
