@@ -309,13 +309,21 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
       "Toujours demandé :",
       "- Refaire tourner morning : ça peut coûter de l'argent.",
       "- Retélécharger qwen3 : sa partie demande toujours.",
-      "- Te reconnecter à Claude : il faut que tu agisses.",
+      "- Se reconnecter à Claude : quelqu'un doit agir.",
     ]);
   });
   it("under ask the block says the machine asks before every repair; no repair, no block", () => {
     expect(repairLines(repairPlan(brief, "ask")).en[0]).toBe("Asked before it runs (this machine asks before every repair):");
     expect(repairLines(repairPlan(brief, "ask")).fr[0]).toBe("Demandé avant de tourner (cette machine demande avant chaque réparation) :");
     expect(repairLines(repairPlan({ id: "x" }, "auto"))).toEqual({ en: [], fr: [] });
+  });
+  it("the block addresses nobody, in both languages, for every kind and every reason", async () => {
+    const { addressWords } = await import("../core/charts/chart");
+    const every = { id: "all", repairs: REPAIR_KINDS.map((k, i) => ({ id: `r${i}`, kind: k.kind, args: { id: "x", model: "m", tool: "t", channel: "c", key: "k", part: "p", signin: "s" } })), proofs: { alive: [] } };
+    for (const policy of REPAIR_POLICIES) {
+      const l = repairLines(repairPlan(every as never, policy));
+      for (const x of [...l.en, ...l.fr, ...repairLines(repairPlan(brief, policy)).en, ...repairLines(repairPlan(brief, policy)).fr]) expect(addressWords({ en: x, fr: x }), x).toEqual({ en: [], fr: [] });
+    }
   });
   it("alta-os: its two repairs run by itself under auto", () => {
     expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["pull-embeddings", true]]);

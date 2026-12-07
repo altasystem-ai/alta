@@ -15,6 +15,6 @@ A besoin de services en ligne pour marcher.
 - Telegram : Il t'écrit sur Telegram. Il faut un compte. Ce qui sort de ta machine : des messages.
 
 Toujours demandé :
-- Te reconnecter à Claude : il faut que tu agisses.
-- Reconnecter Telegram : il faut que tu agisses.
-- Appairer Telegram de nouveau : il faut que tu agisses.
+- Se reconnecter à Claude : quelqu'un doit agir.
+- Reconnecter Telegram : quelqu'un doit agir.
+- Appairer Telegram de nouveau : quelqu'un doit agir.

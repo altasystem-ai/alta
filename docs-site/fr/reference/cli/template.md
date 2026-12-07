@@ -197,7 +197,7 @@ alta template my-agent --json
       "kind": "signin.again",
       "title": {
         "en": "Sign in to Claude again",
-        "fr": "Te reconnecter à Claude"
+        "fr": "Se reconnecter à Claude"
       },
       "class": "person",
       "alone": false,

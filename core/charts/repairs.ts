@@ -333,7 +333,7 @@ export function repairWords(r: Repair): { en: string; fr: string } {
     case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
     case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };
     case "part.reapply": return { en: `Apply ${word(a.part)} again`, fr: `Appliquer ${word(a.part)} de nouveau` };
-    case "signin.again": return { en: `Sign in to ${name(a.signin)} again`, fr: `Te reconnecter à ${name(a.signin)}` };
+    case "signin.again": return { en: `Sign in to ${name(a.signin)} again`, fr: `Se reconnecter à ${name(a.signin)}` };
     case "channel.pair": return { en: `Pair ${name(a.channel)} again`, fr: `Appairer ${name(a.channel)} de nouveau` };
     default: return { en: r.id, fr: r.id };
   }
@@ -359,9 +359,9 @@ export function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLi
 }
 
 const ASKED_WORDS: Readonly<Record<AskedWhy, { en: string; fr: string }>> = {
-  person: { en: "a person must act", fr: "il faut que tu agisses" },
+  person: { en: "a person must act", fr: "quelqu'un doit agir" },
   money: { en: "it may cost money", fr: "ça peut coûter de l'argent" },
-  data: { en: "it touches your data", fr: "ça touche à tes données" },
+  data: { en: "it touches the owner's data", fr: "ça touche aux données du propriétaire" },
   part: { en: "its part is always asked", fr: "sa partie demande toujours" },
   "no-proof": { en: "no proof calls for it", fr: "aucune preuve ne l'appelle" },
   policy: { en: "this machine asks before every repair", fr: "cette machine demande avant chaque réparation" },
