@@ -88,8 +88,7 @@ not in the panel: the `alta-panel` event `{ state, need, step, view, hint }` giv
 chain gets `voice="outside"`. `open()`, `close()`; `chainElement` hosts a chain from elsewhere (the journey).
 
 **Brief density** (`density="brief"`, set by the panel on the chain, which passes it to what it hosts). The step to
-do now only: its title, one sentence (the step's `lead`, else the card's), one primary action (its verb: the step's
-`cta`, else the card's, else the executor's kind) with its size and duration beside it (`facts`), the card's
+do now only: its title, one sentence, one primary action with its size and duration beside it (`facts`), the card's
 `notice` under it, the rest under "Details" (the items, the other way such as a Terminal window, what it changes, the
 undo, the exact command in an `alta-terminal`). A run: a bar, the minutes left and the percentage, its parts (`parts`,
 `part` with `data-state="done | running | todo"`), "Show log" folded; failed: one sentence, "Nothing was changed."

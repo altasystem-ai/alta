@@ -364,12 +364,6 @@ In 0.3 a manual step says why only the player can do it, so "I did it" never sta
 
 **Fix:** Name a step of the same quest that has a `check` (or a `mission`), and remove the step's own `check`.
 
-### `step.words` {#step-words}
-
-`cta` (the verb of the step's button) or `lead` (its one sentence) is empty, too long (32 and 200 characters), not a text, or a `cta` sits on a step without a `run`.
-
-**Fix:** Write `"cta": { "en": "Start clean", "fr": "Repartir de zéro" }` (one to three words) and `"lead"` as one sentence, on a step with a `run`.
-
 ### `step.run-card` {#step-run-card}
 
 A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card).

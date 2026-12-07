@@ -39,12 +39,6 @@ export interface PlanCard {
   /** One short line the person must know before agreeing (macOS asks for the password in its own window): shown
    *  under the action, outside "Details". */
   notice?: CardText;
-  /** The verb on the button that agrees, one to three words ("Start clean"); else the executor's kind says it
-   *  (Install, Sign in…). A quest step's own `cta` comes first. */
-  cta?: CardText;
-  /** The one sentence a brief card says under the step's title; else the items still to install, or the title.
-   *  A quest step's own `lead` comes first. */
-  lead?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
   /** It is already done: the run only checks. */

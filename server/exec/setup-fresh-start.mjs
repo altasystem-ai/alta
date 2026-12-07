@@ -95,8 +95,6 @@ export function cardOf(j) {
   const card = {
     summary: "Set the previous OpenClaw and Alta install aside, for a clean install",
     title: t("Start clean", "Repars de zéro"),
-    cta: t("Start clean", "Repartir de zéro"),
-    lead: t("Your current install is backed up and set aside; nothing is deleted.", "Ton installation actuelle est sauvegardée et mise de côté ; rien n'est effacé."),
     command: "alta-fresh-start apply --json",
     progress: true,
     duration: t("1 to 5 min", "1 à 5 min"),

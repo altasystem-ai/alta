@@ -9,7 +9,7 @@
 // Its store: the page's (`store`), else one it makes itself from `quest` + `step` (or `executor` + `args`) and the
 // client of the page, planning at once.
 import { cardItems, cardText, type PlanCard } from "../../../../core/runs/card";
-import { createRunStore, planCardState, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
+import { createRunStore, planCardState, type RunS, type Target } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 /** Names as a sentence's list, in the reader's language ("A, B and C"). */
@@ -24,10 +24,6 @@ export class AltaPlanCard extends AltaElement {
   values?: Record<string, unknown>;
   /** The secret fields of the step's form (a <alta-values-form>'s `secrets`), handed to the agreement. */
   secrets?: Record<string, object>;
-  /** The step's own words (a quest step's `cta`, `lead`), before the card's; and the title above it (a brief view). */
-  cta?: Text;
-  lead?: Text;
-  heading?: Text;
   private open = false;
   private own = false;
 
@@ -211,17 +207,14 @@ export class AltaPlanCard extends AltaElement {
     const going = !!s && ["running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"].includes(s.state);
     this.data("going", going ? true : null);
 
-    // One sentence: the step's own `lead` is said above it (by the chain), so only the card's then: its `lead`, else
-    // its title when it says more than the step's title above it, else what it brings (the items still to install).
+    // One sentence: what it brings (the items still to install), else its title.
     const items = card ? cardItems(card) : [];
     const names = items.filter(i => !i.done).map(i => L(i.name)).filter(Boolean);
     let lead: HTMLElement | null = null;
     if (card && !going) {
-      const title = L(card.title), above = this.heading ? textOf(this.heading, lang) : "";
-      const sentence = this.lead ? "" : card.lead ? L(card.lead)
-        : title && title !== above ? (/[.!?…]$/.test(title) ? title : `${title}.`) : names.length ? `${listOf(names, lang)}.` : title;
-      const text = s?.note && state === "planned" ? `${this.t(s.note)} ${sentence}`.trim() : sentence;
-      if (text) { lead = this.node("lead", "p", "lead"); this.text(lead, text); }
+      lead = this.node("lead", "p", "lead");
+      const list = names.length ? listOf(names, lang) : "";
+      this.text(lead, s?.note && state === "planned" ? `${this.t(s.note)} ${list}`.trim() : list ? `${list}.` : L(card.title));
     }
     let skeleton: HTMLElement | null = null;
     if (state === "planning") {
@@ -329,10 +322,6 @@ export class AltaPlanCard extends AltaElement {
     const a = (this.nodes.get("agreement") ?? document.createElement("alta-agreement")) as HTMLElement & { secrets?: unknown };
     this.nodes.set("agreement", a);
     if (this.brief) a.setAttribute("density", "brief"); else a.removeAttribute("density");
-    // The button's verb: the step's own, else the card's, else the agreement's (from the executor's kind).
-    const card = this.run?.plan?.card;
-    const cta = this.cta ? textOf(this.cta, this.langOf) : card?.cta ? cardText(card.cta, this.langOf) : "";
-    if (cta) a.setAttribute("cta", cta); else a.removeAttribute("cta");
     if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
     return a;
   }

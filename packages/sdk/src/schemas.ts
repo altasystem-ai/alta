@@ -68,7 +68,7 @@ const QUEST_DEFS: Record<string, Schema> = {
     ...obj({
       id: str({ pattern: STEP_ID }),
       kind: { enum: [...STEP_KINDS] },
-      title: ref("text"), hint: ref("text"), ask: ref("text"), cta: ref("text"), lead: ref("text"),
+      title: ref("text"), hint: ref("text"), ask: ref("text"),
       os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), optional: { type: "boolean" },
       check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS] } }, ["type"], {
         allOf: [

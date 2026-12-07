@@ -10,7 +10,7 @@ import type { Problem } from "./explain";
 import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 
 /** Rules whose summary lists several causes: the validator's message says which one it is. */
-const SPECIFIC = /^(step\.(input|inputs|proven-by|run-|manual|human|words)|game\.v3-field|check\.|step\.per-os|quest\.)/;
+const SPECIFIC = /^(step\.(input|inputs|proven-by|run-|manual|human)|game\.v3-field|check\.|step\.per-os|quest\.)/;
 
 export interface ProblemContext {
   /** The validator's message for this case, without the quest and step it starts with. */

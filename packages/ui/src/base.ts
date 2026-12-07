@@ -35,7 +35,6 @@ export abstract class AltaElement extends HTMLElement {
   protected slots = new Map<string, Node[]>();
   /** Children the page put in that are not slots: kept after the element's own tree. */
   protected extra: Node[] = [];
-  private slotsTaken = false;
   private queued = false;
   private applied = new WeakMap<HTMLElement, string[]>();
   private unsub?: () => void;
@@ -47,8 +46,7 @@ export abstract class AltaElement extends HTMLElement {
 
   connectedCallback() {
     this.dataset.aui = this.component;
-    // The page's children are taken once: moved elsewhere and connected again, what is inside is the element's own.
-    if (!this.slotsTaken) { this.slotsTaken = true; this.takeSlots(); }
+    if (!this.connected) this.takeSlots();
     this.connected = true;
     this.listen();
     this.onConnect();

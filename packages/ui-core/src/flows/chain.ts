@@ -30,9 +30,6 @@ export interface ChainStep {
   /** The guide's line at the top of the step. */
   why?: Text;
   hint?: Text;
-  /** The verb on the button that does its run, and its one sentence in a brief view (the quest step's `cta`, `lead`). */
-  cta?: Text;
-  lead?: Text;
   done?: boolean;
   skipped?: boolean;
   optional?: boolean;
@@ -130,7 +127,7 @@ export const chainMachine: Machine<ChainS, ChainE, never, { steps?: ChainStep[] 
 
 /** A quest step as content/branches.json and the pack standard write it (the fields the chain reads). */
 export interface QuestStepLike {
-  id: string; kind?: string; title: Text; hint?: Text; why?: Text; optional?: boolean; cta?: Text; lead?: Text;
+  id: string; kind?: string; title: Text; hint?: Text; why?: Text; optional?: boolean;
   run?: { do: string; args?: Record<string, unknown> }; check?: { type: string; [k: string]: unknown };
   choices?: unknown[]; inputs?: unknown[]; saves?: string;
   when?: { answer: string; equals?: unknown; in?: unknown[] };
@@ -165,7 +162,7 @@ export function chainSteps(steps: QuestStepLike[], o: { answers?: Record<string,
     const value = s.saves ? answers[s.saves] : undefined;
     const kind = kindOf(s);
     return {
-      id: s.id, title: s.title, kind, why: s.why, hint: s.hint, optional: s.optional, ...(s.cta ? { cta: s.cta } : {}), ...(s.lead ? { lead: s.lead } : {}),
+      id: s.id, title: s.title, kind, why: s.why, hint: s.hint, optional: s.optional,
       proof: kind === "value" || (s.check?.type === "seen") ? "word" : "machine",
       done: o.done?.includes(s.id) ?? false,
       ...(value !== undefined ? { value: o.label ? o.label(s, value) : String(value) } : {}),

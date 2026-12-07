@@ -17,8 +17,6 @@
           "id": "fresh-start", "kind": "action", "host": "local",
           "title": { "en": "Set the previous install aside", "fr": "Mets l'ancienne installation de côté" },
           "hint": { "en": "The card lists what moves, where it goes and what stays. Nothing is deleted", "fr": "La carte liste ce qui part, où ça va et ce qui reste. Rien n'est effacé" },
-          "cta": { "en": "Start clean", "fr": "Repartir de zéro" },
-          "lead": { "en": "Back up and set aside your current install. Nothing is deleted, and one command puts it back.", "fr": "Sauvegarde et mets de côté ton installation actuelle. Rien n'est effacé, et une commande la remet en place." },
           "run": { "do": "setup.fresh-start", "args": {} },
           "check": { "type": "fresh" }
         }

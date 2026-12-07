@@ -2277,10 +2277,6 @@
         "en": "You can skip it",
         "fr": "Tu peux le passer"
        },
-       "lead": {
-        "en": "A short film: who I am, and what we will build together.",
-        "fr": "Un court film : qui je suis, et ce qu'on va construire ensemble."
-       },
        "check": {
         "type": "seen",
         "key": "trailer"
@@ -2298,14 +2294,6 @@
        "hint": {
         "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: the game never sees it",
         "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : le jeu ne le voit jamais"
-       },
-       "cta": {
-        "en": "Install the tools",
-        "fr": "Installer les outils"
-       },
-       "lead": {
-        "en": "Homebrew, Git, Python and Node: the tools everything else needs.",
-        "fr": "Homebrew, Git, Python et Node : les outils dont tout le reste a besoin."
        },
        "run": {
         "do": "setup.base",
@@ -2328,14 +2316,6 @@
        "hint": {
         "en": "The apps, the command line tools and folders your Daemon lives with. Nothing to type",
         "fr": "Les apps, les outils en ligne de commande et les dossiers de ton Daemon. Rien à taper"
-       },
-       "cta": {
-        "en": "Bring them in",
-        "fr": "Les installer"
-       },
-       "lead": {
-        "en": "OpenClaw, the program it lives in, and the tools it works with.",
-        "fr": "OpenClaw, le programme où il vit, et les outils avec lesquels il travaille."
        },
        "run": {
         "do": "setup.alta-apply",
@@ -2406,10 +2386,6 @@
        ],
        "saves": "answers.wake.mind",
        "hint": null,
-       "lead": {
-        "en": "The model that thinks for it. You can change it later.",
-        "fr": "Le modèle qui pense pour lui. Tu pourras en changer plus tard."
-       },
        "ask": null
       },
       {
@@ -2422,10 +2398,6 @@
        "hint": {
         "en": "You sign in in your own browser, with your own account",
         "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
-       },
-       "lead": {
-        "en": "In your own browser, with your own account. This page never sees your password.",
-        "fr": "Dans ton propre navigateur, avec ton propre compte. Cette page ne voit jamais ton mot de passe."
        },
        "when": {
         "answer": "answers.wake.mind",
@@ -2456,14 +2428,6 @@
         "en": "OpenClaw then thinks with your own account",
         "fr": "OpenClaw pense alors avec ton propre compte"
        },
-       "cta": {
-        "en": "Connect",
-        "fr": "Brancher"
-       },
-       "lead": {
-        "en": "OpenClaw thinks with your Claude subscription.",
-        "fr": "OpenClaw réfléchit avec ton abonnement Claude."
-       },
        "when": {
         "answer": "answers.wake.mind",
         "equals": "claude"
@@ -2489,10 +2453,6 @@
        "hint": {
         "en": "You sign in in your own browser, with your own account",
         "fr": "Tu te connectes dans ton propre navigateur, avec ton compte"
-       },
-       "lead": {
-        "en": "In your own browser, with your own account. This page never sees your password.",
-        "fr": "Dans ton propre navigateur, avec ton propre compte. Cette page ne voit jamais ton mot de passe."
        },
        "when": {
         "answer": "answers.wake.mind",
@@ -2523,14 +2483,6 @@
         "en": "OpenClaw then thinks with your own account",
         "fr": "OpenClaw pense alors avec ton propre compte"
        },
-       "cta": {
-        "en": "Connect",
-        "fr": "Brancher"
-       },
-       "lead": {
-        "en": "OpenClaw thinks with your ChatGPT subscription.",
-        "fr": "OpenClaw réfléchit avec ton abonnement ChatGPT."
-       },
        "when": {
         "answer": "answers.wake.mind",
         "equals": "codex"
@@ -2556,14 +2508,6 @@
        "hint": {
         "en": "Ollama and a model on this machine: everything stays with you",
         "fr": "Ollama et un modèle sur cette machine : tout reste chez toi"
-       },
-       "cta": {
-        "en": "Download it",
-        "fr": "Le télécharger"
-       },
-       "lead": {
-        "en": "A model that runs on this Mac: nothing leaves it.",
-        "fr": "Un modèle qui tourne sur ce Mac : rien n'en sort."
        },
        "resources": {
         "memory": "16Gi",
@@ -2597,14 +2541,6 @@
         "en": "Its main agent, the service that keeps it running, and local transcription",
         "fr": "Son agent principal, le service qui le fait tourner, et la transcription locale"
        },
-       "cta": {
-        "en": "Finish",
-        "fr": "Terminer"
-       },
-       "lead": {
-        "en": "Its memory and its settings, so it can think from now on.",
-        "fr": "Sa mémoire et ses réglages, pour qu'il puisse réfléchir dès maintenant."
-       },
        "run": {
         "do": "setup.alta-apply",
         "args": {
@@ -2634,14 +2570,6 @@
        "hint": {
         "en": "The name goes into OpenClaw's settings",
         "fr": "Le nom va dans les réglages d'OpenClaw"
-       },
-       "cta": {
-        "en": "Give this name",
-        "fr": "Donner ce nom"
-       },
-       "lead": {
-        "en": "The name it answers to, everywhere.",
-        "fr": "Le nom auquel il répond, partout."
        },
        "ask": null,
        "inputs": [
