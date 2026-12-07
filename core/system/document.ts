@@ -1,0 +1,416 @@
+// The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per
+// object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The game, the
+// Company app and the command line read it; an interface never computes a state, it shows the document's.
+// This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14
+// to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server
+// builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
+
+import { CHART_ID } from "../charts/catalog";
+import { CONDITION_REASONS, type ConditionReason, type ConditionState } from "../charts/conditions";
+import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
+import { isVersion } from "../charts/semver";
+
+export const SYSTEM_FORMAT = "alta.system/1";
+
+// ---------------------------------------------------------------- closed lists
+
+export const SYNC_STATUSES = ["synced", "out-of-sync", "unknown"] as const;
+export type SyncStatus = (typeof SYNC_STATUSES)[number];
+
+export const HEALTH_STATUSES = ["healthy", "progressing", "degraded", "missing", "unknown"] as const;
+export type HealthStatus = (typeof HEALTH_STATUSES)[number];
+
+/** The machine's repair policy (RFC 0004 §5a): `auto` when `system.toml` says nothing. */
+export const REPAIR_POLICIES = ["auto", "ask"] as const;
+export type RepairPolicy = (typeof REPAIR_POLICIES)[number];
+export const DEFAULT_REPAIR_POLICY: RepairPolicy = "auto";
+
+export const OBJECT_KINDS = ["agent", "skill", "automation", "connection", "proof"] as const;
+export type ObjectKind = (typeof OBJECT_KINDS)[number];
+
+/** What `observe` can return with no owner label (RFC 0004 §3): shown, never repaired nor deleted. */
+export const OUTSIDE_KINDS = ["agent", "skill", "automation"] as const;
+export type OutsideKind = (typeof OUTSIDE_KINDS)[number];
+
+/** What a todo needs (RFC 0004 §5b): the three cases that are always a request, even under `auto`. */
+export const TODO_NEEDS = ["person", "money", "data"] as const;
+export type TodoNeed = (typeof TODO_NEEDS)[number];
+
+/** The reasons of a difference (RFC 0004 §2, "Reason (new)"). */
+export const SYNC_REASONS = ["ObjectMissing", "ObjectModified", "ObjectExtra", "PartDrift", "NotObserved"] as const;
+export type SyncReason = (typeof SYNC_REASONS)[number];
+
+/** Every reason the document may carry: the closed list of alta-chart §14 and the reasons of a difference. */
+export const SYSTEM_REASONS: readonly Reason[] = [...CONDITION_REASONS, ...SYNC_REASONS];
+export type Reason = ConditionReason | SyncReason;
+
+/**
+ * What a proof object's local id starts with: the proof's role (`alive/<id>`, `ready/<n>`, `installed/<n>`, n from
+ * 1 in the chart's order) or `part/<part id>`, a part read by its `check` mode. Only a part has a sync axis.
+ */
+export const PROOF_ROLES = ["alive", "ready", "installed", "part"] as const;
+export type ProofRole = (typeof PROOF_ROLES)[number];
+
+/** The `result` of a journal line (`actions.jsonl`, alta-chart §13, RFC 0004 §5g). */
+export const REPAIR_RESULTS = ["ran", "failed", "fixed", "asked", "gave-up", "paused", "todo", "told"] as const;
+export type RepairResult = (typeof REPAIR_RESULTS)[number];
+
+// ---------------------------------------------------------------- shapes
+
+/** Words in English and French. */
+export type Text = { en: string; fr: string };
+
+/** The one state shape (RFC 0004 §2), for the game, the Company app and the command line. */
+export type State =
+  | { type: "sync"; status: SyncStatus; reason?: Reason; message?: string; since: string }
+  | { type: "health"; status: HealthStatus; reason?: Reason; message?: string; since: string };
+export type SyncState = Extract<State, { type: "sync" }>;
+export type HealthState = Extract<State, { type: "health" }>;
+
+/** The two axes of an object flattened (RFC 0004 §4): reason, message and since of the axis that is not fine. */
+export interface ObjectState {
+  sync?: SyncStatus;
+  health: HealthStatus;
+  reason?: Reason;
+  message?: string;
+  since: string;
+}
+
+/** A compared field (present or not, `on` or `off`, a version): never a value, a file, a secret, an account or a model. */
+export type Compared = boolean | string;
+
+export interface LastRun { at: string; ok: boolean | "unknown" }
+export interface LastRepair { at: string; repair: string; kind: RepairKind; result: RepairResult }
+
+export interface SystemObject extends ObjectState {
+  kind: ObjectKind;
+  /** `<target>/<chart>/<kind>/<local id>`: unique across machines. */
+  id: string;
+  title: Text;
+  wanted?: Compared;
+  seen?: Compared;
+  lastRun?: LastRun;
+  /** When this object was last read. */
+  readAt?: string;
+  /** The chart's repairs that can be tried for it. */
+  repairs?: string[];
+  lastRepair?: LastRepair;
+}
+
+export interface SystemRelease {
+  chart: string;
+  version: string;
+  revision: number;
+  pinned?: true;
+  /** The revision the runtime's objects carry, when it is not `revision`. */
+  observedRevision?: number;
+  /** The machine this release is on (the document's, today). */
+  target: string;
+  /** The worst of its objects' (`rollUp`). */
+  sync: SyncStatus;
+  health: HealthStatus;
+  objects: SystemObject[];
+}
+
+export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
+
+export interface Todo { chart: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+
+export interface SystemDocument {
+  format: typeof SYSTEM_FORMAT;
+  /** When it was computed. */
+  at: string;
+  /** The machine's name. */
+  target: string;
+  repair: RepairPolicy;
+  releases: SystemRelease[];
+  outside?: OutsideObject[];
+  todo: Todo[];
+}
+
+/** A document with nothing installed yet. */
+export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY): SystemDocument =>
+  ({ format: SYSTEM_FORMAT, at, target, repair, releases: [], todo: [] });
+
+// ---------------------------------------------------------------- the conditions of alta-chart §14 → health
+
+/** The table of RFC 0004 §2: the ten condition states stay what an install uses; health is derived from them. */
+export const CONDITION_HEALTH: Readonly<Record<ConditionState, HealthStatus>> = {
+  Ready: "healthy",
+  Planned: "progressing", Running: "progressing", Repairing: "progressing", NeedsInput: "progressing", Blocked: "progressing",
+  Drifted: "degraded", Failed: "degraded",
+  Unknown: "unknown", Unsupported: "unknown",
+};
+export const healthOf = (state: ConditionState): HealthStatus => CONDITION_HEALTH[state];
+
+// ---------------------------------------------------------------- roll-up
+
+/** The orders of the roll-up (RFC 0004 §2): the first that appears wins. */
+export const SYNC_WORST_FIRST: readonly SyncStatus[] = ["out-of-sync", "unknown", "synced"];
+export const HEALTH_WORST_FIRST: readonly HealthStatus[] = ["degraded", "missing", "progressing", "unknown", "healthy"];
+
+/** The worst of several sync statuses; `unknown` when there are none (nothing was read). */
+export function worstSync(list: readonly (SyncStatus | undefined)[]): SyncStatus {
+  return SYNC_WORST_FIRST.find(s => list.includes(s)) ?? "unknown";
+}
+/** The worst of several health statuses; `unknown` when there are none (nothing was read). */
+export function worstHealth(list: readonly (HealthStatus | undefined)[]): HealthStatus {
+  return HEALTH_WORST_FIRST.find(s => list.includes(s)) ?? "unknown";
+}
+
+/**
+ * A release's axes: the worst of its objects'. An object with no sync (an `alive` or `ready` proof) counts for health
+ * only. An `observedRevision` lower than `revision` (an upgrade or a rollback under way) counts as `progressing`.
+ */
+export function rollUp(release: Pick<SystemRelease, "revision" | "observedRevision"> & { objects: readonly Pick<SystemObject, "sync" | "health">[] }): { sync: SyncStatus; health: HealthStatus } {
+  const moving = release.observedRevision !== undefined && release.observedRevision < release.revision;
+  return {
+    sync: worstSync(release.objects.map(o => o.sync)),
+    health: worstHealth([...release.objects.map(o => o.health), ...(moving ? ["progressing" as const] : [])]),
+  };
+}
+
+/** A release with its axes computed from its objects. */
+export function withAxes<R extends Omit<SystemRelease, "sync" | "health">>(release: R): R & { sync: SyncStatus; health: HealthStatus } {
+  return { ...release, ...rollUp(release) };
+}
+
+const syncFine = (s: SyncState | undefined) => !s || s.status === "synced";
+const healthFine = (h: HealthState) => h.status === "healthy";
+
+/**
+ * The two states of an object flattened into its fields (RFC 0004 §4): `sync` and `health` are the two statuses;
+ * `reason`, `message` and `since` are those of the axis that is not fine, health first when both are not. When both
+ * are fine, `since` is the later of the two (when the object last changed).
+ */
+export function objectState(sync: SyncState | undefined, health: HealthState): ObjectState {
+  const from: State = !healthFine(health) ? health : !syncFine(sync) ? sync! : (sync && Date.parse(sync.since) > Date.parse(health.since) ? sync : health);
+  return {
+    ...(sync ? { sync: sync.status } : {}),
+    health: health.status,
+    ...(from.reason ? { reason: from.reason } : {}),
+    ...(from.message ? { message: from.message } : {}),
+    since: from.since,
+  };
+}
+
+// ---------------------------------------------------------------- object ids
+
+/** A machine's name (RFC 0004 §8, the grammar of alta-runtime §3.1). */
+export const TARGET_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** One segment of a local id: an agent id, an automation key, a skill id, a need id, a proof id or number. */
+const LOCAL_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+
+/** `<target>/<chart>/<kind>/<local id>`. A proof's local id is `<role>/<id>` (`proofLocalId`). */
+export function objectId(target: string, chart: string, kind: ObjectKind, local: string): string {
+  return `${target}/${chart}/${kind}/${local}`;
+}
+/** The local id of a proof object: `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`. */
+export const proofLocalId = (role: ProofRole, id: string | number) => `${role}/${id}`;
+
+export interface ObjectIdParts { target: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
+
+/** The parts of an object id, or null when it does not follow the grammar. */
+export function parseObjectId(id: unknown): ObjectIdParts | null {
+  if (typeof id !== "string") return null;
+  const [target, chart, kind, ...rest] = id.split("/");
+  if (!TARGET_ID.test(target ?? "") || !CHART_ID.test(chart ?? "") || !(OBJECT_KINDS as readonly string[]).includes(kind ?? "")) return null;
+  if (!rest.length || !rest.every(s => LOCAL_SEGMENT.test(s))) return null;
+  if (kind === "proof") {
+    if (rest.length !== 2 || !(PROOF_ROLES as readonly string[]).includes(rest[0])) return null;
+    if ((rest[0] === "ready" || rest[0] === "installed") && !/^[1-9][0-9]{0,3}$/.test(rest[1])) return null;
+    return { target, chart, kind, local: rest.join("/"), role: rest[0] as ProofRole };
+  }
+  if (rest.length !== 1) return null;
+  return { target, chart, kind: kind as ObjectKind, local: rest[0] };
+}
+
+/** Whether an object has a sync axis: every kind, except a proof that is not a part's (`alive`, `ready`, `installed`). */
+export const hasSync = (kind: ObjectKind, role?: ProofRole) => kind !== "proof" || role === "part";
+
+// ---------------------------------------------------------------- todo steps
+
+/**
+ * A step id of `chartToQuests` a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
+ * `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` and `ready-<n>`.
+ */
+export const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$/;
+export const isTodoStep = (s: unknown): s is string => typeof s === "string" && TODO_STEP.test(s);
+
+// ---------------------------------------------------------------- checkSystem
+
+/** One problem of a document; `rule` is a rule id `system.*` (RFC 0004, "Rules"). */
+export interface SystemProblem { rule: SystemRule; field: string; msg: string }
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff"] as const;
+export type SystemRule = (typeof SYSTEM_RULES)[number];
+export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
+
+const KEYS = {
+  document: ["format", "at", "target", "repair", "releases", "outside", "todo"],
+  release: ["chart", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
+  object: ["kind", "id", "title", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
+  lastRun: ["at", "ok"],
+  lastRepair: ["at", "repair", "kind", "result"],
+  outside: ["kind", "id", "name"],
+  todo: ["chart", "step", "title", "why", "needs"],
+  text: ["en", "fr"],
+} as const;
+
+const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
+/** A compared field: true or false, or one short word (`on`, `off`, a version). */
+const COMPARED = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+const MESSAGE_MAX = 200;
+const OUTSIDE_ID_MAX = 128;
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
+const isRevision = (x: unknown) => Number.isInteger(x) && (x as number) >= 1;
+const inList = (list: readonly string[], x: unknown) => typeof x === "string" && list.includes(x);
+const isText = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
+const isCompared = (x: unknown) => typeof x === "boolean" || (typeof x === "string" && COMPARED.test(x));
+
+/** Every problem of a document (empty = valid). The server never serves a document that has one. */
+export function systemProblems(doc: unknown): SystemProblem[] {
+  const out: SystemProblem[] = [];
+  const say = (rule: SystemRule, field: string, msg: string) => out.push({ rule, field, msg });
+  const keys = (o: Record<string, unknown>, allowed: readonly string[], at: string) => {
+    for (const k of Object.keys(o)) if (!allowed.includes(k)) say("system.key", at ? `${at}.${k}` : k, "unknown key");
+  };
+  const text = (t: unknown, at: string) => {
+    if (!isText(t)) { say("system.format", at, "words in English and French ({ en, fr })"); return; }
+    keys(t as Record<string, unknown>, KEYS.text, at);
+  };
+  const date = (x: unknown, at: string) => { if (!isDate(x)) say("system.format", at, "an ISO date"); };
+  const reason = (x: unknown, at: string) => { if (x !== undefined && !inList(SYSTEM_REASONS, x)) say("system.status", at, `${String(x)} is not a known reason`); };
+  const message = (x: unknown, at: string) => {
+    if (x !== undefined && (typeof x !== "string" || !x.trim() || x.length > MESSAGE_MAX || /[\r\n]/.test(x))) say("system.format", at, `one short line (${MESSAGE_MAX} characters at most)`);
+  };
+
+  if (!isObj(doc)) { say("system.format", "", `a document ${SYSTEM_FORMAT} is an object`); return out; }
+  keys(doc, KEYS.document, "");
+  if (doc.format !== SYSTEM_FORMAT) say("system.format", "format", SYSTEM_FORMAT);
+  date(doc.at, "at");
+  if (typeof doc.target !== "string" || !TARGET_ID.test(doc.target)) say("system.id", "target", "a machine's name: a lower-case letter, then letters, digits or -, 32 at most");
+  if (!inList(REPAIR_POLICIES, doc.repair)) say("system.status", "repair", REPAIR_POLICIES.join(" or "));
+
+  const ids = new Set<string>();
+  const charts = new Set<string>();
+  if (!Array.isArray(doc.releases)) say("system.format", "releases", "a list");
+  else doc.releases.forEach((r, i) => {
+    const at = `releases[${i}]`;
+    if (!isObj(r)) { say("system.format", at, "an object"); return; }
+    keys(r, KEYS.release, at);
+    const chartOk = typeof r.chart === "string" && CHART_ID.test(r.chart);
+    if (!chartOk) say("system.format", `${at}.chart`, "a chart id");
+    const targetOk = typeof r.target === "string" && TARGET_ID.test(r.target);
+    if (!targetOk) say("system.id", `${at}.target`, "a machine's name");
+    if (chartOk && targetOk) {
+      const key = `${r.target}/${r.chart}`;
+      if (charts.has(key)) say("system.id", `${at}.chart`, `${r.chart} is listed twice on ${r.target}`);
+      charts.add(key);
+    }
+    if (!isVersion(r.version)) say("system.format", `${at}.version`, "a version (semver)");
+    if (!isRevision(r.revision)) say("system.format", `${at}.revision`, "a revision: an integer from 1");
+    if (r.pinned !== undefined && r.pinned !== true) say("system.format", `${at}.pinned`, "true, or left out");
+    if (r.observedRevision !== undefined) {
+      if (!isRevision(r.observedRevision)) say("system.format", `${at}.observedRevision`, "a revision: an integer from 1");
+      else if (r.observedRevision === r.revision) say("system.format", `${at}.observedRevision`, "left out when it is the release's revision");
+    }
+    const syncOk = inList(SYNC_STATUSES, r.sync);
+    const healthOk = inList(HEALTH_STATUSES, r.health);
+    if (!syncOk) say("system.status", `${at}.sync`, SYNC_STATUSES.join(", "));
+    if (!healthOk) say("system.status", `${at}.health`, HEALTH_STATUSES.join(", "));
+    if (!Array.isArray(r.objects)) { say("system.format", `${at}.objects`, "a list"); return; }
+
+    const good: Pick<SystemObject, "sync" | "health">[] = [];
+    r.objects.forEach((o, j) => {
+      const oat = `${at}.objects[${j}]`;
+      if (!isObj(o)) { say("system.format", oat, "an object"); return; }
+      keys(o, KEYS.object, oat);
+      const kindOk = inList(OBJECT_KINDS, o.kind);
+      if (!kindOk) say("system.status", `${oat}.kind`, OBJECT_KINDS.join(", "));
+      const parts = parseObjectId(o.id);
+      if (!parts) say("system.id", `${oat}.id`, "<target>/<chart>/<kind>/<local id> (a proof: <kind>/<alive|ready|installed|part>/<id>)");
+      else {
+        if (parts.target !== r.target || parts.chart !== r.chart) say("system.id", `${oat}.id`, `starts with its release's ${String(r.target)}/${String(r.chart)}`);
+        if (kindOk && parts.kind !== o.kind) say("system.id", `${oat}.id`, `names the kind ${parts.kind}, the object is ${String(o.kind)}`);
+        if (ids.has(String(o.id))) say("system.id", `${oat}.id`, `${String(o.id)} appears twice`);
+        ids.add(String(o.id));
+      }
+      text(o.title, `${oat}.title`);
+      const withSync = kindOk && hasSync(o.kind as ObjectKind, parts?.role);
+      if (o.sync === undefined) { if (withSync) say("system.status", `${oat}.sync`, `a ${String(o.kind)} has a sync: ${SYNC_STATUSES.join(", ")}`); }
+      else if (!inList(SYNC_STATUSES, o.sync)) say("system.status", `${oat}.sync`, SYNC_STATUSES.join(", "));
+      else if (kindOk && !withSync) say("system.status", `${oat}.sync`, `an ${parts?.role ?? "alive"} proof has no sync: leave it out`);
+      if (!inList(HEALTH_STATUSES, o.health)) say("system.status", `${oat}.health`, HEALTH_STATUSES.join(", "));
+      else good.push({ sync: inList(SYNC_STATUSES, o.sync) ? o.sync as SyncStatus : undefined, health: o.health as HealthStatus });
+      reason(o.reason, `${oat}.reason`);
+      message(o.message, `${oat}.message`);
+      date(o.since, `${oat}.since`);
+      for (const side of ["wanted", "seen"] as const) if (o[side] !== undefined && !isCompared(o[side])) say("system.format", `${oat}.${side}`, "a compared field: true, false or one short word (on, off, a version)");
+      if (o.sync === "synced" && (o.wanted !== undefined || o.seen !== undefined) && o.wanted !== o.seen) say("system.diff", `${oat}.seen`, "a synced object has what was wanted: wanted and seen are the same");
+      if (o.lastRun !== undefined) {
+        if (!isObj(o.lastRun)) say("system.format", `${oat}.lastRun`, "{ at, ok }");
+        else {
+          keys(o.lastRun, KEYS.lastRun, `${oat}.lastRun`);
+          date(o.lastRun.at, `${oat}.lastRun.at`);
+          if (typeof o.lastRun.ok !== "boolean" && o.lastRun.ok !== "unknown") say("system.status", `${oat}.lastRun.ok`, "true, false or unknown");
+        }
+      }
+      if (o.readAt !== undefined) date(o.readAt, `${oat}.readAt`);
+      if (o.repairs !== undefined && (!Array.isArray(o.repairs) || !o.repairs.every(x => typeof x === "string" && REPAIR_ID.test(x)))) say("system.format", `${oat}.repairs`, "a list of the chart's repair ids");
+      if (o.lastRepair !== undefined) {
+        const l = o.lastRepair;
+        if (!isObj(l)) say("system.format", `${oat}.lastRepair`, "{ at, repair, kind, result }");
+        else {
+          keys(l, KEYS.lastRepair, `${oat}.lastRepair`);
+          date(l.at, `${oat}.lastRepair.at`);
+          if (typeof l.repair !== "string" || !REPAIR_ID.test(l.repair)) say("system.format", `${oat}.lastRepair.repair`, "a repair id of the chart");
+          if (!inList(REPAIR_KIND_IDS, l.kind)) say("system.status", `${oat}.lastRepair.kind`, `a repair kind (${REPAIR_KIND_IDS.join(", ")})`);
+          if (!inList(REPAIR_RESULTS, l.result)) say("system.status", `${oat}.lastRepair.result`, REPAIR_RESULTS.join(", "));
+        }
+      }
+    });
+    if (syncOk && healthOk && good.length === r.objects.length && isRevision(r.revision)) {
+      const want = rollUp({ revision: r.revision as number, observedRevision: isRevision(r.observedRevision) ? r.observedRevision as number : undefined, objects: good });
+      if (want.sync !== r.sync) say("system.status", `${at}.sync`, `the worst of its objects': ${want.sync}`);
+      if (want.health !== r.health) say("system.status", `${at}.health`, `the worst of its objects': ${want.health}`);
+    }
+  });
+
+  if (doc.outside !== undefined) {
+    if (!Array.isArray(doc.outside)) say("system.format", "outside", "a list");
+    else doc.outside.forEach((x, i) => {
+      const at = `outside[${i}]`;
+      if (!isObj(x)) { say("system.format", at, "an object"); return; }
+      keys(x, KEYS.outside, at);
+      if (!inList(OUTSIDE_KINDS, x.kind)) say("system.status", `${at}.kind`, OUTSIDE_KINDS.join(", "));
+      if (typeof x.id !== "string" || !x.id.trim() || x.id.length > OUTSIDE_ID_MAX) say("system.format", `${at}.id`, "the runtime's id of the object");
+      if (x.name !== undefined && (typeof x.name !== "string" || !x.name.trim() || x.name.length > OUTSIDE_ID_MAX)) say("system.format", `${at}.name`, "a short name");
+    });
+  }
+
+  const steps = new Set<string>();
+  if (!Array.isArray(doc.todo)) say("system.format", "todo", "a list");
+  else doc.todo.forEach((t, i) => {
+    const at = `todo[${i}]`;
+    if (!isObj(t)) { say("system.format", at, "an object"); return; }
+    keys(t, KEYS.todo, at);
+    if (typeof t.chart !== "string" || !CHART_ID.test(t.chart)) say("system.format", `${at}.chart`, "a chart id");
+    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install quest: need-, value-, part-, signin-<id> or ready-<n>");
+    else {
+      const key = `${String(t.chart)}/${t.step}`;
+      if (steps.has(key)) say("system.todo-step", `${at}.step`, `${key} is listed twice: one todo per chart and step`);
+      steps.add(key);
+    }
+    text(t.title, `${at}.title`);
+    if (!inList(SYSTEM_REASONS, t.why)) say("system.status", `${at}.why`, `${String(t.why)} is not a known reason`);
+    if (!inList(TODO_NEEDS, t.needs)) say("system.status", `${at}.needs`, TODO_NEEDS.join(", "));
+  });
+  return out;
+}
+
+/** Problems of a document, one line each (empty = valid), as `checkGrants` for a grants file. */
+export function checkSystem(doc: unknown): string[] {
+  return systemProblems(doc).map(formatSystemProblem);
+}
