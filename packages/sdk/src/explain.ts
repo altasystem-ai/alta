@@ -29,7 +29,7 @@ const GUIDES: Record<string, string> = {
   game: "docs/standards/alta-game-0.3.md", quests: "docs/standards/alta-game-0.3.md", onboarding: "docs/standards/alta-onboarding-0.3.md",
   cinematics: "docs/standards/alta-cinematics-0.1.md", universe: "docs/standards/alta-universe-0.1.md", "universe-folder": "docs/standards/alta-universe-0.1.md",
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
-  index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md",
+  index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
   platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", missions: "docs/standards/missions.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md",
 };
@@ -321,6 +321,10 @@ const CHART_RULES: Rule[] = [
     guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : GUIDES.chart,
   })],
 ];
+/** A state document's problems end with their rule: "<field>: <message> (system.<rule>)", "document" for the whole (core/system/document.ts). */
+const SYSTEM_RULES: Rule[] = [
+  [/^(\S*): .* \((system\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
+];
 const COMMON_RULES: Rule[] = [
   [/^not found: /, (_, c) => ({ field: c.base, rule: "file.found" })],
   [/^not JSON: /, (_, c) => ({ field: c.base, rule: "file.json" })],
@@ -337,7 +341,7 @@ const COMMON_RULES: Rule[] = [
 
 const TABLES: Record<string, Rule[]> = {
   game: QUEST_RULES, quests: QUEST_RULES, onboarding: ONBOARDING_RULES, cinematics: CINEMATICS_RULES, universe: PACK_RULES, "universe-folder": PACK_RULES,
-  chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, unknown: [],
+  chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, unknown: [],
 };
 
 function locate(kind: string, message: string, c: Ctx): Hit & { guide: string } {

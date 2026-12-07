@@ -1,0 +1,242 @@
+# alta.system/1: the state of a machine
+
+Code: `core/system/document.ts` (the types, the closed lists, the table from the conditions to health, the roll-up,
+the object ids, `systemProblems` and `checkSystem`), `packages/sdk/src/schemas.ts` (the JSON Schema
+`docs/standards/schemas/alta.system.schema.json`). Tests: `tests/system-document.test.ts`, `tests/system-lint.test.ts`.
+Example: `examples/system/system.json`.
+
+Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
+and is announced in the changelog.
+
+A chart and its release record say what is **wanted** on a machine. This document says what is **seen**: per
+installed chart and per object, on two axes, **sync** (does what is seen match what the release wants?) and
+**health** (does it work?), and what is left to do. There is one document per machine. The game, the Company app and
+the command line read it; an interface never computes a state, it shows the document's.
+
+It follows Argo CD for the two axes and their words, and Kubernetes for the state of an object (`status`, `reason`,
+`message`, a time) and for the observed revision (`observedGeneration`). It borrows no API per kind of object, no
+database and no history: the document is the present; the past is the repairs journal and the release history
+([alta-chart-0.1](alta-chart-0.1.md) §13 and §14).
+
+The machine's server builds it from the release records, the guard's readings and the runtime's answer to `observe`
+([alta-runtime-0.1](alta-runtime-0.1.md) §3.2). It never serves a document that `checkSystem` refuses.
+
+## 1. The document
+
+```json
+{ "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
+  "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `format` | yes | exactly `alta.system/1` |
+| `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
+| `target` | yes | the machine's name (section 5) |
+| `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13) |
+| `releases` | yes | one entry per installed chart (section 3), possibly empty |
+| `outside` | no | what the runtime holds with no owner label (section 7) |
+| `todo` | yes | what is left to do (section 6), possibly empty |
+
+No other key (rule `system.key`, on every object of the document). The whole example is
+`examples/system/system.json`: one chart, an automation turned off by hand, a
+chat channel whose sign-in expired, two todos and one agent outside any chart.
+
+## 2. The two axes
+
+### The one state shape
+
+The game, the Company app and the command line say a state with one shape:
+
+```
+State { type: "sync" | "health", status, reason?: Reason, message?: string, since: ISO date }
+```
+
+`reason` is one word of the closed list below; `message` is one short plain line with no secret, account or model
+name; `since` is when `status` last changed, not when it was last read.
+
+| Axis | Question | Status (closed) | Meaning |
+|---|---|---|---|
+| `sync` | does what is seen match what is wanted? | `synced` | what the runtime holds is what the release record asks for |
+| | | `out-of-sync` | it differs: the object says what was wanted and what was seen |
+| | | `unknown` | it could not be read (the runtime answers `"unknown"`, or is down) |
+| `health` | does it work? | `healthy` | its proofs pass |
+| | | `progressing` | an install, an upgrade, a job or a repair runs, or a proof waits for its settle time |
+| | | `degraded` | a proof fails (after its `grace`), or the last apply failed |
+| | | `missing` | the object the release asks for is not there |
+| | | `unknown` | a proof answered `unverifiable`, or was never read |
+
+The two axes are independent: an automation can be installed as asked and broken (`synced`, `degraded`); an agent
+whose permissions were changed by hand is `out-of-sync` and `healthy`; an agent removed in the runtime is
+`out-of-sync` and `missing`.
+
+### From the conditions to health
+
+The ten condition states of [alta-chart-0.1](alta-chart-0.1.md) §14 stay what a part, a sign-in and a run use while
+an install goes on. Health is derived from them by one table (`CONDITION_HEALTH`, `healthOf`):
+
+| Condition | Health |
+|---|---|
+| `Ready` | `healthy` |
+| `Planned`, `Running`, `Repairing`, `NeedsInput`, `Blocked` | `progressing` |
+| `Drifted`, `Failed` | `degraded` |
+| `Unknown`, `Unsupported` | `unknown` |
+
+`Drifted` keeps its meaning (a proof fails after having passed); a difference with the release is `out-of-sync`.
+
+### Reasons
+
+A reason (`SYSTEM_REASONS`) is one of the closed list of alta-chart §14 (`CONDITION_REASONS`), or one of the five
+reasons of a difference (`SYNC_REASONS`):
+
+| Reason | When | Health |
+|---|---|---|
+| `ObjectMissing` | wanted, not seen | `missing` |
+| `ObjectModified` | seen, with a compared field that differs | from its proofs |
+| `ObjectExtra` | seen with this chart's owner label, wanted by no revision in place | from its proofs |
+| `PartDrift` | a part's `check` answers `drift` | from its proofs |
+| `NotObserved` | the runtime answered `"unknown"` for it: `sync` is `unknown`, never `synced` | from its proofs |
+
+The five reasons of a difference are a list of their own: they are not reasons of a condition, and the rule
+`condition.reason` of alta-chart §14 does not cover them.
+
+## 3. Releases
+
+| Field | Required | Rule |
+|---|---|---|
+| `chart` | yes | the chart's id |
+| `version` | yes | the installed version (semver), from the release record |
+| `revision` | yes | the release record's revision, an integer from 1 |
+| `pinned` | no | `true` when the release is pinned; absent otherwise |
+| `observedRevision` | no | the revision the runtime's objects carry, an integer from 1, **only** when it is not `revision` |
+| `target` | yes | the machine the release is on (section 5) |
+| `sync`, `health` | yes | the roll-up of its objects (below) |
+| `objects` | yes | what the release put on the machine (section 4), possibly empty |
+
+A chart is listed once per machine: two releases with the same `chart` and `target` are refused (`system.id`). A
+release's `target` is the document's today; it is not required to be, so that documents of several machines can be
+put side by side.
+
+**The roll-up** (`rollUp`, `withAxes`): a release's axes are the worst of its objects'.
+
+- `sync` in the order `out-of-sync`, `unknown`, `synced`. An object with no sync (an `alive`, `ready` or `installed`
+  proof) counts for health only.
+- `health` in the order `degraded`, `missing`, `progressing`, `unknown`, `healthy`.
+- With no object to count (an empty release, or no object with a sync), the axis is `unknown`: nothing was read.
+- An `observedRevision` lower than `revision` (an upgrade or a rollback under way, its objects still those of the
+  older revision) counts as one more `progressing` in health: a `degraded` or `missing` object still wins. A higher
+  one changes nothing in the roll-up.
+
+A release whose `sync` or `health` is not its roll-up is refused (`system.status`).
+
+## 4. Objects
+
+| Field | Required | Rule |
+|---|---|---|
+| `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
+| `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
+| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
+| `sync` | see below | `synced`, `out-of-sync` or `unknown` |
+| `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
+| `reason` | no | a reason (section 2) |
+| `message` | no | one line, 200 characters at most, not blank |
+| `since` | yes | when its status last changed, an ISO date and time |
+| `wanted`, `seen` | no | the compared field, as the release wants it and as the machine has it: `true`, `false`, or one short word (a letter or digit, then letters, digits, `.`, `_`, `+` or `-`, 64 at most: `on`, `off`, a version) |
+| `lastRun` | no | an automation's last run: `{ at: ISO date, ok: true \| false \| "unknown" }` |
+| `readAt` | no | when this object was last read, an ISO date and time |
+| `repairs` | no | the ids of the chart's repairs that can be tried for it |
+| `lastRepair` | no | its last line of the repairs journal: `{ at: ISO date, repair: <repair id>, kind: <repair kind>, result }`, `result` one of `ran`, `failed`, `fixed`, `asked`, `gave-up`, `paused`, `todo`, `told` |
+
+- **Which objects have a sync** (`hasSync`): every kind, except a proof that is not a part's. An `agent`, `skill`,
+  `automation`, `connection` and a `part/…` proof must have `sync`; an `alive/…`, `ready/…` or `installed/…` proof must
+  not (`system.status`).
+- **The state flattened** (`objectState`): an object carries the two states of section 2 in its fields. `sync` and
+  `health` are their two statuses; `reason`, `message` and `since` are those of the axis that is not fine, health
+  first when both are not. When both are fine, `since` is the later of the two (when the object last changed).
+- **What differs.** `wanted` and `seen` hold a compared field only (present or not, `on` or `off`, a version), never a
+  value of the release, a file's content, a secret, an account or a model name. On a `synced` object they are equal
+  when either is given (`system.diff`).
+
+## 5. Names and ids
+
+**The machine's name** (`target`, `TARGET_ID`): a lower-case letter, then lower-case letters, digits or `-`, 32
+characters at most (the grammar of a target, [alta-runtime-0.1](alta-runtime-0.1.md) §3.1). Never a serial number or
+a user name.
+
+**An object id** (`objectId`, `parseObjectId`) is `<target>/<chart>/<kind>/<local id>`: unique per machine, chart and
+object, so two documents can be put side by side with no clash.
+
+| Kind | Local id | Example |
+|---|---|---|
+| `agent` | the agent's id | `mac-mini/morning-brief/agent/brief` |
+| `automation` | the automation's key | `mac-mini/morning-brief/automation/morning-brief` |
+| `skill` | the skill's id | `mac-mini/notes/skill/summarize` |
+| `connection` | the need's id | `mac-mini/morning-brief/connection/channel` |
+| `proof` | `<role>/<id>` (`proofLocalId`): `alive/<proof id>`, `ready/<n>`, `installed/<n>` (n from 1, in the chart's order) or `part/<part id>`, a part read by its `check` mode | `mac-mini/morning-brief/proof/alive/ran`, `…/proof/ready/1`, `…/proof/part/schedule` |
+
+A segment of a local id is a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, 64 characters at most; `n`
+is 1 to 9999. An object's id must follow this grammar, start with its release's `target` and `chart`, name the
+object's own `kind`, and appear once in the document (`system.id`).
+
+## 6. `todo`
+
+```
+todo: [ { chart, step, title: Text, why: Reason, needs: "person" | "money" | "data" } ]
+```
+
+A todo is a step of the chart's own install quest to do again (`chartToQuests`, [alta-chart-0.1](alta-chart-0.1.md)
+§15): the same plan card, the same inputs, the same proof. Nothing new can be run through a todo.
+
+| Field | Rule |
+|---|---|
+| `chart` | the chart's id |
+| `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
+| `title` | what to do, in words, in English and French |
+| `why` | a reason (section 2) |
+| `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
+
+- One todo per chart and step: two objects of one part make one todo (`system.todo-step`).
+- A todo closes by itself when its cause is gone; it is never ticked by hand.
+
+## 7. `outside`
+
+What the runtime's `observe` returned with no chart's owner label: an agent made by hand in the runtime, for
+example. It has no state; reconciliation never repairs nor deletes it.
+
+| Field | Rule |
+|---|---|
+| `kind` | `agent`, `skill` or `automation` |
+| `id` | the runtime's id of it, 128 characters at most, not blank |
+| `name` | optional: its name, 128 characters at most, not blank |
+
+## 8. What the document holds, and never holds
+
+Chart ids, object ids and titles, statuses, an automation's last run, the machine's name, and the names of what runs
+outside any chart. Never a value of a release, a file's content, a secret, an account, an e-mail or a model name.
+
+## 9. Validator
+
+`systemProblems(doc)` returns the problems, `{ rule, field, msg }`, empty when the document is valid; `checkSystem(doc)`
+returns them as lines `<field>: <msg> (<rule>)`, as `checkGrants` does for a grants file. `alta lint` detects a
+document by its `format` and checks it with the same function.
+
+### Rules
+
+| Id | Says |
+|---|---|
+| `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
+| `system.key` | a key the document, a release, an object, `lastRun`, `lastRepair`, an `outside` entry, a todo or a text does not have |
+| `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
+| `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target and chart, names another kind, or appears twice; one chart listed twice on one target |
+| `system.todo-step` | a `step` that is not a generated step id, or one chart and step listed twice |
+| `system.diff` | a `synced` object whose `wanted` and `seen` differ |
+
+Each rule has its fix and its section on the errors page of the docs (`packages/sdk/src/rules.ts`).
+
+## 10. JSON Schema
+
+`docs/standards/schemas/alta.system.schema.json`, generated from the SDK (`alta schemas`), checks
+the shape of one document: the closed lists, the grammars, the required fields, and which objects have a sync. What
+needs more than one field (an id that starts with its release's target and chart, ids and todos listed once, a
+release's axes as the roll-up of its objects, `wanted` equal to `seen` on a synced object) is checked by
+`checkSystem` only: `alta lint` is the reference.

@@ -2,7 +2,7 @@
 // it means and how to fix it. The docs generate the errors page from this table (one anchor per id, never renamed),
 // and the CLI prints the fix and the page under each problem. Additive: explain() and Problem are unchanged.
 
-export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "mission" | "support" | "file";
+export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "system" | "mission" | "support" | "file";
 export interface RuleInfo {
   /** The id printed in brackets by `alta lint`, e.g. `step.kind`. */
   id: string;
@@ -406,6 +406,16 @@ export const RULES: readonly RuleInfo[] = [
     ["runtime.tools", "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.", "Map each Alta tool to the runtime's own unit or units (`\"fs.read\": \"read_file\"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`."],
     ["runtime.home", "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).", "Write `\"home\": \"~/.<runtime>\"`, and only if the runtime has named second installs, `\"profile\": { \"home\": \"~/.<runtime>-{profile}\", \"env\": \"<RUNTIME>_PROFILE\" }`."],
     ["runtime.unknown-key", "A key the manifest does not have.", "Remove it, or check its spelling."],
+  ]),
+  // The state of a machine (core/system/document.ts `systemProblems`, alta.system/1): the server writes it and never
+  // serves one that fails these rules; `alta lint` checks a saved copy.
+  ...rows("system", [
+    ["system.format", "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.", "Write the field as the table of the standard says: `\"format\": \"alta.system/1\"`, ISO dates, `{ \"en\": …, \"fr\": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`."],
+    ["system.key", "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.", "Remove it, or check its spelling against the standard's tables."],
+    ["system.status", "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.", "Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`)."],
+    ["system.id", "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.", "Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`)."],
+    ["system.todo-step", "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.", "Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo."],
+    ["system.diff", "A `synced` object whose `wanted` and `seen` differ.", "Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`."],
   ]),
 ];
 

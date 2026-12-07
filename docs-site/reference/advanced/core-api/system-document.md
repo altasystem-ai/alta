@@ -10,7 +10,7 @@ outline: [2,3]
 
 The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The game, the Company app and the command line read it; an interface never computes a state, it shows the document's. This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14 to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
 ## Exports
 

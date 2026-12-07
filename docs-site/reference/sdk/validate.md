@@ -39,7 +39,7 @@ Validates a document: its kind (detected unless given), its problems explained (
 function detect(doc: unknown): Kind | undefined
 ```
 
-The kind of a parsed JSON document, from its `schema` field; undefined when it is not a content file.
+The kind of a parsed JSON document, from its `schema` field (or `format`, for a kind that says so); undefined when it is not a content file.
 
 ### `withFragments` {#withfragments}
 

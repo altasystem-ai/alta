@@ -17,6 +17,7 @@ const STANDARDS = {
   cinematics: { en: "Cinematics", fr: "Cinématiques", page: "/reference/standards/cinematics" },
   universe: { en: "Universe", fr: "Univers", page: "/reference/standards/universe" },
   chart: { en: "Agent Charts", fr: "Agent Charts", page: "/reference/standards/chart" },
+  system: { en: "The state of a machine", fr: "L'état d'une machine", page: "/reference/advanced/specs/alta-system-1" },
 };
 const T = {
   en: { title: "Errors", lead: "Every problem `alta lint` can report. Each line of its output ends with the rule id in brackets, `[step.kind]`, and a link to its section here.", fix: "Fix", std: "Standard", read: "How to read a problem", how: "`alta lint` prints the file, the field, the validator's message and the rule, then how to fix it and the link to this page:", more: "When a step does something (`inputs`, `run`, `check`, `human`), three more lines say where, which case, and what you can write instead: `in` names the quest and the step, `detail` the exact case, `hint` the values this file can use (the step's inputs, the executor's arguments, a close name).", from: "(drawn from the guide)", moreLink: "The guide [Make a step that does it](/guides/quests/do-it-step) breaks its example on purpose to show this." },
@@ -34,7 +35,8 @@ function page(lang) {
     const rules = RULES.filter(r => r.standard === std);
     if (!rules.length) continue;
     out.push(`## ${s[lang]} {#standard-${std}}\n`);
-    if (s.page) out.push(`${t.std} : [${s[lang]}](${p}${s.page})\n`.replace(" :", lang === "fr" ? " :" : ":"));
+    // The specifications are in English only: their link has no language prefix.
+    if (s.page) out.push(`${t.std} : [${s[lang]}](${s.page.startsWith("/reference/advanced/") ? "" : p}${s.page})\n`.replace(" :", lang === "fr" ? " :" : ":"));
     for (const r of rules) out.push(`### \`${r.id}\` {#${ruleAnchor(r.id)}}\n`, `${r.summary}\n`, `**${t.fix}${lang === "fr" ? " :" : ":"}** ${r.fix}\n`);
   }
   return out.join("\n");
