@@ -202,8 +202,8 @@ function statusHistory(id: string, o: { json?: boolean }, io: ChartIO): number {
  * a sentence; inside a line it loses its final full stop.
  */
 const COPY = { en: { ...conditionsEn, ...systemEn } as Record<string, string> };
-const statusWord = (type: "sync" | "health", status: string) => statusWords(type, status as SyncStatus & HealthStatus, COPY).en;
-const reasonWord = (reason: string) => reasonWords(reason as Reason, COPY).en.replace(/\.$/, "");
+const statusWord = (type: "sync" | "health", status: string) => statusWords(type, status as SyncStatus & HealthStatus, COPY)?.en ?? status;
+const reasonWord = (reason: string) => (reasonWords(reason as Reason, COPY)?.en ?? reason).replace(/\.$/, "");
 const NEEDS_WORDS: Readonly<Record<string, string>> = { person: "a person must act", money: "it costs money", data: "it touches data" };
 
 const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
