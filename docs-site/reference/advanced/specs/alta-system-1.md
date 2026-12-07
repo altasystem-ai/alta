@@ -36,7 +36,17 @@ The server writes it again, from the guard's last state, when a release record c
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
 a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks), Routes).
 Until the runtime answers `observe`, agents, automations and skills are `sync: unknown` (`NotObserved`) and take
-their health from the alive proofs that name them.
+their health from the alive proofs that name them; one that no alive proof names is `unknown` (`NotObserved`) until
+observed: never `healthy` without a proof. A connection takes its health from its provider's alive proof, which its
+chart carries or the installed system chart (kind `system`) does.
+While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1) §14, one per step of
+the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the table of section 2: a part that is not
+`Ready` is listed as a `part/<id>` proof (its sync `unknown` until its `check` is read) and gives its health and
+reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
+`automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
+alive proof that names the part); a `Ready` part changes nothing.
+With `--demo`, the route serves the demo document [`content/demo/system.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/system.demo.json) (the demo world's charts), its
+`at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 
 ## 1. The document
 
@@ -153,6 +163,7 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
 | `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -173,6 +184,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 - **What differs.** `wanted` and `seen` hold a compared field only (present or not, `on` or `off`, a version), never a
   value of the release, a file's content, a secret, an account or a model name. On a `synced` object they are equal
   when either is given (`system.diff`).
+- **What a summary holds.** An agent's `summary` is its chart's sentence, as written: never the agent's files, its
+  prompt or its model.
 
 ## 5. Names and ids
 
@@ -212,6 +225,21 @@ A todo is a step of the chart's own install quest to do again (`chartToQuests`, 
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
 
+Where a todo comes from (`releaseTodos`, [`core/system/todo.ts`](/reference/advanced/core-api/system-todo)), in this order; the first cause of a step gives its
+`why` and `needs`:
+
+| Cause | `step` | `why` | `needs` |
+|---|---|---|---|
+| the guard stopped: an `alive` proof is `degraded` with `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` | the proof's `part-<part id>`; for a need's provider proof (`need-<provider>`), the provider's first sign-in step (`signin-need-telegram`), or the need's step when the provider has no sign-in | the stop's reason | `person` |
+| the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
+| an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person` |
+| a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
+| the install is not finished: a step of the release record's `conditions` (alta-chart §14, keyed by step id) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that step | the condition's reason, else `ValueMissing`, `NeedUnmet`, `SigninMissing`, `PartFirst` or `ProofFails` by the kind of step | as above for a part, else `person` |
+| a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
+
+- A step the chart's install quest does not have is never a todo. An `alive` proof that names no `part` and is not a
+  need's proof has no step: no todo; the object is shown `degraded` with its reason.
+- While the guard runs a repair or waits for one (grace, settle, backoff), there is no todo for its proof.
 - One todo per chart and step: two objects of one part make one todo (`system.todo-step`).
 - A todo closes by itself when its cause is gone; it is never ticked by hand.
 
@@ -241,7 +269,7 @@ document by its `format` and checks it with the same function.
 
 | Id | Says |
 |---|---|
-| `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
+| `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title or a summary that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
 | `system.key` | a key the document, a release, an object, `lastRun`, `lastRepair`, an `outside` entry, a todo or a text does not have |
 | `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
 | `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target and chart, names another kind, or appears twice; one chart listed twice on one target |

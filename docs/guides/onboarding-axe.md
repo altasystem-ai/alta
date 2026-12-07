@@ -60,7 +60,8 @@ Le validateur refuse une quête ou un `track` qui ne peut pas se jouer dans un m
 ```
 
 Une étape et sa réplique une fois faite (`{name}` reprend le nom que l'étape `part-main` vient de donner ; le champ du
-nom est celui de l'étape `value-name`, générée par la charte `alta-os`) :
+nom est celui de l'étape `value-name`, générée par la charte `alta-os`). Dans toute réplique, `{owner}` reprend le nom du
+propriétaire, la réponse de l'étape `value-display-name` ; les deux sont relus à chaque réplique :
 
 <!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/part-main -->
 ```json

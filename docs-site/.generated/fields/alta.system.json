@@ -346,6 +346,32 @@
      "bounds": "matches `\\S`"
     },
     {
+     "name": "releases.objects.summary",
+     "anchor": "system-releases-objects-summary",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Optional: one sentence on what the object does, in English and French, when its chart gives one (an agent's `summary`). Never its files, prompt or model."
+    },
+    {
+     "name": "releases.objects.summary.en",
+     "anchor": "system-releases-objects-summary-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "releases.objects.summary.fr",
+     "anchor": "system-releases-objects-summary-fr",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
      "name": "releases.objects.sync",
      "anchor": "system-releases-objects-sync",
      "depth": 2,

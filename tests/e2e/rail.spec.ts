@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, openGame, openInRail, railNow, resetSave, test, W } from "./fixtures";
+import { api, expect, openGame, openInRail, railNow, resetSave, test, W } from "./fixtures";
 
 const DESK = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
 /** What the panel takes from the world, as the game set it (body's --rail-w and --rail-h). */
@@ -126,3 +126,14 @@ test("no file of the game's client makes a password field: secrets are typed in 
   const old = files.filter(f => /\bstepRow\b|\bchoiceCards\b/.test(readFileSync(f, "utf8")));
   expect(old).toEqual([]);
 });
+
+for (const [lang, said] of [["en", "Step 2 of 10"], ["fr", "Étape 2 sur 10"]] as const) {
+  test(`${lang}: on demand, with only steps set aside left (the demo state), the panel's counter is the place of the step in front`, async ({ page, request }) => {
+    await api(request, "demo", "POST", "/api/save", { v: 2, lang, introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
+    await openGame(page, "demo", "nointro&guide");
+    // The film and part-base are done; the consent (step 2) steps aside without the install right: none is current.
+    const chain = () => page.evaluate(() => { const s = (document.querySelector("#rail alta-step-chain") as any)?.chainStore?.get(); return s && { ids: s.steps.slice(0, 3).map((x: any) => x.id), current: s.current ?? null }; });
+    await expect.poll(chain).toEqual({ ids: ["film", "consent", "part-base"], current: null });
+    await expect(page.locator('#rail [data-part="step-count"]')).toHaveText(said);
+  });
+}

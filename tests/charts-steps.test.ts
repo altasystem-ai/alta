@@ -69,6 +69,23 @@ describe("alta-os: the generated install of RFC 0003", () => {
     for (const id of ["consent", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind"]) expect(got, id).toContain(id);
   });
 
+  it("the consent's risk names only the parts this host applies: base on a Mac, never on a hosted world", () => {
+    const setupLine = (o: Parameters<typeof chartToQuests>[1]) => {
+      const hint = step(os(), "consent", o).hint as { en: string; fr: string };
+      return { en: hint.en.split("\n").find(l => l.includes("settings of your machine")), fr: hint.fr.split("\n").find(l => l.includes("réglages de ta machine")) };
+    };
+    const partsOf = (o: Parameters<typeof chartToQuests>[1]) => ids(os(), o).filter(id => id.startsWith("part-") && !id.startsWith("part-bind-") && id !== "part-main").map(id => id.slice(5));
+    for (const host of [REF_HOSTS.local, REF_HOSTS["hosted-free"], REF_HOSTS["hosted-paid"]]) {
+      const o = { host, installed: HAVE_RUNTIME };
+      const line = setupLine(o), parts = partsOf(o);
+      // The same list as the part steps, in their order.
+      expect(line.en, host.mode).toBe(`- It changes the settings of your machine (${parts.join(", ")}).`);
+      expect(line.fr, host.mode).toBe(`- Il change les réglages de ta machine (${parts.join(", ")}).`);
+    }
+    expect(setupLine({ host: REF_HOSTS.local, installed: HAVE_RUNTIME }).en).toContain("(base, machine,");
+    for (const h of ["hosted-free", "hosted-paid"] as const) expect(setupLine({ host: REF_HOSTS[h], installed: HAVE_RUNTIME }).en, h).not.toMatch(/\bbase\b/);
+  });
+
   it("the player's default mind: answered with no question, no sign-in, the bind still there", () => {
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, world: { owner: { mind: "claude" } } };
     expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));

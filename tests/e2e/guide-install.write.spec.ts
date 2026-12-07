@@ -198,8 +198,22 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   await doIt(page, "part-map");
   await doIt(page, "part-modules");
   // The owner's own words for the agents, values of the chart; then Ready proves itself.
+  // The owner's name: the narrator asks for it in its own words, then says the name given, and the new one once it is
+  // changed from the step's Change button (the release's answer, never a stale one).
+  await expect(now(page, "value-display-name")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "My team writes documents for you. What name should it put on them?");
   await answer(page, "value-display-name", "Nova Owner");
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "Thank you, Nova Owner. Which language should my team speak with you?", { timeout: 10_000 });
+  const rail = page.locator("#rail");
+  if (await rail.getAttribute("data-view") !== "chain") await rail.locator('[data-part="all-steps"]').click();
+  const shown = railStep(page, "value-display-name");
+  await shown.locator('[data-part="change"]').click();
+  await shown.locator("input").first().fill("Ada Owner");
+  await shown.locator("input").first().press("Enter");
+  await expect.poll(() => release()?.values?.["display-name"], { timeout: 10_000 }).toBe("Ada Owner");
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "Thank you, Ada Owner. Which language should my team speak with you?", { timeout: 10_000 });
   await answer(page, "value-language", "English");
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "And your time zone, Ada Owner, so your morning brief comes at the right hour.", { timeout: 10_000 });
   await answer(page, "value-timezone", "Europe/Paris");
   await expect.poll(() => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === (window as any).__world.rail)?.status)).toBe("done");
   await shot(page, "guide-7-home-done");
