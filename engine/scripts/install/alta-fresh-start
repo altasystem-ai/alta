@@ -612,7 +612,13 @@ def stop_services(m, folder):
             return False
         if s["label"] in loaded or not known:
             rc, out, err = run([lc, "bootout", "gui/%d/%s" % (uid(), s["label"])], timeout=60)
-            still = launchctl_labels()
+            # bootout returns before launchd has removed the job: wait for it (up to 20 s) before calling it stuck.
+            deadline = time.time() + float(os.environ.get("ALTA_FRESH_BOOTOUT_WAIT", "20"))
+            while True:
+                still = launchctl_labels()
+                if still is None or s["label"] not in still or time.time() >= deadline:
+                    break
+                time.sleep(0.5)
             if still is not None and s["label"] in still:
                 R.line("FAIL", "F2", "%s is still running after launchctl bootout (exit %d: %s)" % (s["label"], rc, short(err or out)))
                 return False
