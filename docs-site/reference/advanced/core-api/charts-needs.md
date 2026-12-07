@@ -152,6 +152,11 @@ interface Provider {
   signinWhere?: Text;
   /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
   phrase: Text;
+  /**
+   * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
+   * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
+   */
+  alert?: string;
 }
 ```
 
@@ -191,6 +196,14 @@ const RUNTIME_BOUND_MINDS: readonly string[]
 
 ```ts
 const provider = (id: unknown) => …
+```
+
+### `ALERT_PROVIDERS` <Badge type="info" text="const" />
+
+The providers the guard can alert on (their `alert` word), in the table's order.
+
+```ts
+const ALERT_PROVIDERS: readonly string[]
 ```
 
 ### `providersOf` <Badge type="info" text="const" />
@@ -342,7 +355,9 @@ Binds every need of a chart (pure). The first rule that applies:
 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
 a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The player's own pick (`world.picked`) comes before 3 when it is a candidate.
+The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
+need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "you have not connected").
 
 ```ts
 function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding>

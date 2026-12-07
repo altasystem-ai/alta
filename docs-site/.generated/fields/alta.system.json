@@ -191,6 +191,20 @@
      ]
     },
     {
+     "name": "alert",
+     "anchor": "system-alert",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "Where the guard tells the owner outside the game: `telegram-bot` or `ntfy` (the channel of `~/.config/alta/alert.json`), `none` (no alert channel: the messages stay in the game, Company and the journal) or `unusable` (the file is there but cannot be used).",
+     "values": [
+      "telegram-bot",
+      "ntfy",
+      "none",
+      "unusable"
+     ]
+    },
+    {
      "name": "releases",
      "anchor": "system-releases",
      "depth": 0,

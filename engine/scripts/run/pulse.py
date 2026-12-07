@@ -16,7 +16,10 @@ gateway-watch [--dry-run]
           logged: {"channel": "telegram-bot"|"ntfy", "telegram-bot": {"chat_id": ..., "thread_id": optional,
           "token_source": ...}, "ntfy": {"server": "https://...", "topic": ..., "token_source": optional}}.
           alert.json never holds a token: token_source points to where it lives (env:NAME, file:/path mode 600,
-          keychain:<service>[/<account>]) and is resolved at send time. Telegram: sendMessage only.
+          keychain:<service>[/<account>]: the macOS login keychain, the Secret Service on Linux) and is resolved at send
+          time. Telegram: sendMessage only. The chart alta-os writes it from the binding of its need `alert` (executor
+          alert.connect): {"channel": "telegram-bot", "telegram-bot": {"chat_id": <the owner's group>, "token_source":
+          "keychain:ai.altasystem.telegram-bot/default"}}.
           One line per run, markers: OK (healthy, or down below the threshold, or already alerted within the hour),
           ALERT (alert or recovered message sent; with --dry-run: would be sent), SKIP (an alert is due but alert.json
           is missing: channel not chosen yet; state is not marked so the alert goes out once the file exists), FAIL
@@ -864,7 +867,8 @@ def alert_file_mode(path=None):
 
 def resolve_token(source):
     """(value, problem) for a token_source reference; the value is never printed or written anywhere.
-    env:NAME | file:/abs/path (mode 600) | keychain:<service>[/<account>] (macOS login keychain, /usr/bin/security).
+    env:NAME | file:/abs/path (mode 600) | keychain:<service>[/<account>] (macOS login keychain, /usr/bin/security; on
+    Linux the Secret Service, `secret-tool lookup service <service> account <account>`, the account required).
     openclaw-store:<id> is refused: OpenClaw protected store values are write-only by design (no reveal path), and
     this watcher does not read the Gateway's state database behind its back."""
     if not isinstance(source, str) or ":" not in source:
@@ -883,7 +887,12 @@ def resolve_token(source):
             return None, f"token_source file unreadable ({e.__class__.__name__})"
     elif scheme == "keychain":
         svc, _, acct = ref.partition("/")
-        cmd = ["/usr/bin/security", "find-generic-password", "-s", svc] + (["-a", acct] if acct else []) + ["-w"]
+        if sys.platform.startswith("linux"):   # the Secret Service, where the engine keeps Alta's secrets on Linux
+            if not acct:
+                return None, "token_source keychain: needs <service>/<account> on Linux"
+            cmd = [shutil.which("secret-tool") or "secret-tool", "lookup", "service", svc, "account", acct]
+        else:
+            cmd = ["/usr/bin/security", "find-generic-password", "-s", svc] + (["-a", acct] if acct else []) + ["-w"]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
             val = r.stdout if r.returncode == 0 else None
@@ -2290,6 +2299,19 @@ def selftest():
     expect("token openclaw-store refused", resolve_token("openclaw-store:x")[0], None)
     expect("token bad scheme", resolve_token("http:x")[0], None)
     expect("token no scheme", resolve_token("abc")[0], None)
+    # keychain: on Linux, the Secret Service (a fake secret-tool on PATH; never the real one)
+    with tempfile.TemporaryDirectory() as td:
+        fake = os.path.join(td, "secret-tool")
+        open(fake, "w").write('#!/bin/sh\n[ "$*" = "lookup service svc account acct" ] && printf kctok && exit 0\nexit 1\n')
+        os.chmod(fake, 0o755)
+        old_path, old_platform = os.environ.get("PATH", ""), sys.platform
+        os.environ["PATH"], sys.platform = td + os.pathsep + old_path, "linux"
+        try:
+            expect("token keychain (linux)", resolve_token("keychain:svc/acct"), ("kctok", None))
+            expect("token keychain (linux) needs an account", resolve_token("keychain:svc")[0], None)
+            expect("token keychain (linux) unknown item", resolve_token("keychain:other/acct")[0], None)
+        finally:
+            os.environ["PATH"], sys.platform = old_path, old_platform
 
     # Telegram: sendMessage is the only method named in this file (the Gateway is the bot's single reader)
     src = open(os.path.realpath(__file__)).read()

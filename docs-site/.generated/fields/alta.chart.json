@@ -1269,6 +1269,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "alert.connect",
       "transcription.connect",
       "connector.connect",
       "automation.run",

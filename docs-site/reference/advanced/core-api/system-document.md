@@ -64,6 +64,32 @@ type RepairPolicy = (typeof REPAIR_POLICIES)[number];
 const DEFAULT_REPAIR_POLICY: RepairPolicy
 ```
 
+### `ALERT_STATES` <Badge type="info" text="const" />
+
+Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RFC 0004 §5h): the channel of the
+owner's alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads), `none` when there is
+no alert channel (nothing leaves the machine: the messages exist only in the game, Company and the journal), or
+`unusable` when the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field
+missing). Never the destination, never where the token is kept.
+
+```ts
+const ALERT_STATES = ["telegram-bot", "ntfy", "none", "unusable"] as const
+```
+
+### `AlertState` <Badge type="info" text="type" />
+
+```ts
+type AlertState = (typeof ALERT_STATES)[number];
+```
+
+### `ALERT_TITLES` <Badge type="info" text="const" />
+
+The words of each alert state, for the game, the Company app and the command line.
+
+```ts
+const ALERT_TITLES: Readonly<Record<AlertState, Text>>
+```
+
 ### `OBJECT_KINDS` <Badge type="info" text="const" />
 
 ```ts
@@ -287,6 +313,8 @@ interface SystemDocument {
   /** The machine's name. */
   target: string;
   repair: RepairPolicy;
+  /** Where the guard tells the owner outside the game. */
+  alert: AlertState;
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
@@ -298,7 +326,7 @@ interface SystemDocument {
 A document with nothing installed yet.
 
 ```ts
-const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY): SystemDocument => …
+const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: AlertState = "none"): SystemDocument => …
 ```
 
 ### `CONDITION_HEALTH` <Badge type="info" text="const" />

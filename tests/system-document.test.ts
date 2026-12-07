@@ -13,7 +13,7 @@ const T0 = "2026-12-01T08:00:00Z";
 
 /** The example of RFC 0004 §4, whole. */
 const example = (): SystemDocument => ({
-  format: "alta.system/1", at: T, target: "mac-mini", repair: "auto",
+  format: "alta.system/1", at: T, target: "mac-mini", repair: "auto", alert: "telegram-bot",
   releases: [{
     chart: "morning-brief", version: "1.2.0", revision: 3, target: "mac-mini", sync: "synced", health: "degraded",
     objects: [
@@ -124,7 +124,7 @@ describe("checkSystem", () => {
   it("the example of RFC 0004 §4 and an empty document are valid", () => {
     expect(checkSystem(example())).toEqual([]);
     expect(checkSystem(emptyDocument("m-x7k2p9", T))).toEqual([]);
-    expect(emptyDocument("m-x7k2p9", T)).toMatchObject({ format: SYSTEM_FORMAT, repair: "auto", releases: [], todo: [] });
+    expect(emptyDocument("m-x7k2p9", T)).toMatchObject({ format: SYSTEM_FORMAT, repair: "auto", alert: "none", releases: [], todo: [] });
   });
   it("lines end with their rule", () => {
     expect(checkSystem(edit(d => { d.format = "alta.map/1"; }))).toEqual(["format: alta.system/1 (system.format)"]);

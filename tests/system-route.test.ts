@@ -27,7 +27,7 @@ const post = async (p: string, body: unknown) => {
   const r = await fetch(srv.base + p, { method: "POST", headers: { ...H, "Content-Type": "application/json", Origin: srv.base }, body: JSON.stringify(body) });
   return { status: r.status, body: await r.json() };
 };
-const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", releases: [], todo: [] });
+const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", alert: "none", releases: [], todo: [] });
 
 beforeAll(async () => {
   const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });

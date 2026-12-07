@@ -318,7 +318,8 @@
                     "chart",
                     "need",
                     "runtime",
-                    "transcription"
+                    "transcription",
+                    "alert"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -713,6 +714,31 @@
                       }
                     }
                   }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "alert"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "telegram"
+                        ],
+                        "description": "The provider the owner's alert channel goes with (`alert`): `telegram`."
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -1026,6 +1052,7 @@
                         "app.open",
                         "channel.connect",
                         "channel.pair-approve",
+                        "alert.connect",
                         "transcription.connect",
                         "connector.connect",
                         "automation.run",
@@ -1103,6 +1130,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1178,6 +1206,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1253,6 +1282,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",

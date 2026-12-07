@@ -221,7 +221,7 @@ Need {
   features?: string[]               what the provider must offer, closed list per kind
   prefer?: string[]                 the recommendation order when the player must choose
   reuse?: "ask"                     ask each time, even when the player has a default ("owner" is the default)
-  optional?: true                   the chart works without it
+  optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
@@ -321,6 +321,10 @@ from a chart.
   : il peut voir et utiliser chaque site où tu es connecté, et ton historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
 
+A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
+(`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`world` is the game's own inbox).
+`ALERT_PROVIDERS` lists them; the executor `alert.connect` and the check `alert` take one of them.
+
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
 is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `local`).
@@ -338,7 +342,11 @@ first rule that applies:
    local ones only. The player's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
-   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead.
+   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
+   connection of its own**: after rule 0, its candidates are only those already connected (or that need no
+   connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
+   optional are bound first); with none, it is left out too ("Asks for a channel with push you have not connected.").
+   Rules 3 to 6 then read those candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The player's choice**: the player's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
@@ -1187,14 +1195,36 @@ Nothing is repaired silently. One record, the journal line; the same facts every
 | Where | What | When |
 |---|---|---|
 | The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
-| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; with no alert channel configured, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; written by the chart `alta-os` from its need `alert` (below); with no alert channel, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
 | The document | `lastRepair` of each object: its last journal line that names a repair | every round |
 
 The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
 the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
 channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
 Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
-machine: the message exists only in the game, Company and the journal. Each message that left is one line `{ marker: "TOLD", result: "told", where,
+machine: the message exists only in the game, Company and the journal, and the machine's document says so (`alert:
+"none"`, [alta-system-1](alta-system-1.md) §1).
+
+**The alert channel is a need.** The chart `alta-os` declares a second channel need, `alert` (`"kind": "channel"`,
+`"features": ["push"]`, `"optional": true`): a channel that can write first, which only a provider with an `alert`
+word can be (`telegram`). By the rules of section 4a it is bound with no question to the owner's Telegram when it is
+connected, or when the same install connects it for the need `channel`; when the owner has no external channel (only
+the game's own inbox, `world`), it is left out, and nothing leaves the machine. Its part `alert` (executor
+`alert.connect { channel: "need:alert" }`, `when` the need is bound to `telegram`, after the part `agents`) writes the
+file from the binding, mode 600:
+
+```json
+{ "channel": "telegram-bot",
+  "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
+```
+
+The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
+The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
+Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
+group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert", "provider": "telegram" }`
+(the file is there, mode 600, usable, names `telegram-bot`, holds no token); the provider's own alive proof
+(`need-telegram`) is already carried once per world. A file the owner wrote by hand (ntfy) is replaced only after the
+part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
 (`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
 `count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`
@@ -1557,6 +1587,9 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `runtime.bind { kind: "mind", provider }` (the runtime's verb `bind`; generated for a mind need, section 4a) |
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
+| provider fields | `alert?: string`: the alert file's channel word of a provider the guard can alert on (`ALERT_PROVIDERS`, section 13) |
+| executors | `alert.connect { channel }` (section 13, "Telling") |
+| checks | `alert { provider }`: the owner's alert channel is set, usable, and names that provider |
 
 ## 20. Command line
 
@@ -1813,6 +1846,28 @@ that already thinks with a local model and has Telegram paired, there is no sign
   ]
 }
 ```
+
+### The alert channel, a need (from the chart `alta-os`)
+
+```json
+{
+  "needs": {
+    "mind": {},
+    "channel": { "prefer": ["world"] },
+    "alert": { "kind": "channel", "features": ["push"], "optional": true,
+      "why": { "en": "It needs a way to tell you when something needs you, even when your agents are down.", "fr": "Il a besoin d'un moyen de te prévenir quand quelque chose a besoin de toi, même quand tes agents sont arrêtés." } }
+  },
+  "parts": [
+    { "id": "alert", "title": { "en": "The alert channel", "fr": "Le canal d'alerte" }, "do": "alert.connect",
+      "args": { "channel": "need:alert" }, "when": { "need": "alert", "is": ["telegram"] },
+      "requires": ["agents", "need:alert"], "undo": "auto", "proof": [{ "type": "alert", "provider": "telegram" }] }
+  ]
+}
+```
+
+An owner who talks to their agents on Telegram gets alerts there, with no question ("will write to you on Telegram");
+one who chose the game's inbox has no alert channel, and the chart says it is left out. Because the need can only be
+online, `alta-os` says `"locality": "local-first"`.
 
 ### The main agent and the owner's values (from the chart `alta-os`)
 

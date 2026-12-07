@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -15,7 +15,7 @@
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
-  "locality": "local",
+  "locality": "local-first",
   "external": {
     "services": [
       {
@@ -151,6 +151,17 @@
       "prefer": [
         "world"
       ]
+    },
+    "alert": {
+      "kind": "channel",
+      "why": {
+        "en": "It needs a way to tell you when something needs you, even when your agents are down.",
+        "fr": "Il a besoin d'un moyen de te prévenir quand quelque chose a besoin de toi, même quand tes agents sont arrêtés."
+      },
+      "features": [
+        "push"
+      ],
+      "optional": true
     }
   },
   "values": {
@@ -347,6 +358,34 @@
         {
           "type": "part",
           "id": "agents"
+        }
+      ]
+    },
+    {
+      "id": "alert",
+      "title": {
+        "en": "The alert channel",
+        "fr": "Le canal d'alerte"
+      },
+      "do": "alert.connect",
+      "args": {
+        "channel": "need:alert"
+      },
+      "when": {
+        "need": "alert",
+        "is": [
+          "telegram"
+        ]
+      },
+      "requires": [
+        "agents",
+        "need:alert"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "alert",
+          "provider": "telegram"
         }
       ]
     },

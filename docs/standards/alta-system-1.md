@@ -45,7 +45,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": "telegram-bot", "releases": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -54,9 +54,21 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13) |
+| `alert` | yes | where the guard tells the owner outside the game (`ALERT_STATES`, below) |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+
+`alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1.md) §13
+"Telling"), its channel only, never the destination nor where the token is kept. A reader says it with its words
+(`ALERT_TITLES`, `core/system/document.ts`):
+
+| `alert` | When | Words |
+|---|---|---|
+| `telegram-bot` | the file names Telegram and the engine's sender can use it | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
+| `ntfy` | the file names ntfy and the sender can use it | "Alerts go to ntfy, even when the agents are down." / « Les alertes partent sur ntfy, même quand les agents sont arrêtés. » |
+| `none` | no alert channel: the need `alert` of `alta-os` is left out (only the game's inbox) or the file is absent | "No alert channel: what the guard tells stays in the game, Company and the journal." / « Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal. » |
+| `unusable` | the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing) | "The alert channel cannot be used: nothing leaves the machine until it is set again." / « Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau. » |
 
 No other key (rule `system.key`, on every object of the document). The whole example is
 `examples/system/system.json`: one chart, an automation turned off by hand, a

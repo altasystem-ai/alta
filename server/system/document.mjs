@@ -28,6 +28,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
+import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
@@ -98,7 +99,8 @@ export function stepConditions(record) {
 const createdBy = p => T.createdBy(p ?? {});
 
 /**
- * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
+ * The document, pure: `{ target, at, repair?, alert?, releases, guard, round? }`.
+ *   alert     where the guard tells the owner outside the game (`alertState`): `none` when absent
  *   releases  [{ record, chart, raw, chosen }]: the release record, the chart with its needs bound, the chart file,
  *             the chosen values with the bindings (what a `when` reads)
  *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } },
@@ -108,7 +110,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = "none", releases, guard, round = [], journal = [] }) {
   const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
@@ -213,7 +215,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
   }));
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases, todo };
+  return { ...S.emptyDocument(target, at, repair, alert), releases: docReleases, todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -222,6 +224,15 @@ export function objectStates(doc) {
   for (const r of doc?.releases ?? []) for (const o of r.objects ?? [])
     out[o.id] = { ...(o.sync ? { sync: o.sync } : {}), health: o.health, ...(o.reason ? { reason: o.reason } : {}), since: o.since };
   return out;
+}
+
+/**
+ * The document's `alert` (alta-system-1 §1): the channel of the owner's alert file (server/lib/alert.mjs), `none` when
+ * there is none, `unusable` when the engine's sender would refuse it. Never the destination nor the token's place.
+ */
+export function alertState(home = HOME) {
+  const a = readAlert(home);
+  return a.problem ? "unusable" : a.channel ?? "none";
 }
 
 /** What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does). */
@@ -247,7 +258,7 @@ export function writeSystem({ guard, round = [], now = Date.now(), repair = read
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round, journal });
+  const doc = buildDocument({ target, at: iso(now), repair, alert: alertState(), releases: installedReleases(), guard, round, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });

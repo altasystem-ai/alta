@@ -237,7 +237,7 @@ The chart and the release say what is wanted. The document says what is seen.
 Example (shortened):
 
 ```json
-{ "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
+{ "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto", "alert": "telegram-bot",
   "releases": [ { "chart": "morning-brief", "version": "1.2.0", "revision": 3, "target": "mac-mini",
     "sync": "synced", "health": "degraded",
     "objects": [
@@ -347,6 +347,13 @@ about it in its own words; it still cannot grant or run anything.
 Why the alert channel and not a chat channel of the runtime: an alert must not depend on what it watches. The guard
 works when the Gateway is down, so its message goes by a path that does not pass through the runtime: the engine's
 own sender, direct HTTPS to the channel of `alert.json`.
+
+Who writes `alert.json` (lot 2h): the chart `alta-os`, through the needs rule and not a step of its own. It declares
+a second need `alert` (a channel with `push`, optional), bound with no question to the owner's Telegram when it is
+connected (or connected by the same install), left out when the owner has only the game's inbox; its part `alert`
+(`alert.connect`) writes the file from the binding, the token a reference to where Alta keeps it, never the token. An
+optional need never asks for a connection of its own. The document says where alerts go (`alert`: `telegram-bot`,
+`ntfy`, `none`, `unusable`), so "no alert channel" is said, not guessed.
 
 ### 6. `todo`: what is left to do (proposed)
 
@@ -610,6 +617,7 @@ examples) are published to `agent-charts` (lot 5e).
 | 2e | Telling: the guard's lines in the game's inbox; on the external channel an immediate message for a todo or a stop and the daily summary; the `told` lines, `lastRepair` | `server/charts/tell.mjs`, `server/routes/repairs.mjs` | 2c |
 | 2f | `alta repairs policy auto\|ask`; `alta repairs list` shows the policy and the class of each repair; `grant` and `revoke` stay as overrides under `ask`; `GET /api/repairs` gains `policy` | `tools/cli/src/repairs.ts`, `server/routes/repairs.mjs`, their tests and docs page | 2c |
 | 2g | The consent block, `alta template`, `allow_repair = true` written by the installer (local and hosted), the author guide "say how your chart repairs itself" | `server/lib/releases.mjs` (`template`), the engine's installer, `docs-site/` | 2c |
+| 2h | The alert channel is a need: `alta-os` declares `alert` (channel, `push`, optional) and a part `alert` (`alert.connect`) that writes `alert.json` from the binding; an optional need never asks for a connection of its own; the check `alert { provider }`; `alert` in the document | `core/charts/needs.ts`, `engine/chart.json`, `server/exec/alert-connect.mjs`, `server/checks/alert.mjs`, `server/lib/alert.mjs`, `core/system/document.ts`, `server/system/document.mjs`, `engine/scripts/run/pulse.py` (the keychain on Linux) | 2e |
 
 **Lot 3. The texts.**
 
@@ -693,3 +701,12 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   (`~/.config/alta/alert.json`), independent of the runtime, and no longer the channel bound to `need:channel` of
   `alta-os`: an alert must not depend on what it watches, and the guard works when the Gateway is down. With no alert
   channel configured, the message exists only in the game, Company and the journal.
+- 2026-12-08, implementing 2h (authors' choice, to tell Cedric): nothing wrote `~/.config/alta/alert.json`, so a new
+  owner was never told outside the game. `alta-os` now declares a need `alert` (`kind: channel`, `features: ["push"]`,
+  `optional: true`) with a part `alert` (executor `alert.connect`, `when` the need is bound to `telegram`) that writes
+  the file from the binding: the owner's Telegram group the engine recorded (`telegram_group`), the token as
+  `token_source: "keychain:ai.altasystem.telegram-bot/default"` (the item Alta already keeps; `pulse.py` resolves it,
+  now through the Secret Service on Linux too). The needs rule gains one sentence: an optional need never asks for a
+  connection of its own (bound only to what is connected or what another need of the same chart goes with; else left
+  out). With only the game's inbox, the need is left out and the document's new field `alert` says `none` ("no alert
+  channel"). The need can only be online, so `alta-os` says `local-first` instead of `local`.

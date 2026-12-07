@@ -25,6 +25,15 @@
       ],
       "description": "The machine's repair policy: `auto` (what can be redone without a person is repaired, then told) or `ask` (every repair waits for a yes)."
     },
+    "alert": {
+      "enum": [
+        "telegram-bot",
+        "ntfy",
+        "none",
+        "unusable"
+      ],
+      "description": "Where the guard tells the owner outside the game: `telegram-bot` or `ntfy` (the channel of `~/.config/alta/alert.json`), `none` (no alert channel: the messages stay in the game, Company and the journal) or `unusable` (the file is there but cannot be used)."
+    },
     "releases": {
       "type": "array",
       "items": {
@@ -538,6 +547,7 @@
     "at",
     "target",
     "repair",
+    "alert",
     "releases",
     "todo"
   ],
