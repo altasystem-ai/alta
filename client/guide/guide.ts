@@ -9,7 +9,7 @@ import { beatDone, beatShows, beatsFor, catchUpAt, onboardingFor, resumeAt, stop
 import neutralGuide from "../../content/onboarding.json";
 import { ROLE_COLOR, S } from "../app/state";
 import { $, button, sleep, toast } from "../app/dom";
-import { L, T, agentName, daemonName } from "../app/i18n";
+import { L, T, agentName, daemonName, ownerName } from "../app/i18n";
 import { poll, questOf, recompute } from "../app/engine";
 import { markSeen, persist } from "../app/save";
 import { bus } from "../app/bus";
@@ -57,7 +57,9 @@ bus.on("rail:panel", d => {
   point.textContent = T(innerWidth < 720 ? "onb.panel.sheet" : "onb.panel.side");
   if (was === "sealing" && d.state !== "sealing" && guideOn()) renderGuide();
 });
-const vars = () => ({ name: daemonName() });
+// `{name}`: the Daemon's name; `{owner}`: the owner's name (the value display-name). Both read at each line, so an
+// answer changed in the panel is the one said next.
+const vars = () => ({ name: daemonName(), owner: ownerName() ?? "" });
 export const say = (x: any) => L(x).replace(/\{(\w+)\}/g, (_m, k) => String((vars() as any)[k] ?? ""));
 
 /** The current beat on this host; a beat this host does not play resumes at the next one it plays (§4.4). */

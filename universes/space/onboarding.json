@@ -190,6 +190,24 @@
       "fr": "Enfin, mon rythme quotidien. Après ça, je suis chez moi.",
       "en": "Last, my daily rhythm. After this, I'm at home."
      }
+    },
+    "value-display-name": {
+     "say": {
+      "fr": "Mon équipe écrit des documents pour toi. Quel nom doit-elle y mettre ?",
+      "en": "My team writes documents for you. What name should it put on them?"
+     }
+    },
+    "value-language": {
+     "say": {
+      "fr": "Merci, {owner}. Dans quelle langue mon équipe te parle-t-elle ?",
+      "en": "Thank you, {owner}. Which language should my team speak with you?"
+     }
+    },
+    "value-timezone": {
+     "say": {
+      "fr": "Et ton fuseau horaire, {owner}, pour que ton brief du matin arrive à la bonne heure.",
+      "en": "And your time zone, {owner}, so your morning brief comes at the right hour."
+     }
     }
    },
    "done": {
