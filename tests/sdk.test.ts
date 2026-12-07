@@ -153,6 +153,22 @@ describe("readable problems (explain)", () => {
   });
 });
 
+describe("onboarding 0.3: a guide's words for a step's choices and fields are located", () => {
+  it("each message gets its rule and its field", () => {
+    const doc = { schema: "alta.onboarding/0.3", beats: [{ id: "w", kind: "quest", quest: "core.wake" }] };
+    const cases: [string, string, string][] = [
+      ["w.mind: choices.nope is not a choice of core.wake/mind", "beat.step-choice", "beats[0].steps.mind.choices.nope"],
+      ["w.mind: choices.claude must give a label or a hint", "beat.step-choice", "beats[0].steps.mind.choices.claude"],
+      ["w.mind: choices.claude label and hint must be texts", "beat.step-choice", "beats[0].steps.mind.choices.claude"],
+      ["w.mind: choices must map ids to words", "beat.step-choice", "beats[0].steps.mind.choices"],
+      ["w.agents: inputs.name is not an input of core.settle/agents", "beat.step-input", "beats[0].steps.agents.inputs.name"],
+      ["w.agents: inputs needs 0.3", "onboarding.v3-field", "beats[0].steps.agents.inputs"],
+    ];
+    for (const [m, rule, field] of cases) expect(sdk.explain("onboarding", [m], doc)[0], m).toMatchObject({ rule, field });
+    for (const id of ["beat.step-choice", "beat.step-input"]) expect(sdk.RULES.find(r => r.id === id)?.fix, id).toBeTruthy();
+  });
+});
+
 describe("JSON Schemas (docs/standards/schemas)", () => {
   it("the files are generated from the SDK and up to date", () => {
     const dir = join(ROOT, "docs", "standards", "schemas");

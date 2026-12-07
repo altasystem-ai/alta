@@ -64,7 +64,7 @@ Chaque règle que `alta lint` applique à un guide, avec sa section sur la [page
 
 | Version | Ce qu'elle ajoute | Lue par le jeu |
 |---|---|---|
-| `alta.onboarding/0.3` | Sur un temps de quête : `only`, les étapes de la quête que ce guide montre ; le `title` et le `hint` propres à ce guide pour une étape | actuelle |
+| `alta.onboarding/0.3` | Sur un temps de quête : `only`, les étapes de la quête que ce guide montre ; le `title` et le `hint` propres à ce guide pour une étape, et les mots de ses choix et de ses champs (`choices`, `inputs`) | actuelle |
 | `alta.onboarding/0.2` | Sur une étape : `setup` et `cutscene` ; sur un temps : `auto` (une preuve que le jeu donne seul), `wait` et `host` | oui, tel quel |
 | `alta.onboarding/0.1` | Temps, répliques, quêtes et visites | oui, telle quelle |
 

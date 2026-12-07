@@ -672,6 +672,18 @@ A step's `title` in the guide is empty or not a text.
 
 **Réparer :** Write `{ "en": "…", "fr": "…" }`.
 
+### `beat.step-choice` {#beat-step-choice}
+
+A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text.
+
+**Réparer :** Use the id of a choice of that step, with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
+
+### `beat.step-input` {#beat-step-input}
+
+A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.
+
+**Réparer :** Use the id of an input of that step, with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
+
 ### `beat.input-saves` {#beat-input-saves}
 
 The place an input is saved to is malformed.

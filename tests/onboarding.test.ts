@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beatDone, beatShows, beatsFor, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
+import { beatDone, beatShows, beatsFor, checkOnboarding, guideProofs, inGuideWords, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
 import { REF_HOSTS } from "../core/platform/platform";
 import { shownHost } from "../client/app/host";
 import { allQuests, checkGame, choicesFor, evaluate, upgradeGame, type Game } from "../core/quests/standard";
@@ -248,5 +248,44 @@ describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title
     expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
     expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.name: title and hint need 0.3");
     expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.name: title must be a text");
+  });
+});
+
+describe("alta.onboarding/0.3: a guide's own words for a step's choices and fields (`choices`, `inputs`)", () => {
+  const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
+  const realUids = new Set(allQuests(real).map(x => x.q.uid));
+  const file = (quest: string, sid: string, st: Record<string, unknown>, schema = "alta.onboarding/0.3") =>
+    ({ schema, beats: [{ id: "hi", kind: "say", say: L("Hello") }, { id: "w", kind: "quest", quest, host: "local", steps: { [sid]: st } }] });
+  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real });
+  it("accepts a choice's and a field's words that name the step's own ids", () => {
+    expect(check(file("core.wake", "mind", { choices: { claude: { label: L("A Claude subscription") }, local: { hint: L("Here") } } }))).toEqual([]);
+    expect(check(file("core.settle", "agents", { inputs: { slug: { label: L("Short name"), hint: L("No space") } } }))).toEqual([]);
+  });
+  it("needs 0.3", () => {
+    expect(checkOnboarding(file("core.wake", "mind", { choices: { claude: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.mind: choices needs 0.3");
+    expect(checkOnboarding(file("core.settle", "agents", { inputs: { slug: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.agents: inputs needs 0.3");
+  });
+  it("refuses an id the quest's step does not have", () => {
+    expect(check(file("core.wake", "mind", { choices: { nope: { label: L("x") } } }))).toContain("w.mind: choices.nope is not a choice of core.wake/mind");
+    expect(check(file("core.settle", "agents", { inputs: { name: { label: L("x") } } }))).toContain("w.agents: inputs.name is not an input of core.settle/agents");
+    // A step with no choices at all.
+    expect(check(file("core.settle", "agents", { choices: { claude: { label: L("x") } } }))).toContain("w.agents: choices.claude is not a choice of core.settle/agents");
+  });
+  it("refuses words that are not texts, empty, or other keys", () => {
+    const shape = (st: Record<string, unknown>) => checkOnboarding(file("core.wake", "mind", st), realUids);
+    expect(shape({ choices: ["claude"] })).toContain("w.mind: choices must map ids to words");
+    expect(shape({ choices: { claude: {} } })).toContain("w.mind: choices.claude must give a label or a hint");
+    expect(shape({ choices: { claude: { label: L("x"), recommended: true } } })).toContain("w.mind: choices.claude must give a label or a hint");
+    expect(shape({ choices: { claude: { label: { en: " " } } } })).toContain("w.mind: choices.claude label and hint must be texts");
+    expect(shape({ inputs: { slug: { hint: "plain string" } } })).toContain("w.mind: inputs.slug label and hint must be texts");
+  });
+  it("inGuideWords: the words in place of the quest's, ids and rules kept, nothing else changed", () => {
+    const step = { id: "s", choices: [{ id: "a", label: L("A"), hint: L("a"), recommended: true }, { id: "b", label: L("B") }], inputs: [{ id: "x", kind: "text", label: L("X"), pattern: "^[a-z]+$" }] };
+    const out = inGuideWords(step, { choices: { a: { label: L("Alpha") } }, inputs: { x: { hint: L("letters") } } });
+    expect(out.choices).toEqual([{ id: "a", label: L("Alpha"), hint: L("a"), recommended: true }, { id: "b", label: L("B") }]);
+    expect(out.inputs).toEqual([{ id: "x", kind: "text", label: L("X"), hint: L("letters"), pattern: "^[a-z]+$" }]);
+    expect(step.choices[0].label).toEqual(L("A"));
+    expect(inGuideWords(step, {})).toBe(step);
+    expect(inGuideWords(step, undefined)).toBe(step);
   });
 });

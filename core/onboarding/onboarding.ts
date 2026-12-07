@@ -18,7 +18,8 @@
 // axis is a file variant (onboarding.<axis>.json, see onboardingFor); a host mode is never a variant name.
 // 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither
 // shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And
-// `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words.
+// `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words, and
+// `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks.
 
 import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond } from "../platform/platform";
 import { allQuests, unavailableOn, type Game, type Step, type Text } from "../quests/standard";
@@ -33,7 +34,13 @@ export interface OnbStep {
   title?: Text;
   /** 0.3: the line under the step, in place of the quest's hint. */
   hint?: Text;
+  /** 0.3: what this guide calls the step's choices, by choice id, in place of the quest's label and hint. */
+  choices?: Record<string, OnbWords>;
+  /** 0.3: what this guide calls the fields the step asks (`inputs`), by input id, in place of the quest's label and hint. */
+  inputs?: Record<string, OnbWords>;
 }
+/** A guide's own words for a choice or a field of a step (0.3). */
+export interface OnbWords { label?: Text; hint?: Text }
 export interface OnbStop { walk: string; say: Text; tick?: string; /** Where this stop is played (0.2). */ host?: HostCond }
 export interface Beat {
   id: string;
@@ -105,6 +112,23 @@ export function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id:
   return steps.filter(s => beatShows(b, s.id) && !s.optional).every(s => s.done);
 }
 
+/**
+ * A quest step as this guide says it (0.3): its choices and the fields it asks with the guide's `label` and `hint` in
+ * place of the quest's, by id. Ids, rules and what is saved do not change; without words, the step itself.
+ */
+export function inGuideWords<S extends { choices?: readonly unknown[] | null; inputs?: readonly unknown[] | null }>(step: S, own: Pick<OnbStep, "choices" | "inputs"> | null | undefined): S {
+  if (!own?.choices && !own?.inputs) return step;
+  const reword = (items: readonly unknown[], words: Record<string, OnbWords>) => items.map(x => {
+    const w = words[(x as { id?: string })?.id ?? ""];
+    return w ? { ...(x as object), ...(w.label ? { label: w.label } : {}), ...(w.hint ? { hint: w.hint } : {}) } : x;
+  });
+  return {
+    ...step,
+    ...(step.choices && own.choices ? { choices: reword(step.choices, own.choices) } : {}),
+    ...(step.inputs && own.inputs ? { inputs: reword(step.inputs, own.inputs) } : {}),
+  };
+}
+
 /** Is this a variant name a file may carry? (A host mode never is.) */
 export const variantOk = (v: string | null | undefined): v is string => !!v && /^[a-z][a-z0-9-]{0,31}$/.test(v) && !HOST_VARIANT_NAMES.includes(v);
 
@@ -165,7 +189,18 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     for (const [sid, st] of Object.entries(b.steps ?? {})) {
       if ((st.setup !== undefined || st.cutscene !== undefined) && !v2) p.push(`${b.id}.${sid}: setup and cutscene need 0.2`);
       if ((st.title !== undefined || st.hint !== undefined) && !v3) p.push(`${b.id}.${sid}: title and hint need 0.3`);
-      if (st.title !== undefined && !(st.title && typeof st.title === "object" && Object.values(st.title).some(x => typeof x === "string" && x.trim()))) p.push(`${b.id}.${sid}: title must be a text`);
+      if (st.title !== undefined && !isText(st.title)) p.push(`${b.id}.${sid}: title must be a text`);
+      for (const what of ["choices", "inputs"] as const) {
+        const words = st[what];
+        if (words === undefined) continue;
+        if (!v3) { p.push(`${b.id}.${sid}: ${what} needs 0.3`); continue; }
+        if (!words || typeof words !== "object" || Array.isArray(words)) { p.push(`${b.id}.${sid}: ${what} must map ids to words`); continue; }
+        for (const [id, w] of Object.entries(words)) {
+          const keys = w && typeof w === "object" && !Array.isArray(w) ? Object.keys(w) : null;
+          if (!keys || !keys.length || keys.some(x => x !== "label" && x !== "hint")) p.push(`${b.id}.${sid}: ${what}.${id} must give a label or a hint`);
+          else if ((w.label !== undefined && !isText(w.label)) || (w.hint !== undefined && !isText(w.hint))) p.push(`${b.id}.${sid}: ${what}.${id} label and hint must be texts`);
+        }
+      }
       if (st.setup !== undefined && !/^[a-z0-9][a-z0-9.\-]{0,63}$/.test(st.setup)) p.push(`${b.id}.${sid}: setup id malformed`);
       if (st.cutscene !== undefined && sceneIds && !sceneIds.has(st.cutscene)) p.push(`${b.id}.${sid}: unknown scene ${st.cutscene}`);
       if (st.input && !/^[a-z0-9][a-z0-9.\-_]{0,79}$/.test(st.input.saves ?? "")) p.push(`${b.id}.${sid}: input.saves malformed`);
@@ -187,6 +222,17 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     if (!q) continue;
     const steps = new Set(q.steps.map((s: Step) => s.id));
     for (const sid of Object.keys(b.steps ?? {})) if (!steps.has(sid)) p.push(`${b.id}.${sid}: not a step of ${q.uid}`);
+    for (const [sid, st] of Object.entries(b.steps ?? {})) {
+      const qs = q.steps.find((s: Step) => s.id === sid);
+      if (!qs || !v3) continue;
+      const own = { choices: new Set((qs.choices ?? []).map(c => c.id)), inputs: new Set((qs.inputs ?? []).map(i => i.id)) };
+      for (const what of ["choices", "inputs"] as const) {
+        const words = st[what];
+        if (words && typeof words === "object" && !Array.isArray(words)) for (const id of Object.keys(words)) {
+          if (!own[what].has(id)) p.push(`${b.id}.${sid}: ${what}.${id} is not ${what === "choices" ? "a choice" : "an input"} of ${q.uid}/${sid}`);
+        }
+      }
+    }
     for (const st of b.stops ?? []) if (st.tick && !steps.has(st.tick)) p.push(`${b.id}: tick ${st.tick} is not a step of ${q.uid}`);
     if (v3 && Array.isArray(b.only)) {
       for (const sid of b.only) if (typeof sid === "string" && !steps.has(sid)) p.push(`${b.id}: only names ${sid}, not a step of ${q.uid}`);
@@ -201,6 +247,9 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
   }
   return p;
 }
+
+/** A text: an object with at least one non-empty string. */
+const isText = (t: unknown): boolean => !!t && typeof t === "object" && !Array.isArray(t) && Object.values(t).some(x => typeof x === "string" && x.trim());
 
 /** A played beat must name a quest this host can play, and track one. */
 function againstGame(played: Beat[], game: Game, host: Host, id: string): string[] {

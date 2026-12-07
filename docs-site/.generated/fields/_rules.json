@@ -624,6 +624,18 @@
   "anchor": "beat-step-title"
  },
  {
+  "id": "beat.step-choice",
+  "standard": "onboarding",
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text.",
+  "anchor": "beat-step-choice"
+ },
+ {
+  "id": "beat.step-input",
+  "standard": "onboarding",
+  "summary": "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.",
+  "anchor": "beat-step-input"
+ },
+ {
   "id": "beat.input-saves",
   "standard": "onboarding",
   "summary": "The place an input is saved to is malformed.",

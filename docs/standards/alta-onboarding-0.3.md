@@ -48,13 +48,36 @@ same. An interface that is not the game uses this to say a step in neutral words
   "steps": { "name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } } } }
 ```
 
+The same line may reword what the step offers and asks:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `choices` | object: choice id → `{ label?, hint? }` (texts, at least one of the two) | the words of the step's choices in this guide, in place of the quest's `label` and `hint` |
+| `inputs` | object: input id → `{ label?, hint? }` (texts, at least one of the two) | the words of the fields the step asks (its `inputs`) in this guide, in place of the quest's `label` and `hint` |
+
+Only words change. A choice keeps its id, its `host`, `off`, `resources` and `recommended`; a field keeps its kind, its
+rules (`pattern`, `max`, `not`, …) and where it is saved. A choice or a field the guide does not name keeps the quest's
+words. The answer saved is the same whatever words were shown.
+
+```json
+"steps": {
+  "mind": { "choices": { "claude": { "label": { "en": "A Claude subscription", "fr": "Un abonnement Claude" } } } },
+  "agents": { "inputs": { "slug": { "label": { "en": "Short name of the owner", "fr": "Nom court du propriétaire" } } } }
+}
+```
+
 ## Validation
 
 `checkOnboarding` refuses, in addition to the rules of 0.2 (rule ids of `alta lint` in brackets):
 
-1. `only`, or a step's `title` or `hint`, in a file that declares 0.1 or 0.2 (`onboarding.v3-field`);
+1. `only`, or a step's `title`, `hint`, `choices` or `inputs`, in a file that declares 0.1 or 0.2
+   (`onboarding.v3-field`);
 2. `only` on a beat that is not a `quest` beat, empty, with a value that is not a step id, or naming a step twice
    (`beat.only`);
 3. a key of `steps` that is not in `only`: a line for a step the guide never shows (`beat.only`);
 4. with `opts.game`: a step id that is not a step of the beat's quest, or steps out of the quest's order (`beat.only`);
 5. a step's `title` that is not a text with English (`beat.step-title`).
+6. a step's `choices` that is not an object of choice ids, a choice with neither `label` nor `hint`, a key other than
+   those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
+   quest (`beat.step-choice`);
+7. the same for `inputs`, against the step's `inputs` (`beat.step-input`).

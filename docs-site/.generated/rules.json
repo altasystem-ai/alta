@@ -416,6 +416,14 @@
   "summary": "A step's `title` in the guide is empty or not a text."
  },
  {
+  "id": "beat.step-choice",
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text."
+ },
+ {
+  "id": "beat.step-input",
+  "summary": "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text."
+ },
+ {
   "id": "beat.input-saves",
   "summary": "The place an input is saved to is malformed."
  },
