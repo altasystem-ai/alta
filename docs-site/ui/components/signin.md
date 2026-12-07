@@ -56,7 +56,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `link-copy` · `qr` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again`
+`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `link-more` · `link-copy` · `qr` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again`
 
 ## Slots
 

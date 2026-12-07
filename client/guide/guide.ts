@@ -155,8 +155,15 @@ function currentStepSay(b: Beat, v: QuestView) {
 const failSaid = new Set<string>();
 
 /** One state for the guide and the quest panel: the quests' own; the guide catches up (catchUpAt). */
+/** The quest the panel showed while the guide talked: done since (the player went ahead), the guide catches up. */
+let leadShown: { beat: string; quest: string } | null = null;
 function catchUp(b: Beat): boolean {
   if (gBusy || gAdvancing) return false;
+  // Only a quest the player finished in the panel while the guide talked moves the guide: quests done before (a
+  // hosted world arrives with its door open) are the beats' own to tell.
+  const lead = leadShown;
+  if (!lead || lead.beat !== b.id || questOf(lead.quest)?.status !== "done") return false;
+  leadShown = null;
   const list = played(), at = list.indexOf(b);
   if (at < 0) return false;
   const to = catchUpAt(list, at, uid => questOf(uid)?.status === "done");
@@ -189,6 +196,7 @@ export function renderGuide() {
   let canGo = true, later = false, focusKey = b.id;
   // The quest is drawn in the quest panel (client/quests/rail.ts); the card keeps the narrator and the buttons.
   const leads = b.kind === "say" ? nextQuestOf(b) : undefined;
+  leadShown = leads ? { beat: b.id, quest: leads } : null;
   railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}), ...(b.steps ? { words: b.steps } : {}) } : leads ? { uid: leads, auto: false } : null);
   setBeatInputs(b.kind === "quest" ? (quest, id) => (quest === b.quest ? b.steps?.[id]?.input : undefined) : null);
   if (b.kind === "quest" || b.kind === "tour") {

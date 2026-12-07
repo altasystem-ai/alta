@@ -80,7 +80,7 @@ test("device code: large, spelled for a screen reader, copied with a word", asyn
   const code = page.locator('alta-signin output[data-part="code"]');
   await expect(code).toHaveText("K7QM-4XPD");
   await expect(code).toHaveAttribute("aria-label", "Code: K 7 Q M - 4 X P D");
-  await page.getByRole("button", { name: "Copy" }).click();
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Copied" })).toHaveCount(1);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("K7QM-4XPD");
   await expect(signin(page)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
