@@ -1,0 +1,242 @@
+// The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-0.1.md §15): the need
+// and value steps, the install order (each part preceded by what it waits for), a part's `host`, and alta-os on a Mac
+// and on the hosted reference hosts. Pure: no disk but the charts of this repository.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, partOrder, type Chart } from "../core/charts/chart";
+import { chartToQuests, needStep, valueStep } from "../core/charts/quests";
+import { bind, ownerAnswer, ownerFromAnswers } from "../core/charts/needs";
+import { expandChart } from "../core/charts/bindings";
+import { answerProblems, prefilled } from "../core/charts/values";
+import { checkFragment, checkProblems } from "../core/quests/standard";
+import { REF_HOSTS, type Host } from "../core/platform/platform";
+
+const ROOT = join(import.meta.dirname, "..");
+const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const os = (): Chart => json("engine/chart.json");
+const game0 = json("content/branches.json");
+const BIG: Host = { ...REF_HOSTS.local, machine: { cores: 12, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
+const ids = (c: Chart, o: Parameters<typeof chartToQuests>[1] = {}) => (chartToQuests(c, o).quests[0].steps as any[]).map(s => s.id);
+const step = (c: Chart, id: string, o: Parameters<typeof chartToQuests>[1] = {}) => (chartToQuests(c, o).quests[0].steps as any[]).find(s => s.id === id);
+const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
+
+// The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
+// (`value-name`, `part-main`), and `value-slug` before `part-agents` given that `agents` references `$slug`; when it
+// does not, `value-slug` is a value no part names and comes after the parts, in the chart's order of values.
+const RFC_ORDER = ["consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
+  "part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+const expected = (c: Chart, drop: string[] = []) => {
+  const slugRead = JSON.stringify(c.parts.find(p => p.id === "agents")?.args ?? {}).includes('"$slug"');
+  const order = slugRead ? RFC_ORDER : RFC_ORDER.filter(id => id !== "value-slug").flatMap(id => id === "value-display-name" ? ["value-slug", id] : [id]);
+  return order.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
+};
+
+describe("alta-os: the generated install of RFC 0003", () => {
+  it("the chart: Linux and hosted ok, base local only, mind waits for its need, ready proves the mind, the channel prefers world", () => {
+    const c = os();
+    expect(chartProblems(c).filter(p => p.level !== "warning")).toEqual([]);
+    expect(chartProblems(c).filter(p => p.level === "warning").map(p => `${p.field} ${p.rule}`)).toEqual(["parts[0].do chart.part-os"]);
+    expect(c.support.platforms.map(p => p.os)).toEqual(["macos", "linux"]);
+    expect(c.support.hosted).toBe("ok");
+    expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
+    expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "need:mind"]);
+    expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
+    expect((c.needs as any).channel).toEqual({ prefer: ["world"] });
+  });
+
+  it("a Mac with nothing connected: the exact ordered ids", () => {
+    expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(expected(os()));
+  });
+
+  it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
+    const tail = ["value-slug", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "part-memory",
+      "need-channel", "part-agents", "part-map", "part-modules", ...tail];
+    expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
+    for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
+  });
+
+  it("a fresh Mac: the runtime chart is required right after the consent (known limit: the part machine writes its release)", () => {
+    const got = ids(os(), { host: REF_HOSTS.local });
+    expect(got.slice(0, 3)).toEqual(["consent", "requires-runtime-openclaw", "part-base"]);
+    expect(got.filter(id => id !== "requires-runtime-openclaw")).toEqual(expected(os()));
+  });
+
+  for (const h of ["hosted-free", "hosted-paid"] as const) it(`${h}: everything but base (its image has the base programs)`, () => {
+    const got = ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME });
+    expect(got).toEqual(expected(os(), ["part-base"]));
+    for (const id of ["consent", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind"]) expect(got, id).toContain(id);
+  });
+
+  it("the player's default mind: answered with no question, no sign-in, the bind still there", () => {
+    const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, world: { owner: { mind: "claude" } } };
+    expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
+    expect(step(os(), "need-mind", o).hint).toEqual({ en: "Thinks with your Claude subscription · change", fr: "Pense avec ton abonnement Claude · changer" });
+  });
+
+  it("a local mind on a big Mac: no sign-in and no bind (the part mind sets the runtime's model)", () => {
+    const o = { host: BIG, installed: HAVE_RUNTIME, world: { picked: { mind: "local" } } };
+    expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude", "part-bind-need-mind"]));
+    expect(step(os(), "part-mind", o).run.args).toEqual({ part: "mind", model: "local" });
+  });
+
+  it("the channel: the game's inbox recommended and first, Telegram the other choice; proven by chart { need }", () => {
+    const s = step(os(), "need-channel", { host: REF_HOSTS.local });
+    expect(s.choices.map((x: any) => x.id)).toEqual(["world", "telegram"]);
+    expect(s.choices[0].recommended).toBe(true);
+    expect(s.check).toEqual({ type: "chart", id: "alta-os", need: "channel" });
+  });
+
+  it("the bind into the runtime waits for the part that installs the runtime, then its sign-in", () => {
+    const c = os();
+    const x = expandChart(c, bind(c, {}, REF_HOSTS.local));
+    expect(x.parts.find(p => p.id === "bind-need-mind")!.requires).toEqual(["signin:need-claude", "machine"]);
+    expect(x.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "bind-need-mind"]);
+  });
+
+  it("with the values the engine detects (from) and the slug the part agents reads: value steps in their place, answered ones say change", () => {
+    const c = os() as any;
+    c.values = {
+      name: { kind: "text", label: { en: "Its name", fr: "Son nom" }, max: 40 },
+      slug: { kind: "text", label: { en: "A short name for you", fr: "Un nom court pour toi" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: "answers.slug" },
+      "display-name": { kind: "text", label: { en: "Your name", fr: "Ton nom" }, max: 80, from: "answers.display_name" },
+      language: { kind: "text", label: { en: "Language", fr: "Langue" }, max: 40, from: "answers.language" },
+      timezone: { kind: "text", label: { en: "Timezone", fr: "Fuseau horaire" }, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", from: "answers.timezone" },
+    };
+    c.parts.find((p: any) => p.id === "agents").args.slug = "$slug";
+    const sources = { answers: { slug: "ana", display_name: "Ana Lima", language: "French", timezone: "Europe/Paris" } };
+    const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, sources };
+    const got = ids(c, o);
+    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`.
+    expect(got).toEqual(RFC_ORDER.filter(id => id !== "requires-runtime-openclaw"));
+    expect(step(c, "value-timezone", o)).toMatchObject({ kind: "action", saves: "values.timezone", check: { type: "chart", id: "alta-os", value: "timezone" },
+      hint: { en: "Timezone: Europe/Paris · change", fr: "Fuseau horaire : Europe/Paris · changer" }, inputs: [{ id: "timezone", default: "Europe/Paris", saves: "values.timezone" }] });
+    expect(step(c, "part-agents", o).run.args).toMatchObject({ slug: "ana" });
+    expect(step(c, "value-name", o).hint).toBeUndefined();
+    // The fragment is generated again from the release once the value steps are answered (server/lib/releases.mjs):
+    // here with the main agent's name, which no answer prefills.
+    expect(checkFragment(chartToQuests(c, { ...o, values: { name: "Nova" } }), game0, { generated: true })).toEqual([]);
+    // A detected answer that breaks the value's rules is not used: the step asks.
+    expect(prefilled(c.values, { answers: { slug: "Ana Lima" } })).toEqual({});
+  });
+});
+
+describe("the need step, one rule of bind at a time", () => {
+  const chart = (need: Record<string, unknown> = {}): Chart => ({ ...json("examples/chart-agent/video-editor/chart.json"), needs: { mind: need } });
+  const needOf = (c: Chart, world: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, world, host).mind)!;
+  it("rule 6, nothing connected: asked, the recommended provider first and preselected", () => {
+    const s = needOf(chart({ prefer: ["codex"] }), {});
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "local"]);
+    expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
+    expect(s.hint).toEqual({ en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." });
+    expect(s.choices!.find(c => c.id === "local")!.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
+  });
+  it("rule 5, another candidate connected: asked, that one preselected", () => {
+    const s = needOf(chart(), { connected: ["codex"] });
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "local"]);
+    expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
+  });
+  it("rule 4, the player's default: answered, with change", () => {
+    const s = needOf(chart(), { owner: { mind: "codex" } });
+    expect(s.choices!.some(c => c.recommended)).toBe(false);
+    expect(s.hint).toEqual({ en: "Thinks with your ChatGPT subscription · change", fr: "Pense avec ton abonnement ChatGPT · changer" });
+  });
+  it("rule 3, one candidate: answered, no change", () => {
+    const s = needOf(chart({ accept: ["claude"] }), {});
+    expect(s.choices!.map(c => c.id)).toEqual(["claude"]);
+    expect(s.hint).toEqual({ en: "Thinks with your Claude subscription", fr: "Pense avec ton abonnement Claude" });
+  });
+  it("rule 0, the player's own pick: answered, with change", () => {
+    const s = needOf(chart(), { picked: { mind: "local" } }, BIG);
+    expect(s.hint!.en).toBe("Thinks with a model on this machine · change");
+    expect(s.check).toEqual({ type: "chart", id: "video-editor", need: "mind" });
+  });
+  it("rule 2, no provider: no step (the chart is greyed); an optional need left out: no step", () => {
+    const small: Host = { ...REF_HOSTS.local, machine: { cores: 1, memory: 2 ** 30, disk: 2 ** 30 } as never };
+    expect(bind(chart({ accept: ["local"] }), {}, small).mind.status).toBe("unmet");
+    expect(needStep("x", bind(chart({ accept: ["local"] }), {}, small).mind)).toBeUndefined();
+    expect(needStep("x", bind(chart({ accept: ["local"], optional: true }), {}, small).mind)).toBeUndefined();
+  });
+  it("the owner profile: a mind is the engine's key model, a channel its key channel, read back the same", () => {
+    expect(ownerAnswer("mind", "claude")).toEqual({ model: "claude" });
+    expect(ownerAnswer("channel", "world")).toEqual({ channel: "none" });
+    expect(ownerAnswer("mind", "telegram")).toBeUndefined();
+    expect(ownerFromAnswers({ ...ownerAnswer("mind", "local"), ...ownerAnswer("channel", "telegram") })).toEqual({ mind: "local", channel: "telegram" });
+    expect(ownerFromAnswers({ model: "codex", default_model: "anthropic/claude-sonnet-4" })).toEqual({ mind: "codex" });
+  });
+});
+
+describe("the value step", () => {
+  const L = (en: string) => ({ en, fr: en });
+  it("a choice value is a choice step; a boolean one says yes or no; any other kind is one field with no run", () => {
+    expect(valueStep("c", "size", { kind: "choice", label: L("Size"), choices: [{ id: "s", label: L("S") }, { id: "l", label: L("L"), recommended: true }] }))
+      .toMatchObject({ id: "value-size", kind: "choice", saves: "values.size", choices: [{ id: "s" }, { id: "l", recommended: true }], check: { type: "chart", id: "c", value: "size" } });
+    expect(valueStep("c", "on", { kind: "boolean", label: L("On") }).choices!.map(c => [c.id, c.label])).toEqual([["true", { en: "Yes", fr: "Oui" }], ["false", { en: "No", fr: "Non" }]]);
+    const t = valueStep("c", "hour", { kind: "text", label: L("At what time?"), hint: L("HH:MM"), default: "07:30", pattern: "^[0-9:]{5}$" }) as any;
+    expect(t).toMatchObject({ kind: "action", title: L("At what time?"), hint: L("HH:MM"), inputs: [{ id: "hour", kind: "text", pattern: "^[0-9:]{5}$", default: "07:30", saves: "values.hour" }] });
+    expect(t.run).toBeUndefined();
+    expect(valueStep("c", "size", { kind: "choice", label: L("Size"), choices: [{ id: "l", label: { en: "Large", fr: "Grand" } }] }, "l").hint).toEqual({ en: "Size: Large · change", fr: "Size : Grand · changer" });
+  });
+  it("an answer is checked by the value's rules; a boolean arrives as true or false", () => {
+    const values = { hour: { kind: "text", label: L("h"), pattern: "^[0-9]{2}:[0-9]{2}$" }, on: { kind: "boolean", label: L("o") } } as any;
+    expect(answerProblems(values, "hour", "7h")).toHaveLength(1);
+    expect(answerProblems(values, "hour", "07:00")).toEqual([]);
+    expect(answerProblems(values, "on", "true")).toEqual([]);
+    expect(answerProblems(values, "nope", "x")).toEqual(["nope: not a value of this chart"]);
+  });
+  it("saves values.<id>: only in a fragment the game generates, never in a file", () => {
+    const f = chartToQuests(json("examples/chart-agent/video-editor/chart.json"));
+    expect(checkFragment(f, game0, { generated: true })).toEqual([]);
+    expect(checkFragment(f, game0).some(x => /saves values\.<id> is only on a step generated/.test(x))).toBe(true);
+  });
+});
+
+describe("a part's host", () => {
+  const base = (): Chart => {
+    const c = json("examples/chart-agent/video-editor/chart.json");
+    c.parts = [{ id: "watch-only-here", do: "automation.enable", args: { key: "video-editor-watch" }, host: "local", undo: "auto", proof: [{ type: "automation", key: "video-editor-watch" }] },
+      ...c.parts.map((p: any) => p.id === "watch" ? { ...p, requires: ["agent", "watch-only-here"] } : p)];
+    return c;
+  };
+  it("a part not on this host is left out and counts as done for requires; with no host known, its step says where it exists", () => {
+    const c = base();
+    expect(partOrder(c, {}, REF_HOSTS["hosted-free"]).map(p => p.id)).toEqual(["agent", "watch"]);
+    expect(partOrder(c, {}, REF_HOSTS.local).map(p => p.id)).toEqual(["watch-only-here", "agent", "watch"]);
+    expect(step(c, "part-watch-only-here")).toMatchObject({ host: "local" });
+    expect(step(c, "part-watch-only-here", { host: REF_HOSTS.local }).host).toBeUndefined();
+  });
+  it("lint: chart.part-host for a host that is not one, or that the chart does not run on", () => {
+    const rules = (c: Chart) => chartProblems(c).filter(p => p.rule === "chart.part-host").map(p => p.field);
+    expect(rules(base())).toEqual([]);
+    const bad = base(); (bad.parts[0] as any).host = "cloud";
+    expect(rules(bad)).toEqual(["parts[0].host"]);
+    const nowhere = base(); (nowhere.parts[0] as any).host = "hosted"; (nowhere as any).support = { platforms: [{ os: "macos" }] };
+    expect(rules(nowhere)).toEqual(["parts[0].host"]);
+  });
+  it("lint: an executor that runs on some of the chart's systems is a warning (left out there), on none an error; a local part need not run hosted", () => {
+    const c = base();
+    c.parts[0] = { id: "base", do: "setup.base", host: "local", undo: "none", proof: [{ type: "bin", name: "git" }] } as any;
+    (c as any).capabilities = [...new Set([...(c as any).capabilities, "setup"])];
+    const p = chartProblems(c).filter(x => x.rule === "chart.part-os");
+    expect(p.map(x => [x.level ?? "error", x.msg])).toEqual([["warning", "setup.base does not run on linux: the part is left out there"]]);
+    delete (c.parts[0] as any).host;
+    (c as any).support = { ...(c as any).support, hosted: "ok" };
+    expect(chartProblems(c).filter(x => x.rule === "chart.part-os" && !x.level).map(x => x.msg)).toEqual([expect.stringMatching(/cannot run hosted/)]);
+    (c as any).support = { platforms: [{ os: "linux" }] };
+    expect(chartProblems(c).filter(x => x.rule === "chart.part-os" && !x.level).map(x => x.msg)).toContain("setup.base does not run on linux");
+  });
+});
+
+describe("the check chart { id, value | need }", () => {
+  it("one of value and need, an id of the chart, never with version", () => {
+    expect(checkProblems("s", { type: "chart", id: "alta-os", value: "name" } as any)).toEqual([]);
+    expect(checkProblems("s", { type: "chart", id: "alta-os", need: "mind" } as any)).toEqual([]);
+    for (const k of [{ value: "name", need: "mind" }, { value: "name", version: ">=0.1.0" }, { need: "Mind" }]) expect(checkProblems("s", { type: "chart", id: "alta-os", ...k } as any), JSON.stringify(k)).toHaveLength(1);
+  });
+  it("a proof of the chart itself names one of its values or needs (check.chart)", () => {
+    const c = json("examples/chart-agent/video-editor/chart.json");
+    c.proofs.ready.push({ type: "chart", id: "video-editor", value: "nope" }, { type: "chart", id: "video-editor", need: "channel" }, { type: "chart", id: "video-editor", value: "rushes" });
+    expect(chartProblems(c).filter(p => p.rule === "check.chart").map(p => p.msg)).toEqual(["nope is not a value of this chart", "channel is not a need of this chart"]);
+  });
+});

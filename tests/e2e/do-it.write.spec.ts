@@ -51,11 +51,13 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   await expect(field(page, "count").locator("input")).toHaveValue("2");
   await expect(field(page, "start").locator("input[role=switch]")).not.toBeChecked();
   await expect(field(page, "pkg").locator("[role=radio]")).toHaveCount(2);
-  // Before the plan the form is the whole step: no plan card in view.
-  await expect(plan(page)).toBeHidden();
+  // Before the plan: nothing planned, and the step's one button (the agreement's) says what to fill.
+  await expect(plan(page)).toHaveAttribute("data-state", "idle");
+  await expect(agree(page)).toHaveText("Fill in the fields first");
 
   // One button only, the agreement's: the form has none; Enter in a field sends it.
   await expect(cur(page).locator('[data-part="values"] [data-part="submit"]')).toHaveCount(0);
+  await expect(cur(page).locator('button[data-part="action"]')).toHaveCount(1);
   const submit = { click: () => field(page, "name").locator("input").press("Enter") };
   await submit.click();
   await expect(field(page, "name").locator('[data-part="error"]')).toHaveText("This is required.");
@@ -74,7 +76,10 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   await expect(field(page, "count").locator('[data-part="error"]')).toContainText("5");
   // A value is never repeated in a problem.
   expect((await cur(page).locator('[data-part="error"]').allInnerTexts()).join(" ")).not.toContain("nova-at-example");
-  await expect(plan(page)).toBeHidden();
+  await expect(plan(page)).toHaveAttribute("data-state", "idle");
+  // The one button, pressed while a field is wrong: the problems again, the focus on the first.
+  await agree(page).click({ force: true });
+  await expect(field(page, "name").locator("input")).toBeFocused();
 
   await field(page, "name").locator("input").fill("Nova");
   await field(page, "email").locator("input").fill("nova@example.com");

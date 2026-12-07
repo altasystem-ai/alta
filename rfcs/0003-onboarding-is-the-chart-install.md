@@ -268,7 +268,8 @@ generated step ids.
 - **The player's choice of a provider.** For a chart of kind `system`, the answer of `need-<id>` is the player's
   default of that kind: it is kept in the owner profile (`owner.mind`, `owner.channel`), the place `bind` reads by
   rule 4 and `from: "owner.<key>"` reads. The owner profile stays the engine's answers file
-  (`~/.config/alta/onboarding.json`): `owner.mind` is its key `default_model`, `owner.channel` its key `channel`, read
+  (`~/.config/alta/onboarding.json`): `owner.mind` is its key `model` (`local`, `claude`, `codex`; read back from `default_model` when `model` is absent),
+  `owner.channel` its key `channel` (`telegram`, `none`; an answer the engine's answers check accepts), read
   through `ownerFromAnswers`; one place, no second file, and the release records the binding it was installed with (§14). For any
   other chart, it is that chart's own pick (`picked`, the "change" of the consent step), kept in its release's
   `bindings`.

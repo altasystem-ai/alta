@@ -301,10 +301,21 @@ interface Binding {
 
 ### `ownerFromAnswers` <Badge type="info" text="function" />
 
-The engine's answers → the player's default per kind: `default_model` ("provider/model" or a word), `channel`.
+The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+`model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
+and `channel` (telegram or none).
 
 ```ts
 function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>>
+```
+
+### `ownerAnswer` <Badge type="info" text="function" />
+
+The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+what a `system` chart's need step writes. The browser has no key there.
+
+```ts
+function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined
 ```
 
 ### `fitting` <Badge type="info" text="function" />

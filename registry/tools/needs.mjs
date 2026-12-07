@@ -431,10 +431,14 @@ var mindOfModel = (model) => {
 function candidates(n, enabled = []) {
 	return providersOf(n.kind).filter((p) => (!p.optIn || enabled.includes(p.id) || Array.isArray(n.accept) && n.accept.includes(p.id)) && (!Array.isArray(n.accept) || n.accept.includes(p.id)) && (n.model === void 0 || mindOfModel(n.model)?.id === p.id) && (!Array.isArray(n.features) || n.features.every((f) => p.features.includes(f))));
 }
-/** The engine's answers → the player's default per kind: `default_model` ("provider/model" or a word), `channel`. */
+/**
+* The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+* `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
+* and `channel` (telegram or none).
+*/
 function ownerFromAnswers(a) {
 	const out = {};
-	const m = a?.default_model;
+	const m = typeof a?.model === "string" && provider(a.model)?.kind === "mind" ? a.model : a?.default_model;
 	const mind = typeof m === "string" ? provider(m)?.kind === "mind" ? provider(m) : mindOfModel(m) : void 0;
 	if (mind) out.mind = mind.id;
 	const ch = a?.channel;
@@ -443,6 +447,16 @@ function ownerFromAnswers(a) {
 	const br = a?.browser;
 	if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
 	return out;
+}
+/**
+* The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+* what a `system` chart's need step writes. The browser has no key there.
+*/
+function ownerAnswer(kind, providerId) {
+	const p = provider(providerId);
+	if (!p || p.kind !== kind) return void 0;
+	if (kind === "mind") return { model: p.word };
+	if (kind === "channel") return { channel: p.word };
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; yours has none"). */
@@ -648,4 +662,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };
+export { MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providersOf, siteService, siteSignins, sitesOf };

@@ -24,6 +24,12 @@ export class AltaPlanCard extends AltaElement {
   values?: Record<string, unknown>;
   /** The secret fields of the step's form (a <alta-values-form>'s `secrets`), handed to the agreement. */
   secrets?: Record<string, object>;
+  /**
+   * The step's form (an <alta-values-form>): its fields and this card's action are one button. With one, the action is
+   * drawn before the first plan and while the plan follows the fields, saying what to fill; "Something changed" and
+   * its own button are not drawn (the plan is made again from the fields by itself).
+   */
+  form?: HTMLElement & { readonly problems: number; check(): boolean; submit(): void };
   /** The step's own words (a quest step's `cta`, `lead`), before the card's; and the title above it (a brief view). */
   cta?: Text;
   lead?: Text;
@@ -62,7 +68,8 @@ export class AltaPlanCard extends AltaElement {
     this.attr(this, "aria-busy", state === "planning" ? "true" : null);
     const showTitle = !this.hasAttribute("no-title");
     this.text(title, card ? L(card.title) : state === "planning" ? this.t("plan.planning") : this.t("plan.idle"));
-    this.data("sr", !showTitle && !!card ? true : null, title);
+    // A step's form waiting for its plan: the one button under it says the rest.
+    this.data("sr", !showTitle && (!!card || !!this.form) ? true : null, title);
 
     // What it installs or changes: a name and a few words each; "already there" said in words.
     const max = Math.max(1, Number(this.getAttribute("max-items")) || 12);
@@ -111,7 +118,7 @@ export class AltaPlanCard extends AltaElement {
     // Blocked now, maybe not in a minute (a program installed since, another run ended): never a dead end.
     if (state === "blocked" && card) { say("blocked", L(card.blocked), true); extra = this.retry("plan.recheck"); }
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
-    else if (state === "stale") {
+    else if (state === "stale" && !this.form) {
       say("stale", this.t("plan.stale"), true);
       extra = this.retry();
     }
@@ -125,11 +132,12 @@ export class AltaPlanCard extends AltaElement {
       this.data("variant", "primary", extra);
       this.text(extra, this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
+    else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") {
       say("error", this.t("plan.error"), true);
       extra = this.retry();
     }
-    if (state === "error" || state === "unavailable") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
+    if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
     if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
     let lead: HTMLElement | null = null;
     if (s?.note && (state === "planned" || state === "planning")) { lead = this.node("lead", "p", "note"); this.text(lead, this.t(s.note)); }
@@ -185,8 +193,8 @@ export class AltaPlanCard extends AltaElement {
     // Once the owner agreed, the run is drawn below the card (an <alta-run-progress>): the foot goes.
     const going = !!s && ["running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"].includes(s.state);
     this.data("going", going ? true : null);
-    const showFoot = !!card && (state === "planned" || state === "already") && !going;
-    this.kids(foot, showFoot ? [...actions, cost] : []);
+    const showFoot = !going && ((!!card && (state === "planned" || state === "already")) || this.formWaits(state));
+    this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), cost] : []);
 
     this.root([
       ...(this.slotted("before-rows") ?? []),
@@ -259,7 +267,7 @@ export class AltaPlanCard extends AltaElement {
     const say = (part: string, text: string, alert = false) => { note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {}); this.text(note, text); };
     if (state === "blocked" && card) say("blocked", L(card.blocked), true);
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
-    else if (state === "stale") { say("stale", this.t("plan.stale"), true); extra = this.retry(); }
+    else if (state === "stale" && !this.form) { say("stale", this.t("plan.stale"), true); extra = this.retry(); }
     else if (state === "missing" && card?.missing) {
       const m = card.missing;
       say("missing", m.text ? L(m.text) : m.pkg ? this.t("plan.missing", { name: m.pkg }) : this.t("plan.missingSome"));
@@ -270,8 +278,9 @@ export class AltaPlanCard extends AltaElement {
       this.data("variant", "primary", extra);
       this.text(extra, this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
+    else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") { say("error", this.t("plan.error"), true); extra = this.retry(); }
-    if (state === "error" || state === "unavailable") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
+    if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
     if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
 
     // The action, the size and the duration beside it; the notice under it.
@@ -280,8 +289,8 @@ export class AltaPlanCard extends AltaElement {
     const fx = [card?.size ? L(card.size) : "", card?.duration ? L(card.duration) : ""].filter(Boolean);
     this.text(facts, fx.length === 2 ? this.t("plan.facts", { a: fx[0], b: fx[1] }) : fx[0] ?? "");
     const actions = this.slotted("actions") ?? [this.agreement()];
-    const showFoot = !!card && !going && (state === "planned" || state === "already");
-    this.kids(foot, showFoot ? [...actions, fx.length ? facts : null] : []);
+    const showFoot = !going && ((!!card && (state === "planned" || state === "already")) || this.formWaits(state));
+    this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), fx.length ? facts : null] : []);
     let notice: HTMLElement | null = null;
     if (showFoot && card?.notice) { notice = this.node("notice", "p", "notice"); this.text(notice, L(card.notice)); }
 
@@ -344,6 +353,9 @@ export class AltaPlanCard extends AltaElement {
     this.root([title, lead, skeleton, note, extra, showFoot ? foot : null, notice, toggle, details]);
   }
 
+  /** A step's form not planned yet, or whose plan follows its fields: its one button is drawn all the same. */
+  private formWaits(state: string): boolean { return !!this.form && (state === "idle" || state === "planning" || state === "stale"); }
+
   private retry(label: "plan.retry" | "plan.recheck" = "plan.retry"): HTMLButtonElement {
     const b = this.button("retry", "retry", () => this.storeOf?.send({ type: "plan" }));
     this.data("variant", "quiet", b);
@@ -360,6 +372,7 @@ export class AltaPlanCard extends AltaElement {
     const cta = this.cta ? textOf(this.cta, this.langOf) : card?.cta ? cardText(card.cta, this.langOf) : "";
     if (cta) a.setAttribute("cta", cta); else a.removeAttribute("cta");
     if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
+    (a as HTMLElement & { form?: unknown }).form = this.form;
     return a;
   }
 

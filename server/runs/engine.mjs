@@ -51,6 +51,7 @@ import { SecretHolder, takeSecrets } from "../lib/secrets.mjs";
 import { windowOpen } from "../exec/terminal.mjs";
 import { jobState } from "../lib/jobs.mjs";
 import { count, RUN_EVENTS } from "../lib/telemetry.mjs";
+import { turnedOff } from "../lib/caps.mjs";
 
 // The core's TypeScript is read by Node itself (type stripping). Its relative imports name no extension (the bundler's
 // rule): this hook adds `.ts` for them, and only for a module of core/ that imports another one.
@@ -84,6 +85,8 @@ const KEEP_RUNS = 50;
 const SHOWN_BY_CALLER = new Set(["agent.message"]);
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+/** A capability the owner did not turn on: 403 `turned off` (server/lib/caps.mjs). */
+const off = cap => { const { error, ...rest } = turnedOff(cap); return err(403, error, rest); };
 const digest = (id, args) => createHash("sha256").update(JSON.stringify([id, args ?? {}])).digest("hex");
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const isSecretSpec = s => !!s && !Array.isArray(s) && typeof s === "object" && s.kind === "secret";
@@ -158,7 +161,7 @@ export function createEngine(env) {
   async function admit(id, args) {
     const info = executorInfo(id);
     if (!info) throw err(404, "unknown executor");
-    if (info.cap && !env.caps[info.cap]) throw err(403, `${info.cap} is turned off; it needs the owner's go-ahead (start with --allow-${info.cap})`, { cap: info.cap });
+    if (info.cap && !env.caps[info.cap]) throw off(info.cap);
     const u = unsupported(info, env.host);
     if (u) throw err(409, "unsupported", u);
     if (args !== undefined) noSecret(info, args);
@@ -206,7 +209,7 @@ export function createEngine(env) {
       if (p.used) throw err(409, "plan already used");
       const info = executorInfo(p.id);
       if (info.capture !== "audio") throw err(409, "this action records nothing", { executor: p.id });
-      if (info.cap && !env.caps[info.cap]) throw err(403, `${info.cap} is turned off; it needs the owner's go-ahead (start with --allow-${info.cap})`, { cap: info.cap });
+      if (info.cap && !env.caps[info.cap]) throw off(info.cap);
       const u = unsupported(info, env.host);
       if (u) throw err(409, "unsupported", u);
     } catch (e) { await discard(capture); throw e; }

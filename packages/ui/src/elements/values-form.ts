@@ -35,6 +35,16 @@ export class AltaValuesForm extends AltaElement {
     return out;
   }
   private get fields() { return fieldsOf(this.schema); }
+  /**
+   * How many fields shown still have a problem (a secret field is the agreement's to say): the step's one button reads
+   * it to say what to fill (docs/ui/COMPONENTS.md §4).
+   */
+  get problems(): number {
+    this.ensure();
+    const vals = this.vals!;
+    const shown = this.fields.filter(f => f.kind !== "secret" && shownField(f, vals) && (this.getAttribute("show") !== "required" || f.required !== false));
+    return Object.keys(formProblems(shown, vals)).length;
+  }
   private ensure() {
     if (this.vals) return;
     const s = startValues(this.fields, this.answers);

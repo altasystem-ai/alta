@@ -13,7 +13,7 @@ import type { Cutscene } from "../cinematics/cinematics";
 import { checkScene } from "../cinematics/cinematics";
 import type { AgentRole, EntityKind } from "../worldmodel/types";
 import { AGENT_ROLES, ENTITY_KINDS } from "../worldmodel/types";
-import { checkSupport, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type OS, type PerOS, type Support } from "../platform/platform";
+import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
 import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
 import { paramProblems, looksSecret } from "../runs/inputs";
@@ -132,6 +132,8 @@ export interface ChartPart {
   args?: Record<string, string | number | boolean>;
   requires?: string[];
   when?: When;
+  /** Where this part exists (alta-game-0.3 `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
+  host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
   proof: Check[];
@@ -280,7 +282,7 @@ const KEYS: Record<string, readonly string[]> = {
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   service: ["$comment", "id", "label", "port", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
-  part: ["$comment", "id", "title", "do", "args", "requires", "when", "resources", "undo", "proof"],
+  part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
   alive: ["$comment", "id", "check", "every", "grace", "when", "repair"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
@@ -876,14 +878,23 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const ex = exInfo(p?.do);
     if (!ex) { say("chart.part-executor", `${at}.do`, `${String(p?.do)} is not in the closed list of executors`); return; }
     if (dataKind && p.do !== "item.data") say("chart.data-only", `${at}.do`, `a ${c.kind} chart only runs item.data`);
-    for (const os of platforms) if (!ex.os.includes(os)) say("chart.part-os", `${at}.do`, `${p.do} does not run on ${os}`);
-    if (hostedOk && !ex.hosted) say("chart.part-os", `${at}.do`, `${p.do} cannot run hosted; the chart says it works hosted`);
+    // `host`: a HostCond, on a host the chart supports (a part that exists nowhere the chart runs is a mistake).
+    const ph = p.host;
+    if (ph !== undefined && !isHostCond(ph)) say("chart.part-host", `${at}.host`, `${String(ph)} is not a host (${HOST_CONDS.join(", ")})`);
+    else if (ph !== undefined && ph !== "local" && (!c.support || hostedLevel(c.support as Support) === "no")) say("chart.part-host", `${at}.host`, `the part exists only ${ph}, and the chart does not run hosted (support.hosted)`);
+    const hostedHere = ph !== "local";
+    // A part whose executor runs on some of the chart's systems only is left out on the others (its step is not shown
+    // there, and it counts as done for `requires`): said as a warning. On none of them, an error.
+    const offOs = platforms.filter(os => !ex.os.includes(os));
+    if (offOs.length && offOs.length === platforms.length) for (const os of offOs) say("chart.part-os", `${at}.do`, `${p.do} does not run on ${os}`);
+    else for (const os of offOs) warn("chart.part-os", `${at}.do`, `${p.do} does not run on ${os}: the part is left out there`);
+    if (hostedOk && hostedHere && !ex.hosted) say("chart.part-os", `${at}.do`, `${p.do} cannot run hosted; the chart says it works hosted (give the part "host": "local")`);
     argsOf(at, p.do, p.args, true, "chart.part-secret");
     if (p.resources !== undefined) resBlock(`${at}.resources`, p.resources);
     when(at, p.when);
     if (!Array.isArray(p.proof)) say("chart.part-proof", `${at}.proof`, "a list of read-only checks");
     else {
-      p.proof.forEach((k, j) => proofCheck(`${at}.proof[${j}]`, k, say, needs));
+      p.proof.forEach((k, j) => proofCheck(`${at}.proof[${j}]`, k, say, needs, { id: c.id, values }));
       if (ex.writes && !p.proof.length) say("chart.part-proof", `${at}.proof`, `${p.do} writes: the part needs a proof (the run alone never proves it)`);
     }
     const u = p.undo ?? "none";
@@ -942,7 +953,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       const list = pr[role];
       if (list === undefined) continue;
       if (!Array.isArray(list)) { say("chart.proof-check", `proofs.${role}`, "a list of checks"); continue; }
-      list.forEach((k, j) => proofCheck(`proofs.${role}[${j}]`, k, say, needs));
+      list.forEach((k, j) => proofCheck(`proofs.${role}[${j}]`, k, say, needs, { id: c.id, values }));
     }
     if (["agent", "team", "module"].includes(c.kind) && (!Array.isArray(pr.ready) || !pr.ready.length)) say("chart.proof-ready", "proofs.ready", `a ${c.kind} chart says how it is proven ready, end to end`);
     if (c.kind === "package" && (!Array.isArray(pr.installed) || !pr.installed.length)) say("chart.kind", "proofs.installed", "a package chart says how it is proven installed");
@@ -953,7 +964,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (!PART_ID.test(String(a?.id)) || aliveIds.has(a.id)) say("chart.proof-check", `${at}.id`, "a unique id");
       aliveIds.add(a?.id);
       if (!isObj(a?.check)) { say("chart.proof-check", `${at}.check`, "a read-only check"); return; }
-      proofCheck(`${at}.check`, a.check, say, needs);
+      proofCheck(`${at}.check`, a.check, say, needs, { id: c.id, values });
       if (typeof a.check.type === "string" && !CHEAP_CHECKS.includes(a.check.type)) say("chart.alive-cost", `${at}.check`, `${a.check.type} is not a cheap check: an alive proof costs nothing`);
       if (a.every !== undefined) { const d = durationS(a.every); if (d === null || d < 300) say("chart.alive-every", `${at}.every`, "a duration of 5m or more (default 15m)"); }
       if (a.grace !== undefined && !(Number.isInteger(a.grace) && a.grace >= 1 && a.grace <= 20)) say("chart.alive-every", `${at}.grace`, "failures in a row before it counts: 1 to 20 (default 2)");
@@ -1066,11 +1077,16 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 }
 
 /** A proof: a check of the closed list, read by the server; never a game-only check. */
-function proofCheck(field: string, k: Check, say: (rule: string, field: string, msg: string) => void, needs?: Record<string, NeedOf>) {
+function proofCheck(field: string, k: Check, say: (rule: string, field: string, msg: string) => void, needs?: Record<string, NeedOf>, own?: { id: unknown; values: Record<string, Value> }) {
   if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
   if (k.type === "need" && needs && k.chart === undefined && !needs[String(k.id)]) { say("chart.ref-unknown", field, `${String(k.id)} is not a need of this chart`); return; }
   if (GAME_ONLY_CHECKS.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} describes the game, not the machine: a proof reads the machine`); return; }
-  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : "chart.proof-check", field, x.replace(`${field}: `, ""));
+  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : "chart.proof-check", field, x.replace(`${field}: `, ""));
+  // chart { id, value | need } on the chart itself: an id of its values or needs.
+  if (k.type === "chart" && own && k.id === own.id) {
+    if (typeof k.value === "string" && !Object.hasOwn(own.values, k.value)) say("check.chart", field, `${k.value} is not a value of this chart`);
+    if (typeof k.need === "string" && needs && !needs[k.need]) say("check.chart", field, `${k.need} is not a need of this chart`);
+  }
 }
 
 /** The choice rules of alta-game-0.3 on a choice value: one choice can be picked everywhere; one "Recommended" per host. */
@@ -1134,9 +1150,21 @@ export function widenings(old: Chart, next: Chart): string[] {
 }
 export const widens = (old: Chart, next: Chart) => widenings(old, next).length > 0;
 
-/** The parts that hold for these values, in the order they run: `requires` first, then the order of the list. */
-export function partOrder(c: Chart, chosen: Record<string, unknown> = {}): ChartPart[] {
-  const parts = (c.parts ?? []).filter(p => holds(p.when, chosen));
+/**
+ * Is this part on this host: its `when` holds, its `host` holds, and its executor runs on this system. A part that is
+ * not counts as done for `requires` (alta-chart §11). No host: every host (its step then carries `host`).
+ */
+export function partHere(p: ChartPart, chosen: Record<string, unknown>, host?: Host): boolean {
+  if (!holds(p.when, chosen)) return false;
+  if (!host) return true;
+  if (!onHost(p.host, host)) return false;
+  const ex = EXECUTORS.find(e => e.id === p.do);
+  return !ex || ex.os.includes(host.os);
+}
+
+/** The parts that hold for these values (and this host), in the order they run: `requires` first, then the order of the list. */
+export function partOrder(c: Chart, chosen: Record<string, unknown> = {}, host?: Host): ChartPart[] {
+  const parts = (c.parts ?? []).filter(p => partHere(p, chosen, host));
   const byId = new Map(parts.map(p => [p.id, p]));
   const out: ChartPart[] = [], seen = new Set<string>();
   const visit = (p: ChartPart) => {

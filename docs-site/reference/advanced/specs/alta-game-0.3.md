@@ -26,6 +26,7 @@ of the game it joins (`checkFragment`).
 | `run.args` | `Record<string, ArgValue>` | literals, or `{ "input": "<id>" }` (a value of the form), or `{ "answer": "answers.<key>" }` (an answer already given, `Save.answers`). When the player changes that answer later ("Change" on the choice, also on a quest already done), a step whose `run` reads it and that has a check is played again: its earlier proof is set aside until its run succeeds with the new value (`Save.redo`); the same answer picked again changes nothing |
 | `human` | `speak \| approve \| device \| external \| judge \| before` | why only the player can do this step |
 | `provenBy` | step id | the step has no proof of its own: it is done as soon as that step of the same quest is proven |
+| `saves` | `"answers.<key>"`, or `"values.<id>"` on a generated step only | where a choice step's answer is kept: `Save.answers`. `"values.<id>"` is written by the value steps a chart generates (`value-<id>`, alta-chart §15): the answer goes to the chart's release record (`POST /api/charts/answer`), never to the save; in a file it is refused (rule `step.saves`) |
 | `cta` | Text | the verb on the button that does the step's `run`, one to three words ("Start clean"), 32 characters at most in each language; else the executor's card's `cta`, else the verb of the executor's kind (Install, Sign in…) |
 | `lead` | Text | the one sentence a brief view says under the step's title: what the step does for the player, 200 characters at most; else the executor's card's `lead`, else the card's title when it says more than the step's title, else the items still to install |
 
@@ -128,7 +129,7 @@ the result (what the player heard, read or was told); a state of the machine has
 | `backup { maxAgeHours?, restoreTested? }` | a backup younger than that exists; its restore test passed | server |
 | `host { mode }` | the world runs `local` or `hosted` | the core when it knows the host, else the server |
 | `part { id }` | a part of the Alta install is applied: `machine`, `mind`, `memory`, `agents`, `map`, `modules` (the engine's own marker) | server |
-| `fresh {}` | no previous OpenClaw or Alta OS install is active on this machine, or one was set aside by `setup.fresh-start` (its marker; engine/STEPS.md §7) | server |
+| `fresh {}` | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous OpenClaw or Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none (engine/STEPS.md §7). Unmarked: fails over a previous install, `unverifiable` on a clean machine | server |
 
 Each is declared in [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs); until its file exists the server answers it `unverifiable` ("not in
 this version"). A result never carries an address, a token or an account name.

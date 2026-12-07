@@ -68,8 +68,6 @@
   /* Inside a step, a proof not read yet says nothing (the run will), and a sign-in does not repeat the step's title. */
   :where([data-aui="step-chain"]) :where([data-part="proof"][data-state="unread"], [data-part="progress"][data-state="idle"]) { display: none; }
   :where([data-aui="step-chain"]) :where([data-part="signin"]) :where([data-part="tool"]) { display: none; }
-  /* A step with a form: before the form is sent, the form is the whole step (no empty plan under it). */
-  :where([data-aui="step-chain"]) :where([data-part="values"] ~ [data-part="plan"][data-state="idle"]) { display: none; }
 
   /* ------------------------------------------------------------------ narrator line */
   :where([data-aui="narrator-line"]) { display: flex; align-items: flex-start; gap: var(--aui-space-3); }

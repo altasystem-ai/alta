@@ -11,7 +11,7 @@ import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
 import { AGENT_ROLES } from "../../../core/worldmodel/types";
-import { OSES } from "../../../core/platform/platform";
+import { HOST_CONDS, OSES } from "../../../core/platform/platform";
 
 type Schema = { [k: string]: unknown };
 const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
@@ -150,6 +150,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     args: d("Its arguments: literals, or \"$<value>\".", { type: "object", additionalProperties: literal }),
     requires: d("Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first.", arr(str())),
     when: d("Only when a value is one of a list.", ref("when")),
+    host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
     resources: d("What it needs of the machine.", ref("resources")),
     undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
     proof: d("The read-only checks that prove it.", arr(ref("check"))),

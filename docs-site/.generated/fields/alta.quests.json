@@ -369,8 +369,8 @@
      "type": "string | enum",
      "required": true,
      "description": "The chat channel, e.g. `telegram` or `whatsapp`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
-     "when": "when `type` is `channel` or `part`",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`; matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `type` is `channel` or `part` or `chart`",
      "values": [
       "machine",
       "mind",
@@ -450,6 +450,26 @@
       "hosted"
      ],
      "when": "when `type` is `host`"
+    },
+    {
+     "name": "check.value",
+     "anchor": "step-check-value",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `type` is `chart`"
+    },
+    {
+     "name": "check.need",
+     "anchor": "step-check-need",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `type` is `chart`"
     },
     {
      "name": "check.local",
@@ -561,7 +581,7 @@
      "type": "string",
      "nullable": true,
      "required": false,
-     "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`)."
+     "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release)."
     },
     {
      "name": "cmd",

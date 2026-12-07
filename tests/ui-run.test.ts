@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { phasePercent } from "../core/runs/card";
 import { trace } from "../packages/ui-core/src/machine";
 import {
-  RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
+  POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
 import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
@@ -28,7 +28,8 @@ describe("run flow: the transition table", () => {
     ["already done", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, already: true }) }, "already", []],
     ["a run of this executor still going: followed, never a silent card", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, blocked: "already running", following: "r9" }) }, "running", ["poll"]],
     ["not in this version", at("planning"), { type: "plan-failed", status: 404, code: "not in this version" }, "unavailable", []],
-    ["capability off", at("planning"), { type: "plan-failed", status: 403, code: "capability setup is off" }, "unavailable", []],
+    ["turned off by the owner: its own state, never \"unavailable\"", at("planning"), { type: "plan-failed", status: 403, code: "turned off" }, "off", []],
+    ["another 403 (a token, an origin) is not \"turned off\"", at("planning"), { type: "plan-failed", status: 403, code: "origin" }, "plan-error", []],
     ["problems with the values", at("planning"), { type: "plan-failed", status: 400, code: "bad values", problems: ["name is required"] }, "plan-error", []],
     ["a value changed", at("planned"), { type: "values", values: { name: "x" } }, "stale", []],
     ["stale is planned again", at("stale"), { type: "plan" }, "planning", ["plan"]],
@@ -46,9 +47,10 @@ describe("run flow: the transition table", () => {
     ["the plan was forgotten (the card stayed open past its time)", at("agreeing"), { type: "agree-failed", status: 404, code: "unknown plan" }, "planning", ["plan"]],
     ["the plan was used", at("agreeing"), { type: "agree-failed", status: 409, code: "plan already used" }, "planning", ["plan"]],
     ["busy", at("agreeing"), { type: "agree-failed", status: 409, code: "an action is already going" }, "refused", []],
-    ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "capability off" }, "refused", []],
+    ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "turned off" }, "refused", []],
     ["blocked, planned again (the machine changed)", at("blocked"), { type: "plan" }, "planning", ["plan"]],
     ["unavailable, asked again", at("unavailable"), { type: "plan" }, "planning", ["plan"]],
+    ["turned off, asked again (the owner turned it on)", at("off"), { type: "plan" }, "planning", ["plan"]],
     ["a plan that failed, asked again", at("plan-error"), { type: "plan" }, "planning", ["plan"]],
     ["already done, planned again", at("already"), { type: "plan" }, "planning", ["plan"]],
     ["refused, planned again", at("refused"), { type: "plan" }, "planning", ["plan"]],
@@ -67,6 +69,9 @@ describe("run flow: the transition table", () => {
     ["proof not yet", at("proving", { run: v("ok") }), { type: "proof", result: "fail" }, "proving", ["prove"]],
     ["lost, the proof passes", at("lost", { run: v("ok") }), { type: "proof", result: "pass" }, "done", []],
     ["check again", at("proving", { run: v("ok"), proof: "late" }), { type: "recheck" }, "proving", ["prove"]],
+    // A check that cannot be read yet (the program it asks was just restarted by the run): read again, a few times.
+    ["the proof cannot be read yet: read again", at("proving", { run: v("ok") }), { type: "proof", result: "unverifiable" }, "proving", ["prove"]],
+    ["check again after a proof that could not be read", at("proving", { run: v("ok"), proof: "unverifiable" }), { type: "recheck" }, "proving", ["prove"]],
     ["undo", at("done", { run: v("ok", { undo: { how: "auto", available: true } }) }), { type: "undo" }, "undoing", ["undo"]],
     ["no undo when it cannot be undone", at("done", { run: v("ok", { undo: { how: "none", available: false } }) }), { type: "undo" }, "done", []],
     ["undone", at("undoing", { run: v("ok") }), { type: "view", run: v("ok", { id: "u1", result: { ok: true } }) }, "undone", []],
@@ -114,6 +119,27 @@ describe("run flow: the transition table", () => {
     for (let i = 0; i < 40; i++) s = step(s, { type: "proof", result: "fail" }).s;
     expect([s.state, s.proof]).toEqual(["proving", "late"]);
   });
+  it("a proof that cannot be read is read again, then said as such (with Check again), never left checking", () => {
+    let s = at("proving", { run: v("ok") });
+    s = step(s, { type: "proof", result: "unverifiable" }).s;
+    expect([s.state, s.proof]).toEqual(["proving", "checking"]);
+    for (let i = 1; i < POLL.unverifiableTries; i++) s = step(s, { type: "proof", result: "unverifiable" }).s;
+    expect([s.state, s.proof]).toEqual(["proving", "unverifiable"]);
+    expect(step(s, { type: "proof", result: "unverifiable" }).fx ?? []).toEqual([]);
+    // Check again: read at once, and a pass ends it.
+    const again = step(s, { type: "recheck" });
+    expect([again.s.proof, again.fx?.map(x => x.type)]).toEqual(["checking", ["prove"]]);
+    expect(step(again.s, { type: "proof", result: "pass" }).s.state).toBe("done");
+    // Unread once, then a pass: done.
+    expect(step(step(at("proving", { run: v("ok") }), { type: "proof", result: "unverifiable" }).s, { type: "proof", result: "pass" }).s.state).toBe("done");
+  });
+  it("a form not right yet: the one button says what to fill, before any plan and while the plan follows the fields", () => {
+    expect(agreementState(S0, true)).toBe("invalid");
+    expect(agreementState(at("stale"), true)).toBe("invalid");
+    expect(agreementState(at("planning"), true)).toBe("invalid");
+    expect(agreementState(at("stale"))).toBe("disabled");
+    expect(agreementState(at("planning"))).toBe("disabled");
+  });
   it("each component reads its own word from the same state", () => {
     const words = (s: RunS) => [planCardState(s), agreementState(s), progressState(s), s.proof];
     expect(words(S0)).toEqual(["idle", "idle", "idle", "unread"]);
@@ -122,6 +148,7 @@ describe("run flow: the transition table", () => {
     expect(words(at("agreeing"))).toEqual(["planned", "agreeing", "starting", "unread"]);
     expect(words(at("proving", { proof: "checking" }))).toEqual(["planned", "agreed", "proving", "checking"]);
     expect(words(at("plan-error"))).toEqual(["error", "disabled", "idle", "unread"]);
+    expect(words(at("off"))).toEqual(["off", "disabled", "idle", "unread"]);
     expect(trace(runMachine, S0, [{ type: "plan" }]).at(-1)!.s.state).toBe("planning");
   });
 });
@@ -137,7 +164,7 @@ async function play(name: string, events: (s: RunS) => RunE | null, o: { proof?:
     await clock.advance(1000);
     const e = events(store.get());
     if (e) store.send(e);
-    if (["done", "failed", "cancelled", "blocked", "unavailable", "refused", "undone"].includes(store.get().state) && !events(store.get())) break;
+    if (["done", "failed", "cancelled", "blocked", "unavailable", "off", "refused", "undone"].includes(store.get().state) && !events(store.get())) break;
     if ((o.ms ?? 60000) < i * 1000) break;
   }
   store.stop();
@@ -156,6 +183,7 @@ describe("run flow: the fake client's scenarios end to end", () => {
     expect((await play("blocked", () => null)).s.state).toBe("blocked");
     expect((await play("already", agreeWhenReady)).seen).toEqual(["planning", "already", "agreeing", "proving", "done"]);
     expect((await play("old-server", () => null)).s.state).toBe("unavailable");
+    expect((await play("turned-off", () => null)).s.state).toBe("off");
   });
   it("a program missing: its own card first, then the step's card again, then done", async () => {
     const r = await play("missing", s => (s.state === "missing" ? { type: "install-first" } : agreeWhenReady(s)));

@@ -420,6 +420,18 @@
   "anchor": "check-part"
  },
  {
+  "id": "check.chart",
+  "standard": "quests",
+  "summary": "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.",
+  "anchor": "check-chart"
+ },
+ {
+  "id": "step.saves",
+  "standard": "quests",
+  "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it.",
+  "anchor": "step-saves"
+ },
+ {
   "id": "choice.recommended",
   "standard": "quests",
   "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).",
@@ -1484,8 +1496,14 @@
  {
   "id": "chart.part-os",
   "standard": "chart",
-  "summary": "The executor does not run on a listed system, or not hosted where the chart says ok.",
+  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.",
   "anchor": "chart-part-os"
+ },
+ {
+  "id": "chart.part-host",
+  "standard": "chart",
+  "summary": "A part's `host` is not a host condition, or excludes every host the chart supports.",
+  "anchor": "chart-part-host"
  },
  {
   "id": "chart.part-args",

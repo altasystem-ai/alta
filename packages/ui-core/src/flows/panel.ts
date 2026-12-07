@@ -115,10 +115,11 @@ export const panelMachine: Machine<PanelS, PanelE, PanelX, { sealMs?: number }> 
 export function runNeed(s: RunS | undefined): PanelNeed {
   switch (s?.state) {
     case undefined: case "idle": case "planning": return "none";
-    case "planned": case "already": case "stale": case "missing": case "blocked": case "refused": case "declined": case "unavailable": case "undone": return "agree";
+    case "planned": case "already": case "stale": case "missing": case "blocked": case "refused": case "declined": case "unavailable": case "off": case "undone": return "agree";
     case "plan-error": case "failed": case "cancelled": return "failed";
     case "done": return "done";
-    case "proving": return s.proof === "late" ? "input" : "running";
+    // The run ended; its proof is read. Late, or not readable here: the person is asked (Check again).
+    case "proving": case "lost": return s.proof === "late" || s.proof === "unverifiable" ? "input" : "running";
     default: return "running";
   }
 }
@@ -207,13 +208,14 @@ export function terminalPieces(text: string): { text: string; link?: boolean }[]
 /**
  * What the chip and the brief progress say of a run going: its percentage, the minutes left, its parts (the card's
  * phases), the one going now, and its line: the title of the phase going (the run's one state, `runNow`), else the
- * last line of its log in words.
+ * last line of its log in words. `ended`: the run is over (its proof is being read, or passed): no longer working.
  */
-export interface RunGlance { percent?: number; minutes?: number; parts: SubStep[]; now?: string; line: string }
+export interface RunGlance { percent?: number; minutes?: number; parts: SubStep[]; now?: string; line: string; ended: boolean }
 export function runGlance(s: RunS | undefined, elapsedMs: number, lang = "en"): RunGlance {
   const ended = s?.state === "proving" || s?.state === "done";
   const now = runNow(s, lang);
   const percent = ended ? 100 : now.percent;
   const parts = subSteps(s?.plan?.card, s?.run?.progress, lang, ended);
-  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: now.title, line: now.title ?? activity(s?.run) };
+  if (ended) return { percent, minutes: undefined, parts, line: "", ended };
+  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: now.title, line: now.title ?? activity(s?.run), ended };
 }

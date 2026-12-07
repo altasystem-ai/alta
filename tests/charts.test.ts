@@ -102,18 +102,21 @@ describe("alta-os: the base of the Mac is a part", () => {
     expect(Object.values(memory.args).some((v: any) => String(v).startsWith("$"))).toBe(false);
     expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args).toEqual(memory.args);
   });
-  it("hosted: alta-os is not installable there at all, so base blocks nothing; the quest skips base and machine alike", () => {
-    // alta-os supports macOS only and says nothing of hosted: no part of it is planned in a hosted world, on the
-    // reference hosts (Linux) or on a hosted Mac. base is never planned alone in front of machine.
-    expect(installability(os, REF_HOSTS["hosted-free"])).toMatchObject({ ok: false, reason: "OsNotListed" });
-    expect(installability(os, REF_HOSTS["hosted-paid"])).toMatchObject({ ok: false, reason: "OsNotListed" });
-    expect(installability(os, { ...REF_HOSTS.local, mode: "hosted", has: [] })).toMatchObject({ ok: false, reason: "HostedNo" });
+  it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
+    expect(os.parts[0].host).toBe("local");
+    for (const h of ["hosted-free", "hosted-paid"] as const) expect(installability(os, REF_HOSTS[h]), h).toEqual({ ok: true });
     expect(installability(os, REF_HOSTS.local)).toEqual({ ok: true });
-    // Locally the generated quest runs base, then machine.
-    const ids = chartToQuests(os).quests[0].steps.map((s: any) => s.id);
-    expect(ids.indexOf("part-base")).toBeGreaterThan(-1);
-    expect(ids.indexOf("part-base")).toBeLessThan(ids.indexOf("part-machine"));
-    // The hand-written quest: base and machine are both local-only steps, skipped together in a hosted world.
+    // Locally the generated quest runs base, then machine; hosted, machine comes with no base before it.
+    const ids = (host: any) => chartToQuests(os, { host }).quests[0].steps.map((s: any) => s.id);
+    expect(ids(REF_HOSTS.local).indexOf("part-base")).toBeGreaterThan(-1);
+    expect(ids(REF_HOSTS.local).indexOf("part-base")).toBeLessThan(ids(REF_HOSTS.local).indexOf("part-machine"));
+    for (const h of ["hosted-free", "hosted-paid"] as const) {
+      expect(ids(REF_HOSTS[h]), h).not.toContain("part-base");
+      expect(ids(REF_HOSTS[h]), h).toContain("part-machine");
+    }
+    // With no host known, the step says where it exists.
+    expect(chartToQuests(os).quests[0].steps.find((s: any) => s.id === "part-base")).toMatchObject({ host: "local" });
+    // The hand-written quest (until it renders the chart): base and machine are both local-only steps.
     const wake = quest("core.wake").steps;
     for (const id of ["base", "machine"]) expect(wake.find((s: any) => s.id === id).host, id).toBe("local");
   });
@@ -171,7 +174,7 @@ describe("the main agent (kind system only)", () => {
     const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
     const at = steps.findIndex(s => s.id === "part-main");
     expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
-    expect(steps[at - 1].id).toBe("part-mind");
+    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "part-memory"]);
     // only a system chart's `main` generates it
     expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
     const noMain = os(); delete noMain.main;

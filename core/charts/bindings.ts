@@ -31,7 +31,7 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
  * thinking with it. "Connect {runtime} to your Claude subscription": the runtime's name from its manifest, the rest
  * from the provider's row. Undefined for any other need.
  */
-export function bindPart(b: Binding, runtime?: string, after?: string): ChartPart | undefined {
+export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined {
   const p = provider(b.provider);
   if (!bindsRuntime(p) || b.status === "unmet" || b.status === "skip") return undefined;
   const ph = p!.phrase as T2, name = runtimeById(runtime)?.title as T2 | undefined;
@@ -39,7 +39,7 @@ export function bindPart(b: Binding, runtime?: string, after?: string): ChartPar
     id: bindPartId(b.need),
     title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let your agents think with ${ph.en}`, fr: `Fais penser tes agents avec ${ph.fr}` },
     do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}` },
-    ...(after ? { requires: [`signin:${after}`] } : {}),
+    ...(after || waits.length ? { requires: [...(after ? [`signin:${after}`] : []), ...waits] } : {}),
     undo: "command",
     proof: [{ type: "model", mind: p!.id } as Check],
   };
@@ -68,6 +68,20 @@ export function mainPart(c: Chart): ChartPart | undefined {
     undo: "auto",
     proof: [{ type: "identity" } as Check],
   };
+}
+
+/**
+ * The chart's own parts with its generated part `main` (kind system) placed right after the last part it requires,
+ * else at the end: the parts `partOrder` and `expandChart` order.
+ */
+export function withMainPart(c: Chart): ChartPart[] {
+  const main = mainPart(c);
+  const own = [...(c.parts ?? [])];
+  if (main) {
+    const at = Math.max(-1, ...(main.requires ?? []).map(r => own.findIndex(p => p.id === r)));
+    own.splice(at < 0 ? own.length : at + 1, 0, main);
+  }
+  return own;
 }
 
 /** Does a binding still need its provider connected (a sign-in step)? */
@@ -110,17 +124,17 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   // A provider bound into the runtime (a mind the owner signs in to): one generated part per need, after its sign-ins.
   const runtime = o.runtime ?? (() => { const r = bindRuntime(c); return r.ok ? r.id : undefined; })();
   const binds: Record<string, ChartPart> = {};
+  // The bind also waits for the other requirements of the first part that waits for the need (RFC 0003 §3): a mind is
+  // bound into the runtime only once the part that installs the runtime is done.
+  const waitsOf = (need: string): string[] => {
+    const first = (c.parts ?? []).find(p => (p.requires ?? []).some(r => needRefOf(r) === need) || Object.values(p.args ?? {}).some(v => needRefOf(v) === need));
+    return (first?.requires ?? []).filter(r => needRefOf(r) === undefined);
+  };
   for (const b of Object.values(bindings)) {
-    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need]) : undefined;
+    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need)) : undefined;
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
   }
-  // The runtime's own main agent (kind system): its generated part, right after the last part it requires.
-  const main = mainPart(c);
-  const own = [...(c.parts ?? [])];
-  if (main) {
-    const at = Math.max(-1, ...(main.requires ?? []).map(r => own.findIndex(p => p.id === r)));
-    own.splice(at < 0 ? own.length : at + 1, 0, main);
-  }
+  const own = withMainPart(c);
   // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
   const parts: ChartPart[] = [...Object.values(binds), ...own.map(p => ({
     ...p,

@@ -17,7 +17,7 @@ outline: [2,3]
 Chart words → the game's words (what the docs page "How the game renders a chart" lists).
 
 ```ts
-const GAME_RENDERING = [ { chart: "release (install)", game: "quest", how: "<branch>.<chart>.install: the owner's yes, then the charts …
+const GAME_RENDERING = [ { chart: "release (install)", game: "quest", how: "<branch>.<chart>.install: the owner's yes (the release is written …
 ```
 
 ### `Installed` <Badge type="info" text="type" />
@@ -34,6 +34,16 @@ Can this chart be installed here, and if not, why (a condition reason and one li
 
 ```ts
 function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
+```
+
+### `partRefs` <Badge type="info" text="function" />
+
+The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its
+arguments name: the agent an `agent.create` makes (its model, channel, permissions, and the automations of that
+agent), the automation an `automation.enable` turns on. In the chart's order of appearance.
+
+```ts
+function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] }
 ```
 
 ### `networkLines` <Badge type="info" text="function" />
@@ -71,7 +81,37 @@ interface ChartQuestsOptions {
   carries?: (provider: string) => boolean;
   /** The runtime the chart is bound to (names it in a generated step; see expandChart). */
   runtime?: string;
+  /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
+  sources?: ValueSources;
 }
+```
+
+### `answeredBinding` <Badge type="info" text="const" />
+
+Is a binding answered with no question (rules 0, 3, 4 of `bind`)? Rules 5 and 6 ask, preselected.
+
+```ts
+const answeredBinding = (b: Binding): boolean => …
+```
+
+### `needStep` <Badge type="info" text="function" />
+
+The need step `need-<id>` (RFC 0003 §2): a choice whose ids are provider ids, words and resources from the provider
+table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
+preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
+
+```ts
+function needStep(chartId: string, b: Binding): Step | undefined
+```
+
+### `valueStep` <Badge type="info" text="function" />
+
+The value step `value-<id>` (RFC 0003 §2): a choice for a choice or a boolean value, else an action with no `run`
+and one input; the answer goes to the release (`saves: "values.<id>"`), proven by `chart { id, value }`. `given`:
+the answer already there (the release's, or what `from` fills): the step then shows it with "change".
+
+```ts
+function valueStep(chartId: string, id: string, v: Value, given?: unknown): Step
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />

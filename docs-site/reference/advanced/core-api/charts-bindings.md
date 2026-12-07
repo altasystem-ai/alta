@@ -44,7 +44,7 @@ thinking with it. "Connect {runtime} to your Claude subscription": the runtime's
 from the provider's row. Undefined for any other need.
 
 ```ts
-function bindPart(b: Binding, runtime?: string, after?: string): ChartPart | undefined
+function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined
 ```
 
 ### `MAIN_PART_ID` <Badge type="info" text="const" />
@@ -65,6 +65,15 @@ main agent up). Undefined when the chart describes no name, or already has a par
 
 ```ts
 function mainPart(c: Chart): ChartPart | undefined
+```
+
+### `withMainPart` <Badge type="info" text="function" />
+
+The chart's own parts with its generated part `main` (kind system) placed right after the last part it requires,
+else at the end: the parts `partOrder` and `expandChart` order.
+
+```ts
+function withMainPart(c: Chart): ChartPart[]
 ```
 
 ### `connects` <Badge type="info" text="function" />

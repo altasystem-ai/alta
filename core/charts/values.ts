@@ -136,6 +136,35 @@ export function resolveRefs<T extends Record<string, unknown>>(args: T | undefin
   return out;
 }
 
+/** What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`). */
+export interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown> }
+
+/**
+ * The values a chart's `from` fills on this machine: each value whose `from` names an answer that is there and passes
+ * the value's rules (RFC 0003 §2: written at the consent, shown with "change"). Never a secret (a value never is one).
+ */
+export function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [id, v] of Object.entries(values ?? {})) {
+    const m = typeof v?.from === "string" ? /^(answers|owner)\.([a-z_]+)$/.exec(v.from) : null;
+    if (!m) continue;
+    const x = src[m[1] as "answers" | "owner"]?.[m[2]];
+    if (x === undefined || x === null || x === "" || typeof x === "object") continue;
+    if (!inputProblems(valueInput(id, v) as never, x).length) out[id] = x;
+  }
+  return out;
+}
+
+/** Problems of one answer to one value of a chart (a value step, the check `chart { id, value }`); never echoes it. */
+export function answerProblems(values: Record<string, Value> | undefined, id: string, x: unknown): string[] {
+  const v = values?.[id];
+  if (!v || !Object.hasOwn(values!, id)) return [`${id}: not a value of this chart`];
+  // A boolean value answered by its choice step arrives as "true" or "false".
+  const answer = v.kind === "boolean" && (x === "true" || x === "false") ? x === "true" : x;
+  if (answer === undefined || answer === null || answer === "") return v.required === false || v.kind === "boolean" ? [] : [`${id}: a value is needed`];
+  return inputProblems(valueInput(id, v) as never, answer).map(m => `${id}: ${m}`);
+}
+
 /**
  * Problems of the owner's values given at install (the release's `values`): every id known, every value as its input
  * would take it, every required value there (after defaults). Never echoes a value back.

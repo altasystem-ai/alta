@@ -230,6 +230,8 @@ interface ChartPart {
   args?: Record<string, string | number | boolean>;
   requires?: string[];
   when?: When;
+  /** Where this part exists (alta-game-0.3 `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
+  host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
   proof: Check[];
@@ -487,10 +489,19 @@ function widenings(old: Chart, next: Chart): string[]
 const widens = (old: Chart, next: Chart) => …
 ```
 
-### `partOrder` <Badge type="info" text="function" />
+### `partHere` <Badge type="info" text="function" />
 
-The parts that hold for these values, in the order they run: `requires` first, then the order of the list.
+Is this part on this host: its `when` holds, its `host` holds, and its executor runs on this system. A part that is
+not counts as done for `requires` (alta-chart §11). No host: every host (its step then carries `host`).
 
 ```ts
-function partOrder(c: Chart, chosen: Record<string, unknown> = {}): ChartPart[]
+function partHere(p: ChartPart, chosen: Record<string, unknown>, host?: Host): boolean
+```
+
+### `partOrder` <Badge type="info" text="function" />
+
+The parts that hold for these values (and this host), in the order they run: `requires` first, then the order of the list.
+
+```ts
+function partOrder(c: Chart, chosen: Record<string, unknown> = {}, host?: Host): ChartPart[]
 ```
