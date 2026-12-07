@@ -40,6 +40,22 @@ const WRITER = {
 
 beforeEach(() => { for (const f of [".fake-openclaw-agents.json", ".fake-openclaw-config.json", ".fake-ollama.json", ".fake-launchctl.json"]) rmSync(join(home, f), { force: true }); });
 
+describe("all { of }", () => {
+  it("passes when each passes; fails with the first that fails, named, with its reason and message", async () => {
+    mkdirSync(join(state, "steps"), { recursive: true });
+    writeFileSync(join(state, "steps", "machine.json"), JSON.stringify({ part: "machine", status: "ok" }));
+    const env = { home };
+    expect((await runCheck({ type: "all", of: [{ type: "part", id: "machine" }] }, env)).status).toBe("pass");
+    const r = await runCheck({ type: "all", of: [{ type: "part", id: "machine" }, { type: "bin", name: "no-such-program-x" }, { type: "part", id: "map" }] }, env);
+    expect(r.status).toBe("fail");
+    expect(r.reason).toBe("not-installed");
+    expect(r.detail).toMatch(/^of\[1\] bin: no-such-program-x is not installed/);
+    const n = await runCheck({ type: "all", of: [{ type: "all", of: [{ type: "part", id: "machine" }] }] }, env);
+    expect(n.status).toBe("unverifiable");
+    expect(n.detail).toMatch(/^of\[0\] all: no all inside all/);
+  });
+});
+
 describe("agent.create and agent.archive", () => {
   it("bad arguments are refused before any program runs", async () => {
     const n = calls(home).length;

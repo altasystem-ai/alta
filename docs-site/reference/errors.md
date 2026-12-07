@@ -484,6 +484,12 @@ A `part` check must name a part of the Alta install.
 
 **Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules).
 
+### `check.all` {#check-all}
+
+An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own.
+
+**Fix:** Write `"check": { "type": "all", "of": [{ "type": "bin", "name": "ollama" }, { "type": "model", "mind": "local" }] }`; put the checks of an inner `all` in the outer list.
+
 ### `check.chart` {#check-chart}
 
 A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.
@@ -1656,9 +1662,9 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 ### `chart.proof-check` {#chart-proof-check}
 
-A proof is not a check of the closed list, a check that reads the game instead of the machine, or `all` (the game's own: it proves a part's step by all of the part's proofs).
+A proof is not a check of the closed list, or a check that reads the game instead of the machine.
 
-**Fix:** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; list a part's proofs one by one in `proof`.
+**Fix:** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; several that must all hold go in `all { of }`.
 
 ### `chart.alive-every` {#chart-alive-every}
 

@@ -417,18 +417,44 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
     // One proof: the step's check is that proof.
     const one = chart([{ type: "model", mind: "need:mind" }]);
     expect((chartToQuests(one, { bindings: bind(one, { picked: { mind: "local" } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind").check).toEqual({ type: "model", mind: "local" });
-    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] })).toEqual([]);
-    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }] }).join()).toMatch(/2 to 16 checks/);
-    expect(checkProblems("c", { type: "all", of: [{ type: "answer", key: "answers.x" }, { type: "bin", name: "git" }] }).join()).toMatch(/server reads/);
   });
 
-  it("lint: a need of the chart whose every provider the argument takes; never all in a chart", () => {
-    const ours = ["chart.ref-unknown", "chart.need-kind", "chart.proof-check", "check.type"];
+  it("a declared all: its checks bound one by one, and the step's list never nested", () => {
+    // The first proof is an all: its checks join the step's one list, with the proof that names the need.
+    const c = chart([{ type: "all", of: [{ type: "part", id: "mind" }, { type: "bin", name: "git" }] }, { type: "model", mind: "need:mind" }]);
+    expect((chartToQuests(c, { bindings: bind(c, { picked: { mind: "local" } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind").check)
+      .toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "bin", name: "git" }, { type: "model", mind: "local" }] });
+    // An all whose check names a need: bound like any proof; it counts as a proof that names a need.
+    const inner = chart([{ type: "part", id: "mind" }, { type: "bin", name: "git" }, { type: "all", of: [{ type: "bin", name: "ollama" }, { type: "model", mind: "need:mind" }] }]);
+    expect((chartToQuests(inner, { bindings: bind(inner, { picked: { mind: "codex" } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind").check)
+      .toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "bin", name: "ollama" }, { type: "model", mind: "codex" }] });
+    expect(checkNeedRefs({ type: "all", of: [{ type: "bin", name: "x" }, { type: "model", mind: "need:mind" }] })).toEqual([{ field: "of[1].mind", need: "mind" }]);
+    expect(resolveCheckNeeds({ type: "all", of: [{ type: "model", mind: "need:mind" }] }, () => "local")).toEqual({ type: "all", of: [{ type: "model", mind: "local" }] });
+    expect(resolveCheckNeeds({ type: "all", of: [{ type: "model", mind: "need:mind" }] }, () => undefined)).toBeUndefined();
+  });
+
+  it("the standard all: 1 to 16 checks the server reads, never nested", () => {
+    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] })).toEqual([]);
+    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }] })).toEqual([]);
+    expect(checkProblems("c", { type: "all", of: [] }).join()).toMatch(/1 to 16 checks/);
+    expect(checkProblems("c", { type: "all", of: Array.from({ length: 17 }, () => ({ type: "bin", name: "git" })) }).join()).toMatch(/1 to 16 checks/);
+    expect(checkProblems("c", { type: "all", of: [{ type: "all", of: [{ type: "bin", name: "git" }] }] }).join()).toMatch(/no all in of/);
+    expect(checkProblems("c", { type: "all", of: [{ type: "answer", key: "answers.x" }, { type: "bin", name: "git" }] }).join()).toMatch(/server reads/);
+    expect(checkProblems("c", { type: "all", of: [{ type: "bin" }] }).join()).toMatch(/c\.of\[0\]: bin check/);
+  });
+
+  it("lint: a need of the chart whose every provider the argument takes; an all a chart writes", () => {
+    const ours = ["chart.ref-unknown", "chart.need-kind", "chart.proof-check", "check.type", "check.all", "check.bin"];
     const rules = (proof: unknown[]) => chartProblems(chart(proof)).filter(p => p.level !== "warning" && ours.includes(p.rule)).map(p => p.rule);
     expect(rules([{ type: "part", id: "mind" }, { type: "model", mind: "need:mind" }])).toEqual([]);
     expect(rules([{ type: "model", mind: "need:brain" }])).toContain("chart.ref-unknown");
     expect(rules([{ type: "model", mind: "need:channel" }])).toContain("chart.need-kind");
-    expect(rules([{ type: "all", of: [{ type: "part", id: "mind" }, { type: "bin", name: "git" }] }])).toContain("chart.proof-check");
+    expect(rules([{ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "need:mind" }] }])).toEqual([]);
+    expect(rules([{ type: "all", of: [] }])).toEqual(["check.all"]);
+    expect(rules([{ type: "all", of: [{ type: "all", of: [{ type: "bin", name: "git" }] }] }])).toEqual(["check.all"]);
+    expect(rules([{ type: "all", of: [{ type: "model", mind: "need:channel" }] }])).toContain("chart.need-kind");
+    expect(rules([{ type: "all", of: [{ type: "model", mind: "need:brain" }] }])).toContain("chart.ref-unknown");
+    expect(rules([{ type: "all", of: [{ type: "answer", key: "answers.x" }] }])).toContain("chart.proof-check");
   });
 
   it("alta-os: the part mind is proven by its marker and by the runtime thinking with the bound mind", () => {

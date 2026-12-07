@@ -240,7 +240,8 @@ const isNeedRef = (v: unknown) => …
 ### `checkNeedRefs` <Badge type="info" text="function" />
 
 The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
-`"need:<id>"`, in order. A `need` check names its need by `id` (its own form) and is not counted here.
+`"need:<id>"`, in order, and those of each entry of an `all` (field `of[<i>].<field>`). A `need` check names its need
+by `id` (its own form) and is not counted here.
 
 ```ts
 function checkNeedRefs(k: unknown): { field: string; need: string }[]

@@ -487,8 +487,8 @@
      "depth": 1,
      "type": "object[]",
      "required": true,
-     "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step.",
-     "bounds": "2 to 16 items",
+     "description": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",
+     "bounds": "1 to 16 items",
      "when": "when `type` is `all`"
     },
     {

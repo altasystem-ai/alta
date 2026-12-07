@@ -970,9 +970,9 @@ Rules:
 - A part whose executor writes has at least one proof (`chart.part-proof`). The run alone never proves it.
 - A part that depends on a need (its `args` or `requires` name it) and whose result depends on the provider says so in
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
-  proven by its first proof and by each proof that names a need: the game generates `all { of: [ … ] }` when that
-  makes more than one (never written in a chart, `chart.proof-check`). A new provider then reopens the step even when
-  its first proof (the engine's marker of an earlier apply) still holds.
+  proven by its first proof and by each proof that names a need: the game builds `all { of: [ … ] }` when that makes
+  more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
@@ -1017,6 +1017,11 @@ Rules:
 
 - Every check is a check of the closed list ([`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs)), read only, and returns no secret, e-mail,
   account or model name.
+- `{ "type": "all", "of": [ Check, … ] }` holds when each check of the list holds: 1 to 16 checks, each a proof of its
+  own (its `"need:<id>"` arguments, its kind), and none of them `all` (`check.all`). It fails with the first check that
+  fails, named `of[<i>] <type>`, with that check's reason and message; it is unverifiable when none fails but one
+  cannot be read. A check that names a need with no provider leaves the list (none left: the proof does not apply).
+  What the game builds for the step of a part (section 11) is an `all` a chart could have written.
 - `ready` is required and not empty for the kinds `agent`, `team`, `module` (`chart.proof-ready`).
 - `every` is a `Duration` (`"5m"`, `"1h"`, `"26h"`): at least `5m`, default `15m`. `grace` defaults to 2
   (`chart.alive-every`).
@@ -1576,6 +1581,7 @@ object accepts.
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
 | `chart.proof-ready` | `ready` missing or empty for an agent, a team or a module |
 | `chart.proof-check` | a proof that is not a check of the closed list |
+| `check.all` | an `all` whose `of` is empty or holds more than 16 checks, or holds an `all` |
 | `chart.alive-every` | a period under 5 minutes, or a bad duration |
 | `chart.alive-cost` | an `alive` check of a type that is not cheap |
 | `chart.alive-part` | an `alive` proof's `part` that names no part of the chart (with a `repair` list, no `part`, and not a need's proof: a warning, a failure has no step to offer) |

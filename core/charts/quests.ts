@@ -26,7 +26,7 @@ import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
 import { bind, bindingLines, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
-import { bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
+import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 import { isGeneratedStepId } from "../quests/standard";
@@ -173,8 +173,7 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
  * resolves one with the release's bindings.
  */
 function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined): Check | undefined {
-  const list = (raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k);
-  return !list.length ? undefined : list.length === 1 ? list[0] : ({ type: "all", of: list } as Check);
+  return allOf((raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k));
 }
 
 export interface ChartQuestsOptions {

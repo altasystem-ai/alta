@@ -92,6 +92,15 @@ export function connects(b: Binding): boolean {
   return b.status === "connect" || (b.status === "choose" && b.rule === 6);
 }
 
+/**
+ * One check that holds when each of `list` holds: none is undefined, one is that check, more is `all { of }` (an
+ * `all` among them gives its own checks: a list is never nested). What a chart could have written itself.
+ */
+export function allOf(list: Check[]): Check | undefined {
+  const flat = list.flatMap(k => (k?.type === "all" ? ((k as { of?: Check[] }).of ?? []) : [k]));
+  return !flat.length ? undefined : flat.length === 1 ? flat[0] : ({ type: "all", of: flat } as Check);
+}
+
 /** The provider a need of the chart goes with, when it has one. */
 const boundTo = (b: Record<string, Binding>, id: string | undefined): Provider | undefined => {
   const x = id === undefined ? undefined : b[id];
@@ -101,10 +110,12 @@ const boundTo = (b: Record<string, Binding>, id: string | undefined): Provider |
 /**
  * A proof of the chart with its needs bound: `need { id }` becomes the provider's own proof; a `"need:<id>"` argument
  * becomes the id of the provider the need is bound to (`model { mind: "need:mind" }` → `model { mind: "local" }`).
- * Undefined when a need it names has no provider (the proof does not apply).
+ * Undefined when a need it names has no provider (the proof does not apply). An `all` binds each of its checks and
+ * keeps those that apply (none: undefined; one: that check).
  */
 export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined {
   if (k?.type === "need" && (k.chart === undefined || k.chart === c.id)) return boundTo(bindings, String(k.id))?.proof;
+  if (k?.type === "all") return allOf(((k as { of?: Check[] }).of ?? []).map(x => boundProof(c, bindings, x)).filter((x): x is Check => !!x));
   return resolveCheckNeeds(k, n => boundTo(bindings, n)?.id);
 }
 

@@ -733,15 +733,25 @@
                     "properties": {
                       "of": {
                         "type": "array",
-                        "minItems": 2,
+                        "minItems": 1,
                         "maxItems": 16,
                         "items": {
                           "type": "object",
                           "required": [
                             "type"
-                          ]
+                          ],
+                          "not": {
+                            "properties": {
+                              "type": {
+                                "const": "all"
+                              }
+                            },
+                            "required": [
+                              "type"
+                            ]
+                          }
                         },
-                        "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step."
+                        "description": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result."
                       }
                     }
                   }
