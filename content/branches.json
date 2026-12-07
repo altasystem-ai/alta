@@ -2421,20 +2421,23 @@
        "id": "connect-claude",
        "kind": "action",
        "title": {
-        "en": "Connect OpenClaw to Claude",
-        "fr": "Branche OpenClaw sur Claude"
+        "en": "Let it think with your Claude subscription",
+        "fr": "Fais-le penser avec ton abonnement Claude"
        },
        "hint": {
-        "en": "OpenClaw then thinks with your own account",
-        "fr": "OpenClaw pense alors avec ton propre compte"
+        "en": "Signing in is not enough: it then thinks with your own account",
+        "fr": "Se connecter ne suffit pas : il pense alors avec ton propre compte"
        },
        "when": {
         "answer": "answers.wake.mind",
         "equals": "claude"
        },
        "run": {
-        "do": "setup.claude-signin",
-        "args": {}
+        "do": "runtime.bind",
+        "args": {
+         "kind": "mind",
+         "provider": "claude"
+        }
        },
        "check": {
         "type": "model",
@@ -2476,20 +2479,23 @@
        "id": "connect-codex",
        "kind": "action",
        "title": {
-        "en": "Connect OpenClaw to ChatGPT (Codex)",
-        "fr": "Branche OpenClaw sur ChatGPT (Codex)"
+        "en": "Let it think with your ChatGPT subscription",
+        "fr": "Fais-le penser avec ton abonnement ChatGPT"
        },
        "hint": {
-        "en": "OpenClaw then thinks with your own account",
-        "fr": "OpenClaw pense alors avec ton propre compte"
+        "en": "Signing in is not enough: it then thinks with your own account",
+        "fr": "Se connecter ne suffit pas : il pense alors avec ton propre compte"
        },
        "when": {
         "answer": "answers.wake.mind",
         "equals": "codex"
        },
        "run": {
-        "do": "setup.openai-signin",
-        "args": {}
+        "do": "runtime.bind",
+        "args": {
+         "kind": "mind",
+         "provider": "codex"
+        }
        },
        "check": {
         "type": "model",
@@ -2700,7 +2706,6 @@
         "do": "setup.alta-apply",
         "args": {
          "part": "agents",
-         "channel": "none",
          "slug": {
           "input": "slug"
          }

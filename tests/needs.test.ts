@@ -175,14 +175,16 @@ describe("a chart from lint to quests", () => {
     expect(bindingIds(b)).toEqual({ mind: "claude", channel: "telegram", browser: "agent-chrome" });
     const x = expandChart(c, b);
     expect(Object.keys(x.signins ?? {})).toEqual(["need-claude", "need-telegram", "need-telegram-pair"]);
-    expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["signin:need-claude", "signin:need-telegram-pair"]);
+    // "need:mind" becomes the generated bind (itself after the sign-in), "need:channel" the last sign-in.
+    expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["bind-need-mind", "signin:need-telegram-pair"]);
+    expect(x.parts!.find(p => p.id === "bind-need-mind")!.requires).toEqual(["signin:need-claude"]);
     expect(x.proofs!.ready![0]).toEqual({ type: "channel", id: "telegram", state: "paired" });
     expect(x.agents![0].channel).toMatchObject({ kind: "telegram" });
 
     const f = chartToQuests(c);
     expect(checkFragment(f, game0)).toEqual([]);
     const steps = f.quests[0].steps as any[];
-    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "signin-need-browser-site-1", "part-agent", "part-schedule", "ready-1", "ready-2"]);
+    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "signin-need-browser-site-1", "part-bind-need-mind", "part-agent", "part-schedule", "ready-1", "ready-2"]);
     expect(steps[0].hint.en).toContain("- Morning brief will think with your Claude subscription · change");
     expect(steps[0].hint.fr).toContain("- Point du matin pensera avec ton abonnement Claude · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
@@ -275,7 +277,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(steps[0].hint.en).toContain("2 sign-in(s)");
     // The part's "need:browser" is met by the order of the steps: nothing is left in its requires.
     const x = expandChart({ ...c, parts: [{ ...c.parts![0], requires: ["need:browser"] }] } as Chart, bind(c, {}, mac));
-    expect(x.parts![0].requires).toEqual([]);
+    expect(x.parts!.find(p => p.id === c.parts![0].id)!.requires).toEqual([]);
     // Hosted: the same sites, in the live view of the server's browser.
     const h = chartToQuests(c, { host: hosted }).quests[0].steps as any[];
     expect(h.find(s => s.id === "signin-need-browser-site-1").title.en).toMatch(/shown live in a game window/);
@@ -294,5 +296,66 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     // The catalogue's worst case counts the owner's Chrome only when the chart names it.
     expect(riskOf(c).reasons.map(x => x.rule)).not.toContain("risk.owner-browser");
     expect(needsListOf(c).find(n => n.id === "browser")).toEqual({ id: "browser", kind: "browser", providers: ["agent-chrome", "vm-chromium"], local: false, sites: ["mail.google.com"] });
+  });
+});
+
+describe("a mind signed in to is bound into the runtime: one generated step", () => {
+  const chart = (needs: Record<string, unknown> = { mind: {} }) => ({
+    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs,
+    agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }],
+    parts: [{ id: "agent", do: "agent.create", args: { agent: "t" }, requires: ["need:mind"], proof: [{ type: "agent", id: "t" }] }],
+    proofs: { ready: [{ type: "agent", id: "t" }] },
+  }) as unknown as Chart;
+  for (const [mind, signin] of [["claude", "need-claude"], ["codex", "need-codex"]] as const) {
+    it(`${mind}: runtime.bind { kind: mind, provider } after the sign-in, proven by model { mind: ${mind} }, named by the runtime's manifest`, () => {
+      const b = bind(chart(), { picked: { mind } });
+      const x = expandChart(chart(), b, { runtime: "openclaw" });
+      const bp = x.parts!.find(p => p.id === "bind-need-mind")!;
+      expect(bp).toMatchObject({ do: "runtime.bind", args: { kind: "mind", provider: "need:mind" }, requires: [`signin:${signin}`], proof: [{ type: "model", mind }], undo: "command" });
+      expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["bind-need-mind"]);
+      const f = chartToQuests(chart(), { bindings: b, runtime: "openclaw" });
+      expect(checkFragment(f, game0)).toEqual([]);
+      const step = (f.quests[0].steps as any[]).find(s => s.id === "part-bind-need-mind");
+      expect(step.run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: mind } });
+      expect(step.check).toEqual({ type: "model", mind });
+      const label = mind === "claude" ? ["your Claude subscription", "ton abonnement Claude"] : ["your ChatGPT subscription", "ton abonnement ChatGPT"];
+      expect(step.title).toEqual({ en: `Connect OpenClaw to ${label[0]}`, fr: `Brancher OpenClaw sur ${label[1]}` });
+      // The sign-in comes first.
+      const ids = (f.quests[0].steps as any[]).map(s => s.id);
+      expect(ids.indexOf(`signin-${signin}`)).toBeLessThan(ids.indexOf("part-bind-need-mind"));
+      expect(ids.indexOf("part-bind-need-mind")).toBeLessThan(ids.indexOf("part-agent"));
+    });
+  }
+  it("already connected: the bind is still there, its proof says when it is done; the sign-in is not", () => {
+    const b = bind(chart(), { owner: { mind: "claude" } });
+    const ids = (chartToQuests(chart(), { bindings: b }).quests[0].steps as any[]).map(s => s.id);
+    expect(ids).toContain("part-bind-need-mind");
+    expect(ids).not.toContain("signin-need-claude");
+  });
+  it("local: no bind (the runtime is set with the model it pulls); an unmet or left-out need: none", () => {
+    const local = expandChart(chart(), bind(chart(), { owner: { mind: "local" } }, big));
+    expect(local.parts!.map(p => p.id)).toEqual(["agent"]);
+    expect(local.parts![0].requires).toEqual([]);
+    const none = expandChart(chart({ mind: { optional: true } }), bind(chart({ mind: { optional: true } }), { localOnly: true }, REF_HOSTS.local));
+    expect(none.parts!.map(p => p.id)).toEqual(["agent"]);
+  });
+  it("one value each: the local mind's disk, Claude's sign-in hosts; the wake quest says the same", () => {
+    const local = PROVIDERS.find(p => p.id === "local")!;
+    expect(local.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
+    const claude = PROVIDERS.find(p => p.id === "claude")!.signins[0];
+    expect(claude.args.hosts).toBe("claude.ai,claude.com,platform.claude.com");
+    const game = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
+    const wake = game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.wake");
+    const step = (id: string) => wake.steps.find((s: any) => s.id === id);
+    expect(step("mind").choices.find((c: any) => c.id === "local").resources).toEqual(local.resources);
+    expect(step("local-model").resources).toEqual(local.resources);
+    for (const p of PROVIDERS.filter(p => p.kind === "mind" && p.signins.length)) {
+      expect(step(`signin-${p.id}`).run).toEqual({ do: p.signins[0].use, args: p.signins[0].args });
+      expect(step(`connect-${p.id}`).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: p.id } });
+      expect(step(`connect-${p.id}`).check).toEqual({ type: "model", mind: p.id });
+    }
+    // The agents part takes the bound channel: never "none" written in the quest.
+    const settle = game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.settle");
+    expect(settle.steps.find((s: any) => s.id === "agents").run.args.channel).toBeUndefined();
   });
 });
