@@ -21,9 +21,9 @@
 //     (`NotObserved`), never `synced`; a field it answered "unknown" (an automation's state, a version it does not
 //     give): the same.
 //   - wanted and not listed, or listed `present: false`: `out-of-sync`, `ObjectMissing`, health `missing`. A runtime
-//     that omits an object it lost (OpenClaw drops a labelled automation whose job is gone) says the same thing.
+//     that omits an object it lost (a labelled automation whose job is gone) says the same thing.
 //   - an object is found by its name in the runtime (an agent's id, an automation's key, a skill's id: its slug, or the
-//     name of an `@scope/name` ref); among several entries of that name (one per agent, Hermes' profiles), the one
+//     name of an `@scope/name` ref); among several entries of that name (one per agent), the one
 //     labelled for this chart, else one present.
 //   - an object listed with no owner label that a release wants by its name (the runtime's main agent, a label not
 //     written yet) is that release's: it is compared, and it is not `outside`.
