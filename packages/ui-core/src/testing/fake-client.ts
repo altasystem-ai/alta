@@ -24,6 +24,8 @@ export interface Scenario {
   undo?: RunView;
   /** A code typed in the page (POST /api/runs/input): accepted or not, one per send. */
   input?: boolean[];
+  /** The answer to a chart's consent or answer (POST /api/charts/consent, /api/charts/answer); default: written. */
+  chart?: Reply;
 }
 
 const L = (en: string, fr: string) => ({ en, fr });
@@ -211,6 +213,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
     if (path === "/api/runs/input") { const k = n("input") - 1; const ok = sc.input?.[Math.min(k, (sc.input?.length ?? 1) - 1)] ?? true; if (ok) { accepted++; codeRead[body.id] = reads[body.id] ?? 0; } return { status: 200, json: { accepted: ok } }; }
     if (path === "/api/runs/direct") return asReply(viewOf(`direct-${++runSeq}`));
     if (path === "/api/runs") return { status: 200, json: { executors: [] } };
+    if (path === "/api/charts/consent" || path === "/api/charts/answer") return sc.chart ?? { status: 200, json: { ok: true, chart: body?.id, revision: 1, written: true } };
     return { status: 200, json: {} };
   };
   // A cancelled run reads as cancelled from then on.

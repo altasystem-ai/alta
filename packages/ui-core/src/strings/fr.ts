@@ -255,6 +255,12 @@ export const fr: Record<StringKey, string> = {
   "chain.notYet": "Pas encore vu. Fais-le, puis vérifie à nouveau.",
   "chain.requireOpen": "Ouvrir cette quête",
   "chain.require": "Installe d'abord {name}",
+  "chain.change": "Changer",
+  "chain.changeTitle": "Changer : {title}",
+  "chain.notKept": "Pas gardé : {why}",
+  "chain.notKept.off": "Pas gardé : le propriétaire de ce serveur a coupé les installations.",
+  "chain.notKept.ready": "Pas gardé : c'est prêt maintenant. Cette réponse se change par une mise à jour.",
+  "chain.sending": "Envoi de ta réponse…",
 
   "journey.label": "Les étapes de la mise en place",
   "journey.progress": "{done} sur {total}",

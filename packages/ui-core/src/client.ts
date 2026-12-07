@@ -90,7 +90,16 @@ export interface AltaClient {
    * answers from its scenario. Without it, a run that ends well stays at "proving" until the page says.
    */
   prove?(t: Target): Promise<"pass" | "fail" | "unverifiable">;
+  /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
+  chartConsent(id: string): Promise<ChartAnswered>;
+  /**
+   * An answer for a chart's release, while it is not Ready (RFC 0003 §7): a value (`value`, `answer`) or the provider
+   * of a need (`need`, `provider`). 409 once the release is Ready.
+   */
+  chartAnswer(a: { id: string; value: string; answer: unknown } | { id: string; need: string; provider: string }): Promise<ChartAnswered>;
 }
+/** What POST /api/charts/consent and /api/charts/answer answer. */
+export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
 
 const enc = encodeURIComponent;
 
@@ -167,5 +176,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
+    chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
+    chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
   };
 }

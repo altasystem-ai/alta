@@ -53,6 +53,19 @@
   :where([data-aui="step-chain"]) :where([data-part="step-value"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
   :where([data-aui="step-chain"]) :where([data-part="step-value"])::before { content: "· "; }
   :where([data-aui="step-chain"]) :where([data-part="step-seal"]) { flex: none; font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+  /* A done answer that can change: its Change button beside the head. */
+  :where([data-aui="step-chain"]) :where([data-part="step-headrow"]) { display: flex; align-items: center; gap: var(--aui-space-3); }
+  :where([data-aui="step-chain"]) :where([data-part="step-headrow"]) > :where([data-part="step-head"]) { flex: 1; min-width: 0; }
+  :where([data-aui="step-chain"]) :where([data-part="change"]) { flex: none; }
+  /* A chart's consent: what it asks for, as written, then the yes. */
+  :where([data-aui="step-chain"]) :where([data-part="consent-text"]) {
+    margin: 0; max-width: 64ch; white-space: pre-line; font-size: var(--aui-text-sm); line-height: var(--aui-leading); color: var(--aui-color-ink-soft);
+    max-height: 22rem; overflow: auto;
+  }
+  :where([data-aui="step-chain"]) :where([data-part="step-body"]) > :where([data-part="action"]) { align-self: flex-start; }
+  :where([data-aui="step-chain"]) :where([data-part="release-note"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="step-chain"]) :where([data-part="release-note"]):empty { display: none; }
+  :where([data-aui="step-chain"]) :where([data-part="release-note"][data-state="refused"]) { color: var(--aui-color-bad); }
 
   :where([data-aui="step-chain"]) :where([data-part="step-body"]) {
     display: flex; flex-direction: column; gap: var(--aui-space-5); padding: var(--aui-space-3) 0 var(--aui-space-7);

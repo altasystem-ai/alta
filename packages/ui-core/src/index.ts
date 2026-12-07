@@ -11,7 +11,7 @@ export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, 
 export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
 export { AltaError, SECRETS_COMING, TURNED_OFF, clientOver, createAltaClient } from "./client";
-export type { AltaClient, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
+export type { AltaClient, ChartAnswered, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
   createRunStore, failLines, planCardState, progressState, proofState, runEffects, runMachine, runNow,
@@ -23,8 +23,8 @@ export { CHOICE_GROUP_STATES, CHOICE_STATES, GATE_STATES, OFF_REASONS, choiceRow
 export type { ChoiceGroupState, ChoiceRow, ChoiceState, GateState, OffReason } from "./flows/choice";
 export { SIGNIN_BLOCKS, SIGNIN_FLOWS, SIGNIN_STATES, SIGNIN_WAITS, createSigninStore, derive as signinDerive, hostCan, kindsOf, minutesLeft, minutesOf, shownLink, signinMachine, spell } from "./flows/signin";
 export type { SigninBlock, SigninE, SigninFlow, SigninInput, SigninS, SigninState, SigninStoreOptions, SigninStores, SigninWait, SigninX } from "./flows/signin";
-export { CHAIN_STATES, STEP_KINDS, STEP_STATES, applies, chainMachine, chainSteps, currentOf, kindOf, stepState } from "./flows/chain";
-export type { ChainE, ChainQuest, ChainS, ChainState, ChainStep, QuestStepLike, StepKind, StepState } from "./flows/chain";
+export { CHAIN_STATES, STEP_KINDS, STEP_STATES, applies, chainMachine, chainSteps, changeable, currentOf, kindOf, releaseAnswerOf, releaseOf, stepState } from "./flows/chain";
+export type { ChainE, ChainQuest, ChainS, ChainState, ChainStep, QuestStepLike, ReleaseAnswer, StepKind, StepState } from "./flows/chain";
 export {
   JOURNEY_STATES, JOURNEY_STEP_STATES, createJourneyStore, evaluateGame, journey, journeyChainSteps, journeyClient, journeyMachine, proveFromGame, saveAnswers,
 } from "./flows/journey";
