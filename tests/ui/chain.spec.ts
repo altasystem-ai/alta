@@ -47,7 +47,7 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.type("a-code-from-the-page");
     await page.keyboard.press("Enter");
     await expect(said).toHaveText("Step 5 of 8 done: Sign in to Claude.", { timeout: 15_000 });
-    for (const [title, n] of [["Connect OpenClaw to Claude", 6], ["Finish setting up its mind", 7]] as const) {
+    for (const [title, n] of [["Let it think with your Claude subscription", 6], ["Finish setting up its mind", 7]] as const) {
       await expect(current(page)).toHaveText(title);
       await expect.poll(() => focused(page), { timeout: 8000 }).toBe("action:Install");
       await page.keyboard.press("Enter");
