@@ -258,7 +258,7 @@ export const MANIFEST: ComponentEntry[] = [
     },
     events: ["alta-system-open", "alta-system-tab"],
     parts: [
-      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "group", "group-title", "rows", "row-item", "row",
+      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row-item", "row",
       "mark", "row-words", "row-name", "row-role", "row-word", "drawer",
     ],
     nests: ["system-drawer", "condition"],

@@ -1,0 +1,47 @@
+// The System view's source against Alta OS's real server (a temporary home, the fakes, the sandbox; nothing runs on
+// this machine): systemSource() reads GET /api/system and GET /api/charts with the token; while the machine is not read
+// yet, liveOrDemo() says so with the server's catalog, never the demo; once a document is written, the view is the
+// server's.
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
+import { itemOf, liveOrDemo, loadSystem, systemSource, tabGroups } from "../packages/ui-core/src/index";
+import { DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
+
+let srv: Running;
+let home = "";
+
+beforeAll(async () => {
+  const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "ui-system-charts-")) });
+  home = env.WORLD_HOME;
+  cpSync(join(ROOT, "examples", "charts-repo", "charts", "night-reading"), join(env.WORLD_CHARTS, "night-reading"), { recursive: true });
+  srv = await launchServer([], { env, home });
+}, 20000);
+afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+
+it("reads the real route: not read yet, then the machine's document", async () => {
+  const modes: string[] = [];
+  const read = () => loadSystem(liveOrDemo(systemSource({ baseUrl: srv.base, token: "test-token" }), systemDemo(), m => modes.push(m)));
+
+  // No name, no document: the server's own answer, with its catalog.
+  const before = await read();
+  expect(modes).toEqual(["live"]);
+  expect(before.unread).toBe(true);
+  expect(tabGroups(before, "chart").flatMap(g => g.items.map(i => i.id))).toContain("night-reading");
+
+  // A named machine with its document (here the demo's, as the guard round would write one).
+  mkdirSync(join(home, ".config/alta"), { recursive: true });
+  writeFileSync(join(home, ".config/alta/system.toml"), `target = "mac-mini"\n`);
+  mkdirSync(join(home, ".local/state/alta"), { recursive: true });
+  writeFileSync(join(home, ".local/state/alta/system.json"), JSON.stringify(DEMO_SYSTEM));
+  const after = await read();
+  expect(after.unread).toBeUndefined();
+  expect(after.target).toBe("mac-mini");
+  expect(itemOf(after, "mac-mini/morning-brief/connection/channel")).toMatchObject({ health: "degraded", group: "todo" });
+});
+
+it("without the token: an error, never the demo", async () => {
+  await expect(loadSystem(liveOrDemo(systemSource({ baseUrl: srv.base }), systemDemo()))).rejects.toMatchObject({ status: 403 });
+});

@@ -309,6 +309,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-track", '& [data-part="track"]');
   addVariant("aui-part-unavailable", '& [data-part="unavailable"]');
   addVariant("aui-part-undo", '& [data-part="undo"]');
+  addVariant("aui-part-unread", '& [data-part="unread"]');
   addVariant("aui-part-values", '& [data-part="values"]');
   addVariant("aui-part-waiting", '& [data-part="waiting"]');
   addVariant("aui-part-waiting-you", '& [data-part="waiting-you"]');

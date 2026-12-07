@@ -62,6 +62,10 @@ describe("systemView(): charts and objects, grouped", () => {
     for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
     for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
   });
+  it("an agent's grey line is its chart's summary, when the catalog gives it", () => {
+    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual({ en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" });
+    expect(itemOf(systemView(DEMO_SYSTEM, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("agent", "brief"))!.role).toBe("");
+  });
   it("the chart it comes from, the contents of a chart, a local id", () => {
     expect(itemOf(view(), K("connection", "channel"))).toMatchObject({ id: "channel", chart: "morning-brief", chartName: { fr: "Point du matin" }, group: "todo", reason: "SigninMissing" });
     expect(localId(K("proof", "alive/ran"))).toBe("alive/ran");
@@ -136,6 +140,16 @@ describe("the sources", () => {
     const after = await loadSystem(liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m)));
     expect(modes).toEqual(["demo", "live"]);
     expect(itemOf(after, K("automation", "morning-brief"))!.sync).toBe("unknown");
+  });
+  it("a machine the route has not read yet (404 NoTarget, NoDocument): what is available, said so; never the demo", async () => {
+    for (const reason of ["NoTarget", "NoDocument"]) {
+      const modes: string[] = [];
+      const s = server({ "/api/system": { status: 404, json: { error: "not yet", reason } }, "/api/charts": charts });
+      const v = await loadSystem(liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m)));
+      expect(modes).toEqual(["live"]);
+      expect(v.unread).toBe(true);
+      expect(tabGroups(v, "chart").map(g => g.group)).toEqual(["available"]);
+    }
   });
   it("any other failure of the server stays an error: never the demo instead", async () => {
     const s = server({ "/api/system": { status: 500, json: { error: "boom" } }, "/api/charts": charts });

@@ -14,7 +14,8 @@ const L = (en: string, fr: string) => ({ en, fr });
 
 export const DEMO_CATALOG: CatalogChart[] = [
   { id: "morning-brief", version: "0.4.0", kind: "module", origin: "alta", installed: "0.4.0", title: L("Morning brief", "Point du matin"),
-    summary: L("A brief every morning on the chat channel.", "Un point chaque matin sur le canal de discussion.") },
+    summary: L("A brief every morning on the chat channel.", "Un point chaque matin sur le canal de discussion."),
+    agents: [{ id: "brief", summary: L("Writes the morning brief and sends it on the channel", "Écrit le point du matin et l'envoie sur le canal") }] },
   { id: "google", version: "0.1.0", kind: "module", origin: "alta", title: L("Google mail and calendar", "Mail et agenda Google"),
     summary: L("Mail and calendar, read by the agents. Needs a Google account.", "Les mails et l'agenda, lus par les agents. Demande un compte Google.") },
   { id: "local-voice", version: "0.1.0", kind: "module", origin: "alta", title: L("Local voice", "Voix locale"),

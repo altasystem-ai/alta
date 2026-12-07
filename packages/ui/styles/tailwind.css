@@ -382,6 +382,7 @@
 @custom-variant aui-part-track (& [data-part="track"]);
 @custom-variant aui-part-unavailable (& [data-part="unavailable"]);
 @custom-variant aui-part-undo (& [data-part="undo"]);
+@custom-variant aui-part-unread (& [data-part="unread"]);
 @custom-variant aui-part-values (& [data-part="values"]);
 @custom-variant aui-part-waiting (& [data-part="waiting"]);
 @custom-variant aui-part-waiting-you (& [data-part="waiting-you"]);

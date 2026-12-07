@@ -633,7 +633,9 @@ and grouped; one drawer on the right, the same for every kind.
 are the core's (`core/system/document.ts`), re-exported by ui-core. The page gives a `SystemSource`:
 `systemSource({ token })` reads the two routes; `liveOrDemo(systemSource(…), systemDemo(), said)` shows the demo while
 the server has no GET /api/system yet (it answers 404) and the server as soon as it answers; any other failure stays an
-error. `systemDemo()` (in `@altasystem/ui-core/testing`) serves the standard's example (`examples/system/system.json`)
+error. When the route says the machine is not read yet (404 `NoTarget` or `NoDocument`), the list shows what is
+available under a note (part `unread`), never the demo. An agent's grey line is its chart's `agents[].summary` when the
+catalog gives it (proposed: GET /api/charts does not carry it yet). `systemDemo()` (in `@altasystem/ui-core/testing`) serves the standard's example (`examples/system/system.json`)
 as today's servers answer it, the agents, skills and automations not read yet (`sync: "unknown"`, until the runtimes
 observe), or as it is with `{ observed: true }`.
 
@@ -668,7 +670,7 @@ Nothing runs from here.
 **Props.** List: `source` (a `SystemSource`) or `view` (a `SystemView`), `refresh()`, `open(key)`, `close()`;
 attributes `tab`, `open`, `heading`, `outside`. Drawer: `view`, attribute `item`.
 
-**Parts.** List: `tabs`, `tab`, `tab-word`, `tab-count`, `panel`, `loading`, `error`, `retry`, `empty`, `group`,
+**Parts.** List: `tabs`, `tab`, `tab-word`, `tab-count`, `panel`, `loading`, `error`, `retry`, `empty`, `unread`, `group`,
 `group-title`, `rows`, `row-item`, `row`, `mark`, `row-words`, `row-name`, `row-role`, `row-word`, `drawer`. Drawer:
 `head`, `eyebrow`, `close`, `title`, `lead`, `axes`, `axis`, `axis-label`, `axis-value`, `axis-mark`, `axis-word`,
 `condition`, `why`, `why-words`, `why-message`, `since`, `note`, `act`, `action`, `action-note`, `section`,

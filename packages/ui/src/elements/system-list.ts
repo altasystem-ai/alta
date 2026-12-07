@@ -165,7 +165,10 @@ export class AltaSystemList extends AltaElement {
     }
     this.forget("g:", keep);
     this.forget("r:", keep);
-    this.kids(panel, content);
+    // The server has no document for this machine yet: say so above what is available.
+    let unread: HTMLElement | null = null;
+    if (view?.unread && this.state === "ready") { unread = this.node("unread", "p", "unread", { role: "note" }); this.text(unread, this.t("system.unread")); }
+    this.kids(panel, [unread, ...content]);
 
     let drawer: DrawerLike | null = null;
     if (view) {

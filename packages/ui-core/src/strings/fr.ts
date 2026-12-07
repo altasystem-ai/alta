@@ -375,6 +375,7 @@ export const fr: Record<StringKey, string> = {
   "system.word.available": "Disponible",
   "system.loading": "Lecture de ce qui tourne ici…",
   "system.error": "Le serveur n'a pas répondu. Réessaie dans un instant.",
+  "system.unread": "Cette machine n'a pas encore été lue : la prochaine vérification écrira ce qui y tourne.",
   "system.retry": "Réessayer",
   "system.empty": "Rien ici pour l'instant.",
   "system.drawer": "Détail",

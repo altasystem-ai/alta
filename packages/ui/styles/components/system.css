@@ -29,6 +29,10 @@
   :where([data-aui="system-list"]) :where([data-part="loading"], [data-part="empty"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
   :where([data-aui="system-list"]) :where([data-part="error"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-bad); }
   :where([data-aui="system-list"]) :where([data-part="retry"]) { align-self: flex-start; }
+  :where([data-aui="system-list"]) :where([data-part="unread"]) {
+    margin: 0; padding: var(--aui-space-3) var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-line-strong);
+    font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
+  }
 
   /* Groups and rows. */
   :where([data-aui="system-list"]) :where([data-part="group-title"]) {

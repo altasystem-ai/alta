@@ -392,6 +392,7 @@ export const en = {
   "system.word.available": "Available",
   "system.loading": "Reading what runs here…",
   "system.error": "The server did not answer. Try again in a moment.",
+  "system.unread": "This machine has not been read yet: the next check writes what runs here.",
   "system.retry": "Try again",
   "system.empty": "Nothing here yet.",
   "system.drawer": "Details",

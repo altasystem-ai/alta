@@ -16,7 +16,7 @@ import {
   type SyncStatus, type SystemDocument, type SystemObject, type SystemRelease, type Todo,
 } from "../../../../core/system/document";
 import type { Text } from "../model";
-import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
+import { callerOver, fetchTransport, type AltaError, type ClientOptions, type Transport } from "../client";
 
 export {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
@@ -42,11 +42,15 @@ export interface CatalogChart {
   id: string; version: string; kind: string; title?: Text; summary?: Text; origin?: string;
   /** The installed version, when it is. */
   installed?: string;
+  /** PROPOSED (not served yet): the chart's agents with their `summary` (alta-chart `agents[].summary`), the grey line
+   *  of an agent's row. Without it, an agent's row says only where it comes from. */
+  agents?: { id: string; summary?: Text }[];
 }
 
 /** Where the view reads from: the owner's server, or the demo. */
 export interface SystemSource {
-  system(): Promise<SystemDocument>;
+  /** The document, or null while the server has none for this machine yet (no name, or not written yet). */
+  system(): Promise<SystemDocument | null>;
   charts(): Promise<CatalogChart[]>;
 }
 
@@ -81,7 +85,11 @@ export interface SystemItem {
   object?: SystemObject;
 }
 
-export interface SystemView { at?: string; target?: string; repair: RepairPolicy; items: SystemItem[] }
+export interface SystemView {
+  at?: string; target?: string; repair: RepairPolicy; items: SystemItem[];
+  /** The server has no document for this machine yet: only what is available is shown, and it says so. */
+  unread?: true;
+}
 export interface SystemGroupView { group: SystemGroup; items: SystemItem[] }
 
 const chartKey = (id: string) => `chart:${id}`;
@@ -120,7 +128,8 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
       const its = own ? { chart: r.chart, do: "step" as const, step: own.step, label: own.title } : step;
       const action: SystemAction | undefined = !needsOwner(o) ? undefined : repair ? { chart: r.chart, do: "repair", repair } : its;
       items.push({
-        key: o.id, kind: o.kind, id: localId(o.id), chart: r.chart, name: o.title ?? localId(o.id), role: "", chartName: name,
+        key: o.id, kind: o.kind, id: localId(o.id), chart: r.chart, name: o.title ?? localId(o.id),
+        role: (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
         group: needsOwner(o) ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
         ...(o.reason ? { reason: o.reason } : {}), ...(o.message ? { message: o.message } : {}), since: o.since,
         ...(action ? { action } : {}), object: o,
@@ -160,12 +169,15 @@ export const itemOf = (v: SystemView, key: string | undefined | null): SystemIte
 /** Reads a source: the document and the catalog together. A document that is not a valid alta.system/1 is refused. */
 export async function loadSystem(source: SystemSource): Promise<SystemView> {
   const [doc, catalog] = await Promise.all([source.system(), source.charts()]);
+  if (doc === null) return { ...systemView(undefined, catalog), unread: true };
   const problems = checkSystem(doc);
   if (problems.length) throw Object.assign(new Error(`not ${SYSTEM_FORMAT}`), { code: "format", problems });
   return systemView(doc, catalog);
 }
 
 // ------------------------------------------------------------------ the sources
+
+const UNREAD = new Set(["NoTarget", "NoDocument"]);
 
 /** The owner's server: GET /api/system (the document) and GET /api/charts (the catalog), with the page's token. */
 export function systemSource(o: ClientOptions = {}): SystemSource {
@@ -175,15 +187,20 @@ export function systemSource(o: ClientOptions = {}): SystemSource {
 export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "token"> = {}): SystemSource {
   const call = callerOver(transport, { token: () => (typeof o.token === "function" ? o.token() : o.token) ?? "" });
   return {
-    system: () => call<SystemDocument>("GET", "/api/system"),
+    // A 404 with the route's reason (NoTarget, NoDocument): the route is there, the machine is not read yet.
+    system: () => call<SystemDocument>("GET", "/api/system").catch(e => {
+      if ((e as AltaError).status === 404 && UNREAD.has((e as AltaError).reason ?? "")) return null;
+      throw e;
+    }),
     charts: () => call<{ charts?: CatalogChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),
   };
 }
 
 /**
- * The server's document as soon as it serves one, else the demo's: a server that has no GET /api/system yet answers
- * 404, and the view shows the demo (`said("demo")`) rather than an error. Any other failure stays an error. Once the
- * route answers, the server is read from then on (`said("live")`).
+ * The server's document as soon as it serves one, else the demo's: a server that has no GET /api/system route answers
+ * a bare 404, and the view shows the demo (`said("demo")`) rather than an error. A server whose route says the machine
+ * is not read yet (a 404 with its reason) is the server's answer, not the demo's. Any other failure stays an error.
+ * Once the route answers, the server is read from then on (`said("live")`).
  */
 export function liveOrDemo(live: SystemSource, demo: SystemSource, said: (mode: "live" | "demo") => void = () => {}): SystemSource {
   let mode: "live" | "demo" | undefined;

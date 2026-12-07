@@ -47,11 +47,14 @@ export class AltaError extends Error {
   /** The server's `error` word, or a word of the client: `network`, `secret-origin`, `secret-missing`. */
   readonly code: string;
   readonly problems?: string[];
-  constructor(status: number, code: string, problems?: string[]) {
+  /** The server's `reason` word, when it gives one (a 404 of GET /api/system: `NoTarget`, `NoDocument`). */
+  readonly reason?: string;
+  constructor(status: number, code: string, problems?: string[], reason?: string) {
     super(`${status ? status + " " : ""}${code}`);
     this.name = "AltaError";
     this.status = status; this.code = code;
     if (problems) this.problems = problems;
+    if (reason) this.reason = reason;
   }
 }
 
@@ -133,11 +136,12 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
-    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown };
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown };
     if (r.status < 200 || r.status >= 300) {
       const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
       const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
-      throw new AltaError(r.status, code, problems);
+      const reason = typeof j.reason === "string" && /^[A-Za-z]{1,40}$/.test(j.reason) ? j.reason : undefined;
+      throw new AltaError(r.status, code, problems, reason);
     }
     return r.json as T;
   };
