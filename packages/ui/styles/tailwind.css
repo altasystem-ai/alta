@@ -80,6 +80,7 @@
 @custom-variant aui-blocked (&[data-state="blocked"], [data-state="blocked"] &);
 @custom-variant aui-cancelled (&[data-state="cancelled"], [data-state="cancelled"] &);
 @custom-variant aui-checking (&[data-state="checking"], [data-state="checking"] &);
+@custom-variant aui-closed (&[data-state="closed"], [data-state="closed"] &);
 @custom-variant aui-collapsed (&[data-state="collapsed"], [data-state="collapsed"] &);
 @custom-variant aui-complete (&[data-state="complete"], [data-state="complete"] &);
 @custom-variant aui-declined (&[data-state="declined"], [data-state="declined"] &);
@@ -110,6 +111,7 @@
 @custom-variant aui-normal (&[data-state="normal"], [data-state="normal"] &);
 @custom-variant aui-off (&[data-state="off"], [data-state="off"] &);
 @custom-variant aui-ok (&[data-state="ok"], [data-state="ok"] &);
+@custom-variant aui-open (&[data-state="open"], [data-state="open"] &);
 @custom-variant aui-partial (&[data-state="partial"], [data-state="partial"] &);
 @custom-variant aui-pass (&[data-state="pass"], [data-state="pass"] &);
 @custom-variant aui-picked (&[data-state="picked"], [data-state="picked"] &);
@@ -147,7 +149,9 @@
 @custom-variant aui-wide (&[data-state="wide"], [data-state="wide"] &);
 @custom-variant aui-word (&[data-state="word"], [data-state="word"] &);
 /* aui-part-<name>: style that part from its component. */
+@custom-variant aui-part-act (& [data-part="act"]);
 @custom-variant aui-part-action (& [data-part="action"]);
+@custom-variant aui-part-action-note (& [data-part="action-note"]);
 @custom-variant aui-part-actions (& [data-part="actions"]);
 @custom-variant aui-part-again (& [data-part="again"]);
 @custom-variant aui-part-agreement (& [data-part="agreement"]);
@@ -197,6 +201,7 @@
 @custom-variant aui-part-collapse (& [data-part="collapse"]);
 @custom-variant aui-part-command (& [data-part="command"]);
 @custom-variant aui-part-complete (& [data-part="complete"]);
+@custom-variant aui-part-condition (& [data-part="condition"]);
 @custom-variant aui-part-confirm (& [data-part="confirm"]);
 @custom-variant aui-part-connector (& [data-part="connector"]);
 @custom-variant aui-part-consent (& [data-part="consent"]);
@@ -211,6 +216,7 @@
 @custom-variant aui-part-details (& [data-part="details"]);
 @custom-variant aui-part-details-toggle (& [data-part="details-toggle"]);
 @custom-variant aui-part-device (& [data-part="device"]);
+@custom-variant aui-part-drawer (& [data-part="drawer"]);
 @custom-variant aui-part-elapsed (& [data-part="elapsed"]);
 @custom-variant aui-part-email (& [data-part="email"]);
 @custom-variant aui-part-empty (& [data-part="empty"]);
@@ -225,6 +231,7 @@
 @custom-variant aui-part-footer (& [data-part="footer"]);
 @custom-variant aui-part-form (& [data-part="form"]);
 @custom-variant aui-part-group (& [data-part="group"]);
+@custom-variant aui-part-group-title (& [data-part="group-title"]);
 @custom-variant aui-part-handle (& [data-part="handle"]);
 @custom-variant aui-part-head (& [data-part="head"]);
 @custom-variant aui-part-header (& [data-part="header"]);
@@ -295,9 +302,15 @@
 @custom-variant aui-part-retry (& [data-part="retry"]);
 @custom-variant aui-part-reveal (& [data-part="reveal"]);
 @custom-variant aui-part-row (& [data-part="row"]);
+@custom-variant aui-part-row-item (& [data-part="row-item"]);
+@custom-variant aui-part-row-label (& [data-part="row-label"]);
 @custom-variant aui-part-row-mark (& [data-part="row-mark"]);
 @custom-variant aui-part-row-name (& [data-part="row-name"]);
+@custom-variant aui-part-row-role (& [data-part="row-role"]);
+@custom-variant aui-part-row-value (& [data-part="row-value"]);
 @custom-variant aui-part-row-what (& [data-part="row-what"]);
+@custom-variant aui-part-row-word (& [data-part="row-word"]);
+@custom-variant aui-part-row-words (& [data-part="row-words"]);
 @custom-variant aui-part-rows (& [data-part="rows"]);
 @custom-variant aui-part-run-chip (& [data-part="run-chip"]);
 @custom-variant aui-part-seal (& [data-part="seal"]);
@@ -310,6 +323,10 @@
 @custom-variant aui-part-seal-tags (& [data-part="seal-tags"]);
 @custom-variant aui-part-seal-text (& [data-part="seal-text"]);
 @custom-variant aui-part-seal-title (& [data-part="seal-title"]);
+@custom-variant aui-part-section (& [data-part="section"]);
+@custom-variant aui-part-section-row (& [data-part="section-row"]);
+@custom-variant aui-part-section-rows (& [data-part="section-rows"]);
+@custom-variant aui-part-section-title (& [data-part="section-title"]);
 @custom-variant aui-part-sentence (& [data-part="sentence"]);
 @custom-variant aui-part-sheet-grip (& [data-part="sheet-grip"]);
 @custom-variant aui-part-show (& [data-part="show"]);
@@ -339,8 +356,11 @@
 @custom-variant aui-part-submit (& [data-part="submit"]);
 @custom-variant aui-part-summary (& [data-part="summary"]);
 @custom-variant aui-part-tab (& [data-part="tab"]);
+@custom-variant aui-part-tab-count (& [data-part="tab-count"]);
 @custom-variant aui-part-tab-ring (& [data-part="tab-ring"]);
 @custom-variant aui-part-tab-title (& [data-part="tab-title"]);
+@custom-variant aui-part-tab-word (& [data-part="tab-word"]);
+@custom-variant aui-part-tabs (& [data-part="tabs"]);
 @custom-variant aui-part-tag (& [data-part="tag"]);
 @custom-variant aui-part-tag-button (& [data-part="tag-button"]);
 @custom-variant aui-part-tag-mark (& [data-part="tag-mark"]);

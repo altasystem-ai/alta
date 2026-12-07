@@ -244,6 +244,42 @@ export const MANIFEST: ComponentEntry[] = [
     strings: ["terminal.", "ui.copy", "ui.copied"],
     files: ["src/elements/terminal.ts", "styles/components/panel.css"],
   },
+  {
+    // PROVISIONAL: the System view reads a proposed alta.system/1 document (packages/ui-core/src/flows/system.ts).
+    name: "system-list", tag: "alta-system-list", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      drawer: ["open", "closed"],
+      "tab:tab": ["chart", "agent", "skill", "automation", "connection", "proof"], "tab:selected": [""],
+      "group:group": ["todo", "installed", "available"], "row:group": ["todo", "installed", "available"], "row:key": [], "row:selected": [""],
+      "mark:available": [""],
+      "row-word:word": ["available", "on", "off", "unknown", "unsupported", "blocked", "needs-input", "planned", "running", "ready", "drifted", "repairing", "failed"],
+    },
+    events: ["alta-system-open", "alta-system-tab"],
+    parts: [
+      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "group", "group-title", "rows", "row-item", "row",
+      "mark", "row-words", "row-name", "row-role", "row-word", "drawer",
+    ],
+    nests: ["system-drawer", "condition"],
+    strings: ["system.", "condition."],
+    files: ["src/elements/system-list.ts", "styles/components/system.css"],
+  },
+  {
+    name: "system-drawer", tag: "alta-system-drawer", mvp: false,
+    states: ["closed", "open"],
+    data: {
+      kind: ["chart", "agent", "skill", "automation", "connection", "proof"], "action:do": ["step", "install", "repair"],
+      "section:section": ["waiting", "contents", "details"], "link:key": [],
+    },
+    events: ["alta-system-open", "alta-system-close", "alta-system-action"],
+    parts: [
+      "head", "eyebrow", "close", "title", "lead", "condition", "note", "act", "action-note", "section", "section-title", "section-rows",
+      "section-row", "row-mark", "row-label", "row-value", "link", "row-word", "proof",
+    ],
+    nests: ["condition", "proof-badge"],
+    strings: ["system.", "condition."],
+    files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
+  },
 ];
 
 export const byName = (name: string) => MANIFEST.find(c => c.name === name);

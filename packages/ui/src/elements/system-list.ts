@@ -1,0 +1,244 @@
+// <alta-system-list>: what runs on this machine (docs/ui/COMPONENTS.md §18, PROVISIONAL like the document it reads).
+// Tabs by kind (charts, agents, skills, automations, connections, proofs), each with its count; under them the rows of
+// the tab grouped "to do", "installed", "available". A row: its state's mark, its name, a grey line ("role · from
+// <chart>") and its state in a word. A click opens the one drawer on the right (<alta-system-drawer>, made here), the
+// same for every kind; it opens only on a click. It runs nothing: an action in the drawer is an event for the page.
+//
+//   el.source = systemDemo()        reads the document and the catalog (a SystemSource)
+//   el.view = systemView(doc, catalog)   or the page gives the view
+//   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
+import {
+  SYSTEM_TABS, conditionWord, itemOf, loadSystem, tabCounts, tabGroups, textOf,
+  type StringKey, type SystemItem, type SystemSource, type SystemTab, type SystemView,
+} from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+
+export const SYSTEM_LIST_STATES = ["loading", "ready", "error"] as const;
+type State = (typeof SYSTEM_LIST_STATES)[number];
+
+interface DrawerLike extends HTMLElement { view?: SystemView }
+
+export class AltaSystemList extends AltaElement {
+  static component = "system-list";
+  static get observedAttributes() { return ["lang", "tab", "open", "heading"]; }
+  private _source?: SystemSource;
+  private _view?: SystemView;
+  private state: State = "loading";
+  private loads = 0;
+  private drawerEl?: DrawerLike;
+  /** The row that opened the drawer: the focus goes back to it when the drawer closes. */
+  private opener?: string;
+
+  /** Where the view is read from. */
+  get source(): SystemSource | undefined { return this._source; }
+  set source(s: SystemSource | undefined) { this._source = s; if (this.connected) void this.refresh(); }
+  /** The view now (given by the page, or read from the source). */
+  get view(): SystemView | undefined { return this._view; }
+  set view(v: SystemView | undefined) { this._view = v; this.state = v ? "ready" : "loading"; this.requestRender(); }
+  /** The tab shown. */
+  get tab(): SystemTab {
+    const t = this.getAttribute("tab");
+    return (SYSTEM_TABS as readonly string[]).includes(t ?? "") ? (t as SystemTab) : "chart";
+  }
+  set tab(t: SystemTab) { this.setAttribute("tab", t); }
+  /** Opens the drawer on an item (its key), or closes it. */
+  open(key: string | null) {
+    if (key) this.setAttribute("open", key); else this.removeAttribute("open");
+  }
+  close() { this.open(null); }
+
+  /** Reads the source again. */
+  async refresh() {
+    if (!this._source) return;
+    const n = ++this.loads;
+    this.state = "loading"; this.requestRender();
+    try {
+      const v = await loadSystem(this._source);
+      if (n !== this.loads) return;
+      this._view = v; this.state = "ready";
+    } catch {
+      if (n !== this.loads) return;
+      this.state = "error";
+    }
+    this.requestRender();
+  }
+
+  protected onConnect() {
+    if (this._source && !this._view) void this.refresh();
+    else if (this._view) this.state = "ready";
+  }
+
+  private drawer(): DrawerLike {
+    if (this.drawerEl) return this.drawerEl;
+    const d = this.custom<DrawerLike>("drawer", "alta-system-drawer", "drawer");
+    // The drawer's own links (its chart, its contents) open another item; its close closes it.
+    d.addEventListener("alta-system-open", e => {
+      if (e.target !== d) return;
+      const key = (e as CustomEvent).detail?.key as string | undefined;
+      if (key && this.getAttribute("open") !== key) this.setAttribute("open", key);
+    });
+    d.addEventListener("alta-system-close", e => {
+      if (e.target !== d) return;
+      const back = this.opener;
+      this.close();
+      queueMicrotask(() => (this.querySelector(`[data-part="row"][data-key="${CSS.escape(back ?? "")}"]`) as HTMLElement | null)?.focus());
+    });
+    this.drawerEl = d;
+    return d;
+  }
+
+  protected render() {
+    this.setState(this.state);
+    const lang = this.langOf;
+    const view = this._view;
+    const tab = this.tab;
+    const openKey = this.getAttribute("open");
+    const item = view ? itemOf(view, openKey) : undefined;
+    this.data("drawer", item ? "open" : "closed");
+
+    // The tabs: a word and a count each; the arrows move between them.
+    const tabs = this.node("tabs", "div", "tabs", { role: "tablist" });
+    this.attr(tabs, "aria-label", this.getAttribute("heading") ?? this.t("system.filter"));
+    const counts = view ? tabCounts(view) : undefined;
+    const buttons = SYSTEM_TABS.map(t => {
+      const fresh = !this.nodes.has(`tab:${t}`);
+      const b = this.button(`tab:${t}`, "tab", () => this.pick(t));
+      if (fresh) b.addEventListener("keydown", e => this.arrows(e, t));
+      this.attr(b, "role", "tab");
+      this.attr(b, "id", `${this.uid}-tab-${t}`);
+      this.attr(b, "aria-controls", `${this.uid}-panel`);
+      this.attr(b, "aria-selected", t === tab ? "true" : "false");
+      this.attr(b, "tabindex", t === tab ? "0" : "-1");
+      this.data("tab", t, b);
+      this.data("selected", t === tab, b);
+      const word = this.node(`tab-word:${t}`, "span", "tab-word");
+      this.text(word, this.t(`system.tab.${t}` as StringKey));
+      const count = this.node(`tab-count:${t}`, "span", "tab-count");
+      this.text(count, counts ? String(counts[t]) : "");
+      this.kids(b, [word, counts ? count : null]);
+      return b;
+    });
+    this.kids(tabs, buttons);
+
+    const panel = this.node("panel", "div", "panel", { role: "tabpanel" });
+    this.attr(panel, "id", `${this.uid}-panel`);
+    this.attr(panel, "aria-labelledby", `${this.uid}-tab-${tab}`);
+    this.attr(panel, "aria-busy", this.state === "loading" ? "true" : null);
+    const keep = new Set<string>();
+    let content: HTMLElement[] = [];
+    if (this.state === "loading" && !view) {
+      const p = this.node("loading", "p", "loading", { role: "status" });
+      this.text(p, this.t("system.loading"));
+      content = [p];
+    } else if (this.state === "error") {
+      const p = this.node("error", "p", "error", { role: "alert" });
+      this.text(p, this.t("system.error"));
+      const retry = this.button("retry", "retry", () => void this.refresh());
+      this.data("variant", "quiet", retry);
+      this.text(retry, this.t("system.retry"));
+      content = [p, retry];
+    } else if (view) {
+      const groups = tabGroups(view, tab);
+      if (!groups.length) {
+        const p = this.node("empty", "p", "empty");
+        this.text(p, this.t("system.empty"));
+        content = [p];
+      } else content = groups.map(g => {
+        const k = (p: string) => { const key = `g:${p}:${g.group}`; keep.add(key); return key; };
+        const sec = this.node(k("group"), "section", "group");
+        this.data("group", g.group, sec);
+        const h = this.node(k("title"), "h3", "group-title");
+        this.attr(h, "id", `${this.uid}-g-${g.group}`);
+        this.attr(sec, "aria-labelledby", `${this.uid}-g-${g.group}`);
+        this.text(h, this.t("system.groupCount", { group: this.t(`system.group.${g.group}` as StringKey), n: g.items.length }));
+        const ul = this.node(k("rows"), "ul", "rows");
+        this.kids(ul, g.items.map(i => this.row(i, lang, i.key === openKey, keep)));
+        this.kids(sec, [h, ul]);
+        return sec;
+      });
+    }
+    this.forget("g:", keep);
+    this.forget("r:", keep);
+    this.kids(panel, content);
+
+    let drawer: DrawerLike | null = null;
+    if (view) {
+      drawer = this.drawer();
+      drawer.view = view;
+      this.attr(drawer, "id", `${this.uid}-drawer`);
+      if (item) drawer.setAttribute("item", item.key); else drawer.removeAttribute("item");
+    }
+    this.root([tabs, panel, drawer]);
+  }
+
+  private row(i: SystemItem, lang: string, selected: boolean, keep: Set<string>): HTMLElement {
+    const k = (p: string) => { const key = `r:${p}:${i.key}`; keep.add(key); return key; };
+    const li = this.node(k("li"), "li", "row-item");
+    const b = this.button(k("row"), "row", () => this.openRow(i.key));
+    this.data("key", i.key, b);
+    this.data("group", i.group, b);
+    this.data("selected", selected, b);
+    this.attr(b, "aria-expanded", selected ? "true" : "false");
+    this.attr(b, "aria-controls", selected ? `${this.uid}-drawer` : null);
+
+    // The mark: the condition's own (a dot), or the outlined square of a chart only available.
+    let mark: HTMLElement;
+    if (i.condition) {
+      mark = this.custom(k("cond"), "alta-condition", "mark");
+      this.attr(mark, "size", "dot");
+      this.attr(mark, "state", i.condition.state);
+      this.attr(mark, "reason", i.condition.reason ?? null);
+    } else {
+      mark = this.node(k("avail"), "span", "mark", { "aria-hidden": "true" });
+      this.data("available", true, mark);
+    }
+    const words = this.node(k("words"), "span", "row-words");
+    const name = this.node(k("name"), "span", "row-name");
+    this.text(name, textOf(i.name, lang));
+    const role = this.node(k("role"), "span", "row-role");
+    const r = textOf(i.role, lang);
+    const from = i.kind === "chart" ? "" : this.t("system.from", { chart: textOf(i.chartName, lang) });
+    this.text(role, [r, from].filter(Boolean).join(" · "));
+    this.kids(words, [name, role.textContent ? role : null]);
+    const word = this.node(k("word"), "span", "row-word");
+    this.data("word", i.word, word);
+    this.text(word, wordOf(this, i));
+    this.kids(b, [mark, words, word]);
+    this.kids(li, [b]);
+    return li;
+  }
+
+  private openRow(key: string) {
+    this.opener = key;
+    const was = this.getAttribute("open");
+    this.setAttribute("open", key);
+    if (was !== key) {
+      const i = this._view ? itemOf(this._view, key) : undefined;
+      this.emit("alta-system-open", { key, kind: i?.kind, chart: i?.chart });
+    }
+    // The drawer's heading takes the focus, so a screen reader hears what opened.
+    queueMicrotask(() => queueMicrotask(() => (this.drawerEl?.querySelector('[data-part="title"]') as HTMLElement | null)?.focus()));
+  }
+
+  private pick(t: SystemTab) {
+    if (t === this.tab) return;
+    this.tab = t;
+    this.emit("alta-system-tab", { tab: t });
+  }
+  private arrows(e: KeyboardEvent, t: SystemTab) {
+    const i = SYSTEM_TABS.indexOf(t);
+    const to = e.key === "ArrowRight" ? SYSTEM_TABS[(i + 1) % SYSTEM_TABS.length]
+      : e.key === "ArrowLeft" ? SYSTEM_TABS[(i - 1 + SYSTEM_TABS.length) % SYSTEM_TABS.length]
+      : e.key === "Home" ? SYSTEM_TABS[0] : e.key === "End" ? SYSTEM_TABS[SYSTEM_TABS.length - 1] : null;
+    if (!to) return;
+    e.preventDefault();
+    this.pick(to);
+    queueMicrotask(() => queueMicrotask(() => (this.nodes.get(`tab:${to}`) as HTMLElement | undefined)?.focus()));
+  }
+}
+
+/** The word of a row: "available", "on", "off", or its condition's word. */
+export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: SystemItem): string {
+  if (i.word === "available" || i.word === "on" || i.word === "off") return el.t(`system.word.${i.word}` as StringKey);
+  return el.t(`condition.${conditionWord(i.word)}` as StringKey);
+}

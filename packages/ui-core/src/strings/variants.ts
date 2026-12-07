@@ -71,6 +71,8 @@ export const frFormal: Table = {
   "chain.require": "Installez d'abord {name}",
   "chain.sending": "Envoi de votre réponse…",
   "journey.error": "Le serveur n'a pas répondu. Réessayez dans un instant.",
+  "system.error": "Le serveur n'a pas répondu. Réessayez dans un instant.",
+  "system.action.note": "Rien ne démarre sans votre accord.",
 };
 
 /** Neutral words in English: no quest, no world, no game. */
