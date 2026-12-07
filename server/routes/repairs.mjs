@@ -2,7 +2,8 @@
 // owner allowed, and the guard loop's ledger. Only the owner (the page or `alta repairs`, with the server's token)
 // writes a grant; a chart never does. Running a granted repair also needs the machine switch --allow-repair.
 //
-//   GET  /api/repairs                    { capOn, paused, broken?, charts: [{ chart, repairs: [...] }], ledger: [...] }
+//   GET  /api/repairs                    { capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [...] }],
+//                                        ledger: [...] }   policy: the machine's repair policy (system.toml `repair`)
 //   POST /api/repairs/grant  { chart, repair } → { ok, grant }     only a kind that can be granted, of an installed chart
 //   POST /api/repairs/revoke { chart, repair } → { ok }
 //   POST /api/repairs/pause  {} → { ok, paused: true }              "Pause automatic repairs"
@@ -11,7 +12,7 @@
 import { readBody, send } from "../http.mjs";
 import { CAPS } from "../lib/caps.mjs";
 import { installed } from "../lib/releases.mjs";
-import { grantRepair, readGrants, repairsOf, revokeRepair, setPaused } from "../charts/grants.mjs";
+import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused } from "../charts/grants.mjs";
 import { ledgerLines } from "../charts/guard.mjs";
 
 const reply = async (res, fn) => {
@@ -27,8 +28,10 @@ const pair = b => {
 
 export function view() {
   const g = readGrants();
+  const p = readPolicy();
   return {
     capOn: !!CAPS.repair, paused: !!g.paused, ...(g.broken ? { broken: true } : {}),
+    policy: { value: p.policy, ...(p.problem ? { problem: p.problem } : {}) },
     charts: Object.keys(installed()).sort().map(chart => ({ chart, repairs: repairsOf(chart, g) })).filter(c => c.repairs.length),
     ledger: ledgerLines(50),
   };

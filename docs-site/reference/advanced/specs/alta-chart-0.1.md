@@ -922,7 +922,7 @@ parts: [ {
   host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
   undo?: "auto" | "command" | "archive" | "none"
-  repair?: "ask"                        what this part installed is always asked; absent: the machine's policy
+  repair?: "ask"                        what this part installed is asked, unless the owner gave a standing grant; absent: the machine's policy
   proof: Check[]                        what `check` reads; role installed
 } ]
 ```
@@ -947,7 +947,8 @@ Rules:
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
 - `repair` makes the part more careful than the machine's repair policy, never less: with `"ask"`, a repair of what
-  this part installed always waits for the owner's yes, whatever the machine's policy (section 13). `"ask"` is the
+  this part installed waits for the owner's yes, unless the owner gave a standing grant for it, whatever the machine's
+  policy (section 13). `"ask"` is the
   only value: there is no `"off"`, since a broken object that is never repaired and offers nothing to do would be a
   silent state (`chart.part-repair`).
 - Order: `requires` first, then the order of the list. One apply at a time on a machine (the engine's lock): a second
@@ -1062,8 +1063,9 @@ What can never run under a grant, whatever a chart says (`executorTableProblems`
 - installing, updating or downgrading a chart, or changing a value;
 - touching a service, an automation or a model another chart owns.
 
-A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are always
-asked, whatever the machine's repair policy (`auto` or `ask`). A part can make the policy more careful, never less.
+A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are under
+`ask`, whatever the machine's repair policy: asked, unless the owner gave a standing grant. A part can make the policy
+more careful, never less.
 
 Chart rules: `repair.kind` (unknown kind), `repair.target` (the service, model, automation, tool or channel is not
 declared by this chart), `repair.owner` (restart of a service the chart only `uses`), `repair.args` (a value
@@ -1112,7 +1114,9 @@ Rules of the grant:
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
   proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`. `grant` is on a run a grant allowed (under `ask`) only; `object` is
+  `asked` (with a `reason`), `gave-up`, `paused`. A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
+  `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1)) and `target` the machine's name,
   both once the machine has one; `class` is the repair's class (on an ask under `auto`, `needs`: the class that made it
   a request); `policy` is the policy that applied (the machine's, or `ask` for a proof whose part says so). An ask is
@@ -1171,7 +1175,7 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }` |
+| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger }`; `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
 | `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |

@@ -14,13 +14,17 @@
 //                                                  incident (`stop`: why automatic repair stopped for it);
 //                                                  `incidents`: those of the last 24 h (flapping); `objects`: per
 //                                                  object id of the document, { sync?, health, reason?, since }, so
-//                                                  that `since` is when a status changed, not the last round
+//                                                  that `since` is when a status changed, not the last round;
+//                                                  `policyProblem`: the last problem of the policy, written once
 //   ~/.local/share/lifecycle/guardian/actions.jsonl   one line per run, refusal, give-up or pause (the Guardian's ledger,
 //                                                  read by the Reviewer every day): { ts, ts_s, verb: "repair", marker,
 //                                                  at, chart, repair, kind, proof, attempt, result, ms, grant?, object,
 //                                                  class, policy, target }. `grant` only for a run a grant allowed;
 //                                                  `object` and `target` once the machine has a name. No value, no
-//                                                  argument beyond the declared ones, no program output.
+//                                                  argument beyond the declared ones, no program output. A policy
+//                                                  that cannot be read (read as `ask`) is one line { marker: "WARN",
+//                                                  result: "asked", reason: "policy", problem, policy, target }, once
+//                                                  per problem.
 //   ~/.local/state/alta/system.json               the machine's document alta.system/1, written at the end of each round
 //                                                  (server/system/document.mjs)
 // Success is only the proof passing again: the run's own exit code proves nothing.
@@ -120,8 +124,12 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   const day = now - R.REPAIR_RULES.dayMs;
   st.incidents = st.incidents.filter(i => i.at > day);
   const grants = readGrants();
-  const { policy: machinePolicy } = readPolicy();
+  const { policy: machinePolicy, problem: policyProblem } = readPolicy();
   const { target } = readTarget(HOME);
+  // A policy that cannot be read is `ask`; the owner is told once in the journal, again only when the problem changes.
+  if (policyProblem && policyProblem !== st.policyProblem)
+    ledger({ marker: "WARN", result: "asked", reason: "policy", problem: policyProblem, policy: machinePolicy, ...(target ? { target } : {}) }, now);
+  if (policyProblem) st.policyProblem = policyProblem; else delete st.policyProblem;
   // The fields every journal line of a proof carries (RFC 0004 §5g): its object, the policy that applied, the machine.
   const about = (chart, proof, policy) => ({
     ...(target ? { object: S.objectId(target, chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,

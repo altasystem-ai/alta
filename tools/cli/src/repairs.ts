@@ -36,7 +36,7 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   if (sub === "resume") { io.out("resumed: the repairs you allowed run again"); return 0; }
   if (sub === "log") {
     const lines = (b.ledger ?? []) as Json[];
-    io.out(lines.length ? lines.map(l => `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} ${l.chart} ${l.repair ?? (l.repairs ?? []).join(",")}  (proof ${l.proof}${l.attempt ? `, attempt ${l.attempt}` : ""}${l.reason ? `, ${l.reason}` : ""})`).join("\n") : "no repair yet");
+    io.out(lines.length ? lines.map(l => !l.chart ? `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} policy ${l.policy}: ${l.problem ?? l.reason}` : `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} ${l.chart} ${l.repair ?? (l.repairs ?? []).join(",")}  (proof ${l.proof}${l.attempt ? `, attempt ${l.attempt}` : ""}${l.reason ? `, ${l.reason}` : ""})`).join("\n") : "no repair yet");
     return 0;
   }
   const rows = ((b.charts ?? []) as Json[]).filter(c => !words[0] || c.chart === words[0]).flatMap(c => c.repairs as Json[]);

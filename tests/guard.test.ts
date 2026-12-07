@@ -229,6 +229,31 @@ describe("the guard loop, under auto (the default)", () => {
     expect(guardState().objects[proofObject("ollama-up")]).toMatchObject({ health: "degraded", reason: "RepairFlapping" });
     expect(systemDoc().repair).toBe("ask");
   });
+
+  it("a policy that cannot be read is ask: one WARN line in the journal, not repeated while unchanged", async () => {
+    const policyLines = () => ledger().filter(l => l.reason === "policy");
+    systemToml(`target = "${TARGET}"\nrepair = "off"\n`);
+    await round(T + 65 * M, pass);
+    await round(T + 70 * M, pass);
+    expect(policyLines()).toHaveLength(1);
+    expect(policyLines()[0]).toMatchObject({ verb: "repair", marker: "WARN", result: "asked", reason: "policy", policy: "ask", target: TARGET, problem: expect.stringMatching(/"auto" or "ask"/) });
+    expect(policyLines()[0].chart).toBeUndefined();
+    expect(guardState().policyProblem).toMatch(/"auto" or "ask"/);
+    expect(systemDoc().repair).toBe("ask");
+    // Another problem: system.toml cannot be read (a folder in its place).
+    const f = join(HOME, ".config/alta/system.toml");
+    rmSync(f); mkdirSync(f);
+    await round(T + 75 * M, pass);
+    await round(T + 80 * M, pass);
+    expect(policyLines()).toHaveLength(2);
+    expect(policyLines()[1]).toMatchObject({ policy: "ask", problem: expect.stringMatching(/cannot be read/) });
+    expect(policyLines()[1].target).toBeUndefined();
+    rmSync(f, { recursive: true });
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
+    await round(T + 85 * M, pass);
+    expect(guardState().policyProblem).toBeUndefined();
+    expect(policyLines()).toHaveLength(2);
+  });
 });
 
 describe("through the server and alta repairs", () => {
@@ -271,7 +296,16 @@ describe("through the server and alta repairs", () => {
     expect((await cli("repairs", "log")).code).toBe(0);
     expect((await cli("repairs", "grant", "alta-os")).code).toBe(2);
     const j = JSON.parse((await cli("repairs", "list", "--json")).out);
-    expect(j).toMatchObject({ capOn: false, paused: false });
+    expect(j).toMatchObject({ capOn: false, paused: false, policy: { value: "ask" } });
+    expect(j.policy.problem).toBeUndefined();
+  });
+  it("GET /api/repairs shows the machine's policy, and its problem when system.toml cannot be read", async () => {
+    const get = async () => (await (await fetch(`${base}/api/repairs`, { headers: H })).json()).policy;
+    systemToml(`target = "${TARGET}"\nrepair = "never"\n`);
+    expect(await get()).toEqual({ value: "ask", problem: expect.stringMatching(/"auto" or "ask"/) });
+    systemToml(`target = "${TARGET}"\n`);
+    expect(await get()).toEqual({ value: "auto" });
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
   });
   it("removing a chart takes its grants away", async () => {
     expect((await post("/api/charts/remove", { id: "alta-os" })).status).toBe(200);
