@@ -40,7 +40,7 @@
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-failing]) :where([data-part="step-note"]) { color: var(--aui-color-warn); }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-state"]) { padding-top: 3px; font-size: var(--aui-text-xs); color: var(--aui-color-muted); white-space: nowrap; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="current"]) :where([data-part="step-state"]) { color: var(--aui-color-ink); }
-  /* The current step's line is already under its row in the list: the narrator does not say it again (line="plain" does). */
-  :where([data-aui="journey"] > [data-part="play"]:not([data-line="plain"])) :where([data-part="step-why"]) { display: none; }
+  /* The current step's line is already under its row in the list: the chain does not say it again. */
+  :where([data-aui="journey"] > [data-part="play"]) :where([data-part="step-why"]) { display: none; }
   :where([data-aui="journey"] > [data-part="play"]) { padding-top: var(--aui-space-3); border-top: var(--aui-border) solid var(--aui-color-line-strong); }
 }

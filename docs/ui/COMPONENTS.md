@@ -537,8 +537,8 @@ skipped"` (`skipped`: its `when` does not hold, it is not played on this host or
 changes; `alta-journey-complete` `{ done, total }` once.
 
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
-from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (`plain`: passed to the chain, which then says
-the step's line under the step as a plain sentence; without it the chain does not repeat the line of the list).
+from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
+stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
 (a choice, a value) go to the save (POST /api/save).
 

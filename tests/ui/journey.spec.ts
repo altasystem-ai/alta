@@ -56,18 +56,9 @@ test("the default stays the game's: French with tu", async ({ page }) => {
   await expect(page.locator('alta-journey [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Réessaie dans un instant.");
 });
 
-test("line=\"plain\": the step's line under the step as a sentence, no narrator; the choices in the guide's words", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto("/?page=kitchen&only=journey&fonts=off&motion=off");
-  await expect(page.locator("html[data-ready]")).toHaveCount(1);
-  const cell = page.locator('[data-cell="a mind to choose · plain line"]');
-  const chain = cell.locator('alta-journey > [data-part="play"]');
-  await expect(chain).toHaveAttribute("data-line", "plain");
-  const why = chain.locator('[data-part="step"][aria-current="step"] [data-part="step-why"]');
-  await expect(why).toBeVisible();
-  await expect(why).toHaveText("The model your assistant thinks with. You can change it later");
-  expect(await why.evaluate(n => n.tagName)).toBe("P");
-  await expect(chain.locator("alta-narrator-line")).toHaveCount(0);
-  await expect(chain.locator('[data-part="choice"]').first()).toContainText("A Claude subscription");
-  await expect(cell).toHaveScreenshot("journey-plain-line.png", { maxDiffPixelRatio: 0.01 });
+test('line="plain" goes to the chain, and the step\'s line is still said once: in the list, not again under it', async ({ page }) => {
+  await open(page, "&line=plain");
+  await expect(play(page)).toHaveAttribute("data-line", "plain");
+  await expect(row(page, "base").locator('[data-part="step-note"]')).toBeVisible();
+  await expect(play(page).locator('[data-part="step"][aria-current="step"] [data-part="step-why"]')).toBeHidden();
 });

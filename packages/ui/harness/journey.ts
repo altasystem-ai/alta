@@ -63,7 +63,6 @@ const ALL: [string, string][] = [
 export const journeyCells = (p: Params) => [
   { label: "first step", make: () => journeyEl(p) },
   { label: "a mind chosen", make: () => journeyEl(p, { proven: WAKE_DONE, answers: { "answers.wake.mind": "claude" } }) },
-  { label: "a mind to choose · plain line", make: () => journeyEl(p, { proven: WAKE_DONE, play: true, line: "plain" }) },
   { label: "complete", make: () => journeyEl(p, { proven: ALL, answers: { "answers.wake.mind": "claude" } }) },
   { label: "error", make: () => journeyEl(p, { fail: true }) },
 ];

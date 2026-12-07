@@ -111,6 +111,8 @@ test('line="plain": the step\'s line is a sentence, no narrator\'s name, avatar 
   await expect(why).toHaveJSProperty("localName", "p");
   await expect(why).toHaveText(line);
   await expect(chain.locator("alta-narrator-line, [data-part='avatar'], [data-part='speaker']")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(chain).toHaveScreenshot("chain-plain-line.png", { maxDiffPixelRatio: 0.01 });
   await chain.evaluate(n => n.removeAttribute("line"));
   await expect(chain).not.toHaveAttribute("data-line", /.*/);
   await expect(why).toHaveJSProperty("localName", "alta-narrator-line");
