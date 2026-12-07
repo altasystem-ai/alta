@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CONDITION_STATES, HEALTH_MARK, HEALTH_STATUSES, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_STALE_MINUTES, SYSTEM_TABS, checkSystem,
-  hasKey, isStale, itemOf, liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems, todoObject,
+  hasKey, isStale, itemOf, statusWord, syncReasonWords, liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems, todoObject,
 } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
 import { HEALTH_STATUSES as CORE_HEALTH, REPAIR_RESULTS, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS } from "../core/system/document";
@@ -13,6 +13,8 @@ import { REPAIR_KIND_IDS } from "../core/charts/repairs";
 import { en } from "../packages/ui-core/src/strings/en";
 import { fr } from "../packages/ui-core/src/strings/fr";
 import demoDoc from "../content/demo/system.demo.json";
+import copyEn from "../content/copy/en/system.json";
+import copyFr from "../content/copy/fr/system.json";
 
 const view = () => systemView(DEMO_SYSTEM, DEMO_CATALOG);
 const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
@@ -38,13 +40,18 @@ describe("every value has words", () => {
     for (const r of REPAIR_RESULTS) both(`system.result.${r}`);
     for (const k of REPAIR_KIND_IDS) both(`system.repairKind.${k}`);
     for (const n of TODO_NEEDS) both(`system.needs.${n}`);
-    for (const r of SYSTEM_REASONS) both(`reason.${r}`);
-    for (const s of SYNC_STATUSES) both(`system.sync.${s}`);
-    for (const h of HEALTH_STATUSES) both(`system.health.${h}`);
+    // A condition reason: the library's words (every condition mark says them); a reason the document adds: the standard's.
+    for (const r of SYSTEM_REASONS) if (!(SYNC_REASONS as readonly string[]).includes(r)) both(`reason.${r}`);
+    for (const lang of ["en", "fr"]) {
+      for (const r of SYNC_REASONS) expect(syncReasonWords(r, lang), r).not.toMatch(/^system\.|^$/);
+      for (const st of SYNC_STATUSES) expect(statusWord("sync", st, lang)).not.toMatch(/^system\.|^$/);
+      for (const h of HEALTH_STATUSES) expect(statusWord("health", h, lang)).not.toMatch(/^system\.|^$/);
+    }
+    // The standard's words, the ones the game and the command line show (content/copy/<lang>/system.json).
+    expect([statusWord("sync", "out-of-sync", "fr"), statusWord("sync", "unknown", "en")]).toEqual([copyFr["system.sync.out-of-sync"], copyEn["system.sync.unknown"]]);
   });
   it("the marks are the standard's condition marks", () => {
     for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
-    for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
   });
 });
 

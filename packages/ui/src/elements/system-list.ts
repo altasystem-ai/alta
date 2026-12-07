@@ -10,8 +10,8 @@
 //   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
 //   outside                         also list what runs outside any chart
 import {
-  HEALTH_MARK, SYSTEM_TABS, hasKey, isStale, itemOf, loadSystem, tabCounts, tabGroups, textOf,
-  type StringKey, type SystemItem, type SystemSource, type SystemTab, type SystemView,
+  HEALTH_MARK, SYSTEM_TABS, hasKey, isStale, itemOf, loadSystem, statusWord, tabCounts, tabGroups, textOf,
+  type HealthStatus, type StringKey, type SyncStatus, type SystemItem, type SystemSource, type SystemTab, type SystemView,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
@@ -207,6 +207,8 @@ export class AltaSystemList extends AltaElement {
       this.attr(mark, "size", "dot");
       this.attr(mark, "state", HEALTH_MARK[i.health]);
       this.attr(mark, "reason", null);
+      // The row's words say its state: the mark is seen, not read twice.
+      this.attr(mark, "aria-hidden", "true");
     } else {
       mark = this.node(k("avail"), "span", "mark", { "aria-hidden": "true" });
       this.data("available", true, mark);
@@ -261,13 +263,13 @@ export class AltaSystemList extends AltaElement {
   }
 }
 
-/** The words of a row: "available", or its sync then its health ("In sync · Works", "Not read yet" once when neither
- *  axis was read); none outside any chart. */
-export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: { available?: true; sync?: string; health?: string }): string {
+/** The words of a row: "available", or its sync then its health in the standard's words ("As wanted · Works"); once,
+ *  the sync's ("Not read"), when neither axis is known; none outside any chart. */
+export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string; langOf: string }, i: { available?: true; sync?: SyncStatus; health?: HealthStatus }): string {
   if (i.available) return el.t("system.word.available");
-  const words = [i.sync && el.t(`system.sync.${i.sync}` as StringKey), i.health && el.t(`system.health.${i.health}` as StringKey)].filter(Boolean);
-  // Not read on either axis: said once (the states compared, not their words).
-  return (i.sync === "unknown" && i.health === "unknown" ? words.slice(1) : words).join(" · ");
+  // Not known on either axis: said once (the states compared, not their words).
+  if (i.sync === "unknown" && i.health === "unknown") return statusWord("sync", "unknown", el.langOf);
+  return [i.sync && statusWord("sync", i.sync, el.langOf), i.health && statusWord("health", i.health, el.langOf)].filter(Boolean).join(" · ");
 }
 
 /** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */
