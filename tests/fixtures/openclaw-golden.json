@@ -13,7 +13,8 @@
       "command": "openclaw agents add guardian --workspace ~/.openclaw/workspace-guardian --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-guardian/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -91,7 +92,8 @@
       "command": "openclaw agents add operator --workspace ~/.openclaw/workspace-operator --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-operator/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -148,7 +150,8 @@
       "command": "openclaw agents add reviewer --workspace ~/.openclaw/workspace-reviewer --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-reviewer/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -268,7 +271,8 @@
       "command": "openclaw agents add architect --workspace ~/.openclaw/workspace-architect --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-architect/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -325,7 +329,8 @@
       "command": "openclaw agents add keeper --workspace ~/.openclaw/workspace-keeper --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-keeper/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -390,7 +395,8 @@
       "command": "openclaw agents add writer --workspace ~/.openclaw/workspace-writer --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-writer/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -455,7 +461,8 @@
       "command": "openclaw agents add editor --workspace ~/.openclaw/workspace-editor --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-editor/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -541,7 +548,8 @@
       "command": "openclaw agents add brief --workspace ~/.openclaw/workspace-brief --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-brief/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -628,7 +636,8 @@
       "command": "openclaw agents add editor --workspace ~/.openclaw/workspace-editor --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-editor/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -712,7 +721,8 @@
       "command": "openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-helper/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -777,7 +787,8 @@
       "command": "openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-helper/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -842,7 +853,8 @@
       "command": "openclaw agents add brief --workspace ~/.openclaw/workspace-brief --model claude --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-brief/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -906,7 +918,8 @@
       "command": "openclaw agents add hello --workspace ~/.openclaw/workspace-hello --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-hello/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -971,7 +984,8 @@
       "command": "openclaw agents add clock --workspace ~/.openclaw/workspace-clock --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-clock/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -1057,7 +1071,8 @@
       "command": "openclaw agents add caller --workspace ~/.openclaw/workspace-caller --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-caller/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
@@ -1143,7 +1158,8 @@
       "command": "openclaw agents add runner --workspace ~/.openclaw/workspace-runner --non-interactive --json",
       "writes": [
         "~/.openclaw/workspace-runner/",
-        "OpenClaw's list of agents"
+        "OpenClaw's list of agents",
+        "~/.openclaw/alta-owners.json (the owner label)"
       ],
       "reversible": true,
       "undo": {
