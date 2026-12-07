@@ -300,7 +300,8 @@
       "agent",
       "chart",
       "need",
-      "runtime"
+      "runtime",
+      "transcription"
      ]
     },
     {
@@ -449,6 +450,15 @@
       "hosted"
      ],
      "when": "when `type` is `host`"
+    },
+    {
+     "name": "check.local",
+     "anchor": "step-check-local",
+     "depth": 1,
+     "type": "true",
+     "required": true,
+     "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
+     "when": "when `type` is `transcription`"
     },
     {
      "name": "choices",
@@ -699,6 +709,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "transcription.connect",
       "connector.connect",
       "automation.run",
       "prefs.set",

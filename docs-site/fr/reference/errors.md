@@ -444,6 +444,12 @@ A `host` check must say the mode: local or hosted.
 
 **Réparer :** Write `"check": { "type": "host", "mode": "hosted" }`.
 
+### `check.transcription` {#check-transcription}
+
+A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.
+
+**Réparer :** Write `"check": { "type": "transcription", "local": true }`.
+
 ### `check.part` {#check-part}
 
 A `part` check must name a part of the Alta install.

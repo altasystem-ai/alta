@@ -34,6 +34,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the game's own inbox, always passes. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
+| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du joueur, en lisant la machine | 0.3 |
@@ -312,6 +313,20 @@ Passe quand : the player is signed in to that tool on this machine (its own stat
 
 ```json
 "check": { "type": "signin", "tool": "gh" }
+```
+
+## `transcription` {#transcription}
+
+Passe quand : voice notes are transcribed on this machine by the runtime, and no online service would get them first.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `local` | `true`: the only form today | oui |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "transcription", "local": true }
 ```
 
 ## `model` {#model}

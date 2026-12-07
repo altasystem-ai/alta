@@ -38,9 +38,11 @@ export const TABLE = {
   need: "need.mjs",             // a need of an installed chart is met: its bound provider answers its own proof
   // alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §4): the runtime is installed, or alive.
   runtime: "runtime.mjs",
+  // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
+  transcription: "transcription.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
-// identity, model, permission, skill, runtime.
+// identity, model, permission, skill, runtime, transcription.
 export const CORE_TYPES = new Set(["answer", "entity", "world", "mission", "seen"]);
 
 const loaded = new Map();
