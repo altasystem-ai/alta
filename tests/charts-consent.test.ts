@@ -62,7 +62,8 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
     expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
     const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.video-editor.install");
-    expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with your Claude subscription · change");
+    // The game draws a Change button on the done step: no "· change" in its words (alta template keeps them).
+    expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with your Claude subscription");
     // Two waits for the game's cache to expire: more than the default 5 s on a busy machine.
   }, 20_000);
 
@@ -75,5 +76,16 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(statSync(answers()).mode & 0o777).toBe(0o600);
     expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world" });
     expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
+  });
+
+  it("alta-os: the mind it picked is not connected by the pick; its sign-in step stays, before the bind", async () => {
+    // Codex: no other release binds it (video-editor's Claude counts as connected).
+    expect((await post("/api/charts/answer", { id: "alta-os", need: "mind", provider: "codex" })).status).toBe(200);
+    const g = await game();
+    const wake = g.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.wake");
+    const ids = wake.steps.map((s: any) => s.id);
+    expect(ids).toContain("signin-need-codex");
+    expect(ids.indexOf("signin-need-codex")).toBe(ids.indexOf("need-mind") + 1);
+    expect(ids.indexOf("part-bind-need-mind")).toBe(ids.indexOf("signin-need-codex") + 1);
   });
 });

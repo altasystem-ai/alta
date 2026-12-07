@@ -27,14 +27,11 @@
       ],
       "steps": {
         "film": { "say": { "en": "Listen first to the song of the realm.", "fr": "Écoute d'abord le chant du royaume." } },
-        "name": {
-          "say": { "en": "What name will the Wyrm carry?", "fr": "Quel nom portera le Wyrm ?" },
-          "sayDone": { "en": "{name}… The Wyrm repeats it, and its eyes open.", "fr": "{name}… Le Wyrm le répète, et ses yeux s'ouvrent." },
-          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name of power", "fr": "Un nom de pouvoir" } }
-        },
-        "mind": { "say": { "en": "Choose the spirit that will think through it.", "fr": "Choisis l'esprit qui pensera à travers lui." } },
-        "signin-claude": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } },
-        "signin-codex": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } }
+        "value-name": { "say": { "en": "What name will the Wyrm carry?", "fr": "Quel nom portera le Wyrm ?" } },
+        "part-main": { "sayDone": { "en": "{name}… The Wyrm repeats it, and its eyes open.", "fr": "{name}… Le Wyrm le répète, et ses yeux s'ouvrent." } },
+        "need-mind": { "say": { "en": "Choose the spirit that will think through it.", "fr": "Choisis l'esprit qui pensera à travers lui." } },
+        "signin-need-claude": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } },
+        "signin-need-codex": { "say": { "en": "Bind that spirit to the Wyrm with your own seal.", "fr": "Lie cet esprit au Wyrm avec ton propre sceau." } }
       },
       "done": { "en": "The Wyrm stretches. The realm remembers it is alive.", "fr": "Le Wyrm s'étire. Le royaume se souvient qu'il est vivant." }
     },

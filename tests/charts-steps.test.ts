@@ -50,9 +50,9 @@ describe("alta-os: the generated install of RFC 0003", () => {
   });
 
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
-    const tail = ["value-slug", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+    const tail = ["value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
     const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "part-memory",
-      "need-channel", "part-agents", "part-map", "part-modules", ...tail];
+      "need-channel", "value-slug", "part-agents", "part-map", "part-modules", ...tail];
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
   });

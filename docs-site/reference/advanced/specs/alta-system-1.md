@@ -36,7 +36,17 @@ The server writes it again, from the guard's last state, when a release record c
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
 a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks), Routes).
 Until the runtime answers `observe`, agents, automations and skills are `sync: unknown` (`NotObserved`) and take
-their health from the alive proofs that name them.
+their health from the alive proofs that name them; one that no alive proof names is `unknown` (`NotObserved`) until
+observed: never `healthy` without a proof. A connection takes its health from its provider's alive proof, which its
+chart carries or the installed system chart (kind `system`) does.
+While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1) §14, one per step of
+the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the table of section 2: a part that is not
+`Ready` is listed as a `part/<id>` proof (its sync `unknown` until its `check` is read) and gives its health and
+reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
+`automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
+alive proof that names the part); a `Ready` part changes nothing.
+With `--demo`, the route serves the example document [`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json), its `at` set to the moment it is
+served, and reads nothing of the machine.
 
 ## 1. The document
 

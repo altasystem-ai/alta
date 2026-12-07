@@ -7,6 +7,7 @@ import { checkGame, checkKey, choicesFor, evaluate, stepResources, type Game } f
 import { EXECUTORS, executorInfo } from "../core/runs/executors";
 import { machineParam, shownHost } from "../client/app/host";
 import { machineOf } from "../server/lib/mode.mjs";
+import { chartToQuests } from "../core/charts/quests";
 
 const GiB = 2 ** 30;
 const L = (en: string) => ({ en, fr: en });
@@ -143,16 +144,16 @@ describe("on steps, choices and executors", () => {
     ]);
     expect(tweak(g => { g.schema = "alta.game/0.1"; })).toContain("core.maps/download: host needs alta.game/0.2");
   });
-  it("the wake quest's local mind needs 16 GB of memory and 10 GB of disk; the free trial says its own reason first", async () => {
+  it("the wake quest's local mind needs 16 GB of memory and 10 GB of disk (the provider's row, through alta-os)", async () => {
     const { readFileSync } = await import("node:fs");
-    const g = JSON.parse(readFileSync("content/branches.json", "utf8")) as Game;
-    const mind = g.branches.flatMap(b => b.quests).find(q => q.uid === "core.wake")!.steps.find(s => s.id === "mind")!;
+    const os = JSON.parse(readFileSync("engine/chart.json", "utf8"));
+    const mind = chartToQuests(os, { host: REF_HOSTS.local }).quests[0].steps.find(s => s.id === "need-mind")!;
     const off = (h: Host) => Object.fromEntries(choicesFor(mind, h).map(c => [c.choice.id, c.off?.en ?? null]));
     expect(off(mac({ memory: 8 * GiB, disk: 50 * GiB }))).toEqual({ claude: null, codex: null, local: "Needs 16 GB of memory (this machine: 8 GB)." });
     expect(off(small).local).toBe("Needs 16 GB of memory (this machine: 8 GB) and 10 GB of free disk (this machine: 5 GB).");
     expect(off(mac({ memory: 16 * GiB, disk: 4 * GiB }))).toEqual({ claude: null, codex: null, local: "Needs 10 GB of free disk (this machine: 4 GB)." });
     expect(off(big)).toEqual({ claude: null, codex: null, local: null });
-    expect(off({ ...REF_HOSTS["hosted-free"], machine: { memory: 2 * GiB } }).local).toBe("Needs a bigger machine than this trial: 16 GB of memory or more.");
+    expect(off({ ...REF_HOSTS["hosted-free"], machine: { memory: 2 * GiB } }).local).toBe("Needs 16 GB of memory (this machine: 2 GB).");
     expect(off({ ...REF_HOSTS["hosted-paid"], machine: { memory: 4 * GiB, disk: 40 * GiB } }).local).toBe("Needs 16 GB of memory (this machine: 4 GB).");
     expect(off({ ...REF_HOSTS["hosted-paid"], machine: { memory: 32 * GiB, disk: 40 * GiB } }).local).toBeNull();
   });

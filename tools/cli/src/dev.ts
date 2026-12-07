@@ -21,7 +21,7 @@ import { readJson, repoRoot } from "./repo";
 export interface Stage { dir: string; placed: string[]; universe?: string; check: CheckReport }
 
 // packages/ui and ui-core: the game draws its quest panel with them.
-const COPY = ["client", "core", "runtimes", "content", "universes", "server", "tests/fakes", "packages/ui", "packages/ui-core", "vite.config.ts", "package.json", "tsconfig.json"];
+const COPY = ["client", "core", "runtimes", "engine/chart.json", "content", "universes", "server", "tests/fakes", "packages/ui", "packages/ui-core", "vite.config.ts", "package.json", "tsconfig.json"];
 const json = (v: unknown) => JSON.stringify(v, null, 1) + "\n";
 const FONT_FAMILIES: Record<string, string> = {
   grotesk: "ui-sans-serif, system-ui, sans-serif", serif: "ui-serif, Georgia, serif", mono: "ui-monospace, Menlo, monospace", rounded: "ui-rounded, system-ui, sans-serif",

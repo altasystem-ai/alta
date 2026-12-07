@@ -26,7 +26,7 @@ test("the rail: an aside named by its quest, with its progress and its current s
   await expect(rail(page)).toHaveAttribute("role", "complementary");
   await expect(rail(page)).toHaveAttribute("aria-label", "Wake your Daemon");
   await expect(rail(page)).toHaveAttribute("data-state", "normal");
-  await expect(rail(page).locator('[data-part="progress-text"]')).toHaveText("1 of 6");
+  await expect(rail(page).locator('[data-part="progress-text"]')).toHaveText("2 of 10");
   await expect(rail(page).locator('[aria-current="step"] [data-part="step-title"]')).toHaveText("Prepare your Mac");
   expect(await width(page)).toBe(440);
 });

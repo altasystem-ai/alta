@@ -377,8 +377,11 @@ export function bindingWords(b: Binding): Text {
   return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will write to you ${ph.en}`, `t'écrira ${ph.fr}`);
 }
 
-/** One line per need for the consent step: "This chart will think with your Claude subscription · change". */
-export function bindingLines(title: Text, b: Record<string, Binding>): { en: string[]; fr: string[] } {
+/**
+ * One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+ * false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
+ */
+export function bindingLines(title: Text, b: Record<string, Binding>, words = true): { en: string[]; fr: string[] } {
   const ti = title as { en: string; fr: string };
   const out = { en: [] as string[], fr: [] as string[] };
   for (const x of Object.values(b)) {
@@ -389,7 +392,7 @@ export function bindingLines(title: Text, b: Record<string, Binding>): { en: str
       continue;
     }
     const w = bindingWords(x) as { en: string; fr: string };
-    const more = x.candidates.length > 1;
+    const more = words && x.candidates.length > 1;
     out.en.push(`- ${ti.en} ${w.en}${more ? " · change" : ""}`);
     out.fr.push(`- ${ti.fr} ${w.fr}${more ? " · changer" : ""}`);
     // An opt-in provider says what the owner agrees to, every time it is bound.
