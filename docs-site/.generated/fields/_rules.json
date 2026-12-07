@@ -638,7 +638,7 @@
  {
   "id": "beat.only",
   "standard": "onboarding",
-  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.",
+  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.",
   "anchor": "beat-only"
  },
  {
@@ -650,7 +650,7 @@
  {
   "id": "beat.step-choice",
   "standard": "onboarding",
-  "summary": "A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text.",
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.",
   "anchor": "beat-step-choice"
  },
  {

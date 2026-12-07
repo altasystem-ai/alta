@@ -3,7 +3,7 @@
 // given by the caller: the SDK reads no disk and no network.
 
 import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, STEP_KINDS, type Game, type QuestFragment, type Text } from "../../../core/quests/standard";
-import { checkOnboarding } from "../../../core/onboarding/onboarding";
+import { checkOnboarding, type SelectorChart } from "../../../core/onboarding/onboarding";
 import { checkCinematics } from "../../../core/cinematics/cinematics";
 import { checkPack } from "../../../core/universe/pack";
 import { checkUniverse, type Copy, type Universe } from "../../../core/universe/contract";
@@ -60,7 +60,8 @@ export interface Env {
   /** A chart: the files of its folder (paths relative to it), and the folder's name. Absent: files are not checked. */
   chartFiles?: Record<string, ChartFile>;
   chartFolder?: string;
-  /** Other charts known (same repository or catalog): cycles of requires, services owned twice. */
+  /** Other charts known (same repository or catalog): cycles of requires, services owned twice; for a guide, the charts
+   *  its `from` quests render (its selectors are checked against them). */
   charts?: readonly Pick<Chart, "id" | "requires" | "services">[];
   /** A shareable chart: the owner's private keyword list (read by the command line from their local file). */
   privacyKeywords?: readonly RegExp[];
@@ -123,7 +124,7 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
     }
     case "onboarding":
       if (!game) warnings.push("no game given: quest references are not checked");
-      return { problems: checkOnboarding(doc, game ? questUidsOf(game) : new Set(anyQuestRefs(doc)), env.sceneIds, game ? { game } : {}), warnings };
+      return { problems: checkOnboarding(doc, game ? questUidsOf(game) : new Set(anyQuestRefs(doc)), env.sceneIds, game ? { game, ...(env.charts ? { charts: env.charts as readonly SelectorChart[] } : {}) } : {}), warnings };
     case "cinematics":
       if (!game) warnings.push("no game given: quest references are not checked");
       return { problems: checkCinematics(doc, game ? questUidsOf(game) : new Set(Object.keys(doc?.quests ?? {})), ENTITY_KINDS), warnings };

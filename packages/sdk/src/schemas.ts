@@ -185,7 +185,7 @@ const ONB_DEFS: Record<string, Schema> = {
       }) },
       stops: arr(obj({ walk: str(), say: ref("text"), tick: str(), host: { enum: [...HOST_CONDS] } }, ["walk"])),
       done: ref("text"), track: str(), wait: { enum: ["done", "started"] }, host: { enum: [...HOST_CONDS] },
-      only: arr(str({ minLength: 1 }), { minItems: 1, uniqueItems: true }),
+      only: arr(str({ pattern: "^([a-z0-9][a-z0-9-]{0,79}|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$" }), { minItems: 1, uniqueItems: true }),
     }, ["id", "kind"]),
     allOf: [
       when({ properties: { kind: { const: "quest" } }, required: ["kind"] }, { required: ["quest"] }),

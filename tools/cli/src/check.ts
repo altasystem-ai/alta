@@ -137,6 +137,9 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     if (d.kind === "onboarding") {
       const scenes = docs.filter(x => x.kind === "cinematics" && dirname(x.path) === dirname(d.path)).flatMap(x => Object.keys(x.doc?.scenes ?? {}));
       if (scenes.length) env.sceneIds = new Set(scenes);
+      // The charts checked with it: the selectors of a beat (RFC 0003 §6) are checked against the chart its quest renders.
+      const charts = docs.filter(x => x.kind === "chart" && x.doc && typeof x.doc === "object").map(x => x.doc);
+      if (charts.length) env.charts = charts;
     }
     if (d.kind === "chart") {
       // A chart is its folder: the files it names, the folder's name, the other charts checked with it.

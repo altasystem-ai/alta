@@ -215,7 +215,7 @@ describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () =
   it("is refused before 0.3, on a beat that is not a quest, empty or repeated", () => {
     expect(check(file({ only: ["mind"] }, "alta.onboarding/0.2"))).toContain("w: only needs 0.3");
     expect(checkOnboarding({ schema: "alta.onboarding/0.3", beats: [{ id: "s", kind: "say", only: ["x"] }] }, realUids)).toContain("s: only is for a quest beat");
-    expect(check(file({ only: [] }))).toContain("w: only must list step ids");
+    expect(check(file({ only: [] }))).toContain("w: only must list step ids or selectors");
     expect(check(file({ only: ["mind", "mind"] }))).toContain("w: only names a step twice");
   });
   it("refuses an unknown step id and a step out of the quest's order", () => {

@@ -27,7 +27,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/layout/layout.ts`](./layout-layout) | 5 | Places the neutral entities in a 2D world, deterministically: |
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |
-| [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 21 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
+| [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 32 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
 | [`core/platform/platform.ts`](./platform-platform) | 28 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/quests/sources/common.ts`](./quests-sources-common) | 8 | Shared by the quest sources (lot Q2): |

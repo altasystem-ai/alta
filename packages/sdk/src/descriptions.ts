@@ -200,7 +200,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "beat.wait": "`done`: wait for the quest to be done; `started`: go on once it is started.",
   "beat.host": "Where the beat is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere (or the host its `auto` implies).",
   "beat.stops.host": "Where this stop is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere.",
-  "beat.only": "The steps of the quest this guide shows, by step id, in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step.",
+  "beat.only": "The steps of the quest this guide shows, by step id or, for a quest with `from`, by selector of what it renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step.",
   onboarding: "The guide: the beats a new player goes through, over the first quests.",
   "onboarding.schema": "The standard: `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
   "onboarding.narrator": "Who speaks, by agent role.",

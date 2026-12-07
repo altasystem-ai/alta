@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/onboarding/onboarding.ts"><code>core/onboarding/onboarding.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name. 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks.
+The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name. 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks. RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), expanded against the quest's generated steps (`beatShown`).
 
 **Standards that cite this file**: [alta.onboarding/0.2: the guide](/reference/advanced/specs/alta-onboarding-0.2) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3)
 
@@ -143,21 +143,121 @@ the file (null: the guide ends). An unknown or absent beat resumes at the first 
 function resumeAt(o: Onboarding, at: string | undefined, host: Host | undefined): Beat | null
 ```
 
+### `SELECTOR_KINDS` <Badge type="info" text="const" />
+
+The kinds of selector that take an id; `ready` takes none.
+
+```ts
+const SELECTOR_KINDS = ["part", "need", "value", "signin"] as const
+```
+
+### `Selector` <Badge type="info" text="type" />
+
+```ts
+type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" };
+```
+
+### `GENERATED_STEP` <Badge type="info" text="const" />
+
+The ids `chartToQuests` gives the steps of an install (RFC 0003 §2).
+
+```ts
+const GENERATED_STEP = /^(consent|requires-.+|need-.+|value-.+|signin-.+|part-.+|ready-\d+)$/
+```
+
+### `selectorOf` <Badge type="info" text="function" />
+
+What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), a step id
+(undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` is always the selector.
+
+```ts
+function selectorOf(x: unknown): Selector | null | undefined
+```
+
+### `QuestFrom` <Badge type="info" text="interface" />
+
+The `from` of a quest (RFC 0003 §4), as a guide reads it: what share of a chart the quest renders.
+
+```ts
+interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true }
+```
+
+### `fromOf` <Badge type="info" text="const" />
+
+The quest's `from`, when it has one.
+
+```ts
+const fromOf = (q: unknown): QuestFrom | undefined => …
+```
+
+### `fromNames` <Badge type="info" text="function" />
+
+Does a `from` name what the selector names?
+
+```ts
+function fromNames(f: QuestFrom, s: Selector): boolean
+```
+
+### `SelectorChart` <Badge type="info" text="type" />
+
+A chart as the selectors read it: its main agent's name, its needs, its values.
+
+```ts
+type SelectorChart = Pick<Chart, "id"> & { main?: { name?: unknown }; needs?: unknown; values?: Record<string, Value> | unknown };
+```
+
+### `selectorSteps` <Badge type="info" text="function" />
+
+The steps of a quest a selector shows, in the quest's order (RFC 0003 §6):
+  part:&lt;id&gt;   part-&lt;id&gt;
+  need:&lt;id&gt;   need-&lt;id&gt;, the sign-ins of the providers its step offers that are there, its sites
+              (signin-need-&lt;id&gt;-site-&lt;n&gt;), part-bind-need-&lt;id&gt;
+  value:&lt;id&gt;  value-&lt;id&gt;, and part-main when the main agent's name references that value (with the chart; without
+              it, when value-&lt;id&gt; is the last value step before part-main: the order of RFC 0003 §3 puts it there)
+  signin:&lt;id&gt; signin-&lt;id&gt;
+  ready       every ready-&lt;n&gt;
+
+```ts
+function selectorSteps(s: Selector, steps: readonly StepLikeOfQuest[], chart?: SelectorChart): string[]
+```
+
+### `beatShown` <Badge type="info" text="function" />
+
+The steps of its quest a beat shows: null when it shows them all (no `only`). A step id stands for itself; a
+selector, on a quest with `from`, for the steps it expands to (selectorSteps). When a generated step of a quest that
+carries `consent` is shown, `consent` is too: a guide never skips what the chart asks for.
+
+```ts
+function beatShown(b: Pick<Beat, "only"> | null | undefined, quest?: { steps?: readonly StepLikeOfQuest[] } | null, chart?: SelectorChart): Set<string> | null
+```
+
 ### `beatShows` <Badge type="info" text="function" />
 
 Does this beat's guide show (and wait for) this step of its quest? Every step, unless the beat names `only` (0.3).
+`quest`: the beat's quest as served, needed when `only` holds selectors (RFC 0003 §6).
 
 ```ts
-function beatShows(b: Pick<Beat, "only"> | null | undefined, stepId: string): boolean
+function beatShows(b: Pick<Beat, "only"> | null | undefined, stepId: string, quest?: { steps?: readonly StepLikeOfQuest[] } | null, chart?: SelectorChart): boolean
 ```
 
 ### `beatDone` <Badge type="info" text="function" />
 
 Is a quest beat over for its guide? With `only`, when every step it shows that is required and present (on this
-host, with these answers) is done; without it, when the quest is. `steps`: the quest's steps as evaluated.
+host, with these answers) is done; without it, when the quest is. `steps`: the quest's steps as evaluated; `quest`:
+the quest as served (its selectors are expanded against it).
 
 ```ts
-function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[]): boolean
+function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[], quest?: { steps?: readonly StepLikeOfQuest[] } | null): boolean
+```
+
+### `generatedOf` <Badge type="info" text="function" />
+
+Does a generated step id belong to what `f` names (so a selector of it can show it, on some machine)? `consent` and
+`requires-<chart>` belong to a quest with `from` that names anything. With the chart: a provider's sign-in belongs to
+a named need whose kind and `accept` take that provider, `part-main` to the value the main agent's name references.
+
+```ts
+function generatedOf(id: string, f: QuestFrom, chart?: SelectorChart): boolean
 ```
 
 ### `catchUpAt` <Badge type="info" text="function" />
@@ -205,7 +305,7 @@ Empty when it can be played. The 0.2 fields are refused in a 0.1 file. With `opt
 reference host must name a quest that host can play; with `opts.variant`, the name of the file's variant.
 
 ```ts
-function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<string>, opts: { game?: Game; variant?: string } = {}): string[]
+function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<string>, opts: { game?: Game; variant?: string; charts?: readonly SelectorChart[] } = {}): string[]
 ```
 
 ### `guideProofs` <Badge type="info" text="function" />

@@ -1,8 +1,9 @@
 # alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words
 
-Code: `core/onboarding/onboarding.ts` (`checkOnboarding`, `beatShows`, `beatDone`), `packages/ui-core/src/flows/journey.ts`
+Code: `core/onboarding/onboarding.ts` (`checkOnboarding`, `beatShown`, `beatShows`, `beatDone`, `selectorSteps`), `packages/ui-core/src/flows/journey.ts`
 (`journey`: the locks below). Tests: `tests/onboarding.test.ts`, `tests/ui-journey.test.ts`. Everything of [alta.onboarding/0.2](alta-onboarding-0.2.md) still holds; this page says
-what 0.3 adds. RFC: 0002 (`rfcs/0002-onboarding-only.md`).
+what 0.3 adds. RFCs: 0002 (`rfcs/0002-onboarding-only.md`), 0003 §6 for the selectors
+(`rfcs/0003-onboarding-is-the-chart-install.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -13,7 +14,7 @@ A 0.1 or 0.2 file is read as is, and a 0.2 file declared 0.3 reads the same (tes
 
 | Field | Type | Meaning |
 |---|---|---|
-| `only` | `string[]`, at least one | the steps of the beat's quest this guide shows, by step id, in the quest's order |
+| `only` | `string[]`, at least one | the steps of the beat's quest this guide shows, by step id or by selector (below), in the quest's order |
 
 A beat plays a whole quest. With `only`, the guide shows and waits for those steps alone: the others are neither
 shown nor waited for by this guide. They stay steps of the quest: the quest itself is done only when its own steps
@@ -30,6 +31,50 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "machine", "mind", "name"] }
 ```
+
+### Selectors: what a `from` quest renders of a chart
+
+A quest with `from` (alta-game-0.3) gets its action steps from a chart's install, with generated ids (`part-<id>`,
+`need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-0.1 §15). Which of them exist depends on
+the machine and on the provider each need is bound to. An entry of `only` may name what the quest renders instead of
+those ids:
+
+| Entry of `only` | Shows |
+|---|---|
+| `"<step id>"` | that step |
+| `"part:<id>"` | `part-<id>` |
+| `"need:<id>"` | `need-<id>`, the sign-ins of its provider (`signin-need-claude`, `signin-need-telegram-pair`), its site steps (`signin-need-<id>-site-<n>`), `part-bind-need-<id>` |
+| `"value:<id>"` | `value-<id>`, and `part-main` when the main agent's name references that value (`main.name: "$<id>"`) |
+| `"signin:<id>"` | `signin-<id>` (a sign-in of the chart's own `signins`) |
+| `"ready"` | every `ready-<n>` |
+
+- A selector is allowed only on a beat whose quest has `from`, and only for something its `from` names. `ready` is
+  always the selector, never a step id.
+- What the selectors expand to is shown in the quest's order, which the entries of `only` follow: the quest's own
+  steps first, then the generated steps in the chart's install order (a selector stands where its first step is).
+- When `only` shows a generated step of a quest that carries `consent`, `consent` is shown too, listed or not: a guide
+  never skips what the chart asks for.
+- A need step the guide does not show keeps the binding the chart's rules give with no pick (the recommended candidate
+  when nothing is connected). A value step it does not show keeps its `from` or its `default`; a required value with
+  neither cannot be left out.
+- A key of `steps` is a step id `only` names, or a generated step id one of its selectors can show on some machine:
+  `steps.signin-need-codex.title` is valid next to `need:mind` even where the mind is bound to Claude.
+- `steps.need-<id>.choices.<provider id>` rewords one provider; the ids are the providers of the need's kind inside its
+  `accept`, on any machine. `steps.value-<id>.choices.<choice id>` and `steps.value-<id>.inputs.<value id>` reword a
+  value's choices or its field. A provider added later shows with its own words in every guide.
+- The game and `journey()` expand the selectors against the quest as the server serves it (`beatShown`). There the
+  chart is not at hand: `part-main` goes with the value whose step is the last value step before it, which is where
+  the install order places the value its name references.
+
+```json
+{ "id": "wake", "kind": "quest", "quest": "core.wake",
+  "only": ["part:base", "part:machine", "need:mind", "part:mind", "value:name"],
+  "steps": {
+    "need-mind": { "choices": { "claude": { "label": { "en": "A Claude subscription", "fr": "Un abonnement Claude" } } } },
+    "value-name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } } } }
+```
+
+The same keys apply to the `steps` of a beat of 0.2 (`say`, `scene`, `chapter`, `beat`): they name generated step ids.
 
 ### Locks
 
@@ -90,12 +135,18 @@ words. The answer saved is the same whatever words were shown.
 
 1. `only`, or a step's `title`, `hint`, `choices` or `inputs`, in a file that declares 0.1 or 0.2
    (`onboarding.v3-field`);
-2. `only` on a beat that is not a `quest` beat, empty, with a value that is not a step id, or naming a step twice
-   (`beat.only`);
-3. a key of `steps` that is not in `only`: a line for a step the guide never shows (`beat.only`);
-4. with `opts.game`: a step id that is not a step of the beat's quest, or steps out of the quest's order (`beat.only`);
-5. a step's `title` that is not a text with English (`beat.step-title`).
-6. a step's `choices` that is not an object of choice ids, a choice with neither `label` nor `hint`, a key other than
+2. `only` on a beat that is not a `quest` beat, empty, with a value that is neither a step id nor a selector (an
+   unknown kind such as `step:x`, an ill-formed id such as `part:Base`), or naming a step twice (`beat.only`);
+3. a key of `steps` that is not in `only` and that none of its selectors can show: a line for a step the guide never
+   shows (`beat.only`);
+4. with `opts.game`: a step id that is not a step of the beat's quest (for a quest with `from`: one of its own steps,
+   or a generated step of what its `from` names), or steps out of the quest's order (`beat.only`);
+5. with `opts.game`: a selector on a beat whose quest has no `from`, or naming something its `from` does not name;
+   with the chart (`opts.charts`), a required value of the `from` with neither `from` nor `default` that `only` leaves
+   out, and a `steps` key for a provider sign-in or `part-main` that the beat's selectors cannot show (`beat.only`);
+6. a step's `title` that is not a text with English (`beat.step-title`).
+7. a step's `choices` that is not an object of choice ids, a choice with neither `label` nor `hint`, a key other than
    those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
-   quest (`beat.step-choice`);
-7. the same for `inputs`, against the step's `inputs` (`beat.step-input`).
+   quest; on a need step, an id that is not a provider of the need's kind inside its `accept` (every provider id,
+   without the chart) (`beat.step-choice`);
+8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`).

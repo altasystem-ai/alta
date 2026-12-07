@@ -684,9 +684,9 @@ The beat plays a scene that does not exist.
 
 ### `beat.only` {#beat-only}
 
-`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.
+`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.
 
-**Fix:** List step ids of the quest in its order, e.g. `"only": ["mind", "name"]`.
+**Fix:** List step ids of the quest in its order, or name what its `from` renders, e.g. `"only": ["part:machine", "need:mind", "value:name"]`.
 
 ### `beat.step-title` {#beat-step-title}
 
@@ -696,9 +696,9 @@ A step's `title` in the guide is empty or not a text.
 
 ### `beat.step-choice` {#beat-step-choice}
 
-A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text.
+A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.
 
-**Fix:** Use the id of a choice of that step, with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
+**Fix:** Use the id of a choice of that step (a provider id on a need step), with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
 
 ### `beat.step-input` {#beat-step-input}
 
