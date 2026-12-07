@@ -32,9 +32,15 @@ export const kindGloss = (e: Entity) => (e.kind === "agent" || e.kind === "core"
  * server/lib/identity-md.mjs), else the name the player gave it in the game (the value `name` of the chart the wake
  * quest renders, kept in its release: its step `value-name`); the universe word otherwise.
  */
-export const daemonName = () => S.identity ?? givenName() ?? roleLabel("daemon");
-function givenName(): string | undefined {
-  const sv = S.ev?.views?.find(v => v.quest.uid === "core.wake")?.steps.find(s => s.step.id === "value-name");
+export const daemonName = () => S.identity ?? givenValue("core.wake", "value-name") ?? roleLabel("daemon");
+/**
+ * The owner's name as they gave it (the value `display-name` of the chart the settle quest renders, kept in its release:
+ * its step `value-display-name`), read again at each evaluation, so a changed answer is the one said; else undefined.
+ */
+export const ownerName = () => givenValue("core.settle", "value-display-name");
+/** The answer of a chart's value step, once done: the release's, as the server served the step. */
+function givenValue(quest: string, step: string): string | undefined {
+  const sv = S.ev?.views?.find(v => v.quest.uid === quest)?.steps.find(s => s.step.id === step);
   return sv?.status === "done" ? releaseAnswerOf(sv.step as QuestStepLike) : undefined;
 }
 export const agentName = (r: string) => r === "daemon" ? daemonName() : roleLabel(r);

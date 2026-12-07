@@ -445,12 +445,13 @@ A path inside the chart: relative, with `/`, never `..`, never absolute.
 const safePath = (p: unknown) => …
 ```
 
-### `ROOT_CHARTS` <Badge type="info" text="const" />
+### `rootFolder` <Badge type="info" text="const" />
 
-Alta's charts that are a whole folder of the Alta OS repository: their folder is not named after their id.
+The folder of Alta's charts that are a whole folder of the Alta OS repository, not named after their id: the system
+chart (found by its kind `system`) is `engine/`, the core agents `agents/`. Undefined for any other chart.
 
 ```ts
-const ROOT_CHARTS: Readonly<Record<string, string>>
+const rootFolder = (c: Pick<Chart, "id" | "kind" | "origin">): string | undefined => …
 ```
 
 ### `agentDir` <Badge type="info" text="const" />

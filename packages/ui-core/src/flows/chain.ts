@@ -73,7 +73,7 @@ export interface ChainS {
   open?: string;
   /** The step that was just proven (its mark fills once). */
   fresh?: string;
-  /** The sentence for the polite region: "Step 3 of 6 done: …" (as data: n, total, the step). */
+  /** The sentence for the polite region: "Step 3 of 6 done: …" (as data: n, the step's place among the steps, total, the step). */
   said?: { n: number; total: number; id: string } | { complete: true };
 }
 
@@ -89,6 +89,8 @@ export type ChainE =
 export function currentOf(steps: ChainStep[]): string | undefined {
   return steps.find(s => !s.done && !s.skipped && !s.locked)?.id;
 }
+/** A step's place among the steps (1 for the first); `was` when it is no longer there. */
+const placeOf = (steps: ChainStep[], id: string, was: number) => { const i = steps.findIndex(x => x.id === id); return i < 0 ? was : i + 1; };
 /** Each step's word of the closed list. */
 export function stepState(s: ChainS, step: ChainStep): StepState {
   if (step.done) return "done";
@@ -108,14 +110,15 @@ export const chainMachine: Machine<ChainS, ChainE, never, { steps?: ChainStep[] 
   reduce(s, e) {
     switch (e.type) {
       // `keep`: the same quest drawn again (an answer changed which steps apply): what was just said stays.
-      case "load": return { s: settle(e.keep ? patch(s, { steps: e.steps, open: e.steps.some(x => x.id === s.open) ? s.open : undefined, said: s.said && "n" in s.said ? { ...s.said, total: e.steps.length } : s.said }) : patch(s, { steps: e.steps, open: undefined, fresh: undefined, said: undefined })) };
+      case "load": return { s: settle(e.keep ? patch(s, { steps: e.steps, open: e.steps.some(x => x.id === s.open) ? s.open : undefined, said: s.said && "n" in s.said ? { ...s.said, n: placeOf(e.steps, s.said.id, s.said.n), total: e.steps.length } : s.said }) : patch(s, { steps: e.steps, open: undefined, fresh: undefined, said: undefined })) };
       case "done": {
         const at = s.steps.findIndex(x => x.id === e.id);
         if (at < 0 || s.steps[at].done) return { s };
         const steps = s.steps.map((x, i) => (i === at ? { ...x, done: true, ...(e.value !== undefined ? { value: e.value } : {}) } : x));
         const next = settle(patch(s, { steps, fresh: e.id, open: s.open === e.id ? undefined : s.open }));
-        const done = steps.filter(x => x.done).length;
-        return { s: patch(next, { said: next.state === "complete" ? { complete: true } : { n: done, total: steps.length, id: e.id } }) };
+        // "Step 3 of 6 done": the step's own place among the steps, never how many are done (one skipped or proven
+        // out of order would make them differ).
+        return { s: patch(next, { said: next.state === "complete" ? { complete: true } : { n: at + 1, total: steps.length, id: e.id } }) };
       }
       case "skip": {
         const at = s.steps.findIndex(x => x.id === e.id);
