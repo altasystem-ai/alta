@@ -305,10 +305,12 @@ One form everywhere, the whole string `"need:<id>"`:
 | `parts[].requires[]` | the part waits for the need's connection (its generated sign-ins) |
 | `parts[].args.*` | the engine's word for the bound provider (`claude`, `codex`, `local`, `telegram`, `none`), when the executor's closed list holds every candidate's word (`chart.ref-kind`) |
 | a proof `{ "type": "need", "id": "<id>" }` | the provider's own proof (below) |
+| an argument of a proof (a part's, a `ready` or an `alive` proof): `{ "type": "model", "mind": "need:<id>" }` | the id of the provider the need is bound to (`model { mind: "local" }`), resolved from the release's bindings; the proof is left out when the need has no provider |
 | `when: { "need": "<id>", "is": ["<provider>"] }` | only when that need is bound to one of these providers |
 
 A reference to an unknown need is `chart.ref-unknown`; one of the wrong kind (`agents[].model: "need:channel"`) is
-`chart.need-kind`. A pinned agent (`model: { "id": … }`, `channel: { "kind": "telegram" }`) stays valid: it is the
+`chart.need-kind`; so is a proof argument the check would refuse for one of the need's providers
+(`model { mind: "need:channel" }`). A pinned agent (`model: { "id": … }`, `channel: { "kind": "telegram" }`) stays valid: it is the
 pinned form, with its own sign-ins and services written by hand. A `choice` value stays for what is the chart's own,
 never to pick a provider: a value whose choices are two providers, or that reads `answers.default_model` or
 `answers.channel`, is a warning (`chart.need-instead`).
@@ -322,7 +324,7 @@ from a chart.
 |---|---|---|---|---|---|---|---|
 | `claude` | mind | no | tools, vision, long-context, json | Claude (`claude.ai`, `api.anthropic.com`), paid, prompts | `signin.cli` claude, link-code (`claude.ai`, `claude.com`, `platform.claude.com`); then bound into the runtime | `signin { tool: claude }` | `signin.again` |
 | `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code; then bound into the runtime | `signin { tool: codex }` | `signin.again` |
-| `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none | `model { mind: local }` | none |
+| `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `world` | channel | yes | reply, files, buttons | none: the game's own inbox | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
@@ -389,15 +391,18 @@ before the install plan is drawn. The chart on disk never holds it.
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered by the game after the chart's own sign-ins), and a part's
   `"need:browser"` requirement is met by their order.
-- **Bind**: a mind the owner signs in to (`claude`, `codex`; `bindsRuntime`) is then bound into the runtime: one
-  generated part `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb
-  `bind`, [alta-runtime-0.1](alta-runtime-0.1.md) §3), after the provider's sign-ins, proven by `{ "type": "model",
-  "mind": "<provider>" }`, undone by a command. It is generated whenever the need goes with such a provider, connected
-  or not: once the runtime thinks with it, its proof holds and the step is done. Its title names the runtime from its
-  manifest's `title` and the provider by its phrase: "Connect OpenClaw to the Claude subscription" / « Brancher
-  OpenClaw sur l'abonnement Claude ». A part's `"need:<id>"` requirement becomes this part. A local mind has no
-  bind: the runtime is set with the model it pulls (`model.pull`, the engine's part `mind`); a channel has its own
-  steps (`channel.connect`).
+- **Bind**: every mind (`claude`, `codex`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
+  `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb `bind`,
+  [alta-runtime-0.1](alta-runtime-0.1.md) §3), after the provider's sign-ins when it has some, proven by
+  `{ "type": "model", "mind": "need:<id>" }` (the provider the need is bound to), undone by a command. It is generated
+  whenever the need goes with a mind, connected or not: once the runtime thinks with it, its proof holds and the step
+  is done. Its title names the runtime from its manifest's `title` and the provider by its phrase: "Connect OpenClaw
+  to the Claude subscription" / « Brancher OpenClaw sur l'abonnement Claude », "Connect OpenClaw to a model on this
+  machine". A part's `"need:<id>"` requirement becomes this part. A channel has its own steps (`channel.connect`).
+- **A new provider is a step to do again.** The bind's proof, and the proof of each part that depends on the need
+  (`alta-os`: the part `mind`, `model { mind: "need:mind" }` next to its marker), name the provider the need is bound
+  to. When the answer changes, they fail by themselves: the steps go back to "to do", none stays proven by the
+  provider before, and the bind and the parts run again for the new one. No step id changes.
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
   kind (`prompts` for a mind, `messages` for a channel), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
@@ -961,6 +966,11 @@ Rules:
   that does not run on this system), is satisfied. `"need:<id>"` waits for the need's connection: the last
   sign-in its provider generates, or nothing when the provider needs none.
 - A part whose executor writes has at least one proof (`chart.part-proof`). The run alone never proves it.
+- A part that depends on a need (its `args` or `requires` name it) and whose result depends on the provider says so in
+  a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
+  proven by its first proof and by each proof that names a need: the game generates `all { of: [ … ] }` when that
+  makes more than one (never written in a chart, `chart.proof-check`). A new provider then reopens the step even when
+  its first proof (the engine's marker of an earlier apply) still holds.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
@@ -1326,8 +1336,9 @@ reason `install`, with the values `from` fills and the bindings answered with no
 `bind`). Its condition is then the worst of its parts and proofs: `NeedsInput` while a value or a need waits for its
 step, then `Planned`, `Running`, `Ready`. Each value step and need step writes its answer into that revision
 (`POST /api/charts/answer`); until the release is `Ready` (every ready proof passes), "change" rewrites it in place;
-after, a change is an upgrade (a new revision and a new plan). A part reads its `"$<id>"` arguments and its `need:`
-words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
+after, a change is an upgrade (a new revision and a new plan) and `POST /api/charts/answer` answers 409 `Ready`: the
+game then renders each answered need step with the provider it is bound to only, so it offers no "change" (its
+interface draws no Change button). A part reads its `"$<id>"` arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.
 
 **Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the player's default of that

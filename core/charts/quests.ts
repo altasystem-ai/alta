@@ -25,8 +25,8 @@ import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
-import { bind, bindingLines, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
-import { bindingIds, bindPartId, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
+import { bind, bindingLines, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
+import { bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 import { isGeneratedStepId } from "../quests/standard";
@@ -165,7 +165,17 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
   return out;
 }
 
-const proofOf = (list: Check[] | undefined): Check | undefined => (list && list.length ? list[0] : undefined);
+/**
+ * The check of a part's step: its first proof, and each other proof that names a need (`"need:<id>"` in its arguments,
+ * resolved to the bound provider): `all { of }` when that makes more than one. A part that depends on a need says so
+ * in a proof (`model { mind: "need:mind" }`): when the provider changes, its step is to do again even if its first proof
+ * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
+ * resolves one with the release's bindings.
+ */
+function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined): Check | undefined {
+  const list = (raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k);
+  return !list.length ? undefined : list.length === 1 ? list[0] : ({ type: "all", of: list } as Check);
+}
 
 export interface ChartQuestsOptions {
   /** The branch the quests join (default "core"). */
@@ -198,6 +208,12 @@ export interface ChartQuestsOptions {
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
+   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
+   * "change": it lists the provider it is bound to only.
+   */
+  ready?: boolean;
 }
 
 /** The title of a need step, by kind. */
@@ -224,19 +240,20 @@ export const answeredBinding = (b: Binding): boolean => (b.status === "bound" ||
  * table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
-export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
+export function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined {
   if (b.status === "unmet" || b.status === "skip" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
-  // of a step that recommends none (ui-core `releaseAnswerOf`).
-  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
+  // of a step that recommends none (ui-core `releaseAnswerOf`). A Ready release: that provider only (no "change").
+  const fixed = ready && answered && !!b.provider;
+  const ids = fixed ? [b.provider!] : b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
   const choices = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
-  const more = words && b.candidates.length > 1;
+  const more = words && !fixed && b.candidates.length > 1;
   const hint = answered && chosen
     ? t(`${providerLine(chosen).en}${more ? " · change" : ""}`, `${providerLine(chosen).fr}${more ? " · changer" : ""}`)
     : why;
@@ -346,8 +363,11 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
     return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
-      run: { do: p.do, args }, ...(proofOf(p.proof) ? { check: proofOf(p.proof) } : {}) } as Step;
+      run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
+  // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
+  const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
+  const checkOf = (p: ChartPart): Check | undefined => stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string) => {
@@ -373,7 +393,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
-    const st = needStep(c.id, b, words);
+    const st = needStep(c.id, b, words, o.ready === true);
     if (!st) return;
     const before = owner;
     owner = `need:${n}`;

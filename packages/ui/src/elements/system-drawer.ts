@@ -7,7 +7,8 @@
 //
 //   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/note-keeper/agent/keeper")
 import {
-  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, textOf, type StringKey, type SystemItem, type SystemView, type Todo,
+  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, statusWord, syncReasonWords, textOf, type HealthStatus, type StringKey, type SyncStatus,
+  type SystemItem, type SystemReason as Reason, type SystemView, type Todo,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { chartKindWord, wordOf } from "./system-list";
@@ -47,9 +48,10 @@ export class AltaSystemDrawer extends AltaElement {
     const d = new Date(at);
     return isNaN(+d) ? at : d.toLocaleString(this.langOf, { dateStyle: "medium", timeStyle: "short" });
   }
-  /** The words of a reason (the document's closed list: every one has words, tests/ui-system.test.ts). */
-  private reasonWords(r: string): string {
-    return hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : "";
+  /** The words of a reason (the document's closed list: every one has words, tests/ui-system.test.ts): the standard's
+   *  for a reason the document adds, the library's for a condition reason. */
+  private reasonWords(r: Reason): string {
+    return syncReasonWords(r, this.langOf) ?? (hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : "");
   }
   /** What is left to do, one row each: its title, then why and what it needs, in words. */
   private todoRows(todo: readonly Todo[] | undefined, lang: string): Row[] {
@@ -93,7 +95,7 @@ export class AltaSystemDrawer extends AltaElement {
     if (i.health) {
       state = this.node("axes", "dl", "axes");
       const axes: HTMLElement[] = [];
-      const axis = (name: "sync" | "health", value: string, mark: string) => {
+      const axis = (name: "sync" | "health", value: SyncStatus | HealthStatus, mark: string) => {
         const row = this.node(`axis:${name}`, "div", "axis");
         this.data("axis", name, row);
         this.data("value", value, row);
@@ -105,7 +107,7 @@ export class AltaSystemDrawer extends AltaElement {
         this.attr(m, "state", mark);
         this.attr(m, "aria-hidden", "true");
         const w = this.node(`axis-word:${name}`, "span", "axis-word");
-        this.text(w, this.t(`system.${name}.${value}` as StringKey));
+        this.text(w, statusWord(name, value as SyncStatus & HealthStatus, this.langOf));
         this.kids(dd, [m, w]);
         this.kids(row, [dt, dd]);
         axes.push(row);
@@ -229,6 +231,8 @@ export class AltaSystemDrawer extends AltaElement {
         this.attr(mark, "size", "dot");
         this.attr(mark, "state", HEALTH_MARK[r.mark.health]);
         this.attr(mark, "subject", r.value);
+        // The row's words say its state: the mark is seen, not read twice.
+        this.attr(mark, "aria-hidden", "true");
       }
       const lab = this.node(k(`l:${id}:${r.key}`), "span", "row-label");
       this.text(lab, r.label);

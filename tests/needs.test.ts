@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
-import { bind, bindingLines, candidates, inferredKind, needsOf, ownerFromAnswers, PROVIDERS, NEED_KINDS } from "../core/charts/needs";
+import { bind, bindingLines, candidates, checkNeedRefs, inferredKind, needsOf, ownerFromAnswers, PROVIDERS, NEED_KINDS, resolveCheckNeeds } from "../core/charts/needs";
+import { checkProblems } from "../core/quests/standard";
 import { bindingIds, expandChart } from "../core/charts/bindings";
 import { localityOf, localityRange } from "../core/charts/external";
 import { riskOf } from "../core/charts/risk";
@@ -335,12 +336,24 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     expect(ids).toContain("part-bind-need-mind");
     expect(ids).not.toContain("signin-need-claude");
   });
-  it("local: no bind (the runtime is set with the model it pulls); an unmet or left-out need: none", () => {
-    const local = expandChart(chart(), bind(chart(), { owner: { mind: "local" } }, big));
-    expect(local.parts!.map(p => p.id)).toEqual(["agent"]);
-    expect(local.parts![0].requires).toEqual([]);
-    const none = expandChart(chart({ mind: { optional: true } }), bind(chart({ mind: { optional: true } }), { localOnly: true }, REF_HOSTS.local));
+  it("local: the same bind with no sign-in, proven by model { mind: local }; an unmet or left-out need: none", () => {
+    const local = expandChart(chart(), bind(chart(), { owner: { mind: "local" } }, big), { runtime: "openclaw" });
+    expect(local.parts!.map(p => p.id)).toEqual(["bind-need-mind", "agent"]);
+    expect(local.parts![0]).toMatchObject({ do: "runtime.bind", args: { kind: "mind", provider: "need:mind" }, proof: [{ type: "model", mind: "local" }], title: { en: "Connect OpenClaw to a model on this machine" } });
+    expect(local.parts![0].requires).toBeUndefined();
+    expect(local.parts![1].requires).toEqual(["bind-need-mind"]);
+    const online = { mind: { optional: true, accept: ["claude"] } };
+    const none = expandChart(chart(online), bind(chart(online), { localOnly: true }, REF_HOSTS.local));
     expect(none.parts!.map(p => p.id)).toEqual(["agent"]);
+  });
+  it("a new provider changes the bind's proof: the step is to do again, whatever was proven before", () => {
+    const steps = (mind: string) => chartToQuests(chart(), { bindings: bind(chart(), { picked: { mind } }, big), runtime: "openclaw" }).quests[0].steps as any[];
+    const check = (mind: string) => steps(mind).find(s => s.id === "part-bind-need-mind").check;
+    expect(check("claude")).toEqual({ type: "model", mind: "claude" });
+    expect(check("local")).toEqual({ type: "model", mind: "local" });
+    expect(check("codex")).toEqual({ type: "model", mind: "codex" });
+    // One step id on every provider: the game finds the same step, with another proof.
+    expect(steps("local").map(s => s.id)).toEqual(steps("claude").map(s => s.id).filter(id => id !== "signin-need-claude"));
   });
   it("one value each: the local mind's disk, Claude's sign-in hosts; the wake quest says the same", () => {
     const local = PROVIDERS.find(p => p.id === "local")!;
@@ -361,5 +374,68 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     const game = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
     const settle = game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.settle");
     expect(settle.steps.every((s: any) => s.run === undefined)).toBe(true);
+  });
+});
+
+describe("a check argument \"need:<id>\" names the provider that need is bound to", () => {
+  const chart = (proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
+    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "module", title: { en: "Thinker", fr: "Penseur" },
+    summary: { en: "Thinks.", fr: "Pense." }, needs,
+    parts: [{ id: "mind", do: "setup.alta-apply", args: { part: "mind", model: "need:mind" }, requires: ["need:mind"], proof }],
+    proofs: { ready: [{ type: "model", mind: "need:mind" }] },
+  }) as unknown as Chart;
+
+  it("checkNeedRefs and resolveCheckNeeds: each whole \"need:<id>\" argument, never a need check's own id", () => {
+    expect(checkNeedRefs({ type: "model", mind: "need:mind" })).toEqual([{ field: "mind", need: "mind" }]);
+    expect(checkNeedRefs({ type: "need", id: "mind" })).toEqual([]);
+    expect(checkNeedRefs({ type: "model", mind: "local" })).toEqual([]);
+    expect(checkNeedRefs({ type: "config", path: "x", equals: "need:mind is it" })).toEqual([]);
+    expect(resolveCheckNeeds({ type: "model", mind: "need:mind" }, () => "local")).toEqual({ type: "model", mind: "local" });
+    expect(resolveCheckNeeds({ type: "bin", name: "git" }, () => undefined)).toEqual({ type: "bin", name: "git" });
+    // A need with no provider: the check does not apply.
+    expect(resolveCheckNeeds({ type: "model", mind: "need:mind" }, () => undefined)).toBeUndefined();
+  });
+
+  it("expandChart resolves the parts' and the ready proofs from the bindings", () => {
+    const c = chart([{ type: "part", id: "mind" }, { type: "model", mind: "need:mind" }]);
+    for (const mind of ["claude", "codex", "local"]) {
+      const x = expandChart(c, bind(c, { picked: { mind } }, big));
+      expect(x.parts!.find(p => p.id === "mind")!.proof).toEqual([{ type: "part", id: "mind" }, { type: "model", mind }]);
+      expect(x.proofs!.ready).toEqual([{ type: "model", mind }]);
+    }
+  });
+
+  it("a part's step: its first proof and each proof that names a need (all { of }), so a new provider reopens it", () => {
+    const c = chart([{ type: "part", id: "mind" }, { type: "model", mind: "need:mind" }]);
+    const part = (mind: string) => (chartToQuests(c, { bindings: bind(c, { picked: { mind } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind");
+    expect(part("claude").check).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "claude" }] });
+    expect(part("local").check).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] });
+    // Other proofs that name no need stay out of the step (its first proof says the part ran).
+    const more = chart([{ type: "part", id: "mind" }, { type: "bin", name: "git" }, { type: "model", mind: "need:mind" }]);
+    expect((chartToQuests(more, { bindings: bind(more, { picked: { mind: "codex" } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind").check)
+      .toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "codex" }] });
+    // One proof: the step's check is that proof.
+    const one = chart([{ type: "model", mind: "need:mind" }]);
+    expect((chartToQuests(one, { bindings: bind(one, { picked: { mind: "local" } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-mind").check).toEqual({ type: "model", mind: "local" });
+    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] })).toEqual([]);
+    expect(checkProblems("c", { type: "all", of: [{ type: "part", id: "mind" }] }).join()).toMatch(/2 to 16 checks/);
+    expect(checkProblems("c", { type: "all", of: [{ type: "answer", key: "answers.x" }, { type: "bin", name: "git" }] }).join()).toMatch(/server reads/);
+  });
+
+  it("lint: a need of the chart whose every provider the argument takes; never all in a chart", () => {
+    const ours = ["chart.ref-unknown", "chart.need-kind", "chart.proof-check", "check.type"];
+    const rules = (proof: unknown[]) => chartProblems(chart(proof)).filter(p => p.level !== "warning" && ours.includes(p.rule)).map(p => p.rule);
+    expect(rules([{ type: "part", id: "mind" }, { type: "model", mind: "need:mind" }])).toEqual([]);
+    expect(rules([{ type: "model", mind: "need:brain" }])).toContain("chart.ref-unknown");
+    expect(rules([{ type: "model", mind: "need:channel" }])).toContain("chart.need-kind");
+    expect(rules([{ type: "all", of: [{ type: "part", id: "mind" }, { type: "bin", name: "git" }] }])).toContain("chart.proof-check");
+  });
+
+  it("alta-os: the part mind is proven by its marker and by the runtime thinking with the bound mind", () => {
+    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
+    const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
+    expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "claude" }] });
+    expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] });
   });
 });

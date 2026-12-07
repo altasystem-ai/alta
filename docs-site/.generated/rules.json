@@ -893,7 +893,7 @@
  },
  {
   "id": "chart.need-kind",
-  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says."
+  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says."
  },
  {
   "id": "chart.need-accept",
@@ -1065,7 +1065,7 @@
  },
  {
   "id": "chart.proof-check",
-  "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine."
+  "summary": "A proof is not a check of the closed list, a check that reads the game instead of the machine, or `all` (the game's own: it proves a part's step by all of the part's proofs)."
  },
  {
   "id": "chart.alive-every",

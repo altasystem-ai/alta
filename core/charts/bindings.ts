@@ -5,7 +5,7 @@
 
 import type { Check } from "../quests/standard";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
-import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, type Binding, type Provider } from "./needs";
+import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
 import type { Repair } from "./repairs";
 import { runtimeById } from "../runtimes/registry";
 import { bindRuntime } from "../runtimes/select";
@@ -27,9 +27,10 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
 
 /**
  * The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
- * need whose provider `bindsRuntime` (a mind the owner signs in to): after its sign-ins, proven by the runtime
- * thinking with it. "Connect {runtime} to the Claude subscription": the runtime's name from its manifest, the rest
- * from the provider's row. Undefined for any other need.
+ * need whose provider `bindsRuntime` (every mind: Claude, ChatGPT, a model on this machine): after its sign-ins when it
+ * has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
+ * resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
+ * subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
  */
 export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined {
   const p = provider(b.provider);
@@ -41,7 +42,7 @@ export function bindPart(b: Binding, runtime?: string, after?: string, waits: st
     do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}` },
     ...(after || waits.length ? { requires: [...(after ? [`signin:${after}`] : []), ...waits] } : {}),
     undo: "command",
-    proof: [{ type: "model", mind: p!.id } as Check],
+    proof: [{ type: "model", mind: `need:${b.need}` } as Check],
   };
 }
 
@@ -98,6 +99,16 @@ const boundTo = (b: Record<string, Binding>, id: string | undefined): Provider |
 };
 
 /**
+ * A proof of the chart with its needs bound: `need { id }` becomes the provider's own proof; a `"need:<id>"` argument
+ * becomes the id of the provider the need is bound to (`model { mind: "need:mind" }` → `model { mind: "local" }`).
+ * Undefined when a need it names has no provider (the proof does not apply).
+ */
+export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined {
+  if (k?.type === "need" && (k.chart === undefined || k.chart === c.id)) return boundTo(bindings, String(k.id))?.proof;
+  return resolveCheckNeeds(k, n => boundTo(bindings, n)?.id);
+}
+
+/**
  * The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
  * `requires` becomes the provider's sign-in (when it must be connected), agents get the provider as a pinned channel,
  * the generated sign-ins, alive proofs and repairs are added. The needs stay: their services are generated from them.
@@ -115,11 +126,7 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
       lastSignin[b.need] = s.id;
     }
   }
-  const proofOf = (k: Check): Check | undefined => {
-    if (k?.type !== "need" || (k.chart !== undefined && k.chart !== c.id)) return k;
-    const p = boundTo(bindings, String(k.id));
-    return p?.proof;
-  };
+  const proofOf = (k: Check): Check | undefined => boundProof(c, bindings, k);
   const proofs = (xs: Check[] | undefined) => (xs ?? []).map(proofOf).filter((k): k is Check => !!k);
   // A provider bound into the runtime (a mind the owner signs in to): one generated part per need, after its sign-ins.
   const runtime = o.runtime ?? (() => { const r = bindRuntime(c); return r.ok ? r.id : undefined; })();
@@ -136,7 +143,7 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   }
   const own = withMainPart(c);
   // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
-  const parts: ChartPart[] = [...Object.values(binds), ...own.map(p => ({
+  const parts: ChartPart[] = [...Object.values(binds).map(p => ({ ...p, proof: proofs(p.proof) })), ...own.map(p => ({
     ...p,
     ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
     proof: proofs(p.proof),

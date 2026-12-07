@@ -34,8 +34,8 @@ const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "practice"];
 const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"];
-// The minds a runtime is pointed at by `bind` after their sign-in (bindsRuntime in core/charts/needs.ts).
-const RUNTIME_BOUND_MINDS = ["claude", "codex"];
+// The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
+const RUNTIME_BOUND_MINDS = ["claude", "codex", "local"];
 
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },

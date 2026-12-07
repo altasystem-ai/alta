@@ -171,9 +171,9 @@ const PROVIDER_IDS: readonly string[]
 
 ### `bindsRuntime` <Badge type="info" text="const" />
 
-Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
-the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
-local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
+think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
+machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
 
 ```ts
 const bindsRuntime = (p: Provider | undefined): boolean => …
@@ -235,6 +235,25 @@ const needRefOf = (v: unknown): string | undefined => …
 
 ```ts
 const isNeedRef = (v: unknown) => …
+```
+
+### `checkNeedRefs` <Badge type="info" text="function" />
+
+The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
+`"need:<id>"`, in order. A `need` check names its need by `id` (its own form) and is not counted here.
+
+```ts
+function checkNeedRefs(k: unknown): { field: string; need: string }[]
+```
+
+### `resolveCheckNeeds` <Badge type="info" text="function" />
+
+A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
+`model { mind: "need:mind" }` bound to `local` reads `model { mind: "local" }`. Undefined when a need it names has no
+provider (unmet, or an optional need left out): the check does not apply.
+
+```ts
+function resolveCheckNeeds<K>(k: K, providerOf: (need: string) => string | undefined): K | undefined
 ```
 
 ### `mindOfModel` <Badge type="info" text="const" />

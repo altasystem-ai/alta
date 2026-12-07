@@ -105,8 +105,9 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
   // A runtime's installer reaches its own hosts (its manifest's installHosts), not those of every runtime.
   ...Object.fromEntries((["runtime.install", "runtime.update"] as const).map(id => [id, [{ arg: "runtime",
     values: Object.fromEntries(RUNTIMES.filter(m => m.installHosts?.length).map(m => [m.id, { net: "install" as const, hosts: m.installHosts }])) }]])),
-  // The runtime then thinks with the account the owner signed in to: the provider's own hosts.
-  "runtime.bind": [{ arg: "provider", values: { claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } }],
+  // The runtime then thinks with the account the owner signed in to: the provider's own hosts; a model on this machine
+  // reaches nothing at run time (its download is the engine's install, Ollama's own hosts).
+  "runtime.bind": [{ arg: "provider", values: { local: { net: null }, claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } }],
   "setup.alta-apply": [
     { arg: "model", values: { claude: { net: "run", hosts: ["claude.ai", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } },
     { arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram } } },
@@ -216,8 +217,9 @@ function executorNet(exId: string, args: Record<string, unknown> | undefined, ch
   let base: { net: ServicePhase; hosts?: readonly string[]; by?: string } | null = ex.net ? { net: ex.net, hosts: ex.hosts } : null;
   const extra: { net: ServicePhase; hosts?: readonly string[]; by?: string }[] = [];
   for (const rule of NET_BY_ARG[exId] ?? []) {
-    // A need passed to the executor reaches the network through its provider: the need's own use counts it.
-    if (isNeedRef(args?.[rule.arg])) continue;
+    // A need passed to the executor reaches the network through its provider: the need's own use counts it; a provider
+    // that reaches nothing there (a local mind) takes the executor's own use away too.
+    if (isNeedRef(args?.[rule.arg])) { const w = arg(args, rule.arg, chosen); if (typeof w === "string" && rule.values[w]?.net === null) return []; continue; }
     const v = arg(args, rule.arg, chosen);
     const row = typeof v === "string" && Object.hasOwn(rule.values, v) ? rule.values[v] : undefined;
     if (!row) continue;
