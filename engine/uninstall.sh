@@ -8,7 +8,7 @@
 # Always removed: the Alta background services (LaunchAgents ai.altasystem.*), the OpenClaw Gateway service,
 # ~/.config/alta and the PATH block in ~/.zprofile.
 # Asked one by one (default: keep): your Alta folder (~/alta_system: memory, agents, your repos), OpenClaw's state
-# (~/.openclaw), the OpenClaw app, the local models (Ollama). Nothing is deleted outright: folders go to the Trash.
+# (its home: ~/.openclaw, or the folder ALTA_RUNTIME_HOME names), the OpenClaw app, the local models (Ollama). Nothing is deleted outright: folders go to the Trash.
 # Never touched: Homebrew and its tools, Claude Code, Codex, Tailscale, 1Password, your Keychain. Listed at the end.
 {
 set -uo pipefail
@@ -18,6 +18,17 @@ for a in "$@"; do case "$a" in
   -h|--help) sed -n '2,12p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option: $a (try --help)" >&2; exit 2 ;; esac; done
 [ "$(uname -s)" = Darwin ] || { echo "macOS only." >&2; exit 1; }
+
+# Where the runtime lives (alta-runtime §2.3): the engine's helper when this script sits in an engine checkout; run
+# alone (curl | bash), ALTA_RUNTIME_HOME, else OpenClaw's default home. A profile needs one of the first two.
+RT_LIB="$(cd "$(dirname "$0")" 2>/dev/null && pwd)/lib/alta_runtime.py"
+if [ -z "${ALTA_RUNTIME_HOME:-}" ] && [ -f "$RT_LIB" ]; then
+  _rt=$(/usr/bin/python3 -I "$RT_LIB" shell) || exit 2; eval "$_rt"
+elif [ -n "${ALTA_RUNTIME_HOME:-}" ]; then RUNTIME_HOME="$ALTA_RUNTIME_HOME"
+elif [ -n "${ALTA_RUNTIME_PROFILE:-}" ]; then
+  echo "ALTA_RUNTIME_PROFILE needs the engine's copy (bash ~/alta_system/alta-os/engine/uninstall.sh) or ALTA_RUNTIME_HOME." >&2; exit 2
+else RUNTIME_HOME="$HOME/.openclaw"; fi
+case "$RUNTIME_HOME" in "$HOME"/*) RT_SHOW="~${RUNTIME_HOME#"$HOME"}" ;; *) RT_SHOW="$RUNTIME_HOME" ;; esac
 [ "$(id -u)" != 0 ] || { echo "Run it as yourself, not with sudo." >&2; exit 1; }
 
 c_g=$'\033[32m'; c_y=$'\033[33m'; c_off=$'\033[0m'; [ -t 1 ] && [ -z "${NO_COLOR:-}" ] || { c_g=""; c_y=""; c_off=""; }
@@ -42,7 +53,7 @@ to_trash() {   # to_trash PATH: recoverable from the Trash
 echo "Alta OS: uninstall"; [ "$DRY" = 0 ] || echo "  (dry run: nothing changes)"
 if [ "$ALL" = 1 ] && [ "$DRY" = 0 ]; then
   [ "$TTY" = 1 ] || { echo "--all needs a terminal to confirm." >&2; exit 1; }
-  printf '  --all moves ~/alta_system (your memory and repos), ~/.openclaw, the OpenClaw app and the local models to the Trash.\n  Type yes to continue: ' >/dev/tty
+  printf '  --all moves ~/alta_system (your memory and repos), %s, the OpenClaw app and the local models to the Trash.\n  Type yes to continue: ' "$RT_SHOW" >/dev/tty
   IFS= read -r a </dev/tty; [ "$a" = yes ] || { echo "  cancelled"; exit 1; }
 fi
 
@@ -84,9 +95,9 @@ if [ -d "$HOME/alta_system" ]; then
   if ask "Move ~/alta_system (your memory, agents and repos) to the Trash?"; then to_trash "$HOME/alta_system"
   else ok "kept ~/alta_system"; fi
 fi
-if [ -d "$HOME/.openclaw" ]; then
-  if ask "Move OpenClaw's state (~/.openclaw: chats, workspaces, sign-ins) to the Trash?"; then to_trash "$HOME/.openclaw"
-  else ok "kept ~/.openclaw"; fi
+if [ -d "$RUNTIME_HOME" ]; then
+  if ask "Move OpenClaw's state ($RT_SHOW: chats, workspaces, sign-ins) to the Trash?"; then to_trash "$RUNTIME_HOME"
+  else ok "kept $RT_SHOW"; fi
 fi
 if [ -d /Applications/OpenClaw.app ]; then
   if ask "Move the OpenClaw app to the Trash?"; then to_trash /Applications/OpenClaw.app; else ok "kept OpenClaw.app"; fi

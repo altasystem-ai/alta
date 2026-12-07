@@ -104,7 +104,8 @@ fi
 # Owner OS repo: ALTA_OS_REPO, then ~/.config/alta/system.toml os_repo, then this checkout (lib/alta_owner.py).
 _res=$(/usr/bin/python3 -I "$ENGINE/lib/alta_owner.py" "$ENGINE") || exit 2
 OS_REPO=${${(f)_res}[1]#os_repo$'\t'}
-export PATH="$HOME/.openclaw/bin:/opt/homebrew/bin:$PATH"
+_rt=$(/usr/bin/python3 -I "$ENGINE/lib/alta_runtime.py" shell) || exit 2; eval "$_rt"   # RUNTIME_HOME, RUNTIME_BIN (engine/lib/alta_runtime.py)
+export PATH="$RUNTIME_BIN:/opt/homebrew/bin:$PATH"
 DST="$OS_REPO/automations"; mkdir -p "$DST"
 TMP=$(mktemp "${TMPDIR:-/tmp}/oc-automations.XXXXXX"); trap 'rm -f "$TMP"' EXIT
 if [[ -n ${ALTA_AUTOMATIONS_LIST:-} ]]; then cat "$ALTA_AUTOMATIONS_LIST" > "$TMP"; else openclaw automations list --all --json > "$TMP"; fi

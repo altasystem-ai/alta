@@ -195,7 +195,7 @@ What a previous install is (the inventory rule):
 |---|---|---|
 | Services | `~/Library/LaunchAgents/ai.altasystem.*.plist`, `ai.openclaw.*.plist`, `com.gbrain.autopilot.plist`, and those labels loaded in `launchctl list` without a file | the OpenClaw app asked to quit (`osascript`, only when it runs), `openclaw gateway stop` (its own command, when there is an `ai.openclaw.*` service), then `launchctl bootout gui/<uid>/<label>` for each; a label still loaded afterwards stops the run |
 | The brain's database | the database `gbrain` of the Postgres on 127.0.0.1:5432 (the one the memory part creates; no other database is looked at) | `pg_dump -Fc` into `databases/gbrain.dump` (0600), then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`: never dropped. Postgres installed but not answering: apply refuses before any change |
-| Folders | `~/.openclaw` (all but its `bin`, where OpenClaw's own installer may put the program), `~/.config/alta`, `~/.local/state/alta` (the parts' markers), `~/.local/share/alta` (all but `secrets`: the owner's own keys, such as signing keys, that a new install does not make again), `~/.local/share/galaxy`, `~/.gbrain` | moved to `home/<same path>` in the backup |
+| Folders | the runtime's home (`engine/lib/alta_runtime.py`: the folder `ALTA_RUNTIME_HOME` names, else `~/.openclaw`, or `~/.openclaw-<profile>` with `ALTA_RUNTIME_PROFILE`; all but the manifest's `bin`, where OpenClaw's own installer may put the program), `~/.config/alta`, `~/.local/state/alta` (the parts' markers), `~/.local/share/alta` (all but `secrets`: the owner's own keys, such as signing keys, that a new install does not make again), `~/.local/share/galaxy`, `~/.gbrain` | moved to `home/<same path>` in the backup |
 | LaunchAgent files | the plists above | moved to `home/Library/LaunchAgents/` |
 
 Kept, listed in every answer: Homebrew and its services (Postgres runs on), the openclaw program and the OpenClaw
@@ -204,7 +204,7 @@ install points them at itself), and `~/alta_system` as a whole. The paths `engin
 `~/.config/alta/system.toml` are reported (`found.owner_paths`) and never moved: they sit in `~/alta_system`, the
 owner's own folder (repositories with their history, the engine copy that may be running this very command); the
 next install reuses them. No other file is read in `system.toml`, and no secret anywhere (`~/.gbrain/config.json` and
-`~/.openclaw/.env` are moved, never opened).
+the runtime's `.env` are moved, never opened).
 
 - `plan` reads only: `launchctl list`, the folders (sizes by `lstat`, 20 s at most), `pg_isready` and two `SELECT`s.
   Nothing found: `ok` ("already clean"); else `diff` with one line per action.
@@ -215,8 +215,8 @@ next install reuses them. No other file is read in `system.toml`, and no secret 
   machine apply only writes the marker (and an empty manifest).
 - `check` (the step's proof, also the server check `fresh`): passes when the marker is there and its backup holds a
   manifest, **or** when no previous install is active: no install LaunchAgent file, no OpenClaw state in
-  `~/.openclaw`, no `~/.config/alta/system.toml`, no part marker in `~/.local/state/alta/steps`. So it passes right
-  after apply and stays passed once the new install recreates `~/.openclaw` (the marker), and a machine that never
+  the runtime's home, no `~/.config/alta/system.toml`, no part marker in `~/.local/state/alta/steps`. So it passes right
+  after apply and stays passed once the new install recreates the runtime's home (the marker), and a machine that never
   had an install passes before its install. Files only, no program. An interface runs `apply` even then (it only
   writes the marker): without the marker, that machine's own new install would later read as a previous one.
 - `restore <backup>` (the undo; the backup's folder name or path): sets aside first, into `<backup>/replaced-<time>/`,

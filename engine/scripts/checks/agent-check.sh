@@ -19,7 +19,8 @@ case "${1:-}" in --help|-h) sed -n 2,15p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; 
 QUIET=0; want=""
 for a in "$@"; do [[ "$a" == "--quiet" ]] && QUIET=1 || want="$a"; done
 AGENTS_ROOT="${ALTA_AGENTS_ROOT:-$HOME/alta_system/agents}"
-CFG="${OPENCLAW_CONFIG:-$HOME/.openclaw/openclaw.json}"
+_rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" shell) || exit 2; eval "$_rt"   # RUNTIME_HOME, RUNTIME_BIN (engine/lib/alta_runtime.py)
+CFG="${OPENCLAW_CONFIG:-$RUNTIME_HOME/openclaw.json}"
 GUARD="$HOME/.local/bin/agent-precommit.sh"
 REPO_PY="${0:A:h:h:h}/lib/alta_agent_repo.py"   # the repo's chart, read as JSON
 GITHOST="${0:A:h:h}/install/alta-git-host"   # host-neutral helper in scripts/install/ (R-035)

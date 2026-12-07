@@ -385,14 +385,28 @@ def chart_dir(root, rid):
     return os.path.join(root, DIR, rid, f"runtime-{rid}")
 
 
+def shell_lines(env=None, root=None):
+    """For a shell script: `RUNTIME_HOME=…`, `RUNTIME_BIN=…` (the manifest's `bin`, joined by `:`) and, with a profile,
+    `export <profile.env>=…` (select_profile). Values quoted for sh/zsh; the script evals them."""
+    import shlex
+    env = dict(os.environ if env is None else env)
+    home = runtime_home(env, root)
+    out = [f"RUNTIME_HOME={shlex.quote(home)}", f"RUNTIME_BIN={shlex.quote(':'.join(runtime_bins(env, root)))}"]
+    out += [f"export {k}={shlex.quote(v)}" for k, v in select_profile(env, root).items()]
+    return out
+
+
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) >= 2 and sys.argv[1] == "home":
-        try:
+    cmd = sys.argv[1] if len(sys.argv) >= 2 else ""
+    try:
+        if cmd == "home":
             print(runtime_home(tilde="--tilde" in sys.argv[2:]))
-        except ValueError as e:
-            print(f"alta_runtime: {e}", file=sys.stderr)
-            sys.exit(2)
-    else:
-        print("usage: alta_runtime.py home [--tilde]", file=sys.stderr)
-        sys.exit(64)
+        elif cmd == "shell":
+            print("\n".join(shell_lines()))
+        else:
+            print("usage: alta_runtime.py home [--tilde] | shell", file=sys.stderr)
+            sys.exit(64)
+    except ValueError as e:
+        print(f"alta_runtime: {e}", file=sys.stderr)
+        sys.exit(2)
