@@ -23,7 +23,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`host`](#host) | the world runs in this mode (on the player's Mac, or hosted). | the game when it knows, else the server | 0.3 |
 | [`identity`](#identity) | the main agent has a name. | the player's server, by reading the machine | 0.1 |
 | [`module`](#module) | that module runs. | the player's server, by reading the machine | 0.1 |
-| [`automation`](#automation) | an automation matching the key exists (and is on or off, and ran recently, when asked). | the player's server, by reading the machine | 0.1 |
+| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | the player's server, by reading the machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | the player's server, by reading the machine | 0.1 |
 | [`file`](#file) | that file exists under the player's home folder. | the player's server, by reading the machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime. | the player's server, by reading the machine | 0.1 |
@@ -169,11 +169,11 @@ Passes when: that module runs.
 
 ## `automation` {#automation}
 
-Passes when: an automation matching the key exists (and is on or off, and ran recently, when asked).
+Passes when: an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell.
 
 | Field | What it is | Required |
 |---|---|---|
-| `key` | an automation id, or a word of its name | yes |
+| `key` | the automation's key in the runtime (its declaration key, else its id), or a word of it | yes |
 | `enabled` | `true` or `false` | no |
 | `ranWithinHours` | it ran within this many hours | no |
 
