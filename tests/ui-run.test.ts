@@ -42,6 +42,7 @@ describe("run flow: the transition table", () => {
     ["agreed and done at once", at("agreeing"), { type: "agreed", run: v("ok", { result: { ok: true } }) }, "proving", ["prove"]],
     ["older server: secrets are not in this version", at("agreeing"), { type: "agree-failed", status: 400, code: "secrets are not in this version" }, "planned", []],
     ["the plan expired", at("agreeing"), { type: "agree-failed", status: 410, code: "plan expired" }, "planning", ["plan"]],
+    ["the plan was forgotten (the card stayed open past its time)", at("agreeing"), { type: "agree-failed", status: 404, code: "unknown plan" }, "planning", ["plan"]],
     ["the plan was used", at("agreeing"), { type: "agree-failed", status: 409, code: "plan already used" }, "planning", ["plan"]],
     ["busy", at("agreeing"), { type: "agree-failed", status: 409, code: "an action is already going" }, "refused", []],
     ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "capability off" }, "refused", []],

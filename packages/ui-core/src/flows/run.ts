@@ -212,7 +212,8 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree-failed": {
         if (s.state !== "agreeing") return { s };
         if (e.status === 400 && e.code === SECRETS_COMING) return { s: patch(s, { state: "planned", secretsComing: true }) };
-        if (e.status === 410 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
+        // A plan that expired, was forgotten (swept after its time) or used: a fresh plan, never a dead end.
+        if (e.status === 410 || e.status === 404 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
           return { s: patch(fresh(s), { state: "planning", note: "agree.refused.expired" }), fx: [{ type: "plan", target: planTarget(s) }] };
         }
         const refusal: Refusal = e.status === 409 ? "busy" : e.status === 403 ? "capability" : "other";
