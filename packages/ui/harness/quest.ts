@@ -4,7 +4,7 @@ import { phasePercent, type PlanCard } from "../../../core/runs/card";
 import { executorPhases } from "../../../core/runs/executors";
 import type { Host } from "../../../core/platform/platform";
 import { REF_HOSTS } from "../../../core/platform/platform";
-import type { RunView, Target, UnlockItem } from "../../ui-core/src/index";
+import { POLL, type RunView, type Target, type UnlockItem } from "../../ui-core/src/index";
 import { BASE_CARD, createFakeClient, signinCard, type FakeClient, type Scenario } from "../../ui-core/src/testing/fake-client";
 import { BIG_MAC, WAKE } from "./wake";
 
@@ -55,9 +55,11 @@ const HOLD_LOG = [
 ];
 /**
  * A fake client that knows each step of the quest: its card, its run, its sign-in, its proof. `run`: "hold" keeps a run
- * going at 42 % (the chip, the parts), "fail" ends it on a download that could not reach the network (nothing changed).
+ * going at 42 % (the chip, the parts), "fail" ends it on a download that could not reach the network (nothing changed),
+ * "unverifiable" ends it well but its proof cannot be read here (a program the run restarted does not answer yet) until
+ * the person checks again.
  */
-export function questClient(o: { slow?: boolean; run?: "hold" | "fail" } = {}): FakeClient {
+export function questClient(o: { slow?: boolean; run?: "hold" | "fail" | "unverifiable" } = {}): FakeClient {
   let planned = "";
   const runStep: Record<string, string> = {};
   // A run going in the phase `at` of its step's card (its index), the percentage counted from the phases' weights.
@@ -89,7 +91,7 @@ export function questClient(o: { slow?: boolean; run?: "hold" | "fail" } = {}): 
       if (n < 2 * k) return going(id, step, 2, step === "base" ? "Installing Git and Python 3.13" : "Working");
       return ok(id);
     },
-    proofs: ["pass"],
+    proofs: o.run === "unverifiable" ? [...Array(POLL.unverifiableTries).fill("unverifiable"), "pass"] : ["pass"],
   };
   return createFakeClient(sc, { page: location.href });
 }

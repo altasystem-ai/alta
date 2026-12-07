@@ -23,6 +23,7 @@ export const frFormal: Table = {
   "plan.undo.command": "Pour l'annuler, lancez :",
   "agree.fill": "Remplissez d'abord {field}",
   "agree.fillSome": "Remplissez d'abord les champs",
+  "agree.fillField": "Remplissez d'abord le champ",
   "agree.declined": "Pas maintenant. Ça vous attend ici.",
   "agree.refused.busy": "Une autre action tourne. Attendez qu'elle finisse, puis réessayez.",
   "agree.refused": "Cette action a été refusée. Réessayez dans un instant.",

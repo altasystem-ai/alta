@@ -45,6 +45,7 @@ export const fr: Record<StringKey, string> = {
   "agree.agreed": "Lancé",
   "agree.fill": "Remplis d'abord {field}",
   "agree.fillSome": "Remplis d'abord les champs",
+  "agree.fillField": "Remplis d'abord le champ",
   "agree.terminal": "Plutôt dans une fenêtre Terminal",
   "agree.decline": "Pas maintenant",
   "agree.declined": "Pas maintenant. Ça t'attend ici.",

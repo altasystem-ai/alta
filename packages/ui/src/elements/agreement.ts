@@ -14,6 +14,11 @@ export const ASK_KINDS = ["capability", "permission", "signin", "service", "repa
 
 /** What a secret field shows the agreement: whether it holds something, never what. `data-phrase`: its label as said inside a sentence. */
 interface SecretLike extends HTMLElement { readonly filled: boolean; readonly label?: string }
+/**
+ * The step's form (an <alta-values-form>): with one, this action is the step's only button. While a field is not right
+ * it says what to fill and, pressed, shows the form's problems; while the plan follows the fields, pressed, it plans now.
+ */
+interface FormLike extends HTMLElement { readonly problems: number; check(): boolean; submit(): void }
 
 const VERBS: Record<string, StringKey> = {
   install: "agree.verb.install", signin: "agree.verb.signin", "turn-on": "agree.verb.turnOn", open: "agree.verb.open", go: "agree.verb",
@@ -35,6 +40,8 @@ export class AltaAgreement extends AltaElement {
   static get observedAttributes() { return ["lang", "mode", "verb", "cta", "way", "disabled", "decline", "require-read", "invalid", "density"]; }
   /** name → <alta-secret-field>: handed to the client as they are. */
   secrets?: Record<string, SecretLike>;
+  /** The step's form, when it has one (see FormLike). */
+  form?: FormLike;
   /** Consent mode: what the install asks for. */
   asks?: Ask[];
   private read = false;
@@ -42,9 +49,11 @@ export class AltaAgreement extends AltaElement {
   private consented = false;
 
   // A secret field of this agreement typed or cleared (wherever it sits in the page) changes whether it is ready.
-  protected onConnect() { document.addEventListener("alta-secret-change", this.onSecret); }
-  protected onDisconnect() { document.removeEventListener("alta-secret-change", this.onSecret); }
+  // So does a field of the step's form.
+  protected onConnect() { document.addEventListener("alta-secret-change", this.onSecret); document.addEventListener("alta-values-change", this.onForm); document.addEventListener("alta-values-valid", this.onForm); }
+  protected onDisconnect() { document.removeEventListener("alta-secret-change", this.onSecret); document.removeEventListener("alta-values-change", this.onForm); document.removeEventListener("alta-values-valid", this.onForm); }
   private onSecret = (e: Event) => { if (Object.values(this.secrets ?? {}).includes(e.target as SecretLike)) this.requestRender(); };
+  private onForm = (e: Event) => { if (this.form && e.target === this.form) this.requestRender(); };
 
   get mode(): "plan" | "consent" { return this.getAttribute("mode") === "consent" ? "consent" : "plan"; }
   private get run(): RunS | undefined { return this.storeOf?.get() as RunS | undefined; }
@@ -56,7 +65,8 @@ export class AltaAgreement extends AltaElement {
   private renderPlan() {
     const s = this.run;
     const empty = this.emptySecret();
-    let state = s ? agreementState(s, !!empty || this.hasAttribute("invalid")) : "idle";
+    const bad = this.form?.problems ?? 0;
+    let state = s ? agreementState(s, !!empty || bad > 0 || this.hasAttribute("invalid")) : "idle";
     if (this.hasAttribute("disabled") && (state === "ready" || state === "invalid")) state = "disabled";
     this.setState(state);
     if (state !== this.lastState) {
@@ -72,7 +82,8 @@ export class AltaAgreement extends AltaElement {
     const verb = this.getAttribute("cta") || this.t(verbKey);
     const busy = state === "agreeing";
     const off = state !== "ready";
-    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? (empty?.label ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome")) : verb);
+    const fill = bad === 1 && !empty ? this.t("agree.fillField") : empty?.label && !bad ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome");
+    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? fill : verb);
     // Never removed while it works: disabled for the hand, still reachable and named.
     this.attr(action, "aria-disabled", off ? "true" : null);
     this.attr(action, "aria-busy", busy || s?.state === "planning" ? "true" : null);
@@ -115,8 +126,12 @@ export class AltaAgreement extends AltaElement {
     // The tool's own window asks for the secret itself: an empty secret field does not hold that way back.
     const terminalOk = way === "terminal" && this.dataset.state === "invalid" && !this.hasAttribute("invalid");
     if (!s?.plan || !(this.dataset.state === "ready" || terminalOk)) {
-      // An empty secret: focus it, the action said what to fill.
+      // A field of the step's form not right: the form shows its problems and focuses the first. Else an empty
+      // secret: focus it, the action said what to fill.
+      if (this.dataset.state === "invalid" && this.form && this.form.problems > 0) { this.form.check(); return; }
       if (this.dataset.state === "invalid") (this.emptySecret() as (SecretLike & { focus(): void }) | undefined)?.focus();
+      // The plan follows the form's fields: pressed meanwhile, it is made now (agreeing stays a press on the plan).
+      else if (this.form && s && ["idle", "stale"].includes(s.state)) this.form.submit();
       return;
     }
     if (!this.emit("alta-agree", { planId: s.plan.planId, executor: s.plan.executor, ...(way ? { way } : {}) }, true)) return;
