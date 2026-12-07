@@ -22,14 +22,11 @@
       "say": { "en": "Next step: a name, a mind, a sign-in.", "fr": "Étape suivante : un nom, un esprit, une connexion." },
       "steps": {
         "film": { "say": { "en": "Skip the film if you're in a hurry.", "fr": "Passe le film si tu es pressé·e." } },
-        "name": {
-          "say": { "en": "Name your agent.", "fr": "Nomme ton agent." },
-          "sayDone": { "en": "{name} is ready.", "fr": "{name} est prêt." },
-          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
-        },
-        "mind": { "say": { "en": "Pick the model that thinks for your agent.", "fr": "Choisis le modèle qui pense pour ton agent." } },
-        "signin-claude": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } },
-        "signin-codex": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } }
+        "value-name": { "say": { "en": "Name your agent.", "fr": "Nomme ton agent." } },
+        "part-main": { "sayDone": { "en": "{name} is ready.", "fr": "{name} est prêt." } },
+        "need-mind": { "say": { "en": "Pick the model that thinks for your agent.", "fr": "Choisis le modèle qui pense pour ton agent." } },
+        "signin-need-claude": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } },
+        "signin-need-codex": { "say": { "en": "Sign in once, in your browser.", "fr": "Connecte-toi une fois, dans ton navigateur." } }
       },
       "done": { "en": "Your agent works. Ask it anything.", "fr": "Ton agent marche. Demande-lui ce que tu veux." },
       "track": "core.team"

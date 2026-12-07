@@ -91,17 +91,17 @@ describe("alta-os: the base of the Mac is a part", () => {
     const needsBase = (id: string): boolean => id === "base" || ((byId.get(id) as any)?.requires ?? []).some(needsBase);
     for (const p of os.parts) expect(needsBase(p.id), p.id).toBe(true);
   });
-  it("core.wake's step base runs that part, and its check is the part's first proof (the one a generated step checks)", () => {
-    const step = quest("core.wake").steps.find((s: any) => s.id === "base");
+  it("core.wake renders the part base: its step runs that part, and its check is the part's first proof", () => {
+    expect(quest("core.wake").from).toMatchObject({ chart: "alta-os", parts: ["base", "machine", "mind"] });
+    const step = chartToQuests(os, { host: REF_HOSTS.local }).quests[0].steps.find((s: any) => s.id === "part-base");
     expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
     expect(step.check).toEqual(os.parts[0].proof[0]);
   });
-  it("core.settle's memory step passes the memory part's own arguments", () => {
+  it("core.settle renders the part memory, with the part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
     expect(memory.args).toEqual({ part: "memory", embeddings: "ollama" });
-    // constants, no "$<value>": the step copies them as they are
-    expect(Object.values(memory.args).some((v: any) => String(v).startsWith("$"))).toBe(false);
-    expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args).toEqual(memory.args);
+    expect(quest("core.settle").from.parts).toContain("memory");
+    expect(chartToQuests(os).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual(memory.args);
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");
@@ -117,9 +117,6 @@ describe("alta-os: the base of the Mac is a part", () => {
     }
     // With no host known, the step says where it exists.
     expect(chartToQuests(os).quests[0].steps.find((s: any) => s.id === "part-base")).toMatchObject({ host: "local" });
-    // The hand-written quest (until it renders the chart): base and machine are both local-only steps.
-    const wake = quest("core.wake").steps;
-    for (const id of ["base", "machine"]) expect(wake.find((s: any) => s.id === id).host, id).toBe("local");
   });
 });
 

@@ -7,6 +7,10 @@
 // only it does (./bodies.ts: a film, a word to an agent, a command to copy, "I did it", a kind added by a feature).
 // Every change of the rail's size is said to the world (alta-rail-size): the camera, the HUD and the pointer move out
 // from under it (world/scene.ts `inset`).
+//
+// While the guide plays, the rail is on demand (the library's mode="on-demand"): closed while the Daemon talks, open
+// only when the step of the guide's quest needs the player, a chip while a run goes, the seal, then closed again. The
+// narrator's bubble follows it through `rail:panel`. Once the guide ends, it is the full rail again.
 
 import "@fontsource/hanken-grotesk/400.css";
 import "@fontsource/hanken-grotesk/500.css";
@@ -14,7 +18,7 @@ import "@fontsource/hanken-grotesk/600.css";
 import "../../packages/ui/src/register";
 import { THEMES } from "../../packages/ui/src/elements/provider";
 import { createAltaClient, type AltaClient, type RunView, type Target } from "../../packages/ui-core/src/client";
-import { railWidth, type ChainStep, type RailS, type StepKind, type UnlockItem } from "../../packages/ui-core/src/index";
+import { changeable, railWidth, releaseAnswerOf, releaseOf, type ChainStep, type QuestStepLike, type RailS, type StepKind, type UnlockItem } from "../../packages/ui-core/src/index";
 import type { BodyFor, PlanExtra } from "../../packages/ui/src/elements/step-chain";
 import { inGuideWords, type OnbStep } from "../../core/onboarding/onboarding";
 import { pick } from "../../core/platform/platform";
@@ -90,6 +94,9 @@ function gameClient(): AltaClient {
       return r;
     },
     async run(id) { return seenRun(id, await base.run(id)); },
+    // A chart's answer (RFC 0003 §7): the server writes the release, then the game reads the machine again.
+    async chartConsent(id) { const r = await base.chartConsent(id); await poll(true, true); return r; },
+    async chartAnswer(a) { const r = await base.chartAnswer(a); await poll(true, true); return r; },
     async undo(id) { return seenRun(id, await base.undo(id)); },
     /** The engine decides: the server reads the machine again, the quest is evaluated, the step is done or not. */
     async prove(t: Target) {
@@ -133,6 +140,9 @@ export function mountRail() {
   // A step the player says they did (their word): ticked in the save.
   rail.addEventListener("alta-step-done", e => worded(e as CustomEvent));
   rail.addEventListener("alta-require-open", e => { const q = (e as CustomEvent).detail.quest; if (q) openInRail(q); });
+  rail.addEventListener("alta-panel", e => { const d = (e as CustomEvent).detail; bus.emit("rail:panel", { state: d.state, need: d.need, step: d.step }); });
+  bus.on("guide:start", () => onDemand(true));
+  bus.on("guide:end", () => onDemand(false));
   bus.on("state", syncRail);
   bus.on("lang", () => { paintLang(); syncRail(); });
   bus.on("universe", syncRail);
@@ -147,8 +157,19 @@ export function mountRail() {
   addEventListener("resize", () => fromStore());
 }
 
+/** On demand while the guide plays; the full rail after. */
+function onDemand(on: boolean) {
+  if (!rail || on === (rail.getAttribute("mode") === "on-demand")) return;
+  if (on) rail.setAttribute("mode", "on-demand"); else rail.removeAttribute("mode");
+  syncRail();
+  requestAnimationFrame(() => fromStore());
+}
+const isOnDemand = () => rail?.getAttribute("mode") === "on-demand";
+
 /** The size from the rail's own store (the first paint, a resize): the event only says changes. */
 function fromStore() {
+  // On demand, the panel says what it takes (nothing while closed) with each change.
+  if (isOnDemand()) { const open = rail!.dataset.panel !== "closed"; sized({ size: rail!.railStore?.get().state ?? "normal", width: open ? Math.round(rail!.getBoundingClientRect().width) : 0 }); return; }
   const s = rail?.railStore?.get();
   if (s) sized({ size: s.state, width: s.layout === "sheet" ? 0 : railWidth(s, innerWidth) });
 }
@@ -192,6 +213,12 @@ export function openInRail(uid: string) {
   if (s?.state === "collapsed") rail!.toggle();
   rail?.focusCurrent();
 }
+/** Opens a quest in the rail with a done step reopened to change its answer (its Change button), else its step to do. */
+export function changeInRail(uid: string, step?: string) {
+  openInRail(uid);
+  const chain = rail?.chainElement as (ChainEl & { change?: (id: string) => void }) | null | undefined;
+  if (step) chain?.change?.(step);
+}
 export const railQuest = () => shownUid();
 
 function shownUid(): string | undefined {
@@ -209,24 +236,31 @@ const isDone = (sv: StepView) => sv.status === "done" || sv.status === "declared
  * action cannot run on this server (its body says why). As the guide's current step (client/guide/guide.ts).
  */
 function aside(sv: StepView) {
+  if (releaseOf(sv.step as QuestStepLike) && sv.status !== "done") return !!stepGate(sv);
   if (sv.status !== "failing") return false;
   const run = pick(sv.step.run ?? null, S.host?.os ?? S.os);
-  if (run) return !!stepGate(sv);
+  if (run || releaseOf(sv.step as QuestStepLike)) return !!stepGate(sv);
   return !!(S.save.ticked?.[sv.key] || sv.answer);
 }
 
-/** One step of the game as the chain draws it. */
-export function chainStepOf(v: QuestView, sv: StepView, line?: unknown): ChainStep {
+/**
+ * One step of the game as the chain draws it. `served`: the step as the server rendered it, before a guide's words (a
+ * chart's step reads its answer there).
+ */
+export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served = sv.step): ChainStep {
   const s = sv.step;
+  // A chart's consent, need or value (RFC 0003 §7): its answer goes to the release, proven by its check.
+  const release = releaseOf(s as QuestStepLike);
   const run = pick(s.run ?? null, S.host?.os ?? S.os);
   const custom = s.kind !== "choice" && !!s.kind && !["manual", "check", "action", "command", "link", "mission"].includes(s.kind);
   // An action this server cannot run (capability off, other system) is a step to prove, with the reason in its body.
   const can = !!run && !sv.short && !stepGate(sv) && !oneClickOf(sv);
-  const kind: StepKind = custom ? "proof" : s.kind === "choice" ? "value" : can && run?.do === "signin.cli" ? "signin" : can ? "part" : "proof";
-  const choice = s.kind === "choice" && sv.answer ? s.choices?.find(c => c.id === sv.answer) : undefined;
-  const value = choice ? L(choice.label) : s.saves && S.save.answers?.[s.saves] && s.kind !== "choice" ? S.save.answers[s.saves] : undefined;
+  const kind: StepKind = release ? ("consent" in release ? "consent" : "value") : custom ? "proof" : s.kind === "choice" ? "value" : can && run?.do === "signin.cli" ? "signin" : can ? "part" : "proof";
+  const answer = release ? releaseAnswerOf(served as QuestStepLike) : undefined;
+  const choice = release ? s.choices?.find(c => c.id === answer) : s.kind === "choice" && sv.answer ? s.choices?.find(c => c.id === sv.answer) : undefined;
+  const value = choice ? L(choice.label) : release ? answer : s.saves && S.save.answers?.[s.saves] && s.kind !== "choice" ? S.save.answers[s.saves] : undefined;
   // A scene seen is the player's word; a key its own run marks ("heard:…", "ran:…") is proven by that run (gameClient.prove).
-  const word = s.kind === "choice" || !s.check || (s.check.type === "seen" && (isSceneKey(String(s.check.key)) || !run)) || s.check.type === "answer" || sv.status === "declared";
+  const word = !release && (s.kind === "choice" || !s.check || (s.check.type === "seen" && (isSceneKey(String(s.check.key)) || !run)) || s.check.type === "answer" || sv.status === "declared");
   return {
     id: s.id, title: s.title as ChainStep["title"], kind, proof: word ? "word" : "machine",
     done: isDone(sv), optional: !!s.optional,
@@ -236,6 +270,7 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown): ChainSt
     ...(v.status === "locked" ? { locked: T("ui.step.later") } : aside(sv) ? { locked: stepGate(sv) ?? T(sv.check?.reason ? `ui.step.reason.${sv.check.reason}` : "ui.step.failingHelp") } : {}),
     ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> } } : {}),
     ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}), ...(s.saves ? { saves: s.saves } : {}),
+    ...(release ? { release, ...(changeable(release, s.choices ?? undefined) ? { change: true } : {}), ...(answer !== undefined ? { answer } : {}) } : {}),
   };
 }
 
@@ -249,7 +284,9 @@ export const shownSteps = (v: QuestView, auto = false, only?: string[]) =>
 /** Draws the rail again from the engine's state (after every evaluation). */
 export function syncRail() {
   if (!rail || !S.ev) return;
-  const uid = shownUid();
+  // On demand, the panel holds only the quest the guide plays with the player (not an arrival quest that completes
+  // by itself, not a line or a tour): between them it stays closed and empty.
+  const uid = isOnDemand() ? (focus.beat && !focus.beat.auto ? focus.beat.uid : undefined) : shownUid();
   const v = uid ? questOf(uid) : undefined;
   if (!v) { rail.quest = undefined; return; }
   const q = rail.quest as { id?: string } | undefined;
@@ -267,7 +304,7 @@ export function syncRail() {
   // the quest's.
   const steps = shownSteps(v, b?.auto, b?.only).map(sv => {
     const w = b?.words?.[sv.step.id];
-    const c = chainStepOf(v, w ? { ...sv, step: inGuideWords(sv.step, w) } : sv, b?.line?.(sv));
+    const c = chainStepOf(v, w ? { ...sv, step: inGuideWords(sv.step, w) } : sv, b?.line?.(sv), sv.step);
     return w ? { ...c, ...(w.title ? { title: w.title as ChainStep["title"] } : {}), ...(w.hint && c.hint ? { hint: w.hint as ChainStep["hint"] } : {}) } : c;
   });
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
@@ -277,7 +314,8 @@ export function syncRail() {
 /** Marks the steps of an arrival quest one by one (the guide's auto beats). */
 export async function railSeal(v: QuestView, wait: (ms: number) => Promise<unknown>) {
   const chain = rail?.chainElement;
-  if (!chain) return;
+  // On demand, the panel stays closed: the Daemon says it, the quest completes with its celebration.
+  if (!chain || isOnDemand()) return;
   const steps = shownSteps(v, true).map(sv => ({ ...chainStepOf(v, sv), done: false }));
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
   for (let i = 0; i < steps.length; i++) {
@@ -301,7 +339,8 @@ const stepIdOf = (e: Event) => (e.target as HTMLElement | null)?.closest<HTMLEle
 function picked(e: CustomEvent) {
   const id = stepIdOf(e), sv = id ? stepOf(id) : undefined;
   const c = sv?.step.choices?.find(x => x.id === e.detail.id);
-  if (!sv || !c) return;
+  // A chart's answer goes to its release (the chain sends it), never to the save.
+  if (!sv || !c || releaseOf(sv.step as QuestStepLike)) return;
   if (isDone(sv) && sv.answer !== c.id) takeBack(S.save, sv);
   pickAnswer(S.save, S.game, sv, c);
   persist();

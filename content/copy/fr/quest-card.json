@@ -26,6 +26,8 @@
  "ui.detail.why": "raison",
  "ui.detail.unverifiable": "pas encore vérifiable : {why}",
  "onb.waitSay": "Je ne vois pas encore tout. Tu peux continuer : je regarderai de nouveau tout seul.",
+ "onb.panel.side": "À toi : dans le panneau à droite.",
+ "onb.panel.sheet": "À toi : dans le panneau en bas.",
  "ui.mind": "Esprit",
  "ui.mind.notChosen": "Pas encore choisi",
  "ui.mind.choose": "Choisir",

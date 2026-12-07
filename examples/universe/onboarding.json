@@ -21,14 +21,11 @@
       "say": { "en": "Now wake the Old Moth. It needs a name and a mind.", "fr": "Maintenant, réveille la Vieille Phalène. Il lui faut un nom et un esprit." },
       "steps": {
         "film": { "say": { "en": "First, the tale of the hollow.", "fr": "D'abord, le récit du creux." }, "cutscene": "trailer" },
-        "name": {
-          "say": { "en": "What will you call me?", "fr": "Comment vas-tu m'appeler ?" },
-          "sayDone": { "en": "{name}. I'll keep it.", "fr": "{name}. Je le garde." },
-          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
-        },
-        "mind": { "say": { "en": "Choose how I think.", "fr": "Choisis comment je pense." } },
-        "signin-claude": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } },
-        "signin-codex": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } }
+        "value-name": { "say": { "en": "What will you call me?", "fr": "Comment vas-tu m'appeler ?" } },
+        "part-main": { "sayDone": { "en": "{name}. I'll keep it.", "fr": "{name}. Je le garde." } },
+        "need-mind": { "say": { "en": "Choose how I think.", "fr": "Choisis comment je pense." } },
+        "signin-need-claude": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } },
+        "signin-need-codex": { "say": { "en": "Open the gate to that mind.", "fr": "Ouvre le portail de cet esprit." } }
       },
       "done": { "en": "I'm awake. Thank you.", "fr": "Je suis réveillée. Merci." }
     },

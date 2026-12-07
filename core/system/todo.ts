@@ -64,13 +64,13 @@ const isText = (x: unknown): x is Text => !!x && typeof x === "object" && typeof
 const plain = (v: unknown): v is string => typeof v === "string" && !v.startsWith("$") && !v.startsWith("need:");
 
 /** What a part creates, as `<kind>/<local id>` of the document's objects. */
-export function createdBy(p: ChartPart): string[] {
+export function createdBy(p: Pick<ChartPart, "id" | "do" | "args">): string[] {
   const a = p.args ?? {};
   if (p.do === "agent.create" && plain(a.agent)) return [`agent/${a.agent}`];
   if (p.do === "agent.render-main") return ["agent/main"];
-  if ((p.do === "automation.enable" || p.do === "automation.disable") && plain(a.key)) return [`automation/${a.key}`];
+  if (p.do === "automation.enable" && plain(a.key)) return [`automation/${a.key}`];
   if (p.do === "skill.install" && plain(a.ref)) return [`skill/${a.ref.split("/").pop()}`];
-  if (p.do === "runtime.bind" && p.id.startsWith("bind-need-")) return [`connection/${p.id.slice("bind-need-".length)}`];
+  if (p.do === "runtime.bind" && String(p.id).startsWith("bind-need-")) return [`connection/${String(p.id).slice("bind-need-".length)}`];
   return [];
 }
 

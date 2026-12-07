@@ -53,7 +53,7 @@ interface TodoRelease {
 What a part creates, as `<kind>/<local id>` of the document's objects.
 
 ```ts
-function createdBy(p: ChartPart): string[]
+function createdBy(p: Pick<ChartPart, "id" | "do" | "args">): string[]
 ```
 
 ### `proofStep` <Badge type="info" text="function" />

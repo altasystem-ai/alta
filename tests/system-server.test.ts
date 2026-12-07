@@ -90,10 +90,11 @@ describe("the server's alta.system/1 document", () => {
     for (const o of r.objects) expect(o.id.startsWith(`${TARGET}/morning-brief/${o.kind}/`)).toBe(true);
   });
 
-  it("agents, automations and skills: not observed yet; health from the proofs that name them", () => {
+  it("agents, automations and skills: not observed yet; health from the proofs that name them, else unknown", () => {
     const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
-    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, sync: "unknown", health: "healthy", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
-    expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "healthy", reason: "NotObserved" });
+    // No alive proof names them: never healthy without a proof (until `observe` says they are there).
+    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
+    expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
     expect(by["automation/daily"]).toMatchObject({ title: { en: "Every morning", fr: "Chaque matin" }, sync: "unknown", health: "healthy", readAt: "2026-12-07T13:00:00.000Z" });
     // An automation whose `when` does not hold is not wanted.
     expect(by["automation/weekly"]).toBeUndefined();
@@ -141,6 +142,76 @@ describe("the server's alta.system/1 document", () => {
     expect(D.proofHealth(p, { failures: 1, incident: { failures: 1 }, lastAt: T }, { status: "fail" })).toMatchObject({ status: "healthy" });
     expect(D.proofHealth({ ...p, grace: 1 }, { failures: 1, incident: { failures: 1 }, lastAt: T }, { status: "fail" })).toMatchObject({ status: "degraded", reason: "ProofFails" });
     expect(D.proofHealth(p, { failures: 3, incident: { failures: 3 }, lastAt: T }, { status: "fail", result: "ran" })).toMatchObject({ status: "progressing" });
+  });
+
+  // An install under way (alta-chart §14 conditions, by step of the install quest; the table of RFC 0004 §2).
+  const INSTALL = {
+    id: "night-desk", kind: "agent", title: { en: "Night desk", fr: "Bureau de nuit" },
+    agents: [{ id: "keeper", name: { en: "Keeper", fr: "Gardien" } }],
+    automations: [{ key: "nightly", title: { en: "Every night", fr: "Chaque nuit" } }],
+    parts: [
+      { id: "agent", title: { en: "Add the keeper", fr: "Ajouter le gardien" }, do: "agent.create", args: { agent: "keeper" } },
+      { id: "schedule", title: { en: "Turn on the night round", fr: "Allumer la ronde de nuit" }, do: "automation.enable", args: { key: "nightly" } },
+    ],
+    proofs: { alive: [
+      { id: "kept", check: { type: "agent", id: "keeper" } },
+      { id: "ran", part: "schedule", check: { type: "automation", key: "nightly", ranWithinHours: 26 } },
+    ] },
+  };
+  const at = new Date(T).toISOString();
+  const passed = { proofs: { "night-desk/kept": { failures: 0, incident: null, lastAt: T }, "night-desk/ran": { failures: 0, incident: null, lastAt: T } } };
+  const withConditions = (conditions: Record<string, unknown>) => {
+    const doc = D.buildDocument({ target: TARGET, at, guard: passed,
+      releases: [{ record: { chart: "night-desk", version: "1.0.0", revision: 1, conditions }, chart: INSTALL, raw: INSTALL, chosen: {} }] });
+    expect(checkSystem(doc)).toEqual([]);
+    const r = doc.releases[0];
+    return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o])) };
+  };
+
+  it("an install under way: at the consent, nothing applied, its parts and what they create are progressing", () => {
+    const { r, by } = withConditions({ "part-agent": { state: "Planned", since: at }, "part-schedule": { state: "NeedsInput", reason: "ValueMissing", since: at } });
+    expect(r.health).toBe("progressing");
+    expect(by["proof/part/agent"]).toMatchObject({ title: { en: "Add the keeper", fr: "Ajouter le gardien" }, sync: "unknown", health: "progressing" });
+    expect(by["proof/part/schedule"]).toMatchObject({ health: "progressing", reason: "ValueMissing" });
+    // Its alive proof passed, but the part that creates it is not done: progressing, not healthy.
+    expect(by["agent/keeper"]).toMatchObject({ sync: "unknown", health: "progressing" });
+    expect(by["automation/nightly"]).toMatchObject({ health: "progressing", reason: "ValueMissing" });
+    // An alive proof that names the part waits for it too.
+    expect(by["proof/alive/ran"]).toMatchObject({ health: "progressing" });
+    expect(by["proof/alive/kept"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("an install under way: a part that failed is degraded, and so is what it creates", () => {
+    const { r, by } = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Failed", reason: "ApplyFailed", since: at, detail: "a line of the program" } });
+    expect(r.health).toBe("degraded");
+    expect(by["proof/part/schedule"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    expect(by["proof/part/schedule"].message).toBeUndefined();
+    expect(by["automation/nightly"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    // A Ready part is not listed, and what it created keeps the health of its proofs.
+    expect(by["proof/part/agent"]).toBeUndefined();
+    expect(by["agent/keeper"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("an install done: every part Ready changes nothing; what is not a condition is left out", () => {
+    const none = withConditions({});
+    const ready = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Ready", since: at } });
+    expect(ready.r).toEqual(none.r);
+    expect(withConditions({ "part-agent": { state: "Done" }, "../x": { state: "Failed" } }).r).toEqual(none.r);
+    expect(none.r.health).toBe("healthy");
+    expect(none.by["agent/keeper"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("a connection reads its provider's proof from the installed system chart, whatever its id", () => {
+    const sys = { id: "base-os", kind: "system", title: { en: "Base", fr: "Base" }, proofs: { alive: [{ id: "need-claude", grace: 1, check: { type: "signin", id: "claude" } }] } };
+    const app = { id: "night-desk", kind: "agent", title: { en: "Night desk", fr: "Bureau de nuit" }, needs: { mind: {} } };
+    const doc = D.buildDocument({ target: TARGET, at, guard: { proofs: { "base-os/need-claude": { failures: 1, incident: { failures: 1 }, lastAt: T } } }, round: [],
+      releases: [
+        { record: { chart: "base-os", version: "1.0.0", revision: 1, conditions: {} }, chart: sys, raw: sys, chosen: {} },
+        { record: { chart: "night-desk", version: "1.0.0", revision: 1, conditions: {}, bindings: { mind: "claude" } }, chart: app, raw: app, chosen: {} },
+      ] });
+    expect(checkSystem(doc)).toEqual([]);
+    const conn = doc.releases.find((r: any) => r.chart === "night-desk").objects.find((o: any) => o.kind === "connection");
+    expect(conn).toMatchObject({ sync: "synced", health: "degraded", reason: "ProofFails" });
   });
 
   it("nothing installed: an empty document that passes its check", () => {

@@ -10,7 +10,7 @@
     { "file": "axes/play.name-wanderer.onboarding.json", "validator": "onboarding", "expect": "ignored", "paths": [["beats", 1, "input"], ["beats", 1, "sayDone"]], "gap": "G11" },
     { "file": "axes/fleet.pick-hire.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["first-hire: unknown kind pick"], "gap": "G03" },
     { "file": "axes/fleet.vocabulary.team.json", "validator": "none", "expect": "no-validator", "schema": "alta.overlay/0.1", "module": "core/universe/overlay.ts", "gap": "G05" },
-    { "file": "axes/open.show-checks.onboarding.json", "validator": "onboarding", "expect": "ignored", "paths": [["chooseUniverse"], ["beats", 1, "showCheck"], ["beats", 1, "steps", "name", "showCheck"]], "names": ["chooseUniverse", "showCheck"], "absentFrom": "core/onboarding/onboarding.ts", "gap": "G03" },
+    { "file": "axes/open.show-checks.onboarding.json", "validator": "onboarding", "expect": "ignored", "paths": [["chooseUniverse"], ["beats", 1, "showCheck"], ["beats", 1, "steps", "value-name", "showCheck"]], "names": ["chooseUniverse", "showCheck"], "absentFrom": "core/onboarding/onboarding.ts", "gap": "G03" },
     { "file": "axes/open.vocabulary.dual.json", "validator": "none", "expect": "no-validator", "schema": "alta.overlay/0.1", "module": "core/universe/overlay.ts", "gap": "G05" },
     { "file": "axes/store.item-first.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["install: unknown quest item.install", "first: unknown quest item.first", "first: unknown quest to track item.first"], "gap": "G04" },
     { "file": "axes/cockpit.scan.onboarding.json", "validator": "onboarding", "expect": "refused", "match": ["scan: unknown kind scan", "fix: unknown quest to track repair.first"], "gap": "G03" },

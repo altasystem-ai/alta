@@ -29,7 +29,7 @@ import type { WorldState } from "../../../../core/worldmodel/types";
 import type { AltaClient, RunView, Target } from "../client";
 import { patch, run as start, type Machine, type Store } from "../machine";
 import { textOf, type Text } from "../model";
-import { kindOf, type ChainStep, type QuestStepLike, type StepKind } from "./chain";
+import { changeable, kindOf, releaseAnswerOf, releaseOf, type ChainStep, type QuestStepLike, type StepKind } from "./chain";
 import type { ProofResult } from "./run";
 
 export const JOURNEY_STEP_STATES = ["done", "current", "todo", "locked", "skipped"] as const;
@@ -66,6 +66,8 @@ export interface JourneyStep {
   short?: Text;
   /** The answer it keeps, when given (a choice's id, a value typed). */
   answer?: string;
+  /** A chart's need or value (RFC 0003 §7): done, its answer can change (a Change button), while the release is not Ready. */
+  change?: boolean;
   /** `locked`: what must be done first, in the guide's words: the title of the first step each quest it waits for
    * still needs. Empty when the quest waits for a level, not for another quest. */
   after?: Text[];
@@ -97,7 +99,7 @@ function stepLike(s: Step, os: OS): QuestStepLike {
     ...(s.cta ? { cta: s.cta as Text } : {}), ...(s.lead ? { lead: s.lead as Text } : {}),
     ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> | undefined } } : {}),
     ...(s.check ? { check: s.check } : {}), ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}),
-    ...(s.saves ? { saves: s.saves } : {}), ...(s.when ? { when: s.when } : {}),
+    ...(s.saves ? { saves: s.saves } : {}), ...(s.when ? { when: s.when } : {}), ...(s.selector ? { selector: s.selector } : {}),
   };
 }
 
@@ -126,9 +128,12 @@ export interface JourneyOptions {
   already?: "all" | ReadonlySet<string>;
 }
 
-/** A step done by its own proof on the machine: its check passed, and it is not a mark of a run or an answer (`seen`). */
+/**
+ * A step done by its own proof on the machine: its check passed, and it is not a mark of a run or an answer (`seen`,
+ * or a chart's consent, need or value step: the release holds the person's answer).
+ */
 const byProof = (sv: { status: string; check?: CheckResult; step: Step }) =>
-  sv.status === "done" && sv.check?.status === "pass" && !!sv.step.check && sv.step.check.type !== "seen";
+  sv.status === "done" && sv.check?.status === "pass" && !!sv.step.check && sv.step.check.type !== "seen" && !releaseOf(sv.step as QuestStepLike);
 
 /**
  * The steps of a guide, in order, with their state. `onboarding` is an alta.onboarding file (its quest beats are read;
@@ -183,7 +188,8 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       const own = b.steps?.[s.id];
       const def = inGuideWords(stepLike(s, os), own);
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
-      const answer = s.saves ? save?.answers?.[s.saves] : sv?.answer;
+      // A chart's step: its answer is the release's, read on the step as served (before the guide's words).
+      const answer = releaseOf(s as QuestStepLike) ? releaseAnswerOf(s as QuestStepLike) : s.saves ? save?.answers?.[s.saves] : sv?.answer;
       const state: JourneyStepState = !sv ? "skipped" : doneStatus(sv.status) ? "done" : lock ? "locked" : "todo";
       const cap = state === "todo" || state === "locked" ? capOf(def) : null;
       const already = state === "done" && !!sv && byProof(sv) && (o.already === "all" || !!o.already?.has(`${b.id}/${s.id}`));
@@ -193,7 +199,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
         state, ...(state === "locked" ? { after: [...new Set((lock ?? []).map(m => next.get(m)).filter((t): t is Text => !!t))] } : {}),
         ...(cap && game.caps && game.caps[cap] !== true ? { off: cap } : {}),
         ...(sv?.status === "failing" ? { failing: true } : {}), ...(sv?.short ? { short: sv.short as Text } : {}),
-        ...(answer ? { answer } : {}), ...(already ? { already: true as const } : {}), def,
+        ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), ...(already ? { already: true as const } : {}), def,
       });
     }
   }
@@ -216,12 +222,15 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
     const d = s.def;
     const choice = s.answer ? (d.choices as { id: string; label: Text }[] | undefined)?.find(c => c.id === s.answer) : undefined;
     const value = choice ? textOf(choice.label, lang) : s.answer;
+    // A chart's step (RFC 0003 §7): its answer goes to the release, proven by its check; done, it may change.
+    const release = releaseOf(d);
     return {
-      id: s.step, title: s.title, kind: s.kind, proof: s.kind === "value" || d.check?.type === "seen" ? "word" : "machine",
+      id: s.step, title: s.title, kind: s.kind, proof: !release && (s.kind === "value" || d.check?.type === "seen") ? "word" : "machine",
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
       ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}),
+      ...(release ? { release, ...(changeable(release, d.choices) ? { change: true } : {}), ...(s.answer ? { answer: s.answer } : {}) } : {}),
     };
   });
 }

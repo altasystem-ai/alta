@@ -207,23 +207,24 @@ describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () =
   const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
   const realUids = new Set(allQuests(real).map(x => x.q.uid));
   const file = (beat: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", ...beat }] });
-  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real });
+  const charts = [JSON.parse(readFileSync(join(__dirname, "..", "engine/chart.json"), "utf8"))];
+  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real, charts });
 
   it("the example journey passes against the real game", () => {
     expect(check(JSON.parse(readFileSync(join(__dirname, "..", "examples/journey/onboarding.json"), "utf8")))).toEqual([]);
   });
   it("is refused before 0.3, on a beat that is not a quest, empty or repeated", () => {
-    expect(check(file({ only: ["mind"] }, "alta.onboarding/0.2"))).toContain("w: only needs 0.3");
+    expect(check(file({ only: ["need-mind"] }, "alta.onboarding/0.2"))).toContain("w: only needs 0.3");
     expect(checkOnboarding({ schema: "alta.onboarding/0.3", beats: [{ id: "s", kind: "say", only: ["x"] }] }, realUids)).toContain("s: only is for a quest beat");
     expect(check(file({ only: [] }))).toContain("w: only must list step ids or selectors");
-    expect(check(file({ only: ["mind", "mind"] }))).toContain("w: only names a step twice");
+    expect(check(file({ only: ["need-mind", "need-mind"] }))).toContain("w: only names a step twice");
   });
   it("refuses an unknown step id and a step out of the quest's order", () => {
-    expect(check(file({ only: ["mind", "nope"] }))).toContain("w: only names nope, not a step of core.wake");
-    expect(check(file({ only: ["name", "mind"] }))).toContain("w: only must follow the order of core.wake");
+    expect(check(file({ only: ["need-mind", "nope"] }))).toContain("w: only names nope, not a step of core.wake");
+    expect(check(file({ only: ["value-name", "need-mind"] }))).toContain("w: only must follow the order of core.wake");
   });
   it("refuses a line for a step the beat does not show", () => {
-    expect(check(file({ only: ["mind"], steps: { film: { say: L("x") } } }))).toContain("w.film: not in only");
+    expect(check(file({ only: ["need-mind"], steps: { film: { say: L("x") } } }))).toContain("w.film: not in only");
   });
   it("beatShows and beatDone: the beat waits only for the steps it shows", () => {
     expect(beatShows({}, "film")).toBe(true);
@@ -243,11 +244,11 @@ describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () =
 describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title`, `hint`)", () => {
   const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
   const realUids = new Set(allQuests(real).map(x => x.q.uid));
-  const file = (st: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", steps: { name: st } }] });
+  const file = (st: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", steps: { "value-name": st } }] });
   it("needs 0.3, and a title is a text", () => {
     expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
-    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.name: title and hint need 0.3");
-    expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.name: title must be a text");
+    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.value-name: title and hint need 0.3");
+    expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.value-name: title must be a text");
   });
 });
 
@@ -273,28 +274,29 @@ describe("alta.onboarding/0.3: a guide's own words for a step's choices and fiel
   const realUids = new Set(allQuests(real).map(x => x.q.uid));
   const file = (quest: string, sid: string, st: Record<string, unknown>, schema = "alta.onboarding/0.3") =>
     ({ schema, beats: [{ id: "hi", kind: "say", say: L("Hello") }, { id: "w", kind: "quest", quest, host: "local", steps: { [sid]: st } }] });
-  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real });
+  const charts = [JSON.parse(readFileSync(join(__dirname, "..", "engine/chart.json"), "utf8"))];
+  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real, charts });
   it("accepts a choice's and a field's words that name the step's own ids", () => {
-    expect(check(file("core.wake", "mind", { choices: { claude: { label: L("A Claude subscription") }, local: { hint: L("Here") } } }))).toEqual([]);
-    expect(check(file("core.settle", "agents", { inputs: { slug: { label: L("Short name"), hint: L("No space") } } }))).toEqual([]);
+    expect(check(file("core.wake", "need-mind", { choices: { claude: { label: L("A Claude subscription") }, local: { hint: L("Here") } } }))).toEqual([]);
+    expect(check(file("core.settle", "value-slug", { inputs: { slug: { label: L("Short name"), hint: L("No space") } } }))).toEqual([]);
   });
   it("needs 0.3", () => {
-    expect(checkOnboarding(file("core.wake", "mind", { choices: { claude: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.mind: choices needs 0.3");
-    expect(checkOnboarding(file("core.settle", "agents", { inputs: { slug: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.agents: inputs needs 0.3");
+    expect(checkOnboarding(file("core.wake", "need-mind", { choices: { claude: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.need-mind: choices needs 0.3");
+    expect(checkOnboarding(file("core.settle", "value-slug", { inputs: { slug: { label: L("x") } } }, "alta.onboarding/0.2"), realUids)).toContain("w.value-slug: inputs needs 0.3");
   });
   it("refuses an id the quest's step does not have", () => {
-    expect(check(file("core.wake", "mind", { choices: { nope: { label: L("x") } } }))).toContain("w.mind: choices.nope is not a choice of core.wake/mind");
-    expect(check(file("core.settle", "agents", { inputs: { name: { label: L("x") } } }))).toContain("w.agents: inputs.name is not an input of core.settle/agents");
+    expect(check(file("core.wake", "need-mind", { choices: { nope: { label: L("x") } } }))).toContain("w.need-mind: choices.nope is not a choice of core.wake/need-mind");
+    expect(check(file("core.settle", "value-slug", { inputs: { name: { label: L("x") } } }))).toContain("w.value-slug: inputs.name is not an input of core.settle/value-slug");
     // A step with no choices at all.
-    expect(check(file("core.settle", "agents", { choices: { claude: { label: L("x") } } }))).toContain("w.agents: choices.claude is not a choice of core.settle/agents");
+    expect(check(file("core.settle", "value-slug", { choices: { claude: { label: L("x") } } }))).toContain("w.value-slug: choices.claude is not a choice of core.settle/value-slug");
   });
   it("refuses words that are not texts, empty, or other keys", () => {
-    const shape = (st: Record<string, unknown>) => checkOnboarding(file("core.wake", "mind", st), realUids);
-    expect(shape({ choices: ["claude"] })).toContain("w.mind: choices must map ids to words");
-    expect(shape({ choices: { claude: {} } })).toContain("w.mind: choices.claude must give a label or a hint");
-    expect(shape({ choices: { claude: { label: L("x"), recommended: true } } })).toContain("w.mind: choices.claude must give a label or a hint");
-    expect(shape({ choices: { claude: { label: { en: " " } } } })).toContain("w.mind: choices.claude label and hint must be texts");
-    expect(shape({ inputs: { slug: { hint: "plain string" } } })).toContain("w.mind: inputs.slug label and hint must be texts");
+    const shape = (st: Record<string, unknown>) => checkOnboarding(file("core.wake", "need-mind", st), realUids);
+    expect(shape({ choices: ["claude"] })).toContain("w.need-mind: choices must map ids to words");
+    expect(shape({ choices: { claude: {} } })).toContain("w.need-mind: choices.claude must give a label or a hint");
+    expect(shape({ choices: { claude: { label: L("x"), recommended: true } } })).toContain("w.need-mind: choices.claude must give a label or a hint");
+    expect(shape({ choices: { claude: { label: { en: " " } } } })).toContain("w.need-mind: choices.claude label and hint must be texts");
+    expect(shape({ inputs: { slug: { hint: "plain string" } } })).toContain("w.need-mind: inputs.slug label and hint must be texts");
   });
   it("inGuideWords: the words in place of the quest's, ids and rules kept, nothing else changed", () => {
     const step = { id: "s", choices: [{ id: "a", label: L("A"), hint: L("a"), recommended: true }, { id: "b", label: L("B") }], inputs: [{ id: "x", kind: "text", label: L("X"), pattern: "^[a-z]+$" }] };

@@ -95,7 +95,7 @@ whose permissions were changed by hand is `out-of-sync` and `healthy`; an agent 
 **Health: the proofs.** Unchanged readings (alta-chart §12): the `alive` proofs on their period, the `ready` and
 `installed` proofs after an apply. Each proof is one object of kind `proof`. An agent, a skill, an automation and a
 connection take their health from the proofs that name them (`agent { id }`, `automation { key }`, `skill`,
-`need { id }`); `missing` when sync says the object is not there; else `healthy`. A connection's state comes from
+`need { id }`); `missing` when sync says the object is not there; else `unknown` until observed. A connection's state comes from
 the `alive` proof of its need's provider, already in place: it needs no new verb.
 
 **Sync: the release record against the runtime.**
@@ -669,6 +669,11 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   still applies: "asked, unless the owner gave a standing grant" replaces "always asked" (section 5a). Until
   `alta repairs policy` (2f), a `repair` value in `system.toml` that is neither `auto` nor `ask`, or a file that
   cannot be read, is read as `ask`; the guard writes the problem once in its journal and `GET /api/repairs` shows it.
+- 2026-12-07, review of lot 1: an agent, a skill or an automation that no proof names is `unknown` until observed,
+  never `healthy` without a proof (section 2); while an install goes on, a part that is not `Ready` gives its
+  condition's health to what it creates and is listed as a `part/<id>` proof; a connection reads its provider's proof
+  from the installed system chart, not from a chart named in code; `GET /api/system` serves the example document in
+  demo.
 - 2026-12-07, implementing 2d: a repair the guard asks for opens a todo like a stop does (the request is the guard's
   "a person must act"); its `needs` is the class of the first repair of the proof that is not `safe`, `person` when
   none is, and a stop needs a `person`. A need's provider proof offers the provider's first sign-in step, or the need's

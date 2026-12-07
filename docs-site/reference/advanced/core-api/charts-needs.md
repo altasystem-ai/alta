@@ -366,10 +366,11 @@ function bindingWords(b: Binding): Text
 
 ### `bindingLines` <Badge type="info" text="function" />
 
-One line per need for the consent step: "This chart will think with your Claude subscription · change".
+One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 
 ```ts
-function bindingLines(title: Text, b: Record<string, Binding>): { en: string[]; fr: string[] }
+function bindingLines(title: Text, b: Record<string, Binding>, words = true): { en: string[]; fr: string[] }
 ```
 
 ### `sitesOf` <Badge type="info" text="const" />
