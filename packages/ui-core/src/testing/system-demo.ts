@@ -4,7 +4,7 @@
 // server.
 //
 // By default it answers as a server does until the runtimes observe their objects (RFC 0004 lot 4): the agents,
-// skills and automations are `sync: "unknown"` (NotObserved), as nothing can compare them yet; `{ observed: true }`
+// skills and automations are `sync: "unknown"` and `health: "unknown"` (NotObserved), as nothing has read them yet; `{ observed: true }`
 // answers the example as it is. `{ fail: true }` answers an error, `{ empty: true }` a bare machine.
 import example from "../../../../examples/system/system.json";
 import { withAxes, type SystemDocument, type SystemObject } from "../../../../core/system/document";
@@ -15,9 +15,10 @@ const L = (en: string, fr: string) => ({ en, fr });
 export const DEMO_CATALOG: CatalogChart[] = [
   { id: "morning-brief", version: "0.4.0", kind: "module", origin: "alta", installed: "0.4.0", title: L("Morning brief", "Point du matin"),
     summary: L("A brief every morning on the chat channel.", "Un point chaque matin sur le canal de discussion."),
-    agents: [{ id: "brief", summary: L("Writes the morning brief and sends it on the channel", "Écrit le point du matin et l'envoie sur le canal") }] },
+    agents: [{ id: "brief", name: "Brief", summary: L("Writes the morning brief and sends it on the channel", "Écrit le point du matin et l'envoie sur le canal") }] },
   { id: "google", version: "0.1.0", kind: "module", origin: "alta", title: L("Google mail and calendar", "Mail et agenda Google"),
-    summary: L("Mail and calendar, read by the agents. Needs a Google account.", "Les mails et l'agenda, lus par les agents. Demande un compte Google.") },
+    summary: L("Mail and calendar, read by the agents. Needs a Google account.", "Les mails et l'agenda, lus par les agents. Demande un compte Google."),
+    agents: [{ id: "mail-reader", name: L("Mail reader", "Lecteur de mails"), summary: L("Sorts the mail and says what needs an answer", "Trie les mails et dit ce qui attend une réponse") }] },
   { id: "local-voice", version: "0.1.0", kind: "module", origin: "alta", title: L("Local voice", "Voix locale"),
     summary: L("The assistant answers out loud, on this Mac only.", "L'assistant répond à voix haute, sur ce Mac seulement.") },
 ];
@@ -28,25 +29,23 @@ export const DEMO_SYSTEM_OBSERVED = example as SystemDocument;
 const UNOBSERVED = new Set(["agent", "skill", "automation"]);
 
 /**
- * A document as a server answers it before the runtimes observe: the agents, skills and automations cannot be
- * compared, so their sync is `unknown` (NotObserved). The parts and proofs the guard reads stay as they are.
+ * A document as a server answers it before the runtimes observe: nothing has read the agents, skills and automations,
+ * so their sync and health are `unknown` (NotObserved). The parts and proofs the guard reads stay as they are.
  */
 export function beforeObserve(doc: SystemDocument): SystemDocument {
   const object = (o: SystemObject): SystemObject => {
     if (!UNOBSERVED.has(o.kind)) return o;
     const { wanted, seen, reason, message, ...rest } = o;
-    const healthy = o.health === "healthy";
+    // Nothing read it: health is not known either, unless a proof of the guard said it does not work.
+    const read = o.health !== "healthy";
     return {
-      ...rest, sync: "unknown",
+      ...rest, sync: "unknown", health: read ? o.health : "unknown",
       // An automation's wanted "on" | "off" is the chart's: it stays; what is seen is not known.
       ...(o.kind === "automation" && wanted !== undefined ? { wanted } : {}),
-      ...(healthy ? { reason: "NotObserved" as const } : { ...(reason ? { reason } : {}), ...(message ? { message } : {}) }),
+      ...(read ? { ...(reason ? { reason } : {}), ...(message ? { message } : {}) } : { reason: "NotObserved" as const }),
     };
   };
-  return {
-    ...doc,
-    releases: doc.releases.map(r => withAxes({ ...r, objects: r.objects.map(object) })),
-  };
+  return { ...doc, releases: doc.releases.map(r => withAxes({ ...r, objects: r.objects.map(object) })) };
 }
 
 /** The demo's document: before the runtimes observe (today's servers). */

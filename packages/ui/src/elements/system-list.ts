@@ -251,10 +251,13 @@ export class AltaSystemList extends AltaElement {
   }
 }
 
-/** The words of a row: "available", or its sync then its health ("In sync · Works"); none outside any chart. */
+/** The words of a row: "available", or its sync then its health ("In sync · Works", "Not read yet" once when neither
+ *  axis was read); none outside any chart. */
 export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: { available?: true; sync?: string; health?: string }): string {
   if (i.available) return el.t("system.word.available");
-  return [i.sync && el.t(`system.sync.${i.sync}` as StringKey), i.health && el.t(`system.health.${i.health}` as StringKey)].filter(Boolean).join(" · ");
+  const words = [i.sync && el.t(`system.sync.${i.sync}` as StringKey), i.health && el.t(`system.health.${i.health}` as StringKey)].filter(Boolean);
+  // Not read on either axis: said once.
+  return (words.length === 2 && words[0] === words[1] ? words.slice(1) : words).join(" · ");
 }
 
 /** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */

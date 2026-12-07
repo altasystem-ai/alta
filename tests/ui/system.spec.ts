@@ -76,7 +76,8 @@ test("the arrows move between the tabs; what the runtime has not read yet says s
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: /Automations/ })).toHaveAttribute("aria-selected", "true");
   const brief = row(page, K("automation", "morning-brief"));
-  await expect(brief.locator('[data-part="row-word"]')).toHaveText("Not read yet · Works");
+  // Neither axis read: said once.
+  await expect(brief.locator('[data-part="row-word"]')).toHaveText("Not read yet");
   await brief.click();
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("The runtime did not say.");
   await expect(drawer(page).locator('[data-part="action"]')).toHaveCount(0);
@@ -92,6 +93,17 @@ test("the arrows move between the tabs; what the runtime has not read yet says s
   await expect(row(page, "outside/agent/helper")).toHaveCount(0);
 });
 
+test("an install under way says so", async ({ page }) => {
+  await open(page, "&tab=agent");
+  await page.evaluate(() => {
+    const el = document.querySelector("alta-system-list") as HTMLElement & { view: { items: { key: string; health?: string; sync?: string }[] } };
+    const v = structuredClone(el.view);
+    Object.assign(v.items.find(i => i.key === "mac-mini/morning-brief/agent/brief")!, { health: "progressing", sync: "synced" });
+    el.view = v;
+  });
+  await expect(row(page, K("agent", "brief")).locator('[data-part="row-word"]')).toHaveText("In sync · In progress");
+});
+
 test("once observed: the automation turned off in the runtime is different, with what was wanted and seen", async ({ page }) => {
   await open(page, `&observed&tab=automation&open=${K("automation", "morning-brief")}`);
   await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Different", "Works"]);
@@ -100,8 +112,9 @@ test("once observed: the automation turned off in the runtime is different, with
   await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["on", "off", /went well/]);
 });
 
-test("in French with vous: the words, an available chart and its plan", async ({ page }) => {
+test("in French with vous: the words, an available chart, the agents it would bring, and its plan", async ({ page }) => {
   await open(page, "&lang=fr&theme=alta&scheme=light&open=chart:google");
+  await expect(drawer(page).locator('[data-section="contents"] [data-part="row-value"]')).toHaveText(["Lecteur de mails · Trie les mails et dit ce qui attend une réponse"]);
   await expect(titles(page).first()).toHaveText("À faire · 1");
   await expect(drawer(page).locator('[data-part="condition"]')).toHaveText("Pas installé.");
   await expect(drawer(page).locator('[data-part="action-note"]')).toHaveText("Rien ne démarre sans votre accord.");

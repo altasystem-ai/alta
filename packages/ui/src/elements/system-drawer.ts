@@ -157,6 +157,11 @@ export class AltaSystemDrawer extends AltaElement {
     const contents: Row[] = (i.contents ?? []).map(k => itemOf(v, k)).filter((x): x is SystemItem => !!x).map(x => ({
       key: x.key, label: this.t(`system.kind.${x.kind}` as StringKey), value: textOf(x.name, lang), link: x.key, mark: x,
     }));
+    // A chart only available: the agents it would bring, from the catalog (their name and what they do).
+    if (!i.release) for (const a of i.catalog?.agents ?? []) {
+      const what = a.summary ? textOf(a.summary, lang) : "";
+      contents.push({ key: `agent:${a.id}`, label: this.t("system.kind.agent"), value: [textOf(a.name ?? a.id, lang), what].filter(Boolean).join(" · ") });
+    }
     const details: Row[] = [];
     if (i.release) {
       details.push({ key: "version", label: this.t("system.row.version"), value: this.t("system.version", { version: i.release.version, revision: i.release.revision }) });

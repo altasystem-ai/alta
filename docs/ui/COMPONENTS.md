@@ -634,10 +634,11 @@ are the core's (`core/system/document.ts`), re-exported by ui-core. The page giv
 `systemSource({ token })` reads the two routes; `liveOrDemo(systemSource(…), systemDemo(), said)` shows the demo while
 the server has no GET /api/system yet (it answers 404) and the server as soon as it answers; any other failure stays an
 error. When the route says the machine is not read yet (404 `NoTarget` or `NoDocument`), the list shows what is
-available under a note (part `unread`), never the demo. An agent's grey line is its chart's `agents[].summary` when the
-catalog gives it (proposed: GET /api/charts does not carry it yet). `systemDemo()` (in `@altasystem/ui-core/testing`) serves the standard's example (`examples/system/system.json`)
-as today's servers answer it, the agents, skills and automations not read yet (`sync: "unknown"`, until the runtimes
-observe), or as it is with `{ observed: true }`.
+available under a note (part `unread`), never the demo. An agent's grey line is its object's `summary`, else its chart's `agents[].summary`
+from the catalog (both proposed, not served yet); a chart only available lists the agents it would bring from the
+catalog's `agents: [{ id, name, summary? }]`. `systemDemo()` (in `@altasystem/ui-core/testing`) serves the standard's example (`examples/system/system.json`)
+as today's servers answer it, the agents, skills and automations not read yet (`sync` and `health` `unknown`, until
+the runtimes observe; said once, "Not read yet"), or as it is with `{ observed: true }`.
 
 **Renders.** `systemView(doc, catalog)` (`loadSystem` refuses a document `checkSystem` refuses): one item per chart (installed or only available), per object, and per thing
 outside any chart. Each object carries the document's two axes, never computed here: **sync** (`synced | out-of-sync |

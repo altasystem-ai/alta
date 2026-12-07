@@ -23,11 +23,11 @@ describe("the demo: the standard's example", () => {
   it("the shapes are the core's, re-exported", () => {
     expect(HEALTH_STATUSES).toBe(CORE_HEALTH);
   });
-  it("before the runtimes observe, agents, skills and automations are not read yet (sync unknown)", () => {
+  it("before the runtimes observe, agents, skills and automations are not read yet (sync and health unknown)", () => {
     for (const r of DEMO_SYSTEM.releases) for (const o of r.objects) {
-      if (["agent", "skill", "automation"].includes(o.kind)) expect(o.sync).toBe("unknown");
+      if (["agent", "skill", "automation"].includes(o.kind)) expect([o.sync, o.health]).toEqual(["unknown", "unknown"]);
     }
-    expect(itemOf(view(), K("automation", "morning-brief"))).toMatchObject({ sync: "unknown", health: "healthy", reason: "NotObserved", group: "installed" });
+    expect(itemOf(view(), K("automation", "morning-brief"))).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved", group: "installed" });
     expect(itemOf(systemView(DEMO_SYSTEM_OBSERVED, DEMO_CATALOG), K("automation", "morning-brief"))).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", group: "todo" });
   });
 });
@@ -62,9 +62,21 @@ describe("systemView(): charts and objects, grouped", () => {
     for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
     for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
   });
-  it("an agent's grey line is its chart's summary, when the catalog gives it", () => {
-    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual({ en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" });
+  it("an agent's grey line: its object's summary, else its chart's from the catalog, else nothing", () => {
+    const fromCatalog = { en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" };
+    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual(fromCatalog);
+    const doc = structuredClone(DEMO_SYSTEM);
+    const own = { en: "Its own words", fr: "Ses propres mots" };
+    Object.assign(doc.releases[0].objects.find(o => o.kind === "agent")!, { summary: own });
+    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "brief"))!.role).toEqual(own);
     expect(itemOf(systemView(DEMO_SYSTEM, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("agent", "brief"))!.role).toBe("");
+  });
+  it("an install under way (progressing) and what was never read (unknown) stay installed, never to do", () => {
+    const doc = structuredClone(DEMO_SYSTEM_OBSERVED);
+    Object.assign(doc.releases[0].objects.find(o => o.kind === "agent")!, { health: "progressing", sync: "synced" });
+    const v = systemView(doc, DEMO_CATALOG);
+    expect(itemOf(v, K("agent", "brief"))).toMatchObject({ health: "progressing", group: "installed" });
+    expect(itemOf(view(), K("agent", "brief"))).toMatchObject({ health: "unknown", group: "installed" });
   });
   it("the chart it comes from, the contents of a chart, a local id", () => {
     expect(itemOf(view(), K("connection", "channel"))).toMatchObject({ id: "channel", chart: "morning-brief", chartName: { fr: "Point du matin" }, group: "todo", reason: "SigninMissing" });
