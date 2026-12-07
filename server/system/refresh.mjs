@@ -7,12 +7,15 @@ import { readFileSync } from "node:fs";
 import { statePath } from "../charts/guard.mjs";
 import { writeSystem } from "./document.mjs";
 
-/** Writes the document now. Returns writeSystem's answer, or null when it failed. */
-export function refreshSystem(now = Date.now()) {
+/**
+ * Writes the document now, with what the runtimes hold now (`observe`, read only: the refresh after a run shows the
+ * runtime as the run left it). Resolves to writeSystem's answer, or null when it failed; never rejects.
+ */
+export async function refreshSystem(now = Date.now()) {
   try {
     let guard;
     try { guard = JSON.parse(readFileSync(statePath(), "utf8")); } catch { guard = { proofs: {} }; }
-    return writeSystem({ guard, now });
+    return await writeSystem({ guard, now });
   } catch { return null; }
 }
 

@@ -685,3 +685,12 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   gains an optional `summary: Text`, filled today for an agent from its chart's `agents[].summary`; `GET /api/charts`
   gives each chart's `agents: [{ id, name, summary? }]` for the Company app's list of what can be installed (a system
   chart's main agent last, with fixed words for a name given by a value). Never an agent's files, prompt or model.
+- 2026-12-08, implementing 4d: the comparison is `core/system/sync.ts`. An object listed with no owner label that a
+  release wants by its name (the runtime's main agent, a label not written yet) is that release's and is compared, not
+  `outside`. Only an agent's label is compared (a skill's and an automation's are not: OpenClaw installs a skill once
+  for every chart). A skill's pinned version the runtime does not give is `unknown`. `observedRevision` is the oldest
+  other revision the chart's labels carry on objects present. An object present that no proof names stays health
+  `unknown` (no reason once observed); its `reason` is the difference's when its sync is not fine. A part's checks are
+  proofs that name objects (an agent's health from `agent { id }` of its part); the guard reads a part's `check` every
+  15 minutes once its install is done: `drift` is `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
+  present, once per kind and name. The routes that write a release record wait for the document before answering.

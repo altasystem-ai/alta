@@ -51,6 +51,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
 | [`core/system/document.ts`](./system-document) | 59 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/sync.ts`](./system-sync) | 8 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
 | [`core/universe/contract.ts`](./universe-contract) | 12 | The universe contract: |

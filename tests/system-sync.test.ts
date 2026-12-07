@@ -1,0 +1,204 @@
+// The sync axis of alta.system/1 (RFC 0004 §2, lot 4d): what a release wants against what its runtime's `observe`
+// answers (core/system/sync.ts), then the server's document built from the fake OpenClaw and the fake Hermes
+// (tests/fakes, a temporary home, WORLD_SANDBOX=1): synced; an agent removed by hand is missing; an automation turned
+// off by hand is modified; a release a revision ahead of its labels has an `observedRevision`; an agent made by hand
+// is `outside`; a runtime that cannot tell gives `unknown`; the parts' `check` read by the guard. No repair runs: the
+// guard's `run` is a fake that throws, and the machine switch stays off.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { sandboxEnv } from "./helpers/server";
+import { checkSystem } from "../core/system/document";
+import { compareObject, extraObjects, observedRevision, outsideObjects } from "../core/system/sync";
+import type { Observe } from "../core/runtimes/observe";
+
+const ROOT = join(import.meta.dirname, "..");
+const FAKES = join(ROOT, "tests", "fakes");
+const home = mkdtempSync(join(tmpdir(), "world-system-sync-"));
+Object.assign(process.env, sandboxEnv(home, { WORLD_HERMES: join(FAKES, "hermes", "hermes"), WORLD_HERMES_INSTALLER: join(FAKES, "hermes", "install") }));
+
+const owner = { chart: "clock", revision: 2 };
+const U = "unknown" as const;
+
+describe("the comparison, pure (core/system/sync.ts)", () => {
+  const seen = (over: Partial<Observe> = {}): Observe => ({
+    agents: [{ agent: "clock", owner, present: true }, { agent: "main", present: true }, { agent: "mine", present: true }, { agent: "old", owner, present: true }],
+    automations: [{ key: "clock-daily", agent: "clock", owner, state: "on", lastRun: { at: "2026-12-07T09:00:00.000Z", ok: true } }, { key: "by-hand", agent: "mine", state: "off" }],
+    skills: [{ id: "news", agent: "main", owner, present: true, version: "1.2.0" }, { id: "news", agent: "mine", present: true }, { id: "weather", present: true }],
+    ...over,
+  });
+
+  it("synced: present, labelled for this chart and revision; an automation on as wanted, with its last run", () => {
+    expect(compareObject({ kind: "agent", local: "clock" }, seen(), owner)).toEqual({ sync: { status: "synced" }, read: true });
+    expect(compareObject({ kind: "automation", local: "clock-daily", on: true }, seen(), owner))
+      .toEqual({ sync: { status: "synced" }, wanted: "on", seen: "on", lastRun: { at: "2026-12-07T09:00:00.000Z", ok: true }, read: true });
+    expect(compareObject({ kind: "skill", local: "news", version: "1.2.0" }, seen(), owner)).toEqual({ sync: { status: "synced" }, read: true });
+    // An object with no label that a release wants by name (the runtime's main agent): it is that release's.
+    expect(compareObject({ kind: "agent", local: "main" }, seen(), owner).sync.status).toBe("synced");
+  });
+
+  it("missing: not listed, or listed not present; an automation OpenClaw omits once its job is gone", () => {
+    const missing = { sync: { status: "out-of-sync", reason: "ObjectMissing" }, missing: true, wanted: true, seen: false, read: true };
+    expect(compareObject({ kind: "agent", local: "gone" }, seen(), owner)).toEqual(missing);
+    expect(compareObject({ kind: "agent", local: "clock" }, seen({ agents: [{ agent: "clock", owner, present: false }] }), owner)).toEqual(missing);
+    expect(compareObject({ kind: "automation", local: "clock-daily", on: true }, seen({ automations: [] }), owner)).toEqual(missing);
+  });
+
+  it("modified: an automation off by hand, another version of a skill, an agent labelled for another chart or revision", () => {
+    expect(compareObject({ kind: "automation", local: "clock-daily", on: false }, seen(), owner)).toMatchObject({ sync: { status: "out-of-sync", reason: "ObjectModified" }, wanted: "off", seen: "on" });
+    expect(compareObject({ kind: "skill", local: "news", version: "2.0.0" }, seen(), owner)).toMatchObject({ sync: { status: "out-of-sync", reason: "ObjectModified" }, wanted: "2.0.0", seen: "1.2.0" });
+    expect(compareObject({ kind: "agent", local: "clock" }, seen(), { chart: "other", revision: 2 }).sync).toMatchObject({ status: "out-of-sync", reason: "ObjectModified", message: "labelled for the chart clock" });
+    expect(compareObject({ kind: "agent", local: "clock" }, seen(), { chart: "clock", revision: 3 }).sync).toMatchObject({ status: "out-of-sync", reason: "ObjectModified", message: "written for revision 2, not 3" });
+    // A skill's label is not compared (OpenClaw installs a skill once for every chart that wants it).
+    expect(compareObject({ kind: "skill", local: "weather" }, seen(), owner).sync.status).toBe("synced");
+  });
+
+  it("unknown: a list the runtime cannot tell (a duplicate in OpenClaw's list), a field it cannot tell", () => {
+    expect(compareObject({ kind: "agent", local: "clock" }, seen({ agents: U }), owner)).toEqual({ sync: { status: "unknown", reason: "NotObserved" }, read: false });
+    expect(compareObject({ kind: "agent", local: "clock" }, undefined, owner).sync).toEqual({ status: "unknown", reason: "NotObserved" });
+    expect(compareObject({ kind: "automation", local: "clock-daily", on: true }, seen({ automations: [{ key: "clock-daily", owner, state: "unknown" }] }), owner))
+      .toMatchObject({ sync: { status: "unknown", reason: "NotObserved" }, wanted: "on", read: true });
+    expect(compareObject({ kind: "skill", local: "weather", version: "1.0.0" }, seen(), owner).sync).toMatchObject({ status: "unknown", reason: "NotObserved" });
+  });
+
+  it("extra, the observed revision, outside", () => {
+    expect(extraObjects("clock", [{ kind: "agent", local: "clock" }, { kind: "automation", local: "clock-daily" }, { kind: "skill", local: "news" }], seen())).toEqual([{ kind: "agent", local: "old" }]);
+    expect(observedRevision(owner, seen())).toBeUndefined();
+    expect(observedRevision({ chart: "clock", revision: 3 }, seen())).toBe(2);
+    expect(observedRevision({ chart: "clock", revision: 3 }, { agents: U, automations: U, skills: U })).toBeUndefined();
+    const claimed = new Set(["agent\0\0main"]);
+    expect(outsideObjects(seen(), claimed)).toEqual([{ kind: "agent", id: "mine" }, { kind: "skill", id: "news" }, { kind: "skill", id: "weather" }, { kind: "automation", id: "by-hand" }]);
+    expect(outsideObjects({ agents: U, automations: U, skills: U })).toEqual([]);
+  });
+});
+
+describe("the server's document against the fake runtimes", () => {
+  const state = join(home, ".local/state/alta");
+  const docPath = join(state, "system.json");
+  const T = Date.parse("2026-12-07T13:00:00Z");
+  const TARGET = "m-test01";
+  const run = async () => { throw new Error("no repair runs in this test"); };
+  const pass = async () => ({ status: "pass" });
+  let R: any, guard: any, D: any, renderInput: any;
+  let now = T;
+  const doc = () => JSON.parse(readFileSync(docPath, "utf8"));
+  const release = (chart: string) => doc().releases.find((r: any) => r.chart === chart);
+  const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${chart}/${local}`);
+  const round = async (check = pass) => { now += 3600_000; await guard.guardOnce({ caps: {}, now, check, run }); expect(checkSystem(doc())).toEqual([]); return doc(); };
+  const install = (c: string, revision: number, runtime: string) => {
+    mkdirSync(join(state, "charts", c), { recursive: true });
+    writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
+      installedAt: "2026-12-07T00:00:00Z", conditions: {}, bindings: { mind: "claude" }, folder: join(ROOT, "runtimes/conformance", c), runtime: { id: runtime, adapter: "0.1.0", target: "local" } }));
+  };
+  /** The fake OpenClaw's job clock-daily turned on or off, as a person would in OpenClaw. */
+  const cron = (on: boolean) => {
+    const f = join(home, ".fake-openclaw-cron.json"), jobs = JSON.parse(readFileSync(f, "utf8"));
+    jobs.find((j: any) => j.declarationKey === "clock-daily").enabled = on;
+    writeFileSync(f, JSON.stringify(jobs));
+  };
+  const render = async (runtime: string, c: string, agent: string) => expect((await R.call(runtime, "agent.render", renderInput({ chart: c, agent }), "apply", { log: () => {} })).ok).toBe(true);
+
+  beforeAll(async () => {
+    mkdirSync(join(home, ".config/alta"), { recursive: true });
+    writeFileSync(join(home, ".config/alta/system.toml"), `target = "${TARGET}"\n`);
+    R = await import("../server/runtimes/index.mjs" as any);
+    ({ renderInput } = await import("../server/runtimes/render-input.mjs" as any));
+    guard = await import("../server/charts/guard.mjs" as any);
+    D = await import("../server/system/document.mjs" as any);
+    // On OpenClaw: the chart clock, its agent rendered with its label, its automation turned on by its part.
+    install("clock", 2, "openclaw");
+    await render("openclaw", "clock", "clock");
+    expect((await R.call("openclaw", "automation.set", { chart: "clock", agent: "clock", key: "clock-daily", state: "on", owner }, "apply", { log: () => {} })).ok).toBe(true);
+  });
+
+  it("synced: the agent and its automation as the release wants them; the parts' check read by the guard", async () => {
+    const d = await round();
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced", health: "healthy", wanted: "on", seen: "on" });
+    expect(obj("clock", "proof/part/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(release("clock")).toMatchObject({ sync: "synced" });
+    expect(release("clock").observedRevision).toBeUndefined();
+    expect(d.todo).toEqual([]);
+  });
+
+  it("an agent made by hand (no owner label) is outside any chart; the chart's own are not", async () => {
+    const d = await round();
+    expect(d.outside).toEqual(expect.arrayContaining([{ kind: "agent", id: "operator" }, { kind: "automation", id: "sunrise.daily" }]));
+    expect(d.outside.some((x: any) => x.id === "clock" || x.id === "clock-daily")).toBe(false);
+  });
+
+  it("a part's check fails: PartDrift, out of sync, and its step is a todo", async () => {
+    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ health: "degraded", reason: "ProofFails" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily", why: "PartDrift" }));
+    await round();
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+  });
+
+  it("an automation turned off by hand: ObjectModified, wanted on, seen off; its part is a todo that costs money", async () => {
+    cron(false);
+    await round();
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", wanted: "on", seen: "off" });
+    // A changed object is always asked (RFC 0004 §5b): a person puts it back.
+    expect(doc().todo).toContainEqual({ chart: "clock", step: "part-daily", title: { en: "Turn on clock-daily", fr: "Activer clock-daily" }, why: "ObjectModified", needs: "person" });
+    cron(true);
+  });
+
+  it("a release a revision ahead of its labels: observedRevision, progressing; the agent's label is a difference", async () => {
+    install("clock", 3, "openclaw");
+    await round();
+    expect(release("clock")).toMatchObject({ revision: 3, observedRevision: 2, sync: "out-of-sync", health: "progressing" });
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", message: "written for revision 2, not 3" });
+    install("clock", 2, "openclaw");
+    await round();
+    expect(release("clock").observedRevision).toBeUndefined();
+  });
+
+  it("an agent removed by hand in the runtime: out of sync and missing; its part is a todo", async () => {
+    const f = join(home, ".fake-openclaw-agents.json"), saved = readFileSync(f, "utf8"), n = JSON.parse(saved);
+    delete n.__added.clock; writeFileSync(f, JSON.stringify(n));
+    // The agent proof of its part fails as well: the check reads the runtime (the guard reads it through `check`).
+    await round(async (c: any) => ({ status: c.type === "agent" ? "fail" : "pass" }));
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing", wanted: true, seen: false });
+    // The part's check fails too: degraded comes before missing in the release's roll-up.
+    expect(release("clock")).toMatchObject({ sync: "out-of-sync", health: "degraded" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-clock", why: "ObjectMissing", needs: "person" }));
+    writeFileSync(f, saved);
+  });
+
+  it("the runtime cannot tell (a command fails): unknown, NotObserved, never synced", async () => {
+    process.env.FAKE_OPENCLAW_FAIL = "agents";
+    try { await round(); } finally { delete process.env.FAKE_OPENCLAW_FAIL; }
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "unknown", reason: "NotObserved" });
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced" });
+    expect(doc().outside.some((x: any) => x.kind === "agent")).toBe(false);
+  });
+
+  it("the refresh after a write reads the runtime now, not at the next round", async () => {
+    cron(false);
+    const { refreshSystem } = await import("../server/system/refresh.mjs" as any);
+    expect(await refreshSystem(now + 1000)).toMatchObject({ written: true });
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", seen: "off" });
+    cron(true);
+  });
+
+  it("on Hermes: the same comparison, files only; an unlabelled profile is outside", async () => {
+    const HH = join(home, ".hermes");
+    mkdirSync(join(HH, "hermes-agent"), { recursive: true });
+    writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: "0.23.6" }));
+    writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { default: "x", provider: "auto" } }));
+    mkdirSync(join(HH, "profiles", "mine"), { recursive: true });
+    writeFileSync(join(HH, "profiles", "mine", "config.yaml"), JSON.stringify({ model: { default: "x" } }));
+    install("hello", 1, "hermes");
+    await render("hermes", "hello", "hello");
+    await round();
+    expect(obj("hello", "agent/hello")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(doc().outside).toEqual(expect.arrayContaining([{ kind: "agent", id: "mine" }]));
+    rmSync(join(HH, "profiles", "hello"), { recursive: true, force: true });
+    await round(async (c: any) => ({ status: c.type === "agent" ? "fail" : "pass" }));
+    expect(obj("hello", "agent/hello")).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing" });
+  });
+});
