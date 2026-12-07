@@ -123,6 +123,7 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `ref` | text | `^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$` | yes |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 

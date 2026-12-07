@@ -148,7 +148,7 @@ RenderInput {
 }
 ```
 
-Quand le serveur ne peut pas le construire (le chart n'est pas installé, ou n'a pas cet agent), le verbe reçoit `{ chart, agent, error }` : la carte de plan dit pourquoi et `apply` refuse. Une étape `skill.install` n'envoie que `{ chart?, agent, skills }` ; l'adaptateur ne change rien d'autre.
+Quand le serveur ne peut pas le construire (le chart n'est pas installé, ou n'a pas cet agent), le verbe reçoit `{ chart, agent, error }` : la carte de plan dit pourquoi et `apply` refuse. Une étape `skill.install` n'envoie que `{ chart?, agent, skills, owner? }` ; l'adaptateur ne change rien d'autre. Quand une partie d'un chart installe la compétence, l'étape nomme le chart et le serveur ajoute son étiquette de propriétaire `{ chart, revision }`, que l'adaptateur écrit sur la compétence.
 
 Le `plan` d'un verbe qui écrit rend aussi `planIntegrity`, l'empreinte de la carte et de l'état réel dont elle vient ; un `apply` qui la reçoit ne change rien quand l'état a bougé depuis.
 

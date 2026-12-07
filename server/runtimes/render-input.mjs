@@ -6,6 +6,8 @@
 //   automationOwner(key)          → { chart, agent, owner } of the one installed chart whose automation has that key,
 //                                   or {}: the input of automation.set
 //   ownerLabel(release)           → the owner label of an installed chart's objects: { chart, revision }
+//   chartOwner(chart)             → the owner label of an installed chart, or undefined (not installed): what a skill
+//                                   install a chart's part runs carries (agent.render with `skills` only)
 //
 //   chart, agent     as asked
 //   owner            the owner label the adapter writes on the agent and its automations (alta-runtime §3.2): the
@@ -74,6 +76,13 @@ function execOf(exec) {
 
 /** The owner label of an installed chart's objects (alta-runtime §3.2): its id and the release's current revision. */
 export const ownerLabel = release => ({ chart: release.chart, revision: Number.isInteger(release.revision) && release.revision >= 1 ? release.revision : 1 });
+
+/** The owner label of an installed chart (alta-runtime §3.2), or undefined when it is not installed. */
+export function chartOwner(chart) {
+  if (typeof chart !== "string" || !CHART_ID.test(chart)) return undefined;
+  const c = installedChart(chart);
+  return c ? ownerLabel({ ...c.release, chart }) : undefined;
+}
 
 /** RenderInput for one agent of an installed chart, or { error } (no chart named, not installed, no such agent). */
 export function renderInput({ chart, agent } = {}) {

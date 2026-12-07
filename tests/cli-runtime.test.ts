@@ -206,7 +206,11 @@ describe("alta runtime test: the conformance charts", () => {
     const j = JSON.parse(r.stdout);
     const what = (j.results as { chart: string; what: string; ok: boolean }[]).map(x => `${x.chart} ${x.what}`);
     for (const w of ["- live detect", "hello hello: render apply", "hello hello: check agent", "hello hello: locate", "clock clock-daily: on", "clock clock-daily: off",
-      "drill caller: remove", "drill runner: check agent after"]) expect(what, w).toContain(w);
+      "drill caller: remove", "drill runner: check agent after",
+      // observe (alta-runtime §3.2) once each chart's agents are rendered: expect.json `observe.after`, with the label.
+      "hello observe conformance", "hello observe agent hello", "clock observe automation clock-daily", "drill observe agent caller", "drill observe agent runner",
+      "drill observe automation drill-daily"]) expect(what, w).toContain(w);
+    expect((j.results as { ok: boolean; what: string; detail: string }[]).filter(x => !x.ok)).toEqual([]);
     // What it installed went away: no release record left, the workspaces in the archive.
     expect(existsSync(join(home, ".local/state/alta/charts/hello/release.json"))).toBe(false);
     expect(existsSync(join(home, ".openclaw/workspace-hello"))).toBe(false);

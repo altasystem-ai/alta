@@ -147,7 +147,7 @@ RenderInput {
 }
 ```
 
-When the server cannot build it (the chart is not installed, or has no such agent), the verb gets `{ chart, agent, error }`: the plan card says why and `apply` refuses. A step `skill.install` sends `{ chart?, agent, skills }` only; the adapter changes nothing else.
+When the server cannot build it (the chart is not installed, or has no such agent), the verb gets `{ chart, agent, error }`: the plan card says why and `apply` refuses. A step `skill.install` sends `{ chart?, agent, skills, owner? }` only; the adapter changes nothing else. When a chart's part installs the skill, the step names the chart and the server adds its owner label `{ chart, revision }`, which the adapter writes on the skill.
 
 A writing verb's `plan` also returns `planIntegrity`, the digest of the card and the live state it was drawn from; an `apply` that gets it back changes nothing when the state moved since.
 
