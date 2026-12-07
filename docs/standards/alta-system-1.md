@@ -38,8 +38,8 @@ the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the tab
 reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
 `automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
 alive proof that names the part); a `Ready` part changes nothing.
-With `--demo`, the route serves the example document `examples/system/system.json`, its `at` set to the moment it is
-served, and reads nothing of the machine.
+With `--demo`, the route serves the demo document `content/demo/system.demo.json` (the demo world's charts), its
+`at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 
 ## 1. The document
 
