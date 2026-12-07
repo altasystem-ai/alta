@@ -185,7 +185,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const p = await alta("chart", "pin", "video-editor", "--reason", "keep it for the demo", "--server", base);
     expect(p.code, p.err).toBe(0);
     expect(release()).toMatchObject({ pinned: true, pinReason: "keep it for the demo" });
-    expect((await alta("status")).out).toMatch(/video-editor +1\.1\.0 +4 .*pinned: keep it for the demo/);
+    expect((await alta("status", "--history", "video-editor")).out).toMatch(/current revision; pinned: keep it for the demo/);
     const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
     expect(up.code).toBe(1);
     expect(up.err).toMatch(/video-editor skipped: pinned at 1\.1\.0 \(keep it for the demo\)/);

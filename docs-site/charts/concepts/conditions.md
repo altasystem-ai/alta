@@ -10,10 +10,12 @@ A part, a sign-in, a proof and a whole release all report their state with the s
 
 <!--@include: @/.generated/charts/conditions.en.txt-->
 
-The game shows the owner's words; `alta status` shows the state of each release of the machine:
+The game shows the owner's words. The machine's state document ([alta.system/1](/reference/advanced/specs/alta-system-1)) derives health from these states, next to sync (is what runs what was installed?); `alta status` prints it, per release, per object of one release, or what is left to do:
 
 ```sh [Terminal]
 alta status
+alta status morning-brief
+alta status --todo
 alta status --json
 ```
 

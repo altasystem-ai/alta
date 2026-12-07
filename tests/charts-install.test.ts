@@ -144,7 +144,7 @@ describe("the server installs a chart", () => {
       expect(inst.out).toMatch(/part-agent: /);
       expect(inst.out).toMatch(/ok {6}agent editor/);
       expect((await alta("install", "video-editor", "--server", base)).err).toMatch(/alta upgrade video-editor/);
-      expect((await alta("status")).out).toMatch(/video-editor +0\.2\.0 +1 /);
+      expect((await alta("status", "--history", "video-editor")).out).toMatch(/1 \* +0\.2\.0 /);
 
       const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
       expect(up.code, up.out + up.err).toBe(0);
@@ -155,7 +155,7 @@ describe("the server installs a chart", () => {
       const un = await alta("uninstall", "video-editor", "--server", base, "--yes");
       expect(un.code, un.out + un.err).toBe(0);
       expect(un.out).toMatch(/uninstalled, its record archived/);
-      expect((await alta("status")).out).not.toMatch(/video-editor/);
+      expect((await alta("status", "--history", "video-editor")).out).toMatch(/video-editor is not installed now/);
     } finally {
       for (const [k, v] of [["WORLD_TOKEN", was.token], ["WORLD_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }

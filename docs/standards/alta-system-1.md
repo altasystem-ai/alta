@@ -11,7 +11,8 @@ and is announced in the changelog.
 A chart and its release record say what is **wanted** on a machine. This document says what is **seen**: per
 installed chart and per object, on two axes, **sync** (does what is seen match what the release wants?) and
 **health** (does it work?), and what is left to do. There is one document per machine. The game, the Company app and
-the command line read it; an interface never computes a state, it shows the document's.
+the command line (`alta status`, which prints the document's `at` with it, and the document itself with `--json`) read
+it; an interface never computes a state, it shows the document's.
 
 It follows Argo CD for the two axes and their words, and Kubernetes for the state of an object (`status`, `reason`,
 `message`, a time) and for the observed revision (`observedGeneration`). It borrows no API per kind of object, no
@@ -22,6 +23,9 @@ The machine's server builds it from the release records, the guard's readings an
 ([alta-runtime-0.1](alta-runtime-0.1.md) §3.2). It never serves a document that `checkSystem` refuses.
 Each round of the guard loop ([alta-chart-0.1](alta-chart-0.1.md) §13) writes it to `~/.local/state/alta/system.json`,
 mode 600, atomically (`server/system/document.mjs`); nothing is written while the machine has no name (section 5).
+The server writes it again, from the guard's last state, when a release record changes (an install, an upgrade, a
+rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
+a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks.md), Routes).
 Until the runtime answers `observe`, agents, automations and skills are `sync: unknown` (`NotObserved`) and take
 their health from the alive proofs that name them.
 

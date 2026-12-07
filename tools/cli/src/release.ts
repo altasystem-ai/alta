@@ -2,7 +2,7 @@
 // and its revision, a repo.
 //
 //   alta template <dir>        what installing the chart does here (read only; `--renderer game`: what the game shows)
-//   alta status [<chart>]      the releases of this machine (read only)
+//   alta status [<chart>]      this machine's state document, alta.system/1, from its server (read only)
 //   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
 //   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
 //   alta upgrade <chart>       the same for a new revision of an installed release (its values kept)
@@ -16,7 +16,6 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
-import { CONDITION_STATES, worst, type Condition } from "../../../core/charts/conditions";
 import { chartToQuests, installability, networkLines } from "../../../core/charts/quests";
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
 import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
@@ -191,25 +190,93 @@ function statusHistory(id: string, o: { json?: boolean }, io: ChartIO): number {
   return 0;
 }
 
-/** `alta status [<chart>] [--history <chart>] [--json]`: the releases of this machine, read from their records. */
-export function status(id: string | undefined, o: { json?: boolean; history?: string }, io: ChartIO): number {
+// ------------------------------------------------------------------ alta status: the machine's alta.system/1 document
+
+/**
+ * The words of a status, a reason and a todo's need. One place: the words of RFC 0004 3b (core/system/titles.ts,
+ * statusWords and reasonWords, from content/copy) take their place here once they are on main; until then the
+ * status and reason words of the document are printed as they are.
+ */
+const statusWord = (_type: "sync" | "health", status: string) => status;
+const reasonWord = (reason: string) => reason;
+const NEEDS_WORDS: Readonly<Record<string, string>> = { person: "a person must act", money: "it costs money", data: "it touches data" };
+
+const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+/** How old the document is, in words: an old document is never shown as fresh. */
+export function ageWords(at: string, now = Date.now()): string {
+  const ms = now - Date.parse(at);
+  if (!Number.isFinite(ms)) return "at an unknown time";
+  if (ms < -60_000) return "in the future: this machine's clock differs";
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `${h} h ago`;
+  return `${Math.floor(h / 24)} days ago`;
+}
+
+/** Lines in columns, each as wide as its longest cell; the last column is not padded. */
+function columns(rows: string[][]): string[] {
+  const w = rows[0].map((_, i) => Math.max(...rows.map(r => (r[i] ?? "").length)));
+  return rows.map(r => r.map((c, i) => (i === r.length - 1 ? c : c.padEnd(w[i]))).join("  ").trimEnd());
+}
+
+/** What differs on an object, in one line: its reason, the compared field wanted and seen, its message. */
+function differs(o: Json): string {
+  const parts: string[] = [];
+  if (o.reason) parts.push(reasonWord(String(o.reason)));
+  if (o.wanted !== undefined || o.seen !== undefined) parts.push(`wanted ${o.wanted ?? "-"}, seen ${o.seen ?? "-"}`);
+  if (o.message) parts.push(String(o.message));
+  return parts.join("; ");
+}
+
+/** The lines of a document: one per release, or one per object of one release, or the todos. */
+export function systemLines(doc: Json, o: { chart?: string; todo?: boolean }, now = Date.now()): string[] {
+  const releases = (doc.releases ?? []) as Json[], todo = (doc.todo ?? []) as Json[], outside = (doc.outside ?? []) as Json[];
+  const head = `${doc.target}: read at ${utc(String(doc.at))} (${ageWords(String(doc.at), now)}); repairs: ${doc.repair}`;
+  if (o.todo) {
+    const list = todo.filter(t => !o.chart || t.chart === o.chart);
+    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY"], ...list.map(t => [String(t.chart), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`])]) : ["nothing to do"])];
+  }
+  const rev = (r: Json) => `${r.revision}${r.observedRevision ? ` (objects at ${r.observedRevision})` : ""}`;
+  if (o.chart) {
+    const r = releases.find(x => x.chart === o.chart)!;
+    const objects = (r.objects ?? []) as Json[];
+    return [head,
+      `${r.chart} ${r.version}, revision ${rev(r)}: ${statusWord("sync", r.sync)}, ${statusWord("health", r.health)}${r.pinned ? "; pinned" : ""}`,
+      ...(objects.length ? columns([["KIND", "OBJECT", "SYNC", "HEALTH", "SINCE", "WHAT DIFFERS"],
+        ...objects.map(x => [String(x.kind), en(x.title), x.sync ? statusWord("sync", x.sync) : "-", statusWord("health", x.health), utc(String(x.since)), differs(x)])]) : ["no object read yet"]),
+      ...(todo.some(t => t.chart === o.chart) ? [`${todo.filter(t => t.chart === o.chart).length} to do: alta status ${o.chart} --todo`] : [])];
+  }
+  return [head,
+    ...(releases.length ? columns([["CHART", "VERSION", "REV", "SYNC", "HEALTH", ""],
+      ...releases.map(r => [String(r.chart), String(r.version), rev(r), statusWord("sync", r.sync), statusWord("health", r.health), r.pinned ? "pinned" : ""])]) : ["no release on this machine"]),
+    ...(outside.length ? [`outside any chart: ${outside.map(x => `${x.name ?? x.id} (${x.kind})`).join(", ")}`] : []),
+    ...(todo.length ? [`${todo.length} to do: alta status --todo`] : [])];
+}
+
+/**
+ * `alta status [<chart>] [--todo] [--json] [--server <url>]`: this machine's alta.system/1 document, read from its
+ * server (GET /api/system), with the time it was computed. `--history <chart>`: each revision of a release, read from
+ * its records on this machine.
+ */
+export async function status(id: string | undefined, o: { json?: boolean; history?: string; todo?: boolean; server?: string }, io: ChartIO): Promise<number> {
   if (o.history !== undefined) {
-    if (id && id !== o.history) { io.err("usage: alta status --history <chart>"); return 2; }
+    if ((id && id !== o.history) || o.todo || o.server !== undefined) { io.err("usage: alta status --history <chart> [--json]"); return 2; }
     return statusHistory(o.history, o, io);
   }
-  const dir = stateDir();
-  const ids: string[] = existsSync(dir) ? readdirSync(dir).filter((x: string) => !id || x === id).sort() : [];
-  const rows = ids.flatMap((x: string): { chart: string; version: string; revision: number; installed: string; state: string; pinned?: string }[] => {
-    try {
-      const r = JSON.parse(readFileSync(join(dir, x, "release.json"), "utf8"));
-      const conds = Object.values(r.conditions ?? {}).filter(c => c && typeof c === "object" && (CONDITION_STATES as readonly unknown[]).includes((c as Condition).state)) as Condition[];
-      return [{ chart: x, version: String(r.version), revision: Number(r.revision ?? 1), installed: String(r.installedAt ?? ""), state: r.removing ? "uninstalling" : worst(conds, r.installedAt).state,
-        ...(r.pinned ? { pinned: String(r.pinReason ?? "") } : {}) }];
-    } catch { return []; }
-  });
-  if (id && !rows.length) { io.err(`no release of ${id} on this machine`); return 1; }
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.status/1", releases: rows }, null, 2)); return 0; }
-  io.out(rows.length ? [`${"CHART".padEnd(24)} ${"VERSION".padEnd(10)} ${"REVISION".padEnd(9)} STATE`, ...rows.map(r => `${r.chart.padEnd(24)} ${r.version.padEnd(10)} ${String(r.revision).padEnd(9)} ${r.state}${r.pinned !== undefined ? `  pinned: ${r.pinned}` : ""}`)].join("\n") : "no release on this machine");
+  if (id !== undefined && !CHART_ID.test(id)) { io.err(`${id}: not a chart id`); return 2; }
+  const s = server(o.server);
+  if (typeof s === "string") { io.err(s); return 2; }
+  let r: { status: number; body: Json };
+  try { r = await s.get("/api/system"); } catch { io.err(`no server answers at ${s.base}: start it, or pass --server`); return 1; }
+  if (r.status === 404 && r.body?.reason === "NoTarget") { io.err(`this machine has no name yet, so it has no state document: ${r.body.problem ?? "see ~/.config/alta/system.toml"}`); return 1; }
+  if (r.status === 404 && r.body?.reason === "NoDocument") { io.err("no state document for this machine yet: the next guard round writes it"); return 1; }
+  if (r.status !== 200) { io.err(`${s.base}: ${why(r.body)}`); return 1; }
+  const doc = r.body;
+  if (id && !((doc.releases ?? []) as Json[]).some(x => x.chart === id)) { io.err(`no release of ${id} on this machine`); return 1; }
+  if (o.json) { io.out(JSON.stringify(doc, null, 2)); return 0; }
+  io.out(systemLines(doc, { chart: id, todo: o.todo }).join("\n"));
   return 0;
 }
 

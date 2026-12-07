@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta status: the releases of this machine: version, revision, state and pin; --history: each revision of one release (read only)."
+description: "alta status: this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only)."
 ---
 
 
 # `alta status`
 
-The releases of this machine: version, revision, state and pin; --history: each revision of one release (read only).
+This machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only).
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ The releases of this machine: version, revision, state and pin; --history: each 
 <div class="alta-usage">
 
 ```text
-alta status [<chart>] [--history <chart>] [--json]
+alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--json]
 ```
 
 </div>
@@ -33,7 +33,7 @@ alta status [<chart>] [--history <chart>] [--json]
 
 | Nom | | Description |
 |---|---|---|
-| `chart` | *facultatif* | One release only. |
+| `chart` | *facultatif* | One release: one line per object, with what differs. |
 
 </div>
 
@@ -43,8 +43,10 @@ alta status [<chart>] [--history <chart>] [--json]
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
-| `--history` | *string* |  | Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. |
-| `--json` | *flag* |  | Print the releases (alta.status/1), or the history (alta.history/1) as JSON. |
+| `--todo` | *flag* |  | What is left to do: each todo's title, its reason and why it is not done by itself. |
+| `--history` | *string* |  | Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server. |
+| `--json` | *flag* |  | Print the state document as the server serves it (alta.system/1), or the history (alta.history/1) as JSON. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 
 </div>
 
@@ -75,9 +77,23 @@ alta status [<chart>] [--history <chart>] [--json]
 alta status
 ```
 
-```text [Sortie]
-no release on this machine
+<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
+
+<p class="alta-api-caption">One release, object by object</p>
+
+```sh [Terminal]
+alta status morning-brief
 ```
+
+<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
+
+<p class="alta-api-caption">What is left to do</p>
+
+```sh [Terminal]
+alta status --todo
+```
+
+<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
 
 <p class="alta-api-caption">The revisions of one release</p>
 
@@ -96,12 +112,7 @@ alta status --history morning-brief
 alta status --json
 ```
 
-```json [Sortie]
-{
-  "schema": "alta.status/1",
-  "releases": []
-}
-```
+<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
 
 </template>
 </ToolTabs>

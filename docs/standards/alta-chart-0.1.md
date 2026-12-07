@@ -1546,7 +1546,8 @@ alta upgrade <chart> [--values FILE] [--yes] [--replace-edited]
 alta rollback <chart> [<revision>] [--yes] [--replace-edited]   back to an earlier revision (default: the one before)
 alta chart pin <chart> --reason TEXT | unpin <chart>             keep a release at its version
 alta uninstall <chart> [--yes]
-alta status [<chart>] [--history <chart>] version, revision, condition and pin of the releases; or one's revisions
+alta status [<chart>] [--todo] [--json]  sync and health of the releases, or of one's objects; the todos (alta.system/1)
+alta status --history <chart>            the revisions of one release
 alta repo list | search [<words>]
 alta verify <dir|archive> [--key FILE | --repo NAME]   who signed these exact files, and the risk level (offline)
 alta attest <dir> --key FILE [--type publish|review]   for publishers: sign what you publish
