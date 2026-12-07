@@ -2050,6 +2050,12 @@ A repair kind that is not in the closed list.
 
 **Fix:** Map each Alta tool to the runtime's own unit or units (`"fs.read": "read_file"`), keep `always` to memory.use, todo.use, owner.ask, skills.read, and write `mcp` like `{server}__{tool}`.
 
+### `runtime.home` {#runtime-home}
+
+`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).
+
+**Fix:** Write `"home": "~/.<runtime>"`, and only if the runtime has named second installs, `"profile": { "home": "~/.<runtime>-{profile}", "env": "<RUNTIME>_PROFILE" }`.
+
 ### `runtime.unknown-key` {#runtime-unknown-key}
 
 A key the manifest does not have.

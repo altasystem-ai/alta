@@ -10,7 +10,7 @@ outline: [2,3]
 
 The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): the manifest of an adapter (`runtimes/<id>/runtime.json`), the closed list of capabilities a chart may ask of a runtime, and `checkRuntime`, the rules of a manifest (rule ids `runtime.*`). Pure: no disk, no network.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
 
 ## Exports
 
@@ -97,6 +97,10 @@ interface RuntimeManifest {
   repairs: string[];
   /** How it gives the Alta tools (alta-runtime §6): its own units for each, the inner tools it always gives, MCP names. */
   tools: ToolsBlock;
+  /** Where the runtime keeps its state on the machine (`~/` or absolute): its config, agents, workspaces (alta-runtime §2.3). */
+  home: string;
+  /** A named second install of the runtime on the same account, when the runtime has them (alta-runtime §2.3). */
+  profile?: RuntimeProfile;
   /** Folders where the runtime keeps the programs it installs (`~/` allowed). */
   bin?: string[];
   /** The hosts its installer reaches (https; one leading "*." allowed). */
@@ -108,15 +112,43 @@ interface RuntimeManifest {
 }
 ```
 
+### `RuntimeProfile` <Badge type="info" text="interface" />
+
+How a runtime keeps a named second install on the same account (alta-runtime §2.3): `home` is the home of a profile,
+with `{profile}` where its name goes (`~/.<runtime>-{profile}`); `env` the variable the runtime's program reads to
+select it (`<RUNTIME>_PROFILE`), set on every program the server starts.
+
+```ts
+interface RuntimeProfile { home: string; env?: string }
+```
+
+### `PROFILE_ID` <Badge type="info" text="const" />
+
+A profile's name (alta-runtime §2.3).
+
+```ts
+const PROFILE_ID = /^[a-z][a-z0-9-]{0,31}$/
+```
+
 ### `RuntimeProblem` <Badge type="info" text="interface" />
 
 ```ts
 interface RuntimeProblem { id: string; at: string; msg: string; level?: "warning" }
 ```
 
-### `extensionKey` <Badge type="info" text="const" />
+### `runtimeHome` <Badge type="info" text="function" />
 
-The key of a runtime's private block in a chart.
+The key of a runtime's private block in a chart. 
+
+Where the runtime keeps its state (alta-runtime §2.3), as the manifest writes it (`~/` not expanded): its `home`, or,
+with a profile, the profile's home with the name put in. Null when a profile is asked of a runtime that has none, or
+the name is malformed. Pure.
+
+```ts
+function runtimeHome(m: Pick<RuntimeManifest, "home" | "profile">, profile?: string): { home: string; profile?: string; env?: string } | null
+```
+
+### `extensionKey` <Badge type="info" text="const" />
 
 ```ts
 const extensionKey = (m: Pick<RuntimeManifest, "id" | "extension">) => …

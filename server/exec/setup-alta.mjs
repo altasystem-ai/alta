@@ -34,6 +34,7 @@ import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
 import { world } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
+import { engineEnv } from "../lib/alta-os.mjs";
 
 const N = await core("charts/needs.ts");
 
@@ -157,7 +158,7 @@ async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   const s = altaStep();
   if (!s || !s.cmd) return { status: "engine", exit: 2, steps: [], needs: [], missing: [], summary: {}, error: s ? `${s.missing} is missing` : "alta-step was not found" };
   return withAnswers(a, async file => {
-    const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin });
+    const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin, env: await engineEnv() });
     const j = lastJson(r.stdout);
     if (!j || j.schema !== "alta.step/1") {
       return { status: "engine", exit: r.code, steps: [], needs: [], missing: [], summary: {}, error: r.timedOut ? "the install took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-step exited ${r.code}`) };

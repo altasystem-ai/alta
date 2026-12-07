@@ -44,5 +44,6 @@
   "repairs": [],
   "tools": {
     "map": {}
-  }
+  },
+  "home": "~/.my-runtime"
 }

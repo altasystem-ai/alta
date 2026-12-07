@@ -372,11 +372,16 @@ const RUNTIME: Schema = obj({
     always: arr({ enum: TOOLS.filter(t => t.inner).map(t => t.id) }, { description: "The inner tools it gives every agent and cannot take away." }),
     mcp: str({ pattern: "\\{server\\}.*\\{tool\\}|\\{tool\\}.*\\{server\\}", description: "How it names an MCP tool, with {server} and {tool}, such as {server}__{tool}; absent, no MCP tool maps." }),
   }, ["map"], { additionalProperties: false, description: "How it gives the Alta tools, by its own units." }),
+  home: str({ pattern: "^(~/|/)", description: "Where the runtime keeps its state on the machine (`~/` or absolute), such as ~/.<runtime> (alta-runtime §2.3)." }),
+  profile: obj({
+    home: str({ pattern: "^(~/|/).*\\{profile\\}", description: "The home of a profile, with {profile} where its name goes, such as ~/.<runtime>-{profile}." }),
+    env: str({ pattern: "^[A-Z][A-Z0-9_]{1,63}$", description: "The variable the runtime's program reads to select a profile, such as <RUNTIME>_PROFILE." }),
+  }, ["home"], { additionalProperties: false, description: "A named second install of the runtime on the same account (alta-runtime §2.3); absent: the runtime has none." }),
   bin: arr(str({ pattern: "^(~/|/)" }), { description: "Folders where the runtime keeps the programs it installs (`~/` allowed)." }),
   installHosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" }), { description: "The hosts its installer reaches." }),
   settings: arr(str(), { description: "The runtime settings a step may change (`runtime.config-set`); never a credential." }),
   extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
-}, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools"], { additionalProperties: false });
+}, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home"], { additionalProperties: false });
 
 function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
