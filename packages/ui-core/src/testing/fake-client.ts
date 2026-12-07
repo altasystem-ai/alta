@@ -39,6 +39,7 @@ export const BASE_CARD: PlanCard = {
   duration: L("5 to 60 min", "5 à 60 min"),
   size: L("about 1 GB", "environ 1 Go"),
   body: L("Installs the tools the rest of the quest needs. macOS asks for your Mac password in its own window.", "Installe les outils dont le reste de la quête a besoin. macOS te demande le mot de passe de ton Mac dans sa propre fenêtre."),
+  notice: L("macOS asks for your password in its own window. This page never sees it.", "macOS te demande ton mot de passe dans sa propre fenêtre. Cette page ne le voit jamais."),
   command: "bash ~/.local/share/alta/install-alta-os.sh --base",
   writes: [L("/opt/homebrew and the tools it installs", "/opt/homebrew et les outils qu'il installe")],
   undo: { how: "none", text: L("Homebrew stays: other programs may use it.", "Homebrew reste : d'autres programmes peuvent s'en servir.") },

@@ -32,6 +32,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | Attribute | On | Values |
 |---|---|---|
 | `data-going` | the element | present or absent |
+| `data-density` | the element | `brief` |
 | `data-done` | `row` | present or absent |
 | `data-chip` | `chip` | `size`, `duration`, `resource` |
 
@@ -48,7 +49,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
 
 ## Slots
 
@@ -58,7 +59,7 @@ Children with `slot="…"` replace or add to these places.
 
 ## Draws inside itself
 
-[`<alta-agreement>`](/ui/components/agreement)
+[`<alta-agreement>`](/ui/components/agreement) · [`<alta-terminal>`](/ui/components/terminal)
 
 ## Style it
 

@@ -11,7 +11,7 @@ const L = (en: string, fr: string) => ({ en, fr });
 /** A Mac of 64 GB with a screen and a Terminal: every kind of sign-in is offered. */
 export const LOCAL_MAC: Host = { ...BIG_MAC, has: [...REF_HOSTS.local.has] };
 
-const CARDS: Record<string, PlanCard> = {
+export const CARDS: Record<string, PlanCard> = {
   base: BASE_CARD,
   machine: {
     title: L("Bring in OpenClaw and its tools", "Fais venir OpenClaw et ses outils"),
@@ -21,6 +21,8 @@ const CARDS: Record<string, PlanCard> = {
       { name: L("Its folders", "Ses dossiers"), what: L("in ~/Daemon", "dans ~/Daemon") },
     ],
     duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), progress: true, ways: ["page", "terminal"],
+    command: "openclaw setup --tools gh,jq,ripgrep --home ~/Daemon",
+    undo: { how: "auto", text: L("Any time, from Settings.", "Quand tu veux, depuis les réglages.") },
   },
   "connect-claude": {
     title: L("Let OpenClaw think with Claude", "Laisse OpenClaw penser avec Claude"),
@@ -41,8 +43,20 @@ const CARDS: Record<string, PlanCard> = {
   },
 };
 
-/** A fake client that knows each step of the quest: its card, its run, its sign-in, its proof. */
-export function questClient(o: { slow?: boolean } = {}): FakeClient {
+const HOLD_LOG = [
+  { at: "", msg: "$ openclaw setup --tools gh,jq,ripgrep --home ~/Daemon" },
+  { at: "", msg: "==> Fetching https://github.com/openclaw/openclaw/releases/latest" },
+  { at: "", msg: "OK    OpenClaw 2026.12.1" },
+  { at: "", msg: "==> gh auth status: token ghp_0123456789abcdefghijABCDEFGHIJ" },
+  { at: "", msg: "==> Installing Command line tools (gh, jq, ripgrep)" },
+  { at: "", msg: "OK    gh 2.71" },
+  { at: "", msg: "      jq 1.8 …" },
+];
+/**
+ * A fake client that knows each step of the quest: its card, its run, its sign-in, its proof. `run`: "hold" keeps a run
+ * going at 42 % (the chip, the parts), "fail" ends it on a download that could not reach the network (nothing changed).
+ */
+export function questClient(o: { slow?: boolean; run?: "hold" | "fail" } = {}): FakeClient {
   let planned = "";
   const runStep: Record<string, string> = {};
   const going = (id: string, p: number, label: string): RunView => ({ id, executor: "setup", state: "running", progress: { percent: p, label }, log: [{ at: "", msg: label }] });
@@ -62,6 +76,8 @@ export function questClient(o: { slow?: boolean } = {}): FakeClient {
         if (c.codes < 1) return live(n < 2 ? "link" : "code");
         return c.sinceCode <= 1 ? live("checking") : ok(id);
       }
+      if (o.run === "hold") return { id, executor: "setup", state: "running", progress: { percent: 42, label: "Installing Command line tools" }, log: HOLD_LOG };
+      if (o.run === "fail" && n >= 1) return { id, executor: "setup", state: "failed", log: [...HOLD_LOG, { at: "", msg: "curl: (6) Could not resolve host: github.com" }], result: { ok: false, changed: false, fails: [{ text: L("Couldn't download it: this Mac isn't reaching the internet.", "Téléchargement impossible : ce Mac n'atteint pas internet.")[new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en"] }], error: "curl: (6) Could not resolve host: github.com" } };
       if (n < 1 * k) return going(id, 10, "Starting");
       if (n < 2 * k) return going(id, 55, step === "base" ? "Installing Git and Python 3.13" : "Working");
       return ok(id);

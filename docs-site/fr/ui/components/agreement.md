@@ -30,6 +30,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 | Attribut | Sur | Valeurs |
 |---|---|---|
+| `data-density` | l'élément | `brief` |
 | `data-ask` | `ask` | `capability`, `permission`, `signin`, `service`, `repair` |
 | `data-new` | `ask` | présent ou absent |
 

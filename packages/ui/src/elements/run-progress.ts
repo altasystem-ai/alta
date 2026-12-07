@@ -3,8 +3,11 @@
 // the run, the proof is read (`proving`), and `done` comes from it.
 import { reportLine } from "../../../../core/runs/card";
 import { isAllowedLink } from "../../../../core/runs/signin";
-import { activity, activityPhrase, canUndo, failLines, progressState, type ProgressState, type RunS, type StringKey } from "../../../ui-core/src/index";
+import { cardText } from "../../../../core/runs/card";
+import { activity, activityPhrase, canUndo, failLines, progressState, runGlance, type ProgressState, type RunS, type StringKey } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+
+interface AltaElementLike { requestRender?(): void }
 
 const SAY: Record<ProgressState, StringKey> = {
   idle: "run.idle", starting: "run.starting", running: "run.running", waiting: "run.waiting", stopping: "run.stopping",
@@ -14,8 +17,10 @@ const SAY: Record<ProgressState, StringKey> = {
 
 export class AltaRunProgress extends AltaElement {
   static component = "run-progress";
-  static get observedAttributes() { return ["lang", "log", "what"]; }
+  static get observedAttributes() { return ["lang", "log", "what", "density"]; }
   private logOpen = false;
+  /** When this run was first seen going (for the minutes left). */
+  private started?: number;
   private last?: ProgressState;
   private spoken = 0;
 
@@ -27,6 +32,9 @@ export class AltaRunProgress extends AltaElement {
     const state: ProgressState = s ? progressState(s) : "idle";
     this.setState(state);
     const r = s?.run;
+    if (state === "running" || state === "waiting" || state === "starting") this.started ??= Date.now();
+    else if (state === "idle") this.started = undefined;
+    if (this.getAttribute("density") === "brief") { this.renderBrief(s, state); return; }
     if (state !== this.last) {
       if (r) this.emit("alta-run-state", { id: r.id, state });
       if (state === "done" && r) this.emit("alta-run-done", { id: r.id });
@@ -182,5 +190,154 @@ export class AltaRunProgress extends AltaElement {
     const bottom = this.node("bottom", "div");
     this.kids(bottom, [foot.childElementCount ? foot : null, toggle]);
     this.root([head, going || state === "proving" ? bar : null, live, waiting, fail, needs, note, bottom.childElementCount ? bottom : null, log, status]);
+  }
+
+  /** Since the run was first seen going. */
+  get elapsedMs(): number { return this.started ? Date.now() - this.started : 0; }
+
+  /**
+   * The brief progress (the panel on demand): the bar, the minutes left and the percentage, the run's parts (done,
+   * now, to do), a line that says the panel may be closed, the log folded as a terminal. A failure: one sentence,
+   * "Nothing was changed." when the run says so, Try again, and what the program said, folded.
+   */
+  private renderBrief(s: RunS | undefined, state: ProgressState) {
+    this.data("density", "brief");
+    const r = s?.run, lang = this.langOf;
+    if (state !== this.last) {
+      if (r) this.emit("alta-run-state", { id: r.id, state });
+      if (state === "done" && r) this.emit("alta-run-done", { id: r.id });
+      if (state === "failed" && r) this.emit("alta-run-failed", { id: r.id, reasons: [s?.job ? "reason.JobFailed" : "reason.ApplyFailed"] });
+      this.last = state;
+    }
+    const going = state === "starting" || state === "running" || state === "waiting" || state === "stopping";
+    const g = runGlance(s, this.elapsedMs, lang);
+    const known = typeof g.percent === "number" && state !== "starting";
+    this.data("progress", going || state === "proving" ? (known ? "known" : "unknown") : null);
+    this.data("job", s?.job ? true : null);
+
+    // What it says now: a waiting state in its words, else the known activity, else the state's sentence.
+    const phrase = state === "running" ? activityPhrase(r) : null;
+    const said = state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
+      : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
+      : phrase ? this.t(phrase.key, phrase.vars) : state === "running" && s?.job ? this.t("run.job")
+      : (state === "running" && g.line) || this.t(SAY[state]);
+    const status = this.node("status", "span", null, { role: "status", "aria-live": "polite" });
+    this.data("sr", true, status);
+    const now = Date.now();
+    if (now - this.spoken > 4000 || !going) { this.text(status, said); this.spoken = now; }
+
+    let bar: HTMLElement | null = null, meta: HTMLElement | null = null, parts: HTMLElement | null = null, line: HTMLElement | null = null;
+    if (going || state === "proving") {
+      bar = this.node("bar", "div", "bar", { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" });
+      const fill = this.node("bar-fill", "span");
+      this.kids(bar, [fill]);
+      const shown = state === "proving" ? 100 : known ? g.percent! : 0;
+      fill.style.setProperty("--aui-progress", `${shown}%`);
+      this.attr(bar, "aria-valuenow", known ? String(Math.round(shown)) : null);
+      this.attr(bar, "aria-valuetext", said);
+      this.attr(bar, "aria-label", this.getAttribute("what") ?? said);
+      meta = this.node("meta", "div", "meta");
+      const left = this.node("left", "span", "left");
+      const m = g.minutes;
+      const card = s?.plan?.card;
+      this.text(left, state === "proving" ? this.t("run.proving") : m === undefined ? (card?.duration ? cardText(card.duration, lang) : said) : m < 1 ? this.t("run.leftSoon") : m === 1 ? this.t("run.leftOne") : this.t("run.left", { n: m }));
+      const pct = known && going ? this.node("percent", "span", "percent", { "aria-hidden": "true" }) : null;
+      if (pct) this.text(pct, this.t("run.percent", { n: Math.round(g.percent!) }));
+      this.kids(meta, [left, pct]);
+      if (g.parts.length) {
+        parts = this.node("parts", "ul", "parts", { "aria-label": this.t("run.parts") });
+        const keep = new Set<string>();
+        this.kids(parts, g.parts.map((p, i) => {
+          const k = `pt${i}`; keep.add(k); keep.add(`${k}w`);
+          const li = this.node(k, "li", "part");
+          li.dataset.state = p.state;
+          const w = this.node(`${k}w`, "span", null, { "data-sr": "" });
+          this.text(w, `, ${this.t(`run.part.${p.state}` as StringKey)}`);
+          li.textContent = "";
+          li.append(document.createTextNode(p.name), w);
+          return li;
+        }));
+        this.forget("pt", keep);
+      }
+      // A waiting state, a known activity or a job says itself in words (the parts cannot).
+      if (!g.parts.length || state === "waiting" || phrase || s?.job) { line = this.node("line", "p"); this.text(line, said); }
+    }
+
+    // The sign-in link and code a run may show (llm.signin), as in the full view.
+    let live: HTMLElement | null = null;
+    const lv = going ? r?.live : undefined;
+    if (lv && lv.phase !== "starting" && lv.phase !== "checking") {
+      const hosts = s?.plan?.card.signin?.hosts ?? [];
+      const url = lv.url && isAllowedLink(lv.url, hosts) ? lv.url : undefined;
+      if (url) {
+        live = this.node("live", "div", "live");
+        const a = this.node("live-link", "a", "link") as HTMLAnchorElement;
+        if (a.href !== url) a.href = url;
+        a.target = "_blank"; a.rel = "noopener noreferrer";
+        this.data("variant", "primary", a);
+        this.text(a, this.t("signin.link.open", { host: lv.host ?? new URL(url).hostname }));
+        this.kids(live, [a]);
+      }
+    }
+    let waiting: HTMLElement | null = null;
+    if (state === "waiting" && s?.wait === "dialog") {
+      waiting = this.node("waiting", "div");
+      const show = this.button("show", "show", () => { this.emit("alta-show-dialog"); this.clientOf?.showWaiting().catch(() => {}); });
+      this.data("variant", "quiet", show);
+      this.text(show, this.t("run.waiting.show"));
+      this.kids(waiting, [show]);
+    }
+    let hint: HTMLElement | null = null;
+    if (going) { hint = this.node("close-hint", "p", "close-hint"); this.text(hint, this.t("run.closeHint")); }
+
+    // A failure: one sentence, whether anything changed, Try again; the program's own words folded.
+    let fail: HTMLElement | null = null, nothing: HTMLElement | null = null;
+    if (state === "failed") {
+      fail = this.node("fail", "p", "fail", { role: "alert" });
+      this.text(fail, failLines(r)[0] ?? this.t("run.failed"));
+      if (r?.result?.changed === false) { nothing = this.node("nothing", "p", "nothing"); this.text(nothing, this.t("run.nothingChanged")); }
+    } else if (state === "cancelled" || state === "undone" || state === "done") { line = this.node("line", "p"); this.text(line, said); }
+
+    const after: HTMLElement[] = [];
+    if (state === "failed" || state === "cancelled" || state === "undone") {
+      const t = this.button("retry", "retry", () => { this.emit("alta-retry"); this.storeOf?.send({ type: "retry" }); });
+      this.data("variant", state === "failed" ? "primary" : "quiet", t); this.text(t, this.t("run.retry")); after.push(t);
+    }
+    if ((state === "done" || state === "proving") && s && canUndo(s)) {
+      const u = this.button("undo", "undo", () => { if (this.emit("alta-undo", { id: this.run?.run?.id }, true)) this.storeOf?.send({ type: "undo" }); });
+      this.data("variant", "link", u); this.text(u, this.t("run.undo")); after.push(u);
+    }
+    if (going) {
+      const stop = this.button("stop", "stop", () => { if (this.emit("alta-cancel", { id: this.run?.run?.id }, true)) this.storeOf?.send({ type: "stop" }); });
+      this.data("variant", "link", stop);
+      const what = this.getAttribute("what");
+      this.text(stop, state === "stopping" ? this.t("run.stopping") : this.t("run.stop"));
+      this.attr(stop, "aria-label", what ? this.t("run.stopNamed", { what }) : null);
+      this.attr(stop, "aria-disabled", state === "stopping" ? "true" : null);
+      after.push(stop);
+    }
+    const foot = this.node("foot", "div");
+    this.kids(foot, after);
+
+    // The log, folded: a terminal with the command and the output as it arrives.
+    let toggle: HTMLButtonElement | null = null, term: HTMLElement | null = null;
+    const hasLog = !!(r?.log?.length) || state === "failed" || going;
+    if (this.getAttribute("log") !== "none" && r && hasLog && state !== "done") {
+      toggle = this.button("log-toggle", "log-toggle", () => { this.logOpen = !this.logOpen; this.requestRender(); });
+      const product = s?.plan?.card.signin?.product;
+      this.text(toggle, state === "failed" ? (product ? this.t("run.saidNamed", { name: product }) : this.t("run.said")) : this.t("run.showLog"));
+      term = this.custom("terminal", "alta-terminal", "terminal") as HTMLElement & { lines?: unknown };
+      term.id = `${this.uid}-log`;
+      // What the program said: its log, and its error when it ended on one.
+      // A failure's own message ends the output, unless the log already ends with it.
+      const log = r.log ?? [], said = state === "failed" && r.result?.error ? String(r.result.error).split("\n").filter(Boolean) : [];
+      const tail = log.slice(-said.length).map(l => l.msg).join("\n");
+      (term as { lines?: unknown }).lines = said.length && tail !== said.join("\n") ? [...log, ...said.map(msg => ({ msg }))] : undefined;
+      (term as AltaElementLike).requestRender?.();
+      this.attr(toggle, "aria-expanded", String(this.logOpen));
+      this.attr(toggle, "aria-controls", term.id);
+      term.hidden = !this.logOpen;
+    }
+    this.root([bar, meta, parts, line, live, waiting, fail, nothing, foot.childElementCount ? foot : null, hint, toggle, term, status]);
   }
 }

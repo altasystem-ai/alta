@@ -1,17 +1,21 @@
 // <alta-choice-group>: one answer among a few, as cards (docs/ui/COMPONENTS.md §9). A choice this machine cannot take
 // stays visible and reachable by keyboard, greyed with a lock mark and its reason in a sentence. A radio group: one
 // tab stop, arrows move, Space or Enter picks; the pick settles after a short pause (`pick`), then `alta-picked`.
+// Density `brief` (the panel on demand): one row per choice, the choice is marked and "Continue" settles it.
 import type { Choice } from "../../../../core/quests/standard";
 import { choiceRows, duration, groupState, textOf, type ChoiceRow } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 export class AltaChoiceGroup extends AltaElement {
   static component = "choice-group";
-  static get observedAttributes() { return ["lang", "value", "label", "columns", "locked"]; }
+  static get observedAttributes() { return ["lang", "value", "label", "columns", "locked", "density"]; }
   choices: Choice[] = [];
   private picking?: string;
   private rows: ChoiceRow[] = [];
   private focusId?: string;
+  /** Brief: the choice marked, not yet settled by "Continue". */
+  private marked?: string;
+  get brief(): boolean { return this.getAttribute("density") === "brief"; }
 
   get value(): string | undefined { return this.getAttribute("value") ?? undefined; }
   set value(v: string | undefined) { if (v) this.setAttribute("value", v); else this.removeAttribute("value"); }
@@ -19,11 +23,15 @@ export class AltaChoiceGroup extends AltaElement {
   protected render() {
     const lang = this.langOf;
     const locked = this.hasAttribute("locked");
-    const value = this.picking ?? this.value;
+    const brief = this.brief;
+    this.data("density", brief ? "brief" : null);
+    // Brief: the recommended one is marked first, else the answer already given.
+    if (brief && this.marked === undefined) this.marked = this.value ?? (this.choices.find(c => c.recommended)?.id);
+    const value = brief ? this.marked : this.picking ?? this.value;
     this.rows = choiceRows(this.choices, this.hostOf, value, locked);
     this.setState(groupState(value, { locked, picking: !!this.picking }));
     const cols = this.getAttribute("columns");
-    this.data("columns", cols && ["1", "2", "3"].includes(cols) ? cols : String(Math.min(this.rows.length, 3) || 1));
+    this.data("columns", brief ? "1" : cols && ["1", "2", "3"].includes(cols) ? cols : String(Math.min(this.rows.length, 3) || 1));
 
     const group = this.node("group", "div", "group", { role: "radiogroup" });
     const label = this.getAttribute("label");
@@ -63,7 +71,27 @@ export class AltaChoiceGroup extends AltaElement {
     }
     let note: HTMLElement | null = null;
     if (locked && value) { note = this.node("locked-note", "p", "note"); this.text(note, this.t("choice.locked")); }
-    this.root([group, note]);
+    let go: HTMLButtonElement | null = null;
+    if (brief && !locked) {
+      go = this.button("continue", "continue", () => this.settle());
+      this.data("variant", "primary", go);
+      this.text(go, this.t("panel.continue"));
+      const ok = !!this.marked && this.rows.some(r => r.choice.id === this.marked && r.state !== "off");
+      this.attr(go, "aria-disabled", ok && !this.picking ? null : "true");
+    }
+    this.root([group, note, go]);
+  }
+
+  /** Brief: "Continue" settles the marked choice (the page may veto it, as a pick). */
+  private settle() {
+    const id = this.marked;
+    const r = this.rows.find(x => x.choice.id === id);
+    if (!id || !r || r.state === "off" || this.picking) return;
+    if (!this.emit("alta-pick", { id }, true)) return;
+    this.picking = id;
+    this.value = id;
+    this.picking = undefined;
+    this.emit("alta-picked", { id });
   }
 
   private onKey(e: KeyboardEvent) {
@@ -84,6 +112,7 @@ export class AltaChoiceGroup extends AltaElement {
     const r = this.rows.find(x => x.choice.id === id);
     if (!r) return;
     if (r.state === "off") { this.emit("alta-choice-off", { id, reason: r.off }); return; }
+    if (this.brief) { if (!this.hasAttribute("locked")) { this.marked = id; this.focusId = id; this.requestRender(); } return; }
     if (this.hasAttribute("locked") || this.value === id || this.picking) return;
     if (!this.emit("alta-pick", { id }, true)) return;
     this.picking = id;

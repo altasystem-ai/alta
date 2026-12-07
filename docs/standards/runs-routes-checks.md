@@ -386,6 +386,7 @@ list and the chips first; everything else folds under "Details".
 | `body` | Text | what happens in a few sentences (under "Details" when the card has `items`) |
 | `command` | string | the exact command (under "Details") |
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
+| `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
 | `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
@@ -404,7 +405,9 @@ log is folded under "Details". A failed `setup.alta-apply` gives its engine FAIL
 in `result.fails` (`{ kind, where, text }`, the engine's English) and its `needs`: the page says the first one in a
 sentence, the next three below, the rest under "Details", and each need's words. For any other executor,
 `failReasons` takes the FAIL lines of the run's log and error (terminal colours stripped): `setup.base` logs its
-installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the page says it as the reason.
+installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the page says it as the reason. A failed
+result may say `changed: false` when the run stopped before writing anything: the page then adds "Nothing was
+changed." under the reason (never said without it).
 
 The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`text` in English and French), and
 `progress: true` when the executor reports one. When the probe says the program is not installed, the card gains

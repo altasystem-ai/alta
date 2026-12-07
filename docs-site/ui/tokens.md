@@ -161,7 +161,15 @@ Every `--aui-*` custom property and its neutral default. A theme (`galaxy`, `alt
 | `--aui-rail-width` | `400px` |
 | `--aui-rail-width-wide` | `min(720px, 50vw)` |
 | `--aui-rail-pad` | `var(--aui-space-6)` |
+| `--aui-terminal-bg` | `var(--aui-color-surface-2)` |
+| `--aui-terminal-ink` | `var(--aui-color-ink)` |
+| `--aui-terminal-soft` | `var(--aui-color-ink-soft)` |
+| `--aui-terminal-line` | `var(--aui-color-line)` |
+| `--aui-terminal-prompt` | `var(--aui-color-muted)` |
+| `--aui-qr-bg` | `#ffffff` |
+| `--aui-qr-ink` | `#000000` |
 | `--aui-seal-bg` | `var(--aui-color-ok)` |
 | `--aui-seal-ink` | `var(--aui-color-surface)` |
 | `--aui-choice-radius` | `var(--aui-radius-lg)` |
 | `--aui-bubble-radius` | `var(--aui-radius-lg)` |
+| `--aui-seal-ms` | `2500ms` |

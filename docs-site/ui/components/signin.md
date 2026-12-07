@@ -41,6 +41,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-block` | the element | `screen`, `missing`, `first`, `card` |
 | `data-state` | `kind` | `picked` |
 | `data-index` | `kind` | any |
+| `data-density` | the element | `brief` |
 
 ## Events
 
@@ -56,7 +57,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again`
+`why` · `tool` · `title` · `product` · `kind-switch` · `kind` · `lead` · `link-row` · `link` · `link-host` · `device` · `code` · `copy` · `code-form` · `code-row` · `code-field` · `submit` · `problem` · `timer` · `foot` · `stop` · `email` · `terminal` · `show-window` · `alternative` · `progress` · `proof` · `plan` · `agreement` · `note` · `again` · `waiting-you` · `phone-toggle` · `phone` · `qr` · `phone-lead`
 
 ## Slots
 

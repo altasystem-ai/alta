@@ -10,6 +10,7 @@ import { SECTIONS, liveStep, secretStep, type Section } from "./kitchen";
 import { signinLive } from "./signin";
 import { wholeQuest } from "./whole";
 import { railPage } from "./rail";
+import { panelPage } from "./panel";
 import { journeyEl } from "./journey";
 export { h };
 
@@ -86,6 +87,8 @@ export const PAGES: Record<string, Mount> = {
   },
   /** The approved rail mock, rebuilt from the components (the owner's review page). */
   rail: railPage,
+  /** The panel on demand: the guide talks, the panel opens when a step needs the person. */
+  panel: panelPage,
   /** Swatches, the type scale, radii and the motion patterns, played on demand. */
   tokens(provider, p) {
     const s = stage(provider);
