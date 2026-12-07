@@ -1,0 +1,119 @@
+{
+  "format": "alta.system/1",
+  "at": "2026-12-07T13:40:00Z",
+  "target": "mac-mini",
+  "repair": "auto",
+  "releases": [
+    {
+      "chart": "morning-brief",
+      "version": "0.4.0",
+      "revision": 2,
+      "target": "mac-mini",
+      "sync": "out-of-sync",
+      "health": "degraded",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "mac-mini/morning-brief/agent/brief",
+          "title": { "en": "Brief", "fr": "Brief" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-01T08:00:00Z",
+          "readAt": "2026-12-07T13:40:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "mac-mini/morning-brief/automation/morning-brief",
+          "title": { "en": "Morning brief", "fr": "Point du matin" },
+          "sync": "out-of-sync",
+          "health": "healthy",
+          "reason": "ObjectModified",
+          "message": "turned off in the runtime",
+          "since": "2026-12-07T09:12:00Z",
+          "wanted": "on",
+          "seen": "off",
+          "lastRun": { "at": "2026-12-07T07:30:04Z", "ok": true },
+          "readAt": "2026-12-07T13:40:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "mac-mini/morning-brief/connection/mind",
+          "title": { "en": "Its mind", "fr": "Son esprit" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-01T08:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "mac-mini/morning-brief/connection/channel",
+          "title": { "en": "Its chat channel", "fr": "Son canal de discussion" },
+          "sync": "synced",
+          "health": "degraded",
+          "reason": "SigninMissing",
+          "message": "token refused",
+          "since": "2026-12-07T11:35:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/morning-brief/proof/installed/1",
+          "title": { "en": "The agent exists", "fr": "L'agent existe" },
+          "health": "healthy",
+          "since": "2026-12-01T08:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/morning-brief/proof/ready/1",
+          "title": { "en": "The chat channel is connected", "fr": "Le canal de discussion est connecté" },
+          "health": "degraded",
+          "reason": "SigninMissing",
+          "since": "2026-12-07T11:35:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/morning-brief/proof/alive/ran",
+          "title": { "en": "The brief ran in the last 26 h", "fr": "Le point a tourné dans les dernières 26 h" },
+          "health": "healthy",
+          "since": "2026-12-01T08:00:00Z",
+          "readAt": "2026-12-07T13:00:00Z",
+          "repairs": ["rerun"]
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/morning-brief/proof/part/agent",
+          "title": { "en": "The agent is as installed", "fr": "L'agent est tel qu'installé" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-01T08:00:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/morning-brief/proof/part/schedule",
+          "title": { "en": "The schedule is as installed", "fr": "L'horaire est tel qu'installé" },
+          "sync": "out-of-sync",
+          "health": "healthy",
+          "reason": "PartDrift",
+          "since": "2026-12-07T09:12:00Z"
+        }
+      ]
+    }
+  ],
+  "outside": [
+    { "kind": "agent", "id": "helper", "name": "Helper" }
+  ],
+  "todo": [
+    {
+      "chart": "morning-brief",
+      "step": "signin-need-telegram",
+      "title": { "en": "Reconnect Telegram", "fr": "Rebrancher Telegram" },
+      "why": "SigninMissing",
+      "needs": "person"
+    },
+    {
+      "chart": "morning-brief",
+      "step": "part-schedule",
+      "title": { "en": "Turn the morning brief back on", "fr": "Rallumer le point du matin" },
+      "why": "ObjectModified",
+      "needs": "person"
+    }
+  ]
+}

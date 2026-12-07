@@ -2056,5 +2056,41 @@
   "standard": "chart",
   "summary": "A key the manifest does not have.",
   "anchor": "runtime-unknown-key"
+ },
+ {
+  "id": "system.format",
+  "standard": "system",
+  "summary": "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.",
+  "anchor": "system-format"
+ },
+ {
+  "id": "system.key",
+  "standard": "system",
+  "summary": "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.",
+  "anchor": "system-key"
+ },
+ {
+  "id": "system.status",
+  "standard": "system",
+  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.",
+  "anchor": "system-status"
+ },
+ {
+  "id": "system.id",
+  "standard": "system",
+  "summary": "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.",
+  "anchor": "system-id"
+ },
+ {
+  "id": "system.todo-step",
+  "standard": "system",
+  "summary": "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.",
+  "anchor": "system-todo-step"
+ },
+ {
+  "id": "system.diff",
+  "standard": "system",
+  "summary": "A `synced` object whose `wanted` and `seen` differ.",
+  "anchor": "system-diff"
  }
 ]
