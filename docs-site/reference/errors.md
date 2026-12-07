@@ -1714,6 +1714,12 @@ An alive proof names a repair the chart does not have.
 
 **Fix:** Declare the repair in `repairs`, or fix the id.
 
+### `repair.class` {#repair-class}
+
+In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: "auto"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.
+
+**Fix:** Give the kind the class `person`.
+
 ### `catalog.schema` {#catalog-schema}
 
 A catalog must say `alta.catalog/0.2`.

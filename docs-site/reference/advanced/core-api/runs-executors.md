@@ -284,10 +284,14 @@ const paramRequired = (s: ParamSpec) => …
 Coherence of the table itself (tested on EXECUTORS; a row that breaks it never ships): a card-less executor writes
 nothing; a sound recorder runs only where there is audio, never hosted; the "page" way of a secret exists exactly
 when an argument is a `secret`; `installs` names a known package, workflow or argument; an executor that reports
-progress declares its phases (and only it), each list with unique ids and a title in English and French.
+progress declares its phases (and only it), each list with unique ids and a title in English and French. And the
+rule `repair.class` on the repair kinds (core/charts/repairs.ts): every kind has a class; a `safe` kind runs an
+executor of this table marked `repair: "auto"` that takes no secret, never pays or widens (`pay`, `forge`) and never
+removes (`undo: "archive"`); only a `safe` kind may be granted. The kinds are checked against the whole table by
+default, and against a partial list only when given.
 
 ```ts
-function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS): string[]
+function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS, kinds: readonly RepairKindInfo[] = list === EXECUTORS ? REPAIR_KINDS : []): string[]
 ```
 
 ### export … <Badge type="info" text="re-export" />

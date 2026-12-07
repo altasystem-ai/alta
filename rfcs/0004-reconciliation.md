@@ -9,7 +9,7 @@
 
 ## Decided and proposed
 
-The owner decided the points D1 to D10 below on 2026-12-07 (times in UTC, his words quoted). **Everything else in
+The owner decided the points D1 to D12 below on 2026-12-07 (times in UTC, his words quoted). **Everything else in
 this RFC is a proposal of its authors**: the exact field names, lists and numbers. Each section title says which
 it is. The points the review of the draft settled are marked **authors' choices (reviewed)**: they are not the
 owner's decisions, and are listed at the end of "Open questions".
@@ -26,6 +26,8 @@ owner's decisions, and are listed at the end of "Open questions".
 | D8 | **The World map in its present form (`alta.map/1`) is removed and rebuilt on the document**, after the onboarding work under way is out. « Je valide tout ça » (13:27 UTC) | **Decided** |
 | D9 | **What runs outside any chart** is shown in the Company app's System view and not in World; it is never repaired nor deleted. « Ok je valide, oui dans Company non dans World » (13:28 UTC) | **Decided** |
 | D10 | **At the end, the specifications are published to `agent-charts`, and the docs and the command line are updated.** « yes a la fin tu publie dans agent-charts, tu met a jour la doc, le cli etc » (13:28 UTC). That each lot updates the docs and the command line as it goes is the authors' reading | **Decided** |
+| D11 | **The installer turns automatic repair on.** It writes `allow_repair = true` on the owner's machine and in a hosted world; this replaces the rule of 5 December ("every box is unticked") for the `safe` class. « je valide » (13:40 UTC, answering this choice put to him) | **Decided** |
+| D12 | **How the owner is told.** Every repair is visible at once in the game and the Company app; on the external channel, an immediate message only when a person must act or the guard gives up or pauses, and one daily summary of the repairs that succeeded. « je valide » (13:40 UTC, answering this choice put to him) | **Decided** |
 | P | The exact fields of the document, of `observe` and of the label; how each axis is computed; where the policy is written; a part's `ask`; the safety classes; the stop after N failures; `todo`; readable titles; the multi-machine reserves; the rules; the split into pull requests | **Proposed** |
 
 ## Problem
@@ -301,7 +303,7 @@ The list "what can never run under a grant" of §13 is unchanged and holds under
 class is `safe`, **or** the owner gave a standing grant for it (today's rule). The consent step says it in one
 block per chart ("Fixed without asking, and reported: …", section "How it is shown"). The machine switch
 (`--allow-repair`, `allow_repair = true` in `system.toml`) is written by the installer, on the owner's machine
-and in a hosted world alike (authors' choice, reviewed: the direct consequence of D4 and D7, `auto` everywhere);
+and in a hosted world alike (D11, decided: the direct consequence of D4 and D7, `auto` everywhere);
 `paused` stays the one button that stops every automatic repair at once. This replaces the rule of 5 December
 ("every box is unticked", "the installer never writes it") for the `safe` class.
 
@@ -327,7 +329,7 @@ New values of `result`: `todo` (a todo was opened, with its `step`), `told` (the
 sync repair is a line with `kind: "part.reapply"` and its `object`. Still no value, no argument beyond the declared
 ones, no output of a program.
 
-*h. How the person is told* (authors' choice, reviewed). One record, the journal line; the same facts everywhere:
+*h. How the person is told* (D12, decided). One record, the journal line; the same facts everywhere:
 
 | Where | What | When |
 |---|---|---|
@@ -635,7 +637,7 @@ examples) are published to `agent-charts` (lot 5e).
 
 ## Open questions
 
-None. The owner answered the five questions put to him (D5 to D9).
+None. The owner answered the questions put to him (D5 to D9, D11, D12).
 
 **Authors' choices (reviewed).** Settled by the review of the draft, not by the owner; each can be reopened:
 
@@ -643,9 +645,6 @@ None. The owner answered the five questions put to him (D5 to D9).
 - The stop keeps today's numbers: 3 attempts per repair and per incident, 3 incidents of a proof in 24 h, 10
   automatic runs in 24 h (section 5e).
 - A changed object (`ObjectModified`) is always asked, never put back by itself (sections 5b and 6).
-- The installer writes `allow_repair = true`, for hosted worlds too: the consequence of D4 and D7 (section 5c).
-- Every repair is always visible in the game and the Company app; the external channel gets an immediate message
-  only when a person must act or the guard stops, and one daily summary of what succeeded (section 5h).
 - Health has `unknown` as a fifth value (section 2).
 - The engine's pages built on `alta-map` are removed with the format (section 9).
 
@@ -661,3 +660,5 @@ None. The owner answered the five questions put to him (D5 to D9).
   `allow_repair = true` (hosted too) and the removal of the engine's map pages are settled as authors' choices; the
   external channel gets an immediate message only for a todo or a stop, and a daily summary of the repairs that
   succeeded. The step ids of `todo` were checked against `chartToQuests` on `engine/chart.json`.
+- 2026-12-07, 13:40 UTC: the owner decided the installer's `allow_repair = true` (D11) and how he is told (D12),
+  until then authors' choices.
