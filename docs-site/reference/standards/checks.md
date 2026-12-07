@@ -40,6 +40,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`account`](#account) | the account is connected (with that scope). | the player's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | the player's server, by reading the machine | 0.3 |
+| [`fresh`](#fresh) | no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run. | the player's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | the player's server, by reading the machine | 0.2 |
 
@@ -411,6 +412,16 @@ Passes when: the install engine says that part is done (`alta-step <part> check`
 
 ```json
 "check": { "type": "part", "id": "memory" }
+```
+
+## `fresh` {#fresh}
+
+Passes when: no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run.
+
+**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+
+```json
+"check": { "type": "fresh" }
 ```
 
 ## `task` {#task}

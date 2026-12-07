@@ -7,11 +7,20 @@
 //
 //   FAKE_OSASCRIPT_DELAY_MS, or { "delayMs": n } in $WORLD_HOME/.fake-osascript.json   how long the player takes
 //   FAKE_OSASCRIPT_FAIL=all, or { "cancel": true } in that file                         the player presses Cancel
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
+// `osascript -e 'tell application id "<id>" to quit'` (the fresh start asks the runtime's app to quit): the app's
+// label leaves the fake launchd ($WORLD_HOME/.fake-launchd.json), nothing is printed.
+const quit = /^tell application id "([A-Za-z0-9.-]+)" to quit$/.exec(argv[0] === "-e" ? argv[1] ?? "" : "");
+if (quit) {
+  logCall("osascript", ["quit", quit[1]]);
+  const f = join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-launchd.json");
+  try { const s = JSON.parse(readFileSync(f, "utf8")); s.loaded = (s.loaded ?? []).filter(l => !l.startsWith(`application.${quit[1]}`)); writeFileSync(f, JSON.stringify(s)); } catch {}
+  process.exit(0);
+}
 let ctl = {};
 try { ctl = JSON.parse(readFileSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
 const dir = process.env.WORLD_ASKPASS_DIR;

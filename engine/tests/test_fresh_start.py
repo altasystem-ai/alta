@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""The fresh start (engine/scripts/install/alta-fresh-start, engine/STEPS.md §7) against the fakes of tests/fakes/bin
+(launchctl, openclaw, osascript, psql, pg_dump, pg_isready: JSON files in the temporary HOME stand for launchd and
+Postgres). Temp HOME only; ALTA_FRESH_SANDBOX=1 makes the script refuse anything else.
+
+1. a clean machine: plan ok (already clean), check ok, apply only writes the marker.
+2. a previous install: plan lists it and changes nothing (the whole tree is the same after); check drift; apply stops
+   the services (app asked to quit, Gateway stopped, every LaunchAgent booted out), dumps and renames the database
+   (another database untouched), moves the folders and plists (OpenClaw's bin, other plists and ~/alta_system stay),
+   writes manifest.json, README and the marker; check ok, and still ok once a new install recreates ~/.openclaw.
+3. restore: the newer install set aside into the backup, the old one back (folders, database name, services).
+4. a crash in the middle: pg_dump fails, the manifest says how far it went, the next apply resumes the same backup.
+5. Postgres down: apply refuses before changing anything. 6. lock held: busy (75). 7. Linux: unsupported (5);
+   sandbox: HOME not temporary is refused; usage (64).
+Usage: python3 engine/tests/test_fresh_start.py
+"""
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+SCRIPT = os.path.join(ROOT, "engine", "scripts", "install", "alta-fresh-start")
+FAKES = os.path.join(ROOT, "tests", "fakes", "bin")
+TMP = os.path.realpath(tempfile.mkdtemp(prefix="alta-fresh-test-"))
+passed, failed = [], []
+
+
+def t(name, cond, detail=""):
+    (passed if cond else failed).append(name)
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond or not detail else "\n  " + str(detail)[-2000:]))
+
+
+def env(home, **kw):
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("ALTA_", "FAKE_", "WORLD_"))}
+    e.update(HOME=home, WORLD_HOME=home, FAKE_LOG=os.path.join(home, "calls.jsonl"), ALTA_FRESH_SANDBOX="1",
+             ALTA_PLATFORM_OS="macos", ALTA_FRESH_UID="501", ALTA_FRESH_BACKUPS=os.path.join(home, "Alta Backups"),
+             ALTA_FRESH_LAUNCHCTL=os.path.join(FAKES, "launchctl"), ALTA_FRESH_OSASCRIPT=os.path.join(FAKES, "osascript"),
+             ALTA_FRESH_OPENCLAW=os.path.join(FAKES, "openclaw"), ALTA_FRESH_PG_BIN=FAKES, PYTHONDONTWRITEBYTECODE="1")
+    e.update(kw)
+    return e
+
+
+def fresh(args, home, **kw):
+    p = subprocess.run([sys.executable, "-I", SCRIPT] + args + ["--json"], capture_output=True, text=True,
+                       env=env(home, **kw), stdin=subprocess.DEVNULL, timeout=120)
+    try:
+        j = json.loads(p.stdout)
+    except ValueError:
+        j = {"_stdout": p.stdout, "_stderr": p.stderr}
+    return p.returncode, j, p.stderr
+
+
+def write(path, text="x\n"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def read(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def tree(home):
+    """Every path under home with its size and mtime (the fakes' own state files left out)."""
+    out = {}
+    for root, dirs, files in os.walk(home):
+        for n in dirs + files:
+            p = os.path.join(root, n)
+            if n.startswith(".fake-") or n == "calls.jsonl":
+                continue
+            st = os.lstat(p)
+            out[os.path.relpath(p, home)] = (st.st_size if not os.path.isdir(p) else 0, st.st_mtime_ns)
+    return out
+
+
+PLISTS = ("ai.altasystem.pulse", "ai.altasystem.gbrain-mcp", "ai.openclaw.gateway", "com.gbrain.autopilot")
+OTHER_PLISTS = ("com.example.other", "homebrew.mxcl.postgresql@18")
+
+
+def make_install(home):
+    write(os.path.join(home, ".openclaw", "bin", "openclaw"), "#!/bin/sh\n")
+    write(os.path.join(home, ".openclaw", "openclaw.json"), "{}\n")
+    write(os.path.join(home, ".openclaw", "workspace", "AGENTS.md"))
+    write(os.path.join(home, ".config", "alta", "system.toml"),
+          'schema = 1\nowner = "me"\nengine = "~/alta_system/alta-os"\nos_repo = "~/alta_system/me-os/core"\n'
+          'telegram_group = "-1001234567890"\n[extra]\nengine = "~/elsewhere"\n')
+    write(os.path.join(home, ".local", "state", "alta", "steps", "machine.json"), '{"status": "ok"}\n')
+    write(os.path.join(home, ".local", "share", "alta", "voice", "voice.json"))
+    write(os.path.join(home, ".local", "share", "galaxy", "system-map.json"))
+    write(os.path.join(home, ".gbrain", "config.json"), '{"k": "never read"}\n')
+    write(os.path.join(home, "alta_system", "alta-os", "README.md"))
+    write(os.path.join(home, "alta_system", "me-os", "core", "README.md"))
+    write(os.path.join(home, ".ollama", "models", "m.bin"))
+    write(os.path.join(home, ".local", "bin", "alta-step"))
+    for label in PLISTS + OTHER_PLISTS:
+        write(os.path.join(home, "Library", "LaunchAgents", label + ".plist"), "<plist/>\n")
+    write(os.path.join(home, ".fake-launchd.json"), json.dumps({"loaded": [
+        "ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot", "ai.altasystem.orphan",
+        "application.ai.openclaw.mac.1.2", "homebrew.mxcl.postgresql@18", "com.example.other"]}))
+    write(os.path.join(home, ".fake-postgres.json"), json.dumps({"up": True, "databases": {
+        "gbrain": {"size": 5000000}, "keepme": {"size": 10}}}))
+
+
+def home(name):
+    h = os.path.join(TMP, name)
+    os.makedirs(h, exist_ok=True)
+    return h
+
+
+def loaded(h):
+    return set(read(os.path.join(h, ".fake-launchd.json"))["loaded"])
+
+
+def dbs(h):
+    return set(read(os.path.join(h, ".fake-postgres.json"))["databases"])
+
+
+# 1. a clean machine
+h = home("clean")
+rc, j, err = fresh(["plan"], h)
+t("clean: plan says already clean (ok, exit 0)", rc == 0 and j.get("status") == "ok" and j.get("clean") is True, (j, err))
+t("clean: the answer has the alta.step/1 shape, part fresh-start",
+  j.get("schema") == "alta.step/1" and j.get("part") == "fresh-start" and isinstance(j.get("steps"), list) and "kept" in j, j)
+rc, j, _ = fresh(["check"], h)
+t("clean: check ok (rule clean)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "clean", j)
+rc, j, _ = fresh(["apply"], h)
+mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
+t("clean: apply ok, writes only the marker and an empty manifest", rc == 0 and j.get("status") == "ok" and os.path.isfile(mk), j)
+rc, j, _ = fresh(["check"], h)
+t("clean: check ok (rule marker)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+
+# 2. a previous install
+h = home("install")
+make_install(h)
+before = tree(h)
+rc, j, err = fresh(["plan"], h)
+f = j.get("found", {})
+t("plan: diff, exit 0", rc == 0 and j.get("status") == "diff", (j, err))
+t("plan: the services, with a label loaded without a file", sorted(s["label"] for s in f.get("services", [])) ==
+  sorted(list(PLISTS) + ["ai.altasystem.orphan"]), f.get("services"))
+t("plan: the folders (OpenClaw's bin stays: its entries listed one by one)",
+  sorted(x["path"] for x in f.get("folders", [])) == sorted(["~/.openclaw/openclaw.json", "~/.openclaw/workspace",
+  "~/.config/alta", "~/.local/state/alta", "~/.local/share/alta", "~/.local/share/galaxy", "~/.gbrain"]), f.get("folders"))
+t("plan: the brain's database only", [d["name"] for d in f.get("databases", [])] == ["gbrain"], f.get("databases"))
+t("plan: the owner paths of system.toml (top-level only), reported and never moved",
+  [(o["key"], o["path"], o["exists"], o["moved"]) for o in f.get("owner_paths", [])] ==
+  [("engine", "~/alta_system/alta-os", True, False), ("os_repo", "~/alta_system/me-os/core", True, False)], f.get("owner_paths"))
+t("plan: the app is seen running", f.get("app_running") is True, f)
+t("plan: nothing read is a secret (no telegram group, no gbrain config)", "-1001234567890" not in json.dumps(j) + err and "never read" not in json.dumps(j) + err)
+t("plan: changed nothing (same tree, no backup folder, same launchd and Postgres)",
+  tree(h) == before and not os.path.exists(os.path.join(h, "Alta Backups")) and "ai.openclaw.gateway" in loaded(h)
+  and dbs(h) == {"gbrain", "keepme"})
+rc, j, _ = fresh(["check"], h)
+t("install: check drift (rule active)", rc == 1 and j.get("status") == "drift" and j.get("rule") == "active" and j.get("active"), j)
+
+rc, j, err = fresh(["apply"], h)
+t("apply: ok", rc == 0 and j.get("status") == "ok", (j, err))
+backup = os.path.join(h, j.get("backup", "~/x")[2:]) if j.get("backup") else ""
+m = read(os.path.join(backup, "manifest.json")) if backup and os.path.isfile(os.path.join(backup, "manifest.json")) else {}
+t("apply: the backup is ~/Alta Backups/<UTC time>", os.path.dirname(backup) == os.path.join(h, "Alta Backups")
+  and __import__("re").fullmatch(r"\d{8}T\d{6}Z(-\d+)?", os.path.basename(backup)), backup)
+t("apply: services stopped (app quit, Gateway stopped, every install label booted out; others still loaded)",
+  loaded(h) == {"homebrew.mxcl.postgresql@18", "com.example.other"}, loaded(h))
+calls = [json.loads(l) for l in open(os.path.join(h, "calls.jsonl"))]
+t("apply: the Gateway was stopped with its own command, the app asked to quit",
+  any(c["bin"] == "openclaw" and c["argv"][:2] == ["gateway", "stop"] for c in calls)
+  and any(c["bin"] == "osascript" and c["argv"] == ["quit", "ai.openclaw.mac"] for c in calls))
+t("apply: gbrain dumped (0600) then renamed aside, never dropped; keepme untouched",
+  dbs(h) == {"keepme", "gbrain_before_fresh_" + os.path.basename(backup).lower().replace("-", "_")}
+  and oct(os.stat(os.path.join(backup, "databases", "gbrain.dump")).st_mode & 0o777) == "0o600", (dbs(h), backup))
+order = [c["bin"] for c in calls if c["bin"] in ("launchctl", "pg_dump") and (c["bin"] == "pg_dump" or c["argv"][0] == "bootout")]
+t("apply: services stopped before the dump", order and order[-1] == "pg_dump" and "launchctl" in order, order)
+t("apply: OpenClaw's state moved, its bin stayed", sorted(os.listdir(os.path.join(h, ".openclaw"))) == ["bin"]
+  and os.path.isfile(os.path.join(backup, "home", ".openclaw", "openclaw.json")))
+gone = [".config/alta", ".local/state/alta/steps", ".local/share/alta", ".local/share/galaxy", ".gbrain"]
+t("apply: the install's folders moved, same place under home/", all(
+  not os.path.exists(os.path.join(h, g)) and os.path.exists(os.path.join(backup, "home", g)) for g in gone))
+t("apply: the install's plists moved, the others kept", all(
+  os.path.isfile(os.path.join(backup, "home", "Library", "LaunchAgents", p + ".plist")) and
+  not os.path.exists(os.path.join(h, "Library", "LaunchAgents", p + ".plist")) for p in PLISTS) and all(
+  os.path.isfile(os.path.join(h, "Library", "LaunchAgents", p + ".plist")) for p in OTHER_PLISTS))
+t("apply: ~/alta_system, ~/.ollama, ~/.local/bin untouched", all(before[k] == tree(h).get(k) for k in before
+  if k.startswith(("alta_system", ".ollama", ".local/bin"))))
+t("apply: manifest done, every item recorded done, kept listed, a README", m.get("status") == "done"
+  and all(x["done"] for x in m.get("moves", [])) and all(s["stopped"] for s in m.get("services", []))
+  and m.get("kept") and os.path.isfile(os.path.join(backup, "README.txt")), m)
+rc, j, _ = fresh(["check"], h)
+t("after apply: check ok (rule marker)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+# a new install comes: ~/.openclaw, its Gateway, its markers, a new gbrain
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+write(os.path.join(h, "Library", "LaunchAgents", "ai.openclaw.gateway.plist"), "<plist new/>\n")
+write(os.path.join(h, ".local", "state", "alta", "steps", "machine.json"), '{"status": "ok"}\n')
+s = read(os.path.join(h, ".fake-launchd.json")); s["loaded"].append("ai.openclaw.gateway")
+write(os.path.join(h, ".fake-launchd.json"), json.dumps(s))
+s = read(os.path.join(h, ".fake-postgres.json")); s["databases"]["gbrain"] = {"size": 1}
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, _ = fresh(["check"], h)
+t("a new install afterwards: check stays ok (the marker)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+
+# 3. restore
+rc, j, err = fresh(["restore", os.path.basename(backup)], h)
+t("restore: ok", rc == 0 and j.get("status") == "ok", (j, err))
+m = read(os.path.join(backup, "manifest.json"))
+rep = os.path.join(backup, m.get("replaced", "none"))
+t("restore: the newer install set aside into the backup (never deleted)",
+  os.path.isfile(os.path.join(rep, "home", ".openclaw", "openclaw.json"))
+  and os.path.isfile(os.path.join(rep, "home", "Library", "LaunchAgents", "ai.openclaw.gateway.plist")), rep)
+t("restore: the old folders and plists back", open(os.path.join(h, ".openclaw", "openclaw.json")).read() == "{}\n"
+  and all(os.path.exists(os.path.join(h, g)) for g in gone)
+  and open(os.path.join(h, "Library", "LaunchAgents", "ai.openclaw.gateway.plist")).read() == "<plist/>\n")
+t("restore: the database has its name again, the newer one renamed aside",
+  "gbrain" in dbs(h) and "keepme" in dbs(h) and any(d.startswith("gbrain_replaced_") for d in dbs(h)), dbs(h))
+t("restore: the services that ran are started again", {"ai.altasystem.pulse", "ai.openclaw.gateway",
+  "com.gbrain.autopilot"} <= loaded(h), loaded(h))
+t("restore: manifest restored; the marker went with the newer state, check drift again",
+  m.get("status") == "restored" and fresh(["check"], h)[1].get("status") == "drift")
+rc, j, _ = fresh(["restore", os.path.basename(backup)], h)
+t("restore again: ok, nothing more", rc == 0 and "already put back" in json.dumps(j))
+rc, j, _ = fresh(["restore", "../../etc"], h)
+t("restore of something that is not a backup: usage", rc == 64 and j.get("status") == "usage", j)
+
+# 4. a crash in the middle, then resume
+h = home("resume")
+make_install(h)
+rc, j, _ = fresh(["apply"], h, FAKE_PG_DUMP_FAIL="all")
+b1 = os.path.join(h, j.get("backup", "~/x")[2:])
+m = read(os.path.join(b1, "manifest.json"))
+t("crash: apply fails at the dump, manifest running, services recorded stopped, nothing moved, gbrain kept",
+  rc == 1 and j.get("status") == "fail" and m.get("status") == "running" and all(s["stopped"] for s in m["services"])
+  and not any(x["done"] for x in m["moves"]) and "gbrain" in dbs(h) and os.path.isfile(os.path.join(h, ".config", "alta", "system.toml")), (j, m))
+rc, j, err = fresh(["apply"], h)
+t("resume: the next apply finishes the same backup", rc == 0 and j.get("backup") and
+  os.path.join(h, j["backup"][2:]) == b1 and read(os.path.join(b1, "manifest.json"))["status"] == "done"
+  and len(os.listdir(os.path.join(h, "Alta Backups"))) == 2, (j, err))
+
+# 5. Postgres down
+h = home("pgdown")
+make_install(h)
+s = read(os.path.join(h, ".fake-postgres.json")); s["up"] = False
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+before = tree(h)
+rc, j, _ = fresh(["plan"], h)
+t("Postgres down: plan warns", any(x["kind"] == "WARN" and "Postgres" in x["text"] for x in j.get("steps", [])), j)
+rc, j, _ = fresh(["apply"], h)
+after = {k: v for k, v in tree(h).items() if not k.startswith("Alta Backups")}
+t("Postgres down: apply refuses before any change", rc == 1 and j.get("status") == "fail" and after == before
+  and "ai.openclaw.gateway" in loaded(h), j)
+
+# 6. lock held
+h = home("busy")
+make_install(h)
+os.makedirs(os.path.join(h, "Alta Backups"))
+fd = os.open(os.path.join(h, "Alta Backups", ".fresh-start.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+fcntl.flock(fd, fcntl.LOCK_EX)
+rc, j, _ = fresh(["apply"], h)
+t("lock held: busy (75), nothing moved", rc == 75 and j.get("status") == "busy"
+  and os.path.isfile(os.path.join(h, ".config", "alta", "system.toml")), j)
+os.close(fd)
+
+# 7. platform, sandbox, usage
+rc, j, _ = fresh(["plan"], h, ALTA_PLATFORM_OS="linux")
+t("Linux: unsupported (5)", rc == 5 and j.get("status") == "unsupported", j)
+real = os.path.expanduser("~")
+rc, j, _ = fresh(["plan"], h, HOME="/", WORLD_HOME=h)
+t("sandbox: a HOME that is not temporary is refused", rc == 2 and "sandbox" in json.dumps(j), j)
+rc, j, _ = fresh(["apply", "extra"], h)
+t("usage: apply takes no argument (64)", rc == 64, j)
+rc, j, _ = fresh(["restore"], h)
+t("usage: restore needs a backup (64)", rc == 64, j)
+
+shutil.rmtree(TMP, ignore_errors=True)
+print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))
+sys.exit(1 if failed else 0)

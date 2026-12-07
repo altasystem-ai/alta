@@ -25,6 +25,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | carte de plan | macos, linux | non |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | carte de plan | macos | non |
+| [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
 | [`setup.claude-signin`](#setup-claude-signin) | Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window). | carte de plan | macos, linux | oui |
 | [`setup.openai-signin`](#setup-openai-signin) | Points the runtime at the player's ChatGPT sign-in (the runtime's own login, in a Terminal window). | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
@@ -176,6 +177,18 @@ Prepares the whole machine, in a Terminal window the player watches.
 
 ```json
 "run":  { "do": "setup.machine", "args": { "password": { "input": "password" }} }
+```
+
+## `setup.fresh-start` {#setup-fresh-start}
+
+Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.
+
+Aucun argument : écris `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Progression** oui
+
+```json
+"run":  { "do": "setup.fresh-start", "args": { }}
 ```
 
 ## `setup.claude-signin` {#setup-claude-signin}

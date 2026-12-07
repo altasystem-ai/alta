@@ -1818,6 +1818,7 @@
             "setup.brew",
             "setup.alta-os",
             "setup.machine",
+            "setup.fresh-start",
             "setup.claude-signin",
             "setup.openai-signin",
             "setup.other-signin",

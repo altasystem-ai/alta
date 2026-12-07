@@ -1,0 +1,15 @@
+#!/bin/sh
+# The real engine command engine/scripts/install/alta-fresh-start, run by the tests against the fakes only: its
+# programs are named one by one (launchctl, openclaw, osascript and the fake Postgres of this folder), the sandbox
+# switch makes it refuse a HOME or a backups folder that is not temporary, and the platform is a Mac whatever runs the
+# tests. It only ever acts on $WORLD_HOME. The real Python runs it (the engine is Python 3.9+, no package).
+here=$(cd "${0%/*}" && pwd)
+root=$(cd "$here/../../.." && pwd)
+py=${FAKE_PYTHON:-/usr/bin/python3}
+[ -x "$py" ] || py=$(command -v python3)
+HOME=${WORLD_HOME:?WORLD_HOME is not set} \
+ALTA_FRESH_SANDBOX=1 ALTA_PLATFORM_OS=macos ALTA_FRESH_UID=501 \
+ALTA_FRESH_BACKUPS="${ALTA_FRESH_BACKUPS:-$WORLD_HOME/Alta Backups}" \
+ALTA_FRESH_LAUNCHCTL="$here/launchctl" ALTA_FRESH_OSASCRIPT="$here/osascript" \
+ALTA_FRESH_OPENCLAW="$here/openclaw" ALTA_FRESH_PG_BIN="$here" \
+exec "$py" -I "$root/engine/scripts/install/alta-fresh-start" "$@"

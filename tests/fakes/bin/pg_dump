@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+// A fake `pg_dump` (tests/fakes/lib/postgres.mjs): a JSON file stands for the cluster, never a real database.
+import { pgDump } from "../lib/postgres.mjs";
+pgDump(process.argv.slice(2));

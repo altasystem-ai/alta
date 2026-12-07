@@ -55,6 +55,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "skill.install": "Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.",
   "setup.brew": "Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).",
   "setup.base": "Installs the base programs of the machine, in a Terminal window the player watches.",
+  "setup.fresh-start": "Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.",
   "setup.alta-os": "Runs the Alta OS installer, in a Terminal window the player watches.",
   "setup.machine": "Prepares the whole machine, in a Terminal window the player watches.",
   "setup.claude-signin": "Points the runtime at the player's Claude sign-in (the runtime's own login, in a Terminal window).",
@@ -149,6 +150,7 @@ export const CHECK_TYPES: readonly CheckTypeInfo[] = [
   { type: "account", fields: [f("service", "`google`"), f("scope", "`gmail` or `calendar`", false)], passes: "the account is connected (with that scope).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "account", service: "google", scope: "gmail" } },
   { type: "backup", fields: [f("maxAgeHours", "the newest backup is younger than this", false), f("restoreTested", "`true`: its restore test passed", false)], passes: "a backup younger than `maxAgeHours` exists (and its restore test passed).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "backup", maxAgeHours: 26 } },
   { type: "part", fields: [f("id", "a part of the Alta install: machine, mind, memory, agents, map or modules")], passes: "the install engine says that part is done (`alta-step <part> check`).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "part", id: "memory" } },
+  { type: "fresh", fields: [], passes: "no previous Alta OS install is active on this machine (no install LaunchAgent, no runtime state, no Alta settings or applied part), or one was set aside by `setup.fresh-start` (its marker and its backup are there). Files only, nothing run.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "fresh" } },
   { type: "task", fields: [f("id", "a task of the owner's task file")], passes: "that task is ticked in the owner's task file.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "task", id: "f-0123456789" } },
   { type: "probe", fields: [f("id", "a probe of the system")], passes: "that measure of the system is healthy.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "probe", id: "disk-space" } },
 ];
