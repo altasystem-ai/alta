@@ -56,7 +56,9 @@ test("the tabs, the groups, when it was read, a row that opens the drawer, its t
   await expect(drawer(page).locator('[data-part="title"]')).toHaveText("The briefs reach the tablet");
   await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Broken"]);
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its check does not pass any more.");
-  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("no tablet linked");
+  // The state's `message` is a technical detail: never shown (alta-system-1 §1).
+  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveCount(0);
+  await expect(drawer(page)).not.toContainText("no tablet linked");
   await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
   // Its todo: what to do, why, and what it needs.
   await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link the tablet"]);
@@ -204,7 +206,9 @@ test("the server's sync states: modified, missing, extra, wanted and seen; outsi
   await observed(page, "&tab=agent", M("agent", "brief"));
   await expect(row(page, M("agent", "brief")).locator('[data-part="row-word"]')).toHaveText("Not as wanted · Unknown");
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It was changed outside of its chart.");
-  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("written for revision 2, not 3");
+  // The document's message (written for revision 2, not 3) is not shown: the reason's words and the date are.
+  await expect(drawer(page)).not.toContainText("written for revision 2, not 3");
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
   // The mark is seen, the words are read: never both.
   await expect(row(page, M("agent", "brief")).locator('alta-condition[data-part="mark"]')).toHaveAttribute("aria-hidden", "true");
   await expect(row(page, "outside/agent/mine")).toHaveCount(1);

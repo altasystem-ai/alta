@@ -276,7 +276,7 @@ export const MANIFEST: ComponentEntry[] = [
     events: ["alta-system-open", "alta-system-close", "alta-system-action"],
     parts: [
       "head", "eyebrow", "close", "title", "lead", "axes", "axis", "axis-label", "axis-value", "axis-mark", "axis-word", "condition",
-      "why", "why-words", "why-message", "since", "note", "act", "action-note", "section", "section-title", "section-rows",
+      "why", "why-words", "since", "note", "act", "action-note", "section", "section-title", "section-rows",
       "section-row", "row-mark", "row-label", "row-value", "row-note", "link", "row-word",
     ],
     nests: ["condition"],
