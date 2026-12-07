@@ -265,13 +265,23 @@ def human(n):
         n /= 1024.0
 
 
-def openclaw_entries():
-    """The entries of ~/.openclaw that are OpenClaw's state (everything but its `bin` folder and .DS_Store)."""
-    d = os.path.join(HOME, ".openclaw")
+# Folders whose named children stay where they are: OpenClaw's own program (`bin`), and the owner's secrets that are
+# not the install's (`~/.local/share/alta/secrets`: signing keys and the like, which a new install does not remake).
+KEEP_INSIDE = {".openclaw": ("bin",), ".local/share/alta": ("secrets",)}
+
+
+def entries_of(rel):
+    """The entries of a folder of KEEP_INSIDE that are moved (all but the kept ones and .DS_Store)."""
+    d = os.path.join(HOME, rel)
     try:
-        return sorted(n for n in os.listdir(d) if n not in ("bin", ".DS_Store"))
+        return sorted(n for n in os.listdir(d) if n not in KEEP_INSIDE.get(rel, ()) + (".DS_Store",))
     except OSError:
         return []
+
+
+def openclaw_entries():
+    """The entries of ~/.openclaw that are OpenClaw's state (everything but its `bin` folder and .DS_Store)."""
+    return entries_of(".openclaw")
 
 
 def folder_moves(deadline):
@@ -281,8 +291,9 @@ def folder_moves(deadline):
         p = os.path.join(HOME, rel)
         if not os.path.lexists(p):
             continue
-        if rel == ".openclaw" and os.path.isdir(os.path.join(p, "bin")):
-            for n in openclaw_entries():
+        kept = [k for k in KEEP_INSIDE.get(rel, ()) if os.path.lexists(os.path.join(p, k))]
+        if kept and os.path.isdir(p):
+            for n in entries_of(rel):
                 q = os.path.join(p, n)
                 out.append({"from": tilde(q), "to": "home/" + rel + "/" + n, "what": what, "kind": "entry",
                             "size": size_of(q, deadline)})
