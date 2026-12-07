@@ -32,8 +32,10 @@ test("the journey: the list, a step played under it, a choice kept in the save",
     await expect(current(page)).toHaveText(next);
     await expect(page.locator('alta-journey [data-part="progress-text"]')).toHaveText(`${n} of 8`);
   }
-  // The choice: kept in the save, its steps come in.
-  await play(page).locator('[data-part="choice"]', { hasText: "My Claude subscription" }).click();
+  // The choice, in the guide's words (alta.onboarding/0.3 `choices`): kept in the save, its steps come in.
+  await expect(play(page).locator('[data-part="choice"]')).toHaveCount(3);
+  await expect(play(page)).not.toContainText("My Claude subscription");
+  await play(page).locator('[data-part="choice"]', { hasText: "A Claude subscription" }).click();
   await expect(row(page, "signin-claude")).toHaveAttribute("data-state", "current", { timeout: 5000 });
   await expect(row(page, "signin-codex")).toHaveAttribute("data-state", "skipped");
   expect(await page.evaluate(() => (window as any).__journeyFake.state.save.answers)).toEqual({ "answers.wake.mind": "claude" });
@@ -52,4 +54,20 @@ test("French with vous and neutral words: register and words on the provider", a
 test("the default stays the game's: French with tu", async ({ page }) => {
   await open(page, "&lang=fr&fail");
   await expect(page.locator('alta-journey [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Réessaie dans un instant.");
+});
+
+test("line=\"plain\": the step's line under the step as a sentence, no narrator; the choices in the guide's words", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("/?page=kitchen&only=journey&fonts=off&motion=off");
+  await expect(page.locator("html[data-ready]")).toHaveCount(1);
+  const cell = page.locator('[data-cell="a mind to choose · plain line"]');
+  const chain = cell.locator('alta-journey > [data-part="play"]');
+  await expect(chain).toHaveAttribute("data-line", "plain");
+  const why = chain.locator('[data-part="step"][aria-current="step"] [data-part="step-why"]');
+  await expect(why).toBeVisible();
+  await expect(why).toHaveText("The model your assistant thinks with. You can change it later");
+  expect(await why.evaluate(n => n.tagName)).toBe("P");
+  await expect(chain.locator("alta-narrator-line")).toHaveCount(0);
+  await expect(chain.locator('[data-part="choice"]').first()).toContainText("A Claude subscription");
+  await expect(cell).toHaveScreenshot("journey-plain-line.png", { maxDiffPixelRatio: 0.01 });
 });

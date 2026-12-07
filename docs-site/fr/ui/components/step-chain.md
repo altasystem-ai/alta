@@ -1,13 +1,13 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées."
+description: "Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line=\"plain\"` la dit en simple phrase."
 ---
 
 
 # `<alta-step-chain>`
 
-Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées.
+Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line="plain"` la dit en simple phrase.
 
 [Tous les composants](/fr/ui/components/)
 
@@ -31,6 +31,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-open` | `step` | présent ou absent |
 | `data-fresh` | `step` | présent ou absent |
 | `data-density` | l'élément | `brief` |
+| `data-line` | l'élément | `plain` |
 | `data-step` | `brief` | libre |
 | `data-kind` | `brief` | `consent`, `value`, `signin`, `part`, `proof`, `require` |
 | `data-state` | `proof` | `unread`, `checking`, `pass`, `fail`, `unverifiable`, `word`, `late` |

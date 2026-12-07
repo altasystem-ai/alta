@@ -99,6 +99,23 @@ test("the guide's line: the whole sentence in the DOM at once, typed by a clip, 
   await expect(page.locator('alta-narrator-line').first()).toHaveAttribute("data-state", "said");
 });
 
+test('line="plain": the step\'s line is a sentence, no narrator\'s name, avatar or typing; back to the narrator without it', async ({ page }) => {
+  await open(page, "page=kitchen&only=step-chain");
+  const chain = page.locator('[data-cell="prepare your Mac"] alta-step-chain');
+  const why = chain.locator('[data-part="step"][aria-current="step"] [data-part="step-why"]');
+  await expect(why).toHaveJSProperty("localName", "alta-narrator-line");
+  await expect(why.locator('[data-part="speaker"]')).toHaveCount(1);
+  const line = (await why.locator('[data-part="text"]').textContent())!.trim();
+  await chain.evaluate(n => n.setAttribute("line", "plain"));
+  await expect(chain).toHaveAttribute("data-line", "plain");
+  await expect(why).toHaveJSProperty("localName", "p");
+  await expect(why).toHaveText(line);
+  await expect(chain.locator("alta-narrator-line, [data-part='avatar'], [data-part='speaker']")).toHaveCount(0);
+  await chain.evaluate(n => n.removeAttribute("line"));
+  await expect(chain).not.toHaveAttribute("data-line", /.*/);
+  await expect(why).toHaveJSProperty("localName", "alta-narrator-line");
+});
+
 test("unlock tags: locked said in words; the toast is a status with a close button, and never takes the focus", async ({ page }) => {
   await open(page, "page=kitchen&only=unlock-tags");
   const locked = page.locator('[data-cell="locked"] alta-unlock-tags');
