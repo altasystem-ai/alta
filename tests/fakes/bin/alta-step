@@ -89,6 +89,13 @@ async function say(kind, where, text, out) {
   if (lineMs) await sleep(lineMs);
 }
 
+// The start of a sub-step, as the real engine prints it before its report lines (engine/STEPS.md §3).
+let lastStep = null;
+function begin(where) {
+  const id = String(where).split(" ")[0];
+  if (id !== lastStep) { lastStep = id; process.stderr.write(`== step ${id}\n`); }
+}
+
 function emit(obj) {
   obj.exit = EXIT[obj.status];
   obj.summary = { diff: obj.steps.filter(s => s.kind === "DIFF").length, fail: obj.steps.filter(s => s.kind === "FAIL").length, warn: obj.steps.filter(s => s.kind === "WARN").length };
@@ -208,6 +215,7 @@ async function part(pid, rest) {
     // O8: topics to create when a new Telegram group is given (as the real engine plans them: DIFF, the token asked at apply)
     const newGroup = pid === "agents" && /^-100/.test(ans.telegram ?? "") && ans.telegram !== st.telegram && o.channel !== "none";
     for (const [where, what, did] of ls) {
+      begin(where);
       if (newGroup && where === "O8 topics") { await say("DIFF", where, what, out); continue; }
       await say(done ? (did ? "OK" : "SKIP") : did ? "DIFF" : "SKIP", where, done ? (did ?? what) : what, out);
     }
@@ -219,6 +227,7 @@ async function part(pid, rest) {
   const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", embeddings_key: "S3 embeddings" };
   const stopAt = out.needs.length ? STOP[out.needs[0].key] : null;
   for (const [where, what, did] of ls) {
+    begin(where);
     // O1: a short name kept for Alta System's own install (engine RESERVED_SLUGS), as the real engine refuses it.
     const slug = o.slug ?? ans.slug ?? st.slug;
     if (pid === "agents" && where === "O1 owner" && ["alta", "altasystem"].includes(slug) && !ans.company) {
