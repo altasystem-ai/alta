@@ -14,6 +14,7 @@
     "start": "node server/server.mjs",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
+    "test:vm": "zsh scripts/vm-test/run.sh",
     "demo:map": "node server/server.mjs --demo",
     "app": "node scripts/lot.mjs D1 shell/package.json:app",
     "dist": "node scripts/lot.mjs D3 shell/package.json:dist",
