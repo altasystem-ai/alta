@@ -261,7 +261,8 @@ test("the mail quest: the Google address in the card, then the account and its s
 test("the Telegram quest: the bot token way, the pairing code, then the channel proves itself", async ({ page, request }) => {
   test.setTimeout(90_000);
   for (const f of [".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"]) rmSync(join(HOME, f), { force: true });
-  const errors = await journal(page, request, "core.telegram");
+  // The team came first (core.settle): its short name is an answer the third step reuses, never typed again.
+  const errors = await journal(page, request, "core.telegram", { answers: { "answers.wake.mind": "claude", "answers.settle.slug": "nova" } });
   // The player already wrote to the bot from their phone: a pairing request waits with its code.
   writeFileSync(join(HOME, ".fake-openclaw-pairing.json"), JSON.stringify({ telegram: [{ code: "ABCD1234" }] }));
   const bot = now(page, "create-your-bot");
@@ -284,5 +285,9 @@ test("the Telegram quest: the bot token way, the pairing code, then the channel 
   // The pairing code from the bot, typed in the card; the proof: no request waits any more.
   await jDoIt(page, "send-it-a", async s => { await field(s, "code").locator("input").fill("ABCD1234"); });
   expect(readCalls().some(c => c.bin === "openclaw" && c.argv.join(" ") === "pairing approve telegram ABCD1234")).toBe(true);
+  // The group: no field to fill, neither its id nor the token again (the game finds the group from the hello).
+  const group = now(page, "each-agent-says");
+  await expect(group).toBeVisible({ timeout: 15_000 });
+  await expect(group.locator("alta-values-form input")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
