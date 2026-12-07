@@ -162,7 +162,7 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(p.body.card.title).toEqual({ en: "Connect OpenClaw to Claude", fr: "Brancher OpenClaw sur Claude" });
     expect(p.body.card.body.en).not.toMatch(/A Terminal window opens and runs/);
     expect(p.body.card.body.en).toMatch(/nothing to type/);
-    expect(p.body.card.progress).toBe(true);
+    expect(p.body.card.phases.map((x: { id: string }) => x.id)).toEqual(["pause", "connect", "restart"]);
     const before = calls(s.home).length;
     const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true });
     expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state !== "running")).toBe(true);

@@ -159,6 +159,13 @@ class Tty:
 
 
 # ------------------------------------------------------------------ output: install.sh's lines, or report lines
+def begin_step(rid, stream=None):
+    """The start of a sub-step in a part's report (engine/STEPS.md §3): `== step <id>` on its own line, before its
+    report lines, so a caller says what is going while it works (the game's phases). Never in the JSON report."""
+    print(f"== step {rid}", file=stream or sys.stdout, flush=True)
+
+
+
 class Out:
     """style "install": install.sh's numbered steps ("==> [NN] title  (XmYYs)"), "  ok", "  !!" and the FAIL line;
     the welcome window's status and progress files follow every step. style "report": alta-bootstrap's report lines
@@ -189,6 +196,7 @@ class Out:
         title = title or STEPS[rid]
         self.where = f"{rid} " + re.sub(r"[^a-z0-9]+", "-", title.split(" (")[0].lower()).strip("-")[:11]
         if self.style == "report":
+            begin_step(rid, self.stream)
             return
         self.n += 1
         w = self.welcome_tmp

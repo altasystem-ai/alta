@@ -232,6 +232,7 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown): ChainSt
     done: isDone(sv), optional: !!s.optional,
     ...(line ? { why: line as ChainStep["why"] } : s.hint ? { hint: s.hint as ChainStep["hint"] } : {}),
     ...(value ? { value } : {}),
+    ...(s.cta ? { cta: s.cta as ChainStep["cta"] } : {}), ...(s.lead ? { lead: s.lead as ChainStep["lead"] } : {}),
     ...(v.status === "locked" ? { locked: T("ui.step.later") } : aside(sv) ? { locked: stepGate(sv) ?? T(sv.check?.reason ? `ui.step.reason.${sv.check.reason}` : "ui.step.failingHelp") } : {}),
     ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> } } : {}),
     ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}), ...(s.saves ? { saves: s.saves } : {}),

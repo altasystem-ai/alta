@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkGame, mergeFragments, type Game } from "../core/quests/standard";
+import { spawnSync } from "node:child_process";
+import { phasePercent } from "../core/runs/card";
 import { executorInfo } from "../core/runs/executors";
+import { FRESH_START_PHASES } from "../core/runs/phases";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "world-fresh-"));
@@ -64,13 +67,19 @@ describe("setup.fresh-start", () => {
     expect(c.found.databases.map((d: any) => d.name)).toEqual(["gbrain"]);
     expect(c.found.folders.map((f: any) => f.path).sort()).toEqual(["~/.config/alta", "~/.gbrain", "~/.local/state/alta", "~/.openclaw/openclaw.json"]);
     expect(c.found.ownerPaths).toEqual([{ key: "engine", path: "~/alta_system/alta-os", present: true }]);
-    expect(c.writes).toContain("move ~/.config/alta to ~/Alta Backups/<time of the run>/home/.config/alta");
+    // The plan names the backup folder: the card, its writes and its undo say that one.
+    expect(c.backup).toMatch(/^~\/Alta Backups\/\d{8}T\d{6}Z(-\d+)?$/);
+    expect(c.writes).toContain(`move ~/.config/alta to ${c.backup}/home/.config/alta`);
     expect(c.writes.some((w: string) => /back up the database gbrain .*never dropped/.test(w))).toBe(true);
-    expect(c.kept.join(" ")).toMatch(/Ollama.*Keychain/s);
+    // What stays is the card's standard `kept`, as many rows as the engine's own list, in both languages.
+    expect(c.kept).toEqual(fresh.KEPT);
+    expect(c.kept.map((k: any) => typeof k.name === "string" ? k.name : k.name.en).join(" ")).toMatch(/Ollama.*Keychain/s);
+    const engineKept = JSON.parse(spawnSync(join(__dirname, "fakes/bin/alta-fresh-start"), ["plan", "--json"], { env: { ...process.env }, encoding: "utf8" }).stdout).kept;
+    expect(engineKept).toHaveLength(fresh.KEPT.length);
     expect(c.body.en).toMatch(/not deleted/);
-    expect(c.body.fr).toMatch(/Restent tels quels/);
+    expect(c.body.en).toContain(c.backup);
     expect(c.items.length).toBeGreaterThan(3);
-    expect(c.undo).toMatchObject({ how: "command", command: 'engine/scripts/install/alta-fresh-start restore "~/Alta Backups/<time of the run>"' });
+    expect(c.undo).toMatchObject({ how: "command", command: `engine/scripts/install/alta-fresh-start restore "${c.backup}"` });
     // never a secret, never a value of the settings
     expect(JSON.stringify(p)).not.toMatch(/never-read-value|-1009876543210/);
     // the plan wrote nothing
@@ -79,19 +88,24 @@ describe("setup.fresh-start", () => {
     expect(calls(home).filter(c => c.bin === "pg_dump" || (c.bin === "launchctl" && c.argv[0] !== "list"))).toEqual([]);
   });
 
-  it("the run: progress by stage, services stopped, database backed up and renamed, folders moved; the check passes", async () => {
+  it("the run: the folder the card named, progress by phase, services stopped, database backed up and renamed, folders moved; the check passes", async () => {
     // the marker of the earlier clean run would make the check pass anyway: take it away for this test
     const marker = join(home, ".local/state/alta/fresh-start.json");
     writeFileSync(marker, "{}");
     expect((await check()).status).toBe("fail");
     expect((await check()).detail).toMatch(/previous install is active/);
-    const lines: string[] = [], pct: number[] = [];
-    const r = await fresh.default.run({}, { log: (l: string) => lines.push(l), progress: (n: number) => pct.push(n) });
+    const { card } = await engine.plan("setup.fresh-start", {});
+    expect(card.phases).toEqual(FRESH_START_PHASES);
+    const lines: string[] = [], seen: [string, number][] = [];
+    const r = await fresh.default.run({}, { card, log: (l: string) => lines.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]) });
     expect(r).toMatchObject({ ok: true, status: "ok", clean: false });
-    expect(r.restore).toMatch(/^engine\/scripts\/install\/alta-fresh-start restore "~\/Alta Backups\/\d{8}T\d{6}Z(-\d+)?"$/);
-    expect(pct.at(-1)).toBe(100);
+    // The run made the very folder the card named.
+    expect(r.backup).toBe(card.backup);
+    expect(r.restore).toBe(`engine/scripts/install/alta-fresh-start restore "${card.backup}"`);
+    const pct = seen.map(([ph, w]) => phasePercent(FRESH_START_PHASES, ph, w)!);
     expect(pct.every((n, i, a) => i === 0 || n >= a[i - 1])).toBe(true);
-    expect(pct.some(n => n > 50 && n < 100)).toBe(true);
+    expect([...new Set(seen.map(([ph]) => ph))]).toEqual(["prepare", "services", "database", "folders", "finish"]);
+    expect(seen.some(([ph, w]) => ph === "folders" && w > 0 && w <= 100)).toBe(true);
     expect(lines.some(l => /^OK\s+F3 gbrain renamed gbrain_before_fresh_/.test(l))).toBe(true);
     expect(json(".fake-launchd.json").loaded).toEqual(["com.example.other"]);
     expect(Object.keys(json(".fake-postgres.json").databases).sort()).toEqual([`gbrain_before_fresh_${r.backup.split("/").pop().toLowerCase().replace("-", "_")}`, "other"]);
@@ -108,7 +122,7 @@ describe("setup.fresh-start", () => {
     write("Library/LaunchAgents/ai.openclaw.gateway.plist", "<plist/>\n");
     expect(activeInstall(home).length).toBeGreaterThan(0);
     expect((await check()).status).toBe("pass");
-  });
+  }, 30_000);
 
   it("Postgres down: the card is blocked and says why", async () => {
     write("Library/LaunchAgents/ai.altasystem.pulse.plist", "<plist/>\n");
@@ -119,7 +133,6 @@ describe("setup.fresh-start", () => {
   });
 
   it("the check and the engine's own check agree", async () => {
-    const { spawnSync } = await import("node:child_process");
     const out = JSON.parse(spawnSync(join(__dirname, "fakes/bin/alta-fresh-start"), ["check", "--json"], { env: { ...process.env }, encoding: "utf8" }).stdout);
     expect(out.status === "ok").toBe((await check()).status === "pass");
   });

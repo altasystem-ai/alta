@@ -3,7 +3,8 @@
 // when one is gone or broken: it pulls the same model again, never another.
 //
 //   probe   ollama list                 is the model there already
-//   run     ollama pull <model>         its progress lines give the percentage
+//   run     ollama pull <model>         its lines give the phase (core/runs/phases.ts MODEL_PULL_PHASES): the layers
+//                                       with their percentage, then "verifying sha256 digest" and "writing manifest"
 //
 // Ollama is a program the card installs first when it is missing (`installs: { pkg: "ollama" }`). Nothing to undo: the
 // model stays (`ollama rm` is the owner's). Proof: the step's own check (`model`, or `bin`).
@@ -15,6 +16,7 @@ import { runProgram } from "./proc.mjs";
 export const MODEL = /^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$/;
 const say = (en, fr) => ({ en, fr });
 const PERCENT = /(\d{1,3})%/;
+const VERIFY = /verifying sha256 digest|writing manifest|removing any unused layers|^success/i;
 
 /** Is `model` in `ollama list`: true, false, or null when Ollama did not answer. */
 export async function pulled(model, signal) {
@@ -41,16 +43,21 @@ export default {
         `Ollama télécharge le modèle ${a.model} sur cette machine. Ça peut prendre du temps : ça continue en arrière-plan et l'étape passe au vert quand il est là.`),
       command: `ollama pull ${a.model}`,
       writes: [say("the model, in Ollama's own folder", "le modèle, dans le dossier d'Ollama")],
-      progress: true,
       ...(probe?.there ? { already: say("This model is already here: it is checked again.", "Ce modèle est déjà là : il est vérifié à nouveau.") } : {}),
     };
   },
   async run(a, { signal, log, progress } = {}) {
     const job = startJob();
     log?.(`pull of ${a.model} started`);
+    progress?.("download");
+    let verifying = false;
     const ended = runProgram(bin("ollama"), ["pull", a.model], {
       signal, timeoutMs: 3 * 60 * 60 * 1000, lines: "both",
-      onLine: l => { const m = PERCENT.exec(l); if (m) progress?.(Math.min(100, Number(m[1])), a.model); },
+      onLine: l => {
+        if (VERIFY.test(l.trim())) { if (!verifying) { verifying = true; progress?.("verify"); } return; }
+        const m = PERCENT.exec(l);
+        if (m && !verifying) progress?.("download", Math.min(100, Number(m[1])));
+      },
     }).then(r => {
       const ok = r.code === 0;
       log?.(ok ? `model ${a.model} pulled` : `pull of ${a.model} failed`);

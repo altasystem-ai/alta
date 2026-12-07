@@ -5,13 +5,16 @@
 // alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of
 // a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it
 // (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether
-// it reports progress. `executorTableProblems()` keeps those promises coherent (tested on the whole table).
+// it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises
+// coherent (tested on the whole table).
 
 import type { Need, OS } from "../platform/platform";
+import type { CardPhase } from "./card";
+import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES } from "./phases";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
-import { RUNTIME_IDS, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
+import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "../runtimes/registry";
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
@@ -51,6 +54,9 @@ export type Installs =
   | { pkgArg: string }     // the package named by one of the executor's arguments (each of its values is a package)
   | { workflow: string };  // a workflow of `workflow.install`
 
+/** The phases of an executor: one list, or one per value of one of its closed arguments. */
+export type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
+
 export interface ExecutorInfo {
   id: string;
   cap: Capability | null;
@@ -79,8 +85,14 @@ export interface ExecutorInfo {
   /** The card records sound (local only: needs audio, never hosted). */
   capture?: "audio";
   installs?: Installs;
-  /** The executor reports a percentage while it runs. */
+  /** The executor reports where it is while it runs: one of its `phases`, and how much of it is done. */
   progress?: boolean;
+  /**
+   * The milestones of its run, in order (core/runs/phases.ts), which the server puts on the plan card: one list, or
+   * one per value of a closed argument (`{ by: "part", lists: { machine: […], … } }`). Exactly the executors with
+   * `progress` declare them.
+   */
+  phases?: Phases;
   /**
    * The run asks the player for something while it goes (POST /api/runs/input): "code", the code a sign-in page
    * shows, typed in the page and handed to the program's standard input as a secret (AGENTS.md §2).
@@ -147,7 +159,7 @@ const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.n
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
   { id: "item.data", cap: null, os: ["macos", "linux", "windows"], hosted: true, writes: false },
-  { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, args: { id: WORKFLOWS } },
+  { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
   { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" } } },
@@ -156,20 +168,20 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
   // pipe, never argv, the environment or a file), or asked by sudo in a Terminal window the player watches.
   // Its preflight wants 20 GB free on the home's volume (MIN_FREE_GB of engine/install-alta-os.sh).
-  { ...setup("setup.base", false, ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["gui", "sudo"] as Need[], undo: "none" as const, progress: true, secret: { via: ["tool"] as SecretVia[] }, resources: { disk: "20Gi" } },
+  { ...setup("setup.base", false, ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["gui", "sudo"] as Need[], undo: "none" as const, progress: true, phases: BASE_MAC_PHASES, secret: { via: ["tool"] as SecretVia[] }, resources: { disk: "20Gi" } },
   ...["setup.brew", "setup.alta-os", "setup.machine"].map(id => ({
-    ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["sudo"] as Need[], undo: "none" as const, progress: true,
+    ...setup(id, false, id === "setup.alta-os" ? MAC_LINUX : ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["sudo"] as Need[], undo: "none" as const, progress: true, phases: BASE_PHASES,
     secret: { via: ["page", "terminal"] as SecretVia[] }, args: { password: { kind: "secret" as const, required: false } },
   })),
   // A clean start on a Mac that already has an install (server/exec/setup-fresh-start.mjs, engine/STEPS.md §7): its
   // services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/; undone by a
   // command (`alta-fresh-start restore <backup>`). Never deletes. Proof: `fresh`.
-  { ...setup("setup.fresh-start", false, ["macos"]), undo: "command" as const, progress: true, args: {} },
+  { ...setup("setup.fresh-start", false, ["macos"]), undo: "command" as const, progress: true, phases: FRESH_START_PHASES, args: {} },
   // A provider bound into the runtime (alta-runtime §3 `bind`, routed to the bound runtime's adapter): today a mind the
   // owner signed in to (Claude, ChatGPT), which the runtime then thinks with. The runtime's own login may ask in a
   // Terminal window the player watches. Generated by a chart for each mind need bound to such a provider
   // (core/charts/bindings.ts); the provider's hosts refine `hosts` (NET_BY_ARG, core/charts/external.ts).
-  { ...setup("runtime.bind", true, MAC_LINUX), net: "run", progress: true, hosts: [...CLAUDE_SIGNIN_HOSTS, ...OPENAI_SIGNIN_HOSTS], needs: ["terminal", "gui"], undo: "command", secret: { via: ["tool"] },
+  { ...setup("runtime.bind", true, MAC_LINUX), net: "run", progress: true, phases: BIND_PHASES, hosts: [...CLAUDE_SIGNIN_HOSTS, ...OPENAI_SIGNIN_HOSTS], needs: ["terminal", "gui"], undo: "command", secret: { via: ["tool"] },
     args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
   // The runtime's own command that takes an API key for a provider: the key on standard input, or typed in a Terminal window.
   { ...setup("setup.other-signin", true, MAC_LINUX), net: "run", undo: "command", secret: { via: ["page", "terminal"] },
@@ -179,7 +191,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `alta-step <part> plan|apply|check` (engine/STEPS.md); plan and check only read.
   ...(["setup.alta-plan", "setup.alta-apply", "setup.alta-check"] as const).map(id => ({
     ...setup(id, true, MAC_LINUX), writes: id === "setup.alta-apply",
-    ...(id === "setup.alta-apply" ? { net: "install" as const, hosts: ALTA_APPLY_HOSTS, undo: "command" as const, progress: true, secret: { via: ["page"] as SecretVia[] } } : {}),
+    ...(id === "setup.alta-apply" ? { net: "install" as const, hosts: ALTA_APPLY_HOSTS, undo: "command" as const, progress: true, phases: { by: "part", lists: ALTA_PART_PHASES }, secret: { via: ["page"] as SecretVia[] } } : {}),
     args: {
       part: ALTA_PARTS,
       steps: { kind: "text" as const, pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
@@ -215,7 +227,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { tool: SIGNIN_TOOL_IDS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: HOSTS_PATTERN, max: 2000, required: false },
       token: { kind: "secret", required: false } } },
   // `brew install <formula>`, the formula from a closed table of the executor's file.
-  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: [...BREW_HOSTS, "claude.ai"], undo: "command", progress: true, args: { pkg: PKGS } },
+  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: [...BREW_HOSTS, "claude.ai"], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
@@ -242,14 +254,14 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       endpoint: { kind: "text", pattern: "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$", required: false },
       bucket: { kind: "text", pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", required: false },
       key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
-  { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, phases: BACKUP_PHASES, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
   { id: "backup.restore-test", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
   // reMarkable: `rmapi` asks a one-time code of my.remarkable.com (typed in the card or in a Terminal window); iPad: a workflow.
   { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
   // The card records a few seconds; the runtime's transcription says what it heard, kept nowhere.
   { id: "voice.hear", cap: "ask", os: ["macos"], hosted: false, writes: false, needs: ["audio"], capture: "audio", args: {} },
-  { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true,
+  { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true, phases: VOICE_PHASES,
     installs: { workflow: "local-voice" },
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
   { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["audio"], card: "none", args: { line: ["hello"] } },
@@ -267,7 +279,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // runtime.recover: the runtime's own dead-lock recovery, through its adapter (alta-runtime §4).
   { id: "service.restart", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
-  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
+  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
   { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
@@ -277,13 +289,59 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,
-    ...(runtimeInstallHosts().length ? { hosts: runtimeInstallHosts() } : {}), undo: "command" as const, progress: true, job: true, args: { runtime: [...RUNTIME_IDS].sort() } })),
+    ...(runtimeInstallHosts().length ? { hosts: runtimeInstallHosts() } : {}), undo: "command" as const, progress: true, phases: RUNTIME_PHASES, job: true, args: { runtime: [...RUNTIME_IDS].sort() } })),
   { id: "runtime.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
 ];
 
 export const EXECUTOR_IDS: readonly string[] = EXECUTORS.map(e => e.id);
 export const executorInfo = (id: string) => EXECUTORS.find(e => e.id === id);
 export const executorAccepts = (id: string, os: OS) => !!executorInfo(id)?.os.includes(os);
+
+/**
+ * The phases of an executor's run for these arguments (the card's `phases`): its list, or the list of the value its
+ * `by` argument has; a phase about the runtime says the name of `runtime` (its manifest's `title`), else its neutral
+ * title. Undefined for an executor without phases or an argument value without a list.
+ */
+export function executorPhases(id: string, args: Record<string, unknown> = {}, list: readonly ExecutorInfo[] = EXECUTORS, runtime?: string): CardPhase[] | undefined {
+  const ph = list.find(e => e.id === id)?.phases;
+  if (!ph) return undefined;
+  const l = Array.isArray(ph) ? ph : (ph as { by: string; lists: Record<string, readonly TablePhase[]> }).lists[String(args[(ph as { by: string }).by])];
+  const name = runtimeById(runtime)?.title as { en: string; fr: string } | undefined;
+  // A phase for another value of its argument is left out (its weight with it); the argument absent, it stays.
+  const applies = (w: TablePhase["when"]) => !w || args[w.arg] == null || w.is.includes(String(args[w.arg]));
+  return l ? (l as readonly TablePhase[]).filter(p => applies(p.when)).map(({ named, when: _w, ...p }) => (named && name ? { ...p, title: named(name) } : { ...p })) : undefined;
+}
+
+const PHASE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** The problems of one list of phases (`at` names it). */
+function phaseListProblems(at: string, l: unknown, args: ExecutorInfo["args"] = {}): string[] {
+  const p: string[] = [];
+  if (!Array.isArray(l) || !l.length) return [`${at}: phases are a list of one or more`];
+  const ids = new Set<string>();
+  for (const x of l as CardPhase[]) {
+    const id = String(x?.id ?? "");
+    if (!PHASE_ID.test(id)) p.push(`${at}: phase id ${JSON.stringify(x?.id)} is a short word (a-z, 0-9, -)`);
+    else if (ids.has(id)) p.push(`${at}: phase ${id} is listed twice`);
+    ids.add(id);
+    const ti = x?.title as unknown;
+    if (!ti || typeof ti !== "object" || !["en", "fr"].every(k => typeof (ti as Record<string, unknown>)[k] === "string" && ((ti as Record<string, string>)[k]).trim()))
+      p.push(`${at}: phase ${id} has a title in English and French`);
+    const named = (x as TablePhase)?.named;
+    if (named !== undefined) {
+      const n = typeof named === "function" ? named({ en: "Runtime", fr: "Runtime" }) : null;
+      if (!n || !["en", "fr"].every(k => typeof (n as Record<string, unknown>)[k] === "string" && ((n as Record<string, string>)[k]).includes("Runtime")))
+        p.push(`${at}: phase ${id}: its title with the runtime's name says that name, in English and French`);
+    }
+    const w = (x as TablePhase)?.when;
+    if (w !== undefined) {
+      const vs = w && typeof w.arg === "string" && args?.[w.arg] ? paramValues(args[w.arg]) : undefined;
+      if (!vs) p.push(`${at}: phase ${id}: when names a closed argument of the executor`);
+      else if (!Array.isArray(w.is) || !w.is.length || w.is.some(v => !vs.includes(v))) p.push(`${at}: phase ${id}: when.is lists values of ${w.arg}`);
+    }
+    if (x?.weight !== undefined && !(typeof x.weight === "number" && Number.isFinite(x.weight) && x.weight > 0)) p.push(`${at}: phase ${id}: weight is a positive number`);
+  }
+  return p;
+}
 
 /** The closed list of a parameter, if it has one. */
 export const paramValues = (s: ParamSpec): readonly string[] | undefined => (Array.isArray(s) ? s : (s as { values?: readonly string[] }).values);
@@ -294,7 +352,8 @@ export const paramRequired = (s: ParamSpec) => (Array.isArray(s) ? true : (s as 
 /**
  * Coherence of the table itself (tested on EXECUTORS; a row that breaks it never ships): a card-less executor writes
  * nothing; a sound recorder runs only where there is audio, never hosted; the "page" way of a secret exists exactly
- * when an argument is a `secret`; `installs` names a known package, workflow or argument.
+ * when an argument is a `secret`; `installs` names a known package, workflow or argument; an executor that reports
+ * progress declares its phases (and only it), each list with unique ids and a title in English and French.
  */
 export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS): string[] {
   const p: string[] = [];
@@ -324,6 +383,20 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS)
       if (!vs || !vs.some(v => (PKGS as readonly string[]).includes(v))) p.push(`${e.id}: installs.pkgArg ${i.pkgArg} must be an argument whose values are packages`);
     }
     if (e.job && !e.progress) p.push(`${e.id}: a job reports progress`);
+    // Never a wait without saying what is happening: a run that reports progress names its milestones.
+    if (e.progress && !e.phases) p.push(`${e.id}: an executor that reports progress declares its phases`);
+    if (e.phases && !e.progress) p.push(`${e.id}: phases belong to an executor that reports progress`);
+    if (e.phases && Array.isArray(e.phases)) p.push(...phaseListProblems(e.id, e.phases, e.args));
+    else if (e.phases) {
+      const { by, lists } = e.phases as { by: string; lists: Record<string, readonly CardPhase[]> };
+      const vs = e.args?.[by] ? paramValues(e.args[by]) : undefined;
+      if (!vs) p.push(`${e.id}: phases by ${by}: an argument with a closed list of values`);
+      else {
+        for (const v of vs) if (!lists?.[v]) p.push(`${e.id}: phases by ${by}: no list for ${v}`);
+        for (const k of Object.keys(lists ?? {})) if (!vs.includes(k)) p.push(`${e.id}: phases by ${by}: ${k} is not one of its values`);
+        for (const v of vs) if (lists?.[v]) p.push(...phaseListProblems(`${e.id} (${by} ${v})`, lists[v], e.args));
+      }
+    }
     if (e.net !== undefined && e.net !== "install" && e.net !== "run") p.push(`${e.id}: net is "install", "run" or absent`);
     if (e.hosts !== undefined && !e.net) p.push(`${e.id}: hosts without net`);
     for (const h of e.hosts ?? []) if (!/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)) p.push(`${e.id}: ${h} is not a host name`);

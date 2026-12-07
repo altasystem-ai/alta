@@ -2,7 +2,9 @@
 """alta-fresh-start: set a previous OpenClaw + Alta OS install aside, so a clean install can follow (engine/STEPS.md §7).
 
     alta-fresh-start plan    [--json]     what a previous install has, what would move, where the backup goes (reads only)
-    alta-fresh-start apply   [--json]     stop its services, back up and rename its database, move its folders aside
+    alta-fresh-start apply   [--backup NAME] [--json]
+                                          stop its services, back up and rename its database, move its folders aside;
+                                          NAME: the backup folder the plan named (<UTC time>), used as is
     alta-fresh-start check   [--json]     ok when no previous install is active, or once this machine was set aside
     alta-fresh-start restore <backup> [--json]   puts a backup back (the undo); <backup> is its folder name or path
 
@@ -548,8 +550,25 @@ def manifests(root):
     return out
 
 
-def new_folder(root):
-    """A new backup folder <UTC time>, or <UTC time>-<n> when one was made in the same second."""
+NAME_RE = re.compile(r"^\d{8}T\d{6}Z(-\d{1,2})?$")
+
+
+def free_name(root):
+    """The name a new backup folder would take now: <UTC time>, or <UTC time>-<n> when that one exists (reads only)."""
+    ts = stamp()
+    for n in range(100):
+        name = ts if n == 0 else "%s-%d" % (ts, n)
+        if not os.path.lexists(os.path.join(root, name)):
+            return name
+    raise OSError("no free backup folder name under %s" % tilde(root))
+
+
+def new_folder(root, name=None):
+    """A new backup folder: `name` as is (the one the plan named; an existing one is refused), else <UTC time>, or
+    <UTC time>-<n> when one was made in the same second."""
+    if name:
+        os.makedirs(os.path.join(root, name), mode=0o700)   # FileExistsError: the caller says it
+        return os.path.join(root, name), name
     ts = stamp()
     for n in range(100):
         name = ts if n == 0 else "%s-%d" % (ts, n)
@@ -771,7 +790,11 @@ def write_marker(folder):
 
 def cmd_plan():
     inv = inventory()
-    where = os.path.join(backups_root(), stamp())
+    # The folder apply will use: the one a stopped run left to resume, else a free name now; the caller passes it back
+    # to apply (--backup), so the card names the folder the run makes.
+    root = backups_root()
+    running = [f for f, m in manifests(root) if m.get("status") == "running"]
+    where = running[-1] if running else os.path.join(root, free_name(root))
     if not has_install(inv):
         R.line("OK", "F1", "no previous install on this machine: already clean")
         for k in KEPT:
@@ -781,7 +804,7 @@ def cmd_plan():
     return answer("plan", "diff", found=public_inv(inv), kept=list(KEPT), backup=tilde(where), clean=False)
 
 
-def cmd_apply():
+def cmd_apply(name=None):
     root = ensure_root()
     with Lock(root) as got:
         if not got:
@@ -791,6 +814,9 @@ def cmd_apply():
         running = [(f, m) for f, m in manifests(root) if m.get("status") == "running"]
         if running:
             folder, m = running[-1]
+            if name and os.path.basename(folder) != name:
+                R.line("FAIL", "F1", "a stopped fresh start waits in %s, not %s: plan again; nothing was changed" % (tilde(folder), name))
+                return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
             merge(m, inv)
             save(folder, m)
             R.line("NOTE", "F1", "resuming the fresh start of %s" % m["id"])
@@ -798,7 +824,11 @@ def cmd_apply():
             R.line("OK", "F1", "no previous install on this machine: already clean")
             folder = None
             if not marker_ok():
-                folder, ts = new_folder(root)
+                try:
+                    folder, ts = new_folder(root, name)
+                except FileExistsError:
+                    R.line("FAIL", "F1", "the backup folder %s already exists: plan again; nothing was changed" % name)
+                    return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
                 m = new_manifest(inv, folder, ts)
                 m["status"], m["done"] = "done", iso()
                 save(folder, m)
@@ -812,7 +842,11 @@ def cmd_apply():
                 R.line("FAIL", "F1", "Postgres does not answer on %s:%s, so the brain's database cannot be backed up: start "
                        "it (brew services start postgresql@18), then run again; nothing was changed" % (PG_HOST, pg_port()))
                 return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
-            folder, ts = new_folder(root)
+            try:
+                folder, ts = new_folder(root, name)
+            except FileExistsError:
+                R.line("FAIL", "F1", "the backup folder %s already exists: plan again; nothing was changed" % name)
+                return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
             m = new_manifest(inv, folder, ts)
             save(folder, m)
             with open(os.path.join(folder, "README.txt"), "w", encoding="utf-8") as f:
@@ -928,6 +962,14 @@ def cmd_restore(ref):
 
 def main(argv):
     args = [a for a in argv if a != "--json"]
+    name = None
+    if "--backup" in args:   # apply only: the backup folder's name, as the plan gave it
+        i = args.index("--backup")
+        name = args[i + 1] if i + 1 < len(args) else ""
+        del args[i:i + 2]
+        if not args or args[0] != "apply" or not NAME_RE.fullmatch(name):
+            print("alta-fresh-start: --backup NAME goes with apply, NAME a backup folder name (20261207T120000Z)", file=sys.stderr)
+            return answer(args[0] if args and args[0] in ("plan", "apply", "check", "restore") else "usage", "usage")
     if not args or args[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0 if args else EXIT["usage"]
@@ -946,7 +988,7 @@ def main(argv):
         if mode == "plan":
             return cmd_plan()
         if mode == "apply":
-            return cmd_apply()
+            return cmd_apply(name)
         if mode == "check":
             return cmd_check()
         return cmd_restore(args[1])

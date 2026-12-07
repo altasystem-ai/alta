@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runs/card.ts"><code>core/runs/card.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. The server's executors (server/exec/*.mjs) build the card; the quest panel (client/quests/rail.ts, &lt;alta-plan-card&gt;) draws it the same way for every executor. Nothing here runs anything. What the player sees first: the title, the short list of what gets installed or changed (`items`: a name and a few words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are folded under "Details". An executor without `items` falls back to its `writes`.
+The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. The server's executors (server/exec/*.mjs) build the card; the quest panel (client/quests/rail.ts, &lt;alta-plan-card&gt;) draws it the same way for every executor. Nothing here runs anything. What the player sees first: the title, the short list of what gets installed or changed (`items`: a name and a few words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are folded under "Details". An executor without `items` falls back to its `writes`. What the run leaves as it is (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its milestones in order, which the run's progress names (`RunProgress`) and the page shows as the run's parts.
 
 **Standards that cite this file**: [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -37,6 +37,32 @@ interface CardItem {
 }
 ```
 
+### `CardPhase` <Badge type="info" text="interface" />
+
+One milestone of a run, in order (the card's `phases`, from the executor table: core/runs/executors.ts). `weight`
+is its share of the whole run relative to the others (default 1): the percentage of the run is counted from it.
+
+```ts
+interface CardPhase {
+  /** A word of the executor's own (`a-z`, `0-9`, `-`), unique in the list: what the run's progress names. */
+  id: string;
+  /** What happens in this milestone, in a few words, in every language ("Postgres and the brain"). */
+  title: CardText;
+  /** Its share of the run, relative to the others (a positive number; default 1). */
+  weight?: number;
+}
+```
+
+### `RunProgress` <Badge type="info" text="interface" />
+
+Where a run is (the run view's `progress`, server/runs/engine.mjs): the phase going now (an id of the card's
+`phases`) and the percentage of the WHOLE run (0 to 100, never going back), counted by the server from the phases'
+weights and the share of the current phase the executor reported. `at`: when it last moved.
+
+```ts
+interface RunProgress { phase: string; percent: number; at?: string }
+```
+
 ### `PlanCard` <Badge type="info" text="interface" />
 
 ```ts
@@ -49,6 +75,13 @@ interface PlanCard {
   body?: CardText;
   /** The short list of what is installed or changed (at most 12 shown). */
   items?: CardItem[];
+  /** What the run leaves as it is, the same way as `items`, under a "kept" heading (at most 12 shown). */
+  kept?: CardItem[];
+  /**
+   * The run's milestones, in order (set by the server from the executor table, never by an executor's plan): the
+   * run's progress names one of them, and the page shows them as the run's parts.
+   */
+  phases?: CardPhase[];
   /** How long it takes, roughly ("5 to 20 min"): a chip. */
   duration?: CardText;
   /** What it downloads, roughly ("about 1 GB"): a chip. */
@@ -60,6 +93,12 @@ interface PlanCard {
   /** One short line the person must know before agreeing (macOS asks for the password in its own window): shown
    *  under the action, outside "Details". */
   notice?: CardText;
+  /** The verb on the button that agrees, one to three words ("Start clean"); else the executor's kind says it
+   *  (Install, Sign in…). A quest step's own `cta` comes first. */
+  cta?: CardText;
+  /** The one sentence a brief card says under the step's title; else the items still to install, or the title.
+   *  A quest step's own `lead` comes first. */
+  lead?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
@@ -69,8 +108,6 @@ interface PlanCard {
   following?: string;
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
-  /** The executor reports a percentage while it runs. */
-  progress?: boolean;
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
@@ -113,6 +150,57 @@ What the card lists first: its `items`, else one item per line of `writes`.
 
 ```ts
 function cardItems(card: PlanCard): CardItem[]
+```
+
+### `cardKept` <Badge type="info" text="function" />
+
+What the run leaves as it is (at most 12).
+
+```ts
+function cardKept(card: PlanCard): CardItem[]
+```
+
+### `phasePercent` <Badge type="info" text="function" />
+
+The percentage of the whole run when `phase` is going and `within` percent of it is done (0 to 100): the weights
+of the phases before it, plus that share of its own, over the weights of all. An unknown phase gives null.
+
+```ts
+function phasePercent(phases: readonly CardPhase[], phase: string, within = 0): number | null
+```
+
+### `PhaseState` <Badge type="info" text="type" />
+
+The state of one phase of a run: done, going now, or still to do.
+
+```ts
+type PhaseState = "done" | "running" | "todo";
+```
+
+### `PhasePart` <Badge type="info" text="interface" />
+
+One phase of a run as the page shows it: its title in the reader's language and its state.
+
+```ts
+interface PhasePart { id: string; name: string; state: PhaseState }
+```
+
+### `phaseParts` <Badge type="info" text="function" />
+
+The parts of a run, from its card's `phases` and its progress: the phases before the one going are done, the one
+going is running, the rest to do; all done once the run `ended` well. Before any progress, nothing is going yet
+(all to do). Without phases, none.
+
+```ts
+function phaseParts(card: PlanCard | undefined | null, progress: { phase?: string } | undefined | null, lang = "en", ended = false): PhasePart[]
+```
+
+### `phaseNow` <Badge type="info" text="function" />
+
+The phase going now (its id and title in the reader's language), or null before any progress or for an unknown id.
+
+```ts
+function phaseNow(card: PlanCard | undefined | null, progress: { phase?: string } | undefined | null, lang = "en"): { id: string; title: string } | null
 ```
 
 ### `LineMark` <Badge type="info" text="type" />
@@ -181,8 +269,9 @@ function knownReason(text: string): Reason | null
 
 ### `Activity` <Badge type="info" text="interface" />
 
-What a run is doing, read from a line of its log while it runs. A line of a run still going is never said as a
-reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
+What a run is doing, read from a line of its log while it runs: only a fallback, for a run that has not named a
+phase of its card yet (`RunProgress`; the phase's title is what the page says first). A line of a run still going is
+never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
 (`run.doing.<key>`, `run.doing.<key>.pct` when the program gave its own percentage), and that percentage. Unknown
 lines give null.
   model     the local model downloading: the engine's "downloading qwen3:4b in the background", "waiting for … to

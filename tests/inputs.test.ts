@@ -14,11 +14,11 @@ const text: Input = { id: "name", kind: "text", label: L("Name"), max: 10 };
 const secret: Input = { id: "token", kind: "secret", label: L("Token") };
 
 describe("the executor table (core and server)", () => {
-  it("both lists hold the same rows, field by field (the server adds its file and lot; net and hosts are the core's alone)", () => {
+  it("both lists hold the same rows, field by field (the server adds its file and lot; net, hosts and phases are the core's alone)", () => {
     const strip = ({ file, lot, ...rest }: any) => JSON.parse(JSON.stringify(rest));
     // `net` and `hosts` describe what an executor reaches for the locality floor of charts (core/charts/external.ts):
-    // the server never reads them, so its table does not repeat them.
-    const coreOnly = ({ net, hosts, ...rest }: any) => JSON.parse(JSON.stringify(rest));
+    // the server never reads them, so its table does not repeat them. `phases` the server reads from the core's table.
+    const coreOnly = ({ net, hosts, phases, ...rest }: any) => JSON.parse(JSON.stringify(rest));
     expect(SERVER.map(strip)).toEqual(CORE.map(coreOnly));
     for (const e of SERVER) expect(e.file, e.id).toMatch(/^[a-z][a-z0-9-]*\.mjs$/);
   });

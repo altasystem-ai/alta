@@ -27,6 +27,11 @@ of the game it joins (`checkFragment`).
 | `human` | `speak \| approve \| device \| external \| judge \| before` | why only the player can do this step |
 | `provenBy` | step id | the step has no proof of its own: it is done as soon as that step of the same quest is proven |
 | `saves` | `"answers.<key>"`, or `"values.<id>"` on a generated step only | where a choice step's answer is kept: `Save.answers`. `"values.<id>"` is written by the value steps a chart generates (`value-<id>`, alta-chart §15): the answer goes to the chart's release record (`POST /api/charts/answer`), never to the save; in a file it is refused (rule `step.saves`) |
+| `cta` | Text | the verb on the button that does the step's `run`, one to three words ("Start clean"), 32 characters at most in each language; else the executor's card's `cta`, else the verb of the executor's kind (Install, Sign in…) |
+| `lead` | Text | the one sentence a brief view says under the step's title: what the step does for the player, 200 characters at most; else the executor's card's `lead`, else the card's title when it says more than the step's title, else the items still to install |
+
+The step's words come first, the executor's after: an author says what this step means for the player, the
+executor only knows what it does in general. `cta` needs a `run` (rule `step.words`).
 
 ```json
 { "id": "connect-your-google", "kind": "action",
@@ -132,7 +137,8 @@ this version"). A result never carries an address, a token or an account name.
 ## Validator
 
 `checkGame` adds, for a file that declares 0.3: `step.manual-reason`, `step.human`, `step.proven-by`,
-`step.run-card`, `step.inputs`, `step.input-kind`, `step.input-ref`, `step.input-secret`. For a file that declares 0.1
-or 0.2 it refuses `inputs`, `human`, `provenBy` and any reference in `run.args` (`game.v3-field`). In every version it
+`step.run-card`, `step.inputs`, `step.input-kind`, `step.input-ref`, `step.input-secret`, `step.words`. For a file that
+declares 0.1 or 0.2 it refuses `inputs`, `human`, `provenBy`, `cta`, `lead` and any reference in `run.args`
+(`game.v3-field`). In every version it
 checks the fields of the check types above (`check.bin`, `check.permission`, `check.channel`, `check.account`,
 `check.backup`, `check.host`, `check.part`), refuses a check whose `type` is not in `CHECK_TYPE_IDS` (`check.type`: such a step could never be proven), and refuses a literal of `run.args` that looks like a credential.

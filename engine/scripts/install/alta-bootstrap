@@ -635,6 +635,7 @@ def toml_value(v):
 # ------------------------------------------------------------------ owner phase
 def owner_phase(opts, ctx):
     print("== owner phase")
+    begin("O1")
     cfg = load_config()
     ctx["cfg"] = cfg or {}
     host = (cfg or {}).get("git_host", DEFAULT_HOST)
@@ -814,10 +815,12 @@ def owner_phase(opts, ctx):
     # M1 main workspace: Engine-managed blocks in the main agent's AGENTS.md (needs the owner name from O4; placed
     # before O7/O8 so a Telegram stop never leaves main without the Engine rules; main is not a core agent, so it has
     # no per-agent step)
+    begin("M1")
     if not main_workspace_step(opts, ctx):
         return False
 
     # O7 Telegram group (or skip), O8 one forum topic per core agent
+    begin("O7")
     if not telegram_group_step(opts, ctx):
         return False
     return topics_step(opts, ctx)
@@ -2358,6 +2361,7 @@ def agents_phase(opts, ctx):
         for n in range(1, 9):
             if opts.get("step") and n != opts["step"]:
                 continue
+            begin(str(n))
             fn = STEPS[n - 1]
             res = step4_approvals(aid, ctx, opts, snap_cache) if n == 4 else fn(aid, ctx, opts)
             if res == "fail" and opts["mode"] == "apply":
@@ -2659,6 +2663,7 @@ def modules_phase(opts, ctx):
     only = opts.get("steps")
     steps = [fn for fn in steps if not only or {m2_boards: "M2", m3_module_automations: "M3"}[fn] in only]
     for fn in steps:
+        begin({m2_boards: "M2", m3_module_automations: "M3"}[fn])
         if fn(opts, ctx) == "fail" and opts["mode"] == "apply":
             return False
     return True
@@ -4631,6 +4636,11 @@ SYSTEM_STEPS = {"S4": (s4_engine_links,), "S1": (s1_workshop_skills,), "S2": (s2
                 "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings, s3_gbrain_autopilot)}
 
 
+def begin(sid):
+    """A sub-step starts: `== step <id>` (engine/STEPS.md §3), the line a caller follows the part's progress by."""
+    print(f"== step {sid}", flush=True)
+
+
 def system_phase(opts, ctx, ids):
     """The system steps of one part, in the order given (machine: S4, S1, S2; memory: S3)."""
     ids = [i for i in ids if not opts.get("steps") or i in opts["steps"]]
@@ -4641,6 +4651,7 @@ def system_phase(opts, ctx, ids):
     # S4 first (part machine, before memory): S3's LaunchAgents start Engine commands from ~/.local/bin
     # (ai.altasystem.ollama runs gbrain-local-ollama-serve.sh); on a clean Mac they were linked only after (M4 Pro run).
     for sid in ids:
+        begin(sid)
         for fn in SYSTEM_STEPS[sid]:
             if fn(opts, ctx) == "fail" and opts["mode"] == "apply":
                 return False
@@ -4652,6 +4663,7 @@ def addons_phase(opts, ctx):
     for name in opts.get("with") or []:   # opt-in add-ons, never in the default run
         if name not in ADDONS_BUILT:
             continue
+        begin("X")
         print(f"== add-on {name}")
         for fn in ADDON_STEPS[name]:
             if fn(opts, ctx) == "fail" and opts["mode"] == "apply":
@@ -5078,6 +5090,7 @@ def workflows_phase(opts):
     wf = opts.get("workflows")
     if not wf:
         return True
+    begin("W")
     print("== workflows (alta-system/workflows)")
     checkout = workflows_checkout_step(opts)
     if checkout is None:
@@ -5339,6 +5352,7 @@ def run_part(opts):
         return agents_phase(opts, ctx) and ok
     if part == "map":   # S5: needs the alta-map link (machine, S4) and the owner OS repo (agents, O3/O4)
         print("== system (S5)")
+        begin("S5")
         ok = s5_galaxy(opts, ctx) != "fail" or not apply
         ok = (s5_pulse(opts, ctx) != "fail" or not apply) and ok
         return (s5_guard(opts, ctx) != "fail" or not apply) and ok

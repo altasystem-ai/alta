@@ -1,14 +1,16 @@
 // Executor setup.fresh-start: a clean start on a Mac that already runs OpenClaw and Alta OS, through the engine's own
 // command (engine/STEPS.md §7):
 //
-//   alta-fresh-start plan|apply --json        (restore <backup>: the undo, a command the card shows)
+//   alta-fresh-start plan --json
+//   alta-fresh-start apply --backup <name> --json   (restore <backup>: the undo, a command the card shows)
 //
 // - The plan card is the engine's `plan` (read only): every service it stops, the brain's database it backs up and
 //   renames aside, every folder and LaunchAgent file it moves, with sizes, the backup folder (~/Alta Backups/<UTC
-//   time>/), what stays untouched, and the undo command. Nothing found: the card says so, and the run only writes
-//   the marker the proof reads.
+//   time>/: its exact name, chosen by the plan), what stays untouched (`kept`), and the undo command with that
+//   folder. The run passes the same name back (`--backup`, from the card the player agreed to): the folder it makes
+//   is the one the card named. Nothing found: the card says so, and the run only writes the marker the proof reads.
 // - apply streams the engine's report (its standard error) line by line into the run's journal; its stage (F1 to F5,
-//   and "n/m" while it moves) is the progress. Lines are cleaned (proc.mjs); the engine prints no secret (it opens no
+//   and "n/m" while it moves) is the phase of the run (core/runs/phases.ts FRESH_START_PHASES). Lines are cleaned (proc.mjs); the engine prints no secret (it opens no
 //   secret file: ~/.gbrain/config.json and ~/.openclaw/.env are moved, never read).
 // - Nothing is ever deleted: moved on the same disk, the database renamed (never dropped). Undo: `alta-fresh-start
 //   restore <backup>` (undo "command"), which first sets aside whatever a newer install made.
@@ -48,10 +50,10 @@ export function freshStart() {
 }
 
 /** Runs the engine once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
-async function engine(mode, { signal, onLine, timeoutMs } = {}) {
+async function engine(mode, { signal, onLine, timeoutMs, backup = null } = {}) {
   const s = freshStart();
   if (!s?.cmd) return { status: "engine", steps: [], error: s?.missing ? `${s.missing} is missing` : "alta-fresh-start was not found" };
-  const r = await runProgram(s.cmd, [...s.pre, mode, "--json"], { signal, onLine, timeoutMs });
+  const r = await runProgram(s.cmd, [...s.pre, mode, ...(backup ? ["--backup", backup] : []), "--json"], { signal, onLine, timeoutMs });
   const j = lastJson(r.stdout);
   if (!j || j.schema !== "alta.step/1" || j.part !== "fresh-start") {
     return { status: "engine", steps: [], error: r.timedOut ? "it took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-fresh-start exited ${r.code}`) };
@@ -75,41 +77,49 @@ export function foundOf(j) {
   };
 }
 
-const KEPT_FR = [
-  "Homebrew et les programmes qu'il a installés, Postgres compris (son service continue de tourner)",
-  "le programme openclaw et l'app OpenClaw",
-  "Ollama et ses modèles (~/.ollama)",
-  "Claude Code et sa connexion",
-  "le Trousseau",
-  "~/alta_system : tes dépôts et la copie du moteur d'Alta (jamais déplacés)",
-  "~/.local/bin et le bloc PATH de ~/.zprofile (la nouvelle installation les fait pointer sur elle)",
+/**
+ * What stays as it is (the card's `kept`), the engine's KEPT list (engine/scripts/install/alta-fresh-start) in the
+ * card's words, in its order: the engine's `kept` answer must have as many lines (tests/exec-fresh-start.test.ts).
+ */
+export const KEPT = [
+  { name: "Homebrew", what: t("and its programs, Postgres still running", "et ses programmes, Postgres toujours lancé") },
+  { name: "OpenClaw", what: t("the program and the app", "le programme et l'app") },
+  { name: "Ollama", what: t("and its models", "et ses modèles") },
+  { name: "Claude Code", what: t("and its sign-in", "et sa connexion") },
+  { name: t("The Keychain", "Le Trousseau") },
+  { name: "~/alta_system", what: t("your repositories, never moved", "tes dépôts, jamais déplacés") },
+  { name: "~/.local/bin", what: t("and the PATH block of ~/.zprofile", "et le bloc PATH de ~/.zprofile") },
 ];
+
+/** The name of a backup folder (<UTC time>, maybe -n), as the engine makes it. */
+export const BACKUP_NAME = /^\d{8}T\d{6}Z(-\d{1,2})?$/;
 
 /** The plan card from the engine's plan. */
 export function cardOf(j) {
   const found = foundOf(j);
-  const kept = (Array.isArray(j?.kept) ? j.kept : []).slice(0, 12).map(k => str(k));
-  // The folder is named when the run starts (its UTC time): the plan shows where, the run's result the exact name.
-  const backup = `${j?.backup ? str(j.backup).replace(/\/[^/]*$/, "") : "~/Alta Backups"}/<time of the run>`;
-  const restore = `${RESTORE} "${backup}"`;
+  // The exact folder the run makes: named by the plan, passed back to the run (`--backup`).
+  const named = j?.backup ? str(j.backup) : null;
+  const backup = named && BACKUP_NAME.test(named.split("/").pop()) ? named : null;
+  const restore = `${RESTORE} "${backup ?? "~/Alta Backups/<folder>"}"`;
   const card = {
     summary: "Set the previous OpenClaw and Alta install aside, for a clean install",
     title: t("Start clean", "Repars de zéro"),
+    cta: t("Start clean", "Repartir de zéro"),
+    lead: t("Your current install is backed up and set aside; nothing is deleted.", "Ton installation actuelle est sauvegardée et mise de côté ; rien n'est effacé."),
     command: "alta-fresh-start apply --json",
-    progress: true,
     duration: t("1 to 5 min", "1 à 5 min"),
     reversible: true,
-    found, kept, backup: j?.backup ? backup : null,
+    kept: KEPT,
+    found, backup,
     steps: (Array.isArray(j?.steps) ? j.steps : []).slice(0, 120).map(clean),
     undo: { how: "command", command: restore, text: t(
-      `Everything comes back with: ${restore} (the exact folder is in the result of the run, and in ~/Alta Backups). What a newer install made is set aside first, never deleted.`,
-      `Tout revient avec : ${restore} (le dossier exact est dans le résultat du lancement, et dans ~/Alta Backups). Ce qu'une installation plus récente a fait est d'abord mis de côté, jamais effacé.`) },
+      `Everything comes back with: ${restore}. What a newer install made is set aside first, never deleted.`,
+      `Tout revient avec : ${restore}. Ce qu'une installation plus récente a fait est d'abord mis de côté, jamais effacé.`) },
   };
-  const keptText = { en: kept.join("; "), fr: KEPT_FR.join(" ; ") };
   if (j?.status === "ok") {
     return { ...card, already: t("No previous install on this machine: nothing to move.", "Aucune installation précédente sur cette machine : rien à déplacer."),
-      body: t(`No previous install was found. The run only notes that this machine starts clean. Kept as they are: ${keptText.en}.`,
-        `Aucune installation précédente n'a été trouvée. Le lancement note seulement que cette machine part de zéro. Restent tels quels : ${keptText.fr}.`),
+      body: t("No previous install was found. The run only notes that this machine starts clean.",
+        "Aucune installation précédente n'a été trouvée. Le lancement note seulement que cette machine part de zéro."),
       items: [{ name: t("Nothing to move", "Rien à déplacer"), what: t("this machine is already clean", "cette machine est déjà propre"), done: true }],
       writes: ["~/.local/state/alta/fresh-start.json (the note that this machine starts clean)"] };
   }
@@ -135,8 +145,8 @@ export function cardOf(j) {
   const out = {
     ...card, items, writes,
     body: t(
-      `Your previous OpenClaw and Alta install is set aside, not deleted: its services stop, its brain's database is backed up and renamed aside, and its folders move to ${backup}, with a list of what came from where. Kept as they are: ${keptText.en}.${owners ? ` Your own folders named by the old settings stay where they are: ${owners}.` : ""}`,
-      `Ton installation précédente d'OpenClaw et d'Alta est mise de côté, pas effacée : ses services s'arrêtent, la base de données de son cerveau est sauvegardée et renommée à part, et ses dossiers partent dans ${backup}, avec la liste de ce qui vient d'où. Restent tels quels : ${keptText.fr}.${owners ? ` Tes propres dossiers nommés par les anciens réglages restent où ils sont : ${owners}.` : ""}`),
+      `Your previous OpenClaw and Alta install is set aside, not deleted: its services stop, its brain's database is backed up and renamed aside, and its folders move to ${backup}, with a list of what came from where.${owners ? ` Your own folders named by the old settings stay where they are: ${owners}.` : ""}`,
+      `Ton installation précédente d'OpenClaw et d'Alta est mise de côté, pas effacée : ses services s'arrêtent, la base de données de son cerveau est sauvegardée et renommée à part, et ses dossiers partent dans ${backup}, avec la liste de ce qui vient d'où.${owners ? ` Tes propres dossiers nommés par les anciens réglages restent où ils sont : ${owners}.` : ""}`),
   };
   if (found.postgres.installed && !found.postgres.ready) {
     out.blocked = t("Postgres does not answer, so the brain's database cannot be backed up: start it (brew services start postgresql@18), then try again.",
@@ -145,14 +155,16 @@ export function cardOf(j) {
   return out;
 }
 
-/** Progress from a report line: F1 5 %, F2 to 25 %, F3 to 50 %, F4 50 to 95 % by "n/m", F5 100 %. */
-export function percentOf(line, last = 0) {
-  const m = /^(?:OK|DIFF|WARN|FAIL|NOTE)\s+(F[1-5])\b(.*)$/.exec(line);
-  if (!m) return last;
-  const base = { F1: 5, F2: 25, F3: 50, F4: 50, F5: 100 }[m[1]];
-  let p = base;
-  if (m[1] === "F4") { const k = /\((\d+)\/(\d+)\)/.exec(m[2]); p = k ? 50 + Math.round((45 * Number(k[1])) / Math.max(1, Number(k[2]))) : 50; }
-  return Math.max(last, p);
+const STAGES = { F1: "prepare", F2: "services", F3: "database", F4: "folders", F5: "finish" };
+/**
+ * The phase a report line names (its stage F1 to F5) and the share of it done ("n/m" while F4 moves), or null for
+ * another line: { phase, within }.
+ */
+export function phaseOf(line) {
+  const m = /^\s*(?:OK|DIFF|WARN|FAIL|NOTE)\s+(F[1-5])\b(.*)$/.exec(String(line ?? ""));
+  if (!m) return null;
+  const k = m[1] === "F4" ? /\((\d+)\/(\d+)\)/.exec(m[2]) : null;
+  return { phase: STAGES[m[1]], within: k ? Math.round((100 * Number(k[1])) / Math.max(1, Number(k[2]))) : 0 };
 }
 
 export default {
@@ -161,24 +173,24 @@ export default {
   probe() { const s = freshStart(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-fresh-start") }; },
   async plan(_a, probe) {
     if (!probe?.found) {
-      return { summary: "Set the previous install aside", title: t("Start clean", "Repars de zéro"), progress: true,
+      return { summary: "Set the previous install aside", title: t("Start clean", "Repars de zéro"),
         body: t("It sets a previous OpenClaw and Alta install aside, into a backup folder.", "Elle met une installation précédente d'OpenClaw et d'Alta de côté, dans un dossier de sauvegarde."),
         blocked: t("The Alta install engine is not on this machine yet: prepare the machine first.", "Le moteur d'installation d'Alta n'est pas encore sur cette machine : prépare d'abord la machine.") };
     }
     // The engine's plan: read only by its contract (launchctl list, file sizes, pg_isready, two SELECTs).
     return cardOf(await engine("plan", { timeoutMs: PLAN_TIMEOUT_MS }));
   },
-  async run(_a, { signal, log, progress } = {}) {
-    let pct = 0;
+  async run(_a, { signal, log, progress, card } = {}) {
     const onLine = line => {
       log?.(line);
-      const p = percentOf(line, pct);
-      if (p !== pct && p < 100) { pct = p; progress?.(p, line); }
+      const p = phaseOf(line);
+      if (p) progress?.(p.phase, p.within);
     };
-    const j = await engine("apply", { signal, onLine, timeoutMs: APPLY_TIMEOUT_MS });
+    // The folder the card named (the plan chose it): the run makes that one, or stops before any change.
+    const name = typeof card?.backup === "string" ? card.backup.split("/").pop() : null;
+    const j = await engine("apply", { signal, onLine, timeoutMs: APPLY_TIMEOUT_MS, backup: name && BACKUP_NAME.test(name) ? name : null });
     const steps = (Array.isArray(j.steps) ? j.steps : []).slice(-120).map(clean);
     const ok = j.status === "ok";
-    if (ok) progress?.(100, "done");
     const backup = j.backup ? str(j.backup) : null;
     return {
       ok, status: j.status, clean: !!j.clean, backup, steps,

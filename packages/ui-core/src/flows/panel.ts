@@ -14,10 +14,10 @@
 //
 // A wait never goes without visible progress: while a run goes and the panel is closed, the element draws the chip.
 import { patch, type Machine } from "../machine";
-import { activity, type RunS } from "./run";
+import { activity, runNow, type RunS } from "./run";
 import type { SigninS } from "./signin";
 import type { PlanCard } from "../../../../core/runs/card";
-import { cardItems, cardText } from "../../../../core/runs/card";
+import { phaseParts } from "../../../../core/runs/card";
 
 export const PANEL_STATES = ["closed", "open", "sealing"] as const;
 export type PanelState = (typeof PANEL_STATES)[number];
@@ -141,21 +141,11 @@ export type SubStepState = (typeof SUB_STEP_STATES)[number];
 export interface SubStep { name: string; state: SubStepState }
 
 /**
- * The parts of a run as a short list (what the card said it installs), each done, running or to do: an item already
- * there is done; the item the run's current line names is running, those before it done; without a name in the line,
- * the percentage says how far down the list the run is. Empty when the card lists nothing.
+ * The parts of a run (its card's `phases`, core/runs/card.ts), each done, running or to do, from the phase its
+ * progress names: those before it done, the rest to do; all done once the run `ended` well. Empty without phases.
  */
-export function subSteps(card: PlanCard | undefined, line: string, percent: number | undefined, lang = "en", ended = false): SubStep[] {
-  if (!card) return [];
-  const items = cardItems(card).map(it => ({ name: cardText(it.name, lang), en: cardText(it.name, "en"), done: !!it.done }));
-  if (!items.length) return [];
-  if (ended) return items.map(it => ({ name: it.name, state: "done" }));
-  const todo = items.filter(it => !it.done);
-  const l = line.toLowerCase();
-  const named = todo.findIndex(it => [it.en, it.name].some(n => n && n.split(/[,(]/)[0].trim().length > 2 && l.includes(n.split(/[,(]/)[0].trim().toLowerCase())));
-  const at = named >= 0 ? named : typeof percent === "number" ? Math.min(todo.length - 1, Math.floor((percent / 100) * todo.length)) : 0;
-  const current = todo[at];
-  return items.map(it => ({ name: it.name, state: it.done ? "done" : it === current ? "running" : todo.indexOf(it) < at ? "done" : "todo" }));
+export function subSteps(card: PlanCard | undefined, progress: { phase?: string } | undefined, lang = "en", ended = false): SubStep[] {
+  return phaseParts(card, progress, lang, ended).map(p => ({ name: p.name, state: p.state }));
 }
 
 /** Minutes left, from the time the run has been going and its percentage; undefined while too early to say. */
@@ -214,13 +204,16 @@ export function terminalPieces(text: string): { text: string; link?: boolean }[]
 
 // ------------------------------------------------------------------------------------------ a run at a glance
 
-/** What the chip and the brief progress say of a run going: its percentage, the minutes left, its parts, the one now. */
+/**
+ * What the chip and the brief progress say of a run going: its percentage, the minutes left, its parts (the card's
+ * phases), the one going now, and its line: the title of the phase going (the run's one state, `runNow`), else the
+ * last line of its log in words.
+ */
 export interface RunGlance { percent?: number; minutes?: number; parts: SubStep[]; now?: string; line: string }
 export function runGlance(s: RunS | undefined, elapsedMs: number, lang = "en"): RunGlance {
-  const r = s?.run;
-  const line = activity(r);
   const ended = s?.state === "proving" || s?.state === "done";
-  const percent = ended ? 100 : s?.percent;
-  const parts = subSteps(s?.plan?.card, line, percent, lang, ended);
-  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: parts.find(p => p.state === "running")?.name, line };
+  const now = runNow(s, lang);
+  const percent = ended ? 100 : now.percent;
+  const parts = subSteps(s?.plan?.card, s?.run?.progress, lang, ended);
+  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: now.title, line: now.title ?? activity(s?.run) };
 }

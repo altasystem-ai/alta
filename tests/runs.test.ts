@@ -6,6 +6,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EXECUTORS as CORE_EXECUTORS } from "../core/runs/executors";
+import { PKG_PHASES } from "../core/runs/phases";
 import { calls, runServer, sandboxEnv, startServer, type Running } from "./helpers/server";
 
 // In-process modules read their environment when loaded: the sandbox comes first.
@@ -162,14 +163,16 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     const p = await e.plan("pkg.install", { pkg: "codex" });
     expect(p.card.undo).toMatchObject({ how: "command", command: "brew uninstall codex", text: { en: "To undo it later, run: brew uninstall codex" } });
   });
-  it("live progress while it runs, 100 when it ends; cancel stops it", async () => {
+  it("live progress while it runs: the phase going and the percent of the whole run, 100 when it ends; cancel stops it", async () => {
     const e = fx({ stepMs: 80 });
     const p = await e.plan("pkg.install", { pkg: "ollama" });
-    expect(p.card.progress).toBe(true);
+    expect(p.card.phases).toEqual(PKG_PHASES);
     const r = await e.run(p.planId, { agree: true });
     const mid = await until(e, r.id, x => x.progress?.percent === 50);
-    expect(mid).toMatchObject({ state: "running", progress: { percent: 50, label: "unpack" } });
-    expect((await until(e, r.id, x => x.state !== "running")).progress.percent).toBe(100);
+    expect(mid).toMatchObject({ state: "running", progress: { phase: "download", percent: 50 } });
+    // An unknown phase changes nothing; the next one names its phase.
+    expect((await until(e, r.id, x => x.progress?.phase === "install")).progress.percent).toBe(90);
+    expect((await until(e, r.id, x => x.state !== "running")).progress).toMatchObject({ phase: "install", percent: 100 });
     const c = await e.run((await e.plan("pkg.install", { pkg: "ollama" })).planId, { agree: true });
     await until(e, c.id, x => x.progress?.percent === 10);
     e.cancel(c.id);

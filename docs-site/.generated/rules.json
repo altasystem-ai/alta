@@ -220,6 +220,10 @@
   "summary": "`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check."
  },
  {
+  "id": "step.words",
+  "summary": "`cta` (the verb of the step's button) or `lead` (its one sentence) is empty, too long (32 and 200 characters), not a text, or a `cta` sits on a step without a `run`."
+ },
+ {
   "id": "step.run-card",
   "summary": "A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card)."
  },

@@ -236,6 +236,10 @@ interface Step {
   kind: "manual" | "choice" | "check" | "action" | "command" | "link" | "mission" | (string & {});
   title: Text;
   hint?: Text;
+  /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
+  cta?: Text;
+  /** 0.3: the one sentence under the step's title in a brief view (what it does for the player); before the executor's. */
+  lead?: Text;
   os?: OS[] | null;
   arch?: Arch[] | null;
   /** Where this step exists (0.2): hidden elsewhere, like a step of another system. */
@@ -661,6 +665,22 @@ Used by quest steps and by the proofs of a chart (core/charts/chart.ts).
 
 ```ts
 function checkProblems(at: string, c: Check): string[]
+```
+
+### `CTA_MAX` <Badge type="info" text="const" />
+
+The longest `cta` (a button) and `lead` (one sentence), in characters, in every language.
+
+```ts
+const CTA_MAX = 32
+```
+
+### `LEAD_MAX` <Badge type="info" text="const" />
+
+The longest `cta` (a button) and `lead` (one sentence), in characters, in every language.
+
+```ts
+const LEAD_MAX = 200
 ```
 
 ### `checkGame` <Badge type="info" text="function" />

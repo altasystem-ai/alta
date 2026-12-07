@@ -17,7 +17,8 @@ const say = (lang: string, en: string, fr: string) => (lang === "fr" ? fr : en);
 
 /** The run flow's states, by name, in a language (the run's own sentences are the server's, in English or French). */
 export function runStates(lang: string): Record<string, RunS> {
-  const going = (percent: number | undefined, en: string, fr: string): RunView => view({ progress: percent === undefined ? undefined : { percent, label: say(lang, en, fr) }, log: [
+  // A run going in the Homebrew phase of the card at `percent` (none: it has named no phase yet).
+  const going = (percent: number | undefined, en: string, fr: string): RunView => view({ progress: percent === undefined ? undefined : { phase: "brew", percent }, log: [
     { at: "", msg: "==> Downloading Homebrew" }, { at: "", msg: "OK Homebrew is installed" }, { at: "", msg: say(lang, en, fr) },
   ] });
   const failedRun = view({ state: "failed", log: [{ at: "", msg: "==> Installing node" }, { at: "", msg: "FAIL Homebrew could not install node: the download stopped." }], result: { ok: false, fails: [

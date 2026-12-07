@@ -81,7 +81,7 @@ describe("Claude Code: Anthropic's installer, not Homebrew", () => {
     const p = await e.plan("pkg.install", { pkg: "claude" });
     expect(since(n)).toEqual([]);
     expect(p.card).toMatchObject({
-      command: "curl -fsSL https://claude.ai/install.sh | bash", progress: true, reversible: true,
+      command: "curl -fsSL https://claude.ai/install.sh | bash", reversible: true,
       title: { en: "Install Claude Code", fr: "Installer Claude Code" },
       undo: { how: "command", command: "rm -f ~/.local/bin/claude && rm -rf ~/.local/share/claude" },
       duration: { en: "1 to 5 min", fr: "1 à 5 min" },
@@ -113,12 +113,11 @@ describe("Claude Code: Anthropic's installer, not Homebrew", () => {
     expect((await e.plan("pkg.install", { pkg: "claude" })).card.already.en).toMatch(/already installed/);
   });
 
-  it("progress rises from the download to the installer's own lines, ending at 100", async () => {
-    const seen: number[] = [];
-    const r = await pkg.default.run({ pkg: "claude" }, { signal: new AbortController().signal, log: () => {}, progress: (n: number) => seen.push(n) });
+  it("progress: the download, then the installer's own lines within the install phase", async () => {
+    const seen: [string, number][] = [];
+    const r = await pkg.default.run({ pkg: "claude" }, { signal: new AbortController().signal, log: () => {}, progress: (phase: string, within = 0) => seen.push([phase, within]) });
     expect(r.ok).toBe(true);
-    expect(seen).toEqual([...seen].sort((a, b) => a - b));
-    expect(seen).toEqual(expect.arrayContaining([5, 30, 60, 95, 100]));
+    expect(seen).toEqual([["download", 0], ["install", 0], ["install", 30], ["install", 90]]);
   });
 
   it("without curl or bash the card is blocked, in both languages", () => {

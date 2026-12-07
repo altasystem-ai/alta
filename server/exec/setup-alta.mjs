@@ -8,7 +8,8 @@
 //   already there, which answers are missing. Each missing answer the game knows becomes a field of the card (its
 //   value comes back as an argument); a need only another step can meet names that step's executor.
 // - apply streams the engine's report (its standard error) line by line into the run's journal, as progress over
-//   the part's sub-steps. Lines are cleaned (lib: proc.mjs) and never hold a secret: the engine never prints one.
+//   the part's phases (core/runs/phases.ts): the engine prints `== step <id>` when a sub-step starts, and PART_PHASES
+//   (alta.mjs) says which phase that sub-step belongs to; a download's percentage moves the phase it happens in. Lines are cleaned (lib: proc.mjs) and never hold a secret: the engine never prints one.
 // - The answers (owner slug, name, language, time zone, Telegram group, model) go in a `--answers` file: JSON, mode
 //   0600, in a private 0700 folder, only the keys the engine accepts, never a secret, deleted in a `finally`.
 // - The proof is the step's own check; `setup.alta-check` runs the part's `check` (read only).
@@ -27,7 +28,7 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems } from "./alta.mjs";
+import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, phaseOfStep, stepOfLine } from "./alta.mjs";
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
@@ -199,7 +200,6 @@ const make = id => {
         command: shown(mode, a),
         writes: mode === "apply" ? [`the part ${a.part} of Alta on this machine: ${w.what.en}`] : [],
         reversible: mode !== "apply",
-        progress: mode === "apply",
         // The short list the card shows first (core/runs/card.ts): what this part installs, a few words each.
         items: partItems(a.part),
         ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
@@ -242,22 +242,26 @@ const make = id => {
       }
     },
     async apply(a, { signal, log, progress, stdin }) {
-      const subs = SUBSTEPS[a.part];
-      let seen = -1;
+      let phase = null, within = 0;
       const onLine = line => {
         log?.(line);
         if (mode !== "apply") return;
-        // The engine's report line: "<KIND> <where> <text>", where starts with the sub-step id (H3, S3, O8…).
-        const where = line.match(/^(?:OK|DIFF|WARN|FAIL|NOTE|SKIP|NEED)\s+([A-Z]?[0-9]{0,2})\b/)?.[1];
-        const i = where ? subs.indexOf(where) : -1;
-        if (i > seen) seen = i;
-        const pct = Math.round(((seen + 1) / subs.length) * 100);
-        progress?.(Math.min(99, pct), line);
+        // A sub-step starts or reports (H3, S3, O8…): its phase, and how far into the phase's sub-steps it is.
+        const id = stepOfLine(line), ph = id ? phaseOfStep(a.part, id) : null;
+        if (ph) {
+          const ids = PART_PHASES[a.part][ph], w = Math.round((ids.indexOf(id) / ids.length) * 100);
+          within = ph === phase ? Math.max(within, w) : w;
+          phase = ph;
+          progress?.(phase, within);
+          return;
+        }
+        // A download inside the phase going ("downloading the local model qwen3:4b: 45%"): its own percentage.
+        const pct = phase && /download/i.test(line) ? /(\d{1,3})\s?%/.exec(line) : null;
+        if (pct) { within = Math.max(within, Math.min(99, Number(pct[1]))); progress?.(phase, within); }
       };
       const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
-      if (ok && mode === "apply") progress?.(100, "done");
       return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
     },
   };
