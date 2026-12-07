@@ -153,6 +153,10 @@ made again from the fields by itself and the card says nothing more). `missing`:
 installed first (the card offers that plan). `unavailable`: the executor is not in this server's version (404).
 `off`: the owner of this server turned the action off (403 `turned off`: started without its `--allow-*` flag); its
 own words, "This action is turned off on this server. Its owner can turn it on.", never "this version cannot".
+`error`: "This step could not be prepared", then why, when the server listed `problems` (the run flow's
+`problems`, read with `planProblems()` of `@altasystem/ui-core`): a plain list (part `problems`, one `problem` each,
+labelled "Why it could not be prepared"), the first line of each problem only (never a stack), cut past 200
+characters, at most five, then "Try again".
 
 **Events.** `alta-plan` `{ planId, executor }`, `alta-plan-error` `{ code }`, `alta-details-toggle` `{ open }`,
 `alta-install-first` `{ executor, args }` *(c)*.
@@ -163,7 +167,7 @@ instead of asking for one); `details` attr (`closed` default, `open`); `max-item
 
 **Parts.** `root`, `title`, `rows`, `row`, `row-mark`, `row-name`, `row-what`, `cost`, `chip` (with
 `data-chip="duration | size | resource"`), `details`, `details-toggle`, `body`, `command`, `writes`, `undo`,
-`blocked`, `already`, `missing`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
+`blocked`, `already`, `missing`, `error`, `problems`, `problem`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
 
 **Accessibility.** `role="group"` labelled by its title; rows are a list; "already there" is said in text, not only
 by a tick; details is a real disclosure (`button[aria-expanded]`); the command is a `<code>` block reachable by
@@ -545,7 +549,15 @@ skipped"` (`skipped`: its `when` does not hold, it is not played on this host or
 for another quest of the guide or for a level, alta.onboarding/0.3 "Locks": never current, its note says what comes
 first, "Comes after: …", in the guide's words), `data-kind` (what it hosts), `data-failing` (its check ran and does
 not pass), `data-off` (not done, and its action is turned off on this server by its owner, from `caps` of GET
-/api/game: the state word says "Turned off" and the note who can turn it on), `data-step`, `data-quest`.
+/api/game: the state word says "Turned off" and the note who can turn it on), `data-already` (done, proven by its
+check before the person did anything in this session: the state word says "Already in place", in French "Déjà en
+place, repris"), `data-step`, `data-quest`.
+
+**Already in place.** The view's `already` (a `JourneyStep` field, from `journey(…, { already })`): the store
+(`createJourneyStore`) keeps, at its first read of the server, the steps done by their own proof (a check that
+passed on the machine, not a `seen` mark of a run, not an answer or a word), and only those still done after it
+(`JourneyS.already`, keys `beat/step`). A step the person proves later in the session (a run, a choice) says "Done";
+one undone since and proven again by the person is no longer "already". A store made again starts a new session.
 
 **Events.** `alta-journey-change` `{ state, current: { beat, quest, step } | null, done, total }` when the step to do
 changes; `alta-journey-complete` `{ done, total }` once.

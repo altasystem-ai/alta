@@ -277,6 +277,7 @@
 @custom-variant aui-part-play (& [data-part="play"]);
 @custom-variant aui-part-prefilled-note (& [data-part="prefilled-note"]);
 @custom-variant aui-part-problem (& [data-part="problem"]);
+@custom-variant aui-part-problems (& [data-part="problems"]);
 @custom-variant aui-part-product (& [data-part="product"]);
 @custom-variant aui-part-progress (& [data-part="progress"]);
 @custom-variant aui-part-progress-bar (& [data-part="progress-bar"]);

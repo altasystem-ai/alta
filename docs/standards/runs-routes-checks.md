@@ -435,7 +435,8 @@ host's system. The engine reads those core files itself, with Node's type stripp
 card, the page still says why, in a state of its own (`<alta-plan-card>`, `planCardState` of
 `@altasystem/ui-core`): `unavailable` for 404 `not in this version` ("This version of the app cannot do this step
 yet."), `off` for 403 `turned off` ("This action is turned off on this server. Its owner can turn it on."), `error`
-for anything else. A sign-in shows `turned off` as `blocked` with `block: "off"`, and `<alta-journey>` marks a step
+for anything else, with the `problems` the answer listed under its sentence (the first line of each, never a stack:
+`planProblems`). A sign-in shows `turned off` as `blocked` with `block: "off"`, and `<alta-journey>` marks a step
 not done whose executor's capability is off in `caps` (`off`). A *Text* is one
 string (a name the same in every language, or English) or `{ en, fr }`. The quest card shows the title, the short
 list and the chips first; everything else folds under "Details".

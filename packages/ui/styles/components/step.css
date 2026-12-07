@@ -105,6 +105,11 @@
     border-left: 2px solid var(--aui-color-line-strong);
   }
   :where([data-aui="plan-card"]) :where([data-part="blocked"], [data-part="error"]) { border-left-color: var(--aui-color-bad); color: var(--aui-color-ink); }
+  /* Why it could not be prepared: the server's problems, one plain line each, under the error's sentence. */
+  :where([data-aui="plan-card"]) :where([data-part="problems"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-1); margin: calc(-1 * var(--aui-space-1)) 0 0; padding-left: var(--aui-space-3);
+    list-style: none; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); overflow-wrap: anywhere;
+  }
   :where([data-aui="plan-card"]) :where([data-part="install-first"], [data-part="retry"]) { align-self: flex-start; }
   :where([data-aui="plan-card"]) :where([data-part="details-toggle"]) { align-self: flex-start; margin-top: calc(-1 * var(--aui-space-1)); }
   :where([data-aui="plan-card"]) :where([data-part="details"]) {

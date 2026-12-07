@@ -204,6 +204,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-play", '& [data-part="play"]');
   addVariant("aui-part-prefilled-note", '& [data-part="prefilled-note"]');
   addVariant("aui-part-problem", '& [data-part="problem"]');
+  addVariant("aui-part-problems", '& [data-part="problems"]');
   addVariant("aui-part-product", '& [data-part="product"]');
   addVariant("aui-part-progress", '& [data-part="progress"]');
   addVariant("aui-part-progress-bar", '& [data-part="progress-bar"]');

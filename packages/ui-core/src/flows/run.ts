@@ -295,6 +295,23 @@ export function planCardState(s: RunS): PlanCardState {
   }
 }
 
+/**
+ * What a plan that could not be prepared (`plan-error`) says of its cause, readable: the first line of each problem the
+ * server listed (never a stack), trimmed, cut past 200 characters, without repeats, at most five. Empty otherwise.
+ */
+export function planProblems(s: RunS): string[] {
+  if (s.state !== "plan-error" || !Array.isArray(s.problems)) return [];
+  const out: string[] = [];
+  for (const p of s.problems) {
+    if (typeof p !== "string") continue;
+    let line = p.trim().split(/\r?\n/)[0].trim();
+    if (line.length > 200) line = `${line.slice(0, 199).trimEnd()}…`;
+    if (line && !out.includes(line)) out.push(line);
+    if (out.length === 5) break;
+  }
+  return out;
+}
+
 export const AGREEMENT_STATES = ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"] as const;
 export type AgreementState = (typeof AGREEMENT_STATES)[number];
 /**

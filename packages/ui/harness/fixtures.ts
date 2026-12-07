@@ -11,7 +11,7 @@ import { signinLive } from "./signin";
 import { wholeQuest } from "./whole";
 import { railPage } from "./rail";
 import { panelPage } from "./panel";
-import { journeyEl } from "./journey";
+import { WAKE_DONE, journeyEl } from "./journey";
 export { h };
 
 /** The stage the components sit on: the theme's page colour, generous padding. */
@@ -51,11 +51,11 @@ export const FIXTURES: Record<string, Mount> = {
   quest(provider, p) {
     stage(provider).append(wholeQuest(p));
   },
-  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server; &line=plain). */
+  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server; &line=plain; &already: its first steps proven before it opens). */
   "journey-live"(provider, p) {
     if (p.q.get("register")) provider.setAttribute("register", p.q.get("register")!);
     if (p.q.get("words")) provider.setAttribute("words", p.q.get("words")!);
-    stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, journeyEl(p, { play: true, fail: p.q.has("fail"), ...(p.q.get("line") === "plain" ? { line: "plain" as const } : {}) })));
+    stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, journeyEl(p, { play: true, fail: p.q.has("fail"), ...(p.q.has("already") ? { proven: WAKE_DONE } : {}), ...(p.q.get("line") === "plain" ? { line: "plain" as const } : {}) })));
   },
   /** A step played live: ?c=step&scenario=ok|fail|... */
   step(provider, p) {
