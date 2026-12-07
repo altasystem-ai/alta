@@ -13,6 +13,8 @@
 //                                                  read by the Reviewer every day): { ts, ts_s, verb: "repair", marker,
 //                                                  at, chart, repair, kind, proof, attempt, result, ms, grant }.
 //                                                  No value, no argument beyond the declared ones, no program output.
+//   ~/.local/state/alta/system.json               the machine's document alta.system/1, written at the end of each round
+//                                                  (server/system/document.mjs)
 // Success is only the proof passing again: the run's own exit code proves nothing.
 
 import { spawnSync } from "node:child_process";
@@ -27,6 +29,7 @@ import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { readGrants, repairDigest, setPaused } from "./grants.mjs";
+import { writeSystem } from "../system/document.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -154,5 +157,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     }
   }
   writePrivate(statePath(), st);
+  // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
+  try { writeSystem({ guard: st, round: out, now }); } catch {}
   return out;
 }
