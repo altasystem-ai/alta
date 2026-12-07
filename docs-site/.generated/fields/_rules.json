@@ -450,6 +450,12 @@
   "anchor": "check-transcription"
  },
  {
+  "id": "check.embeddings",
+  "standard": "quests",
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.",
+  "anchor": "check-embeddings"
+ },
+ {
   "id": "check.part",
   "standard": "quests",
   "summary": "A `part` check must name a part of the Alta install.",

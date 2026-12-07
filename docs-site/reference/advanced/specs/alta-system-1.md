@@ -46,8 +46,8 @@ with the read-only verb `observe` (or takes its last answer, as above), and comp
 proof names is `unknown` (with `NotObserved` while it was not observed): never `healthy` without a proof. A
 connection takes its health from its provider's alive proof, which its chart carries or the installed system chart
 (kind `system`) does. An alive proof that has read `unverifiable` at every reading for 24 hours is `unknown` with
-the reason `Unreadable` and a `message` that says since when (`unreadable since <ISO date>`; alta-chart §13, "A proof that
-cannot be read"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
+the reason `Unreadable` and a `message` that says since when (`unreadable since <ISO date>`; alta-chart §13, "The
+decision"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
 list, read only, every 15 minutes) and keeps the reading in its state (`parts`).
 While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not

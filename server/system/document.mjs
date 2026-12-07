@@ -84,8 +84,8 @@ export function skillMdName(file) {
  * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
  * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
- * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "A proof that
- * cannot be read") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
+ * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
+ * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
  * time, in ms.
  */
 export const UNREADABLE_AFTER_MS = 24 * 3600 * 1000;

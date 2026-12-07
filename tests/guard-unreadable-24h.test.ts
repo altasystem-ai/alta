@@ -1,5 +1,5 @@
-// A proof that cannot be read for a long time does not stay silent (docs/standards/alta-chart-0.1.md §13, "A proof that
-// cannot be read"): after 24 h of `unverifiable` readings in a row, the proof's object in the machine's document stays
+// A proof that cannot be read for a long time does not stay silent (docs/standards/alta-chart-0.1.md §13, "The
+// decision"): after 24 h of `unverifiable` readings in a row, the proof's object in the machine's document stays
 // `unknown` with the reason `Unreadable` and a message that says since when; a pass or a fail clears it. It is not a
 // failure: no incident, no repair, no journal line, nothing sent to the alert channel. A temporary home with the fakes,
 // a simulated clock; `run` and `send` are fakes that only record.

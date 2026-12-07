@@ -118,12 +118,12 @@ var NEED_WHY = {
 		fr: "Il a besoin d'un esprit pour penser."
 	},
 	channel: {
-		en: "It needs a way to write to you.",
-		fr: "Il a besoin d'un moyen de t'écrire."
+		en: "It needs a channel for its messages.",
+		fr: "Il a besoin d'un canal pour ses messages."
 	},
 	browser: {
-		en: "It needs a browser where it is signed in to your sites.",
-		fr: "Il a besoin d'un navigateur connecté à tes sites."
+		en: "It needs a browser signed in to the sites it uses.",
+		fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise."
 	}
 };
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
@@ -169,7 +169,7 @@ var PROVIDERS = [
 				type: "signin",
 				tool: "claude"
 			},
-			why: t("Connect your Claude subscription.", "Connecte ton abonnement Claude.")
+			why: t("Connect the Claude subscription.", "Connecter l'abonnement Claude.")
 		}],
 		proof: {
 			type: "signin",
@@ -180,7 +180,7 @@ var PROVIDERS = [
 			kind: "signin.again",
 			args: { signin: "need-claude" }
 		}],
-		phrase: t("your Claude subscription", "ton abonnement Claude")
+		phrase: t("the Claude subscription", "l'abonnement Claude")
 	},
 	{
 		id: "codex",
@@ -217,7 +217,7 @@ var PROVIDERS = [
 				type: "signin",
 				tool: "codex"
 			},
-			why: t("Connect your ChatGPT subscription.", "Connecte ton abonnement ChatGPT.")
+			why: t("Connect the ChatGPT subscription.", "Connecter l'abonnement ChatGPT.")
 		}],
 		proof: {
 			type: "signin",
@@ -228,7 +228,7 @@ var PROVIDERS = [
 			kind: "signin.again",
 			args: { signin: "need-codex" }
 		}],
-		phrase: t("your ChatGPT subscription", "ton abonnement ChatGPT")
+		phrase: t("the ChatGPT subscription", "l'abonnement ChatGPT")
 	},
 	{
 		id: "local",
@@ -277,7 +277,7 @@ var PROVIDERS = [
 				type: "channel",
 				id: "telegram"
 			},
-			why: t("Connect your Telegram bot.", "Connecte ton bot Telegram.")
+			why: t("Connect the Telegram bot.", "Connecter le bot Telegram.")
 		}, {
 			id: "need-telegram-pair",
 			use: "channel.pair-approve",
@@ -287,7 +287,7 @@ var PROVIDERS = [
 				id: "telegram",
 				state: "paired"
 			},
-			why: t("Only your phone may talk to your agents.", "Seul ton téléphone peut parler à tes agents."),
+			why: t("Only the owner's phone may talk to the agents.", "Seul le téléphone du propriétaire peut parler aux agents."),
 			requires: ["signin:need-telegram"]
 		}],
 		proof: {
@@ -339,25 +339,25 @@ var PROVIDERS = [
 		signins: [],
 		repairs: [],
 		phrase: t("its own browser", "son propre navigateur"),
-		signinWhere: t("in your agent's browser (a Chrome profile of its own, apart from yours)", "dans le navigateur de ton agent (un profil Chrome à lui, à part du tien)")
+		signinWhere: t("in the agent's browser (a Chrome profile of its own, apart from the owner's)", "dans le navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire)")
 	},
 	{
 		id: "vm-chromium",
 		kind: "browser",
-		label: t("The browser of your server", "Le navigateur de ton serveur"),
+		label: t("The browser of the server", "Le navigateur du serveur"),
 		features: ["downloads", "uploads"],
 		local: true,
 		word: "vm-chromium",
 		hostedOnly: true,
 		signins: [],
 		repairs: [],
-		phrase: t("its own browser on your server", "son propre navigateur sur ton serveur"),
-		signinWhere: t("in your agent's browser, shown live in a game window (you type into the real site; nothing is recorded or kept)", "dans le navigateur de ton agent, montré en direct dans une fenêtre du jeu (tu tapes dans le vrai site ; rien n'est enregistré ni gardé)")
+		phrase: t("its own browser on the server", "son propre navigateur sur le serveur"),
+		signinWhere: t("in the agent's browser, shown live in a game window (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre du jeu (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)")
 	},
 	{
 		id: "owner-chrome",
 		kind: "browser",
-		label: t("Your own Chrome", "Ton propre Chrome"),
+		label: t("The owner's own Chrome", "Le Chrome du propriétaire"),
 		features: [
 			"downloads",
 			"uploads",
@@ -371,9 +371,9 @@ var PROVIDERS = [
 		optIn: true,
 		signins: [],
 		repairs: [],
-		phrase: t("your own Chrome", "ton propre Chrome"),
-		consent: t("It drives your own Chrome: it can see and use every site you are signed in to, and your history.", "Il pilote ton propre Chrome : il peut voir et utiliser chaque site où tu es connecté, et ton historique."),
-		signinWhere: t("in your own Chrome", "dans ton propre Chrome")
+		phrase: t("the owner's own Chrome", "le Chrome du propriétaire"),
+		consent: t("It drives the owner's own Chrome: it can see and use every site signed in there, and the history.", "Il pilote le Chrome du propriétaire : il peut voir et utiliser chaque site connecté, et l'historique."),
+		signinWhere: t("in the owner's own Chrome", "dans le Chrome du propriétaire")
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
@@ -494,17 +494,17 @@ function ownerAnswer(kind, providerId) {
 	if (kind === "channel") return { channel: p.word };
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
-/** Why no provider fits a need, in a sentence ("Asks for a mind with vision; yours has none"). */
+/** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */
 function unmetReason(n, host, localOnly) {
 	const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
 	const base = candidates(n);
-	if (base.length && base.every((p) => p.optIn)) return t(`Asks for ${what.en} that drives your own Chrome; you have not turned it on.`, `Demande ${what.fr} qui pilote ton propre Chrome ; tu ne l'as pas activé.`);
+	if (base.length && base.every((p) => p.optIn)) return t(`Asks for ${what.en} that drives the owner's own Chrome; it is not turned on.`, `Demande ${what.fr} qui pilote le Chrome du propriétaire ; il n'est pas activé.`);
 	if (!base.length) {
 		if (n.features?.length) return t(`Asks for ${what.en} with ${listOf(n.features, "en")}; none can.`, `Demande ${what.fr} avec ${listOf(n.features, "fr")} ; aucun ne peut.`);
 		return t(`Asks for ${what.en} this game does not offer.`, `Demande ${what.fr} que ce jeu ne propose pas.`);
 	}
-	if (localOnly && sitesOf(n).length) return t(`Asks for ${what.en} signed in to online sites; you chose 100% local.`, `Demande ${what.fr} connecté à des sites en ligne ; tu as choisi 100 % local.`);
-	if (localOnly && base.every((p) => !p.local)) return t(`Asks for ${what.en} that is not on this machine; you chose 100% local.`, `Demande ${what.fr} qui n'est pas sur cette machine ; tu as choisi 100 % local.`);
+	if (localOnly && sitesOf(n).length) return t(`Asks for ${what.en} signed in to online sites; the owner chose 100% local.`, `Demande ${what.fr} connecté à des sites en ligne ; le propriétaire a choisi 100 % local.`);
+	if (localOnly && base.every((p) => !p.local)) return t(`Asks for ${what.en} that is not on this machine; the owner chose 100% local.`, `Demande ${what.fr} qui n'est pas sur cette machine ; le propriétaire a choisi 100 % local.`);
 	const short = base.flatMap((p) => host ? missing(p.resources, host).map((x) => x.key) : []);
 	if (short.length) return t(`Asks for ${what.en} this machine is too small for (${[...new Set(short)].join(", ")}).`, `Demande ${what.fr} trop grand pour cette machine (${[...new Set(short)].join(", ")}).`);
 	return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
@@ -513,7 +513,7 @@ function unmetReason(n, host, localOnly) {
 function notConnectedReason(n) {
 	const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
 	const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
-	return t(`Asks for ${what.en}${feat.en} you have not connected.`, `Demande ${what.fr}${feat.fr} que tu n'as pas connecté.`);
+	return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
 /** Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first. */
 function fitting(n, host, localOnly = false, enabled = []) {
@@ -540,7 +540,7 @@ function hostCarries(p, host) {
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 * The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
-* need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "you have not connected").
+* need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 */
 function bind(chart, world = {}, machine) {
 	const out = {};
@@ -628,7 +628,7 @@ function bind(chart, world = {}, machine) {
 function bindingValues(b) {
 	return Object.fromEntries(Object.values(b).filter((x) => x.provider && x.status !== "unmet" && x.status !== "skip").map((x) => [`need:${x.need}`, x.provider]));
 }
-/** The words of one binding on the consent step: "will think with your Claude subscription". */
+/** The words of one binding on the consent step: "will think with the Claude subscription". */
 function bindingWords(b) {
 	const p = provider(b.provider);
 	if (!p) return b.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.");
@@ -637,10 +637,10 @@ function bindingWords(b) {
 		const sites = b.sites ?? [];
 		return sites.length ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
 	}
-	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will write to you ${ph.en}`, `t'écrira ${ph.fr}`);
+	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
 }
 /**
-* One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+* One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
 * false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 */
 function bindingLines(title, b, words = true) {
@@ -675,7 +675,7 @@ function siteService(needId, site, index, optional = false) {
 	return {
 		id: `need-${needId}-site-${index + 1}`.slice(0, 32),
 		name: site,
-		purpose: t(`Your agent signs in to ${site} in its browser and uses it for you.`, `Ton agent se connecte à ${site} dans son navigateur et s'en sert pour toi.`),
+		purpose: t(`The agent signs in to ${site} in its browser and uses it for the owner.`, `L'agent se connecte à ${site} dans son navigateur et s'en sert pour le propriétaire.`),
 		homepage: `https://${site}`,
 		hosts: [site],
 		phase: ["run"],
@@ -686,7 +686,7 @@ function siteService(needId, site, index, optional = false) {
 	};
 }
 /**
-* "Sign in to mail.google.com in your agent's browser": one per site of a bound browser. The owner types their
+* "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
 * password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
 * read-only check of a browser session exists in this version (the step says so).
 */
@@ -699,14 +699,14 @@ function siteSignins(b) {
 		need: b.need,
 		provider: p.id,
 		site,
-		title: t(`Sign in to ${site} ${where.en}`, `Connecte-toi à ${site} ${where.fr}`),
-		hint: t(`Open https://${site} ${where.en} and sign in as you always do: your password goes to the site only. Then say it is done: the game cannot see the session, so it takes your word.`, `Ouvre https://${site} ${where.fr} et connecte-toi comme d'habitude : ton mot de passe va au site seulement. Puis dis que c'est fait : le jeu ne voit pas la session, il te croit sur parole.`)
+		title: t(`Sign in to ${site} ${where.en}`, `Se connecter à ${site} ${where.fr}`),
+		hint: t(`Open https://${site} ${where.en} and sign in as usual: the password goes to the site only. Then mark it done: no check can see the session, so the owner's word is the proof.`, `Ouvrir https://${site} ${where.fr} et se connecter comme d'habitude : le mot de passe va au site seulement. Puis marquer comme fait : aucune vérification ne voit la session, la parole du propriétaire fait foi.`)
 	}));
 }
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */
 function needService(needId, p, optional = false) {
 	if (p.local || !p.service) return void 0;
-	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what you ask goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce que tu demandes part chez ${p.service.name}.`) : t(`It writes to you ${p.phrase.en}.`, `Il t'écrit ${p.phrase.fr}.`);
+	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
 	return {
 		id: `need-${needId}`,
 		name: p.service.name,
