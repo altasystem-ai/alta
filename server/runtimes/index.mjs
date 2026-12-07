@@ -24,6 +24,10 @@
 //   locate(id, agent)           where the runtime keeps an agent's folders and files (the verb `locate`), or null when
 //                               it does not answer at once.
 //   runtimePaths(id?)           where the runtime keeps its state: { home, profile? } (the verb `locate` with no agent).
+//   observe(id?, ctx?)          what the runtime holds on the target (the verb `observe`, alta-runtime §3.2): the closed
+//                               answer { agents, automations, skills }, each a list or "unknown". An adapter without the
+//                               verb, one that fails, or a list that is not of the closed shape: "unknown", never a list
+//                               made up. Every object, from a chart or not: never filtered by chart.
 //   runtimeEnv(id?)             what a program of Alta that works on the runtime's files (the engine) is started with:
 //                               ALTA_RUNTIME, ALTA_RUNTIME_HOME, ALTA_RUNTIME_PROFILE (alta-runtime §2.3).
 //
@@ -40,6 +44,7 @@ import { release } from "../lib/charts.mjs";
 import { jobState, startJob } from "../lib/jobs.mjs";
 import { registryOrder } from "./manifests.mjs";
 import { RUNTIME_PROFILE } from "../lib/paths.mjs";
+import { core } from "../lib/core.mjs";
 
 export { registryOrder };
 
@@ -164,6 +169,22 @@ function locateNow(id, input) {
 export function locate(id, agent) {
   const out = locateNow(id, { agent });
   return out && typeof out.home === "string" && typeof out.work === "string" && Array.isArray(out.files) ? out : null;
+}
+
+/**
+ * What the runtime holds on the target (alta-runtime §3.2): the verb `observe {}` of the adapter, closed by the
+ * dispatcher (core/runtimes/observe.ts `closeObserve`). An adapter without the verb answers "unknown" everywhere, so
+ * its objects are `sync: unknown` and nothing else changes; an adapter that throws cannot tell either. A target other
+ * than this machine is refused (`RuntimeTarget`), as for every verb.
+ */
+export async function observe(id = worldRuntime(), ctx = {}) {
+  const { UNKNOWN_OBSERVE, closeObserve } = await core("runtimes/observe.ts");
+  const target = ctx?.target ?? LOCAL_TARGET;
+  if (target !== LOCAL_TARGET) throw Object.assign(new Error(`the runtime ${id} acts on this machine only (target ${target})`), { code: "RuntimeTarget" });
+  if (!id || !answers(id, "observe", "check")) return { ...UNKNOWN_OBSERVE };
+  let out;
+  try { out = await call(id, "observe", {}, "check", ctx); } catch { return { ...UNKNOWN_OBSERVE }; }
+  return closeObserve(out);
 }
 
 /** Where a runtime keeps its state (alta-runtime §2.3): { home, profile? }, absolute; null when it does not say. */

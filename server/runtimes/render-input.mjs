@@ -3,9 +3,13 @@
 // reads Alta's files and can run in another process.
 //
 //   renderInput({ chart, agent }) → RenderInput | { error }
-//   automationOwner(key)          → { chart, agent } of the one installed chart whose automation has that key, or {}
+//   automationOwner(key)          → { chart, agent, owner } of the one installed chart whose automation has that key,
+//                                   or {}: the input of automation.set
+//   ownerLabel(release)           → the owner label of an installed chart's objects: { chart, revision }
 //
 //   chart, agent     as asked
+//   owner            the owner label the adapter writes on the agent and its automations (alta-runtime §3.2): the
+//                    chart's id and the release's revision; only the server gives it, never a chart
 //   name             the agent's name (Text), when the chart gives one
 //   files            its text files, `{{name}}` marks replaced by the release's render values and `home` (a mark with
 //                    no value is left as it is), paths relative to its workspace, in the chart's order
@@ -68,6 +72,9 @@ function execOf(exec) {
   return null;
 }
 
+/** The owner label of an installed chart's objects (alta-runtime §3.2): its id and the release's current revision. */
+export const ownerLabel = release => ({ chart: release.chart, revision: Number.isInteger(release.revision) && release.revision >= 1 ? release.revision : 1 });
+
 /** RenderInput for one agent of an installed chart, or { error } (no chart named, not installed, no such agent). */
 export function renderInput({ chart, agent } = {}) {
   if (!chart) return { error: "no chart named" };
@@ -88,7 +95,7 @@ export function renderInput({ chart, agent } = {}) {
     automations.push({ key: au.key, ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
   }
   return {
-    chart, agent,
+    chart, agent, owner: ownerLabel({ ...c.release, chart }),
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     ...(model ? { model } : {}),
@@ -109,7 +116,7 @@ export function automationOwner(key) {
   const hits = [];
   for (const id of ids) {
     const c = installedChart(id);
-    for (const au of c?.chart?.automations ?? []) if (au?.key === key && typeof au.agent === "string") hits.push({ chart: id, agent: au.agent });
+    for (const au of c?.chart?.automations ?? []) if (au?.key === key && typeof au.agent === "string") hits.push({ chart: id, agent: au.agent, owner: ownerLabel({ ...c.release, chart: id }) });
   }
   return hits.length === 1 ? hits[0] : {};
 }

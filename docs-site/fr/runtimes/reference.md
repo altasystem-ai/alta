@@ -1,7 +1,7 @@
 ---
 title: La référence alta.runtime/0.1
 type: reference
-description: "Le manifeste d'un adaptateur de runtime, ses douze capacités et leurs niveaux, les douze verbes auxquels un adaptateur répond, les outils Alta et comment chaque adaptateur les donne, comment les exécuteurs et les vérifications lui sont envoyés, et les règles de alta lint."
+description: "Le manifeste d'un adaptateur de runtime, ses douze capacités et leurs niveaux, les verbes auxquels un adaptateur répond (douze, et `observe`), les outils Alta et comment chaque adaptateur les donne, comment les exécuteurs et les vérifications lui sont envoyés, et les règles de alta lint."
 ---
 
 # `alta.runtime/0.1`
@@ -125,16 +125,18 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `agent.remove` | oui | `{ chart, agent }` (l'espace de travail part aux archives) | pareil |
 | `locate` | non | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }` : où le runtime garde son état et, avec un agent, où sont le dossier propre de l'agent, son dossier de travail et chacun de ses fichiers de chart, en chemins absolus |
 | `bind` | oui | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }` ; un secret seulement dans `ctx.secrets` | pareil |
-| `automation.set` | oui | `{ chart, agent, key, state: "on" \| "off" \| "once" }` (l'agent, car un runtime peut garder ses horaires par agent) | pareil |
+| `automation.set` | oui | `{ chart, agent, key, state: "on" \| "off" \| "once", owner? }` (l'agent, car un runtime peut garder ses horaires par agent) | pareil |
 | `check` | non | `{ type, … }` une vérification de la liste fermée | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | oui | `{ kind, args }` une sorte de réparation de ses `repairs` | plan, apply, check |
 | `send` | oui | `{ agent, text }` (le texte va sur l'entrée standard du runtime, jamais dans ses arguments) | un résultat |
+| `observe` | non | `{}` | chaque agent, automatisation et compétence que le runtime tient, chacun avec son étiquette de propriétaire `{ chart, revision }` quand un chart l'a créé ; une liste que le runtime ne sait pas lire vaut `"unknown"`. Un adaptateur peut s'en passer : l'aiguilleur répond alors `"unknown"` ([la spécification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
 
 `RenderInput` est tout ce dont le runtime a besoin pour rendre un agent. Le serveur le construit depuis le chart installé et sa release, donc un adaptateur ne lit jamais les fichiers d'Alta et peut tourner dans un autre processus :
 
 ```text [RenderInput]
 RenderInput {
   chart: string, agent: string
+  owner: { chart, revision }                    the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
