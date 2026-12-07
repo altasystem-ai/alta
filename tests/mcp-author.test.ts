@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GENRES } from "../packages/sdk/src/index";
+import { MAIN_NAME_PATTERN } from "../core/runs/executors";
 import { authorTools } from "../tools/mcp/author/src/tools";
 // @ts-ignore: plain .mjs modules
 import { createServer, checkArgs, redactor, MODERN_VERSIONS, LEGACY_VERSIONS, ERR } from "../tools/mcp/server.mjs";
@@ -304,8 +305,8 @@ describe("author: each genre is created and validated through the tools alone", 
 
   it("alta.game/0.3: executors and checks say what a step can run and prove; step checks steps while they are written", async () => {
     const s = author();
-    const ex = await s.call("executors", { id: "setup.daemon-name" });
-    expect(ex.structuredContent.executors).toEqual([expect.objectContaining({ id: "setup.daemon-name", card: "plan", undo: "auto", args: [{ name: "name", kind: "text", required: true, max: 40 }] })]);
+    const ex = await s.call("executors", { id: "agent.render-main" });
+    expect(ex.structuredContent.executors).toEqual([expect.objectContaining({ id: "agent.render-main", card: "plan", undo: "auto", args: [{ name: "name", kind: "text", required: true, max: 40, pattern: MAIN_NAME_PATTERN }] })]);
     expect((await s.call("executors")).structuredContent.executors.length).toBeGreaterThan(30);
     expect((await s.call("executors", { id: "shell.run" })).isError).toBe(true);
     const ch = await s.call("checks", { type: "permission" });
@@ -314,7 +315,7 @@ describe("author: each genre is created and validated through the tools alone", 
     expect(Object.keys(ch.structuredContent.human)).toEqual(["speak", "approve", "device", "external", "judge", "before"]);
     // A step written wrong: the input it names does not exist; the hint lists the inputs the step has.
     const bad = await s.call("step", { steps: [{ id: "name", kind: "action", title: { en: "Name it" },
-      inputs: [{ id: "name", kind: "text", label: { en: "Its name" } }], run: { do: "setup.daemon-name", args: { name: { input: "nme" } } }, check: { type: "identity" } }] });
+      inputs: [{ id: "name", kind: "text", label: { en: "Its name" } }], run: { do: "agent.render-main", args: { name: { input: "nme" } } }, check: { type: "identity" } }] });
     expect(bad.isError).toBe(true);
     expect(bad.structuredContent.problems[0]).toMatchObject({ rule: "step.input-ref", field: "steps[0].run.args.name", context: { detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" } });
     const manual = await s.call("step", { steps: [{ id: "allow", kind: "manual", title: { en: "Allow the microphone" } }] });

@@ -139,7 +139,9 @@ adapter never reads Alta's files and can run in another process:
 ```
 RenderInput {
   chart: string, agent: string
-  name?: Text                                   the agent's name
+  name?: Text                                   the agent's name: its chart entry's `name`; for the runtime's own
+                                                main agent (`agent: "main"`, executor agent.render-main), a string:
+                                                the system chart's `main.name` resolved (alta-chart §9, "The main agent")
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
@@ -159,6 +161,13 @@ The server builds it ([`server/runtimes/render-input.mjs`](https://github.com/al
 { chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,
 error }` instead, so the plan card says why and `apply` refuses. `locate` answers at once (not a promise) in an
 adapter of the server's process: the server reads agent files synchronously.
+
+**The runtime's main agent.** `agent.render { chart?, agent: "main", name }`, with no `files`, gives the runtime's own
+main agent its name and changes nothing else: the agent already exists, the verb never creates nor removes it. The
+executor `agent.render-main { name }` routes to it: the part `main` a system chart's field `main` generates
+([alta-chart-0.1](alta-chart-0.1) §9, "The main agent"), its `name` resolved from the release's values like any
+part's arguments. The adapter's `plan` says what it writes, its `apply` reads the name before and its `undo` puts it back; the proof is
+`identity`. A runtime with no name for its main agent refuses it in `validate` (Hermes).
 
 A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills }` with `files` and `tools` absent: the
 adapter changes nothing else. `automation.set` names the agent because a runtime may keep its schedules per agent;
@@ -217,6 +226,7 @@ written in the dispatcher).
 | `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default) |
+| `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
 | `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |

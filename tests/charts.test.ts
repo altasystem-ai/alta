@@ -106,6 +106,49 @@ describe("one broken chart per rule family", () => {
   for (const [name, make, rule] of cases) it(`${name} → ${rule}`, () => expect(rules(make()), JSON.stringify(errorsOf(make()))).toContain(rule));
 });
 
+describe("the main agent (kind system only)", () => {
+  const os = () => load("engine");
+  it("alta-os describes the runtime's main agent with its value name, and the values the engine detects", () => {
+    const c = os();
+    expect(c.main).toMatchObject({ name: "$name" });
+    expect(c.values.name).toMatchObject({ kind: "text", max: 40 });
+    expect(Object.fromEntries(["slug", "display-name", "language", "timezone"].map(k => [k, c.values[k].from])))
+      .toEqual({ slug: "answers.slug", "display-name": "answers.display_name", language: "answers.language", timezone: "answers.timezone" });
+    expect(errorsOf(c)).toEqual([]);
+  });
+  it("generates the part `main`: agent.render-main with the value, after the part mind, proven by identity", async () => {
+    const { expandChart } = await import("../core/charts/bindings");
+    const { chartToQuests } = await import("../core/charts/quests");
+    const parts = expandChart(os(), {}).parts;
+    const ids = parts.map(p => p.id);
+    expect(ids.indexOf("main")).toBe(ids.indexOf("mind") + 1);
+    expect(parts.find(p => p.id === "main")).toEqual({ id: "main", title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+      do: "agent.render-main", args: { name: "$name" }, requires: ["mind"], undo: "auto", proof: [{ type: "identity" }] });
+    const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
+    const at = steps.findIndex(s => s.id === "part-main");
+    expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
+    expect(steps[at - 1].id).toBe("part-mind");
+    // only a system chart's `main` generates it
+    expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
+    const noMain = os(); delete noMain.main;
+    expect(expandChart(noMain, {}).parts.some(p => p.id === "main")).toBe(false);
+  });
+  it("a name written in English and French is valid too", () => {
+    expect(errorsOf({ ...os(), main: { name: { en: "Nova", fr: "Nova" } } })).toEqual([]);
+  });
+  it("refused outside kind system, a reference to an unknown or non-text value, an unknown key", () => {
+    const brief = load("tests/fixtures/charts/pinned-brief");
+    expect(rules({ ...brief, main: { name: "Nova" } })).toContain("chart.main-kind");
+    expect(rules({ ...os(), main: { name: "$nope" } })).toEqual(["chart.ref-unknown"]);
+    const c = os();
+    c.values.awake = { kind: "boolean", label: { en: "Awake", fr: "Éveillé" } };
+    expect(rules({ ...c, main: { name: "$awake" } })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: { name: "Nova" } })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: "Nova" })).toEqual(["chart.main-name"]);
+    expect(rules({ ...os(), main: { name: "$name", model: "need:mind" } })).toEqual(["chart.unknown-key"]);
+  });
+});
+
 describe("order, widening and repairs", () => {
   it("parts run in the order of requires", () => {
     expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review"]);

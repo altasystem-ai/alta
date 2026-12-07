@@ -1,5 +1,6 @@
-// Executor setup.daemon-name: gives the Daemon (OpenClaw's agent `main`) the name the player chose. Commands seen in
-// `openclaw agents --help` of OpenClaw 2026.12.2:
+// agent.render { agent: "main", name } (executor agent.render-main): gives the main agent (OpenClaw's agent `main`)
+// the name the owner chose (alta-chart §9, "The main agent"). Commands seen in `openclaw agents --help` of OpenClaw
+// 2026.12.2:
 //
 //   probe   openclaw agents list --json                                     the name before (`identityName` of main)
 //   run     openclaw agents set-identity --agent main --name <name> --json
@@ -67,7 +68,7 @@ async function writeIdentityMd(name, log) {
 }
 
 export default {
-  id: "setup.daemon-name",
+  id: "agent.render-main",
   validate(a) {
     const p = Object.keys(a ?? {}).filter(k => k !== "name").map(k => `unknown argument ${k}`);
     if (typeof a?.name !== "string" || !clean(a)) p.push("name is required");
@@ -78,8 +79,8 @@ export default {
   plan(a, probe) {
     const name = clean(a), before = probe?.before;
     return {
-      summary: `Name the Daemon ${name}`,
-      title: say(`Name your Daemon ${name}`, `Appeler ton Daemon ${name}`),
+      summary: `Name the main agent ${name}`,
+      title: say(`Name your main agent ${name}`, `Appeler ton agent principal ${name}`),
       body: say(
         `OpenClaw's main agent takes the name ${name}${before ? ` (now ${before})` : ""}.`,
         `L'agent principal d'OpenClaw prend le nom ${name}${before ? ` (aujourd'hui ${before})` : ""}.`),

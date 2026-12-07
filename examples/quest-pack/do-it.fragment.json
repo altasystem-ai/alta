@@ -20,7 +20,7 @@
           "inputs": [
             { "id": "name", "kind": "text", "max": 40, "label": { "en": "Its name", "fr": "Son nom" }, "saves": "answers.do-it.name" }
           ],
-          "run": { "do": "setup.daemon-name", "args": { "name": { "input": "name" } } },
+          "run": { "do": "agent.render-main", "args": { "name": { "input": "name" } } },
           "check": { "type": "identity" }
         },
         {

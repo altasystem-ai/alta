@@ -141,6 +141,68 @@
     "mind": {},
     "channel": {}
   },
+  "values": {
+    "name": {
+      "kind": "text",
+      "label": {
+        "en": "Its name",
+        "fr": "Son nom"
+      },
+      "hint": {
+        "en": "The name of your main agent: a first name, 40 characters at most",
+        "fr": "Le nom de ton agent principal : un prénom, 40 caractères au plus"
+      },
+      "max": 40
+    },
+    "slug": {
+      "kind": "text",
+      "label": {
+        "en": "A short name for you",
+        "fr": "Un nom court pour toi"
+      },
+      "hint": {
+        "en": "Lowercase letters and digits, such as your first name",
+        "fr": "Des minuscules et des chiffres, comme ton prénom"
+      },
+      "pattern": "^[a-z][a-z0-9]{0,31}$",
+      "from": "answers.slug"
+    },
+    "display-name": {
+      "kind": "text",
+      "label": {
+        "en": "Your name, as shown in documents",
+        "fr": "Ton nom, tel qu'il apparaît dans les documents"
+      },
+      "max": 80,
+      "from": "answers.display_name"
+    },
+    "language": {
+      "kind": "text",
+      "label": {
+        "en": "The language your agents use with you",
+        "fr": "La langue que tes agents utilisent avec toi"
+      },
+      "max": 40,
+      "from": "answers.language"
+    },
+    "timezone": {
+      "kind": "text",
+      "label": {
+        "en": "Your time zone",
+        "fr": "Ton fuseau horaire"
+      },
+      "hint": {
+        "en": "Such as Europe/Paris",
+        "fr": "Comme Europe/Paris"
+      },
+      "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$",
+      "from": "answers.timezone"
+    }
+  },
+  "main": {
+    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. Its name reaches the runtime through agent.render when the part agents applies.",
+    "name": "$name"
+  },
   "services": [
     {
       "id": "ollama",

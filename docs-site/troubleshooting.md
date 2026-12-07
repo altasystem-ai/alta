@@ -499,7 +499,7 @@ Rule <ErrorRef id="step.run-executor" />. A pack never holds a command: it names
 <template #after>
 
 ```json [quests.json]
-"do": "setup.daemon-name"
+"do": "agent.render-main"
 ```
 
 </template>
@@ -541,8 +541,8 @@ Rule <ErrorRef id="step.run-args" />. The hint says what the executor takes, wit
 FAIL my-pack/quests.json (quests)
      error: quests[0].steps[2].run.args: The step gives its executor an argument it does not take, or a value outside its list. [step.run-args]
        in: quest core.my-pack.welcome, step name
-       detail: run.args of setup.daemon-name: name is required
-       hint: setup.daemon-name takes name (text, at most 40 characters)
+       detail: run.args of agent.render-main: name is required
+       hint: agent.render-main takes name (text, at most 40 characters)
        fix: Give only the arguments the executor takes, e.g. "run": { "do": "llm.signin", "args": { "mind": "claude" } }.
        docs: https://docs.altasystem.ai/reference/errors#step-run-args
 1 checked, 1 error, 0 warnings

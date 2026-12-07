@@ -31,7 +31,7 @@ export default {
   probe() { return { tool: !!programPath("local-voice"), voice: existsSync(join(voiceDir(), "voice.json")) }; },
   plan(a, probe) {
     return {
-      summary: "Say one line with the Daemon's voice",
+      summary: "Say one line with the main agent's voice",
       title: { en: "Listen to my voice", fr: "Écoute ma voix" },
       body: { en: "I say one line with the voice made on this Mac; it plays here.", fr: "Je dis une phrase avec la voix faite sur ce Mac ; elle se joue ici." },
       command: "local-voice say <line> <file.wav>",

@@ -51,7 +51,7 @@ export const CASES = [
     b: '"provenBy": "nmae"', a: '"provenBy": "name"',
     say: T("The hint lists the steps of this quest that have a proof.", "L'indice liste les étapes de cette quête qui ont une preuve.") },
   { rule: "step.run-executor", title: T("An executor that is not in the list", "Un exécuteur hors de la liste"),
-    before: d => { d.quests[W].steps[2].run.do = "shell.run"; }, after: d => d, b: '"do": "shell.run"', a: '"do": "setup.daemon-name"',
+    before: d => { d.quests[W].steps[2].run.do = "shell.run"; }, after: d => d, b: '"do": "shell.run"', a: '"do": "agent.render-main"',
     say: T("A pack never holds a command: it names an executor the game knows.", "Un pack ne contient jamais de commande : il nomme un exécuteur que le jeu connaît.") },
   { rule: "step.run-args", title: T("A missing argument", "Un argument manquant"),
     before: d => { d.quests[W].steps[2].run.args = {}; }, after: d => d, b: '"args": {}', a: '"args": { "name": { "input": "name" } }',

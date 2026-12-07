@@ -1410,6 +1410,18 @@
   "anchor": "chart-agent"
  },
  {
+  "id": "chart.main-kind",
+  "standard": "chart",
+  "summary": "`main` on a chart that is not of kind `system`.",
+  "anchor": "chart-main-kind"
+ },
+ {
+  "id": "chart.main-name",
+  "standard": "chart",
+  "summary": "`main` is not `{ \"name\": … }`, or its `name` is neither a name in English and French nor a reference to one text value.",
+  "anchor": "chart-main-name"
+ },
+ {
   "id": "chart.automation",
   "standard": "chart",
   "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have.",

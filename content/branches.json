@@ -2608,7 +2608,7 @@
         }
        ],
        "run": {
-        "do": "setup.daemon-name",
+        "do": "agent.render-main",
         "args": {
          "name": {
           "input": "name"

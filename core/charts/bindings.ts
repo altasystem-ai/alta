@@ -45,6 +45,34 @@ export function bindPart(b: Binding, runtime?: string, after?: string): ChartPar
   };
 }
 
+/** The id of the part a system chart's `main` generates (its quest step: `part-main`). */
+export const MAIN_PART_ID = "main";
+/**
+ * The part of a system chart that sets up the runtime's own main agent (alta-os: `mind`, whose engine part makes the
+ * runtime's agent `main`): the generated part `main` requires it when the chart has it.
+ */
+export const MAIN_AGENT_PART = "mind";
+
+/**
+ * The generated part of a system chart's `main` (alta-chart §9, "The main agent"): the bound runtime's `agent.render`
+ * of its own main agent with its name only (executor `agent.render-main`), proven by `identity`, undone by giving the
+ * name before back. `name` stays the chart's reference ("$name"), resolved from the chosen values like any part's
+ * arguments; a Text is given in English. Undefined when the chart describes no name, or already has a part `main`.
+ */
+export function mainPart(c: Chart): ChartPart | undefined {
+  const n = c.kind === "system" ? c.main?.name : undefined;
+  const name = typeof n === "string" ? n : n && typeof n === "object" ? (n as T2).en : undefined;
+  if (!name || (c.parts ?? []).some(p => p.id === MAIN_PART_ID)) return undefined;
+  return {
+    id: MAIN_PART_ID,
+    title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+    do: "agent.render-main", args: { name },
+    ...((c.parts ?? []).some(p => p.id === MAIN_AGENT_PART) ? { requires: [MAIN_AGENT_PART] } : {}),
+    undo: "auto",
+    proof: [{ type: "identity" } as Check],
+  };
+}
+
 /** Does a binding still need its provider connected (a sign-in step)? */
 export function connects(b: Binding): boolean {
   const p = provider(b.provider);
@@ -90,11 +118,17 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
   }
   // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
-  const parts = [...Object.values(binds), ...(c.parts ?? []).map(p => ({
+  const parts: ChartPart[] = [...Object.values(binds), ...(c.parts ?? []).map(p => ({
     ...p,
     ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
     proof: proofs(p.proof),
   }))];
+  // The runtime's own main agent (kind system): its generated part, right after the part that sets it up.
+  const main = mainPart(c);
+  if (main) {
+    const at = parts.findIndex(p => p.id === MAIN_AGENT_PART);
+    parts.splice(at < 0 ? parts.length : at + 1, 0, main);
+  }
   const alive: AliveProof[] = [];
   for (const a of c.proofs?.alive ?? []) {
     const k = proofOf(a.check);

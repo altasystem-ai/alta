@@ -28,7 +28,7 @@ describe("the executor table (core and server)", () => {
     for (const id of ["pkg.install", "runtime.config-set", "mac.open-pane", "app.open", "channel.connect", "channel.pair-approve", "connector.connect",
       "automation.run", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "voice.hear", "voice.make", "voice.say",
       "memory.import", "runtime.read", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "workflow.install", "automation.enable",
-      "automation.disable", "skill.install", "setup.daemon-name", "setup.other-signin", "setup.brew", "setup.base", "setup.alta-os", "setup.machine"]) expect(ids, id).toContain(id);
+      "automation.disable", "skill.install", "agent.render-main", "setup.other-signin", "setup.brew", "setup.base", "setup.alta-os", "setup.machine"]) expect(ids, id).toContain(id);
   });
   it("is coherent: card none only without writes, capture only with audio, page exactly with a secret argument", () => {
     expect(executorTableProblems()).toEqual([]);
@@ -139,7 +139,7 @@ describe("short names kept for Alta System (not)", () => {
   });
   it("checkGame refuses a malformed not", () => {
     const game = (input: object) => ({ schema: "alta.game/0.3", branches: [{ id: "b", title: L("B"), quests: [{ id: "q", uid: "b.q", act: 1, title: L("Q"), reward: { xp: 1 },
-      steps: [{ id: "s", kind: "action", title: L("S"), human: null, inputs: [{ id: "n", label: L("n"), ...input }], run: { do: "setup.daemon-name", args: { name: { input: "n" } } } }] }] }] }) as unknown as Game;
+      steps: [{ id: "s", kind: "action", title: L("S"), human: null, inputs: [{ id: "n", label: L("n"), ...input }], run: { do: "agent.render-main", args: { name: { input: "n" } } } }] }] }] }) as unknown as Game;
     const probs = (input: object) => checkGame(game(input)).filter(p => / not/.test(p));
     expect(probs({ kind: "text", not: { values: ["alta"], why: L("no") } })).toEqual([]);
     expect(probs({ kind: "text", not: { values: [], why: L("no") } }).join()).toMatch(/not\.values is a list/);
@@ -154,8 +154,8 @@ describe("arguments: paramProblems and resolveArgs", () => {
     expect(runArgsProblems).toBe(paramProblems);
     expect(paramProblems("llm.signin", { mind: "claude" })).toEqual([]);
     expect(paramProblems("llm.signin", { mind: "gpt" })).toEqual(["mind must be one of claude, codex"]);
-    expect(paramProblems("setup.daemon-name", {})).toEqual(["name is required"]);
-    expect(paramProblems("setup.daemon-name", { name: "x".repeat(41) })[0]).toMatch(/longer than 40/);
+    expect(paramProblems("agent.render-main", {})).toEqual(["name is required"]);
+    expect(paramProblems("agent.render-main", { name: "x".repeat(41) })[0]).toMatch(/longer than 40/);
     expect(paramProblems("connector.connect", { id: "google", email: "nope" })).toEqual(["email is not an e-mail address"]);
     expect(paramProblems("channel.connect", { channel: "telegram", token: "123:abc" })).toContain("token is a secret: it is never given in args");
     expect(paramProblems("channel.connect", { channel: "telegram" })).toEqual([]); // a secret argument is never required in args

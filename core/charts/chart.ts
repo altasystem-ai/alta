@@ -95,6 +95,15 @@ export interface ChartAgent {
   /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
   engine?: Record<string, unknown>;
 }
+/**
+ * The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` only
+ * today, a Text or a reference "$<id>" to one text value. Written so that it can take more fields later (a mind need,
+ * `model: "need:<id>"`) without breaking a chart.
+ */
+export interface MainAgent { name?: Text | string }
+/** The fields `main` accepts. */
+export const MAIN_KEYS = ["name"] as const;
+
 export interface Automation {
   key: string; title: Text; agent: string;
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
@@ -223,6 +232,8 @@ export interface Chart {
   repairs?: Repair[];
   /** Kind `runtime` only: the adapter this chart installs (alta-runtime §8). */
   runtime?: string;
+  /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
+  main?: MainAgent;
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;
@@ -257,7 +268,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(((?:chart|repair|service|support|resources|signin|choice|check|catalog|license|grants|condition|external)\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "spawn", "branch", "universe", "scene", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "spawn", "branch", "universe", "scene", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   agent: ["$comment", "id", "name", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
@@ -271,6 +282,7 @@ const KEYS: Record<string, readonly string[]> = {
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
   requires: ["$comment", "alta", "runtime", "charts", "skills"],
   requiredChart: ["$comment", "id", "version", "optional"],
+  main: ["$comment", ...MAIN_KEYS],
 };
 
 const PART_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -721,6 +733,22 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
     when(at, a?.when);
   });
+
+  // ---- the main agent (kind system only): the runtime's own, described, never created nor removed
+  if (c.main !== undefined) {
+    if (kindOk && c.kind !== "system") say("chart.main-kind", "main", `only a system chart describes the runtime's main agent; a ${c.kind} chart declares its own agents (agents)`);
+    else if (!isObj(c.main)) say("chart.main-name", "main", "an object: { \"name\": \"$<value>\" }");
+    else {
+      unknownKeys(c.main, "main", "main");
+      const n = (c.main as MainAgent).name;
+      if (typeof n === "string") {
+        const r = refOf(n);
+        if (!r) say("chart.main-name", "main.name", `${n}: a reference is "$" and a value id, as the whole string; or a name in English and French`);
+        else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
+        else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
+      } else if (n !== undefined && !bothLangs(n)) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name in English and French");
+    }
+  }
 
   // ---- skills
   (Array.isArray(c.skills) ? c.skills : []).forEach((s, i) => {

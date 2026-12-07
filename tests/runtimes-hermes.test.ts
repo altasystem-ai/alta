@@ -198,9 +198,9 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(await call("agent.render", hub, "apply")).toEqual({ ok: true });
     expect(hermesCalls()).toEqual([]);
   });
-  it("refused: the Daemon rendered whole, an exec allowlist, a path outside, a tool Hermes gives every agent", async () => {
+  it("refused: the main agent rendered whole, an exec allowlist, a path outside, a tool Hermes gives every agent", async () => {
     installed();
-    expect(await call("agent.render", input({ agent: "main" }), "validate")).toEqual([expect.stringMatching(/main is the Daemon/)]);
+    expect(await call("agent.render", input({ agent: "main" }), "validate")).toEqual([expect.stringMatching(/main is the runtime.s own main agent/)]);
     expect(await call("agent.render", input({ exec: { mode: "allowlist", programs: ["ls"] } }), "apply")).toEqual({ ok: false, error: expect.stringMatching(/list of programs/) });
     expect(await call("agent.render", input({ files: [{ path: "../x", text: "" }] }), "validate")).toEqual([expect.stringMatching(/inside the workspace/)]);
     expect(existsSync(P)).toBe(false);

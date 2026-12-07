@@ -161,6 +161,24 @@ interface ChartAgent {
 }
 ```
 
+### `MainAgent` <Badge type="info" text="interface" />
+
+The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` only
+today, a Text or a reference "$&lt;id&gt;" to one text value. Written so that it can take more fields later (a mind need,
+`model: "need:<id>"`) without breaking a chart.
+
+```ts
+interface MainAgent { name?: Text | string }
+```
+
+### `MAIN_KEYS` <Badge type="info" text="const" />
+
+The fields `main` accepts.
+
+```ts
+const MAIN_KEYS = ["name"] as const
+```
+
 ### `Automation` <Badge type="info" text="interface" />
 
 ```ts
@@ -341,6 +359,8 @@ interface Chart {
   repairs?: Repair[];
   /** Kind `runtime` only: the adapter this chart installs (alta-runtime §8). */
   runtime?: string;
+  /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
+  main?: MainAgent;
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;

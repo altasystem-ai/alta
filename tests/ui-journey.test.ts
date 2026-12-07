@@ -94,7 +94,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     const steps = journeyChainSteps(v, "wake", "fr");
     expect(steps.map(s => s.id)).toEqual(["base", "machine", "mind", "signin-claude", "connect-claude", "mind-ready", "name"]);
     expect(steps.find(s => s.id === "mind")).toMatchObject({ kind: "value", done: true, value: "Un abonnement Claude", proof: "word", saves: "answers.wake.mind" });
-    expect(steps.find(s => s.id === "name")).toMatchObject({ kind: "part", run: { do: "setup.daemon-name" }, title: { en: "Name your assistant" } });
+    expect(steps.find(s => s.id === "name")).toMatchObject({ kind: "part", run: { do: "agent.render-main" }, title: { en: "Name your assistant" } });
   });
 });
 
@@ -108,7 +108,7 @@ function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
     if (path.startsWith("/api/game")) return { status: 200, json: state.game };
     if (path === "/api/save" && init.method === "GET") return { status: 200, json: state.save };
     if (path === "/api/save") { state.save = body; return { status: 200, json: { ok: true } }; }
-    if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "setup.daemon-name", card: {}, saves: { "wake.name": "Ada" } } };
+    if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "agent.render-main", card: {}, saves: { "wake.name": "Ada" } } };
     if (path === "/api/runs/run") return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     if (path.startsWith("/api/runs/")) return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     return { status: 404, json: { error: "not found" } };

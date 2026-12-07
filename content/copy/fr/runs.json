@@ -69,7 +69,7 @@
  "run.agree.workflow.install": "Installe-le",
  "run.agree.llm.signin": "Connecte-toi",
  "run.agree.runtime.bind": "Connecte-toi",
- "run.agree.setup.daemon-name": "Nomme-le",
+ "run.agree.agent.render-main": "Nomme-le",
  "run.agree.channel.connect": "Connecte-le",
  "run.agree.connector.connect": "Connecte-le",
  "run.agree.tablet.pair": "Connecte-la",

@@ -83,6 +83,7 @@ Chart {
   proofs
   repairs?
   runtime?
+  main?
   spawn?, branch?, universe?, scene?
   review?
 }
@@ -115,6 +116,7 @@ Chart {
 | `resources` | `Resources` of [resources](resources) | no | section 6 |
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
+| `main` | `{ name? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 
 ### Marketplace metadata
 
@@ -188,8 +190,8 @@ Rules:
 A value is used elsewhere by writing `"$<id>"` as the **whole** string of a field. There is no interpolation inside a
 string, no expression, no default operator, no loop.
 
-- Allowed places: `parts[].args.*`, `signins.*.args.*`, `automations[].schedule.*`, `agents[].model.from`, parameters
-  of a proof.
+- Allowed places: `parts[].args.*`, `signins.*.args.*`, `automations[].schedule.*`, `agents[].model.from`,
+  `main.name` (a text value only, `chart.main-name`), parameters of a proof.
 - A need is named the same way with `"need:<id>"` as the whole string, in the places of section 4a.
 - The value's kind must fit the place: checked against the executor's `ParamSpec` by `paramProblems`
   (`chart.ref-kind`). An unknown id is `chart.ref-unknown`.
@@ -826,6 +828,41 @@ Rules:
   chart's `values` sit next to it, in `overlays/<chart id>/values.json` (`{ "<value id>": "..." }`). A filler never
   removes chart text, never re-allows a denied tool (`chart.hook`).
 
+### The main agent
+
+A runtime comes with its own main agent: the one the owner talks to first (OpenClaw's agent `main`, Hermes' default
+profile). No chart creates it, and none removes it. A chart of kind `system` (the chart `alta-os`) **describes** it
+with `main`:
+
+```
+main?: {
+  name?: Text | "$<value id>"           its name: a reference to ONE value of kind text, or a name written in the chart
+}
+```
+
+```json
+"values": { "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 } },
+"main": { "name": "$name" }
+```
+
+Rules:
+
+- Only on kind `system` (`chart.main-kind`). An agent or team chart declares its own agents in `agents`; `main` is
+  never an id of `agents[]` (`chart.agent`).
+- A closed object: `name` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
+  shape later, such as `model: "need:<id>"` (the mind the main agent thinks with), without breaking a chart.
+- `name` is a reference `"$<id>"` to one value of kind `text` (`chart.main-name`; an unknown id is `chart.ref-unknown`),
+  or a Text. The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
+- `main` **generates a part** (like a bound need generates `bind-need-<id>`): `main` (step `part-main`), the executor
+  `agent.render-main { name: "$name" }`, which is the bound runtime's verb `agent.render { agent: "main", name }`
+  ([alta-runtime-0.1](alta-runtime-0.1) §3) and nothing else. It comes right after the part that sets the main
+  agent up (`mind` in `alta-os`) and requires it, is undone by giving the name before back (`undo: "auto"`), and its
+  `name` is resolved from the chosen values like any part's arguments. `expandChart` ([`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings),
+  `mainPart`) adds it; a chart never writes it. The adapter writes the name where its runtime keeps it (OpenClaw:
+  `agents set-identity` and the Name field of `IDENTITY.md`). A runtime with no name for its main agent refuses it
+  in `validate` (Hermes).
+- The proof is the check `identity` (the runtime's main agent has a name), answered by the bound runtime.
+
 ## 10. Package
 
 Where the chart's files come from when they are not in the chart folder.
@@ -1172,6 +1209,7 @@ the game, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to your Claude subscription", after the sign-ins, proven by `model { mind }` |
+| `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name your main agent", after the part `mind`, proven by `identity` (section 9, "The main agent") |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
@@ -1316,6 +1354,8 @@ object accepts.
 | `chart.ref-kind` | the value's kind does not fit the argument |
 | `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have |
 | `chart.range` | a version range that is not in the grammar |
+| `chart.main-kind` | `main` on a chart that is not of kind `system` |
+| `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text nor a reference to one text value |
 | `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
@@ -1634,3 +1674,22 @@ that already thinks with a local model and has Telegram paired, there is no sign
   ]
 }
 ```
+
+### The main agent and the owner's values (from the chart `alta-os`)
+
+```json
+{
+  "kind": "system",
+  "values": {
+    "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
+    "slug": { "kind": "text", "label": { "en": "A short name for you", "fr": "Un nom court pour toi" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
+    "display-name": { "kind": "text", "label": { "en": "Your name, as shown in documents", "fr": "Ton nom, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
+    "language": { "kind": "text", "label": { "en": "The language your agents use with you", "fr": "La langue que tes agents utilisent avec toi" }, "max": 40, "from": "answers.language" },
+    "timezone": { "kind": "text", "label": { "en": "Your time zone", "fr": "Ton fuseau horaire" }, "from": "answers.timezone" }
+  },
+  "main": { "name": "$name" }
+}
+```
+
+The engine detects `language`, `timezone` and `display_name` from the machine when it writes its answers; the
+values are prefilled from them. A value id is written with `-` (`display-name`); the answers key keeps its own `_`.

@@ -9,7 +9,7 @@
 //   runtime.update    runtime.update                             exec/runtime-install.mjs
 //   agent.render      agent.create                               exec/agent-chart.mjs
 //                     skill.install (skills only, agent main)    exec/skill-install.mjs
-//                     setup.daemon-name (agent main, name)       exec/daemon-name.mjs
+//                     agent.render-main (agent main, name)       exec/main-name.mjs
 //   agent.remove      agent.archive                              exec/agent-chart.mjs
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
@@ -34,7 +34,7 @@ import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import configSet from "./exec/config-set.mjs";
-import daemonName from "./exec/daemon-name.mjs";
+import mainName from "./exec/main-name.mjs";
 import mindBind from "./exec/mind-bind.mjs";
 import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
@@ -61,7 +61,7 @@ const update = makeInstall(manifest, true);
 const EXECUTORS = {
   "runtime.install": install, "runtime.update": update,
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
-  "skill.install": skillInstall, "setup.daemon-name": daemonName,
+  "skill.install": skillInstall, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
   "channel.connect": channelConnect, "channel.pair-approve": channelPair,
   "runtime.bind": mindBind,
@@ -146,11 +146,11 @@ const verbs = {
   "runtime.install": verb(["runtime.install"], () => ["runtime.install", { runtime: manifest.id }]),
   "runtime.update": verb(["runtime.update"], () => ["runtime.update", { runtime: manifest.id }]),
   // RenderInput (§3): with `files`, an agent of a chart; `skills` alone, skills to install (a hub reference each);
-  // the Daemon (`main`) and a name alone, its name.
-  "agent.render": verb(["agent.create", "skill.install", "setup.daemon-name"], i =>
+  // the runtime's own main agent (`main`) and a name alone, its name.
+  "agent.render": verb(["agent.create", "skill.install", "agent.render-main"], i =>
     Array.isArray(i.files) || i.error !== undefined ? ["agent.create", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]
       : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ref: i.skills[0]?.id }]
-        : i.agent === "main" && typeof i.name === "string" ? ["setup.daemon-name", { name: i.name }] : null),
+        : i.agent === "main" && typeof i.name === "string" ? ["agent.render-main", { name: i.name }] : null),
   "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]),
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
@@ -174,7 +174,7 @@ const helpers = {
   installed: () => { try { return existsSync(program()); } catch { return false; } },
   /** The runtime's own app on this Mac, for app.open { app: "runtime" }. */
   app: { name: "OpenClaw", bundle: "OpenClaw.app", id: "ai.openclaw.mac" },
-  /** The Daemon's name shown in the game, read from the runtime's files. */
+  /** The main agent's name shown in the game, read from the runtime's files. */
   identityName, configNamed, identityMd,
   lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,
   forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },

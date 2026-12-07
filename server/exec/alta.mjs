@@ -143,7 +143,7 @@ export const PART_ITEMS = {
     duration: t("1 to 3 min", "1 à 3 min"),
     items: [
       { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("Your owner settings", "Tes réglages"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
-      { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where your Daemon works", "là où ton Daemon travaille") },
+      { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where your main agent works", "là où ton agent principal travaille") },
       { ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
       { ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
     ],

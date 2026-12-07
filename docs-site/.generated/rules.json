@@ -940,6 +940,14 @@
   "summary": "An agent lacks files, a model or permissions, or names a missing file."
  },
  {
+  "id": "chart.main-kind",
+  "summary": "`main` on a chart that is not of kind `system`."
+ },
+ {
+  "id": "chart.main-name",
+  "summary": "`main` is not `{ \"name\": … }`, or its `name` is neither a name in English and French nor a reference to one text value."
+ },
+ {
   "id": "chart.automation",
   "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have."
  },

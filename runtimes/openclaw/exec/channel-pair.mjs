@@ -35,8 +35,8 @@ export default {
       summary: `Approve the ${LABEL[a.channel]} pairing code`,
       title: say(`Let your ${LABEL[a.channel]} messages in`, `Laisser entrer tes messages ${LABEL[a.channel]}`),
       body: say(
-        `OpenClaw approves the code your bot sent you, and lets that sender talk to the Daemon.${n === 0 ? " No request waits right now: send your bot a message first." : ""}`,
-        `OpenClaw approuve le code que ton bot t'a envoyé, et laisse cet expéditeur parler au Daemon.${n === 0 ? " Aucune demande n'attend pour l'instant : écris d'abord à ton bot." : ""}`),
+        `OpenClaw approves the code your bot sent you, and lets that sender talk to your main agent.${n === 0 ? " No request waits right now: send your bot a message first." : ""}`,
+        `OpenClaw approuve le code que ton bot t'a envoyé, et laisse cet expéditeur parler à ton agent principal.${n === 0 ? " Aucune demande n'attend pour l'instant : écris d'abord à ton bot." : ""}`),
       command: shown(["pairing", "approve", a.channel, a.code.trim()]),
       writes: [`OpenClaw's ${LABEL[a.channel]} allowed senders`],
       reversible: false,

@@ -25,6 +25,8 @@ const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace
 
 const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
 const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
+/** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
+const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
@@ -61,7 +63,7 @@ export const EXECUTORS = [
     args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
-  { ...setup("setup.daemon-name", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40 } } },
+  { ...setup("agent.render-main", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40, pattern: MAIN_NAME_PATTERN } } },
   ...["setup.alta-plan", "setup.alta-apply", "setup.alta-check"].map(id => ({
     ...setup(id, true, MAC_LINUX), file: "setup-alta.mjs", lot: "E", writes: id === "setup.alta-apply",
     ...(id === "setup.alta-apply" ? { undo: "command", progress: true, secret: { via: ["page"] } } : {}),

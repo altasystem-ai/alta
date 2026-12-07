@@ -285,6 +285,8 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.signin-secret", "A sign-in writes a secret argument.", "Remove it: the generated step asks the secret in a password field."],
     ["chart.signin-hosted", "A required sign-in cannot be done hosted, though the chart says it works hosted.", "Pick a flow without a terminal or a screen (link-code, device-code), make it optional, or say `hosted: limited`."],
     ["chart.agent", "An agent lacks files, a model or permissions, or names a missing file.", "Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny."],
+    ["chart.main-kind", "`main` on a chart that is not of kind `system`.", "Only a system chart describes the runtime's own main agent; an agent or team chart declares its agents in `agents`."],
+    ["chart.main-name", "`main` is not `{ \"name\": … }`, or its `name` is neither a name in English and French nor a reference to one text value.", "Write `\"main\": { \"name\": \"$name\" }` with a value `name` of kind `text` in `values`."],
     ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`."],
     ["chart.automation-enabled", "An automation asks to be created on.", "Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card."],
     ["chart.trigger-alta", "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.", "Use a `cron`, `daily` or `every` schedule."],

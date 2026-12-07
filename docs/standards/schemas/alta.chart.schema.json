@@ -526,6 +526,29 @@
       "pattern": "^[a-z][a-z0-9-]{1,31}$",
       "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`)."
     },
+    "main": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\$[a-z][a-z0-9-]{0,31}$"
+            },
+            {
+              "$ref": "#/$defs/text2"
+            }
+          ],
+          "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it."
+    },
     "parts": {
       "type": "array",
       "items": {
@@ -650,6 +673,20 @@
         "required": [
           "package"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "main"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "system"
+          }
+        }
       }
     }
   ],
@@ -1821,7 +1858,7 @@
             "setup.fresh-start",
             "runtime.bind",
             "setup.other-signin",
-            "setup.daemon-name",
+            "agent.render-main",
             "setup.alta-plan",
             "setup.alta-apply",
             "setup.alta-check",

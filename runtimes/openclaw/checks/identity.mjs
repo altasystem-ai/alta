@@ -1,15 +1,15 @@
-// identity {}: the Daemon has a name. Read only, two places, in this order:
+// identity {}: the runtime's main agent has a name. Read only, two places, in this order:
 //   1. ~/.openclaw/workspace/IDENTITY.md, its `**Name:**` field (the name the player wrote, the agent wrote for them, or
-//      setup.daemon-name wrote); OpenClaw's template hint `_(pick something you like)_` is no name (lib/identity-md.mjs);
+//      agent.render-main wrote); OpenClaw's template hint `_(pick something you like)_` is no name (lib/identity-md.mjs);
 //   2. OpenClaw's config, through `openclaw agents list --json` → the agent `main`, `identityName` with
 //      `identitySource: "config"` (what `openclaw agents set-identity --agent main --name <name>` writes, the command of
-//      the executor setup.daemon-name, which then writes IDENTITY.md's Name line too: docs/cli/agents.md, "Set identity").
+//      the executor agent.render-main, which then writes IDENTITY.md's Name line too: docs/cli/agents.md, "Set identity").
 // The result never carries the name read from OpenClaw's config.
 
 import { daemonName, identityMdName, isDefaultName } from "../lib/identity-md.mjs";
 import { run } from "../../../server/checks/run.mjs";
 
-/** The Daemon's name shown in the game: IDENTITY.md, else OpenClaw's config file; null when none. */
+/** The main agent's name shown in the game: IDENTITY.md, else OpenClaw's config file; null when none. */
 export const identityName = daemonName;
 
 /** Whether OpenClaw's config gives the agent `main` a name (true, false), or null when OpenClaw did not answer. */

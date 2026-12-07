@@ -62,7 +62,7 @@ function questPack(id: string, branch: string) {
           // refers to the input), shows the plan card, and is proven by a read-only check, never by the run itself.
           { id: "name", kind: "action", optional: true, title: L("Give your helper a name", "Donne un nom à ton assistant"),
             inputs: [{ id: "name", kind: "text", max: 40, label: L("Its name", "Son nom"), saves: `answers.${id}.name` }],
-            run: { do: "setup.daemon-name", args: { name: { input: "name" } } },
+            run: { do: "agent.render-main", args: { name: { input: "name" } } },
             check: { type: "identity" } },
         ],
       },
