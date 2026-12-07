@@ -202,11 +202,12 @@ export class AltaJourney extends AltaElement {
     const word = this.node(k("state"), "span", "step-state");
     this.text(word, x.off && x.state !== "skipped" ? this.t("journey.state.off") : this.t(`journey.state.${x.state}` as StringKey));
     let hint: HTMLElement | null = null;
-    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint.
+    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint (a chart's
+    // consent: its first paragraph; the whole of what it asks for is under the list, in the chain).
     const after = x.after?.length ? this.t("journey.after", { list: x.after.map(a => textOf(a, lang)).join(", ") }) : this.t("journey.later");
     const note = x.state === "locked" ? after
       : x.off && x.state !== "skipped" ? this.t("journey.off")
-      : x.state === "current" && (x.short || x.failing || x.hint) ? (x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : textOf(x.hint, lang))
+      : x.state === "current" && (x.short || x.failing || x.hint) ? (x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : x.kind === "consent" ? textOf(x.hint, lang).split("\n\n")[0] : textOf(x.hint, lang))
       : "";
     if (note) {
       hint = this.node(k("note"), "span", "step-note");

@@ -125,9 +125,9 @@ export const SECTIONS: Section[] = [
     lead: ["A quest's steps: done ones folded, the current one open with what it needs, the next ones outlined.", "Les étapes d'une quête : celles faites repliées, l'actuelle ouverte avec ce qu'il lui faut, les suivantes en creux."],
     cells: () => [
       { label: "prepare your Mac", make: () => wakeChain({ done: ["film"] }) },
-      { label: "choose its mind", make: () => wakeChain({ done: ["film", "base", "machine"] }) },
-      { label: "sign in", make: () => wakeChain({ done: ["film", "base", "machine", "mind"], answers: { "answers.wake.mind": "claude" } }) },
-      { label: "complete", make: () => wakeChain({ done: ["film", "base", "machine", "mind", "signin-claude", "connect-claude", "mind-ready", "name"], answers: { "answers.wake.mind": "claude", "answers.wake.name": "Ada" } }) },
+      { label: "choose its mind", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine"] }) },
+      { label: "sign in", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind"] }) },
+      { label: "complete", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"] }) },
     ],
   },
   {
@@ -213,7 +213,7 @@ function form(p: Params, values?: Record<string, unknown>, answers: Record<strin
 /** A whole step played live with the fake client: plan card, progress and proof drawing one store. */
 export function liveStep(p: Params): HTMLElement {
   const client = createFakeClient(p.q.get("scenario") ?? "ok");
-  const store = createRunStore({ client, target: { quest: "core.wake", step: "base" }, auto: true });
+  const store = createRunStore({ client, target: { quest: "core.wake", step: "part-base" }, auto: true });
   const wrap = h("div", { class: "hStep", "data-test": "step" });
   const card = h("alta-plan-card", { "no-title": "" }) as HTMLElement & { store?: unknown };
   const progress = h("alta-run-progress", { what: fr(p, "the install", "l'installation") }) as HTMLElement & { store?: unknown };
