@@ -15,7 +15,7 @@ function head(id: string, kind: string) {
   return {
     schema: "alta.chart/0.1", id, version: "0.1.0", kind,
     title: L(title(id), title(id)),
-    summary: L("Replace this summary: what the owner gets, in one sentence.", "Remplace ce résumé : ce que tu obtiens, en une phrase."),
+    summary: L("Replace this summary: what the owner gets, in one sentence.", "Résumé à remplacer : ce que le propriétaire obtient, en une phrase."),
     author: "you", license: "MIT", price: "free",
     origin: "community",
     ...(kind === "agent" || kind === "team" ? { privacy: "personal" } : {}),

@@ -2,8 +2,8 @@
   "id": "telegram",
   "name": "Telegram",
   "purpose": {
-    "en": "The agent writes to you on Telegram.",
-    "fr": "L'agent t'écrit sur Telegram."
+    "en": "The agent writes on Telegram.",
+    "fr": "L'agent écrit sur Telegram."
   },
   "hosts": [
     "api.telegram.org"
