@@ -135,8 +135,8 @@ Un glyphe :
 `onboarding.json` reprend **les mêmes battements et les mêmes quêtes** que le guide neutre (`content/onboarding.json`) :
 seuls les textes changent. Ces battements sont : `hello` (say), `get`, `install`, `launch` (la porte locale : quêtes
 `core.get`, `core.install`, `core.launch` avec `auto: "app-open"`), `arrive` (la porte du cloud : quête `core.arrive`
-avec `auto: "hosted"`), `wake` (quête `core.wake`, étapes `film`, `name` avec saisie dans `answers.wake.name`, `mind`,
-`sign-in`), `team` (visite de `core.team` : un arrêt par agent `agent:<rôle>`), `next` (say, `host: "local"`,
+avec `auto: "hosted"`), `wake` (quête `core.wake`, étapes `film`, puis celles que le chart alta-os
+génère : `consent`, `need-mind`, `signin-need-<fournisseur>`, `value-name`, `part-main`…), `team` (visite de `core.team` : un arrêt par agent `agent:<rôle>`), `next` (say, `host: "local"`,
 `track: "core.voice"`) et `next-hosted` (say, `host: "hosted"`, `track: "core.mail"`). Le guide ne joue que les
 battements du mode courant. **Le validateur ne vérifie pas** cette ressemblance (GAPS G23) : il vérifie
 seulement que les quêtes nommées existent. La forme est celle du guide 3. `cinematics.json` suit le guide 4.

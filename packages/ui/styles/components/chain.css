@@ -65,7 +65,7 @@
   :where([data-aui="step-chain"]) :where([data-part="step-body"]) > :where([data-part="action"]) { align-self: flex-start; }
   :where([data-aui="step-chain"]) :where([data-part="release-note"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
   :where([data-aui="step-chain"]) :where([data-part="release-note"]):empty { display: none; }
-  :where([data-aui="step-chain"]) :where([data-part="release-note"][data-state="refused"]) { color: var(--aui-color-bad); }
+  :where([data-aui="step-chain"]) :where([data-part="release-note"][data-refused]) { color: var(--aui-color-bad); }
 
   :where([data-aui="step-chain"]) :where([data-part="step-body"]) {
     display: flex; flex-direction: column; gap: var(--aui-space-5); padding: var(--aui-space-3) 0 var(--aui-space-7);

@@ -574,7 +574,7 @@ export class AltaStepChain extends AltaElement {
     const r = step.release;
     if (!r) return;
     const client = this.clientOf;
-    note.dataset.state = "sending";
+    delete note.dataset.refused;
     note.textContent = this.t("chain.sending");
     try {
       if (client) {
@@ -584,13 +584,12 @@ export class AltaStepChain extends AltaElement {
       }
     } catch (e) {
       const err = e instanceof AltaError ? e : undefined;
-      note.dataset.state = "refused";
+      note.dataset.refused = "";
       note.textContent = err?.status === 403 && err.code === TURNED_OFF ? this.t("chain.notKept.off")
         : err?.status === 409 && /ready/i.test(err.code) ? this.t("chain.notKept.ready")
         : this.t("chain.notKept", { why: err?.code ?? "error" });
       return;
     }
-    delete note.dataset.state;
     note.textContent = "";
     const now = this.chain.get().steps.find(x => x.id === step.id);
     if (now?.done) {

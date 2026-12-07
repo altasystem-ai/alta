@@ -44,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play` · `panel`
+`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `change` · `step-state` · `complete` · `status` · `play` · `panel`
 
 ## Dessine en lui-même
 
@@ -60,7 +60,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`journey.`
+`journey.` · `chain.change`
 
 ## Fichiers
 

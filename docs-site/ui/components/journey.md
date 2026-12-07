@@ -44,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `step-state` · `complete` · `status` · `play` · `panel`
+`header` · `title` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `loading` · `error` · `retry` · `list` · `step` · `mark` · `step-words` · `step-title` · `step-note` · `change` · `step-state` · `complete` · `status` · `play` · `panel`
 
 ## Draws inside itself
 
@@ -60,7 +60,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`journey.`
+`journey.` · `chain.change`
 
 ## Files
 

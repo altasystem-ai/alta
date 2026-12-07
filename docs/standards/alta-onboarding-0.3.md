@@ -64,6 +64,11 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
 - `steps.need-<id>.choices.<provider id>` rewords one provider; the ids are the providers of the need's kind inside its
   `accept`, on any machine. `steps.value-<id>.choices.<choice id>` and `steps.value-<id>.inputs.<value id>` reword a
   value's choices or its field. A provider added later shows with its own words in every guide.
+- The answer of `consent`, `need-<id>` and `value-<id>` goes to the chart's release (POST /api/charts/consent,
+  POST /api/charts/answer), never to the save; the step is done when its `chart` check passes. Done, a need with more
+  than one provider, or a value, shows a **Change** control (the game's rail, `<alta-step-chain>`, `<alta-journey>`):
+  it reopens the choice or the field and sends the new answer the same way, which rewrites revision 1 of the release
+  while it is not Ready (after: an upgrade). The words "· change" belong to the text renderers (`alta template`).
 - The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
   (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
   (`installSteps`, `renderable` of `core/quests/from.ts`).
