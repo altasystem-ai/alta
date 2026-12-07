@@ -133,11 +133,12 @@ from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], 
 | `parts` | part ids of the chart: each comes with `part-<id>` |
 | `signins` | ids of the chart's own `signins`: each comes with `signin-<id>` |
 | `needs` | need ids: each comes with `need-<id>`, the sign-ins its provider generates (`signin-need-<provider>…`), its site steps and `part-bind-need-<id>` |
-| `values` | value ids: each comes with `value-<id>`, and `part-main` when the main agent's name references that value |
+| `values` | value ids: each comes with `value-<id>`, and `part-main` when the main agent's name references that value (a name that is a Text, referencing no value: `part-main` goes with the quest that carries the consent) |
 | `ready` | `true`: the quest ends with the chart's `ready-<n>` steps |
 
 The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`, `requires`,
-`reward` and `support`. Its steps, in this order (`renderFrom`, [`core/charts/quests.ts`](/reference/advanced/core-api/charts-quests); the game: `expandFrom`,
+`reward`, `support` and `type` (a quest of any type may have `from`), and a `steps` list, which may be empty. The
+generated-id prefixes are reserved in a `from` quest: an own step cannot use them. Its steps, in this order (`renderFrom`, [`core/charts/quests.ts`](/reference/advanced/core-api/charts-quests); the game: `expandFrom`,
 [`core/quests/from.ts`](/reference/advanced/core-api/quests-from)):
 
 1. its **own steps**: the entries of `steps` whose id is not a generated id (`isGeneratedStepId`: `consent`,
@@ -150,11 +151,19 @@ The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`,
 An entry of `steps` whose id is a generated id gives **words only**, and needs no `kind`: `title`, `hint`, `ask`,
 `choices: [{ id, label?, hint? }]` (ids of the generated step's choices; for a need step, provider ids) and
 `inputs: [{ id, label?, hint? }]`. It may name a step that does not exist on this machine (`signin-need-codex` when
-the mind is bound to Claude): it then changes nothing. The consent keeps its hint (its title may change). What runs,
+the mind is bound to Claude): it then changes nothing. It may not name a step its `from` renders on no machine (a
+typo): for a need, that is `need-<id>`, `part-bind-need-<id>`, the sign-ins of every candidate provider of the need
+(its kind, inside its `accept`) and its site steps; for a value, `value-<id>` and `part-main` as above; `consent` and
+`requires-<chart>` only on the quest that carries the consent. A need step's choice ids are those candidate
+providers; a value step's, the value's choices (`true`, `false` for a boolean); its input id, the value id. The
+consent keeps its hint (its title may change). What runs,
 what proves it, its plan card, its choices' ids, `resources` and `off` stay the chart's.
 
 When the chart cannot be installed here (alta-chart §14: an unsupported host, an unmet need) or the server has no chart
-of that id, the quest has no generated step: it is shown unavailable with the chart's reason, never done. A chart that
+of that id, the quest has no generated step: it is shown unavailable with the chart's reason, never done. The server
+sets `fromBlocked: { reason, detail }` on the quest it serves (`reason`: `OsNotListed`, `ArchNotListed`, `HostedNo`,
+`NeedsMissing`, `ResourcesShort`, `NeedUnmet`, or `Unknown` for a chart it does not have); it is never written in a
+file and the schemas do not list it. A chart that
 a `from` quest names is installed by those quests: the game adds no generated install quest
 (`<branch>.<chart>.install`) for it.
 
@@ -168,8 +177,10 @@ a `from` quest names is installed by those quests: the game adds no generated in
     { "id": "need-mind", "title": { "en": "Choose its mind", "fr": "Choisis son esprit" } } ] }
 ```
 
-Rules (`alta lint`; the shape in `checkGame`, what needs the chart in `fromProblems`, with the charts of the build's
-catalog and of the files checked; without any chart, a warning `env.charts`):
+Rules (`alta lint`; the shape in `checkGame`, what needs the chart in `fromProblems`, kept apart because
+[`core/charts/chart.ts`](/reference/advanced/core-api/charts-chart) imports `standard.ts`. The charts lint knows: the build's catalog, that is the chart folders of
+`modules/`, `agents/` and `engine/`, and the charts checked in the same run, these first; without any, the rules that
+need the chart are not run and a warning `env.charts` says so):
 
 - `quest.from`: `from` that is not an object, with an unknown key, naming nothing, a `chart` the game does not know,
   an id that is not a part, sign-in, need or value of that chart, an id twice; `from` in a file below 0.3
@@ -180,8 +191,9 @@ catalog and of the files checked; without any chart, a warning `env.charts`):
 - `quest.from-cover` (with the whole game): once a quest names a chart, each part, sign-in, need and value of it, and
   `ready`, is named by exactly one quest.
 - `quest.from-order` (with the whole game): more than one `from` quest of a chart that requires no other; a quest
-  whose generated steps come after a step of another `from` quest of the same chart (in the install order of a
-  machine-free rendering) without requiring it, directly or through `requires`.
+  whose generated steps come after a step of another `from` quest of the same chart (in the install order the chart
+  renders with no machine given: no host, no player's bindings; `consent` and `requires-<chart>` left out) without
+  requiring it, directly or through `requires`.
 
 ## Check types added
 
