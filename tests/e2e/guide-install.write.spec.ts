@@ -231,6 +231,7 @@ test("the voice quest: transcription, the settings to open, then the player's ow
   await t.locator('alta-agreement [data-part="action"]').first().click();
   await expect(card.locator('[data-part="missing"]')).toHaveCount(0, { timeout: 20_000 });
   await expect(card).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await expect(t.locator('alta-agreement [data-part="action"]').first()).not.toHaveAttribute("aria-busy", "true", { timeout: 40_000 }); // the module's run is over
   await shot(page, "voice-transcription-card");
   await t.locator('alta-agreement [data-part="action"]').first().click();
   await expect.poll(() => stepState(page, "local-transcription-ready"), { message: "transcription proves itself", timeout: 40_000 }).toBe("done");
