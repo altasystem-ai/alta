@@ -136,8 +136,9 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     const env: Env = {};
     if (d.kind === "quests") env.game = game;
     else if (d.kind !== "game") env.game = gameAll;
-    // A quest's `from` names a chart of the build's catalog or one checked with it (the chart wins over the catalog's).
-    if ((d.kind === "quests" || d.kind === "game") && (checkedCharts.length || catalogCharts.length)) env.charts = [...checkedCharts, ...catalogCharts.filter(c => !checkedCharts.some(x => x.id === c.id))] as Env["charts"];
+    // A quest's `from` names a chart of the build's catalog or one checked with it (the chart wins over the catalog's);
+    // a guide's selectors (RFC 0003 §6) are checked against the chart its quest renders.
+    if ((d.kind === "quests" || d.kind === "game" || d.kind === "onboarding") && (checkedCharts.length || catalogCharts.length)) env.charts = [...checkedCharts, ...catalogCharts.filter(c => !checkedCharts.some(x => x.id === c.id))] as Env["charts"];
     if (d.kind === "onboarding") {
       const scenes = docs.filter(x => x.kind === "cinematics" && dirname(x.path) === dirname(d.path)).flatMap(x => Object.keys(x.doc?.scenes ?? {}));
       if (scenes.length) env.sceneIds = new Set(scenes);

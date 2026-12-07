@@ -99,7 +99,7 @@ function declared(chart: Chart): Record<"parts" | "signins" | "needs" | "values"
 const SINGULAR = { parts: "part", signins: "sign-in", needs: "need", values: "value" } as const;
 
 /** The generated step ids a `from` may give words to, on some machine (RFC 0003 §4), and the choice and input ids each takes. */
-function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<string, { choices?: Set<string>; inputs?: Set<string> } | null> {
+export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<string, { choices?: Set<string>; inputs?: Set<string> } | null> {
   const out = new Map<string, { choices?: Set<string>; inputs?: Set<string> } | null>();
   const needs = needsOf(chart);
   const values = (chart.values ?? {}) as Record<string, Value>;

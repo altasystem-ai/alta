@@ -142,6 +142,7 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): seen check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.key"), rule: "check.seen" })],
   [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
+  [/^([^\s/:]+)\/([^\s:]+): selector is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "selector"), rule: "step.selector" })],
   // alta.game/0.3: inputs, references, human, provenBy.
   [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],

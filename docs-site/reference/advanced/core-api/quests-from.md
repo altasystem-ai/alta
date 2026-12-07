@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/from.ts"><code>core/quests/from.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3)
+**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3)
 
 ## Exports
 
@@ -44,6 +44,14 @@ the quest is shown with the reason (`fromBlocked`), never done. No special case 
 
 ```ts
 function expandFrom(game: Game, resolve: ChartResolver): Game
+```
+
+### `renderable` <Badge type="info" text="function" />
+
+The generated step ids a `from` may give words to, on some machine (RFC 0003 §4), and the choice and input ids each takes.
+
+```ts
+function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<string, { choices?: Set<string>; inputs?: Set<string> } | null>
 ```
 
 ### `fromProblems` <Badge type="info" text="function" />

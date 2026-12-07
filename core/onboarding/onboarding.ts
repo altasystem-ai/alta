@@ -20,9 +20,15 @@
 // shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And
 // `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words, and
 // `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks.
+// RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`,
+// `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
 
+import { installSteps } from "../charts/quests";
+import type { Value } from "../charts/values";
+import type { Chart } from "../charts/chart";
 import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond } from "../platform/platform";
-import { allQuests, unavailableOn, type Game, type Step, type Text } from "../quests/standard";
+import { allQuests, isGeneratedStepId, unavailableOn, type Game, type QuestFrom, type Step, type Text } from "../quests/standard";
+import { consentCarriers, renderable } from "../quests/from";
 
 export interface OnbStep {
   say?: Text; sayDone?: Text; input?: { saves: string; placeholder?: Text; ask?: Text };
@@ -98,18 +104,107 @@ export function resumeAt(o: Onboarding, at: string | undefined, host: Host | und
   return o.beats.slice(i).find(b => played.includes(b)) ?? null;
 }
 
-/** Does this beat's guide show (and wait for) this step of its quest? Every step, unless the beat names `only` (0.3). */
-export function beatShows(b: Pick<Beat, "only"> | null | undefined, stepId: string): boolean {
-  return !b?.only || b.only.includes(stepId);
+// ------------------------------------------------------------------ selectors (RFC 0003 §6)
+
+/** The kinds of selector that take an id; `ready` takes none. */
+export const SELECTOR_KINDS = ["part", "need", "value", "signin"] as const;
+export type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" };
+/** An id of a part, need, value or sign-in of a chart. */
+const SELECTOR_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** A quest step id (alta.game). */
+const STEP_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+
+/**
+ * What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), a step id
+ * (undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` is always the selector.
+ */
+export function selectorOf(x: unknown): Selector | null | undefined {
+  if (typeof x !== "string") return null;
+  if (x === "ready") return { kind: "ready" };
+  const i = x.indexOf(":");
+  if (i < 0) return STEP_ID.test(x) ? undefined : null;
+  const kind = x.slice(0, i), id = x.slice(i + 1);
+  return (SELECTOR_KINDS as readonly string[]).includes(kind) && SELECTOR_ID.test(id) ? { kind: kind as (typeof SELECTOR_KINDS)[number], id } : null;
+}
+/** A selector as written, and as a generated step's `selector` says it: "need:mind", "ready". */
+export const selectorText = (s: Selector): string => (s.kind === "ready" ? "ready" : `${s.kind}:${s.id}`);
+
+/** The quest's `from`, when it has one. */
+export const fromOf = (q: unknown): QuestFrom | undefined => {
+  const f = (q as { from?: unknown } | null | undefined)?.from;
+  return f && typeof f === "object" && !Array.isArray(f) ? (f as QuestFrom) : undefined;
+};
+const listOf = (f: QuestFrom, kind: (typeof SELECTOR_KINDS)[number]): unknown =>
+  ({ part: f.parts, need: f.needs, value: f.values, signin: f.signins })[kind];
+/** Does a `from` name what the selector names? */
+export function fromNames(f: QuestFrom, s: Selector): boolean {
+  if (s.kind === "ready") return f.ready === true;
+  const list = listOf(f, s.kind);
+  return Array.isArray(list) && list.includes(s.id);
+}
+/** `only` read as a `from`: what its selectors name. */
+function onlyAsFrom(only: readonly unknown[], chart: string): QuestFrom {
+  const f = { chart, parts: [] as string[], signins: [] as string[], needs: [] as string[], values: [] as string[] } as QuestFrom;
+  for (const x of only) {
+    const s = selectorOf(x);
+    if (!s) continue;
+    if (s.kind === "ready") f.ready = true;
+    else (listOf(f, s.kind) as string[]).push(s.id);
+  }
+  return f;
+}
+
+type StepOfQuest = { id: string; selector?: string | null };
+
+/**
+ * The steps of a quest a selector shows, in the quest's order: those whose `selector` (set by the game on each step it
+ * generates from a chart, RFC 0003 §4) is that selector. `need:mind` shows `need-mind`, its provider's sign-ins and
+ * sites and `part-bind-need-mind`; `value:name` shows `value-name`, and `part-main` when the main agent's name
+ * references it; `ready` every `ready-<n>`.
+ */
+export function selectorSteps(s: Selector, steps: readonly StepOfQuest[]): string[] {
+  const k = selectorText(s);
+  return steps.filter(x => x.selector === k).map(x => x.id);
+}
+
+/**
+ * The steps of its quest a beat shows: null when it shows them all (no `only`). A step id stands for itself; a
+ * selector, on a quest with `from`, for the steps it comes with (selectorSteps). When a generated step of a quest that
+ * carries `consent` is shown, `consent` is too: a guide never skips what the chart asks for.
+ */
+export function beatShown(b: Pick<Beat, "only"> | null | undefined, quest?: { steps?: readonly StepOfQuest[] } | null): Set<string> | null {
+  if (!b?.only) return null;
+  const steps = quest?.steps ?? [];
+  const from = fromOf(quest);
+  const out = new Set<string>();
+  for (const x of b.only) {
+    const s = selectorOf(x);
+    if (s === undefined) out.add(x);
+    else if (s && from) for (const id of selectorSteps(s, steps)) out.add(id);
+  }
+  const consent = steps.find(x => x.id === "consent");
+  if (from && consent && steps.some(x => out.has(x.id) && x.id !== "consent" && x.selector != null)) out.add("consent");
+  return out;
+}
+
+/**
+ * Does this beat's guide show (and wait for) this step of its quest? Every step, unless the beat names `only` (0.3).
+ * `quest`: the beat's quest as served, needed when `only` holds selectors (RFC 0003 §6).
+ */
+export function beatShows(b: Pick<Beat, "only"> | null | undefined, stepId: string, quest?: { steps?: readonly StepOfQuest[] } | null): boolean {
+  const shown = beatShown(b, quest);
+  return !shown || shown.has(stepId);
 }
 /**
  * Is a quest beat over for its guide? With `only`, when every step it shows that is required and present (on this
- * host, with these answers) is done; without it, when the quest is. `steps`: the quest's steps as evaluated.
+ * host, with these answers) is done; without it, when the quest is. `steps`: the quest's steps as evaluated; `quest`:
+ * the quest as served (its selectors are matched against it).
  */
-export function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[]): boolean {
+export function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[], quest?: { steps?: readonly StepOfQuest[] } | null): boolean {
   if (questDone) return true;
   if (!b.only) return false;
-  return steps.filter(s => beatShows(b, s.id) && !s.optional).every(s => s.done);
+  const shown = beatShown(b, quest);
+  return steps.filter(s => (!shown || shown.has(s.id)) && !s.optional).every(s => s.done);
 }
 
 /**
@@ -171,7 +266,7 @@ export function onboardingFor(files: Record<string, unknown>, universe: string, 
  * Empty when it can be played. The 0.2 fields are refused in a 0.1 file. With `opts.game`, every beat played on a
  * reference host must name a quest that host can play; with `opts.variant`, the name of the file's variant.
  */
-export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<string>, opts: { game?: Game; variant?: string } = {}): string[] {
+export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<string>, opts: { game?: Game; variant?: string; charts?: readonly Chart[] } = {}): string[] {
   const p: string[] = [];
   if (opts.variant !== undefined && HOST_VARIANT_NAMES.includes(opts.variant)) p.push(`variant ${opts.variant}: a host mode is not a variant (use host conditions)`);
   if (!SCHEMAS.includes(o?.schema)) p.push("schema must be alta.onboarding/0.1, 0.2 or 0.3");
@@ -197,9 +292,18 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     if (b.only !== undefined) {
       if (!v3) p.push(`${b.id}: only needs 0.3`);
       else if (b.kind !== "quest") p.push(`${b.id}: only is for a quest beat`);
-      else if (!Array.isArray(b.only) || !b.only.length || b.only.some(x => typeof x !== "string" || !x)) p.push(`${b.id}: only must list step ids`);
+      else if (!Array.isArray(b.only) || !b.only.length || b.only.some(x => typeof x !== "string" || !x)) p.push(`${b.id}: only must list step ids or selectors`);
+      else if (b.only.some(x => selectorOf(x) === null)) for (const x of b.only.filter(x => selectorOf(x) === null)) p.push(`${b.id}: only names ${x}: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready)`);
       else if (new Set(b.only).size !== b.only.length) p.push(`${b.id}: only names a step twice`);
-      else for (const sid of Object.keys(b.steps ?? {})) if (!b.only.includes(sid)) p.push(`${b.id}.${sid}: not in only`);
+      else {
+        // A line of `steps` is for a step the guide shows: named in `only`, or a generated step one of its selectors
+        // can show on some machine (RFC 0003 §6).
+        // Which generated steps a selector shows is the chart's to say: checked with the game and the chart.
+        const generated = b.only.some(x => selectorOf(x) || isGeneratedStepId(x));
+        for (const sid of Object.keys(b.steps ?? {})) {
+          if (!b.only.includes(sid) && !(generated && isGeneratedStepId(sid))) p.push(`${b.id}.${sid}: not in only`);
+        }
+      }
     }
     for (const [i, st] of (b.stops ?? []).entries()) if (st?.host !== undefined) {
       if (!v2) p.push(`${b.id}.stops.${i}: host needs 0.2`);
@@ -236,27 +340,70 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     }
     if (opts.game) p.push(...againstGame(played, opts.game, host, id));
   }
+  const carriers = opts.game ? consentCarriers(opts.game) : new Map<string, string>();
   if (opts.game) for (const b of o.beats as Beat[]) {
     const q = allQuests(opts.game).find(x => x.q.uid === b.quest)?.q;
     if (!q) continue;
+    const from = fromOf(q);
+    const chart = from ? opts.charts?.find(c => c?.id === from.chart) : undefined;
+    const carries = !!from && carriers.get(from.chart) === q.uid;
+    // What the quest renders of the chart on some machine, and what the beat's selectors show of it (core/quests/from.ts
+    // `renderable`, the generated steps' own `selector`): without the chart, any generated id of a `from` quest.
+    const renders = chart ? renderable(chart, from!, carries) : undefined;
+    const only = v3 && Array.isArray(b.only) ? b.only : undefined;
+    const shows = chart && only ? renderable(chart, onlyAsFrom(only, from!.chart), carries && only.some(x => selectorOf(x) || isGeneratedStepId(x))) : undefined;
     const steps = new Set(q.steps.map((s: Step) => s.id));
-    for (const sid of Object.keys(b.steps ?? {})) if (!steps.has(sid)) p.push(`${b.id}.${sid}: not a step of ${q.uid}`);
+    // A step of the quest: one of its own, or (with `from`) a generated step it renders.
+    const isStep = (sid: string) => (from && isGeneratedStepId(sid) ? (renders ? renders.has(sid) : true) : steps.has(sid) && !(from && isGeneratedStepId(sid)));
+    for (const sid of Object.keys(b.steps ?? {})) {
+      if (!isStep(sid)) p.push(`${b.id}.${sid}: not a step of ${q.uid}`);
+      else if (shows && only && !only.includes(sid) && isGeneratedStepId(sid) && !shows.has(sid)) p.push(`${b.id}.${sid}: not in only`);
+    }
     for (const [sid, st] of Object.entries(b.steps ?? {})) {
+      if (!v3 || !isStep(sid)) continue;
       const qs = q.steps.find((s: Step) => s.id === sid);
-      if (!qs || !v3) continue;
-      const own = { choices: new Set((qs.choices ?? []).map(c => c.id)), inputs: new Set((qs.inputs ?? []).map(i => i.id)) };
+      const own = from && isGeneratedStepId(sid) ? renders?.get(sid) ?? undefined
+        : qs ? { choices: new Set((qs.choices ?? []).map(c => c.id)), inputs: new Set((qs.inputs ?? []).map(i => i.id)) } : undefined;
+      if (!own) continue;
       for (const what of ["choices", "inputs"] as const) {
-        const words = st[what];
-        if (words && typeof words === "object" && !Array.isArray(words)) for (const id of Object.keys(words)) {
-          if (!own[what].has(id)) p.push(`${b.id}.${sid}: ${what}.${id} is not ${what === "choices" ? "a choice" : "an input"} of ${q.uid}/${sid}`);
+        const words = st[what], ids = own[what];
+        if (ids && words && typeof words === "object" && !Array.isArray(words)) for (const id of Object.keys(words)) {
+          if (!ids.has(id)) p.push(`${b.id}.${sid}: ${what}.${id} is not ${what === "choices" ? "a choice" : "an input"} of ${q.uid}/${sid}`);
         }
       }
     }
     for (const st of b.stops ?? []) if (st.tick && !steps.has(st.tick)) p.push(`${b.id}: tick ${st.tick} is not a step of ${q.uid}`);
-    if (v3 && Array.isArray(b.only)) {
-      for (const sid of b.only) if (typeof sid === "string" && !steps.has(sid)) p.push(`${b.id}: only names ${sid}, not a step of ${q.uid}`);
-      const order = b.only.map(sid => q.steps.findIndex((s: Step) => s.id === sid)).filter(i => i >= 0);
+    if (only) {
+      for (const x of only) {
+        const s = selectorOf(x);
+        if (s === null) continue;
+        if (s) {
+          // RFC 0003 §6: a selector is for a quest with `from`, and for something its `from` names.
+          if (!from) p.push(`${b.id}: only names ${x}, a selector, but ${q.uid} has no from (selectors name what a quest renders of a chart)`);
+          else if (!fromNames(from, s)) p.push(`${b.id}: only names ${x}, which the from of ${q.uid} does not name`);
+        } else if (!isStep(x)) p.push(`${b.id}: only names ${x}, not a step of ${q.uid}`);
+      }
+      // The quest's order: its own steps first, in their order, then the generated steps in the chart's install order
+      // (RFC 0003 §3, §4; `installSteps` and the selector each step comes with); a selector stands at its first step.
+      // Without the chart, the generated steps keep no order here.
+      const plain = chart ? installSteps(chart, {}) : undefined;
+      const rank = (x: string): number => {
+        const s = selectorOf(x);
+        if (s === undefined && !(from && isGeneratedStepId(x))) return q.steps.findIndex((st: Step) => st.id === x);
+        if (!plain || s === null) return -1;
+        const i = plain.steps.findIndex(st => (s ? plain.of.get(st.id) === selectorText(s) : st.id === x));
+        return i < 0 ? -1 : q.steps.length + i;
+      };
+      const order = only.map(rank).filter(i => i >= 0);
       if (order.some((x, i) => i > 0 && x < order[i - 1])) p.push(`${b.id}: only must follow the order of ${q.uid}`);
+      // A required value with neither `from` nor `default` cannot be left out: no one would answer it (RFC 0003 §6).
+      const values = (chart?.values ?? {}) as Record<string, Value>;
+      if (from && chart) for (const id of from.values ?? []) {
+        const v = values[id];
+        if (v && v.required !== false && v.from === undefined && v.default === undefined && !only.includes(`value:${id}`) && !only.includes(`value-${id}`)) {
+          p.push(`${b.id}: only must show value:${id}, a required value of ${from.chart} with neither from nor default`);
+        }
+      }
     }
   }
   for (const [uid, c] of Object.entries((o.cutscenes ?? {}) as Record<string, Cutscene>)) {

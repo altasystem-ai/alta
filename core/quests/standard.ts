@@ -156,6 +156,11 @@ export interface Step {
   human?: HumanReason | null;
   /** 0.3: the id of another step of the same quest whose proof proves this one too. */
   provenBy?: string | null;
+  /**
+   * 0.3, set by the game on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
+   * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
+   */
+  selector?: string | null;
 }
 
 export interface QuestDef {
@@ -714,6 +719,8 @@ function checkStep(q: QuestDef, s: Step, p: string[], v = 0.3, branchSupport?: S
   if (s.host != null && !isHostCond(s.host)) p.push(`${at}: unknown host ${String(s.host)}`);
   // `saves: "values.<id>"` writes a value of a chart's release: only a step generated from a chart has it (RFC 0003).
   if (!generated && typeof s.saves === "string" && s.saves.startsWith("values.")) p.push(`${at}: saves values.<id> is only on a step generated from a chart; an answer of the game is answers.<key>`);
+  // `selector` says what a generated step comes with: the game sets it, never a file (RFC 0003 §6).
+  if (!generated && s.selector != null) p.push(`${at}: selector is only on a step generated from a chart; remove it (a guide's only names the step or a selector)`);
   if (s.resources != null) for (const x of checkResources(s.resources)) p.push(`${at}: ${x}`);
   for (const c of s.choices ?? []) {
     if (c.host !== undefined && !isHostCond(c.host)) p.push(`${at}: choice ${c.id}: unknown host ${String(c.host)}`);

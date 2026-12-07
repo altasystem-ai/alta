@@ -306,7 +306,8 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}`;
   const placed = new Set<string>();
-  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push(st); };
+  // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
+  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push({ ...st, selector: owner } as Step); };
   push({
     id: "consent", kind: "choice",
     title: t("What this asks for", "Ce que ça demande"),

@@ -18,7 +18,7 @@
 // the guide stands for it: the game's own install and first launch, for an app that is already open).
 // A step that is not done and whose action the owner of this server turned off (`caps` of GET /api/game: the server
 // was started without its `--allow-*` flag) says so (`off`), whatever its state.
-import { beatDone, beatShows, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
+import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";
@@ -131,8 +131,9 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     const ids = [v.quest.uid, ...(v.quest.reward.skills ?? [])];
     for (const id of ids) path.add(id);
     const steps = v.steps.map(sv => ({ id: sv.step.id, done: doneStatus(sv.status), ...(sv.step.optional ? { optional: true } : {}) }));
-    if (played.has(b) && beatDone(b, v.status === "done", steps)) for (const id of ids) over.add(id);
-    const wait = v.steps.find(sv => beatShows(b, sv.step.id) && !sv.step.optional && !doneStatus(sv.status));
+    if (played.has(b) && beatDone(b, v.status === "done", steps, v.quest)) for (const id of ids) over.add(id);
+    const shown = beatShown(b, v.quest);
+    const wait = v.steps.find(sv => (!shown || shown.has(sv.step.id)) && !sv.step.optional && !doneStatus(sv.status));
     if (wait) for (const id of ids) if (!next.has(id)) next.set(id, (b.steps?.[wait.step.id]?.title ?? wait.step.title) as Text);
   }
   /** Why a quest of the guide is locked for it (what must be done first), or null when it is not. */
@@ -154,8 +155,10 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     const off = !played.has(b) || v.status === "unavailable";
     // 0.3: `only` chooses steps, never passes over the quest's lock (`requires`, the act's level).
     const lock = off ? null : lockOf(v);
+    // 0.3: the steps `only` names, its selectors expanded against the quest's generated steps (RFC 0003 §6).
+    const shown = beatShown(b, v.quest);
     for (const s of v.quest.steps) {
-      if (!beatShows(b, s.id)) continue;
+      if (shown && !shown.has(s.id)) continue;
       const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
       // 0.3: the guide's own words for the step, its choices and its fields, in place of the quest's.
       const own = b.steps?.[s.id];

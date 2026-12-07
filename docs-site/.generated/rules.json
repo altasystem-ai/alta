@@ -308,6 +308,10 @@
   "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it."
  },
  {
+  "id": "step.selector",
+  "summary": "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does."
+ },
+ {
   "id": "choice.recommended",
   "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine)."
  },
@@ -445,7 +449,7 @@
  },
  {
   "id": "beat.only",
-  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it."
+  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out."
  },
  {
   "id": "beat.step-title",
@@ -453,7 +457,7 @@
  },
  {
   "id": "beat.step-choice",
-  "summary": "A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text."
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text."
  },
  {
   "id": "beat.step-input",
