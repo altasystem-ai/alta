@@ -278,7 +278,7 @@ part's `ask`).
   as `repair` on the document. `alta repairs policy auto|ask` writes it. The default is the same in World and in
   the Company app (D7).
 - A part of a chart may be more careful than the machine, never less (authors' choice, reviewed):
-  `parts[].repair?: "ask"`: what that part installed is always asked. There is no `off`: a broken object that is
+  `parts[].repair?: "ask"`: what that part installed is asked, unless the owner gave a standing grant. There is no `off`: a broken object that is
   never repaired and has no todo would be a silent state; it can be added if an author asks for it. An `alive`
   proof names the part it watches with `proofs.alive[].part?: "<part id>"`; without it the machine's policy applies.
 - Under `ask`, a standing grant (alta-chart §13) still lets one repair run without a question, as today:
@@ -665,6 +665,10 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   until then authors' choices.
 - 2026-12-07, implementing 3a: the three texts of section 7 are checked by the existing rule `chart.texts`, not by
   three new rule ids; a proof's `title` is on `alive` proofs only (`installed` and `ready` are bare checks).
+- 2026-12-07, review of 2c (#70): a part's `repair: "ask"` puts its proof's repairs under `ask`, so a standing grant
+  still applies: "asked, unless the owner gave a standing grant" replaces "always asked" (section 5a). Until
+  `alta repairs policy` (2f), a `repair` value in `system.toml` that is neither `auto` nor `ask`, or a file that
+  cannot be read, is read as `ask`; the guard writes the problem once in its journal and `GET /api/repairs` shows it.
 - 2026-12-07, review of lot 1: an agent, a skill or an automation that no proof names is `unknown` until observed,
   never `healthy` without a proof (section 2); while an install goes on, a part that is not `Ready` gives its
   condition's health to what it creates and is listed as a `part/<id>` proof; a connection reads its provider's proof

@@ -236,7 +236,7 @@ interface ChartPart {
   host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
-  /** More careful than the machine's repair policy, never less: what this part installed is always asked. Absent: the machine's policy. */
+  /** More careful than the machine's repair policy, never less: what this part installed is asked, unless the owner gave a standing grant. Absent: the machine's policy. */
   repair?: "ask";
   proof: Check[];
 }

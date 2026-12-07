@@ -129,9 +129,10 @@ interface ChartLike {
   models?: string[];
   automations?: { key?: string; id?: string }[];
   signins?: Record<string, unknown>;
+  parts?: { id: string; repair?: "ask" }[];
   proofs?: { alive?: AliveLike[] };
 }
-export interface AliveLike { id: string; grace?: number; repair?: string[] }
+export interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
 
 const canonical = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
@@ -225,10 +226,36 @@ export function nextIncident(prev: Incident | null, chart: string, proof: string
 }
 
 /**
+ * The policy that applies to the repairs of one alive proof (RFC 0004 section 5a): the machine's, or `ask` when the
+ * proof names a part (`part`) that says `repair: "ask"`. A part may be more careful than the machine, never less.
+ */
+export function proofPolicy(chart: ChartLike, proofId: string, machine: RepairPolicy): RepairPolicy {
+  const proof = (chart.proofs?.alive ?? []).find(a => a.id === proofId);
+  const part = proof?.part === undefined ? undefined : (chart.parts ?? []).find(p => p?.id === proof.part);
+  return part?.repair === "ask" ? "ask" : machine;
+}
+
+/** What a stop of the guard sets on the object (RFC 0004 section 5e): degraded, with this reason. */
+export type StopReason = "RepairGaveUp" | "RepairFlapping" | "RepairsPaused";
+
+/**
+ * The reason a decision stops automatic repair of an incident, or null when it is no stop: the attempts used up
+ * (`RepairGaveUp`), flapping (`RepairFlapping`), the circuit breaker or the owner's pause (`RepairsPaused`).
+ */
+export function stopReason(d: RepairDecision): StopReason | null {
+  if (d.do === "give-up") return "RepairGaveUp";
+  if (d.do !== "ask") return null;
+  if (d.reason === "flapping") return "RepairFlapping";
+  if (d.reason === "circuit-breaker" || d.reason === "paused") return "RepairsPaused";
+  return null;
+}
+
+/**
  * What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
  * the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
  * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
  * allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
+ * The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
  */
 export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision {
   const proof = (chart.proofs?.alive ?? []).find(a => a.id === incident.proof);
@@ -249,7 +276,7 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     const settle = (repairKind(incident.lastRun.kind)?.settleS ?? 30) * 1000;
     if (now < incident.lastRun.at + settle) return { do: "wait", until: incident.lastRun.at + settle, reason: "settle" };
   }
-  const auto = state.policy === "auto";
+  const auto = proofPolicy(chart, incident.proof, state.policy) === "auto";
   let tried = false, capped = false, unsafe: Exclude<RepairClass, "safe"> | undefined;
   for (const r of list) {
     const cls = repairClass(r.kind);
