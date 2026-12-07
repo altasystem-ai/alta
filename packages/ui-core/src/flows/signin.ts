@@ -22,7 +22,7 @@
 //   expired | failed | cancelled + again → planning [run retry]
 //
 //   run → sign-in:  idle/declined → idle · planning/stale → planning · planned/already → ready · agreeing → starting
-//                   blocked/missing → blocked · unavailable → unavailable · plan-error/refused → failed
+//                   blocked/missing/off → blocked · unavailable → unavailable · plan-error/refused → failed
 //                   running/waiting/stopping → by the live phase: starting, waiting (link | code | device | email |
 //                   tool), checking · proving/lost → proving · done → done · failed/cancelled → expired when the
 //                   time ran out, else failed/cancelled
@@ -42,7 +42,7 @@ export type SigninState = (typeof SIGNIN_STATES)[number];
 export const SIGNIN_WAITS = ["link", "code", "device", "email", "tool"] as const;
 export type SigninWait = (typeof SIGNIN_WAITS)[number];
 /** Why a sign-in cannot start: no screen here for the tool's window, the tool missing, another sign-in first, the card's own reason. */
-export const SIGNIN_BLOCKS = ["screen", "missing", "first", "card"] as const;
+export const SIGNIN_BLOCKS = ["screen", "missing", "first", "card", "off"] as const;
 export type SigninBlock = (typeof SIGNIN_BLOCKS)[number];
 
 export interface SigninS {
@@ -138,6 +138,8 @@ export function derive(s: SigninS): Pick<SigninS, "state" | "wait" | "block"> {
     case "blocked": return { state: "blocked", block: "card" };
     case "missing": return { state: "blocked", block: "missing" };
     case "unavailable": return { state: "unavailable" };
+    // Turned off by the owner of this server: blocked, never "this version cannot".
+    case "off": return { state: "blocked", block: "off" };
     case "plan-error": case "refused": return { state: "failed" };
     case "running": case "waiting": case "stopping": {
       if (s.expired) return { state: "expired" };
@@ -212,7 +214,7 @@ export const signinMachine: Machine<SigninS, SigninE, SigninX, SigninInput> = {
         if (e.flow === "tool-browser" && !s.screen) return { s: next };
         // The run is given the new kind and planned again (its card names the flow).
         const fx: SigninX[] = [{ type: "run", e: { type: "values", values: { flow: e.flow } } }];
-        if (["idle", "declined", "unavailable", "plan-error", "refused", "planned", "already", "blocked", "stale", "missing", "failed", "cancelled", "undone"].includes(s.run.state)) {
+        if (["idle", "declined", "unavailable", "off", "plan-error", "refused", "planned", "already", "blocked", "stale", "missing", "failed", "cancelled", "undone"].includes(s.run.state)) {
           fx.push({ type: "run", e: ["failed", "cancelled", "undone"].includes(s.run.state) ? { type: "retry" } : { type: "plan" } });
         }
         return { s: next, fx };

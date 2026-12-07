@@ -38,7 +38,7 @@ and `engine-pin.sh` (fakes only).
 | Part | Requires | Sub-steps (ids accepted by `--steps`) | What it does |
 |---|---|---|---|
 | `machine` | - | H1 H2 H3 H4 H5 H6 R5 R6 S4 S1 S2 | machine name (only with `ALTA_COMPUTER_NAME`), power (never sleep on AC), CLI packages (H3), apps (H4), PATH directories, folders, OpenClaw app and CLI; the Engine commands in `~/.local/bin` (S4), workshop skills (S1), LaunchAgent templates lint (S2) |
-| `mind` | machine | R2 R3 R4 R7 R8 R9 R10 R11 R13 V1 | the Daemon's model (`--model local\|claude\|codex`), Claude Code and its sign-in, OpenClaw model provider (a `--model` given moves OpenClaw's default model to that mind even when another provider still answers: local by `openclaw models set ollama/<model>`, Claude or Codex by OpenClaw's sign-in, which needs a terminal, else a `openclaw_onboard` need), main agent, Gateway service, one live inference turn (R10, apply only: the one paid call), Telegram, 1Password (only on a saved yes), local voice (V1: whisper model about 550 MB, OpenClaw audio models, Talk voice) |
+| `mind` | machine | R2 R3 R4 R7 R8 R9 R10 R11 R13 | the Daemon's model (`--model local\|claude\|codex`), Claude Code and its sign-in, OpenClaw model provider (a `--model` given moves OpenClaw's default model to that mind even when another provider still answers: local by `openclaw models set ollama/<model>`, Claude or Codex by OpenClaw's sign-in, which needs a terminal, else a `openclaw_onboard` need), main agent, Gateway service, one live inference turn (R10, apply only: the one paid call), Telegram, 1Password (only on a saved yes). Local transcription is not a sub-step: it is the module chart `local-transcription` (its model, then `transcription.connect` through the runtime) |
 | `memory` | machine, mind | R1, S3, X, G1 | Bun and gbrain (R1); native Postgres + pgvector, the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|cloud`), autopilot (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
 | `agents` | mind, memory | O1-O4, O6-O8, M1, agent steps 1-8 (not filterable) | owner and `~/.config/alta/system.toml` (repos stay on this machine unless the owner turns hosting on), the owner core repo, the main workspace, then operator, reviewer, guardian, architect (workspace, links, Gateway entry, exec approvals, topic, automations created disabled, probe, decisions). `--agent ID` and `--step N` narrow it |
 | `map` | agents | S5 | the system map: `alta-map collect` writes `~/.local/share/galaxy/system-map.json` (what the game reads) and its 15-min job; the vital signs (pulse) job |
@@ -153,6 +153,7 @@ Modules and agents today:
 | external-drive-ingest | macOS | any | local-device | diskutil, tmutil, launchd StartOnMount: macOS by design |
 | google | macOS | any | - | Linux candidate (no macOS call itself; its package keeps the token in the Keychain) |
 | ipad | macOS | any | local-device | iCloud Drive: macOS by design |
+| local-transcription | macOS | any | - | Linux candidate (whisper.cpp is built there by the machine part), never run there |
 | local-voice | macOS | arm64 | audio | MLX (Apple silicon only) |
 | people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
 | rhythms | macOS | any | - | Linux candidate, never run there |
@@ -213,12 +214,18 @@ the runtime's `.env` are moved, never opened).
   `busy` otherwise). After a crash the next apply resumes the backup whose manifest still says `running`. Done, it
   writes the marker `~/.local/state/alta/fresh-start.json` (`{schema, status: "done", at, backup}`). On a clean
   machine apply only writes the marker (and an empty manifest).
-- `check` (the step's proof, also the server check `fresh`): passes when the marker is there and its backup holds a
-  manifest, **or** when no previous install is active: no install LaunchAgent file, no OpenClaw state in
-  the runtime's home, no `~/.config/alta/system.toml`, no part marker in `~/.local/state/alta/steps`. So it passes right
-  after apply and stays passed once the new install recreates the runtime's home (the marker), and a machine that never
-  had an install passes before its install. Files only, no program. An interface runs `apply` even then (it only
-  writes the marker): without the marker, that machine's own new install would later read as a previous one.
+- `mark --by base|machine` (any system): the clean-start note, `{schema, status: "done", at, clean: true, by}`, no
+  backup. Written only on a machine with no previous install (the signs of `check`), never over one, never twice; it
+  never fails its caller. The first part of the install that writes runs it before anything else: the base
+  (`engine/install-alta-os.sh`, in shell, before the packages: the same signs) and `alta-step machine apply` (the first
+  part that writes in a hosted world, where the base is not a step of the game). Without it, the machine's own new
+  install would later read as a previous one.
+- `check` (the step's proof, also the server check `fresh`): passes only with a marker: a backup's (its folder holds
+  a manifest) or the clean-start note. So it passes right after apply or the base and stays passed once the new
+  install recreates the runtime's home. Without it, `drift`: rule `active` with what is active (an install
+  LaunchAgent file, OpenClaw state in the runtime's home, `~/.config/alta/system.toml`, a part marker in
+  `~/.local/state/alta/steps`), or rule `unmarked` on a clean machine not noted yet (the server's check says `unverifiable` then: neither passed nor failed,
+  so the game offers the fresh start first only when a previous install is found). Files only, no program.
 - `restore <backup>` (the undo; the backup's folder name or path): sets aside first, into `<backup>/replaced-<time>/`,
   whatever a newer install made (the same stop, dump and rename, `gbrain_replaced_<time>`, and moves), then moves
   every item back, renames the database back, and `launchctl bootstrap`s the services that ran before. The newer

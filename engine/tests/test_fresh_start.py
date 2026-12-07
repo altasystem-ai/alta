@@ -3,7 +3,8 @@
 (launchctl, openclaw, osascript, psql, pg_dump, pg_isready: JSON files in the temporary HOME stand for launchd and
 Postgres). Temp HOME only; ALTA_FRESH_SANDBOX=1 makes the script refuse anything else.
 
-1. a clean machine: plan ok (already clean), check ok, apply only writes the marker.
+1. a clean machine: plan ok (already clean), check drift until apply writes the marker (apply writes only that); an
+   install made afterwards still checks ok.
 2. a previous install: plan lists it and changes nothing (the whole tree is the same after); check drift; apply stops
    the services (app asked to quit, Gateway stopped, every LaunchAgent booted out), dumps and renames the database
    (another database untouched), moves the folders and plists (OpenClaw's bin, other plists and ~/alta_system stay),
@@ -129,12 +130,18 @@ t("clean: plan says already clean (ok, exit 0)", rc == 0 and j.get("status") == 
 t("clean: the answer has the alta.step/1 shape, part fresh-start",
   j.get("schema") == "alta.step/1" and j.get("part") == "fresh-start" and isinstance(j.get("steps"), list) and "kept" in j, j)
 rc, j, _ = fresh(["check"], h)
-t("clean: check ok (rule clean)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "clean", j)
+t("clean: check drift before apply (rule unmarked: the marker is not written yet)",
+  rc == 1 and j.get("status") == "drift" and j.get("rule") == "unmarked" and j.get("active") == [], j)
 rc, j, _ = fresh(["apply"], h)
 mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
 t("clean: apply ok, writes only the marker and an empty manifest", rc == 0 and j.get("status") == "ok" and os.path.isfile(mk), j)
 rc, j, _ = fresh(["check"], h)
 t("clean: check ok (rule marker)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+# an install made afterwards, without a second apply: the marker keeps it from reading as a previous install
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+write(os.path.join(h, ".local", "state", "alta", "steps", "machine.json"), '{"status": "ok"}\n')
+rc, j, _ = fresh(["check"], h)
+t("clean, then installed without apply: check stays ok (rule marker)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "marker", j)
 
 # 2. a previous install
 h = home("install")
@@ -297,7 +304,29 @@ t("usage: apply takes no argument (64)", rc == 64, j)
 rc, j, _ = fresh(["restore"], h)
 t("usage: restore needs a backup (64)", rc == 64, j)
 
-# 8. a runtime profile (alta-runtime §2.3): ~/.openclaw-work is the runtime's folder, moved whole; ~/.openclaw untouched
+# 8. mark: the clean-start note of the first part that writes (the base on a Mac, `machine` in a hosted world)
+h = home("mark")
+mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
+rc, j, _ = fresh(["mark", "--by", "machine"], h, ALTA_PLATFORM_OS="linux")
+t("mark: a machine with no previous install is noted clean, on any system, without a backup",
+  rc == 0 and j.get("marked") is True and read(mk).get("clean") is True and read(mk).get("by") == "machine"
+  and "backup" not in read(mk) and not os.path.exists(os.path.join(h, "Alta Backups")), j)
+rc, j, _ = fresh(["check"], h)
+t("mark: check ok (rule marker)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "marker", j)
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+rc, j, _ = fresh(["check"], h)
+t("mark: the install that follows stays ok (the note)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+rc, j, _ = fresh(["mark", "--by", "base"], h)
+t("mark: never twice", rc == 0 and j.get("marked") is False and read(mk).get("by") == "machine", j)
+h = home("mark-previous")
+write(os.path.join(h, ".config", "alta", "system.toml"), 'owner = "me"\n')
+rc, j, _ = fresh(["mark", "--by", "base"], h)
+t("mark: never over a previous install (ok, not marked, what is active named)",
+  rc == 0 and j.get("marked") is False and j.get("active") and not os.path.exists(os.path.join(h, ".local", "state", "alta", "fresh-start.json")), j)
+rc, j, _ = fresh(["mark"], h)
+t("usage: mark needs --by base|machine (64)", rc == 64, j)
+
+# 9. a runtime profile (alta-runtime §2.3): ~/.openclaw-work is the runtime's folder, moved whole; ~/.openclaw untouched
 h = home("profile")
 write(os.path.join(h, ".openclaw", "bin", "openclaw"), "#!/bin/sh\n")
 write(os.path.join(h, ".openclaw-work", "openclaw.json"), "{}\n")

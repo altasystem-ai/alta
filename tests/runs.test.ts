@@ -30,7 +30,7 @@ describe("executor table", () => {
   });
   it("the executors present in this build include those of every lot merged so far", () => {
     const present = engine().list().filter((e: any) => e.present).map((e: any) => e.id);
-    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "runtime.bind", "setup.daemon-name", "llm.signin", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "runtime.recover"]));
+    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "runtime.bind", "setup.daemon-name", "llm.signin", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "runtime.recover", "transcription.connect"]));
   });
   it("support is decided from the table", () => {
     const am = EXECUTORS.find((e: any) => e.id === "agent.message");
@@ -318,8 +318,11 @@ describe("the server, local mode", () => {
     const f = await fetch(`${s.base}/api/forge`, { method: "POST", headers: H(s), body: "{}" });
     // Lot W landed: the area exists, and its capability is off without --allow-forge.
     expect(f.status).toBe(existsSync(new URL("../server/routes/forge.mjs", import.meta.url)) ? 403 : 404);
+    if (f.status === 403) expect(await f.json()).toEqual({ error: "turned off", cap: "forge", flag: "--allow-forge" });
     const p = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H(s), body: JSON.stringify({ executor: "workflow.install", args: {} }) });
     expect(p.status).toBe(403);
+    // Turned off by the owner, in a stable word: the page tells it apart from "not in this version".
+    expect(await p.json()).toEqual({ error: "turned off", cap: "install", flag: "--allow-install" });
     const q = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H(s), body: JSON.stringify({ executor: "agent.message", args: { agent: "main", text: "hi" } }) });
     const plan = await q.json();
     expect(plan.planId).toBeTruthy();

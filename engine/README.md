@@ -23,7 +23,7 @@ The game (client/, server/, core/) is the interface; it drives this engine.
 | `engine/tests/`, `engine/install/tests/` | engine tests; `engine/tests/run.sh` runs them all | `os/tests/`, `os/install/tests/` |
 | `modules/<id>/` | one chart per module (`os/workflows/<id>`) and per package (`os/packages/<id>`, now `google-tools`, `remarkable-tools`, `local-tts`): `modules/<id>/chart.json` | see `modules/README.md` |
 | `agents/` | the team chart `core-agents` (`agents/chart.json`), each core agent's files in `agents/<id>/`, and `EXEC-APPROVALS-FLOOR.md` | `os/agents/` |
-| `engine/chart.json` | the chart `alta-os` (kind system): the six parts, the ollama service, the proofs and repairs | |
+| `engine/chart.json` | the chart `alta-os` (kind system): its seven parts (`base`, the Mac's base programs by `setup.base`, then the six parts of `alta-step`), the ollama service, the proofs and repairs | |
 
 Code finds these folders through `lib/alta_owner.py` (`alta_root()`, `agents_root()`, `modules_root()`,
 `has_modules()`) and reads them through `lib/alta_chart.py`, the one reader of Agent Charts

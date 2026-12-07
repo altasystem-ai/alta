@@ -2,12 +2,18 @@
 // write server (fake openclaw infer, fake local-voice). Record, see the level move, stop, the WAV goes to the server,
 // the run transcribes and says what it heard once; then a voice is made and says its line, played by the page. The
 // second test plays it through the quest panel (the Do-it test bench, tests/fixtures/do-it/lab.quests.json).
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { api, expect, openGame, openInRail, readCalls, resetSave, test, stepState } from "./fixtures";
 
 test.use({
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] },
   permissions: ["microphone"],
 });
+
+// This spec hears through the runtime (the fake openclaw infer, "Hello there."): no whisper model on this machine,
+// even when the voice quest of another spec installed one (voice.hear would then use whisper.cpp itself).
+test.beforeEach(() => rmSync(join(process.env.WORLD_E2E_WRITE_HOME!, ".local/share/alta/models/whisper"), { recursive: true, force: true }));
 
 // Chrome's fake microphone (the flags above) is used when its capture starts. On a Mac where Chrome may not open the
 // sound input of the session (seen here: the fake devices are listed, but getUserMedia never answers), the page gets a

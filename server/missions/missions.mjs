@@ -14,6 +14,7 @@
 
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
+import { turnedOff } from "../lib/caps.mjs";
 import { createEngine } from "../runs/engine.mjs";
 import { createStore } from "./store.mjs";
 
@@ -101,7 +102,7 @@ export function createMissions(env) {
   async function send(b) {
     const problems = checkRequest(b);
     if (problems.length) throw err(400, "bad request", { problems });
-    if (!env.caps.ask) throw err(403, "ask is turned off; it needs the owner's go-ahead (start with --allow-ask)", { cap: "ask" });
+    if (!env.caps.ask) { const { error, ...rest } = turnedOff("ask"); throw err(403, error, rest); }
     const busy = out();
     if (busy.some(m => m.agent === b.agent)) throw err(409, "this agent is already on a mission", { agent: b.agent });
     if (busy.length >= MAX_OUT) throw err(409, `${MAX_OUT} agents are already on a mission`);

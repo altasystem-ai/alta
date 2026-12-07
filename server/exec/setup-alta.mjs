@@ -49,7 +49,7 @@ export function tokenKept() {
 }
 
 export const MODES = { "setup.alta-plan": "plan", "setup.alta-apply": "apply", "setup.alta-check": "check" };
-const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
+const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription"];
 const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
 

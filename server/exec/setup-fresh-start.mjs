@@ -8,7 +8,9 @@
 //   renames aside, every folder and LaunchAgent file it moves, with sizes, the backup folder (~/Alta Backups/<UTC
 //   time>/: its exact name, chosen by the plan), what stays untouched (`kept`), and the undo command with that
 //   folder. The run passes the same name back (`--backup`, from the card the player agreed to): the folder it makes
-//   is the one the card named. Nothing found: the card says so, and the run only writes the marker the proof reads.
+//   is the one the card named. Nothing found: the card says so (no `already`: the
+//   step is not proven yet), and the run only writes the marker the proof reads. A new machine seldom gets here: the
+//   first part of its install notes it clean itself (`alta-fresh-start mark`, engine/STEPS.md §7).
 // - apply streams the engine's report (its standard error) line by line into the run's journal; its stage (F1 to F5,
 //   and "n/m" while it moves) is the phase of the run (core/runs/phases.ts FRESH_START_PHASES). Lines are cleaned (proc.mjs); the engine prints no secret (it opens no
 //   secret file: ~/.gbrain/config.json and ~/.openclaw/.env are moved, never read).
@@ -118,9 +120,9 @@ export function cardOf(j) {
       `Tout revient avec : ${restore}. Ce qu'une installation plus récente a fait est d'abord mis de côté, jamais effacé.`) },
   };
   if (j?.status === "ok") {
-    return { ...card, already: t("No previous install on this machine: nothing to move.", "Aucune installation précédente sur cette machine : rien à déplacer."),
-      body: t("No previous install was found. The run only notes that this machine starts clean.",
-        "Aucune installation précédente n'a été trouvée. Le lancement note seulement que cette machine part de zéro."),
+    return { ...card,
+      body: t("No previous install was found: nothing to move. The run only notes that this machine starts clean, so a later install is never taken for an old one.",
+        "Aucune installation précédente n'a été trouvée : rien à déplacer. Le lancement note seulement que cette machine part de zéro, pour qu'une installation faite ensuite ne soit jamais prise pour une ancienne."),
       items: [{ name: t("Nothing to move", "Rien à déplacer"), what: t("this machine is already clean", "cette machine est déjà propre"), done: true }],
       writes: ["~/.local/state/alta/fresh-start.json (the note that this machine starts clean)"] };
   }

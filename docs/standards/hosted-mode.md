@@ -48,7 +48,9 @@ are ignored.
 
 `ask`, `install`, `setup`, `forge`, `pay`, turned on by `--allow-<cap>`. Hosted opens `ask` and `install` by default
 (`--no-ask`, `--no-install` to close). `pay` stays off everywhere until decision P3. `/api/game` gives `caps`.
-A route or executor whose capability is off answers 403 with the flag to use.
+A route or executor whose capability is off answers 403 `{ error: "turned off", cap, flag }` (`turnedOff` of
+`server/lib/caps.mjs`; `flag` is the one to use), never a word of "this version cannot" (runs-routes-checks.md, "Run
+engine").
 
 ## Sandbox (`server/lib/sandbox.mjs`)
 

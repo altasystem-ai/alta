@@ -286,7 +286,8 @@
                     "agent",
                     "chart",
                     "need",
-                    "runtime"
+                    "runtime",
+                    "transcription"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -602,6 +603,29 @@
                       }
                     }
                   }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "transcription"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "local"
+                    ],
+                    "properties": {
+                      "local": {
+                        "const": true,
+                        "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today)."
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -903,6 +927,7 @@
                         "app.open",
                         "channel.connect",
                         "channel.pair-approve",
+                        "transcription.connect",
                         "connector.connect",
                         "automation.run",
                         "prefs.set",
@@ -979,6 +1004,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
                                 "prefs.set",
@@ -1053,6 +1079,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
                                 "prefs.set",
@@ -1127,6 +1154,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
                                 "prefs.set",

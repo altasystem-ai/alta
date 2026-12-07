@@ -6,7 +6,8 @@
 #   curl -fsSL <raw URL of this file> | bash        anywhere else: clones Alta OS into ~/alta_system/alta-os
 #
 # It installs only what the steps need to run, then stops:
-#   0. Preflight: macOS on Apple silicon (admin user) or Linux with systemd; 20 GB free; the password once (sudo).
+#   0. Preflight: macOS on Apple silicon (admin user) or Linux with systemd; 20 GB free; the password once (sudo);
+#      on a machine with no previous install, the clean-start note (~/.local/state/alta/fresh-start.json).
 #   1. Packages: Homebrew (macOS; it brings the Command Line Tools) with git, python@3.13 and node; on Linux git,
 #      python3, unzip and nodejs from Homebrew if present, else apt or dnf. The PATH block in ~/.zprofile (~/.profile).
 #   2. Alta OS: this checkout, or a clone of https://github.com/$ALTA_REPO (pinned when ALTA_OS_SHA is set).
@@ -249,6 +250,44 @@ elif [ "$AS_ROOT" = 0 ]; then
   sudo -v || die "sudo refused."
   sudo_keepalive
 fi
+
+# The clean-start note (engine/STEPS.md §7): on a machine with no previous install, written before anything is
+# installed, so this install is never taken later for an old one (the check `fresh` reads it). A machine that has one
+# is left unmarked: the game then offers to set it aside first (alta-fresh-start). Files only, nothing run; the same
+# signs as `alta-fresh-start check`.
+mark_clean_start() {
+  local st="$HOME/.local/state/alta" n rh="${ALTA_RUNTIME_HOME:-}"
+  # The runtime's home (alta-runtime §2.3), as alta-fresh-start reads it: ALTA_RUNTIME_HOME when the server gives it,
+  # else OpenClaw's default, a profile's own (~/.openclaw-<profile>) with ALTA_RUNTIME_PROFILE. The engine that reads
+  # the manifest is not here yet, so its default is written once, here (allowed in engine/tests/test_runtime_home_guard.py).
+  if [ -z "$rh" ]; then
+    case "${ALTA_RUNTIME_PROFILE:-}" in
+      "") ;;
+      [a-z]*) printf '%s' "$ALTA_RUNTIME_PROFILE" | grep -qE '^[a-z][a-z0-9-]{0,31}$' \
+                || { warn "clean start: not noted (ALTA_RUNTIME_PROFILE: a lowercase name)"; return 0; } ;;
+      *) warn "clean start: not noted (ALTA_RUNTIME_PROFILE: a lowercase name)"; return 0 ;;
+    esac
+    rh="$HOME/.openclaw${ALTA_RUNTIME_PROFILE:+-$ALTA_RUNTIME_PROFILE}"
+  fi
+  if [ -f "$st/fresh-start.json" ]; then ok "clean start: already noted"; return 0; fi
+  for n in "$HOME"/Library/LaunchAgents/*.plist; do
+    [ -e "$n" ] || continue
+    if printf '%s\n' "${n##*/}" | grep -qE '^(ai\.altasystem\.[A-Za-z0-9._-]+|ai\.openclaw\.[A-Za-z0-9._-]+|com\.gbrain\.autopilot)\.plist$'; then
+      ok "clean start: a previous install is here (it can be set aside first)"; return 0
+    fi
+  done
+  for n in "$rh"/* "$rh"/.[!.]*; do
+    [ -e "$n" ] || continue
+    case "${n##*/}" in bin|.DS_Store) ;; *) ok "clean start: a previous install is here (it can be set aside first)"; return 0 ;; esac
+  done
+  if [ -f "$HOME/.config/alta/system.toml" ] || ls "$st"/steps/*.json >/dev/null 2>&1; then
+    ok "clean start: a previous install is here (it can be set aside first)"; return 0
+  fi
+  mkdir -p "$st" && printf '{"schema": "alta.fresh-start/1", "status": "done", "at": "%s", "clean": true, "by": "base"}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$st/fresh-start.json.tmp" && mv "$st/fresh-start.json.tmp" "$st/fresh-start.json" \
+    && ok "clean start: noted (no previous install)" || warn "clean start: the note could not be written in $st"
+}
+mark_clean_start
 
 # ---------- 1. Packages ----------
 # Linux: from Homebrew when it is already installed, else apt or dnf. lib/alta_platform.py picks the same manager later.

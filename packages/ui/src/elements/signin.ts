@@ -166,6 +166,7 @@ export class AltaSignin extends AltaElement {
       case "blocked": {
         if (s?.block === "screen") return [this.note(this.t("signin.blocked.screen"))];
         if (s?.block === "first") return [this.note(this.t("signin.blocked.first"))];
+        if (s?.block === "off") return [this.note(this.t("signin.blocked.off"))];
         // The tool missing ("Install it first"), or the card's own reason: the plan card says it and offers the way.
         return [this.planCard()];
       }

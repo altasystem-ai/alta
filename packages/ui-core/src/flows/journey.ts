@@ -10,12 +10,18 @@
 //   saveAnswers(client, answers)          → the answers written into the save (POST /api/save)
 //   createJourneyStore({ client, onboarding }) → a store that loads, recomputes and keeps answers
 //
-// A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, or `skipped` (its
-// `when` does not hold with the answers, it is not shown on this host or system, its beat is not played here, or its
-// quest cannot be played here).
-import { beatShows, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
+// A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, `locked` (its quest is
+// locked for now: a quest of this guide it `requires` is not done, or its act's level is not reached; `only` never
+// passes over a lock, so a locked step is never current), or `skipped` (its `when` does not hold with the answers, it
+// is not shown on this host or system, its beat is not played here, or its quest cannot be played here). A quest the
+// guide does not play is not on its path: required by a quest it plays, it does not lock it (the interface that shows
+// the guide stands for it: the game's own install and first launch, for an app that is already open).
+// A step that is not done and whose action the owner of this server turned off (`caps` of GET /api/game: the server
+// was started without its `--allow-*` flag) says so (`off`), whatever its state.
+import { beatDone, beatShows, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
+import { executorInfo, type Capability } from "../../../../core/runs/executors";
 import type { WorldState } from "../../../../core/worldmodel/types";
 import type { AltaClient, RunView, Target } from "../client";
 import { patch, run as start, type Machine, type Store } from "../machine";
@@ -23,7 +29,7 @@ import { textOf, type Text } from "../model";
 import { kindOf, type ChainStep, type QuestStepLike, type StepKind } from "./chain";
 import type { ProofResult } from "./run";
 
-export const JOURNEY_STEP_STATES = ["done", "current", "todo", "skipped"] as const;
+export const JOURNEY_STEP_STATES = ["done", "current", "todo", "locked", "skipped"] as const;
 export type JourneyStepState = (typeof JOURNEY_STEP_STATES)[number];
 
 /** What GET /api/game answers, as far as the journey reads it. */
@@ -35,6 +41,8 @@ export interface GameAnswer {
   proven?: Record<string, string>;
   host?: Host;
   os?: OS;
+  /** What the owner turned on for this server (`--allow-<cap>`); given, a capability absent or false is off. */
+  caps?: Partial<Record<Capability, boolean>>;
 }
 /** What GET /api/save answers, as far as the journey reads it (answers keyed by the step's `saves`, `answers.…`). */
 export type SaveAnswer = Save & Record<string, unknown>;
@@ -55,6 +63,11 @@ export interface JourneyStep {
   short?: Text;
   /** The answer it keeps, when given (a choice's id, a value typed). */
   answer?: string;
+  /** `locked`: what must be done first, in the guide's words: the title of the first step each quest it waits for
+   * still needs. Empty when the quest waits for a level, not for another quest. */
+  after?: Text[];
+  /** Not done, and its action is turned off on this server by its owner: the capability it needs. */
+  off?: Capability;
   /** The quest's step as written, its `run` picked for this system, its choices and fields in the guide's words (0.3). */
   def: QuestStepLike;
 }
@@ -83,6 +96,12 @@ function stepLike(s: Step, os: OS): QuestStepLike {
   };
 }
 
+/** The capability the step's action needs (`cap` of the executor in the closed list), or null. */
+function capOf(def: QuestStepLike): Capability | null {
+  const id = def.run?.do;
+  return typeof id === "string" ? executorInfo(id)?.cap ?? null : null;
+}
+
 /** The quest standard's evaluation of the game as the server serves it, with this save. */
 export function evaluateGame(game: GameAnswer, save: SaveAnswer | null | undefined, o: { now?: number; world?: WorldState } = {}): Evaluation {
   const host = game.host;
@@ -101,6 +120,31 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   const host = game.host, os: OS = host?.os ?? game.os ?? "macos";
   const ev = evaluateGame(game, save, o);
   const played = new Set(beatsFor(onb, host));
+  // The quests on this guide's path and the skills they give (only these lock a quest of the guide), and those this
+  // guide is over with: the quest done, or every required step its beat shows done (beatDone, 0.3).
+  const path = new Set<string>(), over = new Set<string>();
+  /** For a quest or skill of the path not over yet: the guide's title of the first step it still waits for. */
+  const next = new Map<string, Text>();
+  for (const b of (onb?.beats ?? []) as Beat[]) {
+    const v = b.kind === "quest" && b.quest ? ev.views.find(x => x.quest.uid === b.quest) : undefined;
+    if (!v) continue;
+    const ids = [v.quest.uid, ...(v.quest.reward.skills ?? [])];
+    for (const id of ids) path.add(id);
+    const steps = v.steps.map(sv => ({ id: sv.step.id, done: doneStatus(sv.status), ...(sv.step.optional ? { optional: true } : {}) }));
+    if (played.has(b) && beatDone(b, v.status === "done", steps)) for (const id of ids) over.add(id);
+    const wait = v.steps.find(sv => beatShows(b, sv.step.id) && !sv.step.optional && !doneStatus(sv.status));
+    if (wait) for (const id of ids) if (!next.has(id)) next.set(id, (b.steps?.[wait.step.id]?.title ?? wait.step.title) as Text);
+  }
+  /** Why a quest of the guide is locked for it (what must be done first), or null when it is not. */
+  const lockOf = (v: (typeof ev.views)[number]): string[] | null => {
+    if (v.status !== "locked") return null;
+    const act = v.branch.acts.find(a => a.id === v.quest.act);
+    const level = ev.level < Math.max(act?.level ?? 0, v.quest.level ?? 0);
+    const first = v.missing.filter(m => path.has(m) && !over.has(m));
+    // Locked only by quests off the guide's path or that this guide is over with, the level reached: open for it.
+    if (!level && v.missing.length > 0 && first.length === 0) return null;
+    return first;
+  };
   const steps: JourneyStep[] = [];
   const missing: string[] = [];
   for (const b of (onb?.beats ?? []) as Beat[]) {
@@ -108,6 +152,8 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     const v = ev.views.find(x => x.quest.uid === b.quest);
     if (!v) { missing.push(b.id); continue; }
     const off = !played.has(b) || v.status === "unavailable";
+    // 0.3: `only` chooses steps, never passes over the quest's lock (`requires`, the act's level).
+    const lock = off ? null : lockOf(v);
     for (const s of v.quest.steps) {
       if (!beatShows(b, s.id)) continue;
       const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
@@ -116,10 +162,13 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       const def = inGuideWords(stepLike(s, os), own);
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
       const answer = s.saves ? save?.answers?.[s.saves] : sv?.answer;
+      const state: JourneyStepState = !sv ? "skipped" : doneStatus(sv.status) ? "done" : lock ? "locked" : "todo";
+      const cap = state === "todo" || state === "locked" ? capOf(def) : null;
       steps.push({
         beat: b.id, quest: v.quest.uid, step: s.id, kind: kindOf(def), title,
         ...(hint ? { hint } : {}), ...(s.optional ? { optional: true } : {}),
-        state: !sv ? "skipped" : doneStatus(sv.status) ? "done" : "todo",
+        state, ...(state === "locked" ? { after: [...new Set((lock ?? []).map(m => next.get(m)).filter((t): t is Text => !!t))] } : {}),
+        ...(cap && game.caps && game.caps[cap] !== true ? { off: cap } : {}),
         ...(sv?.status === "failing" ? { failing: true } : {}), ...(sv?.short ? { short: sv.short as Text } : {}),
         ...(answer ? { answer } : {}), def,
       });
@@ -131,7 +180,8 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   if (current) current.state = "current";
   const counted = steps.filter(s => s.state !== "skipped" && !s.optional);
   const done = counted.filter(s => s.state === "done").length;
-  return { steps, current, done, total: counted.length, complete: !todo.some(s => !s.optional), missing };
+  const complete = !steps.some(s => (s.state === "todo" || s.state === "current" || s.state === "locked") && !s.optional);
+  return { steps, current, done, total: counted.length, complete, missing };
 }
 
 /**

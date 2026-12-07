@@ -417,15 +417,14 @@
         "fr": "Un modèle de parole sur cette machine (environ 550 Mo) : rien ne part"
        },
        "check": {
-        "type": "config",
-        "path": "tools.media.models"
+        "type": "transcription",
+        "local": true
        },
        "ask": null,
        "run": {
-        "do": "setup.alta-apply",
+        "do": "transcription.connect",
         "args": {
-         "part": "mind",
-         "steps": "V1"
+         "provider": "local"
         }
        }
       },

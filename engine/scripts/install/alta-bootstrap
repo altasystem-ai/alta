@@ -10,7 +10,7 @@ Parts (engine/STEPS.md; --steps narrows a part to some of its ids, a group id su
   machine   H1-H6, R5, R6 (lib/alta_machine.py: name, power, packages, apps, PATH, folders, OpenClaw app and CLI),
             then S4 Engine links, S1 workshop skills, S2 LaunchAgents lint
   mind      R2 model, R3 Claude Code, R4 its sign-in, R7 provider, R8 main agent, R9 Gateway, R10 inference (apply
-            only), R11 Telegram, R13 1Password (on a saved yes), V1 local voice
+            only), R11 Telegram, R13 1Password (on a saved yes)
   memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / autopilot, X data add-ons asked with
             --with supabase (next to the brain), G1 gbrain in the Gateway
   agents    owner phase O1-O8 and M1, then agent steps 1-8 for each core agent (--agent, --step narrow it; no --steps)
@@ -212,7 +212,7 @@ import alta_platforms  # noqa: E402  the platforms table of every module and cor
 import alta_chart  # noqa: E402  Agent Charts: the one format of what the engine installs (modules, packages, core agents)
 # The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... autopilot.
 PARTS = {"machine": ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
-         "mind": ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
+         "mind": ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
          "memory": ["R1", "S3", "X", "G1"],
          "agents": [],
          "map": ["S5"],
@@ -8014,7 +8014,7 @@ def selftest():
             mout, mrc = mr.stdout + mr.stderr, mr.returncode
         except subprocess.TimeoutExpired as e:
             mout, mrc = f"timeout: {e}", -1
-        t("machine steps: H1-H6, R1-R11, R13, G1, V1, Y1, Y2 of the parts against fakes",
+        t("machine steps: H1-H6, R1-R11, R13, G1, Y1, Y2 of the parts against fakes",
           mrc == 0 and "MACHINE_TESTS_RC=0" in mout,
           "\n".join(l for l in mout.splitlines() if not l.startswith("PASS"))[-2500:])
         summ = [l for l in mout.splitlines() if l.startswith("machine: ")]

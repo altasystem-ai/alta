@@ -28,6 +28,7 @@ ALLOWED = [
     ("lib/alta_runtime.py", 'DEFAULT_PROFILE_HOME = "~/.openclaw-{profile}"', "same"),
     ("lib/alta_runtime.py", 'DEFAULT_BIN = ("~/.openclaw/bin",)', "same"),
     ("uninstall.sh", 'RUNTIME_HOME="$HOME/.openclaw"', "run alone (curl | bash), no engine next to it: OpenClaw's default"),
+    ("install-alta-os.sh", 'rh="$HOME/.openclaw${ALTA_RUNTIME_PROFILE', "the base, before the engine is there: OpenClaw's default"),
     ("scripts/checks/agent-precommit.sh", "INSTANCE_TEXT=", "guard pattern: instance paths refused in shared text"),
     ("scripts/checks/agent-precommit.sh", r'?\.openclaw/workspace/memory/', "guard pattern: documented layout"),
     ("scripts/checks/agent-precommit.sh", r'?\.openclaw/workspace/)?(?:MEMORY|USER)', "guard pattern: documented layout"),
