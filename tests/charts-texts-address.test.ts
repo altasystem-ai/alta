@@ -101,3 +101,12 @@ describe("every chart of this repository addresses nobody", () => {
         expect(addressWords({ en: m[1], fr: m[2] }), m[0]).toEqual({ en: [], fr: [] });
   });
 });
+
+describe("the alta.system/1 documents carry chart texts: they address nobody too", () => {
+  for (const f of ["examples/system/system.json", "content/demo/system.demo.json"])
+    it(f, () => {
+      const texts = chartTexts(JSON.parse(readFileSync(join(ROOT, f), "utf8")));
+      expect(texts.length).toBeGreaterThan(0);
+      expect(texts.map(([at, t]) => [at, addressWords(t)]).filter(([, w]: any) => w.fr.length || w.en.length)).toEqual([]);
+    });
+});
