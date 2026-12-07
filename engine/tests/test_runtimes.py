@@ -264,6 +264,15 @@ try:
     out = subprocess.run([sys.executable, os.path.join(ROOT, "engine", "lib", "alta_runtime.py"), "home", "--tilde"],
                          env=dict(os.environ, HOME=h, ALTA_RUNTIME_PROFILE="work"), capture_output=True, text=True)
     t("alta_runtime.py home: prints it for the shell", out.stdout.strip() == "~/.openclaw-work", out)
+    sh = os.path.join(h, "with space")
+    out = subprocess.run(["/bin/zsh", "-c", '_rt=$("$1" "$2" shell) || exit 2; eval "$_rt"; print -r -- "$RUNTIME_HOME|$RUNTIME_BIN|$OPENCLAW_PROFILE"',
+                          "zsh", sys.executable, os.path.join(ROOT, "engine", "lib", "alta_runtime.py")],
+                         env={"PATH": "/usr/bin:/bin", "HOME": sh, "ALTA_RUNTIME_PROFILE": "work"}, capture_output=True, text=True)
+    t("alta_runtime.py shell: a script evals the home, the bin and the profile variable (quoted)",
+      out.stdout.strip() == f"{sh}/.openclaw-work|{sh}/.openclaw/bin|work", out)
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "engine", "lib", "alta_runtime.py"), "shell"],
+                         env={"PATH": "/usr/bin:/bin", "HOME": h, "ALTA_RUNTIME_PROFILE": "Work;rm"}, capture_output=True, text=True)
+    t("alta_runtime.py shell: a malformed profile prints nothing to eval, exit 2", out.returncode == 2 and out.stdout == "", out)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

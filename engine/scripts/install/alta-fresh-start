@@ -23,7 +23,8 @@ F1..F5 is the stage) so a caller shows progress. Exit: 0 ok or diff, 1 drift or 
 
 Environment (tests and unusual machines): ALTA_FRESH_BACKUPS (the backups folder, default ~/Alta Backups),
 ALTA_FRESH_LAUNCHCTL, ALTA_FRESH_OPENCLAW, ALTA_FRESH_OSASCRIPT (programs), ALTA_FRESH_PG_BIN (folder of psql,
-pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_UID, ALTA_PLATFORM_OS. ALTA_FRESH_SANDBOX=1: refuses to
+pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_UID, ALTA_PLATFORM_OS. The runtime's folder is the one
+lib/alta_runtime says (ALTA_RUNTIME_HOME given by the server, else the manifest and ALTA_RUNTIME_PROFILE). ALTA_FRESH_SANDBOX=1: refuses to
 run unless HOME is a temporary folder and every program is named by its variable (the tests' fakes).
 """
 import datetime
@@ -41,16 +42,25 @@ SCHEMA, MANIFEST_SCHEMA, MARKER_SCHEMA = "alta.step/1", "alta.fresh-start/1", "a
 PART = "fresh-start"
 EXIT = {"ok": 0, "diff": 0, "drift": 1, "fail": 1, "engine": 2, "unsupported": 5, "usage": 64, "busy": 75}
 HOME = os.path.abspath(os.path.expanduser("~"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (alta-runtime §2.3)
+sys.path.pop(0)
+RT.select_profile()   # the runtime's program, when this runs it, uses the same install
+RUNTIME_HOME = os.path.abspath(RT.runtime_home())
+RUNTIME_BINS = [os.path.abspath(b) for b in RT.runtime_bins()]
+# The runtime's folder relative to the home (moved like the others), None when it is not under the home.
+RUNTIME_REL = os.path.relpath(RUNTIME_HOME, HOME) if RUNTIME_HOME.startswith(HOME + os.sep) else None
 PG_HOST, PG_DB = "127.0.0.1", "gbrain"
 LABEL_RE = re.compile(r"^(ai\.altasystem\.[A-Za-z0-9._-]+|ai\.openclaw\.[A-Za-z0-9._-]+|com\.gbrain\.autopilot)$")
 APP_LABEL_PREFIX = "application.ai.openclaw.mac"
 OPENCLAW_APP_ID = "ai.openclaw.mac"
 SIZE_BUDGET_S = 20.0
 
-# What an install owns in the home folder (engine/STEPS.md, engine/uninstall.sh): moved aside, whole. ~/.openclaw
-# keeps its `bin` folder (OpenClaw's own installer puts the program there): only the rest moves.
+# What an install owns in the home folder (engine/STEPS.md, engine/uninstall.sh): moved aside, whole. The runtime's
+# folder keeps its program's folder when that is inside it (the manifest's `bin`, ~/.openclaw/bin: OpenClaw's own
+# installer puts the program there): only the rest moves.
 FOLDERS = (
-    (".openclaw", "OpenClaw's state: settings, agents, workspaces, chats, sign-ins"),
+    *(((RUNTIME_REL, "OpenClaw's state: settings, agents, workspaces, chats, sign-ins"),) if RUNTIME_REL else ()),
     (".config/alta", "Alta's settings (system.toml, onboarding answers, preferences)"),
     (".local/state/alta", "the install's state (the parts already applied)"),
     (".local/share/alta", "Alta's data (voice, the voice's local model)"),
@@ -173,7 +183,7 @@ def program(var, default=None, search=()):
     if default and os.access(default, os.X_OK):
         return default
     for name in search:
-        extra = [os.path.join(HOME, ".openclaw", "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+        extra = [*RUNTIME_BINS, "/opt/homebrew/bin", "/usr/local/bin"]
         p = shutil.which(name, path=os.pathsep.join([os.environ.get("PATH", "")] + extra))
         if p:
             return p
@@ -269,9 +279,12 @@ def human(n):
         n /= 1024.0
 
 
-# Folders whose named children stay where they are: OpenClaw's own program (`bin`), and the owner's secrets that are
-# not the install's (`~/.local/share/alta/secrets`: signing keys and the like, which a new install does not remake).
-KEEP_INSIDE = {".openclaw": ("bin",), ".local/share/alta": ("secrets",)}
+# Folders whose named children stay where they are: the runtime's own program folder (its manifest's `bin` when it is
+# inside the runtime's home: ~/.openclaw/bin), and the owner's secrets that are not the install's
+# (`~/.local/share/alta/secrets`: signing keys and the like, which a new install does not remake).
+KEEP_INSIDE = {**({RUNTIME_REL: tuple(sorted(os.path.basename(b) for b in RUNTIME_BINS if os.path.dirname(b) == RUNTIME_HOME))}
+                  if RUNTIME_REL else {}),
+               ".local/share/alta": ("secrets",)}
 
 
 def entries_of(rel):
@@ -284,8 +297,15 @@ def entries_of(rel):
 
 
 def openclaw_entries():
-    """The entries of ~/.openclaw that are OpenClaw's state (everything but its `bin` folder and .DS_Store)."""
-    return entries_of(".openclaw")
+    """The entries of the runtime's home that are OpenClaw's state (everything but its program's folder and .DS_Store);
+    a home outside HOME (ALTA_RUNTIME_HOME) is read too, though never moved."""
+    if RUNTIME_REL:
+        return entries_of(RUNTIME_REL)
+    keep = {os.path.basename(b) for b in RUNTIME_BINS if os.path.dirname(b) == RUNTIME_HOME}
+    try:
+        return sorted(n for n in os.listdir(RUNTIME_HOME) if n not in keep and n != ".DS_Store")
+    except OSError:
+        return []
 
 
 def folder_moves(deadline):
@@ -302,7 +322,7 @@ def folder_moves(deadline):
                 out.append({"from": tilde(q), "to": "home/" + rel + "/" + n, "what": what, "kind": "entry",
                             "size": size_of(q, deadline)})
             continue
-        if rel == ".openclaw" and not openclaw_entries():
+        if rel == RUNTIME_REL and not openclaw_entries():
             continue
         out.append({"from": tilde(p), "to": "home/" + rel, "what": what, "kind": "folder", "size": size_of(p, deadline)})
     return out
@@ -428,7 +448,7 @@ def active_install():
     except OSError:
         pass
     if openclaw_entries():
-        signs.append("OpenClaw state in ~/.openclaw")
+        signs.append("OpenClaw state in " + tilde(RUNTIME_HOME))
     if os.path.exists(os.path.join(HOME, ".config", "alta", "system.toml")):
         signs.append("~/.config/alta/system.toml")
     steps = os.path.join(HOME, ".local", "state", "alta", "steps")

@@ -58,6 +58,7 @@ import alta_owner  # noqa: E402  owner OS repo + owner slug: env, then ~/.config
 import automation_privacy  # noqa: E402  private automations: redaction markers, refs, plain-text check
 import automation_templates  # noqa: E402  Engine automation templates: paths, declarationKey, @files
 import alta_core  # noqa: E402  owner core repo: no copy of shared code, agent fillers (R-059)
+import alta_runtime as RT  # noqa: E402  where the runtime lives and its programs (manifest `bin`)
 ENGINE = alta_owner.code_root(__file__)    # this code and the scripts it runs (sync-skills, export, depmap)
 REPO = alta_owner.os_repo(ENGINE)            # owner content: MANIFEST, skills/, automations/ (same dir before the flip)
 # In a linked git worktree, ~/.local/bin links still point at the main checkout: accept both.
@@ -123,7 +124,8 @@ R = lambda *p: os.path.join(REPO, *p)
 E = lambda *p: os.path.join(ENGINE, *p)
 # No GIT_* variable reaches the checks and helpers: under the pre-commit hook git exports GIT_DIR/GIT_INDEX_FILE, and a
 # selftest that builds a temp repo would then write into the real checkout (a re-init sets core.bare=true; card 0dba8f62).
-ENV = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, ALTA_OS_REPO=REPO, PATH=f"{HOME}/.local/bin:{HOME}/.openclaw/bin:{HOME}/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+ENV = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, ALTA_OS_REPO=REPO, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins(), f"{HOME}/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"]))
+RT.select_profile(ENV)   # the checks and helpers it runs see the profile's install
 
 
 # Reserved ids (R-050 amendment, 2026-11-25): an id that changed meaning must not survive outside history, or a leftover

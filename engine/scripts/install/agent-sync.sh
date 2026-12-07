@@ -64,7 +64,8 @@ USER.md
 *.pdf
 .DS_Store
 EOF
-  print -- "# Instance files (never in this repo)\n\nLive instance: \`~/.openclaw/workspace-$id/\`. Definition files are copied from here by \`agent-sync.sh $id\`." > "$d/INSTANCE.md"
+  rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" home --tilde) || exit 2   # the runtime's home (alta_runtime.py)
+  print -- "# Instance files (never in this repo)\n\nLive instance: \`$rt/workspace-$id/\`. Definition files are copied from here by \`agent-sync.sh $id\`." > "$d/INSTANCE.md"
   echo "INIT $d (chart.json and a first agents/$id/SOUL.md IDENTITY.md AGENTS.md to write; then alta lint $d, agent-sync.sh $id --dry-run)"
   exit 0
 fi

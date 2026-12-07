@@ -9,7 +9,7 @@ For every linked script (agents/<id>/, scripts/<folder>/, tools/<module>/, views
     templates/agents/<id>/automation/<slug>.json: message and trigger text), keyed automation-template:<path>,
   - memory-config rule files,
   - LaunchAgents (~/Library/LaunchAgents/*.plist, read-only),
-  - the OpenClaw config (~/.openclaw/openclaw.json: only ~/.local/bin paths are read).
+  - the OpenClaw config (openclaw.json in the runtime's home, engine/lib/alta_runtime.py: only ~/.local/bin paths are read).
 Skills are matched by "skill <name>" / "<name> skill" / "skill `<name>`" mentions.
 Default output: DEPENDENCIES.md-style markdown on stdout. --json: machine output (used by alta-os-check).
 Read-only, stdlib only, safe under python3 -I."""
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 import alta_owner  # noqa: E402  owner OS repo + owner slug: env, then ~/.config/alta/system.toml, then this checkout
 import automation_privacy  # noqa: E402  private jobs: free text redacted, dependencies kept in `refs`
 import automation_templates  # noqa: E402  Engine automation templates (MANIFEST automations: {template: <path>})
+import alta_runtime as RT  # noqa: E402  where the runtime lives (ALTA_RUNTIME_HOME, else its manifest)
 ROOT = alta_owner.os_repo(alta_owner.code_root(__file__))   # maps the owner OS repo
 J = lambda *p: os.path.join(ROOT, *p)
 
@@ -59,7 +60,7 @@ def sources():
             s[f"launchagent:{os.path.basename(p)}"] = t
     # OpenClaw config: only the ~/.local/bin paths are kept (never the rest: it holds credentials refs).
     try:
-        cfg = open(os.path.expanduser("~/.openclaw/openclaw.json"), errors="replace").read()
+        cfg = open(RT.runtime_path("openclaw.json"), errors="replace").read()
         refs = re.findall(r'[^"\s]*\.local/bin/[^"\s]*', cfg)
         if refs:
             s["openclaw-config:openclaw.json"] = "\n".join(refs)

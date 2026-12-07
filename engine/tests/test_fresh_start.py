@@ -304,7 +304,7 @@ t("usage: apply takes no argument (64)", rc == 64, j)
 rc, j, _ = fresh(["restore"], h)
 t("usage: restore needs a backup (64)", rc == 64, j)
 
-# 4. mark: the clean-start note of the first part that writes (the base on a Mac, `machine` in a hosted world)
+# 8. mark: the clean-start note of the first part that writes (the base on a Mac, `machine` in a hosted world)
 h = home("mark")
 mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
 rc, j, _ = fresh(["mark", "--by", "machine"], h, ALTA_PLATFORM_OS="linux")
@@ -325,6 +325,21 @@ t("mark: never over a previous install (ok, not marked, what is active named)",
   rc == 0 and j.get("marked") is False and j.get("active") and not os.path.exists(os.path.join(h, ".local", "state", "alta", "fresh-start.json")), j)
 rc, j, _ = fresh(["mark"], h)
 t("usage: mark needs --by base|machine (64)", rc == 64, j)
+
+# 9. a runtime profile (alta-runtime §2.3): ~/.openclaw-work is the runtime's folder, moved whole; ~/.openclaw untouched
+h = home("profile")
+write(os.path.join(h, ".openclaw", "bin", "openclaw"), "#!/bin/sh\n")
+write(os.path.join(h, ".openclaw-work", "openclaw.json"), "{}\n")
+write(os.path.join(h, ".openclaw-work", "workspace", "AGENTS.md"))
+rc, j, err = fresh(["plan"], h, ALTA_RUNTIME_PROFILE="work")
+paths = sorted(x["path"] for x in j.get("found", {}).get("folders", []))
+t("profile: plan moves ~/.openclaw-work whole, never ~/.openclaw", paths == ["~/.openclaw-work"], (paths, err))
+rc, j, err = fresh(["apply"], h, ALTA_RUNTIME_PROFILE="work")
+t("profile: apply moved it; ~/.openclaw and its bin are as they were",
+  not os.path.exists(os.path.join(h, ".openclaw-work")) and sorted(os.listdir(os.path.join(h, ".openclaw"))) == ["bin"], (j, err))
+rc, j, err = fresh(["plan"], h, ALTA_RUNTIME_HOME=os.path.join(h, ".openclaw"))
+t("ALTA_RUNTIME_HOME given by the server: that folder, holding only the program, is kept",
+  [x["path"] for x in j.get("found", {}).get("folders", []) if x["path"].startswith("~/.openclaw")] == [], (j, err))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))

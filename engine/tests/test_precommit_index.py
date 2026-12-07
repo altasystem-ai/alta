@@ -128,7 +128,7 @@ class IndexIsolation(unittest.TestCase):
         # Run the production checker, with only its depmap/sync helpers replaced
         # by probes. Neither helper may inherit the committing process's index.
         (self.wt / "lib").mkdir()
-        for name in ("alta_owner.py", "automation_privacy.py", "automation_templates.py", "alta_core.py", "alta_manifest.py"):
+        for name in ("alta_owner.py", "automation_privacy.py", "automation_templates.py", "alta_core.py", "alta_manifest.py", "alta_runtime.py"):
             shutil.copy2(ROOT / "lib" / name, self.wt / "lib" / name)
         shutil.copy2(ROOT / "scripts/checks/alta-os-check", self.wt / "scripts/checks/alta-os-check")
         (self.wt / "MANIFEST.yaml").write_text("modules: {probe: {files: []}}\n")

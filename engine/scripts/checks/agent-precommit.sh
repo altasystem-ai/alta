@@ -68,8 +68,9 @@ KW="${ALTA_PRIVACY_KEYWORDS:-$HOME/.config/alta/privacy-keywords.txt}"
 SECRETS='((^|[^A-Za-z0-9_-])sk-(ant-[A-Za-z0-9_-]{10,}|[A-Za-z0-9]{32,}|[A-Za-z0-9]+-[A-Za-z0-9_-]{20,})|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY|[0-9]{8,10}:AA[A-Za-z0-9_-]{33}|(api[_-]?key|secret|token|password)[[:space:]]*[:=][[:space:]]*["'\'']?[A-Za-z0-9_-]{16,})'
 # Private markers: e-mail, international phone number, WhatsApp JID, Telegram supergroup id.
 MARKERS='([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\+[0-9]{2,3}[ .-]?[0-9][0-9 .-]{6,}[0-9]|[0-9]+@(s\.whatsapp\.net|g\.us|lid)|-100[0-9]{10})'
-# Instance paths mentioned in free text (text mode only; the commit modes match file names below).
-INSTANCE_TEXT='(\.openclaw/workspace[A-Za-z0-9_-]*/(memory|journal|records|media|inbox)|(^|[^A-Za-z0-9_])(MEMORY|USER)\.md|data_collection/|wacli|network-digest|social-cache|/transcripts?/)'
+# Instance paths mentioned in free text (text mode only; the commit modes match file names below). The runtime's
+# home with a profile (~/.openclaw-<profile>, alta-runtime §2.3) holds the same instance data.
+INSTANCE_TEXT='(\.openclaw(-[a-z0-9-]+)?/workspace[A-Za-z0-9_-]*/(memory|journal|records|media|inbox)|(^|[^A-Za-z0-9_])(MEMORY|USER)\.md|data_collection/|wacli|network-digest|social-cache|/transcripts?/)'
 # Documented Engine layout paths (--engine-paths). Each entry must match a whole token (split on whitespace, quotes,
 # backticks, brackets, commas, pipes; trailing . : ; stripped). Only placeholders may follow a layout dir: <name>,
 # YYYY, YYYY-MM, YYYY-MM-DD, MM, DD. A concrete file or sub-dir is never on this list. Keep it in sync with the

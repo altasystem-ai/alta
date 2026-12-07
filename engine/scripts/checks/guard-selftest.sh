@@ -100,6 +100,7 @@ export FAKECARD="$T/fakecard"
 echo "clean summary: 3 tests pass" | "$AP" gate text >/dev/null; expect 0 $? "B4 gate text: clean text allowed"
 echo "met zebrafakeword yesterday" | "$AP" gate text >/dev/null; expect 1 $? "B5 gate text: keyword refused"
 echo "copied ~/.openclaw/workspace/memory/x.md" | "$AP" gate text >/dev/null; expect 1 $? "B6 gate text: instance path refused"
+echo "copied ~/.openclaw-work/workspace-brief/journal/x.md" | "$AP" gate text >/dev/null; expect 1 $? "B6 gate text: instance path in a runtime profile's home refused"
 echo "write to someone@example.com" | "$AP" gate text >/dev/null; expect 1 $? "B7 gate text: contact marker refused"
 echo "clean" | ALTA_PRIVACY_KEYWORDS="$T/none.txt" "$AP" gate text >/dev/null; expect 1 $? "B8 gate text: missing keyword list fails closed"
 n0=$(git -C "$T/ap" rev-list --count HEAD)
@@ -184,7 +185,7 @@ for v in '~/.openclaw/workspace/memory/2026-11-27.md' '~/.openclaw/workspace/mem
          '~/alta_system/data_collection/journal/2026/' 'data_collection/health/2026-11-27/' '~/.wacli/store.db' \
          '/Users/someone/.wacli' '~/.openclaw/workspace-spirit-guide/journal/2026-11-27-ceremony.md' \
          '~/.openclaw/workspace/journal/' 'see /transcripts/ here' 'network-digest output' \
-         '~/.openclaw/workspace/memory/USER.md.bak'; do
+         '~/.openclaw/workspace/memory/USER.md.bak' '~/.openclaw-work/workspace/memory/notes.md'; do
   [[ "$(stc --engine-paths "$layout $v")" == *"instance path"* ]] && ok "C3 still flagged: $v" || bad "C3 owner/instance value passed the allowlist: $v"
 done
 # Personal-agent journal paths are never layout (Reviewer send-back on 7ccdd156): this exact file must stay flagged.

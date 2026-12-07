@@ -51,7 +51,8 @@ done
 
 # MCP serve leak guard (2026-11-24): the Gateway keeps one `gbrain serve` per session; without an idle TTL
 # they pile up (17 seen, 70 Postgres connections, pool_exhausted). Expect a TTL, a small pool, and few serves.
-OC_CFG="${OPENCLAW_CONFIG:-$HOME/.openclaw/openclaw.json}"
+_rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" shell) || exit 2; eval "$_rt"   # RUNTIME_HOME, RUNTIME_BIN (engine/lib/alta_runtime.py)
+OC_CFG="${OPENCLAW_CONFIG:-$RUNTIME_HOME/openclaw.json}"
 if [[ -r "$OC_CFG" ]]; then
   read -r ttl pool <<<"$(python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])).get("mcp",{}); g=m.get("servers",{}).get("gbrain",{}); print(m.get("sessionIdleTtlMs") or 0, "http" if g.get("url") else ((g.get("env") or {}).get("GBRAIN_POOL_SIZE") or "unset"))' "$OC_CFG" 2>/dev/null || echo '0 unset')"
   (( ttl > 0 )) && ok "openclaw mcp.sessionIdleTtlMs=$ttl" || bad "openclaw mcp.sessionIdleTtlMs unset (gbrain serve leak; openclaw config set mcp.sessionIdleTtlMs 900000)"
