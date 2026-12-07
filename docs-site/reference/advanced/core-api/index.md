@@ -17,7 +17,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/needs.ts`](./charts-needs) | 42 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
-| [`core/charts/quests.ts`](./charts-quests) | 18 |  |
+| [`core/charts/quests.ts`](./charts-quests) | 20 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 35 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
@@ -51,6 +51,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
 | [`core/system/document.ts`](./system-document) | 59 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
 | [`core/universe/contract.ts`](./universe-contract) | 12 | The universe contract: |
 | [`core/universe/pack.ts`](./universe-pack) | 15 | The universe pack (alta.universe/0.1, PLAN-V2 §2.4): |

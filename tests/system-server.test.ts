@@ -32,7 +32,7 @@ const CHART = {
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],
   needs: { mind: {}, channel: {} },
   values: { weekly: { kind: "choice", label: { en: "Weekly?", fr: "Chaque semaine ?" }, choices: [{ id: "no", label: { en: "No", fr: "Non" }, recommended: true }, { id: "yes", label: { en: "Yes", fr: "Oui" } }] } },
-  agents: [{ id: "brief", name: { en: "Brief", fr: "Brief" }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],
+  agents: [{ id: "brief", name: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],
   skills: [{ slug: "summarize", path: "skills/summarize" }],
   automations: [
     { key: "daily", title: { en: "Every morning", fr: "Chaque matin" }, agent: "brief", schedule: { daily: "08:00" }, message: "m.md", spends: "model" },
@@ -79,7 +79,9 @@ describe("the server's alta.system/1 document", () => {
     expect(statSync(docPath).mode & 0o777).toBe(0o600);
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
-    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", todo: [] });
+    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
+    // The channel need has no provider: its need step is left to do (RFC 0004 §6).
+    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it writes to you", fr: "Comment il t'écrit" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
@@ -88,10 +90,14 @@ describe("the server's alta.system/1 document", () => {
     for (const o of r.objects) expect(o.id.startsWith(`${TARGET}/morning-brief/${o.kind}/`)).toBe(true);
   });
 
-  it("agents, automations and skills: not observed yet; health from the proofs that name them", () => {
+  it("agents, automations and skills: not observed yet; health from the proofs that name them, else unknown", () => {
     const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
-    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, sync: "unknown", health: "healthy", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
-    expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "healthy", reason: "NotObserved" });
+    // No alive proof names them: never healthy without a proof (until `observe` says they are there).
+    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
+    expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    // A summary is an agent's, from its chart; the other objects have none.
+    expect(by["skill/summarize"].summary).toBeUndefined();
+    expect(by["automation/daily"].summary).toBeUndefined();
     expect(by["automation/daily"]).toMatchObject({ title: { en: "Every morning", fr: "Chaque matin" }, sync: "unknown", health: "healthy", readAt: "2026-12-07T13:00:00.000Z" });
     // An automation whose `when` does not hold is not wanted.
     expect(by["automation/weekly"]).toBeUndefined();
@@ -121,6 +127,14 @@ describe("the server's alta.system/1 document", () => {
     expect(by["agent/brief"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(by["proof/alive/ran"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(doc.releases[0]).toMatchObject({ sync: "out-of-sync", health: "degraded" });
+    // The guard asks for the sign-in again (the machine switch is off): a todo, the provider's sign-in step, first.
+    expect(doc.todo.map((x: any) => [x.step, x.why, x.needs])).toEqual([["signin-need-claude", "SigninMissing", "person"], ["need-channel", "NeedUnmet", "person"]]);
+    expect(doc.todo[0].title.en).toMatch(/Claude/);
+  });
+
+  it("the proof passes again: its todo closes by itself", async () => {
+    await guard.guardOnce({ caps: {}, now: T + 600_000, check: async () => ({ status: "pass" }), run });
+    expect(readDoc().todo.map((x: any) => x.step)).toEqual(["need-channel"]);
   });
 
   it("an alive proof's health from the guard's readings", () => {
@@ -133,9 +147,108 @@ describe("the server's alta.system/1 document", () => {
     expect(D.proofHealth(p, { failures: 3, incident: { failures: 3 }, lastAt: T }, { status: "fail", result: "ran" })).toMatchObject({ status: "progressing" });
   });
 
+  // An install under way (alta-chart §14 conditions, by step of the install quest; the table of RFC 0004 §2).
+  const INSTALL = {
+    id: "night-desk", kind: "agent", title: { en: "Night desk", fr: "Bureau de nuit" },
+    agents: [{ id: "keeper", name: { en: "Keeper", fr: "Gardien" } }],
+    automations: [{ key: "nightly", title: { en: "Every night", fr: "Chaque nuit" } }],
+    parts: [
+      { id: "agent", title: { en: "Add the keeper", fr: "Ajouter le gardien" }, do: "agent.create", args: { agent: "keeper" } },
+      { id: "schedule", title: { en: "Turn on the night round", fr: "Allumer la ronde de nuit" }, do: "automation.enable", args: { key: "nightly" } },
+    ],
+    proofs: { alive: [
+      { id: "kept", check: { type: "agent", id: "keeper" } },
+      { id: "ran", part: "schedule", check: { type: "automation", key: "nightly", ranWithinHours: 26 } },
+    ] },
+  };
+  const at = new Date(T).toISOString();
+  const passed = { proofs: { "night-desk/kept": { failures: 0, incident: null, lastAt: T }, "night-desk/ran": { failures: 0, incident: null, lastAt: T } } };
+  const withConditions = (conditions: Record<string, unknown>) => {
+    const doc = D.buildDocument({ target: TARGET, at, guard: passed,
+      releases: [{ record: { chart: "night-desk", version: "1.0.0", revision: 1, conditions }, chart: INSTALL, raw: INSTALL, chosen: {} }] });
+    expect(checkSystem(doc)).toEqual([]);
+    const r = doc.releases[0];
+    return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o])) };
+  };
+
+  it("an install under way: at the consent, nothing applied, its parts and what they create are progressing", () => {
+    const { r, by } = withConditions({ "part-agent": { state: "Planned", since: at }, "part-schedule": { state: "NeedsInput", reason: "ValueMissing", since: at } });
+    expect(r.health).toBe("progressing");
+    expect(by["proof/part/agent"]).toMatchObject({ title: { en: "Add the keeper", fr: "Ajouter le gardien" }, sync: "unknown", health: "progressing" });
+    expect(by["proof/part/schedule"]).toMatchObject({ health: "progressing", reason: "ValueMissing" });
+    // Its alive proof passed, but the part that creates it is not done: progressing, not healthy.
+    expect(by["agent/keeper"]).toMatchObject({ sync: "unknown", health: "progressing" });
+    expect(by["automation/nightly"]).toMatchObject({ health: "progressing", reason: "ValueMissing" });
+    // An alive proof that names the part waits for it too.
+    expect(by["proof/alive/ran"]).toMatchObject({ health: "progressing" });
+    expect(by["proof/alive/kept"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("an install under way: a part that failed is degraded, and so is what it creates", () => {
+    const { r, by } = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Failed", reason: "ApplyFailed", since: at, detail: "a line of the program" } });
+    expect(r.health).toBe("degraded");
+    expect(by["proof/part/schedule"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    expect(by["proof/part/schedule"].message).toBeUndefined();
+    expect(by["automation/nightly"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    // A Ready part is not listed, and what it created keeps the health of its proofs.
+    expect(by["proof/part/agent"]).toBeUndefined();
+    expect(by["agent/keeper"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("an install done: every part Ready changes nothing; what is not a condition is left out", () => {
+    const none = withConditions({});
+    const ready = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Ready", since: at } });
+    expect(ready.r).toEqual(none.r);
+    expect(withConditions({ "part-agent": { state: "Done" }, "../x": { state: "Failed" } }).r).toEqual(none.r);
+    expect(none.r.health).toBe("healthy");
+    expect(none.by["agent/keeper"]).toMatchObject({ health: "healthy" });
+  });
+
+  it("a connection reads its provider's proof from the installed system chart, whatever its id", () => {
+    const sys = { id: "base-os", kind: "system", title: { en: "Base", fr: "Base" }, proofs: { alive: [{ id: "need-claude", grace: 1, check: { type: "signin", id: "claude" } }] } };
+    const app = { id: "night-desk", kind: "agent", title: { en: "Night desk", fr: "Bureau de nuit" }, needs: { mind: {} } };
+    const doc = D.buildDocument({ target: TARGET, at, guard: { proofs: { "base-os/need-claude": { failures: 1, incident: { failures: 1 }, lastAt: T } } }, round: [],
+      releases: [
+        { record: { chart: "base-os", version: "1.0.0", revision: 1, conditions: {} }, chart: sys, raw: sys, chosen: {} },
+        { record: { chart: "night-desk", version: "1.0.0", revision: 1, conditions: {}, bindings: { mind: "claude" } }, chart: app, raw: app, chosen: {} },
+      ] });
+    expect(checkSystem(doc)).toEqual([]);
+    const conn = doc.releases.find((r: any) => r.chart === "night-desk").objects.find((o: any) => o.kind === "connection");
+    expect(conn).toMatchObject({ sync: "synced", health: "degraded", reason: "ProofFails" });
+  });
+
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
     expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
+  });
+});
+
+describe("the catalog's agents (GET /api/charts)", () => {
+  const chartAt = (p: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", p, "chart.json"), "utf8"));
+  let R: any;
+  beforeAll(async () => { R = await import("../server/lib/releases.mjs" as any); });
+
+  it("each agent's id, name and summary, never its files, prompt or model", () => {
+    expect(R.catalogAgents(CHART)).toEqual([{ id: "brief", name: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." } }]);
+    const bare = { ...CHART, agents: [{ ...CHART.agents[0], summary: undefined }] };
+    expect(R.catalogAgents(bare)).toEqual([{ id: "brief", name: { en: "Brief", fr: "Brief" } }]);
+    expect(R.catalogAgents({ ...CHART, agents: undefined })).toEqual([]);
+  });
+
+  it("a system chart's main agent: a fixed word for a name given by a value, never the value", () => {
+    expect(R.catalogAgents(chartAt("engine"))).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    expect(R.catalogAgents({ kind: "system", main: { name: { en: "Ada", fr: "Ada" } } })).toEqual([{ id: "main", name: { en: "Ada", fr: "Ada" } }]);
+  });
+
+  it("served for every chart of the catalog", async () => {
+    const { describeHost } = await import("../server/lib/mode.mjs" as any);
+    const list = R.catalog(describeHost());
+    const os = list.find((c: any) => c.id === "alta-os");
+    expect(os.agents).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    for (const c of list) {
+      expect(Array.isArray(c.agents)).toBe(true);
+      for (const a of c.agents) expect(Object.keys(a).every(k => ["id", "name", "summary"].includes(k))).toBe(true);
+    }
   });
 });

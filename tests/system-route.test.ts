@@ -2,12 +2,13 @@
 // the machine has no name or no document is written for it; a file that fails checkSystem is never served. An install
 // through /api/charts writes the document again at once (from the guard's last state), with no guard round, and so
 // does a run of the run engine that wrote (within a second, once for a burst).
+// In demo, the demo document (content/demo/system.demo.json), `at` set to the moment it is served, whatever this home holds.
 // A temporary home, the fakes, the sandbox; nothing runs on this machine.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
+import { launchServer, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 
 const FIXTURE = join(ROOT, "examples", "charts-repo", "charts", "night-reading");
@@ -101,5 +102,26 @@ describe("GET /api/system", () => {
     expect(got.status).toBe(200);
     expect(checkSystem(got.body)).toEqual([]);
     expect(got.body.target).toBe("m-test01");
+  });
+});
+
+describe("GET /api/system in demo", () => {
+  let demo: Running;
+  beforeAll(async () => { demo = await startServer(); }, 20000);
+  afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
+
+  it("serves the demo document, checked, as fresh, and reads nothing of the home", async () => {
+    // A home with no machine name and a document of its own: neither is read in demo.
+    mkdirSync(join(demo.home, ".local/state/alta"), { recursive: true });
+    writeFileSync(join(demo.home, ".local/state/alta/system.json"), JSON.stringify(doc("m-home01", "2026-12-01T00:00:00.000Z")));
+    const before = Date.now();
+    const r = await fetch(demo.base + "/api/system", { headers: H });
+    const body = await r.json();
+    expect(r.status).toBe(200);
+    expect(checkSystem(body)).toEqual([]);
+    const demoDoc = JSON.parse(readFileSync(join(ROOT, "content/demo/system.demo.json"), "utf8"));
+    expect({ ...body, at: demoDoc.at }).toEqual(demoDoc);
+    expect(Date.parse(body.at)).toBeGreaterThanOrEqual(before - 1000);
+    expect(Date.parse(body.at)).toBeLessThanOrEqual(Date.now() + 1000);
   });
 });

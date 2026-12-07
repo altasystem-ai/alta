@@ -72,7 +72,7 @@ Un joueur arrive de l'une de deux façons : il télécharge Alta sur sa machine,
 
 <Step title="Raconte une quête avec tes mots" id="quest">
 
-Un temps `quest` joue une quête du jeu. Sous `steps`, donne une réplique par étape, avec l'`id` de l'étape pour clé. Une quête qui installe un chart (`from`) nomme ses étapes avec les ids que le chart leur donne (`value-name`, `part-main`) : une étape peut répondre une fois faite avec `sayDone`, où `{name}` est le nom donné.
+Un temps `quest` joue une quête du jeu. Sous `steps`, donne une réplique par étape, avec l'`id` de l'étape pour clé. Une quête qui installe un chart (`from`) nomme ses étapes avec les ids que le chart leur donne (`value-name`, `part-main`) : une étape peut répondre une fois faite avec `sayDone`, où `{name}` est le nom donné. Dans toute réplique, `{owner}` est le nom du propriétaire, la réponse de `value-display-name` (vide tant qu'elle n'est pas donnée) ; les deux sont relus à chaque réplique, donc une réponse changée est celle qui est dite.
 
 <template #code>
 
