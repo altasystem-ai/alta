@@ -1142,9 +1142,9 @@ The kind is unknown, or the chart lacks a section its kind must have (or has one
 
 ### `chart.texts` {#chart-texts}
 
-A text is missing its English or its French.
+A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).
 
-**Réparer :** Write `{ "en": "…", "fr": "…" }`.
+**Réparer :** Write `{ "en": "…", "fr": "…" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`).
 
 ### `chart.author` {#chart-author}
 

@@ -230,7 +230,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.version", "The version is not semver.", "Write a version such as `\"0.1.0\"`."],
     ["chart.kind", "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).", "Use agent, team, module, package, skill, system, quest-pack, universe or cosmetic, with the sections the message names."],
     ["chart.status", "`status` is not ready or draft.", "Write `\"status\": \"draft\"` while you work on it, or leave it out."],
-    ["chart.texts", "A text is missing its English or its French.", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`."],
+    ["chart.texts", "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`)."],
     ["chart.author", "The chart needs an author.", "Add `\"author\"`."],
     ["chart.license", "The chart needs a license.", "Add `\"license\"`, e.g. `\"MIT\"`."],
     ["chart.price", "The price is malformed, or the chart carries its amount.", "Write `\"price\": \"free\"` or `\"paid\"`; the amount lives in the catalog."],
