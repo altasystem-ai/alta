@@ -249,15 +249,15 @@ async function part(pid, rest) {
       out.status = "fail";
       return emit(out);
     }
-    await say(did ? "OK" : "SKIP", where, did ?? what, out);
     // The local model: the real engine waits for its background download (`ollama pull`), saying its percentage
-    // (engine/lib/alta_machine.py wait_pull). Plain lines, not report lines.
-    if (pid === "mind" && where === "R2 model" && (o.model ?? st.model) === "local") {
+    // (engine/lib/alta_machine.py wait_pull, from R7's onboarding), before R7's own line. Plain lines, not report lines.
+    if (pid === "mind" && where === "R7 provider" && (o.model ?? st.model) === "local") {
       for (const l of ["waiting for qwen3:4b to finish downloading (log: ~/Library/Logs/alta-ollama-pull.log)", ...[12, 47, 88].map(p => `downloading the local model qwen3:4b: ${p}%`)]) {
         process.stderr.write(`  ${l}\n`);
         if (lineMs) await sleep(lineMs);
       }
     }
+    await say(did ? "OK" : "SKIP", where, did ?? what, out);
   }
   if (out.needs.length) { for (const n of out.needs) await say("NEED", n.key, n.question, out); out.status = "need"; return emit(out); }
   const s = fake();
