@@ -305,7 +305,11 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   if (signins.length + sites.length) fr.push(`${signins.length + sites.length} connexion(s)`);
   if (c.services?.length) fr.push(`${c.services.length} service(s)`);
   const net = networkLines(c, chosen);
-  const risk = riskLines(riskOf(chart, {}, bindingIds(bindings)));
+  // The parts this install applies here (the same list the part steps come from, below): the risk names only those
+  // (a part another host runs, such as `base` on a hosted world, is never listed).
+  const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
+  const appliedIds = new Set(applied.map(p => p.id));
+  const risk = riskLines(riskOf({ ...chart, parts: (chart.parts ?? []).filter(p => appliedIds.has(p.id)) }, {}, bindingIds(bindings)));
   // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
   const words = o.change !== "control";
   const bound = bindingLines(title, bindings, words);
@@ -397,7 +401,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
-  for (const p of partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host)) {
+  for (const p of applied) {
     const refs = partRefs(chart, p);
     for (const n of refs.needs) placeNeed(n);
     for (const r of p.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));

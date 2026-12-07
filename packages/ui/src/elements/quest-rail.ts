@@ -452,7 +452,9 @@ export class AltaQuestRail extends AltaElement {
     }
 
     // Where the step in front is: its number among the steps, and one mark per step.
-    const at = Math.max(0, steps.findIndex(x => x.id === (sealing ? p.step : cs?.current)));
+    // With no step current (only steps set aside are left), the first one not done yet is the one in front.
+    const front = sealing ? p.step : cs?.current ?? steps.find(x => !x.done && !x.skipped)?.id;
+    const at = Math.max(0, steps.findIndex(x => x.id === front));
     const n = cs?.state === "complete" && !sealing ? steps.length : at + 1;
     const total = steps.length;
 

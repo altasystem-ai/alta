@@ -72,7 +72,7 @@ A player arrives in one of two ways: they download Alta on their machine, or the
 
 <Step title="Tell a quest in your words" id="quest">
 
-A `quest` beat plays a quest of the game. Under `steps`, give a line per step, keyed by the step's `id`. A quest that installs a chart (`from`) names its steps by the ids the chart gives them (`value-name`, `part-main`): a step can answer once done with `sayDone`, where `{name}` is the name given.
+A `quest` beat plays a quest of the game. Under `steps`, give a line per step, keyed by the step's `id`. A quest that installs a chart (`from`) names its steps by the ids the chart gives them (`value-name`, `part-main`): a step can answer once done with `sayDone`, where `{name}` is the name given. In any line, `{owner}` is the owner's name, the answer of `value-display-name` (empty until it is given); both are read again at each line, so a changed answer is the one said.
 
 <template #code>
 

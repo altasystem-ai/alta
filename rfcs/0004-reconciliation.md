@@ -613,6 +613,7 @@ examples) are published to `agent-charts` (lot 5e).
 |---|---|---|---|
 | 3a | A skill's `title`, an agent's `summary`, a proof's `title`, with their rules | `core/charts/chart.ts`, `packages/sdk/src/rules.ts` and `schemas.ts`, alta-chart §9 and §12 | |
 | 3b | The standard sentence per check type; the words of the statuses and of the new reasons, in English and French | the copy files of `content/copy` (no quest), `core/system/titles.ts` | 1a, 3a |
+| 3c | An agent's `summary` served: `summary?: Text` on an object of `alta.system/1`, filled from the chart's `agents[].summary`; `agents: [{ id, name, summary? }]` per chart in `GET /api/charts` | `core/system/document.ts`, `packages/sdk/src/schemas.ts`, `docs/standards/alta-system-1.md`, `examples/system/`, `server/system/document.mjs`, `server/lib/releases.mjs` (`catalog`), `docs/standards/runs-routes-checks.md` | 3a, 1d |
 
 **Lot 4. The verb `observe` and the owner label, on OpenClaw then Hermes.** Agents and automations go from
 `unknown` to their real state.
@@ -674,6 +675,10 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   condition's health to what it creates and is listed as a `part/<id>` proof; a connection reads its provider's proof
   from the installed system chart, not from a chart named in code; `GET /api/system` serves the example document in
   demo.
+- 2026-12-07, requested by the Company thread (3c): an agent's `summary` (3a) is served. An object of `alta.system/1`
+  gains an optional `summary: Text`, filled today for an agent from its chart's `agents[].summary`; `GET /api/charts`
+  gives each chart's `agents: [{ id, name, summary? }]` for the Company app's list of what can be installed (a system
+  chart's main agent last, with fixed words for a name given by a value). Never an agent's files, prompt or model.
 - 2026-12-07, after lot 1: the server writes the machine's name on first start when absent (and at a guard round),
   instead of the installer, whose step O4 runs only in the Mac's `agents` part, so a hosted world had no name and
   `GET /api/system` answered `NoTarget`. A name that is there, valid or not, is never rewritten; a `system.toml`
