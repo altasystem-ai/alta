@@ -386,7 +386,7 @@ none of which makes a chart of today invalid:
 | Object | Today | Added | Work for a chart's author |
 |---|---|---|---|
 | Skill | an id | an optional `title: Text`; without it, the name written in its `SKILL.md` | none in English |
-| Proof | an id | a standard sentence per check type ("The automation ran in the last 80 h"), in `content/copy`; an optional `title: Text` replaces it | none |
+| Proof | an id | a standard sentence per check type ("The automation ran in the last 80 h"), in `content/copy`; on an `alive` proof, an optional `title: Text` replaces it (`installed` and `ready` are bare checks, with no title of their own) | none |
 | Agent | a name and a role of the game | an optional `summary: Text` | one sentence |
 
 `alta lint` checks these texts in English and French as it does for a chart's title and summary. How a chart's
@@ -477,8 +477,9 @@ New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its e
 - `chart.alive-part` (error): `part` on an `alive` proof that names no part of the chart. (warning): an `alive`
   proof with a `repair` list, no `part`, and that is not a need's proof: a failure will have no step to offer. Fix:
   name the part the proof watches.
-- `chart.skill-title`, `chart.agent-summary`, `chart.proof-title` (error): a `title` or `summary` that is not a
-  Text with English and French. Fix: both languages, or remove it.
+- A skill's `title`, an agent's `summary` and an `alive` proof's `title` are checked by the existing rule
+  `chart.texts` (error), like the chart's title and summary: a Text with English and French. Fix: both languages,
+  or remove it.
 - `repair.class` (error, on the tables in code, `executorTableProblems`): a repair kind without a class; a kind of
   the class `safe` whose executor is not marked `repair: "auto"`, needs a secret, pays, widens or removes. Fix: the
   class `person`.
@@ -662,6 +663,8 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   succeeded. The step ids of `todo` were checked against `chartToQuests` on `engine/chart.json`.
 - 2026-12-07, 13:40 UTC: the owner decided the installer's `allow_repair = true` (D11) and how he is told (D12),
   until then authors' choices.
+- 2026-12-07, implementing 3a: the three texts of section 7 are checked by the existing rule `chart.texts`, not by
+  three new rule ids; a proof's `title` is on `alive` proofs only (`installed` and `ready` are bare checks).
 - 2026-12-07, review of 2c (#70): a part's `repair: "ask"` puts its proof's repairs under `ask`, so a standing grant
   still applies: "asked, unless the owner gave a standing grant" replaces "always asked" (section 5a). Until
   `alta repairs policy` (2f), a `repair` value in `system.toml` that is neither `auto` nor `ask`, or a file that

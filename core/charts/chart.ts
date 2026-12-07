@@ -81,6 +81,8 @@ export interface Permissions {
 }
 export interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
+  /** One sentence of what the agent does, so an interface shows words (§9). */
+  summary?: Text;
   files: string[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
@@ -141,7 +143,11 @@ export interface ChartPart {
   proof: Check[];
 }
 /** `part`: the part of this chart the proof watches (its failure offers that part's step); absent, the machine's policy applies. */
-export interface AliveProof { id: string; check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
+export interface AliveProof {
+  id: string;
+  /** What the proof says, in words; without it, the standard sentence of its check type (§12). */
+  title?: Text;
+  check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
 export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
 
@@ -228,7 +234,8 @@ export interface Chart {
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
-  skills?: ({ slug: string; path: string } | { ref: string; version: string; sha256: string })[];
+  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
+  skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   services?: Service[];
   uses?: string[];
@@ -280,14 +287,14 @@ const KEYS: Record<string, readonly string[]> = {
   chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "spawn", "branch", "universe", "scene", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
-  agent: ["$comment", "id", "name", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   service: ["$comment", "id", "label", "port", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
   part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "repair", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
-  alive: ["$comment", "id", "check", "every", "grace", "when", "repair", "part"],
+  alive: ["$comment", "id", "title", "check", "every", "grace", "when", "repair", "part"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
   requires: ["$comment", "alta", "runtime", "charts", "skills"],
   requiredChart: ["$comment", "id", "version", "optional"],
@@ -703,6 +710,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else if (agentIds.has(a.id) || a.id === "main") say("chart.agent", `${at}.id`, `${a.id} is used twice, or is the main agent`);
     agentIds.add(a?.id);
     if (!bothLangs(a?.name)) say("chart.texts", `${at}.name`, "a name in English and French");
+    if (a?.summary !== undefined && !bothLangs(a.summary)) say("chart.texts", `${at}.summary`, "a summary in English and French");
     if (a?.role !== undefined && !AGENT_ROLES.includes(a.role)) say("chart.agent", `${at}.role`, `a role of ${AGENT_ROLES.join(", ")}`);
     if (!Array.isArray(a?.files) || !a.files.length) say("chart.agent", `${at}.files`, "the text files given to the agent (SOUL.md, AGENTS.md…), under agents/<id>/");
     const m = a?.model as Record<string, unknown> | string | undefined;
@@ -767,6 +775,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (isObj(s) && "slug" in s) { if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(s.slug)) || s.path !== `skills/${s.slug}`) say("chart.path", at, "{ slug, path: \"skills/<slug>\" }"); }
     else if (isObj(s) && "ref" in s) { if (!/^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/.test(String(s.ref)) || !isVersion(s.version) || !/^[0-9a-f]{64}$/.test(String(s.sha256))) say("chart.path", at, "{ ref: \"@scope/name\", version, sha256 }"); }
     else say("chart.path", at, "a skill is { slug, path } or { ref, version, sha256 }");
+    if (isObj(s) && s.title !== undefined && !bothLangs(s.title)) say("chart.texts", `${at}.title`, "a title in English and French");
   });
 
   // ---- automations
@@ -968,6 +977,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       unknownKeys(a, "alive", at);
       if (!PART_ID.test(String(a?.id)) || aliveIds.has(a.id)) say("chart.proof-check", `${at}.id`, "a unique id");
       aliveIds.add(a?.id);
+      if (a?.title !== undefined && !bothLangs(a.title)) say("chart.texts", `${at}.title`, "a title in English and French");
       if (!isObj(a?.check)) { say("chart.proof-check", `${at}.check`, "a read-only check"); return; }
       proofCheck(`${at}.check`, a.check, say, needs, { id: c.id, values });
       if (typeof a.check.type === "string" && !CHEAP_CHECKS.includes(a.check.type)) say("chart.alive-cost", `${at}.check`, `${a.check.type} is not a cheap check: an alive proof costs nothing`);

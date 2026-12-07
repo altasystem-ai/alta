@@ -29,10 +29,20 @@ import { installedChart, release } from "../lib/charts.mjs";
 import { admit, answer, catalog, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
+import { refreshSystem } from "../system/refresh.mjs";
 
 const reply = async (res, fn) => {
   try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
+/**
+ * After a release record is written (install, upgrade, rollback, an answer, pin, remove, uninstall): the game's checks
+ * are read again, and the machine's document is computed again from the guard's last state (RFC 0004 §4), so it does
+ * not wait for the next guard round. It never fails the request.
+ */
+function changed() {
+  freshen();
+  refreshSystem();
+}
 const idOf = b => String(b?.id ?? "");
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);
 
@@ -43,17 +53,17 @@ export default [
     return { chart: id, current: release(id)?.revision ?? null, releases: history(id) };
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); freshen(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
-  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const r = await consent({ id: idOf(await readBody(req)) }, describeHost()); if (r.written) { freshen(); count("chart.installed", { locality: installedChart(r.chart)?.chart?.locality }); } return r; }) },
+  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); changed(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
+  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const r = await consent({ id: idOf(await readBody(req)) }, describeHost()); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, provider: b.provider } : {}) }, describeHost());
-    freshen(); return r;
+    changed(); return r;
   }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b) }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); freshen(); return r; }) },
-  { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); freshen(); return r; }) },
-  { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const r = unpin(idOf(await readBody(req))); freshen(); return r; }) },
-  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const r = markRemoving(idOf(await readBody(req))); freshen(); return r; }) },
-  { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const r = forget(idOf(await readBody(req))); freshen(); return r; }) },
+  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const r = unpin(idOf(await readBody(req))); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const r = markRemoving(idOf(await readBody(req))); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const r = forget(idOf(await readBody(req))); changed(); return r; }) },
 ];

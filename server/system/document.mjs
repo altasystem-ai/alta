@@ -24,6 +24,7 @@ import { core } from "../lib/core.mjs";
 import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
+import { readPolicy } from "../charts/grants.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -168,10 +169,11 @@ function installedReleases() {
 
 /**
  * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair? }`: the guard's
- * state, this round's rows and the machine's repair policy (`readPolicy`, server/charts/grants.mjs). Nothing is written while the machine has no name (no `target` in system.toml) or when
+ * state, this round's rows and the machine's repair policy (read with `readPolicy`, server/charts/grants.mjs, when not
+ * given). Nothing is written while the machine has no name (no `target` in system.toml) or when
  * the document fails `checkSystem`. Returns `{ written, path, doc?, problems? }`.
  */
-export function writeSystem({ guard, round = [], now = Date.now(), repair } = {}) {
+export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy } = {}) {
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };

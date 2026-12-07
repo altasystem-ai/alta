@@ -653,6 +653,15 @@
      "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
+     "name": "summary",
+     "anchor": "agent-summary",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What it does, in one sentence, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
      "name": "emoji",
      "anchor": "agent-emoji",
      "depth": 0,
@@ -1389,6 +1398,15 @@
      "required": true,
      "description": "The proof id.",
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "alive-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What it proves, in words (absent: the standard sentence of its check type), in English and French: { \"en\": …, \"fr\": … }."
     },
     {
      "name": "check",
@@ -2154,6 +2172,15 @@
      "type": "object[]",
      "required": false,
      "description": "Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 })."
+    },
+    {
+     "name": "skills.title",
+     "anchor": "chart-skills-title",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its name (absent: the name written in its SKILL.md), in English and French: { \"en\": …, \"fr\": … }."
     },
     {
      "name": "automations",
