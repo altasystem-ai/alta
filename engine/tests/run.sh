@@ -49,7 +49,7 @@ $PY -I $E/scripts/install/alta-bootstrap seed-core --slug testowner --os-repo $O
   || { print "FAIL fixture: alta-bootstrap seed-core"; exit 1; }
 WITH_OWNER=(env ALTA_OS_REPO=$OWNER ALTA_OWNER=testowner)
 
-pass=() fail=()
+pass=() fail=() ntest=0
 # Each test runs in a process group of its own, its output in a file (not a pipe: a process the test left behind
 # can no longer hold the run), under a time limit: past ALTA_TEST_TIMEOUT seconds (default 300) the whole group is
 # killed and the test fails with what it printed so far. Its name is printed before it starts, so a log always
@@ -61,12 +61,12 @@ run() {   # [--timeout SECONDS] label, command...
   local limit=$TEST_TIMEOUT; [[ $1 == --timeout ]] && { limit=$2; shift 2; }
   local label=$1; shift
   [[ -z $ONLY || $label == *$ONLY* ]] || return 0
-  local out rc pid wd left t0=$SECONDS log=$T/test.out mark=$T/test.timeout
-  rm -f $mark
+  # the timeout marker is the test's own: a watchdog that outlives its test can never fail the next one
+  local out rc pid wd left t0=$SECONDS log=$T/test.out mark=$T/test.$(( ++ntest )).timeout
   print -r -- "...  $label"
   ( cd $T && exec $NEWPGRP "$@" ) >$log 2>&1 </dev/null &
   pid=$!
-  ( exec $NEWPGRP zsh -fc 'sleep $1; : > $2; kill -TERM -$3; sleep 5; kill -KILL -$3' watchdog $limit $mark $pid ) >/dev/null 2>&1 &
+  ( exec $NEWPGRP zsh -fc 'sleep $1 && : > $2 && kill -TERM -$3 && sleep 5 && kill -KILL -$3' watchdog $limit $mark $pid ) >/dev/null 2>&1 &
   wd=$!
   wait $pid; rc=$?
   kill -TERM -$wd 2>/dev/null; wait $wd 2>/dev/null
@@ -74,7 +74,8 @@ run() {   # [--timeout SECONDS] label, command...
   [[ -z $left ]] || { print -r -- "    left running after the test, killed:"; print -r -- "$left" | cut -c1-200 | sed 's/^/      /'; }
   kill -KILL -$pid 2>/dev/null
   out=$(<$log)
-  [[ -f $mark ]] && { rc=124; out+=$'\n'"TIMEOUT after ${limit}s: the test's process group was killed"; }
+  # a timeout only past a full sleep: stopping the watchdog can kill its sleep first, and the marker alone is not proof
+  [[ -f $mark ]] && (( SECONDS - t0 >= limit )) && { rc=124; out+=$'\n'"TIMEOUT after ${limit}s: the test's process group was killed"; }
   [[ -z ${ALTA_TESTS_LOGDIR:-} ]] || print -r -- "$out" > "$ALTA_TESTS_LOGDIR/${label//[^A-Za-z0-9_.-]/_}.log"
   if (( rc == 0 )); then pass+=($label); print -r -- "PASS $label ($((SECONDS - t0))s)"
   else fail+=($label); print -r -- "FAIL $label (exit $rc, $((SECONDS - t0))s)"; { print -r -- "$out" | grep -E '^ *FAIL' | head -40; print -r -- '    ...'; print -r -- "$out" | tail -25; } | sed 's/^/    /'; fi
