@@ -9,8 +9,8 @@
 //   time>/: its exact name, chosen by the plan), what stays untouched (`kept`), and the undo command with that
 //   folder. The run passes the same name back (`--backup`, from the card the player agreed to): the folder it makes
 //   is the one the card named. Nothing found: the card says so (no `already`: the
-//   step is not done yet), and the run only writes the marker the proof reads. That run is always made, even on a
-//   machine that never had an install: without the marker, its own new install would later read as a previous one.
+//   step is not proven yet), and the run only writes the marker the proof reads. A new machine seldom gets here: the
+//   first part of its install notes it clean itself (`alta-fresh-start mark`, engine/STEPS.md §7).
 // - apply streams the engine's report (its standard error) line by line into the run's journal; its stage (F1 to F5,
 //   and "n/m" while it moves) is the phase of the run (core/runs/phases.ts FRESH_START_PHASES). Lines are cleaned (proc.mjs); the engine prints no secret (it opens no
 //   secret file: ~/.gbrain/config.json and ~/.openclaw/.env are moved, never read).

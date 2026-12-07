@@ -43,9 +43,9 @@ describe("setup.fresh-start", () => {
     expect(executorInfo("setup.fresh-start")).toMatchObject({ cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "command", progress: true, args: {} });
   });
 
-  it("a clean machine: the check fails until the run writes the marker; the card says nothing to move", async () => {
-    // Never installed, never marked: not proven yet, so the step is run (it writes only the marker).
-    expect((await check()).status).toBe("fail");
+  it("a clean machine: not proven until a marker is written (never a failure); the card says nothing to move", async () => {
+    // Never installed, never marked: unverifiable, so the fresh start is not offered first to a new machine.
+    expect((await check()).status).toBe("unverifiable");
     expect((await check()).detail).toMatch(/not marked clean yet/);
     const p = await engine.plan("setup.fresh-start", {});
     expect(p.card.body.en).toMatch(/nothing to move/);
@@ -57,6 +57,20 @@ describe("setup.fresh-start", () => {
     expect(r.result).toMatchObject({ ok: true, clean: true });
     expect(json(".local/state/alta/fresh-start.json")).toMatchObject({ schema: "alta.fresh-start/1", status: "done" });
     expect((await check()).status).toBe("pass");
+  });
+
+  it("the clean-start note of the first part that writes (no backup) passes, and an install that follows stays passed", async () => {
+    const note = join(home, ".local/state/alta/fresh-start.json");
+    const before = readFileSync(note, "utf8");
+    writeFileSync(note, JSON.stringify({ schema: "alta.fresh-start/1", status: "done", at: "2026-12-07T10:00:00Z", clean: true, by: "base" }));
+    expect(await check()).toMatchObject({ status: "pass", detail: expect.stringMatching(/clean when its install began/) });
+    write(".openclaw/openclaw.json", "{}\n");
+    expect((await check()).status).toBe("pass");
+    rmSync(join(home, ".openclaw"), { recursive: true, force: true });
+    // A note that is neither (no clean flag, no backup) is not a marker.
+    writeFileSync(note, JSON.stringify({ schema: "alta.fresh-start/1", status: "done", at: "2026-12-07T10:00:00Z" }));
+    expect((await check()).status).toBe("unverifiable");
+    writeFileSync(note, before);
   });
 
   it("a clean machine marked, then installed without a second run: the check still passes", async () => {

@@ -40,7 +40,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`account`](#account) | the account is connected (with that scope). | the player's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | the player's server, by reading the machine | 0.3 |
-| [`fresh`](#fresh) | this machine went through `setup.fresh-start`: its marker and its backup are there, written after a previous Alta OS install was set aside, and also on a machine that never had one (the run then writes only the marker, so a later install is never taken for an old one). Files only, nothing run. | the player's server, by reading the machine | 0.3 |
+| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the player's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | the player's server, by reading the machine | 0.2 |
 
@@ -416,7 +416,7 @@ Passes when: the install engine says that part is done (`alta-step <part> check`
 
 ## `fresh` {#fresh}
 
-Passes when: this machine went through `setup.fresh-start`: its marker and its backup are there, written after a previous Alta OS install was set aside, and also on a machine that never had one (the run then writes only the marker, so a later install is never taken for an old one). Files only, nothing run.
+Passes when: this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run.
 
 **Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
 

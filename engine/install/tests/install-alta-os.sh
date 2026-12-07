@@ -8,7 +8,8 @@
 #   4. macOS packages: only git, python@3.13, node (SKIP_NODE=1: no node); the rest belongs to the steps
 #   5. Linux packages: git, python3, unzip, nodejs via sudo -n apt-get (one update); PATH block once in ~/.profile
 #      with Linuxbrew (ALTA_BREW, never the host's own): git, python@3.13, unzip, node from brew, no sudo
-#   6. preflight: root refused (ALTA_ALLOW_ROOT=1 on Linux only), Windows refused, Linux needs systemd
+#   6. preflight: root refused (ALTA_ALLOW_ROOT=1 on Linux only), Windows refused, Linux needs systemd; the
+#      clean-start note on a new machine, never over a previous install
 #   7. a whole run from this checkout on a faked Mac: no clone, alta-step list answered, next command printed
 #   8. no Terminal (SUDO_ASKPASS): sudo -A through engine/scripts/install/alta-askpass fed by a FIFO, Command Line Tools
 #      by softwareupdate, Homebrew's installer NONINTERACTIVE; a wrong password stops at the preflight; on a
@@ -29,7 +30,7 @@ bash -n "$SRC" && ok "install-alta-os.sh parses (bash -n)" || bad "install-alta-
 first="$(grep -v -E '^[[:space:]]*(#|$)' "$SRC" | head -n1)"; last="$(grep -v -E '^[[:space:]]*$' "$SRC" | tail -n1)"
 [ "$first" = "{" ] && [ "$last" = "}" ] && ok "pipe-safe: the body is one { ... } group" || bad "pipe-safe group ($first ... $last)"
 [ "$(grep -cE '^step "' "$SRC")" = 3 ] && ok "three steps of its own (Preflight, Packages, Alta OS)" || bad "step count"
-! grep -qE 'alta-bootstrap"? +(install|apply)|alta-step[^ ]* +[a-z]+ +apply|^exec "?\$PY|welcome|onboarding|launchctl|openclaw' "$SRC" \
+! grep -qE 'alta-bootstrap"? +(install|apply)|alta-step[^ ]* +[a-z]+ +apply|^exec "?\$PY|welcome|onboarding|launchctl|openclaw +[a-z]' "$SRC" \
   && ok "runs no step: no alta-bootstrap install/apply, no alta-step apply, no exec, no welcome window, no launchctl, no openclaw" \
   || bad "the installer runs more than the base"
 
@@ -122,6 +123,23 @@ fakeos Darwin x86_64 501; out="$(runpre env)"
 grep -q 'Apple Silicon expected' <<<"$out" && ok "preflight: an Intel Mac refused" || { bad "intel"; echo "$out"; }
 fakeos Darwin arm64 501; rm -f "$P/home/sudo.calls"; out="$(runpre env)"
 grep -q PREFLIGHT-PASSED <<<"$out" && grep -q '^sudo -v$' "$P/home/sudo.calls" && ok "preflight: Apple silicon admin passes, sudo asked once" || { bad "mac pass"; echo "$out"; }
+# the clean-start note: written before any package on a machine with no previous install, never over one
+mk="$P/home/.local/state/alta/fresh-start.json"
+rm -f "$mk"; out="$(runpre env)"
+grep -q '"schema": "alta.fresh-start/1", "status": "done"' "$mk" 2>/dev/null && grep -q '"clean": true, "by": "base"' "$mk" \
+  && grep -q 'clean start: noted' <<<"$out" && ok "clean start: a new machine is noted clean before anything is installed" || { bad "clean note"; cat "$mk"; echo "$out"; }
+out="$(runpre env)"; grep -q 'clean start: already noted' <<<"$out" && ok "clean start: a note already there is kept" || { bad "clean note kept"; echo "$out"; }
+for sign in .openclaw/openclaw.json Library/LaunchAgents/ai.altasystem.pulse.plist .config/alta/system.toml .local/state/alta/steps/machine.json; do
+  rm -rf "$P/home/.local" "$P/home/.openclaw" "$P/home/Library" "$P/home/.config"
+  mkdir -p "$(dirname "$P/home/$sign")"; echo x > "$P/home/$sign"
+  out="$(runpre env)"
+  [ ! -f "$mk" ] && grep -q 'a previous install is here' <<<"$out" && grep -q PREFLIGHT-PASSED <<<"$out" \
+    && ok "clean start: not noted over a previous install ($sign)" || { bad "clean note over $sign"; echo "$out"; }
+done
+rm -rf "$P/home/.local" "$P/home/.openclaw" "$P/home/Library" "$P/home/.config"
+mkdir -p "$P/home/.openclaw/bin"; out="$(runpre env)"
+[ -f "$mk" ] && ok "clean start: only OpenClaw's bin folder is not a previous install" || { bad "bin only"; echo "$out"; }
+rm -rf "$P/home/.local" "$P/home/.openclaw"
 
 # --- 7. the whole script from this checkout on a faked Mac (brew, python via brew --prefix, sudo): no clone
 W="$TMP/whole"; mkdir -p "$W/bin" "$W/home" "$W/py/bin"

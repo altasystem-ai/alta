@@ -304,6 +304,28 @@ t("usage: apply takes no argument (64)", rc == 64, j)
 rc, j, _ = fresh(["restore"], h)
 t("usage: restore needs a backup (64)", rc == 64, j)
 
+# 4. mark: the clean-start note of the first part that writes (the base on a Mac, `machine` in a hosted world)
+h = home("mark")
+mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
+rc, j, _ = fresh(["mark", "--by", "machine"], h, ALTA_PLATFORM_OS="linux")
+t("mark: a machine with no previous install is noted clean, on any system, without a backup",
+  rc == 0 and j.get("marked") is True and read(mk).get("clean") is True and read(mk).get("by") == "machine"
+  and "backup" not in read(mk) and not os.path.exists(os.path.join(h, "Alta Backups")), j)
+rc, j, _ = fresh(["check"], h)
+t("mark: check ok (rule marker)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "marker", j)
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+rc, j, _ = fresh(["check"], h)
+t("mark: the install that follows stays ok (the note)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+rc, j, _ = fresh(["mark", "--by", "base"], h)
+t("mark: never twice", rc == 0 and j.get("marked") is False and read(mk).get("by") == "machine", j)
+h = home("mark-previous")
+write(os.path.join(h, ".config", "alta", "system.toml"), 'owner = "me"\n')
+rc, j, _ = fresh(["mark", "--by", "base"], h)
+t("mark: never over a previous install (ok, not marked, what is active named)",
+  rc == 0 and j.get("marked") is False and j.get("active") and not os.path.exists(os.path.join(h, ".local", "state", "alta", "fresh-start.json")), j)
+rc, j, _ = fresh(["mark"], h)
+t("usage: mark needs --by base|machine (64)", rc == 64, j)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))
 sys.exit(1 if failed else 0)

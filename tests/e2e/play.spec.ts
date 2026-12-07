@@ -76,12 +76,7 @@ test("ticking steps moves the quest forward and survives a reload", async ({ pag
   const errors = await open(page);
   await page.keyboard.press("l");
   const xp0 = await W(page, "w.eval.xp");
-  // A quest whose step to do now the player ticks by hand (the first one selected may be an action this demo server
-  // does not run, such as the fresh start of a machine not marked clean yet).
-  const uid = await W(page, `(w.eval.views.find(v => (v.status === "open" || v.status === "active") && v.steps.find(s => s.status !== "done" && s.status !== "declared")?.step.kind === "manual") || {}).quest?.uid`);
-  expect(uid).toBeTruthy();
-  await page.locator(`#window .qcard[data-uid="${uid}"]`).click();
-  await expect(page.locator("#window .qcard.sel")).toHaveAttribute("data-uid", uid);
+  const uid = await page.locator("#window .qcard.sel").getAttribute("data-uid");
   // The step to do now is done in the quest panel: "I did it" there.
   await tickInRail(page);
   await expect.poll(() => W(page, "w.eval.xp")).toBeGreaterThan(xp0);

@@ -7,6 +7,8 @@
                                           NAME: the backup folder the plan named (<UTC time>), used as is
     alta-fresh-start check   [--json]     ok once apply marked this machine (set aside, or found clean)
     alta-fresh-start restore <backup> [--json]   puts a backup back (the undo); <backup> is its folder name or path
+    alta-fresh-start mark --by base|machine [--json]   the clean-start note on a machine with no previous install
+                                          (the first part that writes runs it; any system; never over an install)
 
 Nothing is ever deleted. apply MOVES (a rename on the same disk, never a copy then a delete) the install's folders
 and LaunchAgent files into ~/Alta Backups/<UTC time>/ with a manifest.json (what came from where, written after each
@@ -442,10 +444,29 @@ def marker_ok():
     m = read_json(marker_path())
     if not m or m.get("schema") != MARKER_SCHEMA or m.get("status") != "done":
         return None
+    # The clean-start note of the first part that writes (the base, or `machine`): no backup, nothing was set aside.
+    if m.get("clean") is True and m.get("backup") is None:
+        return m
     b = m.get("backup")
     if not isinstance(b, str) or not os.path.isfile(os.path.join(untilde(b), "manifest.json")):
         return None
     return m
+
+
+def cmd_mark(by):
+    """The clean-start note, written by the first part that writes before it installs anything: only on a machine with
+    no previous install (the same signs as check), never over one, never twice. Never fails its caller."""
+    if marker_ok():
+        R.line("OK", "F5", "this machine is already marked")
+        return answer("mark", "ok", marked=False)
+    signs = active_install()
+    if signs:
+        R.line("NOTE", "F1", "a previous install is here: not marked (the fresh start can set it aside)")
+        return answer("mark", "ok", marked=False, active=signs)
+    os.makedirs(os.path.dirname(marker_path()), exist_ok=True)
+    write_json(marker_path(), {"schema": MARKER_SCHEMA, "status": "done", "at": iso(), "clean": True, "by": by}, 0o644)
+    R.line("OK", "F5", "no previous install: marked this machine clean (%s)" % tilde(marker_path()))
+    return answer("mark", "ok", marked=True)
 
 
 # ------------------------------------------------------------------ answer
@@ -972,6 +993,19 @@ def main(argv):
         if not args or args[0] != "apply" or not NAME_RE.fullmatch(name):
             print("alta-fresh-start: --backup NAME goes with apply, NAME a backup folder name (20261207T120000Z)", file=sys.stderr)
             return answer(args[0] if args and args[0] in ("plan", "apply", "check", "restore") else "usage", "usage")
+    if args[:1] == ["mark"]:
+        if len(args) != 3 or args[1] != "--by" or args[2] not in ("base", "machine"):
+            print("alta-fresh-start: mark --by base|machine", file=sys.stderr)
+            return answer("mark", "usage")
+        why = sandbox_problem()
+        if why:
+            R.line("FAIL", "F1", why)
+            return answer("mark", "engine")
+        try:
+            return cmd_mark(args[2])
+        except Exception as e:
+            R.line("FAIL", "F1", "engine error: %s" % short(e))
+            return answer("mark", "engine")
     if not args or args[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0 if args else EXIT["usage"]
