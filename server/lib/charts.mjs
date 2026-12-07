@@ -42,9 +42,22 @@ function releaseIds() {
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`).
  */
 export function world({ picked, localOnly } = {}) {
-  const answers = readJson(join(HOME, ".config/alta/onboarding.json")) ?? {};
+  const answers = readJson(answersPath()) ?? {};
   const connected = [...new Set(releaseIds().flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
   return { owner: N.ownerFromAnswers(answers), connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
+}
+
+/** The engine's answers file, the owner profile (docs/standards/alta-chart-0.1.md §4a): what `bind` and `from` read. */
+export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
+
+/**
+ * What a value's `from` reads (RFC 0003 §2): `answers.<key>` the engine's answers file, `owner.<key>` the owner profile
+ * (the same file: its slug, name, language and time zone, and the player's default provider of each need kind).
+ */
+export function sources() {
+  const answers = readJson(answersPath()) ?? {};
+  const pick = k => (typeof answers[k] === "string" ? { [k]: answers[k] } : {});
+  return { answers, owner: { ...pick("slug"), ...pick("display_name"), ...pick("language"), ...pick("timezone"), ...N.ownerFromAnswers(answers) } };
 }
 
 /** The bindings of a release: the providers it was installed with, kept (they follow the player only through a new plan). */

@@ -608,6 +608,62 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "chart"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                        "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it."
+                      },
+                      "need": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart)."
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "value",
+                            "need"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "value",
+                            "version"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "need",
+                            "version"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "transcription"
                       }
                     },
@@ -715,7 +771,7 @@
               "type": "null"
             }
           ],
-          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`).",
+          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release).",
           "examples": [
             "answers.daemon.name"
           ]

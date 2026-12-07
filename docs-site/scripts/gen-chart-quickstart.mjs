@@ -117,7 +117,7 @@ const W = {
 };
 /** French words of the game's rendering, by chart word (the generator fails when the core's table changes without them). */
 const RENDER_FR = {
-  "release (install)": ["installation (release)", "quête", "<branche>.<chart>.install : ton oui, puis les charts requis, les connexions, les parties et les preuves, dans l'ordre"],
+  "release (install)": ["installation (release)", "quête", "<branche>.<chart>.install : ton oui (la release est écrite à ce moment), les charts requis, puis chaque partie précédée des besoins, connexions et valeurs qu'elle attend, puis les preuves"],
   "uninstall": ["désinstallation", "quête", "<branche>.<chart>.remove : le retour arrière de chaque partie, dans l'ordre inverse"],
   "rollback": ["retour à une révision", "quête", "<branche>.<chart>.rollback : l'accord du propriétaire, puis les parties et les preuves de la révision retrouvée"],
   "part": ["partie", "étape de quête", "une étape d'action : la carte de plan de son exécuteur, puis ton oui"],
@@ -125,7 +125,8 @@ const RENDER_FR = {
   "proof": ["preuve", "succès", "une étape de vérification qui passe au vert quand la preuve tient"],
   "requires": ["requires", "arbre de talents", "une étape de vérification par chart requis : l'arbre montre ce qui débloque quoi"],
   "capability": ["capacité", "compétence", "ce que le chart permet aux agents de faire, montré comme une compétence une fois ses preuves tenues"],
-  "need": ["besoin", "une ligne à l'étape d'accord, puis des étapes de connexion", "à quel fournisseur chaque besoin est lié (« pensera avec ton abonnement Claude · changer »), puis les connexions du fournisseur s'il n'est pas encore connecté"],
+  "value": ["valeur", "étape de quête", "`value-<id>` : un choix (une valeur à choix ou oui/non) ou un champ (tout autre genre), gardé dans la release ; remplie par `from`, elle montre la réponse et « changer »"],
+  "need": ["besoin", "une ligne à l'étape d'accord, une étape de choix, puis des étapes de connexion", "l'étape d'accord dit à quel fournisseur chaque besoin est lié (« pensera avec ton abonnement Claude · changer ») ; `need-<id>` liste les fournisseurs que cette machine peut porter, répondue sans question quand ton choix, ton réglage par défaut ou le seul candidat convient (« changer » s'il y en a un autre), posée sinon ; puis les connexions du fournisseur s'il n'est pas encore connecté, et le branchement d'un esprit dans le runtime"],
   "locality, services": ["localité, services", "une ligne et une liste à l'étape d'accord", "à quel point il a besoin du réseau, puis chaque service en ligne qui s'applique : pourquoi, compte ou non, ce qui sort de la machine"],
 };
 const row = cells => `| ${cells.map(c => c.replace(/(<[a-z]+>\.<[a-z]+>\.[a-z]+)/g, "`$1`")).join(" | ")} |`;

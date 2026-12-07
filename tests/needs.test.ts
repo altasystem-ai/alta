@@ -182,9 +182,12 @@ describe("a chart from lint to quests", () => {
     expect(x.agents![0].channel).toMatchObject({ kind: "telegram" });
 
     const f = chartToQuests(c);
-    expect(checkFragment(f, game0)).toEqual([]);
+    expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     const steps = f.quests[0].steps as any[];
-    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "signin-need-claude", "signin-need-telegram", "signin-need-telegram-pair", "signin-need-browser-site-1", "part-bind-need-mind", "part-agent", "part-schedule", "ready-1", "ready-2"]);
+    // RFC 0003 §3: each part preceded by what it waits for (its agent's mind and channel, its automation's hour); the
+    // browser, which no part names, after the parts.
+    expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "need-channel", "signin-need-telegram", "signin-need-telegram-pair",
+      "value-hour", "part-agent", "part-schedule", "need-browser", "signin-need-browser-site-1", "ready-1", "ready-2"]);
     expect(steps[0].hint.en).toContain("- Morning brief will think with your Claude subscription · change");
     expect(steps[0].hint.fr).toContain("- Point du matin pensera avec ton abonnement Claude · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
@@ -265,7 +268,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     const c = { ...brief(), needs: { ...brief().needs, browser: { sites: ["mail.google.com", "my.remarkable.com"] } } } as Chart;
     expect(errors(c)).toEqual([]);
     const f = chartToQuests(c, { host: mac, world: { owner: { mind: "claude", channel: "telegram" } } });
-    expect(checkFragment(f, game0)).toEqual([]);
+    expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     const steps = f.quests[0].steps as any[];
     const sites = steps.filter(s => s.id.startsWith("signin-need-browser-site-"));
     expect(sites.map(s => s.id)).toEqual(["signin-need-browser-site-1", "signin-need-browser-site-2"]);
@@ -314,7 +317,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
       expect(bp).toMatchObject({ do: "runtime.bind", args: { kind: "mind", provider: "need:mind" }, requires: [`signin:${signin}`], proof: [{ type: "model", mind }], undo: "command" });
       expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["bind-need-mind"]);
       const f = chartToQuests(chart(), { bindings: b, runtime: "openclaw" });
-      expect(checkFragment(f, game0)).toEqual([]);
+      expect(checkFragment(f, game0, { generated: true })).toEqual([]);
       const step = (f.quests[0].steps as any[]).find(s => s.id === "part-bind-need-mind");
       expect(step.run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: mind } });
       expect(step.check).toEqual({ type: "model", mind });

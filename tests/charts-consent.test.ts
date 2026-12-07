@@ -1,0 +1,79 @@
+// The release of a chart installed through its generated quest (RFC 0003 §7; docs/standards/alta-chart-0.1.md §14):
+// written at the consent step, then each value step and need step writes its answer into it; a need of a `system`
+// chart also becomes the owner's default in the engine's answers file. In a temporary home with the fakes.
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+
+const ROOT = join(import.meta.dirname, "..");
+
+describe("the consent writes the release; answers rewrite it until Ready", () => {
+  const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
+  const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const rel = (id: string) => JSON.parse(readFileSync(join(env.WORLD_HOME, `.local/state/alta/charts/${id}/release.json`), "utf8"));
+  const game = async () => { await new Promise(r => setTimeout(r, 2100)); return (await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json()); };
+  const checkOf = (g: any, c: any) => g.checks[JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}))];
+  const answers = () => join(env.WORLD_HOME, ".config/alta/onboarding.json");
+
+  beforeAll(async () => {
+    // What the engine detected from the machine: a value of alta-os would read it with `from`.
+    mkdirSync(join(env.WORLD_HOME, ".config/alta"), { recursive: true });
+    writeFileSync(answers(), JSON.stringify({ language: "French" }));
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    base = srv.base;
+    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  });
+  afterAll(() => srv?.stop());
+
+  it("an answer before the consent is refused; an unknown chart too", async () => {
+    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/x" })).status).toBe(409);
+    expect((await post("/api/charts/consent", { id: "nope-chart" })).status).toBe(404);
+  });
+
+  it("a chart: revision 1 at the consent with no value asked yet; the value step and the need step write into it", async () => {
+    const c = await post("/api/charts/consent", { id: "video-editor" });
+    expect(c.status, JSON.stringify(c.body)).toBe(200);
+    expect(c.body).toMatchObject({ chart: "video-editor", revision: 1, written: true });
+    const file = join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json");
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    // The value has a default but was not answered; the mind is asked (nothing connected): neither is in the record.
+    expect(rel("video-editor")).toMatchObject({ revision: 1, reason: "install", values: {} });
+    expect(rel("video-editor").bindings).toBeUndefined();
+    let g = await game();
+    expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("fail");
+    expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("fail");
+    // A second consent changes nothing.
+    expect((await post("/api/charts/consent", { id: "video-editor" })).body).toMatchObject({ written: false, revision: 1 });
+
+    expect((await post("/api/charts/answer", { id: "video-editor", value: "nope", answer: "x" })).status).toBe(400);
+    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "telegram" })).status).toBe(400);
+    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "codex" })).status).toBe(200);
+    // "change" before Ready: the same revision, rewritten (and its history record with it).
+    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).body).toMatchObject({ revision: 1 });
+    expect(rel("video-editor")).toMatchObject({ revision: 1, values: { rushes: "~/Movies/Alta/inbox" }, bindings: { mind: "claude" } });
+    const h = JSON.parse(readFileSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/releases/1.json"), "utf8"));
+    expect(h.values).toEqual({ rushes: "~/Movies/Alta/inbox" });
+    // Not a system chart: the owner's default is left alone.
+    expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French" });
+    g = await game();
+    expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
+    expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
+    const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.video-editor.install");
+    expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with your Claude subscription · change");
+    // Two waits for the game's cache to expire: more than the default 5 s on a busy machine.
+  }, 20_000);
+
+  it("alta-os (a system chart): its need answer is the owner's default, in the engine's answers file", async () => {
+    const c = await post("/api/charts/consent", { id: "alta-os" });
+    expect(c.status, JSON.stringify(c.body)).toBe(200);
+    expect((await post("/api/charts/answer", { id: "alta-os", need: "mind", provider: "local" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "alta-os", need: "channel", provider: "world" })).status).toBe(200);
+    expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none" });
+    expect(statSync(answers()).mode & 0o777).toBe(0o600);
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world" });
+    expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
+  });
+});

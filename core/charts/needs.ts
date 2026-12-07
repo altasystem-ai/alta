@@ -253,10 +253,14 @@ export interface Binding {
   sites?: string[];
 }
 
-/** The engine's answers → the player's default per kind: `default_model` ("provider/model" or a word), `channel`. */
+/**
+ * The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+ * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
+ * and `channel` (telegram or none).
+ */
 export function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>> {
   const out: Partial<Record<NeedKind, string>> = {};
-  const m = a?.default_model;
+  const m = typeof a?.model === "string" && provider(a.model)?.kind === "mind" ? a.model : a?.default_model;
   const mind = typeof m === "string" ? (provider(m)?.kind === "mind" ? provider(m) : mindOfModel(m)) : undefined;
   if (mind) out.mind = mind.id;
   const ch = a?.channel;
@@ -266,6 +270,18 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   const br = a?.browser;
   if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
   return out;
+}
+
+/**
+ * The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+ * what a `system` chart's need step writes. The browser has no key there.
+ */
+export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined {
+  const p = provider(providerId);
+  if (!p || p.kind !== kind) return undefined;
+  if (kind === "mind") return { model: p.word };
+  if (kind === "channel") return { channel: p.word };
+  return undefined;
 }
 
 const listOf = (xs: string[], lang: "en" | "fr", and = false) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? (lang === "en" ? "and" : "et") : (lang === "en" ? "or" : "ou")} ${xs[xs.length - 1]}`);
