@@ -1,0 +1,102 @@
+---
+title: "core/system/sync.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/system/sync.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/sync.ts"><code>core/system/sync.ts</code></a> · <code>npm run docs:gen</code></p>
+
+The sync axis of alta.system/1 (RFC 0004 §2, "Sync: the release record against the runtime"; docs/standards/ alta-system-1.md §2): what a release wants, compared with what the runtime's `observe` answers (alta-runtime §3.2), per object, on a closed list of fields. Pure: no disk, no clock, no network. The server (server/system/document.mjs) gives it the wanted objects of each release and the answer of the release's bound runtime. compareObject(w, seen, owner) one wanted agent, skill or automation against the answer: its sync, the compared field on both sides, `missing` when it is not there, an automation's last run extraObjects(chart, wanted, seen) what the answer lists with this chart's owner label and the release no longer wants (`ObjectExtra`) observedRevision(owner, seen) the revision this chart's labelled objects carry, when it is not the release's outsideObjects(seen, claimed) what the answer lists with no owner label (`outside`), except what a release claims by its name The compared fields (RFC 0004 §2), and nothing else (an agent's files, tools and model are not compared): agent present; its owner label names this chart and revision (a label of another chart or another revision: `ObjectModified`) skill present; its version, when the chart pins one (a version the runtime does not give: `unknown`) automation present; `on` or `off`, "on" only when a part of the chart turns it on (`automation.enable`) The rules shared by every kind: - a list the runtime answered "unknown" (it could not read it, or a duplicate made it unbelievable): `unknown` (`NotObserved`), never `synced`; a field it answered "unknown" (an automation's state, a version it does not give): the same. - wanted and not listed, or listed `present: false`: `out-of-sync`, `ObjectMissing`, health `missing`. A runtime that omits an object it lost (a labelled automation whose job is gone) says the same thing. - an object is found by its name in the runtime (an agent's id, an automation's key, a skill's id: its slug, or the name of an `@scope/name` ref); among several entries of that name (one per agent), the one labelled for this chart, else one present. - an object listed with no owner label that a release wants by its name (the runtime's main agent, a label not written yet) is that release's: it is compared, and it is not `outside`.
+
+**Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
+
+## Exports
+
+### `ObservedKind` <Badge type="info" text="type" />
+
+The kinds `observe` answers for, as the document names them.
+
+```ts
+type ObservedKind = OutsideKind;
+```
+
+### `WantedObject` <Badge type="info" text="interface" />
+
+One object a release wants (RFC 0004 §2, "Wanted"): from the release record's chart, values and bindings.
+
+```ts
+interface WantedObject {
+  kind: ObservedKind;
+  /** Its local id in the document: an agent's id, an automation's key, a skill's id. */
+  local: string;
+  /** An automation: whether a part of the chart turns it on (`automation.enable`). */
+  on?: boolean;
+  /** A skill: the version the chart pins, when it pins one. */
+  version?: string;
+}
+```
+
+### `Compare` <Badge type="info" text="interface" />
+
+The comparison of one object.
+
+```ts
+interface Compare {
+  sync: { status: SyncStatus; reason?: Reason; message?: string };
+  /** Wanted and not seen: its health is `missing` (`ObjectMissing`). */
+  missing?: true;
+  wanted?: Compared;
+  seen?: Compared;
+  /** An automation's last run, as the runtime gives it. */
+  lastRun?: LastRun;
+  /** The runtime answered for this kind (a list, not "unknown"): the object was read now. */
+  read: boolean;
+}
+```
+
+### `compareObject` <Badge type="info" text="function" />
+
+One wanted object against the answer of its release's runtime. `owner`: the release's own label.
+
+```ts
+function compareObject(w: WantedObject, seen: Observe | undefined, owner: Owner): Compare
+```
+
+### `extraObjects` <Badge type="info" text="function" />
+
+What the answer lists with this chart's owner label, present, and that the release does not want (`ObjectExtra`,
+RFC 0004 §2): `{ kind, local }`, once per kind and name, in the order of the answer.
+
+```ts
+function extraObjects(chart: string, wanted: readonly Pick<WantedObject, "kind" | "local">[], seen: Observe | undefined): { kind: ObservedKind; local: string }[]
+```
+
+### `observedRevision` <Badge type="info" text="function" />
+
+The revision the runtime's objects of this chart carry (their owner labels, objects present only), when it is not
+the release's: the oldest one that differs (an upgrade or a rollback under way, RFC 0004 §4). Undefined when every
+label names the release's revision, or none was read.
+
+```ts
+function observedRevision(owner: Owner, seen: Observe | undefined): number | undefined
+```
+
+### `claimKey` <Badge type="info" text="function" />
+
+The key by which a release claims an entry with no label it compared (`claimKey`), for `outsideObjects`.
+
+```ts
+function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: string): string | null
+```
+
+### `outsideObjects` <Badge type="info" text="function" />
+
+What the answer lists with no owner label (RFC 0004 §3, §4 `outside`): `{ kind, id }`, id the runtime's name, once
+per kind and name (the same skill in two profiles is one line), agents then skills then automations, by name. An
+entry a release claimed by its name (`claimed`, from `claimKey`) is that release's, not outside. Never a state.
+
+```ts
+function outsideObjects(seen: Observe | undefined, claimed: ReadonlySet<string> = new Set()): OutsideObject[]
+```
