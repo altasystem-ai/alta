@@ -52,6 +52,7 @@
  "system.check.backup.restored": "Une sauvegarde existe et son test de restauration a réussi",
  "system.check.backup.age.restored": "Une sauvegarde de moins de {maxAgeHours} h existe et son test de restauration a réussi",
  "system.check.part": "La partie {id} de l'installation est faite",
+ "system.check.all": "Chacune de ses vérifications passe",
  "system.check.fresh": "La marque du nouveau départ est sur cette machine",
  "system.check.probe": "La mesure {id} est saine",
  "system.check.script": "La vérification {name} réussit",

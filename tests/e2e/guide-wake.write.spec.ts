@@ -214,6 +214,10 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await allSteps(page);
   await mindStep.locator('[data-part="change"]').click();
   await pick(mindStep, "local");
+  // First the local model is bound into OpenClaw (the need's bind, as for any mind), then the part mind downloads it.
+  await expect(agree(page, "part-bind-need-mind")).toBeVisible({ timeout: 15_000 });
+  await agree(page, "part-bind-need-mind").click();
+  await proven(page, "part-bind-need-mind", 20_000);
   engineSwitch({ lineMs: 450 });
   await expect(agree(page, "part-mind")).toBeVisible({ timeout: 15_000 });
   await agree(page, "part-mind").click();

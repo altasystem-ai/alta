@@ -26,7 +26,7 @@ import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, typ
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
-import { candidates, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
@@ -1141,6 +1141,19 @@ function proofCheck(field: string, k: Check, say: (rule: string, field: string, 
   if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
   if (k.type === "need" && needs && k.chart === undefined && !needs[String(k.id)]) { say("chart.ref-unknown", field, `${String(k.id)} is not a need of this chart`); return; }
   if (GAME_ONLY_CHECKS.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} describes the game, not the machine: a proof reads the machine`); return; }
+  if (k.type === "all") { say("chart.proof-check", field, "all is the game's: list each proof on its own, the game builds the step"); return; }
+  // An argument "need:<id>" (a part's, a ready or an alive proof): the provider that need is bound to. It names a need
+  // of this chart, and the check is valid with every provider that need may take (a mind for `model.mind`).
+  const refs = own && needs ? checkNeedRefs(k) : [];
+  if (refs.length) {
+    for (const r of refs) {
+      const n = needs![r.need];
+      if (!n) { say("chart.ref-unknown", `${field}.${r.field}`, `need:${r.need} is not a need of this chart`); return; }
+      const wrong = candidates(n).find(p => checkProblems(field, { ...k, [r.field]: p.id }).length);
+      if (wrong) { say("chart.need-kind", `${field}.${r.field}`, `need:${r.need} may be bound to ${wrong.id}, which ${String(k.type)}.${r.field} does not take`); return; }
+    }
+    k = resolveCheckNeeds(k, x => candidates(needs![x])[0]?.id) ?? k;
+  }
   for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : "chart.proof-check", field, x.replace(`${field}: `, ""));
   // chart { id, value | need } on the chart itself: an id of its values or needs.
   if (k.type === "chart" && own && k.id === own.id) {

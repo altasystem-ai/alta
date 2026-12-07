@@ -98,6 +98,11 @@ export class AltaStepChain extends AltaElement {
   show(quest: { id: string; title?: Text }, steps: ChainStep[]) {
     const same = this.external && this._quest?.id === quest.id;
     this.external = true;
+    // A step the page had proven and no longer proves (what it reads changed) is to do again from the start: its body
+    // is made again, so its run is a new one (never the earlier run's "done").
+    const proven = this.shownDone;
+    this.shownDone = new Set(steps.filter(x => x.done).map(x => x.id));
+    if (same) for (const id of proven) if (!this.shownDone.has(id) && this.hosted.has(id)) { this.hosted.get(id)!.stop(); this.hosted.delete(id); }
     if (!same) {
       for (const h of this.hosted.values()) h.stop();
       this.hosted.clear();
@@ -113,6 +118,8 @@ export class AltaStepChain extends AltaElement {
     for (const id of fresh) this.chain.send({ type: "done", id, value: steps.find(x => x.id === id)?.value });
     if (fresh.length && hadFocus) this.focusCurrent();
   }
+  /** The steps the page said were done when it last drew this quest (`show`). */
+  private shownDone = new Set<string>();
   /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
   needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */

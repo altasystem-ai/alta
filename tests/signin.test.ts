@@ -39,7 +39,7 @@ describe("the standard: signin, model, seen, run.args", () => {
       step({ id: "d", run: { do: "llm.signin", args: { mind: "local" } } }),
       step({ id: "e", run: { do: "llm.signin" } }),
       step({ id: "f", run: { do: "runtime.bind", args: { kind: "mind", provider: "claude", force: true } } }),
-      step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "local" } } }),
+      step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "gemini" } } }),
     ]));
     expect(p).toEqual([
       "pack.q/a: signin check needs tool claude, codex, gh, practice (or mind claude or codex), one of them",
@@ -48,7 +48,7 @@ describe("the standard: signin, model, seen, run.args", () => {
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",
       "pack.q/e: run.args of llm.signin: mind is required",
       "pack.q/f: run.args of runtime.bind: unknown argument force",
-      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex",
+      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, local",
     ]);
     expect(runArgsProblems("agent.message", { anything: 1 })).toEqual([]);
   });
