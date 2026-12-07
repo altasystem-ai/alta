@@ -3,7 +3,7 @@
 
     alta-fresh-start plan    [--json]     what a previous install has, what would move, where the backup goes (reads only)
     alta-fresh-start apply   [--json]     stop its services, back up and rename its database, move its folders aside
-    alta-fresh-start check   [--json]     ok when no previous install is active, or once this machine was set aside
+    alta-fresh-start check   [--json]     ok once apply marked this machine (set aside, or found clean)
     alta-fresh-start restore <backup> [--json]   puts a backup back (the undo); <backup> is its folder name or path
 
 Nothing is ever deleted. apply MOVES (a rename on the same disk, never a copy then a delete) the install's folders
@@ -834,8 +834,10 @@ def cmd_check():
         return answer("check", "ok", rule="marker", backup=mk.get("backup"))
     signs = active_install()
     if not signs:
-        R.line("OK", "F1", "no previous install is active")
-        return answer("check", "ok", rule="clean")
+        # A machine that never had an install passes only once apply wrote the marker (it writes nothing else there):
+        # without it, this machine's own new install would later read as a previous one.
+        R.line("DIFF", "F5", "no previous install, but this machine is not marked clean yet: run apply (it only writes the marker)")
+        return answer("check", "drift", rule="unmarked", active=[])
     for s in signs:
         R.line("DIFF", "F1", "previous install: %s" % s)
     return answer("check", "drift", rule="active", active=signs)

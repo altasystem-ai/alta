@@ -204,12 +204,12 @@ next install reuses them. No other file is read in `system.toml`, and no secret 
   `busy` otherwise). After a crash the next apply resumes the backup whose manifest still says `running`. Done, it
   writes the marker `~/.local/state/alta/fresh-start.json` (`{schema, status: "done", at, backup}`). On a clean
   machine apply only writes the marker (and an empty manifest).
-- `check` (the step's proof, also the server check `fresh`): passes when the marker is there and its backup holds a
-  manifest, **or** when no previous install is active: no install LaunchAgent file, no OpenClaw state in
-  `~/.openclaw`, no `~/.config/alta/system.toml`, no part marker in `~/.local/state/alta/steps`. So it passes right
-  after apply and stays passed once the new install recreates `~/.openclaw` (the marker), and a machine that never
-  had an install passes before its install. Files only, no program. An interface runs `apply` even then (it only
-  writes the marker): without the marker, that machine's own new install would later read as a previous one.
+- `check` (the step's proof, also the server check `fresh`): passes only when the marker is there and its backup
+  holds a manifest. So it passes right after apply and stays passed once the new install recreates `~/.openclaw`.
+  Without the marker it is `drift`: rule `active` with what is active (an install LaunchAgent file, OpenClaw state in
+  `~/.openclaw`, `~/.config/alta/system.toml`, a part marker in `~/.local/state/alta/steps`), or rule `unmarked` on a
+  machine that never had an install. That machine runs `apply` too (it only writes the marker): without the marker,
+  its own new install would later read as a previous one. Files only, no program.
 - `restore <backup>` (the undo; the backup's folder name or path): sets aside first, into `<backup>/replaced-<time>/`,
   whatever a newer install made (the same stop, dump and rename, `gbrain_replaced_<time>`, and moves), then moves
   every item back, renames the database back, and `launchctl bootstrap`s the services that ran before. The newer

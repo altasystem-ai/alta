@@ -1,12 +1,14 @@
-// No previous OpenClaw + Alta OS install is active on this machine, or one was set aside by the fresh start
+// This machine went through the fresh start: a previous OpenClaw + Alta OS install was set aside, or none was found
 // (engine/STEPS.md §7, the rule of `alta-fresh-start check`, kept equal by tests/exec-fresh-start.test.ts). Read only,
 // files only, no program run, nothing opened but the marker.
 //
-// Passes when the marker ~/.local/state/alta/fresh-start.json says done and its backup folder holds a manifest.json
-// (it stays passed once a new install recreates ~/.openclaw), or when none of these is found: an install LaunchAgent
-// file (ai.altasystem.*, ai.openclaw.*, com.gbrain.autopilot), OpenClaw state in ~/.openclaw (anything but its `bin`),
-// ~/.config/alta/system.toml, a part marker in ~/.local/state/alta/steps. The result names what is active, never a path
-// of the backup.
+// Passes only when the marker ~/.local/state/alta/fresh-start.json says done and its backup folder holds a
+// manifest.json: written by `setup.fresh-start` after it set an install aside, and also on a machine that never had
+// one (the run then writes only the marker). It stays passed once a new install recreates ~/.openclaw. Without the
+// marker it fails, saying either what is active (an install LaunchAgent file: ai.altasystem.*, ai.openclaw.*,
+// com.gbrain.autopilot; OpenClaw state in ~/.openclaw, anything but its `bin`; ~/.config/alta/system.toml; a part
+// marker in ~/.local/state/alta/steps) or that the machine is clean but not marked yet: unmarked, that machine's own
+// new install would later read as a previous one. The result never names a path of the backup.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -41,6 +43,6 @@ export default async function fresh(_k, env, via = "") {
     return { status: "pass", detail: `the previous install was set aside${at ? ` (${at})` : ""}${via}` };
   }
   const signs = activeInstall(home);
-  if (!signs.length) return { status: "pass", detail: `no previous install is active on this machine${via}` };
+  if (!signs.length) return { status: "fail", detail: `no previous install is active, but this machine is not marked clean yet: the fresh start only writes its marker${via}` };
   return { status: "fail", detail: `a previous install is active: ${signs.slice(0, 4).join(", ")}${signs.length > 4 ? "…" : ""}${via}` };
 }

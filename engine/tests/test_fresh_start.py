@@ -3,7 +3,8 @@
 (launchctl, openclaw, osascript, psql, pg_dump, pg_isready: JSON files in the temporary HOME stand for launchd and
 Postgres). Temp HOME only; ALTA_FRESH_SANDBOX=1 makes the script refuse anything else.
 
-1. a clean machine: plan ok (already clean), check ok, apply only writes the marker.
+1. a clean machine: plan ok (already clean), check drift until apply writes the marker (apply writes only that); an
+   install made afterwards still checks ok.
 2. a previous install: plan lists it and changes nothing (the whole tree is the same after); check drift; apply stops
    the services (app asked to quit, Gateway stopped, every LaunchAgent booted out), dumps and renames the database
    (another database untouched), moves the folders and plists (OpenClaw's bin, other plists and ~/alta_system stay),
@@ -129,12 +130,18 @@ t("clean: plan says already clean (ok, exit 0)", rc == 0 and j.get("status") == 
 t("clean: the answer has the alta.step/1 shape, part fresh-start",
   j.get("schema") == "alta.step/1" and j.get("part") == "fresh-start" and isinstance(j.get("steps"), list) and "kept" in j, j)
 rc, j, _ = fresh(["check"], h)
-t("clean: check ok (rule clean)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "clean", j)
+t("clean: check drift before apply (rule unmarked: the marker is not written yet)",
+  rc == 1 and j.get("status") == "drift" and j.get("rule") == "unmarked" and j.get("active") == [], j)
 rc, j, _ = fresh(["apply"], h)
 mk = os.path.join(h, ".local", "state", "alta", "fresh-start.json")
 t("clean: apply ok, writes only the marker and an empty manifest", rc == 0 and j.get("status") == "ok" and os.path.isfile(mk), j)
 rc, j, _ = fresh(["check"], h)
 t("clean: check ok (rule marker)", j.get("status") == "ok" and j.get("rule") == "marker", j)
+# an install made afterwards, without a second apply: the marker keeps it from reading as a previous install
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+write(os.path.join(h, ".local", "state", "alta", "steps", "machine.json"), '{"status": "ok"}\n')
+rc, j, _ = fresh(["check"], h)
+t("clean, then installed without apply: check stays ok (rule marker)", rc == 0 and j.get("status") == "ok" and j.get("rule") == "marker", j)
 
 # 2. a previous install
 h = home("install")

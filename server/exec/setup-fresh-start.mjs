@@ -5,8 +5,9 @@
 //
 // - The plan card is the engine's `plan` (read only): every service it stops, the brain's database it backs up and
 //   renames aside, every folder and LaunchAgent file it moves, with sizes, the backup folder (~/Alta Backups/<UTC
-//   time>/), what stays untouched, and the undo command. Nothing found: the card says so, and the run only writes
-//   the marker the proof reads.
+//   time>/), what stays untouched, and the undo command. Nothing found: the card says so (no `already`: the step is
+//   not done yet), and the run only writes the marker the proof reads. That run is always made, even on a machine
+//   that never had an install: without the marker, the machine's own new install would later read as a previous one.
 // - apply streams the engine's report (its standard error) line by line into the run's journal; its stage (F1 to F5,
 //   and "n/m" while it moves) is the progress. Lines are cleaned (proc.mjs); the engine prints no secret (it opens no
 //   secret file: ~/.gbrain/config.json and ~/.openclaw/.env are moved, never read).
@@ -107,9 +108,9 @@ export function cardOf(j) {
   };
   const keptText = { en: kept.join("; "), fr: KEPT_FR.join(" ; ") };
   if (j?.status === "ok") {
-    return { ...card, already: t("No previous install on this machine: nothing to move.", "Aucune installation précédente sur cette machine : rien à déplacer."),
-      body: t(`No previous install was found. The run only notes that this machine starts clean. Kept as they are: ${keptText.en}.`,
-        `Aucune installation précédente n'a été trouvée. Le lancement note seulement que cette machine part de zéro. Restent tels quels : ${keptText.fr}.`),
+    return { ...card,
+      body: t(`No previous install was found: nothing to move. The run only notes that this machine starts clean, so a later install is never taken for an old one. Kept as they are: ${keptText.en}.`,
+        `Aucune installation précédente n'a été trouvée : rien à déplacer. Le lancement note seulement que cette machine part de zéro, pour qu'une installation faite ensuite ne soit jamais prise pour une ancienne. Restent tels quels : ${keptText.fr}.`),
       items: [{ name: t("Nothing to move", "Rien à déplacer"), what: t("this machine is already clean", "cette machine est déjà propre"), done: true }],
       writes: ["~/.local/state/alta/fresh-start.json (the note that this machine starts clean)"] };
   }
