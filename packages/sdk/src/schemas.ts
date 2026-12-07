@@ -86,6 +86,9 @@ const QUEST_DEFS: Record<string, Schema> = {
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] } } }),
+          // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
+          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
+            not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
         ],
       })),
       choices: nullable(arr(obj({

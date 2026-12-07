@@ -52,7 +52,7 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (no previous install is
 // active, or it was set aside: engine/STEPS.md §7).
-// Agent Charts: agent {id}, chart {id, version?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
+// Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 
 /** Why a step stays with the player (0.3, required on a manual step). */
@@ -679,6 +679,8 @@ function checkStep(q: QuestDef, s: Step, p: string[], v = 0.3, branchSupport?: S
   if (s.mission && s.kind !== "mission") p.push(`${at}: mission only on a mission step`);
   if (s.os && s.os.some(o => !OSES.includes(o))) p.push(`${at}: unknown os`);
   if (s.host != null && !isHostCond(s.host)) p.push(`${at}: unknown host ${String(s.host)}`);
+  // `saves: "values.<id>"` writes a value of a chart's release: only a step generated from a chart has it (RFC 0003).
+  if (typeof s.saves === "string" && s.saves.startsWith("values.")) p.push(`${at}: saves values.<id> is only on a step generated from a chart; an answer of the game is answers.<key>`);
   if (s.resources != null) for (const x of checkResources(s.resources)) p.push(`${at}: ${x}`);
   for (const c of s.choices ?? []) {
     if (c.host !== undefined && !isHostCond(c.host)) p.push(`${at}: choice ${c.id}: unknown host ${String(c.host)}`);
@@ -762,6 +764,10 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "part" && !(INSTALL_PARTS as readonly unknown[]).includes(c.id)) p.push(`${at}: part check needs id ${INSTALL_PARTS.join(", ")}`);
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
+  // chart { id, value } or chart { id, need }: an answer of the install is in the release record (RFC 0003 §7).
+  if (c.type === "chart" && ((c.value !== undefined && c.need !== undefined)
+    || (c.value !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.value))) || (c.need !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.need)))
+    || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);

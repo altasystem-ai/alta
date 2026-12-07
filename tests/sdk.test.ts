@@ -309,6 +309,9 @@ describe("alta.quests/0.3 in the SDK: inputs, secrets, human, provenBy", () => {
     ["bin check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "bin", name: "Not A Name" } }]), "quests[0].steps[0].check", "check.bin", true],
     ["host check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "host", mode: "cloud" } }]), "quests[0].steps[0].check", "check.host", true],
     ["unknown check type", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "permision", name: "microphone" } }]), "quests[0].steps[0].check.type", "check.type", true],
+    ["chart check with value and need", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "chart", id: "alta-os", value: "name", need: "mind" } }]), "quests[0].steps[0].check", "check.chart", true],
+    ["chart check with value and version", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "chart", id: "alta-os", value: "name", version: ">=0.1.0" } }]), "quests[0].steps[0].check", "check.chart", true],
+    ["a chart value saved by a quest", pack([{ id: "c", kind: "choice", title: L("c"), saves: "values.name", choices: [{ id: "a", label: L("a") }] }]), "quests[0].steps[0].saves", "step.saves", false],
   ];
   for (const [name, doc, field, rule, shape] of cases) it(`refuses ${name}: ${field} [${rule}]${shape ? ", and so does the schema" : ""}`, () => {
     const r = sdk.validate(doc, env);
