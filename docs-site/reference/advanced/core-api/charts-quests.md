@@ -69,6 +69,8 @@ interface ChartQuestsOptions {
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
   carries?: (provider: string) => boolean;
+  /** The runtime the chart is bound to (names it in a generated step; see expandChart). */
+  runtime?: string;
 }
 ```
 

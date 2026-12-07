@@ -146,17 +146,17 @@ ok   examples/signin/practice.fragment.json (quests)
 1 checked, 0 errors, 0 warnings
 ```
 
-## Ensuite, branche OpenClaw sur l'esprit {#connect}
+## Ensuite, branche le moteur sur l'esprit {#connect}
 
-Être connecté à Claude ou à ChatGPT ne suffit pas pour qu'OpenClaw pense avec. Ajoute une étape avec `setup.claude-signin` (ou `setup.openai-signin`), prouvée par une vérification `model` :
+Être connecté à Claude ou à ChatGPT ne suffit pas pour que le moteur (OpenClaw, aujourd'hui) pense avec. Ajoute une étape avec `runtime.bind`, le `bind` du moteur, avec `kind: "mind"` et le fournisseur (`claude` ou `codex`), prouvée par une vérification `model`. Un chart n'en a pas besoin : un besoin d'esprit relié à Claude ou ChatGPT génère cette étape lui-même.
 
 ```json [quests.json]
 {
   "id": "connect",
   "kind": "action",
-  "title": { "en": "Connect OpenClaw to ChatGPT", "fr": "Branche OpenClaw sur ChatGPT" },
+  "title": { "en": "Let it think with your ChatGPT subscription", "fr": "Fais-le penser avec ton abonnement ChatGPT" },
   "host": "local",
-  "run": { "do": "setup.openai-signin", "args": {} },
+  "run": { "do": "runtime.bind", "args": { "kind": "mind", "provider": "codex" } },
   "check": { "type": "model", "mind": "codex" }
 }
 ```

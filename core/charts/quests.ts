@@ -39,7 +39,7 @@ export const GAME_RENDERING = [
   { chart: "requires", game: "talent tree", how: "a check step per chart required: the tree shows what unlocks what" },
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
-  { chart: "need", game: "a line on the consent step, then sign-in steps", how: "which provider each need is bound to (\"will think with your Claude subscription · change\"), then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser" },
+  { chart: "need", game: "a line on the consent step, then sign-in steps", how: "which provider each need is bound to (\"will think with your Claude subscription · change\"), then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to your Claude subscription\", the runtime named by its manifest title)" },
 ] as const;
 
 type T2 = { en: string; fr: string };
@@ -158,13 +158,15 @@ export interface ChartQuestsOptions {
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
   carries?: (provider: string) => boolean;
+  /** The runtime the chart is bound to (names it in a generated step; see expandChart). */
+  runtime?: string;
 }
 
 /** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */
 export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
   const branch = o.branch ?? "core";
   const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
-  const c = expandChart(chart, bindings, { carries: o.carries });
+  const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   const chosen = withBindings(withDefaults(c.values as never, o.values ?? {}), bindings);
   const installed = o.installed ?? {};
   const title = c.title as T2;

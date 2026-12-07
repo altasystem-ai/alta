@@ -207,7 +207,8 @@ describe("needs in the game's terms", () => {
       if (v.input) expect(v.input.label.fr, k).toBeTruthy();
       if (v.text) expect(v.text.fr, k).toBeTruthy();
     }
-    expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "codex" }).then).toEqual({ do: "setup.openai-signin", args: {} });
+    expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "codex" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "codex" } });
+    expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "claude" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "claude" } });
     expect(mapNeed({ key: "something_new", question: "a new question" })).toEqual({ key: "something_new", question: "a new question", known: false });
   });
   it("a line of the engine is cleaned: control characters out, a credential-like line dropped, the secret hidden", () => {

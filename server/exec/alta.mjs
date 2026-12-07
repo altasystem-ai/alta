@@ -178,7 +178,8 @@ export const NEEDS = {
     label: t("Your Telegram group id (-100…), or skip", "L'identifiant de ton groupe Telegram (-100…), ou skip"),
     hint: t("A group with topics turned on, where your bot is an admin. Type skip to go on without Telegram.", "Un groupe avec les sujets activés, où ton bot est admin. Tape skip pour continuer sans Telegram.") } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Sign in to Claude first.", "Connecte-toi d'abord à Claude.") },
-  openclaw_onboard: { then: { do: "setup.claude-signin", args: {} }, text: t("Connect OpenClaw to your mind first.", "Branche d'abord OpenClaw sur ton esprit.") },
+  // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
+  openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Connect its mind first.", "Branche d'abord son esprit.") },
   ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Install Ollama first.", "Installe d'abord Ollama.") },
   // Secrets: a `secret` field of the card; the value goes with the agreement, then to the engine on its standard input.
   telegram_bot_token: { arg: "telegram_token", secret: true, input: { id: "telegram-token", kind: "secret",
@@ -206,7 +207,7 @@ export function mapNeed(n, { model } = {}) {
   if (!known) return { key, question, known: false };
   const out = { key, question, known: true };
   if (known.input) Object.assign(out, { arg: known.arg, input: known.input, ...(known.secret ? { secret: true } : {}) });
-  if (known.then) out.then = key === "openclaw_onboard" && model === "codex" ? { do: "setup.openai-signin", args: {} } : known.then;
+  if (known.then) out.then = key === "openclaw_onboard" && model === "codex" ? { do: "runtime.bind", args: { kind: "mind", provider: "codex" } } : known.then;
   if (known.human) out.human = known.human;
   if (known.retry) out.retry = true;
   if (known.text) out.text = known.text;

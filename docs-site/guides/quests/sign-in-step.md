@@ -146,17 +146,17 @@ ok   examples/signin/practice.fragment.json (quests)
 1 checked, 0 errors, 0 warnings
 ```
 
-## Then point OpenClaw at the mind {#connect}
+## Then point the runtime at the mind {#connect}
 
-Signing in to Claude or ChatGPT is not enough for OpenClaw to think with it. Add a step with `setup.claude-signin` (or `setup.openai-signin`), proven by a `model` check:
+Signing in to Claude or ChatGPT is not enough for the runtime (OpenClaw, today) to think with it. Add a step with `runtime.bind`, the runtime's own `bind`, with `kind: "mind"` and the provider (`claude` or `codex`), proven by a `model` check. A chart needs none of this: a mind need bound to Claude or ChatGPT generates this step itself.
 
 ```json [quests.json]
 {
   "id": "connect",
   "kind": "action",
-  "title": { "en": "Connect OpenClaw to ChatGPT", "fr": "Branche OpenClaw sur ChatGPT" },
+  "title": { "en": "Let it think with your ChatGPT subscription", "fr": "Fais-le penser avec ton abonnement ChatGPT" },
   "host": "local",
-  "run": { "do": "setup.openai-signin", "args": {} },
+  "run": { "do": "runtime.bind", "args": { "kind": "mind", "provider": "codex" } },
   "check": { "type": "model", "mind": "codex" }
 }
 ```

@@ -13,7 +13,7 @@
 //   agent.remove      agent.archive                              exec/agent-chart.mjs
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
-//                     setup.claude-signin | .openai-signin       exec/mind-signin.mjs (kind "mind")
+//                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
 //   repair            runtime.recover                            exec/recover.mjs
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
@@ -35,7 +35,7 @@ import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import configSet from "./exec/config-set.mjs";
 import daemonName from "./exec/daemon-name.mjs";
-import mindSignin, { MINDS } from "./exec/mind-signin.mjs";
+import mindBind from "./exec/mind-bind.mjs";
 import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
 import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
@@ -64,7 +64,7 @@ const EXECUTORS = {
   "skill.install": skillInstall, "setup.daemon-name": daemonName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
   "channel.connect": channelConnect, "channel.pair-approve": channelPair,
-  "setup.claude-signin": mindSignin.byId["setup.claude-signin"], "setup.openai-signin": mindSignin.byId["setup.openai-signin"],
+  "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read,
 };
@@ -155,8 +155,8 @@ const verbs = {
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
-  bind: verb(["channel.connect", "channel.pair-approve", "setup.claude-signin", "setup.openai-signin"], i =>
-    i.kind === "mind" ? (MINDS[i.provider] ? [MINDS[i.provider], {}] : null)
+  bind: verb(["channel.connect", "channel.pair-approve", "runtime.bind"], i =>
+    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
       : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text }]),
