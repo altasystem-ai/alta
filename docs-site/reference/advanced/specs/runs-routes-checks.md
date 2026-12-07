@@ -49,6 +49,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 |---|---|---|
 | `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
 | `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
+| `runtime.bind` | `pause`, `connect`, `restart` (the first and last say the bound runtime's name) | the adapter's own steps: its service stopped, the provider's sign-in, its service started again |
 | `setup.alta-apply` | per part: machine `settings`, `tools`, `apps`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `agent`, `test`, `telegram` (when `channel` is `telegram`), `onepassword`, `voice`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of [`server/exec/alta.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/alta.mjs): the sub-steps of each phase); a download's percentage inside a phase (the local model waited for in R7) |
 | `workflow.install` | the modules part's | as `setup.alta-apply` |
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |

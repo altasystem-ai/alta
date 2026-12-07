@@ -131,3 +131,10 @@ export const VOICE_PHASES: readonly TablePhase[] = [
   phase("archive", "Your current voice, set aside", "Ta voix actuelle, mise de côté", 1),
   phase("make", "The new voice", "La nouvelle voix", 6),
 ];
+
+/** A provider bound into the runtime (runtime.bind): the runtime's service paused, the sign-in, the service started again. */
+export const BIND_PHASES: readonly TablePhase[] = [
+  ofRuntime("pause", n => t(`${n.en}, paused`, `${n.fr}, en pause`), "Your agents' program, paused", "Le programme de tes agents, en pause", 1),
+  phase("connect", "Connecting your account", "Connexion de ton compte", 4),
+  ofRuntime("restart", n => t(`${n.en}, started again`, `${n.fr}, relancé`), "Your agents' program, started again", "Le programme de tes agents, relancé", 1),
+];

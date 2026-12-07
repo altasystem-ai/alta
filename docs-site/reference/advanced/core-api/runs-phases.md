@@ -100,3 +100,11 @@ The current voice archived (for the undo), then `local-voice` makes the new one.
 ```ts
 const VOICE_PHASES: readonly TablePhase[]
 ```
+
+### `BIND_PHASES` <Badge type="info" text="const" />
+
+A provider bound into the runtime (runtime.bind): the runtime's service paused, the sign-in, the service started again.
+
+```ts
+const BIND_PHASES: readonly TablePhase[]
+```
