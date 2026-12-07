@@ -1,11 +1,15 @@
-// The machine's name (RFC 0004 §8): `target` in ~/.config/alta/system.toml, written by the installer (alta-bootstrap
-// O4), read by the server. Temporary homes only.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+// The machine's name (RFC 0004 §8): `target` in ~/.config/alta/system.toml, written by the server when it is absent
+// (ensureTarget, at its start and at a guard round), read by the server. Temporary homes and the sandbox only.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
 
-const { TARGET_RE, parseTarget, readTarget, targetProblem } = await import("../server/lib/target.mjs" as any);
+process.env.WORLD_SANDBOX = "1";
+const { TARGET_RE, ensureTarget, newTarget, onlyTarget, parseTarget, readTarget, targetProblem, withTarget } = await import("../server/lib/target.mjs" as any);
+const toml = (home: string) => join(home, ".config/alta/system.toml");
+const NAME = /^target = "m-[a-z0-9]{6}"$/m;
 
 function homeWith(toml: string | null) {
   const home = mkdtempSync(join(tmpdir(), "world-target-"));
@@ -46,4 +50,86 @@ describe("the machine's name", () => {
     expect(readTarget(homeWith('target = "Mac Mini"\n'))).toEqual({ target: null, problem: expect.stringMatching(/not a machine name/) });
     expect(readTarget(homeWith("target = 'm-abc'\n"))).toEqual({ target: null, problem: expect.stringMatching(/double quotes/) });
   });
+});
+
+describe("the server names the machine when it has no name", () => {
+  it("draws m- and six random lower-case letters or digits, of the grammar", () => {
+    const names = new Set(Array.from({ length: 200 }, () => newTarget()));
+    expect(names.size).toBeGreaterThan(190);
+    for (const n of names) { expect(n).toMatch(/^m-[a-z0-9]{6}$/); expect(targetProblem(n)).toBeNull(); }
+  });
+
+  it("no system.toml: creates it (folder 700, file 600) with only the name, which is no install", () => {
+    const home = homeWith(null);
+    const r = ensureTarget({ home, demo: false });
+    expect(r).toMatchObject({ wrote: true, problem: null, target: expect.stringMatching(/^m-[a-z0-9]{6}$/) });
+    const text = readFileSync(toml(home), "utf8");
+    expect(text).toMatch(NAME);
+    expect(onlyTarget(text)).toBe(true);
+    expect(statSync(toml(home)).mode & 0o777).toBe(0o600);
+    expect(statSync(join(home, ".config/alta")).mode & 0o777).toBe(0o700);
+    expect(readdirSync(join(home, ".config/alta"))).toEqual(["system.toml"]);
+  });
+
+  it("a system.toml with other keys and tables: the name is added before the first table, the rest kept", () => {
+    const old = '# kept\nschema = 1\nowner = "me"\nrepair = "ask"\n\n[agents.main]\nemoji = "x"\ntarget = "m-intable"\n';
+    const home = homeWith(old);
+    const r = ensureTarget({ home, demo: false });
+    const text = readFileSync(toml(home), "utf8");
+    expect(r.wrote).toBe(true);
+    expect(text).toBe(old.replace("[agents.main]", `target = "${r.target}"\n[agents.main]`));
+    expect(statSync(toml(home)).mode & 0o777).toBe(0o600);
+    expect(onlyTarget(text)).toBe(false);
+    expect(withTarget('owner = "me"', "m-abc123")).toBe('owner = "me"\ntarget = "m-abc123"\n');
+  });
+
+  it("a name that is there is never rewritten: valid, renamed, or not a name (then said, and kept)", () => {
+    for (const [text, target] of [['owner = "me"\ntarget = "m-4f9q2z"\n', "m-4f9q2z"], ['target = "studio-mac"\n', "studio-mac"]]) {
+      const home = homeWith(text);
+      expect(ensureTarget({ home, demo: false })).toEqual({ target, problem: null, wrote: false });
+      expect(readFileSync(toml(home), "utf8")).toBe(text);
+    }
+    for (const bad of ['target = "Mac Mini"\n', 'target = "local"\n', "target = 7\n", "target = 'm-abc123'\n"]) {
+      const home = homeWith(bad);
+      expect(ensureTarget({ home, demo: false })).toMatchObject({ target: null, wrote: false, problem: expect.stringMatching(/target in system\.toml/) });
+      expect(readFileSync(toml(home), "utf8")).toBe(bad);
+    }
+  });
+
+  it("writes nothing in demo, outside a temporary home under the sandbox, or where system.toml cannot be read", () => {
+    const home = homeWith(null);
+    expect(ensureTarget({ home, demo: true })).toMatchObject({ target: null, wrote: false });
+    expect(existsSync(join(home, ".config"))).toBe(false);
+    const notTemp = join(ROOT, "tests", "fixtures", "no-such-home");
+    expect(ensureTarget({ home: notTemp, demo: false })).toMatchObject({ target: null, wrote: false });
+    expect(existsSync(notTemp)).toBe(false);
+    const folder = homeWith(null);
+    mkdirSync(toml(folder), { recursive: true });
+    expect(ensureTarget({ home: folder, demo: false })).toMatchObject({ target: null, wrote: false });
+  });
+
+  it("a system.toml with only the name is no install for the fresh start", async () => {
+    const { activeInstall } = await import("../server/checks/fresh.mjs" as any);
+    expect(activeInstall(homeWith('# the name\ntarget = "m-abc123"\n'))).toEqual([]);
+    expect(activeInstall(homeWith('owner = "me"\ntarget = "m-abc123"\n'))).toEqual(["~/.config/alta/system.toml"]);
+  });
+});
+
+describe("the server at its start", () => {
+  const running: Running[] = [];
+  afterAll(() => { for (const s of running) s.stop(); });
+
+  it("names a machine that has none, and says so", async () => {
+    const env = sandboxEnv();
+    const s = await launchServer([], { env }); running.push(s);
+    const text = readFileSync(toml(env.WORLD_HOME), "utf8");
+    expect(text).toMatch(NAME);
+    expect(s.out()).toContain(`This machine is named ${parseTarget(text)}`);
+  }, 20000);
+
+  it("in --demo, writes nothing", async () => {
+    const env = sandboxEnv();
+    const s = await launchServer(["--demo"], { env }); running.push(s);
+    expect(existsSync(toml(env.WORLD_HOME))).toBe(false);
+  }, 20000);
 });
