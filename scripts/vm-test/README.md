@@ -40,7 +40,7 @@ Playwright tests use fakes; this one is the only test that meets the real progra
    and saves it in your Mac's keychain (service `alta-test-claude-token`). It never goes in a file, the repository or
    the chat. Each person uses their own account: run it once on your Mac. The token lasts a year; run the script again
    when Claude says it expired.
-5. `npm ci` in the repository (Playwright's Chromium comes with it: `npx playwright install chromium` if missing).
+5. `npm ci` in the repository, and Google Chrome (Playwright drives it, as `npm run e2e` does; `PW_CHANNEL` for another).
 
 ## A run
 

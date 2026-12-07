@@ -31,8 +31,9 @@ const tunnel = spawn(SSH, [VM, "-N", "-L", `${port}:127.0.0.1:${port}`], { stdio
 process.on("exit", () => tunnel.kill());
 await new Promise(r => setTimeout(r, 2500));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" }); // as playwright.config.ts
 const page = await browser.newPage({ viewport: { width: 1400, height: 880 } });
+page.setDefaultTimeout(3000); // a missing element is read as absent at once, not after 30 s
 const errors = [];
 page.on("pageerror", e => errors.push(String(e)));
 let shots = 0;
@@ -56,7 +57,7 @@ while (!done) {
   const quest = await page.locator("#rail h2").first().textContent().catch(() => "");
   const say = await page.locator("#gSay").getAttribute("data-full").catch(() => "");
   const key = `${quest}|${step}|${say}|${await cur.getAttribute("data-state").catch(() => "")}|${await page.locator("alta-run-progress [data-part=line]").first().textContent().catch(() => "")}`;
-  if (key !== lastKey) { lastKey = key; lastMove = Date.now(); log("now:", quest, "·", step ?? "-", "·", (say ?? "").slice(0, 80)); }
+  if (key !== lastKey) { lastKey = key; lastMove = Date.now(); log("now:", quest, "·", step ?? "-", "·", (say ?? "").slice(0, 80)); await shot(`now-${step ?? "guide"}`); }
   else if (Date.now() - lastMove > STALL_MS) { log("STALLED", key); await shot("stalled"); process.exitCode = 2; break; }
 
   if (step) {

@@ -40,6 +40,7 @@ import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
 import { watchAskpass } from "../lib/sysdialog.mjs";
 import { startJob } from "../lib/jobs.mjs";
+import { milestones } from "../runs/milestones.mjs";
 
 export const ASKPASS = join(dirname(fileURLToPath(import.meta.url)), "askpass.sh");
 const PROGRAMS = ["brew", "git", "python3.13", "node"];
@@ -83,18 +84,11 @@ const failure = lines => {
  * How far the install is, from its own lines (5 minutes to an hour, three steps): the installer prints no
  * percentage, so each known milestone moves the bar, and each package installed by Homebrew a little more.
  */
-const MILESTONES = [
+const milestone = milestones([
   [/==> \[01\]/, 2], [/Disk: .* free/, 4], [/Command Line Tools/i, 8], [/softwareupdate|Installing Command Line Tools/i, 10],
   [/==> \[02\]/, 30], [/Downloading and installing Homebrew|Installing Homebrew/i, 32], [/Homebrew already installed|Installation successful/, 45],
   [/PATH block written/, 48], [/\bok\s+git\b/, 60], [/\bok\s+python@3\.13\b/, 72], [/\bok\s+node\b/, 86], [/==> \[03\]/, 90],
-];
-function milestone(line, run) {
-  let at;
-  for (const [rx, pct] of MILESTONES) if (rx.test(line)) at = Math.max(at ?? 0, pct);
-  // Homebrew pouring a package (a dependency of git, python or node): a small step, never past the next milestone.
-  if (at === undefined && /Pouring|Bottle .*\(|Fetching/.test(line) && (run.percent ?? 0) >= 45 && (run.percent ?? 0) < 88) at = Math.min(88, (run.percent ?? 0) + 0.5);
-  return at;
-}
+], { match: /Pouring|Bottle .*\(|Fetching/, from: 45, to: 88, step: 0.5 }); // a package Homebrew installs: a small step
 
 export default {
   id: "setup.base",
@@ -155,8 +149,7 @@ export default {
         run.lines.push(l); if (run.lines.length > 400) run.lines.shift();
         // Never a silent wait: every line of the installer moves the bar (by milestone) and is the run's current line.
         const plain = l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim();
-        const now = milestone(plain, run);
-        if (now !== undefined) run.percent = Math.max(run.percent ?? 0, now);
+        run.percent = milestone(plain, run.percent) ?? run.percent;
         progress(run.percent ?? 1, plain.slice(0, 120));
         process.stdout.write(`[base] ${l}\n`); // the app's log (its own log is ~/Library/Logs/alta-os-install-*.log)
         const step = /==> \[(\d+)\] (.+?)\s+\(/.exec(l);
