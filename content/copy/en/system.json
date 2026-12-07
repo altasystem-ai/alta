@@ -52,6 +52,7 @@
  "system.check.backup.restored": "A backup exists and its restore test passed",
  "system.check.backup.age.restored": "A backup younger than {maxAgeHours} h exists and its restore test passed",
  "system.check.part": "The install part {id} is done",
+ "system.check.all": "Each of its checks passes",
  "system.check.fresh": "The fresh start's marker is on this machine",
  "system.check.probe": "The measure {id} is healthy",
  "system.check.script": "The check {name} passes",
