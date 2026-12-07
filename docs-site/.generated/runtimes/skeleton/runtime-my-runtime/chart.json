@@ -9,8 +9,8 @@
     "fr": "My Runtime"
   },
   "summary": {
-    "en": "The runtime your agents run on: My Runtime, installed on this machine and kept alive.",
-    "fr": "Le runtime sur lequel tournent tes agents : My Runtime, installé sur cette machine et maintenu en vie."
+    "en": "The runtime the agents run on: My Runtime, installed on this machine and kept alive.",
+    "fr": "Le runtime sur lequel tournent les agents : My Runtime, installé sur cette machine et maintenu en vie."
   },
   "author": "Alta",
   "license": "Apache-2.0",

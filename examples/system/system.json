@@ -16,7 +16,7 @@
           "kind": "agent",
           "id": "mac-mini/morning-brief/agent/brief",
           "title": { "en": "Brief", "fr": "Brief" },
-          "summary": { "en": "Writes your morning brief from your calendar and inbox.", "fr": "Écrit ton brief du matin à partir de ton agenda et de ta boîte mail." },
+          "summary": { "en": "Writes the morning brief from the calendar and the inbox.", "fr": "Écrit le brief du matin à partir de l'agenda et de la boîte mail." },
           "sync": "synced",
           "health": "healthy",
           "since": "2026-12-01T08:00:00Z",

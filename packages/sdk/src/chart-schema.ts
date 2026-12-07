@@ -49,7 +49,7 @@ const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
 }, ["id", "name"]));
 
 export const CHART_DEFS: Record<string, Schema> = {
-  text2: d("A text in English and French.", { type: "object", properties: { en: d("The English text.", { type: "string", minLength: 1 }), fr: d("The French text.", { type: "string", minLength: 1 }) }, required: ["en", "fr"] }),
+  text2: d("A text in English and French. It addresses nobody: no tu or vous in French, no you or your in English when an impersonal form exists (chart.texts-address).", { type: "object", properties: { en: d("The English text.", { type: "string", minLength: 1 }), fr: d("The French text.", { type: "string", minLength: 1 }) }, required: ["en", "fr"] }),
   check: d("A read-only check of the closed list, such as { \"type\": \"bin\", \"name\": \"ffmpeg\" }.", { type: "object", properties: { type: d("The check type.", str()) }, required: ["type"] }),
   when: d("A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is`.", { anyOf: [
     obj({
