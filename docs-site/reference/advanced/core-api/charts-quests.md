@@ -83,6 +83,12 @@ interface ChartQuestsOptions {
   runtime?: string;
   /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
   sources?: ValueSources;
+  /**
+   * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
+   * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
+   * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
+   */
+  change?: "words" | "control";
 }
 ```
 
@@ -101,7 +107,7 @@ table. Answered with no question, it shows the binding and "change" when there i
 preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
 
 ```ts
-function needStep(chartId: string, b: Binding): Step | undefined
+function needStep(chartId: string, b: Binding, words = true): Step | undefined
 ```
 
 ### `valueStep` <Badge type="info" text="function" />
@@ -111,7 +117,7 @@ and one input; the answer goes to the release (`saves: "values.<id>"`), proven b
 the answer already there (the release's, or what `from` fills): the step then shows it with "change".
 
 ```ts
-function valueStep(chartId: string, id: string, v: Value, given?: unknown): Step
+function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true): Step
 ```
 
 ### `FromSelector` <Badge type="info" text="type" />

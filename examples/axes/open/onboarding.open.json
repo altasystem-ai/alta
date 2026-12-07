@@ -21,13 +21,10 @@
       "quest": "core.wake",
       "say": { "en": "core.wake: identity, model, sign-in. Each step shows the check it runs.", "fr": "core.wake : identité, modèle, connexion. Chaque étape montre la vérification qu'elle lance." },
       "steps": {
-        "name": {
-          "say": { "en": "Writes IDENTITY.md through the agent; check: identity.", "fr": "Écrit IDENTITY.md par l'agent ; vérification : identity." },
-          "sayDone": { "en": "IDENTITY.md now says {name}.", "fr": "IDENTITY.md indique maintenant {name}." },
-          "input": { "saves": "answers.wake.name", "placeholder": { "en": "Agent name", "fr": "Nom de l'agent" } }
-        },
-        "signin-claude": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } },
-        "signin-codex": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } }
+        "value-name": { "say": { "en": "Writes IDENTITY.md through the agent; check: identity.", "fr": "Écrit IDENTITY.md par l'agent ; vérification : identity." } },
+        "part-main": { "sayDone": { "en": "IDENTITY.md now says {name}.", "fr": "IDENTITY.md indique maintenant {name}." } },
+        "signin-need-claude": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } },
+        "signin-need-codex": { "say": { "en": "Runs the provider's CLI sign-in; the token stays on this machine.", "fr": "Lance la connexion du fournisseur en CLI ; le jeton reste sur cette machine." } }
       },
       "done": { "en": "All checks green.", "fr": "Toutes les vérifications sont vertes." },
       "track": "core.backup"

@@ -40,8 +40,10 @@ for (const lang of LANGS) {
           for (const uid of ["core.get", "core.install", "core.launch"]) expect(await status(uid)).not.toBe("done");
         }
         expect(await W(page, "w.save.tracked[0]")).toBe(mode === "local" ? "core.voice" : "core.mail");
-        // The local mind needs a bigger world than a free trial: greyed there, with its reason, and only there.
-        expect(played.off).toEqual(mode === "hosted-free" ? ["local"] : []);
+        // The demo state writes no release (no install right): the chart's steps (consent, the mind, the name) step
+        // aside with their reason, so no choice is offered here. The local mind greyed on a free trial is played on the
+        // write server (guide-wake.write.spec.ts) and in tests/ui-choice.test.ts.
+        expect(played.off).toEqual([]);
 
         const shown = [...played.lines, ...played.card].join("\n");
         expect(wordingHits(shown, mode)).toEqual([]);

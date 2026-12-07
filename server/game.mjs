@@ -75,11 +75,18 @@ export function mergeFragments(g, list) {
 const skills = skillLister();
 let checkCache = { at: 0, key: "", value: null };
 let freshAt = 0;
+/** Bumped by each freshen: checks that started before it are not kept (they may have read the state before a write). */
+let checkGen = 0;
 /**
- * "Check again": the next game() runs every check now (at most once every 2 s), and the runtime is asked again (the
- * answers its checks share within a round are dropped: a proof right after a run must not read the state before it).
+ * "Check again": the next game() runs every check now (at most once every 2 s, always after a write of this server),
+ * and the runtime is asked again (the answers its checks share within a round are dropped: a proof right after a run
+ * must not read the state before it).
  */
-export function freshen() { if (Date.now() - freshAt > 2000) { freshAt = Date.now(); checkCache.at = 0; forgetModels(); forgetChannels(); forgetNodes(); } }
+export function freshen(written = false) {
+  // Right after a write of this server (a release, an answer), always: the next proof must read it, even within 2 s.
+  if (!written && Date.now() - freshAt <= 2000) return;
+  freshAt = Date.now(); checkGen++; checkCache.at = 0; forgetModels(); forgetChannels(); forgetNodes();
+}
 
 /**
  * The game's quests as this server serves them: the game file (or its snapshot), the quest fragments and the installed
@@ -103,7 +110,9 @@ export async function quests() {
   const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
-  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO }));
+  // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
+  // value steps it plays write the release, and the steps it serves next read it back.
+  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install }));
   return { w, g, gameSource, frags, charts };
 }
 
@@ -118,8 +127,9 @@ export async function game() {
       seen.set(k, st.check);
     }
     const env = { home: HOME, map: w.map, bridges, skills };
+    const gen = checkGen;
     const entries = await Promise.all([...seen].map(async ([k, c]) => [k, await runCheck(c, env)]));
-    checkCache = { at: Date.now(), key, value: Object.fromEntries(entries) };
+    checkCache = { at: gen === checkGen ? Date.now() : 0, key, value: Object.fromEntries(entries) };
   }
   const host = describeHost();
   // Lot Q2: probes and tasks for the generated quests, with the results of the checks they use.

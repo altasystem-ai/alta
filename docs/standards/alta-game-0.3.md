@@ -161,6 +161,11 @@ file and the schemas do not list it. A chart that
 a `from` quest names is installed by those quests: the game adds no generated install quest
 (`<branch>.<chart>.install`) for it.
 
+A generated `choice` step that carries a server check (`consent` with `chart { id }`, `need-<id>` with
+`chart { id, need }`, a choice `value-<id>` with `chart { id, value }`) is done when that check passes, not when an
+answer is in the save: its answer is the release's. The served step says it: a need answered lists the provider it
+goes with first and recommends none; a typed value's field carries the answer as its `default`.
+
 ```json
 { "id": "wake", "uid": "core.wake", "act": 1, "giver": "daemon", "main": true, "reward": { "xp": 60 },
   "title": { "en": "Wake it up", "fr": "Réveille-le" },

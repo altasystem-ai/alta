@@ -71,61 +71,40 @@
             "en": "First the film, to understand who I am. You can skip it."
           }
         },
-        "name": {
+        "value-name": {
           "say": {
             "fr": "Comment veux-tu m'appeler ?",
             "en": "What do you want to call me?"
-          },
+          }
+        },
+        "part-main": {
           "sayDone": {
             "fr": "{name}. C'est mon nom, je le garde.",
             "en": "{name}. That's my name, I'll keep it."
-          },
-          "input": {
-            "saves": "answers.wake.name",
-            "placeholder": {
-              "fr": "Un prénom",
-              "en": "A name"
-            },
-            "ask": {
-              "fr": "Je t'appelle {value}. Mets ce nom dans ton IDENTITY.md (champ Name) et dis-moi quand c'est fait.",
-              "en": "I'm calling you {value}. Put this name in your IDENTITY.md (Name field) and tell me when it's done."
-            }
           }
         },
-        "mind": {
+        "need-mind": {
           "say": {
             "fr": "Mon esprit, c'est le modèle qui pense pour moi. Le plus simple : ton abonnement Claude ou ChatGPT, si tu en as un.",
             "en": "My mind is the model that thinks for me. The simplest: your Claude or ChatGPT subscription, if you have one."
           }
         },
-        "signin-claude": {
+        "signin-need-claude": {
           "say": {
             "fr": "Connecte-toi à Claude avec ton propre compte.",
             "en": "Sign in to Claude with your own account."
           }
         },
-        "connect-claude": {
+        "part-bind-need-mind": {
           "say": {
             "fr": "Dernière chose : dis à OpenClaw de penser avec Claude. Une fenêtre, une commande, et c'est branché.",
             "en": "Last thing: tell OpenClaw to think with Claude. One window, one command, and it's connected."
           }
         },
-        "signin-codex": {
+        "signin-need-codex": {
           "say": {
             "fr": "Connecte-toi à ChatGPT avec ton propre compte.",
             "en": "Sign in to ChatGPT with your own account."
-          }
-        },
-        "connect-codex": {
-          "say": {
-            "fr": "Dernière chose : dis à OpenClaw de penser avec ChatGPT. Une fenêtre, une commande, et c'est branché.",
-            "en": "Last thing: tell OpenClaw to think with ChatGPT. One window, one command, and it's connected."
-          }
-        },
-        "local-model": {
-          "say": {
-            "fr": "Dernière chose : choisis un modèle local dans OpenClaw. Tout reste chez toi.",
-            "en": "Last thing: pick a local model in OpenClaw. Everything stays with you."
           }
         }
       },

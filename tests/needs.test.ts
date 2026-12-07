@@ -347,18 +347,19 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     expect(local.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
     const claude = PROVIDERS.find(p => p.id === "claude")!.signins[0];
     expect(claude.args.hosts).toBe("claude.ai,claude.com,platform.claude.com");
-    const game = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
-    const wake = game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.wake");
-    const step = (id: string) => wake.steps.find((s: any) => s.id === id);
-    expect(step("mind").choices.find((c: any) => c.id === "local").resources).toEqual(local.resources);
-    expect(step("local-model").resources).toEqual(local.resources);
+    // core.wake renders alta-os (RFC 0003 §4): its steps are the chart's, built from the same provider rows.
+    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     for (const p of PROVIDERS.filter(p => p.kind === "mind" && p.signins.length)) {
-      expect(step(`signin-${p.id}`).run).toEqual({ do: p.signins[0].use, args: p.signins[0].args });
-      expect(step(`connect-${p.id}`).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: p.id } });
-      expect(step(`connect-${p.id}`).check).toEqual({ type: "model", mind: p.id });
+      const steps = chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind: p.id } } }).quests[0].steps;
+      const step = (id: string) => steps.find(s => s.id === id)!;
+      expect(step("need-mind").choices!.find(c => c.id === "local")!.resources).toEqual(local.resources);
+      expect(step(`signin-need-${p.id}`).run).toEqual({ do: p.signins[0].use, args: p.signins[0].args });
+      expect(step("part-bind-need-mind").run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: p.id } });
+      expect(step("part-bind-need-mind").check).toEqual({ type: "model", mind: p.id });
     }
-    // The agents part takes the bound channel: never "none" written in the quest.
+    // The agents part takes the bound channel: never "none" written in a quest.
+    const game = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
     const settle = game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.settle");
-    expect(settle.steps.find((s: any) => s.id === "agents").run.args.channel).toBeUndefined();
+    expect(settle.steps.every((s: any) => s.run === undefined)).toBe(true);
   });
 });

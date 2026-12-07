@@ -6,11 +6,15 @@ import { describe, expect, it } from "vitest";
 import { beatsFor, type Onboarding } from "../core/onboarding/onboarding";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { evaluate, levelOf, upgradeGame, type Game } from "../core/quests/standard";
+import { expandFrom } from "../core/quests/from";
+import type { Chart } from "../core/charts/chart";
 import { NUMBERS, PRESSURE, wordingHits, type Mode } from "./helpers/wording";
 
 const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const game = upgradeGame(json("content/branches.json")) as Game;
+/** The game as a server on that host serves it: core.wake and core.settle render alta-os (RFC 0003 §4). */
+const served = (h: Host) => expandFrom(game, id => (id === "alta-os" ? { chart: json("engine/chart.json") as Chart, options: { host: h } } : undefined));
 const MODES: Mode[] = ["local", "hosted-free", "hosted-paid"];
 const host = (m: Mode) => REF_HOSTS[m] as Host;
 const LOCAL_DOOR = ["core.get", "core.install", "core.launch"];
@@ -41,14 +45,15 @@ describe("the two doors of the real game", () => {
     expect(new Set(xp.map(x => levelOf(x).level)).size, String(xp)).toBe(1);
     expect(levelOf(xp[0]).level).toBeGreaterThan(1);
   });
-  it("the LLM choices: Claude and Codex first, Claude alone recommended, local greyed in a free world with its reason", () => {
-    const mind = view(evaluate(ctx("local")), "core.wake").quest.steps.find(s => s.id === "mind")!;
+  it("the LLM choices: Claude and Codex first, Claude alone recommended, the local model with what it needs of the machine", () => {
+    const g = served(host("local"));
+    const mind = view(evaluate({ ...ctx("local"), game: g }), "core.wake").quest.steps.find(s => s.id === "need-mind")!;
     const ids = mind.choices!.map(c => c.id);
     expect(ids.slice(0, 2)).toEqual(["claude", "codex"]);
     expect(mind.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["claude"]);
-    const local = mind.choices!.find(c => c.id === "local")!;
-    expect(local.off).toMatchObject({ host: "hosted-free" });
-    expect(local.off!.why.fr && local.off!.why.en).toBeTruthy();
+    expect(mind.choices!.find(c => c.id === "local")!.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
+    // The game's own words for the providers (a replacement of the chart's words, never their ids or resources).
+    expect(mind.choices!.find(c => c.id === "claude")!.label).toMatchObject({ en: "My Claude subscription" });
   });
 });
 
@@ -92,7 +97,7 @@ describe("the scenes are true in every mode (§3.6)", () => {
 });
 
 describe("the channel is a quest of its own", () => {
-  const runs = game.branches.flatMap(b => b.quests.flatMap(q => q.steps.map(s => ({ uid: `${b.id}.${q.id}`, s }))))
+  const runs = served(host("local")).branches.flatMap(b => b.quests.flatMap(q => q.steps.map(s => ({ uid: `${b.id}.${q.id}`, s }))))
     .filter(({ s }) => (s as any).run?.do === "setup.alta-apply" && (s as any).run?.args?.part === "agents");
   it("the team comes without a channel: no Telegram field, no token", () => {
     const settle = runs.find(r => r.uid === "core.settle")!;
@@ -103,7 +108,8 @@ describe("the channel is a quest of its own", () => {
     const q0 = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
     expect((q0.steps[0] as any).inputs.find((i: any) => i.id === "token").kind).toBe("secret");
     const tg = runs.find(r => r.uid === "core.telegram")!;
-    expect((tg.s as any).run.args).toEqual({ part: "agents", channel: "telegram", slug: { answer: "answers.settle.slug" } });
+    // The owner's short name is the release's (value-slug of core.settle): the engine already has it.
+    expect((tg.s as any).run.args).toEqual({ part: "agents", channel: "telegram" });
     expect((tg.s as any).inputs ?? []).toEqual([]);
     const q = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
     expect(JSON.stringify(q)).toContain("core.settle");

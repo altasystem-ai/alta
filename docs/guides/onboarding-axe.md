@@ -59,15 +59,12 @@ Le validateur refuse une quête ou un `track` qui ne peut pas se jouer dans un m
 { "id": "gate", "kind": "quest", "quest": "core.arrive", "auto": "hosted", "say": { "en": "The realm lit up for you.", "fr": "Le royaume s'est allumé pour toi." } }
 ```
 
-Une étape avec saisie et réplique une fois faite (`{name}` reprend la réponse) :
+Une étape et sa réplique une fois faite (`{name}` reprend le nom que l'étape `part-main` vient de donner ; le champ du
+nom est celui de l'étape `value-name`, générée par la charte `alta-os`) :
 
-<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/name -->
+<!-- example: examples/axes/play/onboarding.play.json#/beats/5/steps/part-main -->
 ```json
-{
-  "say": { "en": "What name will the Wyrm carry?", "fr": "Quel nom portera le Wyrm ?" },
-  "sayDone": { "en": "{name}… The Wyrm repeats it, and its eyes open.", "fr": "{name}… Le Wyrm le répète, et ses yeux s'ouvrent." },
-  "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name of power", "fr": "Un nom de pouvoir" } }
-}
+{ "sayDone": { "en": "{name}… The Wyrm repeats it, and its eyes open.", "fr": "{name}… Le Wyrm le répète, et ses yeux s'ouvrent." } }
 ```
 
 Une étape peut aussi jouer une scène (`cutscene`, l'id d'une scène de `cinematics.json`) ou montrer une carte de plan

@@ -8,6 +8,7 @@
 
 import { command, isSceneKey, type QuestView, type StepView } from "../../core/quests/standard";
 import { pick } from "../../core/platform/platform";
+import { releaseOf } from "../../packages/ui-core/src/flows/chain";
 import { S } from "../app/state";
 import { el } from "../app/dom";
 import { L, T, agentName } from "../app/i18n";
@@ -53,7 +54,8 @@ export function gameBody(quest: string, id: string): { nodes: HTMLElement[]; sto
   const custom = registry.stepKinds.get(s.kind);
   const run = pick(s.run ?? null, S.host?.os ?? S.os);
   const asked = beatInputs?.(quest, id);
-  if (!custom && !asked && (s.kind === "choice" || (run && !sv.short && !stepGate(sv) && !oneClickOf(sv)))) return null;
+  // A choice, a step the library runs, or a chart's consent, need or value (its answer goes to the release): the chain draws it.
+  if (!custom && !asked && (s.kind === "choice" || releaseOf(s as never) || (run && !sv.short && !stepGate(sv) && !oneClickOf(sv)))) return null;
   const box = el("div", "railBody");
   box.dataset.part = "game-body";
   const key = `${quest}/${id}`;

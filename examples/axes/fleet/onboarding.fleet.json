@@ -20,12 +20,9 @@
       "quest": "core.wake",
       "say": { "en": "Wake your team lead.", "fr": "Réveille ta cheffe d'équipe." },
       "steps": {
-        "name": {
-          "say": { "en": "What's your team lead called?", "fr": "Comment s'appelle ta cheffe d'équipe ?" },
-          "sayDone": { "en": "{name} takes the lead.", "fr": "{name} prend la tête." },
-          "input": { "saves": "answers.wake.name", "placeholder": { "en": "A name", "fr": "Un prénom" } }
-        },
-        "mind": { "say": { "en": "Choose how your lead thinks.", "fr": "Choisis comment pense ta cheffe." } }
+        "value-name": { "say": { "en": "What's your team lead called?", "fr": "Comment s'appelle ta cheffe d'équipe ?" } },
+        "part-main": { "sayDone": { "en": "{name} takes the lead.", "fr": "{name} prend la tête." } },
+        "need-mind": { "say": { "en": "Choose how your lead thinks.", "fr": "Choisis comment pense ta cheffe." } }
       },
       "done": { "en": "Your lead is on duty. Now, the first hires.", "fr": "Ta cheffe est en poste. Maintenant, les premières recrues." }
     },

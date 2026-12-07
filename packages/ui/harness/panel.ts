@@ -1,7 +1,7 @@
 // ?page=panel: the panel on demand, on the game's screen. The world on the left, the guide's bubble at the bottom (an
 // <alta-narrator-line> that says each step's hint, from the rail's `alta-panel`), the rail on the right in mode
 // on-demand with "Wake your Daemon", played by the fake client. Nothing talks to a server.
-//   &at=<step>      the step in front (the ones before it are done): base, machine, mind, signin-claude, name…
+//   &at=<step>      the step in front (the ones before it are done): part-base, part-machine, need-mind, signin-need-claude, value-name…
 //   &run=hold|fail|unverifiable  a run that stays at 42 % (the chip), ends on a download that could not reach the
 //                   network, or ends well with a proof that cannot be read here until checked again
 //   &seal=<ms>      how long the seal stays (0: until closed)
@@ -17,11 +17,10 @@ const ORDER = WAKE_INPUT.steps.map(s => (s as { id: string }).id);
 export function panelPage(provider: HTMLElement, p: Params) {
   if (p.q.has("company")) return companyPanel(provider, p);
   const fr = p.lang === "fr";
-  const at = p.q.get("at") ?? "base";
-  const before = ORDER.slice(0, Math.max(0, ORDER.indexOf(at)));
-  // The mind is chosen when the sign-in to Claude is in front: the other mind's steps are left out.
-  const answers: Record<string, unknown> = ORDER.indexOf(at) > ORDER.indexOf("mind") ? { "answers.wake.mind": "claude" } : {};
-  const done = before.filter(id => !/codex|local-model/.test(id));
+  const at = p.q.get("at") ?? "part-base";
+  // The steps before it are done (the mind goes with Claude: the server renders its steps only).
+  const done = ORDER.slice(0, Math.max(0, ORDER.indexOf(at)));
+  const answers: Record<string, unknown> = {};
 
   const voice = h("alta-narrator-line", { speaker: fr ? "Le Daemon" : "The Daemon", typing: "off", "data-test": "guide" }) as HTMLElement & { line?: unknown };
   voice.line = fr ? "J'habite sur ce Mac, mais je n'ai pas encore de maison." : "I live on this Mac, but I don't have a home yet.";

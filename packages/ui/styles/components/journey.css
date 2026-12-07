@@ -40,6 +40,9 @@
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="locked"]) :where([data-part="mark"]) { box-shadow: none; outline: 1.5px dashed var(--aui-color-line-strong); outline-offset: -1.5px; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-note"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:where([data-failing], [data-off])) :where([data-part="step-note"]) { color: var(--aui-color-warn); }
+  /* A done answer that can change: its Change button before the state word. */
+  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"]:has(> [data-part="change"])) { grid-template-columns: var(--aui-step-mark-size) minmax(0, 1fr) auto auto; }
+  :where([data-aui="journey"] > [data-part="list"]) :where([data-part="change"]) { align-self: center; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step-state"]) { padding-top: 3px; font-size: var(--aui-text-xs); color: var(--aui-color-muted); white-space: nowrap; }
   :where([data-aui="journey"] > [data-part="list"]) :where([data-part="step"][data-state="current"]) :where([data-part="step-state"]) { color: var(--aui-color-ink); }
   /* The current step's line is already under its row in the list: the chain does not say it again. */

@@ -69,6 +69,7 @@ export const frFormal: Table = {
   "chain.word": "Sur votre parole",
   "chain.notYet": "Pas encore vu. Faites-le, puis vérifiez à nouveau.",
   "chain.require": "Installez d'abord {name}",
+  "chain.sending": "Envoi de votre réponse…",
   "journey.error": "Le serveur n'a pas répondu. Réessayez dans un instant.",
 };
 

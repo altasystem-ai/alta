@@ -115,7 +115,7 @@ describe("short names kept for Alta System (not)", () => {
   // feeds the engine's owner slug refuses exactly those names, before the run.
   const src = readFileSync(new URL("../engine/scripts/install/alta-bootstrap", import.meta.url), "utf8");
   const reserved = [...(src.match(/^RESERVED_SLUGS = \{([^}]*)\}/m)?.[1] ?? "").matchAll(/"([a-z0-9]+)"/g)].map(m => m[1]).sort();
-  const files = ["../content/branches.json", "../examples/quest-pack/alta-install.fragment.json"];
+  const files = ["../examples/quest-pack/alta-install.fragment.json"];
   const slugInputs = (doc: unknown) => {
     const out: Input[] = [];
     const walk = (x: any) => {
@@ -136,6 +136,13 @@ describe("short names kept for Alta System (not)", () => {
       expect(i.kind === "text" && [...(i.not?.values ?? [])].sort()).toEqual(reserved);
       expect(i.kind === "text" && i.not?.why.en && i.not.why.fr).toBeTruthy();
     }
+  });
+  it("engine/chart.json: the value slug of alta-os (core.settle's value-slug) refuses the engine's list", () => {
+    const v = JSON.parse(readFileSync(new URL("../engine/chart.json", import.meta.url), "utf8")).values.slug;
+    const re = new RegExp(v.pattern);
+    for (const r of reserved) expect(re.test(r), r).toBe(false);
+    expect(re.test("ada")).toBe(true);
+    expect(re.test("altaclub")).toBe(true);
   });
   it("checkGame refuses a malformed not", () => {
     const game = (input: object) => ({ schema: "alta.game/0.3", branches: [{ id: "b", title: L("B"), quests: [{ id: "q", uid: "b.q", act: 1, title: L("Q"), reward: { xp: 1 },
