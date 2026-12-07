@@ -48,7 +48,7 @@ No argument.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 290) | no |  |
+| `name` | string (one of 292) | no |  |
 
 ## `executors` {#executors}
 

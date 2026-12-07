@@ -1,6 +1,6 @@
 {
  "schema": "alta.onboarding",
- "title": "alta.onboarding/0.2 (reads 0.1): the guide",
+ "title": "alta.onboarding/0.3 (reads 0.2 and 0.1): the guide",
  "description": "The guide: the beats a new player goes through, over the first quests.",
  "objects": [
   {
@@ -308,6 +308,20 @@
      "description": "A step of the beat's quest this stop completes, by step id."
     },
     {
+     "name": "stops.host",
+     "anchor": "beat-stops-host",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "Where this stop is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
      "name": "done",
      "anchor": "beat-done",
      "depth": 0,
@@ -334,6 +348,29 @@
       "done",
       "started"
      ]
+    },
+    {
+     "name": "host",
+     "anchor": "beat-host",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Where the beat is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere (or the host its `auto` implies).",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
+     "name": "only",
+     "anchor": "beat-only",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The steps of the quest this guide shows, by step id, in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step.",
+     "bounds": "at least 1 items"
     }
    ]
   },
@@ -348,10 +385,11 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "The standard: `alta.onboarding/0.2` (0.1 is still read).",
+     "description": "The standard: `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
      "values": [
       "alta.onboarding/0.1",
-      "alta.onboarding/0.2"
+      "alta.onboarding/0.2",
+      "alta.onboarding/0.3"
      ]
     },
     {

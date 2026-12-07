@@ -564,9 +564,9 @@ Standard: [Onboarding](/reference/standards/onboarding)
 
 ### `onboarding.schema` {#onboarding-schema}
 
-An onboarding file must say `alta.onboarding/0.2`.
+An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).
 
-**Fix:** Write `"schema": "alta.onboarding/0.2"`.
+**Fix:** Write `"schema": "alta.onboarding/0.3"`.
 
 ### `onboarding.beats` {#onboarding-beats}
 
@@ -578,7 +578,13 @@ The onboarding needs a `beats` list.
 
 This field needs version 0.2 of the standard.
 
-**Fix:** Set `"schema": "alta.onboarding/0.2"`.
+**Fix:** Set `"schema": "alta.onboarding/0.2"` or later.
+
+### `onboarding.v3-field` {#onboarding-v3-field}
+
+This field needs version 0.3 of the standard.
+
+**Fix:** Set `"schema": "alta.onboarding/0.3"`.
 
 ### `onboarding.cutscene-quest` {#onboarding-cutscene-quest}
 
@@ -651,6 +657,12 @@ A setup id is malformed.
 The beat plays a scene that does not exist.
 
 **Fix:** Use the id of a scene of your cinematics file.
+
+### `beat.only` {#beat-only}
+
+`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.
+
+**Fix:** List step ids of the quest in its order, e.g. `"only": ["mind", "name"]`.
 
 ### `beat.input-saves` {#beat-input-saves}
 

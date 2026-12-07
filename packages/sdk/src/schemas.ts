@@ -174,8 +174,9 @@ const ONB_DEFS: Record<string, Schema> = {
         input: obj({ saves: str({ pattern: "^[a-z0-9][a-z0-9.\\-_]{0,79}$" }), placeholder: ref("text"), ask: ref("text") }, ["saves"]),
         setup: str({ pattern: "^[a-z0-9][a-z0-9.\\-]{0,63}$" }), cutscene: str(),
       }) },
-      stops: arr(obj({ walk: str(), say: ref("text"), tick: str() }, ["walk"])),
-      done: ref("text"), track: str(), wait: { enum: ["done", "started"] },
+      stops: arr(obj({ walk: str(), say: ref("text"), tick: str(), host: { enum: [...HOST_CONDS] } }, ["walk"])),
+      done: ref("text"), track: str(), wait: { enum: ["done", "started"] }, host: { enum: [...HOST_CONDS] },
+      only: arr(str({ minLength: 1 }), { minItems: 1, uniqueItems: true }),
     }, ["id", "kind"]),
     allOf: [
       when({ properties: { kind: { const: "quest" } }, required: ["kind"] }, { required: ["quest"] }),
@@ -184,7 +185,7 @@ const ONB_DEFS: Record<string, Schema> = {
   },
   onboarding: {
     ...obj({
-      schema: { enum: ["alta.onboarding/0.1", "alta.onboarding/0.2"] }, narrator: str(),
+      schema: { enum: ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"] }, narrator: str(),
       beats: arr(ref("beat"), { minItems: 1 }),
       cutscenes: { type: "object", additionalProperties: obj({ title: ref("textRequired"), recap: arr(ref("textRequired"), { minItems: 1 }), video: str({ pattern: "^(/|https://)" }) }, ["title", "recap"]) },
     }, ["schema", "beats"]),
@@ -376,7 +377,7 @@ function document(id: string, title: string, root: Schema, defs: Record<string, 
 export const SCHEMAS: Readonly<Record<string, Schema>> = {
   "alta.game": document("alta.game", "alta.game/0.3 (reads 0.2 and 0.1): branches, acts, quests, steps", GAME, QUEST_DEFS),
   "alta.quests": document("alta.quests", "alta.quests/0.3 (reads 0.2): quests added to an existing branch", ref("fragment"), QUEST_DEFS),
-  "alta.onboarding": document("alta.onboarding", "alta.onboarding/0.2 (reads 0.1): the guide", ref("onboarding"), ONB_DEFS),
+  "alta.onboarding": document("alta.onboarding", "alta.onboarding/0.3 (reads 0.2 and 0.1): the guide", ref("onboarding"), ONB_DEFS),
   "alta.cinematics": document("alta.cinematics", "alta.cinematics/0.1: trailers and scenes", ref("cinematics"), CIN_DEFS),
   "alta.universe": document("alta.universe", "alta.universe/0.1: a universe pack (data only)", ref("universe"), { ...UNI_DEFS, ...ONB_DEFS, ...CIN_DEFS }),
   "alta.chart": document("alta.chart", "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)", CHART_ROOT, CHART_DEFS),
@@ -492,6 +493,7 @@ export function validateSchema(schema: Schema, value: unknown): string[] {
     if (Array.isArray(v)) {
       if (typeof s.minItems === "number" && v.length < s.minItems) errs.push(`${at}: at least ${s.minItems} items`);
       if (typeof s.maxItems === "number" && v.length > s.maxItems) errs.push(`${at}: at most ${s.maxItems} items`);
+      if (s.uniqueItems === true && new Set(v.map(x => JSON.stringify(x))).size !== v.length) errs.push(`${at}: items must be unique`);
       if (s.items) v.forEach((x, i) => walk(s.items as Schema, x, `${path}[${i}]`, errs));
     }
     if (v && typeof v === "object" && !Array.isArray(v)) {

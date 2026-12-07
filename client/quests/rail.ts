@@ -41,7 +41,7 @@ type RailEl = HTMLElement & {
 type ChainEl = HTMLElement & { bodyFor?: BodyFor; planExtra?: PlanExtra; answers?: Record<string, unknown>; show(q: { id: string; title?: unknown }, steps: ChainStep[]): void; focusCurrent(): void; rehost(id: string): void };
 
 /** Who decides the quest in the rail: the guide (its beat), else the player. */
-const focus: { beat?: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean }; picked?: string } = {};
+const focus: { beat?: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[] }; picked?: string } = {};
 let rail: RailEl | null = null;
 let provider: HTMLElement | null = null;
 
@@ -179,7 +179,7 @@ function tight() {
 }
 
 /** The guide plays a quest beat: its quest is in the rail, with the narrator's line on its current step. */
-export function railBeat(b: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean } | null) {
+export function railBeat(b: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[] } | null) {
   focus.beat = b ?? undefined;
   syncRail();
 }
@@ -237,8 +237,12 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown): ChainSt
   };
 }
 
-/** The steps of a quest the chain shows: the arrival quests that complete by themselves show their required steps. */
-export const shownSteps = (v: QuestView, auto = false) => (auto ? v.steps.filter(s => !s.step.optional) : v.steps);
+/**
+ * The steps of a quest the chain shows: the arrival quests that complete by themselves show their required steps; a
+ * guide beat that names `only` (alta.onboarding/0.3) shows those steps alone.
+ */
+export const shownSteps = (v: QuestView, auto = false, only?: string[]) =>
+  (auto ? v.steps.filter(s => !s.step.optional) : v.steps).filter(s => !only || only.includes(s.step.id));
 
 /** Draws the rail again from the engine's state (after every evaluation). */
 export function syncRail() {
@@ -257,7 +261,7 @@ export function syncRail() {
   chain.planExtra ??= recorderExtra;
   chain.answers = { ...(S.save.answers ?? {}) };
   const b = focus.beat?.uid === v.quest.uid ? focus.beat : undefined;
-  const steps = shownSteps(v, b?.auto).map(sv => chainStepOf(v, sv, b?.line?.(sv)));
+  const steps = shownSteps(v, b?.auto, b?.only).map(sv => chainStepOf(v, sv, b?.line?.(sv)));
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
   refreshBodies();
 }

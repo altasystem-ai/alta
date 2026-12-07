@@ -238,7 +238,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
   .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
 
 /** The specifications, in English, generated from docs/standards/. */
-const SPECS: [string, string][] = [["alta-game-0.3", "alta.game/0.3"], ["alta-game-0.2", "alta.game/0.2"], ["alta-onboarding-0.2", "alta.onboarding/0.2"], ["alta-cinematics-0.1", "alta.cinematics/0.1"],
+const SPECS: [string, string][] = [["alta-game-0.3", "alta.game/0.3"], ["alta-game-0.2", "alta.game/0.2"], ["alta-onboarding-0.3", "alta.onboarding/0.3"], ["alta-onboarding-0.2", "alta.onboarding/0.2"], ["alta-cinematics-0.1", "alta.cinematics/0.1"],
   ["alta-universe-0.1", "alta.universe/0.1"], ["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["platform", "platform"], ["resources", "resources"], ["missions", "missions"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"], ["client-extension-points", "client extension points"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["test-fakes", "test fakes"]];

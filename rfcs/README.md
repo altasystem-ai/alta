@@ -38,3 +38,4 @@ RFC's header table.
 | Number | Title | State |
 |---|---|---|
 | [0001](0001-locality-and-external-services.md) | Locality and external services | comment |
+| [0002](0002-onboarding-only.md) | A guide that shows some steps of a quest (`only`) | accepted |

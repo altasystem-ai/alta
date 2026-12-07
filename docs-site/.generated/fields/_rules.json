@@ -518,7 +518,7 @@
  {
   "id": "onboarding.schema",
   "standard": "onboarding",
-  "summary": "An onboarding file must say `alta.onboarding/0.2`.",
+  "summary": "An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
   "anchor": "onboarding-schema"
  },
  {
@@ -532,6 +532,12 @@
   "standard": "onboarding",
   "summary": "This field needs version 0.2 of the standard.",
   "anchor": "onboarding-v2-field"
+ },
+ {
+  "id": "onboarding.v3-field",
+  "standard": "onboarding",
+  "summary": "This field needs version 0.3 of the standard.",
+  "anchor": "onboarding-v3-field"
  },
  {
   "id": "onboarding.cutscene-quest",
@@ -604,6 +610,12 @@
   "standard": "onboarding",
   "summary": "The beat plays a scene that does not exist.",
   "anchor": "beat-scene"
+ },
+ {
+  "id": "beat.only",
+  "standard": "onboarding",
+  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.",
+  "anchor": "beat-only"
  },
  {
   "id": "beat.input-saves",

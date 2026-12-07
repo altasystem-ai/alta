@@ -54,7 +54,7 @@ const uids = new Set(allQuests(merged).map(x => x.q.uid));
 const K = (s: string) => new Set(s.split(" "));
 const KEYS = {
   onboarding: K("schema narrator beats cutscenes"),
-  beat: K("id kind host say quest auto steps stops done track wait"),
+  beat: K("id kind host say quest auto steps stops done track wait only"),
   onbStep: K("say sayDone input setup cutscene"),
   input: K("saves placeholder ask"),
   stop: K("walk say tick host"),

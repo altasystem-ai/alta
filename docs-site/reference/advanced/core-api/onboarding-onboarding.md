@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/onboarding/onboarding.ts"><code>core/onboarding/onboarding.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name.
+The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name. 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are).
 
-**Standards that cite this file**: [alta.onboarding/0.2: the guide](/reference/advanced/specs/alta-onboarding-0.2)
+**Standards that cite this file**: [alta.onboarding/0.2: the guide](/reference/advanced/specs/alta-onboarding-0.2) · [alta.onboarding/0.3: a guide that shows some steps of a quest](/reference/advanced/specs/alta-onboarding-0.3)
 
 ## Exports
 
@@ -50,6 +50,11 @@ interface Beat {
   wait?: "done" | "started";
   /** Where this beat is played (0.2). Absent: everywhere, or the host its `auto` implies. */
   host?: HostCond;
+  /**
+   * The steps of the quest this guide shows, in the quest's order (0.3). The others are neither shown nor waited for
+   * by this guide. Absent: every step of the quest.
+   */
+  only?: string[];
 }
 ```
 
@@ -66,13 +71,19 @@ interface Cutscene { video?: string; title: Text; recap: Text[] }
 ### `Onboarding` <Badge type="info" text="interface" />
 
 ```ts
-interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene> }
+interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2" | "alta.onboarding/0.3"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene> }
 ```
 
 ### `AUTO_PROOFS` <Badge type="info" text="const" />
 
 ```ts
 const AUTO_PROOFS = new Set(["app-open", "hosted"])
+```
+
+### `ONBOARDING_SCHEMAS` <Badge type="info" text="const" />
+
+```ts
+const ONBOARDING_SCHEMAS = ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"] as const
 ```
 
 ### `HOST_VARIANT_NAMES` <Badge type="info" text="const" />
@@ -114,6 +125,23 @@ the file (null: the guide ends). An unknown or absent beat resumes at the first 
 
 ```ts
 function resumeAt(o: Onboarding, at: string | undefined, host: Host | undefined): Beat | null
+```
+
+### `beatShows` <Badge type="info" text="function" />
+
+Does this beat's guide show (and wait for) this step of its quest? Every step, unless the beat names `only` (0.3).
+
+```ts
+function beatShows(b: Pick<Beat, "only"> | null | undefined, stepId: string): boolean
+```
+
+### `beatDone` <Badge type="info" text="function" />
+
+Is a quest beat over for its guide? With `only`, when every step it shows that is required and present (on this
+host, with these answers) is done; without it, when the quest is. `steps`: the quest's steps as evaluated.
+
+```ts
+function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[]): boolean
 ```
 
 ### `variantOk` <Badge type="info" text="const" />

@@ -130,9 +130,10 @@ export const RULES: readonly RuleInfo[] = [
     ["support.notes", "A note is given for a system that is not supported.", "Only write notes for the systems of `support.platforms`."],
   ]),
   ...rows("onboarding", [
-    ["onboarding.schema", "An onboarding file must say `alta.onboarding/0.2`.", "Write `\"schema\": \"alta.onboarding/0.2\"`."],
+    ["onboarding.schema", "An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).", "Write `\"schema\": \"alta.onboarding/0.3\"`."],
     ["onboarding.beats", "The onboarding needs a `beats` list.", "Add `\"beats\": [ … ]`."],
-    ["onboarding.v2-field", "This field needs version 0.2 of the standard.", "Set `\"schema\": \"alta.onboarding/0.2\"`."],
+    ["onboarding.v2-field", "This field needs version 0.2 of the standard.", "Set `\"schema\": \"alta.onboarding/0.2\"` or later."],
+    ["onboarding.v3-field", "This field needs version 0.3 of the standard.", "Set `\"schema\": \"alta.onboarding/0.3\"`."],
     ["onboarding.cutscene-quest", "A cutscene is attached to a quest that does not exist.", "Use the uid of a quest of the game or of your folder."],
     ["onboarding.cutscene-recap", "A cutscene needs a title and a text recap.", "Add `title` and `recap`."],
     ["onboarding.cutscene-video", "The cutscene's video is not a served path or an https address.", "Write a path served by the game or an `https://` address."],
@@ -145,6 +146,7 @@ export const RULES: readonly RuleInfo[] = [
     ["beat.wait", "The beat's `wait` is malformed.", "Write a number of seconds."],
     ["beat.setup-id", "A setup id is malformed.", "Use a short lower-case id."],
     ["beat.scene", "The beat plays a scene that does not exist.", "Use the id of a scene of your cinematics file."],
+    ["beat.only", "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.", "List step ids of the quest in its order, e.g. `\"only\": [\"mind\", \"name\"]`."],
     ["beat.input-saves", "The place an input is saved to is malformed.", "Write `<pack>.<name>` in lower case."],
   ]),
   ...rows("cinematics", [

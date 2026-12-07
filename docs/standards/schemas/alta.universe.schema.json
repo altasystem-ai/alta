@@ -1401,6 +1401,15 @@
               "tick": {
                 "type": "string",
                 "description": "A step of the beat's quest this stop completes, by step id."
+              },
+              "host": {
+                "enum": [
+                  "local",
+                  "hosted",
+                  "hosted-free",
+                  "hosted-paid"
+                ],
+                "description": "Where this stop is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere."
               }
             },
             "required": [
@@ -1423,6 +1432,25 @@
             "started"
           ],
           "description": "`done`: wait for the quest to be done; `started`: go on once it is started."
+        },
+        "host": {
+          "enum": [
+            "local",
+            "hosted",
+            "hosted-free",
+            "hosted-paid"
+          ],
+          "description": "Where the beat is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere (or the host its `auto` implies)."
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The steps of the quest this guide shows, by step id, in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step."
         }
       },
       "required": [
@@ -1478,9 +1506,10 @@
         "schema": {
           "enum": [
             "alta.onboarding/0.1",
-            "alta.onboarding/0.2"
+            "alta.onboarding/0.2",
+            "alta.onboarding/0.3"
           ],
-          "description": "The standard: `alta.onboarding/0.2` (0.1 is still read)."
+          "description": "The standard: `alta.onboarding/0.3` (0.2 and 0.1 are still read)."
         },
         "narrator": {
           "type": "string",
