@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { sandboxEnv } from "./helpers/server";
+import { calls, sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { compareObject, extraObjects, observedRevision, outsideObjects } from "../core/system/sync";
 import type { Observe } from "../core/runtimes/observe";
@@ -114,7 +114,8 @@ describe("the server's document against the fake runtimes", () => {
 
   it("synced: the agent and its automation as the release wants them; the parts' check read by the guard", async () => {
     const d = await round();
-    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    // readAt: when the runtime was observed (the real clock), not the round's.
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: expect.stringMatching(/^\d{4}-/) });
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced", health: "healthy", wanted: "on", seen: "on" });
     expect(obj("clock", "proof/part/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
     expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
@@ -183,6 +184,37 @@ describe("the server's document against the fake runtimes", () => {
     expect(await refreshSystem(now + 1000)).toMatchObject({ written: true });
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", seen: "off" });
     cron(true);
+  });
+
+  it("one write at a time: requests during a write share one more; an older write never replaces a newer one", async () => {
+    const { refreshSystem } = await import("../server/system/refresh.mjs" as any);
+    const order: string[] = [];
+    const a = refreshSystem(now + 2000).then(() => order.push("a"));
+    const b = refreshSystem(now + 3000, { cached: true });
+    const c = refreshSystem(now + 4000);
+    expect(b).toBe(c);
+    expect(await c).toMatchObject({ written: true });
+    await a;
+    order.push("c");
+    expect(order).toEqual(["a", "c"]);
+    // The queued write took the latest time and a fresh observation (one of the requests asked for it).
+    expect(doc().at).toBe(new Date(now + 4000).toISOString());
+    // A slow observation started first, a fast one after: the first does not write over the second.
+    let release: () => void = () => {};
+    const slow = D.writeSystem({ guard: { proofs: {} }, now: now + 5000, observe: () => new Promise(res => { release = () => res({ agents: U, automations: U, skills: U }); }) });
+    const fast = await D.writeSystem({ guard: { proofs: {} }, now: now + 6000, cached: true });
+    expect(fast).toMatchObject({ written: true });
+    release();
+    expect(await slow).toMatchObject({ written: false, stale: true });
+    expect(doc().at).toBe(new Date(now + 6000).toISOString());
+  });
+
+  it("cached: the last observation the server holds, with no call to the runtime; readAt is when it was read", async () => {
+    const before = calls(home).length;
+    const w = await D.writeSystem({ guard: { proofs: {} }, now: now + 7000, cached: true });
+    expect(w.written).toBe(true);
+    expect(calls(home).length).toBe(before);
+    expect(obj("clock", "agent/clock").readAt).not.toBe(w.doc.at);
   });
 
   it("on Hermes: the same comparison, files only; an unlabelled profile is outside", async () => {

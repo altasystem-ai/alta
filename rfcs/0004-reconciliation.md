@@ -706,4 +706,5 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   proofs that name objects (an agent's health from `agent { id }` of its part); the guard reads a part's `check` every
   15 minutes once its install is done (a newer `Ready` condition counts as a reading that passed): `drift` is
   `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
-  present, once per kind and name. The routes that write a release record wait for the document before answering.
+  present, once per kind and name. After a release record changes, the server writes the
+  document at once with its last observation, then with a fresh one in the background; one write at a time.

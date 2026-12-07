@@ -2,24 +2,62 @@
 // writes a release record (server/routes/charts.mjs) and after a run of the run engine that wrote something
 // (server/runs/index.mjs), from the guard's last state (read only). It never throws: a document that cannot be built
 // or checked is not written, and what asked for it stands.
+//
+// One write at a time (single flight): a request that comes while a write runs waits for it, then makes one more
+// write, shared by every request that came meanwhile. So a slow `observe` started earlier never writes over a newer
+// document.
+//
+//   refreshSystem(now?, { cached? })   writes the document; `cached`: with the last observation the server holds, no
+//                                      call to a runtime (what a request handler uses, then refreshSoon)
+//   refreshSoon(ms?)                   the same with a fresh `observe`, once for a burst, in the background
 
 import { readFileSync } from "node:fs";
 import { ledgerLines, statePath } from "../charts/guard.mjs";
 import { writeSystem } from "./document.mjs";
 
-/**
- * Writes the document now, with what the runtimes hold now (`observe`, read only: the refresh after a run shows the
- * runtime as the run left it). Resolves to writeSystem's answer, or null when it failed; never rejects.
- */
-export async function refreshSystem(now = Date.now()) {
+async function writeOnce(now, cached) {
   try {
     let guard;
     try { guard = JSON.parse(readFileSync(statePath(), "utf8")); } catch { guard = { proofs: {} }; }
-    return await writeSystem({ guard, now, journal: ledgerLines(2000) });
+    return await writeSystem({ guard, now, journal: ledgerLines(2000), cached });
   } catch { return null; }
 }
 
-/** The same, once for a burst: calls within `ms` of the first are coalesced into one write at its end. */
+let running = null;
+let queued = null;
+
+function start(now, cached) {
+  running = writeOnce(now ?? Date.now(), cached).finally(() => {
+    running = null;
+    if (queued) {
+      const q = queued;
+      queued = null;
+      start(q.now, q.cached).then(q.resolve);
+    }
+  });
+  return running;
+}
+
+/**
+ * Writes the document, with what the runtimes hold now (`observe`, read only: the refresh after a run shows the runtime
+ * as the run left it) or, with `cached`, the last observation the server holds. Resolves to writeSystem's answer, or
+ * null when it failed; never rejects. While a write runs, the request joins the one write queued after it (a fresh
+ * observation when any request that joined asked for one).
+ */
+export function refreshSystem(now, { cached = false } = {}) {
+  if (!running) return start(now, cached);
+  if (queued) {
+    queued.now = now ?? queued.now;
+    queued.cached = queued.cached && cached;
+    return queued.promise;
+  }
+  let resolve;
+  const promise = new Promise(r => { resolve = r; });
+  queued = { now, cached, promise, resolve };
+  return promise;
+}
+
+/** A fresh write in the background, once for a burst: calls within `ms` of the first are coalesced into one. */
 export function refreshSoon(ms = 1000) {
   if (refreshSoon.timer) return;
   refreshSoon.timer = setTimeout(() => { refreshSoon.timer = null; refreshSystem(); }, ms);

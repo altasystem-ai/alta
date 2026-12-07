@@ -34,9 +34,12 @@ The guard keeps each object's `{ sync, health, reason, since }` in its own state
 only when a status or its reason changes.
 The server writes it again, from the guard's last state, when a release record changes (an install, an upgrade, a
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
-a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks), Routes).
+a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks), Routes). After a release
+record changes, it writes it at once with the last observation it holds, then again with a fresh one in the background:
+a request never waits for a runtime. The server writes one document at a time; a write never replaces one that started
+after it.
 Each time it is built, the server asks each runtime the releases are bound to (and the world's runtime) what it holds,
-with the read-only verb `observe`, and compares the answer with what each release wants (section 2, "Sync";
+with the read-only verb `observe` (or takes its last answer, as above), and compares the answer with what each release wants (section 2, "Sync";
 [`core/system/sync.ts`](/reference/advanced/core-api/system-sync)). Where the runtime answers `"unknown"`, agents, automations and skills are `sync: unknown`
 (`NotObserved`). Their health comes from the proofs that name them, the alive proofs and the checks of the parts'
 `check` (`agent { id }`, `automation { key }`, `skill { name }`); `missing` when they are not there; one that no

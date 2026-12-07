@@ -137,13 +137,15 @@ const createdBy = p => T.createdBy(p ?? {});
  *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
  *             `check`, each check's status in the order of the part's `proof`
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
- *   observed  the runtimes' answers to `observe`: `[{ runtime, answer }]`; a release's `runtime` names its own (absent
- *             or not answered: "unknown" everywhere, every object `NotObserved`)
+ *   observed  the runtimes' answers to `observe`: `[{ runtime, answer, at? }]` (`at`: when it was read, ISO; the
+ *             document's `at` when absent); a release's `runtime` names its own (absent or not answered: "unknown"
+ *             everywhere, every object `NotObserved`)
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
 export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
+  const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
   const claimed = new Map(observed.map(o => [o.runtime, new Set()]));
   const readings = guard?.parts;
   const last = lastRepairs(journal);
@@ -161,6 +163,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
     const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`))]));
     const answer = answerOf(runtime);
+    const seenAt = readOf(runtime);
     const owner = { chart: id, revision: record.revision };
 
     // The install under way: each object's condition is the worst of the steps that create it, while not Ready.
@@ -236,7 +239,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
         : h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }
         : cmp.read ? { status: "unknown" } : { status: "unknown", reason: "NotObserved" };
-      const readAt = later(h?.readAt, cmp.read ? at : undefined);
+      const readAt = later(h?.readAt, cmp.read ? seenAt : undefined);
       add(w.kind, w.local, title, cmp.sync, health, {
         ...(isText(summary) ? { summary: { en: summary.en, fr: summary.fr } } : {}),
         ...(cmp.wanted !== undefined ? { wanted: cmp.wanted } : {}), ...(cmp.seen !== undefined ? { seen: cmp.seen } : {}),
@@ -255,7 +258,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     for (const x of Y.extraObjects(id, wanted, answer)) {
       const h = namedHealth(x.kind, x.local);
       add(x.kind, x.local, word(x.local), { status: "out-of-sync", reason: "ObjectExtra" }, h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) } : { status: "unknown" },
-        { wanted: false, seen: true, readAt: at });
+        { wanted: false, seen: true, readAt: seenAt });
     }
 
     // A connection per need: synced when the release has a binding; its health is its provider's alive proof
@@ -353,35 +356,54 @@ export function installedReleases() {
   return out;
 }
 
+/** The last answer of each runtime to `observe` in this process: runtime → { answer, at } (`at`: ISO, when read). */
+const lastObserved = new Map();
+const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
+
 /**
- * What each runtime the releases are bound to holds, and the world's runtime (for `outside`): the verb `observe`
- * through the dispatcher, read only, once per runtime. `[{ runtime, answer }]`; a runtime that fails answers "unknown".
+ * What each runtime the releases are bound to holds, and the world's runtime (for `outside`): `[{ runtime, answer,
+ * at }]`. With `cached`, the last answer this process holds (none yet: "unknown"), with no call: nothing waits for a
+ * runtime. Otherwise the verb `observe` through the dispatcher, read only, once per runtime, kept as the last answer;
+ * a runtime that fails answers "unknown".
  */
-export async function observeRuntimes(releases, ask = observe) {
+export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
   const ids = [...new Set([...releases.map(r => r.runtime), worldRuntime()].filter(x => typeof x === "string" && x))];
   return Promise.all(ids.map(async runtime => {
+    if (cached) {
+      const last = lastObserved.get(runtime);
+      return last ? { runtime, ...last } : { runtime, answer: { ...UNKNOWN } };
+    }
     let answer;
-    try { answer = await ask(runtime); } catch { answer = { agents: "unknown", automations: "unknown", skills: "unknown" }; }
-    return { runtime, answer };
+    try { answer = await ask(runtime); } catch { answer = { ...UNKNOWN }; }
+    const last = { answer, at: new Date().toISOString() };
+    lastObserved.set(runtime, last);
+    return { runtime, ...last };
   }));
 }
 
+/** Writes in the order they start: a write never replaces the document of one that started after it. */
+let started = 0, written = 0;
+
 /**
  * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair?, journal?,
- * observe? }`: the guard's state, this round's rows, the machine's repair policy (read with `readPolicy`,
- * server/charts/grants.mjs, when not given), the repairs journal's lines and how a runtime is observed (the
- * dispatcher's `observe`, read only). Nothing is written while the machine has no name (no `target` in system.toml)
- * or when the document fails `checkSystem`. Resolves to `{ written, path, doc?, problems? }`.
+ * observe?, cached? }`: the guard's state, this round's rows, the machine's repair policy (read with `readPolicy`,
+ * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
+ * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
+ * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
+ * when a write that started later already wrote (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
  */
-export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe } = {}) {
+export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
+  const ticket = ++started;
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
   const releases = installedReleases();
-  const observed = await observeRuntimes(releases, ask);
+  const observed = await observeRuntimes(releases, ask, { cached });
   const doc = buildDocument({ target, at: iso(now), repair, releases, guard, round, observed, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
+  if (ticket < written) return { written: false, path, doc, stale: true };
+  written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
   writeFileSync(tmp, JSON.stringify(doc) + "\n", { mode: 0o600 });
