@@ -523,7 +523,8 @@ export class AltaQuestRail extends AltaElement {
       this.kids(bar, [fill]);
       const line = this.node("chip-line", "span", "chip-line");
       const left = g.minutes === undefined ? "" : g.minutes < 1 ? this.t("run.leftSoon") : g.minutes === 1 ? this.t("run.leftOne") : this.t("run.left", { n: g.minutes });
-      this.text(line, [g.now ?? (run.state === "waiting" ? this.t("run.waiting") : ""), left].filter(Boolean).join(" · ") || this.t("run.running"));
+      // The run ended: its proof is read now, the chip no longer says it works.
+      this.text(line, g.ended ? this.t("run.proving") : [g.now ?? (run.state === "waiting" ? this.t("run.waiting") : ""), left].filter(Boolean).join(" · ") || this.t("run.running"));
       this.kids(chip, [head, bar, line]);
     }
     let grip: HTMLElement | null = null;

@@ -235,7 +235,8 @@ export class AltaStepChain extends AltaElement {
       case "part": {
         if (!client) return { nodes: [], stop() {} };
         // With a form, nothing is planned before it is right. One button only, the agreement's: the form has none of
-        // its own. The plan follows the fields: made at once when the first values are right (defaults, answers), and
+        // its own, and the card draws that button from the start (it says what to fill, and shows the form's problems
+        // when pressed). The plan follows the fields: made at once when the first values are right (defaults, answers), and
         // made again a moment after each change while they are right (Enter makes it at once). A plan never acts:
         // the player still agrees on the card.
         const asks = !!step.inputs?.length;
@@ -264,11 +265,11 @@ export class AltaStepChain extends AltaElement {
           });
           nodes.push(form);
         }
-        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text }>("alta-plan-card", "plan", { "no-title": "" });
+        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown }>("alta-plan-card", "plan", { "no-title": "" });
         // The step's own words: the verb of its button and its one sentence (before the executor's card's).
         card.cta = step.cta; card.lead = step.lead; card.heading = step.title;
         // Read when the agreement is drawn: the form's secret fields exist once it rendered.
-        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); }
+        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
         const progress = el<HTMLElement & { store?: unknown }>("alta-run-progress", "progress");
         const proof = el<HTMLElement & { store?: unknown }>("alta-proof-badge", "proof", { recheck: "" });
         card.store = store; progress.store = store; proof.store = store;
