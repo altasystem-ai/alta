@@ -10,6 +10,7 @@ import type { Host } from "../../../core/platform/platform";
 import { signinCells } from "./signin";
 import { WAKE_UNLOCKS, wakeChain } from "./quest";
 import { journeyCells } from "./journey";
+import { systemCells } from "./system";
 
 export interface Cell { label: string; make(p: Params): HTMLElement; wide?: boolean }
 export interface Section { name: string; tag: string; lead: [string, string]; cells(p: Params): Cell[] }
@@ -161,6 +162,11 @@ export const SECTIONS: Section[] = [
       { label: "proof", make: () => toast(fr(p, "Proven by the machine", "Prouvé par la machine"), fr(p, "Prepare your Mac", "Prépare ton Mac"), "proof") },
       { label: "quest", make: () => toast(fr(p, "Quest complete", "Quête terminée"), fr(p, "Wake your Daemon · +150 XP", "Réveille ton Daemon · +150 XP"), "quest") },
     ],
+  },
+  {
+    name: "system-list", tag: "alta-system-list",
+    lead: ["What runs on this machine (provisional): tabs by kind, rows grouped, one drawer on a click (?page=system).", "Ce qui tourne sur cette machine (provisoire) : onglets par type, lignes groupées, un tiroir au clic (?page=system)."],
+    cells: p => systemCells(p),
   },
 ];
 
