@@ -1,11 +1,11 @@
-| Kind | Runs | May be allowed in advance | Runs per day at most |
-| --- | --- | --- | --- |
-| `service.restart` | [`service.restart`](/reference/standards/executors) | yes, by the owner, one box per repair | 6 |
-| `model.pull` | [`model.pull`](/reference/standards/executors) | yes, by the owner, one box per repair | 6 |
-| `runtime.recover` | [`runtime.recover`](/reference/standards/executors) | yes, by the owner, one box per repair | 6 |
-| `signin.refresh` | [`signin.refresh`](/reference/standards/executors) | not yet: always asked | 6 |
-| `channel.reconnect` | [`channel.reconnect`](/reference/standards/executors) | not yet: always asked | 6 |
-| `automation.rerun` | [`automation.run`](/reference/standards/executors) | never: always asked | 1 |
-| `part.reapply` | `part` | never: always asked | 6 |
-| `signin.again` | `signin` | never: always asked | 6 |
-| `channel.pair` | [`channel.pair-approve`](/reference/standards/executors) | never: always asked | 6 |
+| Kind | Runs | Class | Under auto (the default) | Under ask: may be allowed in advance | Runs per day at most |
+| --- | --- | --- | --- | --- | --- |
+| `service.restart` | [`service.restart`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
+| `model.pull` | [`model.pull`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
+| `runtime.recover` | [`runtime.recover`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
+| `signin.refresh` | [`signin.refresh`](/reference/standards/executors) | `person` | always asked | not yet: always asked | 6 |
+| `channel.reconnect` | [`channel.reconnect`](/reference/standards/executors) | `person` | always asked | not yet: always asked | 6 |
+| `automation.rerun` | [`automation.run`](/reference/standards/executors) | `money` | always asked | never: always asked | 1 |
+| `part.reapply` | `part` | `person` | always asked | never: always asked | 6 |
+| `signin.again` | `signin` | `person` | always asked | never: always asked | 6 |
+| `channel.pair` | [`channel.pair-approve`](/reference/standards/executors) | `person` | always asked | never: always asked | 6 |

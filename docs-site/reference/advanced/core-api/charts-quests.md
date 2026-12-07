@@ -91,6 +91,8 @@ interface ChartQuestsOptions {
   runtime?: string;
   /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
   sources?: ValueSources;
+  /** The machine's repair policy (`repair` in system.toml, `auto` when absent): the consent says what runs by itself. */
+  repairPolicy?: RepairPolicy;
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an

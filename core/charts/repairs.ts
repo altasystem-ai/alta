@@ -297,3 +297,97 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
   if (auto && unsafe) return { do: "ask", repairs: ids, reason: "not-safe", needs: unsafe };
   return { do: "ask", repairs: ids, reason: "not-granted" };
 }
+
+// ---------------------------------------------------------------- what the owner agrees to at install
+
+/**
+ * Why a repair is asked instead of running by itself: the machine's policy `ask` (every repair, unless the owner
+ * gave a standing grant), its class (`person`, `money`, `data`), a part that says `repair: "ask"`, or no `alive` proof names it (the guard never tries it).
+ */
+export type AskedWhy = Exclude<RepairClass, "safe"> | "policy" | "part" | "no-proof";
+
+/** One repair of a chart as the consent step and `alta template` say it. */
+export interface RepairPlanLine {
+  id: string;
+  kind: RepairKind;
+  title: { en: string; fr: string };
+  class: RepairClass;
+  /** Runs by itself when its proof fails, then is reported (RFC 0004 section 5c). */
+  alone: boolean;
+  /** Absent when it runs by itself. */
+  asked?: AskedWhy;
+}
+
+const word = (v: unknown) => String(v ?? "?");
+/** A service, a tool, a sign-in or a channel by its id, as a name: "need-claude" → "Claude", "ollama" → "Ollama". */
+const name = (v: unknown) => { const w = word(v).replace(/^need-/, ""); return w.charAt(0).toUpperCase() + w.slice(1); };
+/** The words of a repair: its `title`, else a sentence from its kind and arguments. */
+export function repairWords(r: Repair): { en: string; fr: string } {
+  if (r.title?.en && r.title?.fr) return { en: r.title.en, fr: r.title.fr };
+  const a = r.args ?? {};
+  switch (r.kind) {
+    case "service.restart": return { en: `Restart ${name(a.id)}`, fr: `Relancer ${name(a.id)}` };
+    case "model.pull": return { en: `Download ${word(a.model)} again`, fr: `Retélécharger ${word(a.model)}` };
+    case "runtime.recover": return { en: "Recover the runtime", fr: "Remettre le runtime en marche" };
+    case "signin.refresh": return { en: `Renew the sign-in to ${name(a.tool)}`, fr: `Renouveler la connexion à ${name(a.tool)}` };
+    case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
+    case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };
+    case "part.reapply": return { en: `Apply ${word(a.part)} again`, fr: `Appliquer ${word(a.part)} de nouveau` };
+    case "signin.again": return { en: `Sign in to ${name(a.signin)} again`, fr: `Se reconnecter à ${name(a.signin)}` };
+    case "channel.pair": return { en: `Pair ${name(a.channel)} again`, fr: `Appairer ${name(a.channel)} de nouveau` };
+    default: return { en: r.id, fr: r.id };
+  }
+}
+
+/**
+ * Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
+ * `decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
+ * rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+ */
+export function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[] {
+  const alive = chart.proofs?.alive ?? [];
+  return (chart.repairs ?? []).filter(r => repairKind(r?.kind)).map(r => {
+    const cls = repairClass(r.kind)!;
+    const proofs = alive.filter(a => (a.repair ?? []).includes(r.id));
+    let asked: AskedWhy | undefined;
+    if (policy === "ask") asked = "policy";
+    else if (cls !== "safe") asked = cls;
+    else if (!proofs.length) asked = "no-proof";
+    else if (!proofs.some(a => proofPolicy(chart, a.id, policy) === "auto")) asked = "part";
+    return { id: r.id, kind: r.kind, title: repairWords(r), class: cls, alone: !asked, ...(asked ? { asked } : {}) };
+  });
+}
+
+const ASKED_WORDS: Readonly<Record<AskedWhy, { en: string; fr: string }>> = {
+  person: { en: "a person must act", fr: "quelqu'un doit agir" },
+  money: { en: "it may cost money", fr: "ça peut coûter de l'argent" },
+  data: { en: "it touches the owner's data", fr: "ça touche aux données du propriétaire" },
+  part: { en: "its part is always asked", fr: "sa partie demande toujours" },
+  "no-proof": { en: "no proof calls for it", fr: "aucune preuve ne l'appelle" },
+  policy: { en: "this machine asks before every repair", fr: "cette machine demande avant chaque réparation" },
+};
+
+/**
+ * The consent step's block (RFC 0004, "How it is shown"), in English and French: "Fixed without asking, and
+ * reported", one line per repair that runs by itself, then what is always asked with why. Under the policy `ask`, one
+ * heading for all. Empty for a chart with no repair.
+ */
+export function repairLines(plan: readonly RepairPlanLine[]): { en: string[]; fr: string[] } {
+  const out = { en: [] as string[], fr: [] as string[] };
+  if (!plan.length) return out;
+  if (plan.every(r => r.asked === "policy")) {
+    out.en.push(`Asked before it runs (${ASKED_WORDS.policy.en}):`, ...plan.map(r => `- ${r.title.en}`));
+    out.fr.push(`Demandé avant de tourner (${ASKED_WORDS.policy.fr}) :`, ...plan.map(r => `- ${r.title.fr}`));
+    return out;
+  }
+  const alone = plan.filter(r => r.alone), asked = plan.filter(r => !r.alone);
+  if (alone.length) {
+    out.en.push("Fixed without asking, and reported:", ...alone.map(r => `- ${r.title.en}`));
+    out.fr.push("Réparé sans demander, et signalé :", ...alone.map(r => `- ${r.title.fr}`));
+  }
+  if (asked.length) {
+    out.en.push("Always asked:", ...asked.map(r => `- ${r.title.en}: ${ASKED_WORDS[r.asked!].en}.`));
+    out.fr.push("Toujours demandé :", ...asked.map(r => `- ${r.title.fr} : ${ASKED_WORDS[r.asked!].fr}.`));
+  }
+  return out;
+}

@@ -28,7 +28,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 import { answersPath, archiveSlot, carriesFor, CHART_ID, installedChart, release, releaseBindings, releasePath, sources, STATE, world } from "./charts.mjs";
 import { core } from "./core.mjs";
-import { dropChart, grantRepair } from "../charts/grants.mjs";
+import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
@@ -178,8 +178,19 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   return { c, folder, bindings: N.bind(c, w, host) };
 }
 
-/** "Repairs I allow" of the install plan: each repair, every box unticked (a chart never ticks one). */
-export const repairChoices = c => (c.repairs ?? []).map(r => ({ id: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true, grantable: RP.grantable(r.kind), allowed: false }));
+/**
+ * The repairs of the install plan under the machine's policy (RFC 0004 section 5c): `class`, `alone` (runs by itself
+ * when its proof fails, then is reported) and `asked` (why not: `person`, `money`, `data`, `policy`, `part`,
+ * `no-proof`); and "Repairs I allow", the owner's override under `ask`: every box unticked (a chart never ticks one).
+ */
+export const repairChoices = (c, policy = readPolicy().policy) => {
+  const plan = new Map(RP.repairPlan(c, policy).map(r => [r.id, r]));
+  return (c.repairs ?? []).map(r => {
+    const p = plan.get(r.id);
+    return { id: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true, grantable: RP.grantable(r.kind), allowed: false,
+      ...(p ? { class: p.class, alone: p.alone, ...(p.asked ? { asked: p.asked } : {}) } : {}) };
+  });
+};
 
 /** The owner's ticked boxes: repair ids of this chart, each of a kind that can be granted. */
 function chosenGrants(c, grants) {
@@ -337,9 +348,11 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const r = release(id);
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
   const carries = carriesFor(c);
+  const repairPolicy = readPolicy().policy;
   return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
+    repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
@@ -503,7 +516,7 @@ export function rollbackPlan({ id, revision }, host) {
   const no = K.revisionRefusal(r, c.version, "rollback");
   return { chart: c, values: all, installable: Q.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined }),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy }),
     ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -585,13 +598,13 @@ export function fromChart(id, host, { demo = false, ready = new Set() } = {}) {
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}) } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
 }
 
 /**
@@ -618,13 +631,13 @@ function ownRuntime(c, have) {
  * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
  */
 export function chartFragments(host, played = new Set(), ready = new Set()) {
-  const have = installed(), out = [], src = sources();
+  const have = installed(), out = [], src = sources(), repairPolicy = readPolicy().policy;
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

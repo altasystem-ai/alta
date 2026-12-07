@@ -1,53 +1,84 @@
 ---
-title: Let the owner allow a repair
+title: Say how your chart repairs itself
 type: guide
-description: "Add an alive proof and a repair to a chart; the owner allows it once, sees each use in the journal, and takes it back with one command."
+description: "Add an alive proof and a repair to a chart: what is safe is fixed without asking and reported, the rest is always asked, and the owner sees both at install."
 ---
 
-# Let the owner allow a repair
+# Say how your chart repairs itself
 
-A chart can say how to tell that it still works, and what to try when it does not. The owner decides, repair by repair, which ones may run without asking.
+A chart can say how to tell that it still works, and what to try when it does not. On the owner's machine the guard fixes by itself what is safe, then says what it did; everything else is asked. The owner reads both at install, before saying yes.
 
 ## 1. Say how to tell it still works
 
-An `alive` proof is read on a period. This one checks every hour that the morning brief ran in the last 26 hours, and names the repair to try.
+An `alive` proof is read on a period. This one, from Alta's own chart, checks every 5 minutes that the Ollama service runs, names the repair to try, and names the part it watches.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs/alive/0 -->
-```json [chart.json: proofs.alive]
-(drawn from the example)
+<!-- example: docs-site/.generated/charts/alta-os.json#/proofs/alive/0 -->
+```json [alta-os chart.json: proofs.alive]
+(drawn from the CLI)
 ```
+
+`part` says which part of the chart the proof watches: a failure the guard cannot fix offers that part's step again.
 
 ## 2. Declare the repair
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/repairs/0 -->
-```json [chart.json: repairs]
-(drawn from the example)
+<!-- example: docs-site/.generated/charts/alta-os.json#/repairs/0 -->
+```json [alta-os chart.json: repairs]
+(drawn from the CLI)
 ```
 
-The kind comes from a [closed list](/charts/concepts/repairs#the-kinds); its arguments name only what the chart declares, never a value or a secret. `alta lint` checks both.
+The kind comes from a [closed list](/charts/concepts/repairs#the-kinds); its arguments name only what the chart declares, never a value or a secret. `alta lint` checks both. Give it a `title` in English and French when the kind's own words are not clear enough.
 
-This kind, `automation.rerun`, is always asked: a run may cost a model call. A restart of a service the chart owns (`service.restart`), pulling a model (`model.pull`) and recovering the runtime (`runtime.recover`, done by the adapter of the [runtime](/runtimes/) the chart runs on) may be allowed in advance.
+Each kind has a class, in code; a chart cannot change it:
 
-## 3. What the owner sees
+| Class | What | Runs by itself |
+|---|---|---|
+| `safe` | puts back something the chart owns, nothing typed, nothing paid, nothing removed: restart a service it owns (`service.restart`), download its model again (`model.pull`), recover the runtime (`runtime.recover`) | yes, then reported |
+| `person` | a person must type, choose or look: sign in again, pair a device, apply a part again | never: asked |
+| `money` | may cost money or a model call: run an automation again (`automation.rerun`) | never: asked |
+| `data` | removes or writes over the owner's data | never: asked |
 
-At install, the plan lists the chart's repairs, each with an unticked box when it may be allowed. Later, from a terminal:
+## 3. Keep a part asked
+
+A part tuned by hand can be more careful than the machine, never less. With `"repair": "ask"` on the part, every repair of a proof that names it is asked, even a safe one:
+
+```json [chart.json: parts]
+{ "id": "schedule", "do": "automation.enable", "args": { "key": "morning-brief" }, "requires": ["agent"], "repair": "ask" }
+```
+
+## 4. What the owner sees at install
+
+The consent step says it in one block, in the owner's language. `alta template` prints the same block:
 
 ```sh [Terminal]
-alta repairs list
-alta repairs grant alta-os restart-ollama
-alta repairs log
-alta repairs revoke alta-os restart-ollama
-alta repairs pause
-alta repairs resume
+alta template ./my-chart
 ```
 
-Each command goes through the machine's server, with its token in `WORLD_TOKEN`. A grant holds until it is revoked; a new version of the chart that changes the repair voids it.
+```text [alta template]
+repairs (policy auto, the default):
+  Fixed without asking, and reported:
+  - Restart Ollama
+  Always asked:
+  - Run morning-brief again: it may cost money.
+```
 
-## 4. What happens on the machine
+`alta template --json` gives each repair with its `class`, `alone` (it runs by itself) and `asked` (why not).
 
-The guard loop reads the proofs every 5 minutes. When one fails, it runs a granted repair only if the server was started with `--allow-repair`, then reads the proof again. Everything else is asked. Each decision is one line of the journal.
+## 5. What happens on the machine
+
+The installer turns automatic repair on: it writes `allow_repair = true` in `~/.config/alta/system.toml`, on a Mac and in a hosted world alike. Every 5 minutes the guard reads the proofs. When one fails, it runs the first safe repair of the proof's list and reads the proof again: three tries per repair, then the next one, then it gives up and asks. Only the proof passing again counts as fixed. Each repair, each question and each stop is one line of the journal.
+
+The owner keeps the last word:
+
+```sh [Terminal]
+alta repairs list            # the repairs of each installed chart
+alta repairs pause           # stop every automatic repair now
+alta repairs resume
+alta repairs log             # what was repaired, asked or given up
+```
+
+`repair = "ask"` in `system.toml` asks before every repair; `alta repairs grant <chart> <repair>` then lets one safe repair run without a question. `allow_repair = false` turns automatic repair off; the installer never writes over it.
 
 <NextSteps :items="[
-  { title: 'Repairs and grants', text: 'Backoff, caps, give up, who does what.', link: '/charts/concepts/repairs', kind: 'concept' },
+  { title: 'Repairs and grants', text: 'Classes, backoff, caps, give up, who does what.', link: '/charts/concepts/repairs', kind: 'concept' },
   { title: 'alta repairs', text: 'Every subcommand and option.', link: '/reference/cli/repairs', kind: 'reference' },
 ]" />
