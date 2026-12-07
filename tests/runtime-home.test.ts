@@ -17,6 +17,7 @@ const { renderInput } = await import("../server/runtimes/render-input.mjs" as an
 const { childEnv } = await import("../server/lib/bins.mjs" as any);
 const { script } = await import("../server/exec/terminal.mjs" as any);
 const { engineEnv } = await import("../server/lib/alta-os.mjs" as any);
+const { activeInstall } = await import("../server/checks/fresh.mjs" as any);
 const state = join(home, ".local/state/alta");
 const profileHome = join(home, ".openclaw-work");
 
@@ -50,6 +51,13 @@ describe("a runtime profile (--runtime-profile work)", () => {
     expect(readdirSync(join(profileHome, "workspace-brief"))).toContain("SOUL.md");
     expect(R.locate("openclaw", "brief").files.map((f: any) => f.path)).toContain("SOUL.md");
     expect(existsSync(join(home, ".openclaw"))).toBe(false);
+  });
+  it("the fresh-start check looks for the install in the profile's home, not ~/.openclaw", () => {
+    const h = mkdtempSync(join(tmpdir(), "world-runtime-home-fresh-"));
+    mkdirSync(join(h, ".openclaw", "workspace"), { recursive: true });
+    expect(activeInstall(h)).toEqual([]);
+    mkdirSync(join(h, ".openclaw-work", "workspace"), { recursive: true });
+    expect(activeInstall(h)).toEqual(["OpenClaw state in ~/.openclaw-work"]);
   });
   it("a runtime without profiles refuses one instead of using its default home", () => {
     expect(() => R.call("hermes", "locate", {}, "check")).toThrow(/has no profiles/);

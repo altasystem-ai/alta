@@ -3,14 +3,17 @@
 // files only, no program run, nothing opened but the marker.
 //
 // Passes when the marker ~/.local/state/alta/fresh-start.json says done and its backup folder holds a manifest.json
-// (it stays passed once a new install recreates ~/.openclaw), or when none of these is found: an install LaunchAgent
-// file (ai.altasystem.*, ai.openclaw.*, com.gbrain.autopilot), OpenClaw state in ~/.openclaw (anything but its `bin`),
+// (it stays passed once a new install recreates OpenClaw's home), or when none of these is found: an install LaunchAgent
+// file (ai.altasystem.*, ai.openclaw.*, com.gbrain.autopilot), OpenClaw state in its home (alta-runtime §2.3: ~/.openclaw,
+// or ~/.openclaw-<profile> with the server's runtime profile; anything but its `bin`),
 // ~/.config/alta/system.toml, a part marker in ~/.local/state/alta/steps. The result names what is active, never a path
 // of the backup.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
+import { manifestOf } from "../runtimes/manifests.mjs";
+import { runtimeHome } from "../../runtimes/lib/home.mjs";
 
 const LABEL = /^(ai\.altasystem\.[A-Za-z0-9._-]+|ai\.openclaw\.[A-Za-z0-9._-]+|com\.gbrain\.autopilot)\.plist$/;
 const list = d => { try { return readdirSync(d); } catch { return []; } };
@@ -27,7 +30,8 @@ export function freshMarker(home) {
 /** The signs of an install that runs, or would be taken for applied: words, never a value read from a file. */
 export function activeInstall(home) {
   const signs = list(join(home, "Library", "LaunchAgents")).filter(n => LABEL.test(n)).map(n => `LaunchAgent ${n.replace(/\.plist$/, "")}`);
-  if (list(join(home, ".openclaw")).some(n => n !== "bin" && n !== ".DS_Store")) signs.push("OpenClaw state in ~/.openclaw");
+  const oc = runtimeHome(manifestOf("openclaw"), undefined, home);
+  if (list(oc.home).some(n => n !== "bin" && n !== ".DS_Store")) signs.push(`OpenClaw state in ${oc.shown}`);
   if (existsSync(join(home, ".config", "alta", "system.toml"))) signs.push("~/.config/alta/system.toml");
   if (list(join(home, ".local", "state", "alta", "steps")).some(n => n.endsWith(".json"))) signs.push("applied parts in ~/.local/state/alta/steps");
   return signs.sort();
