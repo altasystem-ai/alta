@@ -23,15 +23,13 @@
 //   POST /api/charts/remove           { id } → { ok, chart, quest }                       capability install
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
 
-import { readFileSync } from "node:fs";
 import { readBody, send } from "../http.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
 import { admit, answer, catalog, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
-import { statePath } from "../charts/guard.mjs";
-import { writeSystem } from "../system/document.mjs";
+import { refreshSystem } from "../system/refresh.mjs";
 
 const reply = async (res, fn) => {
   try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
@@ -43,11 +41,7 @@ const reply = async (res, fn) => {
  */
 function changed() {
   freshen();
-  try {
-    let guard;
-    try { guard = JSON.parse(readFileSync(statePath(), "utf8")); } catch { guard = { proofs: {} }; }
-    writeSystem({ guard });
-  } catch {}
+  refreshSystem();
 }
 const idOf = b => String(b?.id ?? "");
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);

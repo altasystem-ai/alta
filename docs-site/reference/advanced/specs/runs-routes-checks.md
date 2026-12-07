@@ -541,8 +541,9 @@ a lot only adds its file. An absent file answers `404 { error: "not in this vers
 
 `GET /api/system` ([`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs)) answers this machine's [alta.system/1](alta-system-1) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`
-(by the guard round, and again after an install, an upgrade, a rollback, an answer, a pin, a removal or an uninstall
-through `/api/charts`), never recomputed by the route, so its `at` says how old it is and a reader shows it;
+(by the guard round, again after an install, an upgrade, a rollback, an answer, a pin, a removal or an uninstall
+through `/api/charts`, and within a second after a run that wrote, [`server/system/refresh.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/refresh.mjs)), never recomputed by
+the route, so its `at` says how old it is and a reader shows it;
 `404 { reason: "NoTarget", problem }` while the machine has no name; `404 { reason: "NoDocument" }` when none is
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
 `checkSystem`, which is never served.

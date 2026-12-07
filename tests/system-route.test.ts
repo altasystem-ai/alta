@@ -1,6 +1,7 @@
 // GET /api/system (RFC 0004 §4, lot 1e): this machine's alta.system/1 document, read only, behind the token; 404 while
 // the machine has no name or no document is written for it; a file that fails checkSystem is never served. An install
-// through /api/charts writes the document again at once (from the guard's last state), with no guard round.
+// through /api/charts writes the document again at once (from the guard's last state), with no guard round, and so
+// does a run of the run engine that wrote (within a second, once for a burst).
 // A temporary home, the fakes, the sandbox; nothing runs on this machine.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +32,7 @@ beforeAll(async () => {
   const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });
   home = env.WORLD_HOME;
   cpSync(FIXTURE, join(env.WORLD_CHARTS, "night-reading"), { recursive: true });
-  srv = await launchServer(["--allow-install"], { env, home });
+  srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
 }, 20000);
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
@@ -87,5 +88,18 @@ describe("GET /api/system", () => {
     expect((await get()).body.releases).toEqual([]);
     expect((await post("/api/charts/forget", { id: "night-reading" })).status).toBe(200);
     expect((await get()).body.releases).toEqual([]);
+  });
+
+  it("a run that wrote rewrites the document within a second", async () => {
+    rmSync(docPath(), { force: true });
+    const p = await post("/api/runs/plan", { executor: "runtime.config-set", args: { path: "talk.provider", value: "system" } });
+    expect(p.status).toBe(200);
+    const r = await post("/api/runs/run", { planId: p.body.planId, agree: true });
+    expect(r.status).toBe(200);
+    let got = { status: 0, body: {} as any };
+    for (let i = 0; i < 40 && got.status !== 200; i++) { await new Promise(res => setTimeout(res, 100)); got = await get(); }
+    expect(got.status).toBe(200);
+    expect(checkSystem(got.body)).toEqual([]);
+    expect(got.body.target).toBe("m-test01");
   });
 });
