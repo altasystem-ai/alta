@@ -176,12 +176,12 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       const status = S.worstHealth(hs.map(h => h.status));
       return hs.find(h => h.status === status);
     };
-    const runtimeObject = (kind, local, title) => {
+    const runtimeObject = (kind, local, title, summary) => {
       const h = namedHealth(kind, local);
-      add(kind, local, title, notObserved, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }, h.readAt ? { readAt: h.readAt } : {});
+      add(kind, local, title, notObserved, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }, { ...(isText(summary) ? { summary: { en: summary.en, fr: summary.fr } } : {}), ...(h.readAt ? { readAt: h.readAt } : {}) });
     };
 
-    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject("agent", String(a.id), a.name);
+    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject("agent", String(a.id), a.name, a.summary);
     if (chart?.kind === "system" && chart.main) runtimeObject("agent", "main", isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
     for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
