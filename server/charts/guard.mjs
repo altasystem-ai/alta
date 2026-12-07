@@ -15,6 +15,8 @@
 //                                                  `incidents`: those of the last 24 h (flapping); `objects`: per
 //                                                  object id of the document, { sync?, health, reason?, since }, so
 //                                                  that `since` is when a status changed, not the last round;
+//                                                  `parts`: per part, its `check` last read (RFC 0004 §2), { status:
+//                                                  "ok" | "drift" | "unknown", lastAt, checks: [pass|fail|unverifiable] };
 //                                                  `policyProblem`: the last problem of the policy, written once
 //   ~/.local/share/lifecycle/guardian/actions.jsonl   one line per run, refusal, give-up or pause (the Guardian's ledger,
 //                                                  read by the Reviewer every day): { ts, ts_s, verb: "repair", marker,
@@ -28,6 +30,9 @@
 //   ~/.local/state/alta/system.json               the machine's document alta.system/1, written at the end of each round
 //                                                  (server/system/document.mjs)
 // Success is only the proof passing again: the run's own exit code proves nothing.
+// Each part whose install is done is read by its `check` (its `proof` list, read only, on the alive proofs' default
+// period): every check passes, `ok`; one fails, `drift` (the document's `PartDrift`); else `unknown`. Never repaired
+// here: what a drift needs is a todo of the document.
 // A stop (the attempts used up, flapping, the circuit breaker or the pause) sets the proof's object to `degraded` with
 // `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (RFC 0004 §5e) until the incident closes or repair resumes.
 
@@ -43,12 +48,14 @@ import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
-import { objectStates, writeSystem } from "../system/document.mjs";
-import { readTarget } from "../lib/target.mjs";
+import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
+import { ensureTarget } from "../lib/target.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
 const S = await core("system/document.ts");
+const V = await core("charts/values.ts");
+const B = await core("charts/bindings.ts");
 
 const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
 export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
@@ -114,18 +121,47 @@ async function runRepair(repair) {
   } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
 }
 
+/** A part's install is under way (its step's condition is not Ready, alta-chart §14): its check is not read yet. */
+const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "Failed", "Unknown", "Unsupported"];
+
 /**
- * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs) }. Returns what it did, per proof:
- * [{ chart, proof, status, decision? , result? }].
+ * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds, has a `proof` list
+ * and whose install is done, on the default period. Writes `st.parts`; a part no longer there is forgotten.
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send } = {}) {
+async function readParts(st, now, read) {
+  const kept = {};
+  for (const { record, chart, chosen } of installedReleases()) {
+    if (!chart) continue;
+    for (const p of B.withMainPart(chart)) {
+      if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
+      if (UNDER_WAY.includes(record.conditions?.[`part-${p.id}`]?.state)) continue;
+      const key = `${record.chart}/${p.id}`;
+      const old = st.parts?.[key];
+      if (old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
+      const checks = [];
+      for (const c of p.proof) {
+        let r;
+        try { r = await read(c, record.chart); } catch { r = { status: "unverifiable" }; }
+        checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+      }
+      kept[key] = { status: checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown", lastAt: now, checks };
+    }
+  }
+  st.parts = kept;
+}
+
+/**
+ * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
+ * observe?(runtime) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ */
+export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe } = {}) {
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
   st.incidents = st.incidents.filter(i => i.at > day);
   const grants = readGrants();
   const { policy: machinePolicy, problem: policyProblem } = readPolicy();
-  const { target } = readTarget(HOME);
+  const { target } = ensureTarget();
   // A policy that cannot be read is `ask`; the owner is told once in the journal, again only when the problem changes.
   if (policyProblem && policyProblem !== st.policyProblem)
     ledger({ marker: "WARN", result: "asked", reason: "policy", problem: policyProblem, policy: machinePolicy, ...(target ? { target } : {}) }, now);
@@ -149,6 +185,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, proof: proof.id, status: "not-due" }); continue; }
       const res = check ? await check(proof.check) : await runCheck(proof.check, { ...env, chart: id });
       ps.lastAt = now;
+      // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run.
+      if (res.status === "unverifiable") { st.proofs[key] = ps; out.push({ chart: id, proof: proof.id, status: res.status }); continue; }
       const passed = res.status === "pass";
       const before = ps.incident;
       const inc = R.nextIncident(before, id, proof.id, passed, now);
@@ -190,10 +228,12 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       out.push(row);
     }
   }
+  // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
+  try { await readParts(st, now, (c, chart) => (check ? check(c) : runCheck(c, { ...env, chart }))); } catch {}
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
-    const w = writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000) });
+    const w = await writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) });
     if (w.written) st.objects = objectStates(w.doc);
   } catch {}
   writePrivate(statePath(), st);

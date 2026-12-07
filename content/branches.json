@@ -2423,11 +2423,13 @@
       "parts": [
        "memory",
        "agents",
+       "alert",
        "map",
        "modules"
       ],
       "needs": [
-       "channel"
+       "channel",
+       "alert"
       ],
       "values": [
        "slug",

@@ -301,7 +301,10 @@
       "chart",
       "need",
       "runtime",
-      "transcription"
+      "transcription",
+      "alert",
+      "all",
+      "embeddings"
      ]
     },
     {
@@ -472,6 +475,19 @@
      "when": "when `type` is `chart`"
     },
     {
+     "name": "check.provider",
+     "anchor": "step-check-provider",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
+     "values": [
+      "ollama",
+      "telegram"
+     ],
+     "when": "when `type` is `embeddings` or `alert`"
+    },
+    {
      "name": "check.local",
      "anchor": "step-check-local",
      "depth": 1,
@@ -479,6 +495,16 @@
      "required": true,
      "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
      "when": "when `type` is `transcription`"
+    },
+    {
+     "name": "check.of",
+     "anchor": "step-check-of",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step.",
+     "bounds": "2 to 16 items",
+     "when": "when `type` is `all`"
     },
     {
      "name": "choices",
@@ -739,6 +765,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "alert.connect",
       "transcription.connect",
       "connector.connect",
       "automation.run",

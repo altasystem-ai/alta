@@ -6,10 +6,12 @@
 //                   with the check's fields filled in ("The automation morning-brief ran in the last 80 h")
 //   statusWords     the words of a sync or health status
 //   reasonWords     the words of a reason (a new reason of §2, or a condition reason of alta-chart §14)
+//   alertWords      the words of where the guard tells the owner outside the game (the document's `alert`)
 
 import { CONDITION_REASONS } from "../charts/conditions";
 import type { Text } from "../quests/standard";
-import { SYNC_REASONS, type HealthStatus, type Reason, type SyncStatus } from "./document";
+import { provider as providerOf } from "../charts/needs";
+import { SYNC_REASONS, type Alert, type AlertStatus, type HealthStatus, type Reason, type SyncStatus } from "./document";
 
 /** Copy tables by language (content/copy/<lang>/system.json, with conditions.json for the condition reasons). */
 export type Copy = Partial<Record<"en" | "fr", Record<string, string>>>;
@@ -24,7 +26,8 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   automation: ["", "on", "off", "ran", "on.ran", "off.ran"], config: ["", "equals"], file: [""], skill: [""],
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
-  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""],
+  script: [""], agent: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: ["", "provider"], all: [""],
+  embeddings: [""],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };
@@ -44,6 +47,7 @@ export function checkVariant(c: CheckLike): string {
     case "backup": return join(has("maxAgeHours") && "age", c.restoreTested === true && "restored");
     case "chart": return has("version") ? "version" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
+    case "alert": return has("provider") ? "provider" : "";
     default: return "";
   }
 }
@@ -106,3 +110,15 @@ const SYNC = new Set<string>(SYNC_REASONS);
 export const reasonKey = (reason: Reason) => (SYNC.has(reason) || !CONDITION.has(reason) ? `system.reason.${reason}` : `condition.reason.${reason}`);
 /** The words of a reason; `copy` holds system.json and conditions.json. */
 export const reasonWords = (reason: Reason, copy: Copy): Text => words(reasonKey(reason), copy);
+
+export const alertKey = (status: AlertStatus) => `system.alert.${status}`;
+/**
+ * The words of the document's `alert`: "Alerts go to Telegram, …" for `ready` (the provider's name from the provider
+ * table, else its id as is), "No alert channel: …" for `none`.
+ */
+export function alertWords(alert: Alert, copy: Copy): Text {
+  const w = words(alertKey(alert.status), copy) as { en: string; fr: string };
+  const label = alert.provider ? providerOf(alert.provider)?.label : undefined;
+  const put = (s: string, lang: "en" | "fr") => s.replace(/\{provider\}/g, label?.[lang] ?? alert.provider ?? "");
+  return { en: put(w.en, "en"), fr: put(w.fr, "fr") };
+}

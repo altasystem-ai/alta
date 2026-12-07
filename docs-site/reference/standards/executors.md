@@ -25,7 +25,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | plan card | macos, linux | no |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | plan card | macos | no |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | plan card | macos | no |
-| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" \| "codex" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider. | plan card | macos, linux | yes |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again. | plan card | macos, linux | yes |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
 | [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | plan card | macos, linux | yes |
@@ -39,6 +39,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
+| [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | plan card | macos, linux | yes |
@@ -193,12 +194,12 @@ No argument: write `"args": {}`.
 
 ## `runtime.bind` {#runtime-bind}
 
-Binds a provider into the runtime: today a mind the player signed in to (`{ kind: "mind", provider: "claude" | "codex" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback). A chart generates it for each mind need bound to such a provider.
+Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `kind` | choice | `mind` | yes |
-| `provider` | choice | `claude`, `codex` | yes |
+| `provider` | choice | `claude`, `codex`, `local` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Needs** terminal, gui · **Secret** tool · **Progress** yes
 
@@ -446,6 +447,20 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ```json
 "run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `alert.connect` {#alert-connect}
+
+Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `provider` | text | at most 32 characters, `^[a-z][a-z0-9-]{0,31}$` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "alert.connect", "args": { "provider": { "input": "provider" }} }
 ```
 
 ## `transcription.connect` {#transcription-connect}

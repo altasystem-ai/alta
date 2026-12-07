@@ -105,8 +105,9 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
   // A runtime's installer reaches its own hosts (its manifest's installHosts), not those of every runtime.
   ...Object.fromEntries((["runtime.install", "runtime.update"] as const).map(id => [id, [{ arg: "runtime",
     values: Object.fromEntries(RUNTIMES.filter(m => m.installHosts?.length).map(m => [m.id, { net: "install" as const, hosts: m.installHosts }])) }]])),
-  // The runtime then thinks with the account the owner signed in to: the provider's own hosts.
-  "runtime.bind": [{ arg: "provider", values: { claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } }],
+  // The runtime then thinks with the account the owner signed in to: the provider's own hosts; a model on this machine
+  // reaches nothing at run time (its download is the engine's install, Ollama's own hosts).
+  "runtime.bind": [{ arg: "provider", values: { local: { net: null }, claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } }],
   "setup.alta-apply": [
     { arg: "model", values: { claude: { net: "run", hosts: ["claude.ai", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } },
     { arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram } } },
@@ -115,25 +116,25 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
 
 /** Words for the three levels, and for "not declared" (the consent step, `alta template`, a market page). */
 export const LOCALITY_WORDS: Readonly<Record<Locality | "undeclared", Text>> = {
-  local: { en: "Runs on your machine only.", fr: "Tourne seulement sur ta machine." },
+  local: { en: "Runs on this machine only.", fr: "Tourne seulement sur cette machine." },
   "local-first": { en: "Works with the network off. Some extras use online services.", fr: "Marche sans réseau. Quelques extras passent par des services en ligne." },
   cloud: { en: "Needs online services to work.", fr: "A besoin de services en ligne pour marcher." },
   undeclared: { en: "Its author did not say whether it uses the network.", fr: "Son auteur n'a pas dit s'il utilise le réseau." },
 };
 /** Words for what leaves the machine. */
 export const DATA_WORDS: Readonly<Record<ExternalDataKind, Text>> = {
-  none: { en: "nothing of yours", fr: "rien de toi" },
-  prompts: { en: "what you ask", fr: "ce que tu demandes" },
+  none: { en: "nothing personal", fr: "rien de personnel" },
+  prompts: { en: "what it is asked", fr: "ce qu'on lui demande" },
   files: { en: "files", fr: "des fichiers" },
   messages: { en: "messages", fr: "des messages" },
   contacts: { en: "contacts", fr: "des contacts" },
   calendar: { en: "calendar events", fr: "des événements d'agenda" },
   audio: { en: "sound", fr: "du son" },
   images: { en: "images", fr: "des images" },
-  location: { en: "your location", fr: "ta position" },
-  identifiers: { en: "who you are (an account, an address)", fr: "qui tu es (un compte, une adresse)" },
-  usage: { en: "how you use it", fr: "comment tu t'en sers" },
-  browsing: { en: "what your agent does on the site, as you", fr: "ce que ton agent fait sur le site, en ton nom" },
+  location: { en: "the location", fr: "la position" },
+  identifiers: { en: "who the owner is (an account, an address)", fr: "qui est le propriétaire (un compte, une adresse)" },
+  usage: { en: "how it is used", fr: "comment il est utilisé" },
+  browsing: { en: "what the agent does on the site, in the owner's name", fr: "ce que l'agent fait sur le site, au nom du propriétaire" },
 };
 
 // ---------------------------------------------------------------- hosts
@@ -216,8 +217,9 @@ function executorNet(exId: string, args: Record<string, unknown> | undefined, ch
   let base: { net: ServicePhase; hosts?: readonly string[]; by?: string } | null = ex.net ? { net: ex.net, hosts: ex.hosts } : null;
   const extra: { net: ServicePhase; hosts?: readonly string[]; by?: string }[] = [];
   for (const rule of NET_BY_ARG[exId] ?? []) {
-    // A need passed to the executor reaches the network through its provider: the need's own use counts it.
-    if (isNeedRef(args?.[rule.arg])) continue;
+    // A need passed to the executor reaches the network through its provider: the need's own use counts it; a provider
+    // that reaches nothing there (a local mind) takes the executor's own use away too.
+    if (isNeedRef(args?.[rule.arg])) { const w = arg(args, rule.arg, chosen); if (typeof w === "string" && rule.values[w]?.net === null) return []; continue; }
     const v = arg(args, rule.arg, chosen);
     const row = typeof v === "string" && Object.hasOwn(rule.values, v) ? rule.values[v] : undefined;
     if (!row) continue;
@@ -282,8 +284,11 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
   });
   // Needs: the provider each is bound to ("need:<id>" in the chosen values). Unbound, a need counts only when every
   // provider it may take is online. Its service is generated from the provider's row: never declared by the chart.
+  // An optional need unbound counts for nothing: the chart works without it, so it never lowers the declared floor.
+  // Bound, it counts as any provider (`local-first`, the chart works without it): the release's level says so.
   for (const n of Object.values(needsOf(c))) {
     const bound = provider(chosen[needKey(n.id)]);
+    if (n.optional && !bound) continue;
     const level = n.optional ? "local-first" as const : "cloud" as const;
     // A browser runs on the host, but the sites it signs in to are online, whichever browser is bound.
     const sites = sitesOf(n);
@@ -357,7 +362,7 @@ export function localityOf(c: ChartLike, values: Record<string, unknown> = {}, e
 
 /**
  * Every set of values worth trying: each choice and boolean, and "nothing chosen" when that is possible; with
- * `needs: true`, each provider a need may be bound to too ("need:<id>"). Capped.
+ * `needs: true`, each provider a need may be bound to too ("need:<id>"), and none for an optional need. Capped.
  */
 export function valueCombos(c: ChartLike, cap = 64, o: { needs?: boolean } = {}): Record<string, unknown>[] {
   const defaults = withDefaults(c.values, {});
@@ -366,7 +371,8 @@ export function valueCombos(c: ChartLike, cap = 64, o: { needs?: boolean } = {})
     if (v?.kind === "choice") axes.push([id, [...(v.choices ?? []).map(x => x.id), ...(defaults[id] === undefined ? [undefined] : [])]]);
     else if (v?.kind === "boolean") axes.push([id, [true, false]]);
   }
-  if (o.needs) for (const n of Object.values(needsOf(c))) { const ids = candidates(n).map(p => p.id); if (ids.length) axes.push([needKey(n.id), ids]); }
+  // An optional need may also stay unbound (left out): the chart works without it.
+  if (o.needs) for (const n of Object.values(needsOf(c))) { const ids: unknown[] = candidates(n).map(p => p.id); if (ids.length) axes.push([needKey(n.id), n.optional ? [...ids, undefined] : ids]); }
   const size = axes.reduce((n, [, xs]) => n * Math.max(1, xs.length), 1);
   if (size <= cap) {
     let combos: Record<string, unknown>[] = [{}];

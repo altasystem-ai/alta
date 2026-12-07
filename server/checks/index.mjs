@@ -40,6 +40,12 @@ export const TABLE = {
   runtime: "runtime.mjs",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   transcription: "transcription.mjs",
+  // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
+  alert: "alert.mjs",
+  // Every check of a list: the step of a chart's part, its first proof and those that name a need (core/charts/quests.ts).
+  all: "all.mjs",
+  // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
+  embeddings: "embeddings.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, model, permission, skill, runtime, transcription.

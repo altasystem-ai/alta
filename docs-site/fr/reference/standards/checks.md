@@ -35,6 +35,8 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du joueur, en lisant la machine | 0.3 |
@@ -43,6 +45,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`all`](#all) | every check of the list passes: the step of a chart's part, proven by its first proof and by each proof that names a need. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | le serveur du joueur, en lisant la machine | 0.2 |
 
@@ -329,13 +332,41 @@ Passe quand : voice notes are transcribed on this machine by the runtime, and no
 "check": { "type": "transcription", "local": true }
 ```
 
+## `embeddings` {#embeddings}
+
+Passe quand : the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `provider` | `ollama`: the only provider today | oui |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "embeddings", "provider": "ollama" }
+```
+
+## `alert` {#alert}
+
+Passe quand : the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `provider` | the provider the alert channel goes with: `telegram`; absent: any | non |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "alert", "provider": "telegram" }
+```
+
 ## `model` {#model}
 
 Passe quand : the runtime's default model thinks with that mind.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `mind` | `claude`, `codex` or `local` | oui |
+| `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
 
 **Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
 
@@ -438,6 +469,22 @@ Passe quand : this machine has the fresh start's marker: written by `setup.fresh
 
 ```json
 "check": { "type": "fresh" }
+```
+
+## `all` {#all}
+
+Passe quand : every check of the list passes: the step of a chart's part, proven by its first proof and by each proof that names a need.
+
+Créé par le jeu, pas écrit dans un pack.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `of` | 2 to 16 checks the server reads | oui |
+
+**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+
+```json
+"check": { "type": "all", "of": [{"type": "part", "id": "mind"},{"type": "model", "mind": "local"}] }
 ```
 
 ## `task` {#task}

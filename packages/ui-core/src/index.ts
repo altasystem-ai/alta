@@ -36,6 +36,17 @@ export {
   subSteps, terminalMark, terminalPieces,
 } from "./flows/panel";
 export type { RunGlance, PanelE, PanelNeed, PanelS, PanelState, PanelView, PanelX, SubStep, SubStepState, TerminalMark } from "./flows/panel";
+// The System view, over the system state document alta.system/1 (the core's shapes, re-exported).
+export {
+  HEALTH_MARK, HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_GROUPS,
+  SYSTEM_REASONS, SYSTEM_TABS, TODO_NEEDS, checkSystem, itemOf, liveOrDemo, loadSystem, localId, SYSTEM_STALE_MINUTES, isStale, todoObject, systemSource, systemSourceOver,
+  systemView, tabCounts, tabGroups, tabItems,
+} from "./flows/system";
+export { statusWord, syncReasonWords } from "./flows/system-words";
+export type {
+  CatalogChart, Compared, HealthStatus, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
+  SystemGroup, SystemGroupView, SystemItem, SystemObject, SystemReason, SystemRelease, SystemSource, SystemTab, SystemView, Todo,
+} from "./flows/system";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.

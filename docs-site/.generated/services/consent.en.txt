@@ -1,18 +1,18 @@
 Morning Brief asks for: 1 agent(s): Helper; 3 sign-in(s). Each change shows its own card before it runs.
 
-- Morning Brief will think with your Claude subscription · change
-- Morning Brief will write to you on Telegram · change
+- Morning Brief will think with the Claude subscription · change
+- Morning Brief will send its messages on Telegram · change
 
-Risk: medium. Read why below before you agree.
-- It installs programs on your machine.
-- It needs you to sign in (Claude, Telegram).
+Risk: medium. The reasons are below.
+- It installs programs on this machine.
+- It needs a sign-in (Claude, Telegram).
 - An agent writes on a messaging channel (Telegram).
 - An agent may reach the network where it chooses (channel.send).
 - It talks to online services while it runs (Claude, Telegram).
 
 Needs online services to work.
-- Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
-- Telegram: It writes to you on Telegram. An account is needed. What leaves your machine: messages.
+- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+- Telegram: It sends its messages on Telegram. An account is needed. What leaves this machine: messages.
 
 Always asked:
 - Sign in to Claude again: a person must act.

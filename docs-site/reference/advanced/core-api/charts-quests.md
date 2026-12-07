@@ -99,6 +99,12 @@ interface ChartQuestsOptions {
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
+   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
+   * "change": it lists the provider it is bound to only.
+   */
+  ready?: boolean;
 }
 ```
 
@@ -125,7 +131,7 @@ table. Answered with no question, it shows the binding and "change" when there i
 preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
 
 ```ts
-function needStep(chartId: string, b: Binding, words = true): Step | undefined
+function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined
 ```
 
 ### `valueStep` <Badge type="info" text="function" />

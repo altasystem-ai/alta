@@ -91,7 +91,7 @@ describe("the differences", () => {
 });
 
 describe("the unfinished install", () => {
-  it("the record's conditions per step: what waits for the owner or failed; not what runs, is ready or is busy", () => {
+  it("the record's part conditions: what waits for the owner or failed; not what runs, is ready or is busy; no other key is read", () => {
     const conditions = {
       "need-mind": { state: "NeedsInput", since: T0 },
       "part-agent": { state: "Failed", reason: "ApplyFailed", since: T0 },
@@ -103,7 +103,7 @@ describe("the unfinished install", () => {
       "consent": { state: "NeedsInput", since: T0 },
     };
     expect(steps(rel({ record: { values: { city: "Paris" }, bindings: {}, conditions } }))).toEqual([
-      ["need-mind", "NeedUnmet", "person"], ["part-agent", "ApplyFailed", "person"], ["part-schedule", "PartFirst", "money"],
+      ["part-agent", "ApplyFailed", "person"], ["part-schedule", "PartFirst", "money"],
     ]);
   });
   it("a required value with no answer and no default", () => {
@@ -119,13 +119,13 @@ describe("one todo per chart and step, with the step's words", () => {
     });
     const list = todos([r]);
     expect(list.map(t => [t.step, t.why])).toEqual([["part-agent", "RepairGaveUp"], ["value-city", "ValueMissing"]]);
-    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", releases: [], todo: list };
+    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, releases: [], todo: list };
     expect(checkSystem(doc)).toEqual([]);
   });
   it("titles: a part's own or its executor's words, a need's, a value's label, a sign-in's why, ready", () => {
     const r = rel({});
     expect(stepTitle(r, "part-agent")).toEqual({ en: "Create the agent brief", fr: "Créer l'agent brief" });
-    expect(stepTitle(r, "need-channel").en).toBe("How it writes to you");
+    expect(stepTitle(r, "need-channel").en).toBe("How it sends its messages");
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
     expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief works", fr: "Point du matin marche" });

@@ -27,17 +27,28 @@ The guard keeps each object's `{ sync, health, reason, since }` in its own state
 only when a status or its reason changes.
 The server writes it again, from the guard's last state, when a release record changes (an install, an upgrade, a
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
-a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks.md), Routes).
-Until the runtime answers `observe`, agents, automations and skills are `sync: unknown` (`NotObserved`) and take
-their health from the alive proofs that name them; one that no alive proof names is `unknown` (`NotObserved`) until
-observed: never `healthy` without a proof. A connection takes its health from its provider's alive proof, which its
-chart carries or the installed system chart (kind `system`) does.
-While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per step of
-the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the table of section 2: a part that is not
-`Ready` is listed as a `part/<id>` proof (its sync `unknown` until its `check` is read) and gives its health and
-reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
-`automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
-alive proof that names the part); a `Ready` part changes nothing.
+a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks.md), Routes). After a release
+record changes, it writes it at once with the last observation it holds, then again with a fresh one in the background:
+a request never waits for a runtime. The server writes one document at a time; a write never replaces one that started
+after it.
+Each time it is built, the server asks each runtime the releases are bound to (and the world's runtime) what it holds,
+with the read-only verb `observe` (or takes its last answer, as above), and compares the answer with what each release wants (section 2, "Sync";
+`core/system/sync.ts`). Where the runtime answers `"unknown"`, agents, automations and skills are `sync: unknown`
+(`NotObserved`). Their health comes from the proofs that name them, the alive proofs and the checks of the parts'
+`check` (`agent { id }`, `automation { key }`, `skill { name }`); `missing` when they are not there; one that no
+proof names is `unknown` (with `NotObserved` while it was not observed): never `healthy` without a proof. A
+connection takes its health from its provider's alive proof, which its chart carries or the installed system chart
+(kind `system`) does. Each guard round also reads the `check` of every part whose install is done (its `proof`
+list, read only, every 15 minutes) and keeps the reading in its state (`parts`).
+While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per part,
+`part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
+`Ready` is listed as a `part/<id>` proof (its sync `unknown`, or `out-of-sync` with `PartDrift` when its condition is
+`Drifted`) and gives its health and reason to what it creates (the agent of `agent.create`, the main agent of
+`agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of its
+`runtime.bind` part, an alive proof that names the part). A part whose install is done and that
+has a `proof` list is listed as a `part/<id>` proof with its `check` as last read (by the guard, or its `Ready`
+condition when newer: the run engine writes it when the part's proof passed): every check passes, `synced` and
+`healthy`; one fails, `out-of-sync` and `degraded` (`PartDrift`); not read yet, `unknown` (`NotObserved`). A part with no `proof` has nothing to read and is not listed once done.
 With `--demo`, the route serves the demo document `content/demo/system.demo.json` (the demo world's charts), its
 `at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 
@@ -45,7 +56,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": { "status": "ready", "provider": "telegram" }, "releases": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -54,9 +65,31 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13) |
+| `alert` | yes | where the guard tells the owner outside the game: `{ status, provider? }` (below) |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+
+`alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1.md) §13
+"Telling"), its channel only, never the destination nor where the token is kept:
+
+```
+alert: { status: "ready" | "none" | "unusable", provider?: string }
+```
+
+`status` is a closed list (`ALERT_STATUSES`, rule `system.status`). `provider` is the id of the provider the alert
+channel goes with, from the provider table (`alertProvider`, `core/charts/needs.ts`: the file's `telegram-bot` is
+`telegram`), or the file's channel word as is when no provider has it. It is an open list: the format never lists the
+providers, so a new alert provider changes no reader. It is required with `ready`, possible with `unusable` (when the
+file names a channel) and absent with `none` (rule `system.format`). A reader says it with its words (`alertWords`,
+`core/system/titles.ts`; `system.alert.<status>` in `content/copy/<lang>/system.json`, `{provider}` replaced by the
+provider's name):
+
+| `status` | When | Words |
+|---|---|---|
+| `ready` | the engine's sender can use the file | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
+| `none` | no alert channel: the need `alert` of `alta-os` is left out (only the game's inbox) or the file is absent | "No alert channel: what the guard tells stays in the game, Company and the journal." / « Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal. » |
+| `unusable` | the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing) | "The alert channel cannot be used: nothing leaves the machine until it is set again." / « Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau. » |
 
 No other key (rule `system.key`, on every object of the document). The whole example is
 `examples/system/system.json`: one chart, an automation turned off by hand, a
@@ -116,6 +149,39 @@ reasons of a difference (`SYNC_REASONS`):
 | `ObjectExtra` | seen with this chart's owner label, wanted by no revision in place | from its proofs |
 | `PartDrift` | a part's `check` answers `drift` | from its proofs |
 | `NotObserved` | the runtime answered `"unknown"` for it: `sync` is `unknown`, never `synced` | from its proofs |
+
+### Sync: what is wanted against what is seen
+
+*Wanted* is what the release record says at its revision: the kept copy of the chart, its values and its bindings,
+resolved as for an install. *Seen* is the answer of the release's bound runtime to `observe`
+([alta-runtime-0.1](alta-runtime-0.1.md) §3.2), and for a part its `check`. Each object is compared on a closed list
+of fields (`compareObject`, `core/system/sync.ts`), and on nothing else (an agent's files, tools and model are not
+compared):
+
+| Kind | Wanted | Compared | `wanted`, `seen` |
+|---|---|---|---|
+| `agent` | each agent of the chart whose `when` holds, and the main agent (`main`) of a `system` chart | present; its owner label names this chart and this revision | `true`, `false` when missing |
+| `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present; its version, when the chart pins one | the two versions when they differ |
+| `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran | always its `on` or `off` |
+| `connection` | each need of the chart | the release has a binding for it | `true`, `false` when missing |
+| `proof part/<id>` | each part with a `proof` list | its `check` (section 2 above) | none |
+
+- An object is found by its name in the runtime; among several entries of one name (one per agent, as Hermes keeps a
+  skill per profile), the one labelled for this chart, else one present.
+- Not listed, or listed `present: false`: `out-of-sync`, `ObjectMissing`, health `missing`. A runtime that omits an
+  object it lost (OpenClaw drops a labelled automation whose cron job is gone) says the same.
+- A list the runtime answers `"unknown"` (it cannot read it, or holds two entries of one name), or a field it cannot
+  tell (an automation's state `"unknown"`, a skill's version it does not give): `unknown`, `NotObserved`.
+- An agent labelled for another chart or another revision: `ObjectModified`, with a `message` that says which. A
+  skill's or an automation's label is not compared: OpenClaw installs a skill once for every chart that wants it.
+- An object listed with no owner label that a release wants by its name (the runtime's main agent, a label not written
+  yet) is that release's: it is compared, and it is not `outside`.
+- What the runtime lists, present, with this chart's owner label and that the release does not want is an object of
+  the release too: `out-of-sync`, `ObjectExtra`, `wanted: false`, `seen: true`, health from its proofs.
+- **`observedRevision`** is the oldest revision, other than the release's, that this chart's labels carry on the
+  objects present (`observedRevision`); absent when every label names the release's revision or nothing was read.
+- When an object's health has no reason of its own (no proof names it) and its sync is not fine, the object's
+  `reason` and `message` are the difference's.
 
 The five reasons of a difference are a list of their own: they are not reasons of a condition, and the rule
 `condition.reason` of alta-chart §14 does not cover them.
@@ -194,7 +260,9 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 
 **The machine's name** (`target`, `TARGET_ID`): a lower-case letter, then lower-case letters, digits or `-`, 32
 characters at most (the grammar of a target, [alta-runtime-0.1](alta-runtime-0.1.md) §3.1). Never a serial number or
-a user name.
+a user name. It is `target = "…"` in `~/.config/alta/system.toml`: the server writes it on first start when absent
+(`m-` and six random lower-case letters or digits; again at a guard round if it went missing), never in `--demo`; the
+owner may rename it, and a value that is there, valid or not, is never rewritten.
 
 **An object id** (`objectId`, `parseObjectId`) is `<target>/<chart>/<kind>/<local id>`: unique per machine, chart and
 object, so two documents can be put side by side with no clash.
@@ -237,7 +305,7 @@ Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; 
 | the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
 | an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person` |
 | a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
-| the install is not finished: a step of the release record's `conditions` (alta-chart §14, keyed by step id) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that step | the condition's reason, else `ValueMissing`, `NeedUnmet`, `SigninMissing`, `PartFirst` or `ProofFails` by the kind of step | as above for a part, else `person` |
+| the install is not finished: a part's condition in the release record (alta-chart §14, `part-<id>`, written by the run engine) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that `part-<id>` | the condition's reason, else `PartFirst` | as above for a part |
 | a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
 
 - A step the chart's install quest does not have is never a todo. An `alive` proof that names no `part` and is not a
@@ -249,7 +317,10 @@ Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; 
 ## 7. `outside`
 
 What the runtime's `observe` returned with no chart's owner label: an agent made by hand in the runtime, for
-example. It has no state; reconciliation never repairs nor deletes it.
+example (`outsideObjects`, `core/system/sync.ts`). It has no state; reconciliation never repairs nor deletes it.
+Only what is present is listed, once per kind and name (a skill in two of Hermes' profiles is one line), agents then
+skills then automations, by name; an entry a release claims by its name (section 2) is not. The list is left out when
+it is empty.
 
 | Field | Rule |
 |---|---|

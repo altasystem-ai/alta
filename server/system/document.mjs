@@ -9,30 +9,40 @@
 // (server/charts/guard.mjs), its `objects` included (to keep `since`: when a status last changed, not when it was last
 // read; RFC 0004 §5f).
 //
-// Until a runtime answers `observe` (RFC 0004 lot 4), agents, automations and skills are `sync: unknown`
-// (`NotObserved`) and take their health from the alive proofs that name them; one that no alive proof names is
-// `unknown` (`NotObserved`): never `healthy` without a proof. A connection (one per need) is synced when its release
-// has a binding for it, and takes its health from its provider's alive proof, which this chart carries or the
-// installed system chart does. An alive proof's health comes from the guard's readings.
-// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per step of the
-// chart's install quest, `part-<id>`, `need-<id>`, …) give health by the table of RFC 0004 §2 (`healthOf`): a part
+// Sync (RFC 0004 §2, core/system/sync.ts): each release's agents, skills and automations are compared with the answer
+// of its bound runtime to `observe` (server/runtimes/index.mjs, read only, through the dispatcher): missing
+// (`ObjectMissing`, health `missing`), modified (`ObjectModified`: an agent labelled for another chart or revision, a
+// skill of another version, an automation `on` that should be `off` or the reverse), `unknown` (`NotObserved`) where
+// the runtime answered "unknown". What carries this chart's label and is not wanted is listed too (`ObjectExtra`);
+// the revision the labels carry, when not the release's, is `observedRevision`; what has no label is `outside`.
+// Health comes from the proofs that name an object: the alive proofs and the parts' `check` (the installed proofs of
+// each part, read by the guard: `guard.parts`); one that no proof names is `unknown`, never `healthy` without a proof
+// (with `NotObserved` while it was not observed). A connection (one per need) is synced when its release has a
+// binding for it, and takes its health from its provider's alive proof, which this chart carries or the installed
+// system chart does. An alive proof's health comes from the guard's readings.
+// A part whose install is done and that has a `check` (its `proof` list) is a `proof part/<id>`: synced when the
+// guard's last reading passed, `out-of-sync` (`PartDrift`, health `degraded`) when a check fails, `unknown` before
+// the guard read it.
+// While an install goes on, the release record's conditions (alta-chart §14, `conditions`: one per part, keyed by its
+// install step, `part-<id>`, written by the run engine) give health by the table of RFC 0004 §2 (`healthOf`): a part
 // that is not `Ready` is listed (`proof part/<id>`) and gives its health to what it creates (the agent of
 // `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of
-// `skill.install`, the connection of its `runtime.bind` part or its need step, an alive proof that names the part).
+// `skill.install`, the connection of its `runtime.bind` part, an alive proof that names the part).
 // `todo` is core/system/todo.ts's, from the guard's stops and requests, the differences and the unfinished install
-// steps. Parts' `check`, `observedRevision` and `outside` come with their own lots; the ready and installed proofs are
-// read by no round, so they are not listed yet.
+// steps. The ready proofs are read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
+import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { inside, installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
+import { boundRuntime, observe, worldRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 
 const S = await core("system/document.ts");
@@ -43,6 +53,7 @@ const R = await core("charts/repairs.ts");
 const W = await core("system/titles.ts");
 const C = await core("charts/conditions.ts");
 const T = await core("system/todo.ts");
+const Y = await core("system/sync.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
@@ -88,12 +99,18 @@ export function proofHealth(proof, entry, row) {
 const names = (check, kind, id) =>
   check?.type === kind && String(kind === "agent" ? check.id : kind === "automation" ? check.key : check.name) === id;
 
+/** The guard's reading of one part's `check` (`guard.parts["<chart>/<part>"]`): { status, lastAt, checks }, or null. */
+const partReading = (parts, key) => {
+  const r = parts && typeof parts === "object" && Object.hasOwn(parts, key) ? parts[key] : null;
+  return r && ["ok", "drift", "unknown"].includes(r.status) && Number.isFinite(r.lastAt) ? r : null;
+};
+
 /** The local id of a chart's skill: its slug, or the name of an `@scope/name` ref (what the runtime installs). */
 const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
 
 /**
- * The conditions of a release record (alta-chart §14), by step of its install quest: `{ "<step id>": { state,
- * reason? } }`, what is not a condition left out. Nothing else of a condition is read (its `detail` is a line of a
+ * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
+ * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
  * program, never shown here).
  */
 export function stepConditions(record) {
@@ -101,7 +118,7 @@ export function stepConditions(record) {
   const cs = record?.conditions;
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
-    if (!S.isTodoStep(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
+    if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
     out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
   }
   return out;
@@ -111,18 +128,28 @@ export function stepConditions(record) {
 const createdBy = p => T.createdBy(p ?? {});
 
 /**
- * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
+ * The document, pure: `{ target, at, repair?, alert?, releases, guard, round? }`.
+ *   alert     where the guard tells the owner outside the game (`alertState`): `{ status: "none" }` when absent
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
  *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
+ *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
+ *             `check`, each check's status in the order of the part's `proof`
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
+ *   observed  the runtimes' answers to `observe`: `[{ runtime, answer, at? }]` (`at`: when it was read, ISO; the
+ *             document's `at` when absent); a release's `runtime` names its own (absent or not answered: "unknown"
+ *             everywhere, every object `NotObserved`)
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, releases, guard, round = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], observed = [], journal = [] }) {
+  const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
+  const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
+  const claimed = new Map(observed.map(o => [o.runtime, new Set()]));
+  const readings = guard?.parts;
   const last = lastRepairs(journal);
   // The installed system chart (kind `system`): it carries the alive proof of the providers it binds (carriesFor,
   // core/charts/bindings.ts), which another chart's connections read.
@@ -131,26 +158,32 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
   const entries = guard?.proofs ?? {};
   const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
 
-  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, skillNames = {} }) => {
+  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
     const id = record.chart;
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
     const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`))]));
+    const answer = answerOf(runtime);
+    const seenAt = readOf(runtime);
+    const owner = { chart: id, revision: record.revision };
 
     // The install under way: each object's condition is the worst of the steps that create it, while not Ready.
     const conds = stepConditions(record);
-    const parts = new Map(B.withMainPart(chart ?? {}).map(p => [String(p.id), p]));
+    const parts = new Map(B.withMainPart(chart ?? {}).filter(p => V.holds(p.when, chosen)).map(p => [String(p.id), p]));
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
     for (const [pid, p] of parts) { for (const key of createdBy(p)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
-    for (const n of Object.keys(N.needsOf(raw ?? {}))) link(`connection/${n}`, `need-${n}`);
     for (const p of alive) if (typeof p.part === "string" && parts.has(p.part)) link(`proof/alive/${p.id}`, `part-${p.part}`);
-    const installing = key => {
+    const installingCond = key => {
       const cs = stepsOf.get(key);
       if (!cs?.length) return null;
       const c = C.worst(cs.map(x => ({ ...x, since: at })));
-      return c.state === "Ready" ? null : { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}) };
+      return c.state === "Ready" ? null : c;
+    };
+    const installing = key => {
+      const c = installingCond(key);
+      return c ? { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}) } : null;
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
@@ -158,30 +191,77 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
       if (!S.parseObjectId(oid) || seen.has(oid)) return;
       seen.add(oid);
       health = installing(`${kind}/${local}`) ?? health;
+      // Health with no reason of its own, while sync is not fine: the object's reason is the difference's.
+      if (sync && sync.status !== "synced" && health.status !== "healthy" && !health.reason && sync.reason)
+        health = { ...health, reason: sync.reason, ...(sync.message ? { message: sync.message } : {}) };
       const flat = S.objectState(sync ? { type: "sync", since: at, ...sync } : undefined, { type: "health", since: at, ...health });
       const old = Object.hasOwn(before, oid) ? before[oid] : null;
       const same = old && old.sync === flat.sync && old.health === flat.health && old.reason === flat.reason;
       objects.push({ kind, id: oid, title: isText(title) ? title : word(local), ...flat, since: same && typeof old.since === "string" ? old.since : at, ...extra, ...(last.has(oid) ? { lastRepair: last.get(oid) } : {}) });
     };
-    // An agent, an automation or a skill: not observed yet; its health from the alive proofs that name it, `unknown`
-    // when none does (until `observe`, RFC 0004 lot 4d, says it is there).
-    const notObserved = { status: "unknown", reason: "NotObserved" };
+
+    // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
+    // (the run engine writes it when the part's step proof passed, so every check passed then).
+    const partRead = (pid, p) => {
+      const r = partReading(readings, `${id}/${pid}`);
+      const c = record.conditions?.[`part-${pid}`];
+      const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
+      if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
+      return r;
+    };
+    // The proofs that name an object: the alive proofs, and each check of a part's `check`.
+    const named = [];
+    for (const p of alive) named.push({ check: p.check, health: aliveHealth.get(p.id) });
+    for (const [pid, p] of parts) {
+      const r = partRead(pid, p);
+      if (!r || installingCond(`proof/part/${pid}`)) continue;
+      (p.proof ?? []).forEach((c, i) => {
+        const st = Array.isArray(r.checks) ? r.checks[i] : undefined;
+        const status = st === "pass" ? "healthy" : st === "fail" ? "degraded" : "unknown";
+        named.push({ check: c, health: { status, ...(status === "degraded" ? { reason: "ProofFails" } : {}), readAt: iso(r.lastAt) } });
+      });
+    }
     const namedHealth = (kind, local) => {
-      const hs = alive.filter(p => names(p.check, kind, local)).map(p => aliveHealth.get(p.id));
-      if (!hs.length) return notObserved;
+      const hs = named.filter(n => names(n.check, kind, local)).map(n => n.health);
+      if (!hs.length) return null;
       const status = S.worstHealth(hs.map(h => h.status));
       return hs.find(h => h.status === status);
     };
-    const runtimeObject = (kind, local, title, summary) => {
-      const h = namedHealth(kind, local);
-      add(kind, local, title, notObserved, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }, { ...(isText(summary) ? { summary: { en: summary.en, fr: summary.fr } } : {}), ...(h.readAt ? { readAt: h.readAt } : {}) });
+    const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) >= Date.parse(b) ? a : b);
+
+    // An agent, an automation or a skill: compared with what the runtime holds (core/system/sync.ts); its health from
+    // the proofs that name it, `missing` when it is not there, else `unknown` (never `healthy` without a proof).
+    const wanted = [];
+    const runtimeObject = (w, title, summary) => {
+      wanted.push(w);
+      const cmp = Y.compareObject(w, answer, owner);
+      const key = Y.claimKey(w.kind, answer, w.local, id);
+      if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
+      const h = namedHealth(w.kind, w.local);
+      const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
+        : h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) }
+        : cmp.read ? { status: "unknown" } : { status: "unknown", reason: "NotObserved" };
+      const readAt = later(h?.readAt, cmp.read ? seenAt : undefined);
+      add(w.kind, w.local, title, cmp.sync, health, {
+        ...(isText(summary) ? { summary: { en: summary.en, fr: summary.fr } } : {}),
+        ...(cmp.wanted !== undefined ? { wanted: cmp.wanted } : {}), ...(cmp.seen !== undefined ? { seen: cmp.seen } : {}),
+        ...(cmp.lastRun ? { lastRun: cmp.lastRun } : {}), ...(readAt ? { readAt } : {}),
+      });
     };
 
-    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject("agent", String(a.id), a.name, a.summary);
-    if (chart?.kind === "system" && chart.main) runtimeObject("agent", "main", isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
+    // An automation is wanted `on` only when a part of the chart turns it on (`automation.enable`) and that part ran.
+    const turnedOn = key => [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key && !["Planned", "NeedsInput", "Blocked", "Unsupported", "Unknown"].includes(conds.get(`part-${p.id}`)?.state));
+    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
+    if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
-    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
-    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject("automation", String(a.key), a.title);
+    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
+    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
+    // What carries this chart's label and is no longer wanted (`ObjectExtra`): shown, health from its proofs.
+    for (const x of Y.extraObjects(id, wanted, answer)) {
+      const h = namedHealth(x.kind, x.local);
+      add(x.kind, x.local, word(x.local), { status: "out-of-sync", reason: "ObjectExtra" }, h ? { status: h.status, ...(h.reason ? { reason: h.reason } : {}) } : { status: "unknown" },
+        { wanted: false, seen: true, readAt: seenAt });
+    }
 
     // A connection per need: synced when the release has a binding; its health is its provider's alive proof
     // (`need-<provider>`), which this chart carries or the installed system chart does (core/charts/bindings.ts).
@@ -210,11 +290,24 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
         { ...(h.readAt ? { readAt: h.readAt } : {}), ...(repairs.length ? { repairs } : {}) });
     }
 
-    // A part of the install that is not Ready yet (its `check` is read with lot 4d: its sync is not known here).
-    for (const [pid, p] of parts) if (installing(`proof/part/${pid}`))
-      add("proof", S.proofLocalId("part", pid), isText(p.title) ? p.title : word(pid), { status: "unknown" }, { status: "unknown" });
+    // A part: while its install goes on, its condition (a `Drifted` one is a drift: `PartDrift`); once done, its
+    // `check` as last read (a part with no `proof` has nothing to read and is not listed).
+    for (const [pid, p] of parts) {
+      const title = isText(p.title) ? p.title : word(pid);
+      const local = S.proofLocalId("part", pid);
+      const c = installingCond(`proof/part/${pid}`);
+      if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }); continue; }
+      if (!Array.isArray(p.proof) || !p.proof.length) continue;
+      const r = partRead(pid, p);
+      if (!r) { add("proof", local, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }); continue; }
+      const readAt = { readAt: iso(r.lastAt) };
+      if (r.status === "ok") add("proof", local, title, { status: "synced" }, { status: "healthy" }, readAt);
+      else if (r.status === "drift") add("proof", local, title, { status: "out-of-sync", reason: "PartDrift" }, { status: "degraded", reason: "PartDrift" }, readAt);
+      else add("proof", local, title, { status: "unknown" }, { status: "unknown" }, readAt);
+    }
 
-    return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), target, objects });
+    const observedRevision = Y.observedRevision(owner, answer);
+    return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
@@ -228,7 +321,11 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
   }));
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases, todo };
+  // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.
+  const outside = observed.flatMap(o => Y.outsideObjects(o.answer, claimed.get(o.runtime)))
+    .filter((x, i, all) => all.findIndex(y => y.kind === x.kind && y.id === x.id) === i);
+
+  return { ...S.emptyDocument(target, at, repair, alert), releases: docReleases, ...(outside.length ? { outside } : {}), todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -239,8 +336,24 @@ export function objectStates(doc) {
   return out;
 }
 
-/** What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does). */
-function installedReleases() {
+/**
+ * The document's `alert` (alta-system-1 §1), from the owner's alert file (server/lib/alert.mjs): `{ status: "ready",
+ * provider }` when the engine's sender can use it (the provider of its channel: telegram-bot → telegram), `{ status:
+ * "none" }` when there is none, `{ status: "unusable", provider? }` when the sender would refuse it. Never the
+ * destination nor the token's place.
+ */
+export function alertState(home = HOME) {
+  const a = readAlert(home);
+  const provider = a.channel ? { provider: N.alertProvider(a.channel) } : {};
+  if (a.problem) return { status: "unusable", ...provider };
+  return a.channel ? { status: "ready", ...provider } : { status: "none" };
+}
+
+/**
+ * What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does), each
+ * with the runtime it is bound to (`runtime`).
+ */
+export function installedReleases() {
   const out = [];
   for (const id of Object.keys(installed())) {
     const record = release(id);
@@ -253,24 +366,59 @@ function installedReleases() {
       const n = file ? skillMdName(file) : undefined;
       if (n) skillNames[s.slug] = n;
     }
-    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen, skillNames });
+    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen, skillNames, runtime: boundRuntime(id) });
   }
   return out;
 }
 
+/** The last answer of each runtime to `observe` in this process: runtime → { answer, at } (`at`: ISO, when read). */
+const lastObserved = new Map();
+const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
+
 /**
- * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair? }`: the guard's
- * state, this round's rows and the machine's repair policy (read with `readPolicy`, server/charts/grants.mjs, when not
- * given). Nothing is written while the machine has no name (no `target` in system.toml) or when
- * the document fails `checkSystem`. Returns `{ written, path, doc?, problems? }`.
+ * What each runtime the releases are bound to holds, and the world's runtime (for `outside`): `[{ runtime, answer,
+ * at }]`. With `cached`, the last answer this process holds (none yet: "unknown"), with no call: nothing waits for a
+ * runtime. Otherwise the verb `observe` through the dispatcher, read only, once per runtime, kept as the last answer;
+ * a runtime that fails answers "unknown".
  */
-export function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [] } = {}) {
+export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
+  const ids = [...new Set([...releases.map(r => r.runtime), worldRuntime()].filter(x => typeof x === "string" && x))];
+  return Promise.all(ids.map(async runtime => {
+    if (cached) {
+      const last = lastObserved.get(runtime);
+      return last ? { runtime, ...last } : { runtime, answer: { ...UNKNOWN } };
+    }
+    let answer;
+    try { answer = await ask(runtime); } catch { answer = { ...UNKNOWN }; }
+    const last = { answer, at: new Date().toISOString() };
+    lastObserved.set(runtime, last);
+    return { runtime, ...last };
+  }));
+}
+
+/** Writes in the order they start: a write never replaces the document of one that started after it. */
+let started = 0, written = 0;
+
+/**
+ * Builds this machine's document and writes it (mode 600, atomically). `{ guard, round?, now?, repair?, journal?,
+ * observe?, cached? }`: the guard's state, this round's rows, the machine's repair policy (read with `readPolicy`,
+ * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
+ * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
+ * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
+ * when a write that started later already wrote (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ */
+export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
+  const ticket = ++started;
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const doc = buildDocument({ target, at: iso(now), repair, releases: installedReleases(), guard, round, journal });
+  const releases = installedReleases();
+  const observed = await observeRuntimes(releases, ask, { cached });
+  const doc = buildDocument({ target, at: iso(now), repair, alert: alertState(), releases, guard, round, observed, journal });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
+  if (ticket < written) return { written: false, path, doc, stale: true };
+  written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
   writeFileSync(tmp, JSON.stringify(doc) + "\n", { mode: 0o600 });

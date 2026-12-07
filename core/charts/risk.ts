@@ -91,8 +91,8 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
     ...needProviders.filter(({ n, ps }) => !n.optional && ps.length).flatMap(({ n }) => sitesOf(n)),
   ];
   const explained = Object.keys(c.signins ?? {}).length > 0 || (Array.isArray(c.repairs) && c.repairs.length > 0) || needProviders.some(({ ps }) => ps.some(p => p.signins.length));
-  if (setupParts.length) say("risk.setup", `It changes the settings of your machine (${list(setupParts)}).`, `Il change les réglages de ta machine (${list(setupParts)}).`);
-  else if (caps.includes("setup") && !explained) say("risk.setup", "It changes the settings of your machine.", "Il change les réglages de ta machine.");
+  if (setupParts.length) say("risk.setup", `It changes the settings of this machine (${list(setupParts)}).`, `Il change les réglages de cette machine (${list(setupParts)}).`);
+  else if (caps.includes("setup") && !explained) say("risk.setup", "It changes the settings of this machine.", "Il change les réglages de cette machine.");
   // What runs without asking under the policy auto (the default): the kinds of the class safe, the only ones a grant
   // may allow under ask too. Named in words, never by id; the rest of the chart's repairs is always asked.
   const repairs = (Array.isArray(c.repairs) ? c.repairs : []).filter(r => repairKind(r?.kind)) as Repair[];
@@ -108,17 +108,17 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
       catch { cloud = false; }
     }
     const data = [...new Set(runServices.flatMap(s => (Array.isArray(s.data) ? (s.data as unknown[]) : []).filter(BEYOND_PROMPTS) as string[]))];
-    if (cloud && data.length) say("risk.cloud-model", `Automations call an online model on their own (${list(spends)}), and more than prompts leaves your machine (${data.join(", ")}).`,
-      `Des automatismes appellent un modèle en ligne tout seuls (${list(spends)}), et plus que des requêtes sort de ta machine (${data.join(", ")}).`);
+    if (cloud && data.length) say("risk.cloud-model", `Automations call an online model on their own (${list(spends)}), and more than prompts leaves this machine (${data.join(", ")}).`,
+      `Des automatismes appellent un modèle en ligne tout seuls (${list(spends)}), et plus que des requêtes sort de cette machine (${data.join(", ")}).`);
   }
 
   // The extension that drives the owner's own Chrome reaches every site they are signed in to.
   const ownBrowser = needProviders.filter(({ ps }) => ps.some(p => p.optIn && p.kind === "browser")).map(({ n }) => n.id);
-  if (ownBrowser.length) say("risk.owner-browser", `An agent may drive your own Chrome, with every site you are signed in to (${list(ownBrowser)}).`, `Un agent peut piloter ton propre Chrome, avec chaque site où tu es connecté (${list(ownBrowser)}).`);
+  if (ownBrowser.length) say("risk.owner-browser", `An agent may drive the owner's own Chrome, with every site signed in there (${list(ownBrowser)}).`, `Un agent peut piloter le Chrome du propriétaire, avec chaque site où il est connecté (${list(ownBrowser)}).`);
 
-  if (caps.includes("install")) say("risk.install", "It installs programs on your machine.", "Il installe des programmes sur ta machine.");
+  if (caps.includes("install")) say("risk.install", "It installs programs on this machine.", "Il installe des programmes sur cette machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
-  if (signins.length) say("risk.signin", `It needs you to sign in (${list(signins)}).`, `Il te demande de te connecter (${list(signins)}).`);
+  if (signins.length) say("risk.signin", `It needs a sign-in (${list(signins)}).`, `Il demande une connexion (${list(signins)}).`);
   const channels = [
     ...agents.map(a => ({ a, k: typeof a?.channel === "object" ? a.channel?.kind : undefined })).filter(x => x.k && x.k !== "none").map(x => `${x.a.id}: ${x.k}`),
     ...agents.flatMap(a => (Array.isArray(a?.permissions?.channels) ? a.permissions.channels : []).filter(ch => !String(ch).startsWith("need:")).map(ch => `${a.id}: ${ch}`)),
@@ -138,8 +138,8 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
 /** The level in plain words, for the consent step. */
 export const RISK_WORDS: Readonly<Record<RiskLevel, { en: string; fr: string }>> = {
   low: { en: "Risk: low. It asks for nothing beyond its own files.", fr: "Risque : faible. Il ne demande rien d'autre que ses propres fichiers." },
-  medium: { en: "Risk: medium. Read why below before you agree.", fr: "Risque : moyen. Lis pourquoi ci-dessous avant d'accepter." },
-  high: { en: "Risk: high. It can change your machine or act on its own. Read why below.", fr: "Risque : élevé. Il peut changer ta machine ou agir seul. Lis pourquoi ci-dessous." },
+  medium: { en: "Risk: medium. The reasons are below.", fr: "Risque : moyen. Les raisons sont ci-dessous." },
+  high: { en: "Risk: high. It can change this machine or act on its own. The reasons are below.", fr: "Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous." },
 };
 
 /** The lines of the consent step: the level, then one line per reason. */

@@ -52,6 +52,7 @@
  "system.check.backup.restored": "A backup exists and its restore test passed",
  "system.check.backup.age.restored": "A backup younger than {maxAgeHours} h exists and its restore test passed",
  "system.check.part": "The install part {id} is done",
+ "system.check.all": "Each of its checks passes",
  "system.check.fresh": "The fresh start's marker is on this machine",
  "system.check.probe": "The measure {id} is healthy",
  "system.check.script": "The check {name} passes",
@@ -61,5 +62,11 @@
  "system.check.need": "The provider of {id} answers",
  "system.check.runtime": "The runtime {id} is installed",
  "system.check.runtime.alive": "The runtime {id} answers",
- "system.check.transcription": "Voice notes are transcribed on this machine"
+ "system.check.transcription": "Voice notes are transcribed on this machine",
+ "system.check.embeddings": "The embeddings model of {provider} is on this machine",
+ "system.check.alert": "The alert channel is set",
+ "system.check.alert.provider": "The alert channel goes to {provider}",
+ "system.alert.ready": "Alerts go to {provider}, even when the agents are down.",
+ "system.alert.none": "No alert channel: what the guard tells stays in the game, Company and the journal.",
+ "system.alert.unusable": "The alert channel cannot be used: nothing leaves the machine until it is set again."
 }

@@ -1,0 +1,196 @@
+// The parts' conditions (docs/standards/alta-chart-0.1.md §14, `conditions["part-<id>"]`), written by the run engine as
+// a part's install step runs (server/charts/conditions.mjs, server/runs/engine.mjs `onStart`/`onEnd` with the plan's
+// tag): Running at the start, Ready when the step's proof passes, Failed with its reason otherwise; a run again after
+// Failed starts over; nothing for a need, a value or a sign-in step; the machine's document reads them. In a temporary
+// home with the fakes, WORLD_SANDBOX=1; the proofs are fakes, no repair runs.
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { checkSystem } from "../core/system/document";
+import { nextCondition, PART_CONDITION_KEY } from "../core/charts/conditions";
+
+const ROOT = join(import.meta.dirname, "..");
+const env = sandboxEnv();
+const HOME = env.WORLD_HOME;
+Object.assign(process.env, env);
+
+const CHART = {
+  schema: "alta.chart/0.1", id: "night-desk", version: "1.0.0", kind: "agent",
+  title: { en: "Night desk", fr: "Bureau de nuit" }, summary: { en: "A desk.", fr: "Un bureau." },
+  needs: { mind: {} },
+  agents: [{ id: "keeper", name: { en: "Keeper", fr: "Gardien" }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],
+  automations: [{ key: "nightly", title: { en: "Every night", fr: "Chaque nuit" }, agent: "keeper", schedule: { daily: "22:00" }, message: "m.md", spends: "model" }],
+  parts: [
+    { id: "agent", title: { en: "Add the keeper", fr: "Ajouter le gardien" }, do: "agent.create", args: { agent: "keeper" }, proof: [{ type: "agent", id: "keeper" }] },
+    { id: "schedule", title: { en: "Turn on the night round", fr: "Allumer la ronde de nuit" }, do: "automation.enable", args: { key: "nightly" }, proof: [{ type: "automation", key: "nightly", enabled: true }] },
+  ],
+  proofs: { ready: [], alive: [{ id: "kept", check: { type: "agent", id: "keeper" } }] },
+};
+const relFile = join(HOME, ".local/state/alta/charts/night-desk/release.json");
+const rel = () => JSON.parse(readFileSync(relFile, "utf8"));
+
+function install(extra: Record<string, unknown> = {}) {
+  const folder = mkdtempSync(join(tmpdir(), "chart-"));
+  writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
+  mkdirSync(join(relFile, ".."), { recursive: true });
+  writeFileSync(relFile, JSON.stringify({ chart: "night-desk", version: "1.0.0", revision: 1, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, render: {}, bindings: { mind: "claude" }, reason: "install", ...extra }));
+}
+
+const QUEST = { uid: "core.night-desk.install" };
+const step = (id: string) => ({ id, kind: "action", run: { do: "agent.create", args: {} }, check: { type: "agent", id: "keeper" } });
+const pass = async () => ({ status: "pass" });
+const fail = async () => ({ status: "fail" });
+
+describe("the parts' conditions, written by the run engine", () => {
+  let C: any, D: any, J: any, R: any;
+  beforeAll(async () => {
+    install();
+    C = await import("../server/charts/conditions.mjs" as any);
+    D = await import("../server/system/document.mjs" as any);
+    J = await import("../server/lib/jobs.mjs" as any);
+    R = await import("../server/lib/releases.mjs" as any);
+  });
+
+  it("the keys: a part step only, of an installed chart's install, rollback or `from` quest", () => {
+    expect(C.partTag(QUEST, step("part-agent"))).toEqual({ chart: "night-desk", step: "part-agent", revision: 1, check: { type: "agent", id: "keeper" } });
+    expect(C.partTag({ uid: "core.night-desk.rollback" }, step("part-schedule"))).toMatchObject({ step: "part-schedule" });
+    expect(C.partTag({ uid: "core.wake", from: { chart: "night-desk" } }, step("part-agent"))).toMatchObject({ chart: "night-desk" });
+    // The bind of a need into the runtime is a part step: `part-bind-need-<need>`.
+    expect(C.partTag(QUEST, step("part-bind-need-mind"))).toMatchObject({ step: "part-bind-need-mind" });
+    // No key for a need, a value or a sign-in step, a part the chart does not have, a quest of no chart.
+    for (const id of ["need-mind", "value-rushes", "signin-claude", "ready-1", "consent", "part-nope"]) expect(C.partTag(QUEST, step(id))).toBeNull();
+    expect(C.partTag({ uid: "core.other.install" }, step("part-agent"))).toBeNull();
+    expect(C.partTag({ uid: "core.wake" }, step("part-agent"))).toBeNull();
+    expect(PART_CONDITION_KEY.test("need-mind")).toBe(false);
+  });
+
+  it("a part runs: Running; its proof passes: Ready", async () => {
+    const tag = C.partTag(QUEST, step("part-agent"));
+    C.partStarted(tag);
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Running" });
+    expect(statSync(relFile).mode & 0o777).toBe(0o600);
+    await C.partEnded(tag, { state: "ok" }, { check: pass });
+    const c = rel().conditions["part-agent"];
+    expect(c.state).toBe("Ready");
+    expect(c.reason).toBeUndefined();
+    expect(Number.isNaN(Date.parse(c.since))).toBe(false);
+    // The rest of the record is kept.
+    expect(rel()).toMatchObject({ chart: "night-desk", revision: 1, bindings: { mind: "claude" } });
+  });
+
+  it("the apply fails: Failed / ApplyFailed; a run again: Running then Ready", async () => {
+    const tag = C.partTag(QUEST, step("part-schedule"));
+    C.partStarted(tag);
+    await C.partEnded(tag, { state: "failed" });
+    expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "ApplyFailed" });
+    await C.partEnded(tag, { state: "cancelled" });
+    expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "ApplyFailed" });
+    C.partStarted(tag);
+    expect(rel().conditions["part-schedule"]).toEqual({ state: "Running", since: expect.any(String) });
+    await C.partEnded(tag, { state: "ok" }, { check: pass });
+    expect(rel().conditions["part-schedule"]).toEqual({ state: "Ready", since: expect.any(String) });
+  });
+
+  it("the apply ends well but the proof fails: Failed / ProofFails; unverifiable: Unknown", async () => {
+    const tag = C.partTag(QUEST, step("part-agent"));
+    await C.partEnded(tag, { state: "ok" }, { check: fail });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Failed", reason: "ProofFails" });
+    await C.partEnded(tag, { state: "ok" }, { check: async () => ({ status: "unverifiable" }) });
+    expect(rel().conditions["part-agent"]).toEqual({ state: "Unknown", since: expect.any(String) });
+    await C.partEnded({ ...tag, check: undefined }, { state: "ok" }, { check: pass });
+    expect(rel().conditions["part-agent"].state).toBe("Unknown");
+    await C.partEnded(tag, { state: "ok" }, { check: pass });
+  });
+
+  it("a job left going: Running until it ends; a late failure: Failed / JobFailed", async () => {
+    const tag = C.partTag(QUEST, step("part-schedule"));
+    const j = J.startJob();
+    const done = C.partEnded(tag, { state: "ok", job: j.id }, { check: pass });
+    await new Promise(r => setTimeout(r, 20));
+    expect(rel().conditions["part-schedule"].state).toBe("Running");
+    j.end(false, "the download stopped");
+    await done;
+    expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "JobFailed" });
+    expect(JSON.stringify(rel())).not.toContain("the download stopped");
+    const k = J.startJob();
+    const ok = C.partEnded(tag, { state: "ok", job: k.id }, { check: pass });
+    k.end(true);
+    await ok;
+    expect(rel().conditions["part-schedule"].state).toBe("Ready");
+  });
+
+  it("`since` stays while the state is the same; another revision, a release being removed: nothing written", async () => {
+    expect(nextCondition({ state: "Running", since: "2026-12-01T00:00:00Z" }, "Running", undefined, "2026-12-07T00:00:00Z").since).toBe("2026-12-01T00:00:00Z");
+    expect(nextCondition({ state: "Running", since: "2026-12-01T00:00:00Z" }, "Ready", undefined, "2026-12-07T00:00:00Z").since).toBe("2026-12-07T00:00:00Z");
+    const before = rel().conditions;
+    expect(R.setPartCondition("night-desk", "part-agent", { state: "Failed", reason: "ApplyFailed" }, { revision: 2 })).toBeNull();
+    expect(R.setPartCondition("night-desk", "need-mind", { state: "Ready" }, { revision: 1 })).toBeNull();
+    expect(R.setPartCondition("night-desk", "part-agent", { state: "Done" }, { revision: 1 })).toBeNull();
+    expect(rel().conditions).toEqual(before);
+  });
+
+  it("the document reads them: a part Running is progressing, Failed is degraded, and what it creates follows", async () => {
+    const tag = C.partTag(QUEST, step("part-agent"));
+    const at = "2026-12-07T13:00:00.000Z";
+    const doc = () => {
+      const record = rel();
+      const d = D.buildDocument({ target: "m-test01", at, guard: { proofs: { "night-desk/kept": { failures: 0, incident: null, lastAt: Date.parse(at) } } },
+        releases: [{ record, chart: CHART, raw: CHART, chosen: {} }] });
+      expect(checkSystem(d)).toEqual([]);
+      const r = d.releases[0];
+      return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o])) };
+    };
+    C.partStarted(tag);
+    let { r, by } = doc();
+    expect(r.health).toBe("progressing");
+    expect(by["proof/part/agent"]).toMatchObject({ health: "progressing" });
+    expect(by["agent/keeper"]).toMatchObject({ health: "progressing" });
+    await C.partEnded(tag, { state: "failed" });
+    ({ r, by } = doc());
+    expect(r.health).toBe("degraded");
+    expect(by["proof/part/agent"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    expect(by["agent/keeper"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    C.partStarted(tag);
+    await C.partEnded(tag, { state: "ok" }, { check: pass });
+    ({ r, by } = doc());
+    // Done: its check passed with its step (RFC 0004 4d): listed, synced, until the guard reads it again.
+    expect(by["proof/part/agent"]).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(by["agent/keeper"]).toMatchObject({ health: "healthy" });
+  });
+});
+
+describe("the run engine tags a part step's run: through the server, with the fakes", () => {
+  const senv = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
+  const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const conds = () => JSON.parse(readFileSync(join(senv.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8")).conditions;
+  const settle = async (want: (c: any) => boolean) => {
+    for (let i = 0; i < 100; i++) { const c = conds(); if (want(c)) return c; await new Promise(r => setTimeout(r, 100)); }
+    return conds();
+  };
+
+  beforeAll(async () => {
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env: senv });
+    base = srv.base;
+    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  });
+  afterAll(() => srv?.stop());
+
+  it("the consent writes no condition; the part's run writes Running, then its proof says Ready", async () => {
+    expect((await post("/api/charts/consent", { id: "video-editor" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).status).toBe(200);
+    expect(conds()).toEqual({});
+    const p = await post("/api/runs/plan", { quest: "core.video-editor.install", step: "part-agent", values: {} });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    // A plan alone writes nothing.
+    expect(conds()).toEqual({});
+    const r = await post("/api/runs/run", { planId: p.body.planId, agree: true });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const c = await settle(x => x["part-agent"] && x["part-agent"].state !== "Running");
+    expect(c["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
+    expect(Object.keys(c)).toEqual(["part-agent"]);
+  }, 30_000);
+});

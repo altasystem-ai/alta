@@ -124,7 +124,10 @@ function missingOf(info, args) {
 
 /**
  * An engine with its own state (one per server; tests make their own). `env`: { caps, host, now?, journal?, execDir?,
- * onEnd?({ executor, state, writes }) }: `onEnd` is told each run that ended, whatever its end.
+ * onStart?({ executor, tag }), onEnd?({ executor, state, writes, tag?, job? }) }: `onEnd` is told each run that ended,
+ * whatever its end. `tag` is what the caller attached to a plan (`plan(…, { tag })`, `planStep(…, { tag })`): opaque
+ * here, handed back as its run starts (`onStart`, only for a tagged plan) and ends; `job` is the id of the job a run
+ * that ended well left going.
  */
 export function createEngine(env) {
   const now = () => (env.now ? env.now() : Date.now());
@@ -222,7 +225,7 @@ export function createEngine(env) {
     return { planId: String(planId), executor: p.id, recorded: { seconds: capture.seconds, bytes: capture.bytes } };
   }
 
-  async function plan(id, args = {}, extra = {}, { secretInputs = null } = {}) {
+  async function plan(id, args = {}, extra = {}, { secretInputs = null, tag = null } = {}) {
     sweep();
     const { info, ex } = await admit(id, args);
     checkArgs(info, ex, args);
@@ -247,7 +250,7 @@ export function createEngine(env) {
     const planId = randomBytes(18).toString("base64url");
     const expiresAt = now() + PLAN_TTL_MS;
     // `secretInputs`: which input of the step feeds each secret argument (a plan from a step); never a value.
-    plans.set(planId, { id, args, card, digest: digest(id, args), expiresAt, used: false, missing: !!missing, secretInputs,
+    plans.set(planId, { id, args, card, digest: digest(id, args), expiresAt, used: false, missing: !!missing, secretInputs, tag,
       ways: Array.isArray(card.ways) ? card.ways.filter(w => typeof w === "string") : [] });
     return { planId, executor: id, card, expiresAt: new Date(expiresAt).toISOString(), ...extra };
   }
@@ -256,7 +259,7 @@ export function createEngine(env) {
    * The plan of a quest step (alta.game/0.3): `values` are what the player typed in the step's form (by input id),
    * `answers` the save's answers. A secret input's value never comes here: it goes with the agreement.
    */
-  async function planStep(step, values = {}, answers = {}) {
+  async function planStep(step, values = {}, answers = {}, { tag = null } = {}) {
     if (!plain(values)) throw err(400, "bad inputs", { problems: ["values must be an object"] });
     const spec = pick(step?.run ?? null, env.host.os);
     if (!spec?.do) throw err(409, "unsupported", { reason: "os", detail: `this step has nothing to run on ${env.host.os}` });
@@ -266,7 +269,7 @@ export function createEngine(env) {
     await admit(spec.do); // capability and support first, as for any plan
     const r = resolveArgs(step, env.host.os, values, answers);
     if (r.problems.length) throw err(400, "bad inputs", { problems: r.problems });
-    return plan(spec.do, r.args, { secretIds: r.secretIds, saves: r.saves }, { secretInputs: r.secretParams ?? {} });
+    return plan(spec.do, r.args, { secretIds: r.secretIds, saves: r.saves }, { secretInputs: r.secretParams ?? {}, tag });
   }
 
   /** Undone, or being undone (an undo that failed or was cancelled may be tried again). */
@@ -303,7 +306,7 @@ export function createEngine(env) {
   });
 
   /** Starts a run record and its work; `work(ctx)` returns the result. */
-  async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card } = {}) {
+  async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card, tag = null } = {}) {
     if (current) { secrets.zero(); throw err(409, "a run is already going", { run: current.id }); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
@@ -336,6 +339,7 @@ export function createEngine(env) {
       way,
     };
     await journal({ at: r.startedAt, run: r.id, executor: r.executor, event: of ? "undo-start" : "start" });
+    try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch {}
     const done = (async () => {
       try {
         r.result = secrets.scrub(await work(ctx));
@@ -359,7 +363,8 @@ export function createEngine(env) {
         current = null;
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
-        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes }); } catch {}
+        // `tag`: what the caller attached to the plan (a chart's part step); `job`: the job the run left going, if any.
+        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(tag ? { tag } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch {}
         for (const k of [...runs.keys()].slice(0, Math.max(0, runs.size - KEEP_RUNS))) runs.delete(k);
       }
     })();
@@ -376,6 +381,8 @@ export function createEngine(env) {
     if (executor !== undefined && executor !== p.id) throw err(409, "plan of another executor");
     if (agree !== true) throw err(400, "the agreement is required");
     if (digest(p.id, p.args) !== p.digest) throw err(409, "plan changed");
+    // A card that says it can never run as asked (`unsupported`): the step is Unsupported, the run is not started.
+    if (p.card?.unsupported) throw err(409, "unsupported", { reason: "provider", detail: String(p.card.unsupported.en ?? "").slice(0, 200) });
     if (p.missing) throw err(409, "missing", { problems: ["a program this needs is not installed: install it first, then plan again"] });
     if (current) throw err(409, "a run is already going", { run: current.id });
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
@@ -391,7 +398,7 @@ export function createEngine(env) {
     const capture = p.capture ?? null;
     p.capture = null;
     // The recording lives as long as its run: deleted when it ends, whatever the end.
-    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card });
+    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: p.tag });
     return view(r);
   }
 

@@ -287,7 +287,10 @@
                     "chart",
                     "need",
                     "runtime",
-                    "transcription"
+                    "transcription",
+                    "alert",
+                    "all",
+                    "embeddings"
                   ],
                   "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
                 }
@@ -664,6 +667,31 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "embeddings"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "ollama"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "transcription"
                       }
                     },
@@ -679,6 +707,59 @@
                       "local": {
                         "const": true,
                         "description": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "alert"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "telegram"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "all"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "of"
+                    ],
+                    "properties": {
+                      "of": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 16,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ]
+                        },
+                        "description": "The checks that must all pass (`all`): a chart's part's first proof and those that name a need, as the game generates its step."
                       }
                     }
                   }
@@ -995,6 +1076,7 @@
                         "app.open",
                         "channel.connect",
                         "channel.pair-approve",
+                        "alert.connect",
                         "transcription.connect",
                         "connector.connect",
                         "automation.run",
@@ -1072,6 +1154,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1147,6 +1230,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",
@@ -1222,6 +1306,7 @@
                                 "app.open",
                                 "channel.connect",
                                 "channel.pair-approve",
+                                "alert.connect",
                                 "transcription.connect",
                                 "connector.connect",
                                 "automation.run",

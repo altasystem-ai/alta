@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -151,6 +151,17 @@
       "prefer": [
         "world"
       ]
+    },
+    "alert": {
+      "kind": "channel",
+      "why": {
+        "en": "A way to tell the owner when something needs attention, even when the agents are down.",
+        "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés."
+      },
+      "features": [
+        "push"
+      ],
+      "optional": true
     }
   },
   "values": {
@@ -300,6 +311,10 @@
         {
           "type": "part",
           "id": "mind"
+        },
+        {
+          "type": "model",
+          "mind": "need:mind"
         }
       ]
     },
@@ -347,6 +362,30 @@
         {
           "type": "part",
           "id": "agents"
+        }
+      ]
+    },
+    {
+      "id": "alert",
+      "title": {
+        "en": "The alert channel",
+        "fr": "Le canal d'alerte"
+      },
+      "do": "alert.connect",
+      "args": {
+        "provider": "need:alert"
+      },
+      "when": {
+        "need": "alert"
+      },
+      "requires": [
+        "agents",
+        "need:alert"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "alert"
         }
       ]
     },
@@ -424,8 +463,8 @@
       {
         "id": "embeddings-model",
         "check": {
-          "type": "model",
-          "mind": "local"
+          "type": "embeddings",
+          "provider": "ollama"
         },
         "every": "1h",
         "repair": [

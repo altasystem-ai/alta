@@ -438,10 +438,22 @@
   "anchor": "check-host"
  },
  {
+  "id": "check.alert",
+  "standard": "quests",
+  "summary": "An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel.",
+  "anchor": "check-alert"
+ },
+ {
   "id": "check.transcription",
   "standard": "quests",
   "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.",
   "anchor": "check-transcription"
+ },
+ {
+  "id": "check.embeddings",
+  "standard": "quests",
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.",
+  "anchor": "check-embeddings"
  },
  {
   "id": "check.part",
@@ -1340,7 +1352,7 @@
  {
   "id": "chart.need-kind",
   "standard": "chart",
-  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says.",
+  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.",
   "anchor": "chart-need-kind"
  },
  {
@@ -1598,7 +1610,7 @@
  {
   "id": "chart.proof-check",
   "standard": "chart",
-  "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine.",
+  "summary": "A proof is not a check of the closed list, a check that reads the game instead of the machine, or `all` (the game's own: it proves a part's step by all of the part's proofs).",
   "anchor": "chart-proof-check"
  },
  {
@@ -2090,7 +2102,7 @@
  {
   "id": "system.status",
   "standard": "system",
-  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.",
+  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.",
   "anchor": "system-status"
  },
  {

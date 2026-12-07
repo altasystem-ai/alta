@@ -288,7 +288,7 @@ describe("bind", () => {
       expect(R.adapter("hermes").manifest.provides.mind).toContain(mind);
       const b = bind(chart, { picked: { mind } });
       const part = expandChart(chart, b, { runtime: "hermes" }).parts!.find((x: any) => x.id === "bind-need-mind")!;
-      expect(part.title!.en).toMatch(/^Connect Hermes Agent to your (Claude|ChatGPT) subscription$/);
+      expect(part.title!.en).toMatch(/^Connect Hermes Agent to the (Claude|ChatGPT) subscription$/);
       // The step as the game runs it: the executor runtime.bind, routed to Hermes' bind verb with the resolved provider.
       const step = (chartToQuests(chart, { bindings: b, runtime: "hermes" }).quests[0].steps as any[]).find(s => s.id === "part-bind-need-mind");
       expect(step.run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: mind } });
