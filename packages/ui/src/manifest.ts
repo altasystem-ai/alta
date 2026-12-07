@@ -43,7 +43,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "off", "error"],
     data: { going: [""], density: ["brief"], "row:done": [""], "chip:chip": ["size", "duration", "resource"] },
     events: ["alta-plan", "alta-plan-error", "alta-details-toggle", "alta-install-first"],
-    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "off", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
+    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "off", "error", "problems", "problem", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
       "lead", "facts", "notice", "other-way", "terminal"],
     slots: ["before-rows", "after-cost", "actions"],
     nests: ["agreement", "terminal"],
@@ -224,7 +224,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["loading", "ready", "complete", "error"],
     data: {
       "step:state": ["done", "current", "todo", "locked", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
-      "step:failing": [""], "step:off": [""], "step:step": [], "step:quest": [],
+      "step:failing": [""], "step:off": [""], "step:already": [""], "step:step": [], "step:quest": [],
     },
     events: ["alta-journey-change", "alta-journey-complete"],
     parts: [

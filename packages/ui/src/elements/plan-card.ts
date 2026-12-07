@@ -9,7 +9,7 @@
 // Its store: the page's (`store`), else one it makes itself from `quest` + `step` (or `executor` + `args`) and the
 // client of the page, planning at once.
 import { cardItems, cardKept, cardText, type PlanCard } from "../../../../core/runs/card";
-import { createRunStore, planCardState, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
+import { createRunStore, planCardState, planProblems, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 /** Names as a sentence's list, in the reader's language ("A, B and C"). */
@@ -114,7 +114,7 @@ export class AltaPlanCard extends AltaElement {
       note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {});
       this.text(note, text);
     };
-    let extra: HTMLElement | null = null;
+    let extra: HTMLElement | null = null, cause: HTMLElement | null = null;
     // Blocked now, maybe not in a minute (a program installed since, another run ended): never a dead end.
     if (state === "blocked" && card) { say("blocked", L(card.blocked), true); extra = this.retry("plan.recheck"); }
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
@@ -135,6 +135,7 @@ export class AltaPlanCard extends AltaElement {
     else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") {
       say("error", this.t("plan.error"), true);
+      cause = s ? this.problems(s) : null;
       extra = this.retry();
     }
     if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
@@ -199,7 +200,7 @@ export class AltaPlanCard extends AltaElement {
     this.root([
       ...(this.slotted("before-rows") ?? []),
       titled ? title : null, lead, skeleton, items.length ? rows : null, kept, ...(this.slotted("after-cost") ?? []),
-      note, extra, showFoot ? foot : null, toggle, details,
+      note, cause, extra, showFoot ? foot : null, toggle, details,
     ]);
   }
 
@@ -263,7 +264,7 @@ export class AltaPlanCard extends AltaElement {
     }
 
     // The states that are not "planned": their sentence, as in the full card.
-    let note: HTMLElement | null = null, extra: HTMLElement | null = null;
+    let note: HTMLElement | null = null, extra: HTMLElement | null = null, cause: HTMLElement | null = null;
     const say = (part: string, text: string, alert = false) => { note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {}); this.text(note, text); };
     if (state === "blocked" && card) say("blocked", L(card.blocked), true);
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
@@ -279,7 +280,7 @@ export class AltaPlanCard extends AltaElement {
       this.text(extra, this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
     else if (state === "off") say("off", this.t("plan.off"));
-    else if (state === "error") { say("error", this.t("plan.error"), true); extra = this.retry(); }
+    else if (state === "error") { say("error", this.t("plan.error"), true); cause = s ? this.problems(s) : null; extra = this.retry(); }
     if (state === "error" || state === "unavailable" || state === "off") this.emitOnce("alta-plan-error", { code: s?.error ?? "" }, `${state}:${s?.error}`);
     if (state === "planned" && s?.plan) this.emitOnce("alta-plan", { planId: s.plan.planId, executor: s.plan.executor }, s.plan.planId);
 
@@ -350,7 +351,18 @@ export class AltaPlanCard extends AltaElement {
       if (card.command || card.terminalCommand) parts.push(this.custom("terminal", "alta-terminal", "terminal"));
       this.kids(details, parts);
     }
-    this.root([title, lead, skeleton, note, extra, showFoot ? foot : null, notice, toggle, details]);
+    this.root([title, lead, skeleton, note, cause, extra, showFoot ? foot : null, notice, toggle, details]);
+  }
+
+  /** Why the plan could not be prepared: the first line of each problem the server listed, or null when it listed none. */
+  private problems(s: RunS): HTMLElement | null {
+    const lines = planProblems(s);
+    if (!lines.length) return null;
+    const ul = this.node("problems", "ul", "problems", { "aria-label": this.t("plan.problems") });
+    const keep = new Set<string>();
+    this.kids(ul, lines.map((line, i) => { const k = `pb${i}`; keep.add(k); const li = this.node(k, "li", "problem"); this.text(li, line); return li; }));
+    this.forget("pb", keep);
+    return ul;
   }
 
   /** A step's form not planned yet, or whose plan follows its fields: its one button is drawn all the same. */

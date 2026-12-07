@@ -79,3 +79,25 @@ test("with the panel on demand, the current row opens the panel again after it w
   await page.keyboard.press("Enter");
   await expect(rail).toHaveAttribute("data-panel", "open");
 });
+
+test("a step proven before the person did anything here says it is already in place; one done by the person does not", async ({ page }) => {
+  await open(page, "&already");
+  await expect(page.locator("alta-journey")).toHaveAttribute("data-state", "ready");
+  for (const step of ["base", "machine"]) {
+    await expect(row(page, step)).toHaveAttribute("data-state", "done");
+    await expect(row(page, step)).toHaveAttribute("data-already", "");
+    await expect(row(page, step).locator('[data-part="step-state"]')).toHaveText("Already in place");
+  }
+  await expect(current(page)).toHaveText("Choose its mind");
+  // The person's own answer: done, never "already in place".
+  await play(page).locator('[data-part="choice"]', { hasText: "A Claude subscription" }).click();
+  await expect(row(page, "mind")).toHaveAttribute("data-state", "done", { timeout: 5000 });
+  await expect(row(page, "mind")).not.toHaveAttribute("data-already", "");
+  await expect(row(page, "mind").locator('[data-part="step-state"]')).toHaveText("Done");
+  await expect(row(page, "base").locator('[data-part="step-state"]')).toHaveText("Already in place");
+});
+
+test("already in place, in French", async ({ page }) => {
+  await open(page, "&already&lang=fr");
+  await expect(row(page, "base").locator('[data-part="step-state"]')).toHaveText("Déjà en place, repris");
+});

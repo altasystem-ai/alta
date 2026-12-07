@@ -187,6 +187,24 @@ describe("proving from GET /api/game?fresh=1", () => {
   });
 });
 
+describe("a step already in place: proven before the person did anything here", () => {
+  const first = { ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }) };
+  const key = (s: { beat: string; step: string }) => `${s.beat}/${s.step}`;
+  it("journey() marks it `already` only when asked: every step done by its proof (`all`), or the keys given", () => {
+    const save = { answers: { "answers.wake.mind": "claude" } };
+    expect(journey(GUIDE, answer(first), save).steps.some(s => s.already)).toBe(false);
+    const v = journey(GUIDE, answer(first), save, { already: "all" });
+    // The proofs that passed on the machine; the choice is the person's own answer, never "already in place".
+    expect(v.steps.filter(s => s.already).map(key)).toEqual(["wake/base", "wake/machine"]);
+    expect(v.steps.find(s => s.step === "mind")).toMatchObject({ state: "done" });
+    expect(v.steps.find(s => s.step === "mind")?.already).toBeUndefined();
+    const only = journey(GUIDE, answer(first), save, { already: new Set(["wake/machine"]) });
+    expect(only.steps.filter(s => s.already).map(key)).toEqual(["wake/machine"]);
+    // A key given for a step that is not done is not "already".
+    expect(journey(GUIDE, answer(), save, { already: new Set(["wake/machine"]) }).steps.some(s => s.already)).toBe(false);
+  });
+});
+
 describe("the journey store", () => {
   const settled = (store: { get(): JourneyS; subscribe(f: (s: JourneyS) => void): () => void }, want: (s: JourneyS) => boolean) =>
     new Promise<JourneyS>(resolve => { if (want(store.get())) resolve(store.get()); const off = store.subscribe(s => { if (want(s)) { off(); resolve(s); } }); });
@@ -201,6 +219,25 @@ describe("the journey store", () => {
     expect(store.get().view?.steps.find(x => x.step === "signin-codex")?.state).toBe("todo");
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
     expect(s.state.save.answers).toEqual({ "answers.wake.mind": "codex" });
+    store.stop();
+  });
+  it("the steps proven at its first read are `already`; one proven later (a run of the person) is not", async () => {
+    const s = fakeServer(answer(pass({ type: "bin", name: "python3.13" })));
+    const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
+    const ready = await settled(store, x => x.state === "ready");
+    expect(ready.view?.steps.find(x => x.step === "base")).toMatchObject({ state: "done", already: true });
+    expect(ready.already).toEqual(["wake/base"]);
+    // The person runs the next step: the server's check passes, the journey reads again.
+    (s.state.game as GameAnswer).checks = { ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }) };
+    store.send({ type: "refresh", fresh: true });
+    const after = await settled(store, x => x.view?.steps.find(y => y.step === "machine")?.state === "done");
+    expect(after.view?.steps.find(x => x.step === "machine")?.already).toBeUndefined();
+    expect(after.view?.steps.find(x => x.step === "base")?.already).toBe(true);
+    // Undone since, then proven again by the person: no longer "already".
+    (s.state.game as GameAnswer).checks = {};
+    store.send({ type: "refresh", fresh: true });
+    const undone = await settled(store, x => x.view?.steps.find(y => y.step === "base")?.state !== "done");
+    expect(undone.already).toEqual([]);
     store.stop();
   });
   it("an error is a state, and refresh tries again", async () => {

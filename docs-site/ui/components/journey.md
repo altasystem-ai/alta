@@ -30,6 +30,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-kind` | `step` | `consent`, `value`, `signin`, `part`, `proof`, `require` |
 | `data-failing` | `step` | present or absent |
 | `data-off` | `step` | present or absent |
+| `data-already` | `step` | present or absent |
 | `data-step` | `step` | any |
 | `data-quest` | `step` | any |
 

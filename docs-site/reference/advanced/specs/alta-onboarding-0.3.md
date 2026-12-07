@@ -103,6 +103,15 @@ In [`examples/journey/onboarding.json`](https://github.com/altasystem-ai/alta/bl
 until the guide's `wake` steps are done. `core.wake` requires `core.launch`, which this guide does not play: it is
 open from the start.
 
+### Already in place
+
+A step the guide shows that is done by its own proof before the person did anything (Claude already connected when
+the guide opens: its check passes on the first read) says so: `journey()` marks it `already`, and `<alta-journey>`
+says "Already in place" ("Déjà en place, repris") in place of "Done". The interface's journey store decides it at its
+first read of the server and keeps it while the step stays done. Never for a choice or a value (the person's own
+answer), a step declared on the person's word, or a step proven by the mark of its own run (`seen`). Nothing in the
+guide file changes: it is a word of the journey's state, not a field.
+
 ## 0.3 adds a step's own words
 
 A line of `steps` (0.2: `scene`, `chapter`, `beat`) may also give the guide's own words for that step:
