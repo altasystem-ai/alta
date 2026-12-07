@@ -26,3 +26,4 @@ Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliot
 | [unlock-tags](/fr/ui/components/unlock-tags) | `<alta-unlock-tags>` | Ce que finir une quête ouvre : compétences, agents, automatisations, charts, quêtes. |
 | [achievement-toast](/fr/ui/components/achievement-toast) | `<alta-achievement-toast>` | Un court message quand quelque chose est prouvé ou fini. |
 | [quest-rail](/fr/ui/components/quest-rail) | `<alta-quest-rail>` | Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone. |
+| [journey](/fr/ui/components/journey) | `<alta-journey>` | Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste. |

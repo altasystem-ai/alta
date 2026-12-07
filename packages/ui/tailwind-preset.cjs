@@ -28,6 +28,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-invalid", ['&[data-state="invalid"]', '[data-state="invalid"] &']);
   addVariant("aui-late", ['&[data-state="late"]', '[data-state="late"] &']);
   addVariant("aui-leaving", ['&[data-state="leaving"]', '[data-state="leaving"] &']);
+  addVariant("aui-loading", ['&[data-state="loading"]', '[data-state="loading"] &']);
   addVariant("aui-locked", ['&[data-state="locked"]', '[data-state="locked"] &']);
   addVariant("aui-lost", ['&[data-state="lost"]', '[data-state="lost"] &']);
   addVariant("aui-missing", ['&[data-state="missing"]', '[data-state="missing"] &']);
@@ -107,6 +108,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-code-row", '& [data-part="code-row"]');
   addVariant("aui-part-collapse", '& [data-part="collapse"]');
   addVariant("aui-part-command", '& [data-part="command"]');
+  addVariant("aui-part-complete", '& [data-part="complete"]');
   addVariant("aui-part-confirm", '& [data-part="confirm"]');
   addVariant("aui-part-connector", '& [data-part="connector"]');
   addVariant("aui-part-consent", '& [data-part="consent"]');
@@ -149,6 +151,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-link-row", '& [data-part="link-row"]');
   addVariant("aui-part-list", '& [data-part="list"]');
   addVariant("aui-part-live", '& [data-part="live"]');
+  addVariant("aui-part-loading", '& [data-part="loading"]');
   addVariant("aui-part-locked-reason", '& [data-part="locked-reason"]');
   addVariant("aui-part-log", '& [data-part="log"]');
   addVariant("aui-part-log-line", '& [data-part="log-line"]');
@@ -163,6 +166,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-optional", '& [data-part="optional"]');
   addVariant("aui-part-percent", '& [data-part="percent"]');
   addVariant("aui-part-plan", '& [data-part="plan"]');
+  addVariant("aui-part-play", '& [data-part="play"]');
   addVariant("aui-part-prefilled-note", '& [data-part="prefilled-note"]');
   addVariant("aui-part-problem", '& [data-part="problem"]');
   addVariant("aui-part-product", '& [data-part="product"]');
@@ -193,11 +197,14 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-skeleton", '& [data-part="skeleton"]');
   addVariant("aui-part-speaker", '& [data-part="speaker"]');
   addVariant("aui-part-stale", '& [data-part="stale"]');
+  addVariant("aui-part-status", '& [data-part="status"]');
   addVariant("aui-part-step", '& [data-part="step"]');
   addVariant("aui-part-step-body", '& [data-part="step-body"]');
   addVariant("aui-part-step-head", '& [data-part="step-head"]');
   addVariant("aui-part-step-main", '& [data-part="step-main"]');
+  addVariant("aui-part-step-note", '& [data-part="step-note"]');
   addVariant("aui-part-step-seal", '& [data-part="step-seal"]');
+  addVariant("aui-part-step-state", '& [data-part="step-state"]');
   addVariant("aui-part-step-title", '& [data-part="step-title"]');
   addVariant("aui-part-step-value", '& [data-part="step-value"]');
   addVariant("aui-part-step-why", '& [data-part="step-why"]');

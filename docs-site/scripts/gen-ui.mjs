@@ -28,6 +28,7 @@ const WHAT = {
   "narrator-line": ["One line said by the guide, typed out, with a tone.", "Une ligne dite par le guide, tapée lettre à lettre, avec un ton."],
   "unlock-tags": ["What finishing a quest opens: skills, agents, automations, charts, quests.", "Ce que finir une quête ouvre : compétences, agents, automatisations, charts, quêtes."],
   "achievement-toast": ["A short message when something is proved or finished.", "Un court message quand quelque chose est prouvé ou fini."],
+  "journey": ["The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list.", "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste."],
   "quest-rail": ["The panel that holds a quest beside the page: normal, wide, full screen or folded; a bottom sheet on a phone.", "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone."],
 };
 

@@ -12,7 +12,7 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
 | Rendering | Custom Elements, **light DOM**, no framework, no runtime dependency. Styling contract = `data-part` + `data-state` attributes + CSS custom properties. One exception: `<alta-secret-field>` keeps its `<input>` in a **closed shadow root**, styled through `::part()`. |
 | Theming | One token file (`--aui-*`), two shipped themes (`galaxy`, `alta`), all library CSS inside `@layer aui` so any utility class or plain CSS wins without `!important`. Tailwind v4 theme file + v3 preset. Unstyled mode = do not import the CSS. `alta ui add <component>` copies the view source, never the logic or the secret primitive. |
 | Motion | One spec, tokens only, driven by `data-state` changes in CSS. Logic never waits for an animation. `prefers-reduced-motion` and `data-motion="off"` remove movement. |
-| Words | English and French built in ("tu"), neutral words, every string overridable by key. |
+| Words | English and French built in ("tu" by default, "vous" with `register: "formal"`), neutral words (`words: "neutral"` outside the game), every string overridable by key. |
 | Secrets | `SecretField` enforces AGENTS.md §2 by construction: no value getter, no event carries the value, the value is handed only to `AltaClient` through a module-private channel, cleared at once. |
 | Transport | `AltaClient` over the existing routes (`/api/runs/*`, `/api/game`, `/api/save`, later `/api/charts/*`), same token header, injectable `fetch`, a `FakeAltaClient` for tests and the docs' live examples. |
 | Version | `0.1.x` of both packages = `alta.chart/0.1`. A contract test fails when a closed list of `core/` and a component's state list differ. |
@@ -386,7 +386,7 @@ Tested: Playwright with `reducedMotion: "reduce"` asserts computed `animation-na
 
 ### 6.2 Languages
 
-- English and French ship in `ui-core/src/strings/`; French uses "tu". Keys are flat and stable:
+- English and French ship in `ui-core/src/strings/`; French uses "tu" by default (the game's register). Keys are flat and stable:
   `signin.link.open`, `run.agree`, `choice.recommended`, `condition.Drifted`, `reason.ResourcesShort`. The texts
   of conditions and reasons are read from `content/copy` (where the chart standard puts them) at build time, not
   written twice.
@@ -398,6 +398,12 @@ Tested: Playwright with `reducedMotion: "reduce"` asserts computed `animation-na
 - Chart texts (`Text { en, fr }`) go through `cardText()`. Variables use `{name}`; plurals and numbers use
   `Intl.PluralRules` and `Intl.NumberFormat` (sizes: "16 GB" / "16 Go" come from `shortText()` unchanged).
 - The game plugs its own `T()` in (`configure({ t })`): a universe's `copy` may then rename things as it does today.
+- A style chooses among the shipped words (`ui-core/src/strings/variants.ts`), for an interface that is not the game:
+  `register: "formal"` says "vous" in French (default `informal`: "tu"), `words: "neutral"` never names a quest, a
+  world or the game (default `game`). Set by `configure({ register, words })`, by the `register` and `words`
+  attributes of `<alta-provider>`, or headless by `configureStrings({ style })` and the fifth argument of `t()`. Each
+  variant table holds only the sentences that change; a page's own `strings` still come first. Checked by
+  `tests/ui-strings.test.ts` (every "tu" sentence has its "vous", no game word in the neutral tables).
 - Text direction: logical properties everywhere (`inline-start`, `margin-inline`), so right-to-left is possible later;
   the rail sits at `inline-end`.
 

@@ -9,6 +9,7 @@ import { BIG_MAC, MIND, SMALL_MAC, UNMEASURED } from "./wake";
 import type { Host } from "../../../core/platform/platform";
 import { signinCells } from "./signin";
 import { WAKE_UNLOCKS, wakeChain } from "./quest";
+import { journeyCells } from "./journey";
 
 export interface Cell { label: string; make(p: Params): HTMLElement; wide?: boolean }
 export interface Section { name: string; tag: string; lead: [string, string]; cells(p: Params): Cell[] }
@@ -128,6 +129,11 @@ export const SECTIONS: Section[] = [
       { label: "sign in", make: () => wakeChain({ done: ["film", "base", "machine", "mind"], answers: { "answers.wake.mind": "claude" } }) },
       { label: "complete", make: () => wakeChain({ done: ["film", "base", "machine", "mind", "signin-claude", "connect-claude", "mind-ready", "name"], answers: { "answers.wake.mind": "claude", "answers.wake.name": "Ada" } }) },
     ],
+  },
+  {
+    name: "journey", tag: "alta-journey",
+    lead: ["The steps of a guide outside the game: done, now, to do, not needed here.", "Les étapes d'un guide hors du jeu : faites, maintenant, à faire, pas utiles ici."],
+    cells: p => journeyCells(p),
   },
   {
     name: "narrator-line", tag: "alta-narrator-line",

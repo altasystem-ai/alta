@@ -1,7 +1,7 @@
 // What a page gives every element at once (docs/ui/DESIGN.md §3.4): the client of its server, the language, the
 // machine it runs on, word overrides, classes per part, the host app's translator. An element reads its own value
 // first, then the nearest <alta-provider>, then this.
-import { configureStrings, type HostT, type StringTables } from "../../ui-core/src/index";
+import { configureStrings, type HostT, type Register, type StringTables, type WordSet } from "../../ui-core/src/index";
 import type { AltaClient } from "../../ui-core/src/client";
 import type { Host } from "../../../core/platform/platform";
 
@@ -15,6 +15,10 @@ export interface PageConfig {
   strings?: StringTables;
   classes?: ClassMap;
   t?: HostT | null;
+  /** "formal": French says "vous" (default "informal": "tu", the game's). */
+  register?: Register;
+  /** "neutral": no quest, world or game in the shipped words (default "game"). */
+  words?: WordSet;
 }
 
 let page: PageConfig = {};
@@ -23,6 +27,7 @@ let page: PageConfig = {};
 export function configure(c: PageConfig) {
   page = { ...page, ...c };
   if (c.strings || c.t !== undefined) configureStrings({ strings: c.strings, t: c.t });
+  if (c.register !== undefined || c.words !== undefined) configureStrings({ style: { register: page.register, words: page.words } });
   document.dispatchEvent(new CustomEvent("alta-configure"));
 }
 export const pageConfig = (): Readonly<PageConfig> => page;

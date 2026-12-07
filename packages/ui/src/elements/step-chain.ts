@@ -152,7 +152,8 @@ export class AltaStepChain extends AltaElement {
       const done = this.chain.get().steps.filter(x => x.done).map(x => x.id);
       this.chain.send({ type: "load", steps: this.stepsOf(this._quest, done), keep: true });
     }
-    this.emit("alta-step-done", { step: id, proof: step.proof ?? "machine" });
+    // The answer the step gave (a choice picked, a value typed), for a page that keeps the answers itself.
+    this.emit("alta-step-done", { step: id, proof: step.proof ?? "machine", ...(o.answer ? { answer: { key: o.answer[0], value: o.answer[1] } } : {}) });
     if (this.chain.get().state === "complete") this.emit("alta-chain-complete", { quest: this._quest?.id });
     if (hadFocus) this.focusCurrent();
   }

@@ -10,6 +10,7 @@ import { SECTIONS, liveStep, secretStep, type Section } from "./kitchen";
 import { signinLive } from "./signin";
 import { wholeQuest } from "./whole";
 import { railPage } from "./rail";
+import { journeyEl } from "./journey";
 export { h };
 
 /** The stage the components sit on: the theme's page colour, generous padding. */
@@ -48,6 +49,12 @@ export const FIXTURES: Record<string, Mount> = {
   /** "Wake your Daemon" played whole, live: ?c=quest (the keyboard scenario of the specs). */
   quest(provider, p) {
     stage(provider).append(wholeQuest(p));
+  },
+  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server). */
+  "journey-live"(provider, p) {
+    if (p.q.get("register")) provider.setAttribute("register", p.q.get("register")!);
+    if (p.q.get("words")) provider.setAttribute("words", p.q.get("words")!);
+    stage(provider).append(h("div", { class: "hOne hPanel hRoomy" }, journeyEl(p, { play: true, fail: p.q.has("fail") })));
   },
   /** A step played live: ?c=step&scenario=ok|fail|... */
   step(provider, p) {

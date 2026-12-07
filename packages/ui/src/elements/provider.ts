@@ -1,5 +1,6 @@
-// <alta-provider>: gives its descendants a client, a language, the machine (`host`), word overrides and classes, and
-// sets the theme, the scheme and motion for everything inside it. No look, no state: `display: contents`.
+// <alta-provider>: gives its descendants a client, a language, the machine (`host`), word overrides and classes, the
+// style of the words (`register="formal"`: French says "vous"; `words="neutral"`: no quest, world or game), and sets
+// the theme, the scheme and motion for everything inside it. No look, no state: `display: contents`.
 import type { AltaClient } from "../../../ui-core/src/client";
 import type { StringTables } from "../../../ui-core/src/index";
 import type { Host } from "../../../../core/platform/platform";
@@ -9,7 +10,7 @@ export const THEMES = ["galaxy", "alta"] as const;
 export const SCHEMES = ["light", "dark", "auto"] as const;
 
 export class AltaProvider extends HTMLElement {
-  static get observedAttributes() { return ["theme", "scheme", "motion"]; }
+  static get observedAttributes() { return ["theme", "scheme", "motion", "register", "words"]; }
   client?: AltaClient;
   host?: Host;
   strings?: StringTables;
