@@ -15,7 +15,6 @@ const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const { restartArgv } = await import("../server/exec/service-restart.mjs" as any);
 const { observe } = await import("../server/runtimes/index.mjs" as any);
-const { forget: forgetAutomations } = await import("../server/checks/automation.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false, repair: false };
@@ -176,7 +175,7 @@ describe("the checks chart and automation { ranWithinHours }", () => {
   // The check reads the verb observe through the dispatcher (alta-runtime §3.2): the fake OpenClaw's cron here, a
   // chart bound to a runtime without the verb there. What the runtime cannot tell is unverifiable, never pass or fail.
   const cron = join(home, ".fake-openclaw-cron.json");
-  const jobs = (xs: any[]) => { writeFileSync(cron, JSON.stringify(xs)); forgetAutomations(); };
+  const jobs = (xs: any[]) => { writeFileSync(cron, JSON.stringify(xs)); };
   const ago = (h: number) => ({ lastRunStatus: "ok", lastRunAtMs: Date.now() - h * 3600e3 });
   it("automation reads the runtime's observe: its key, its state, lastRun.at", async () => {
     try {
@@ -191,7 +190,7 @@ describe("the checks chart and automation { ranWithinHours }", () => {
       expect(await check({ type: "automation", key: "sunrise.daily", ranWithinHours: 24 }), "never ran").toBe("fail");
       expect(await check({ type: "automation", key: "Morning brief" }), "the name is not read: observe has none").toBe("fail");
       expect(await check({ type: "automation", key: "nightly" }), "not listed: not there").toBe("fail");
-    } finally { rmSync(cron, { force: true }); forgetAutomations(); }
+    } finally { rmSync(cron, { force: true }); }
   });
   it("automation is unverifiable when the runtime cannot tell (a list or a state \"unknown\")", async () => {
     try {
@@ -201,17 +200,16 @@ describe("the checks chart and automation { ranWithinHours }", () => {
       jobs([{ id: "a1-brief", declarationKey: "brief", name: "Morning brief", state: ago(1) }]); // no `enabled`: state "unknown"
       expect(await check({ type: "automation", key: "brief", enabled: true })).toBe("unverifiable");
       expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }), "enabled not asked: it ran").toBe("pass");
-    } finally { rmSync(cron, { force: true }); forgetAutomations(); }
+    } finally { rmSync(cron, { force: true }); }
   });
   it("automation goes through the dispatcher to the chart's bound runtime, whichever it is", async () => {
     install("writing-desk", WRITER, {}, { runtime: { id: "hermes" } });
     try {
-      forgetAutomations();
       // Hermes holds no automation "brief" in this home: "unknown" (an adapter without observe) or a list without it.
       const { automations } = await observe("hermes");
       const r = await runCheck({ type: "automation", key: "brief", ranWithinHours: 6 }, { home, chart: "writing-desk" });
       expect(r.status).toBe(automations === "unknown" ? "unverifiable" : "fail");
-    } finally { rmSync(join(state, "charts", "writing-desk"), { recursive: true, force: true }); forgetAutomations(); }
+    } finally { rmSync(join(state, "charts", "writing-desk"), { recursive: true, force: true }); }
   });
 });
 

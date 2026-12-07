@@ -7,26 +7,14 @@
 // (case ignored). Of several matches, those whose owner label names the step's chart (`env.chart`) come first.
 // What the runtime cannot tell is "unverifiable", never pass nor fail (the proof's health is then `unknown`): its
 // automations "unknown", or a state "unknown" when `enabled` is asked. An automation not in the list it gives is not
-// there: fail.
+// there: fail. Read afresh each time: a proof right after an apply must see what the apply did.
 
 import { boundRuntime, observe } from "../runtimes/index.mjs";
-
-const TTL = 5000;
-const seen = new Map(); // runtime id → { at, answer: Promise<Observe> }
-/** One `observe` per runtime for a few seconds: the checks of one guard round share it. Tests forget between states. */
-export const forget = () => seen.clear();
-function observed(id) {
-  const hit = seen.get(id);
-  if (hit && Date.now() - hit.at < TTL) return hit.answer;
-  const answer = observe(id).catch(() => ({ agents: "unknown", automations: "unknown", skills: "unknown" }));
-  seen.set(id, { at: Date.now(), answer });
-  return answer;
-}
 
 export default async function automation(k, env, via) {
   const key = String(k.key ?? "");
   const id = boundRuntime(env?.chart);
-  const { automations } = await observed(id);
+  const { automations } = await observe(id).catch(() => ({ automations: "unknown" }));
   if (!Array.isArray(automations)) return { status: "unverifiable", detail: `the runtime cannot tell its automations${via}` };
   const want = key.toLowerCase();
   const exact = automations.filter(a => a.key === key);
