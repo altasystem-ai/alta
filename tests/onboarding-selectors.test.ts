@@ -16,7 +16,7 @@ const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const L = (en: string) => ({ en, fr: en });
 
-// alta-os with values of RFC 0003 §8 (the chart of this repository gets them in another change).
+// alta-os (with its main agent, `main.name: "$name"`) and values of RFC 0003 §8, plus a choice value `tone`.
 const CHART = {
   ...json("engine/chart.json"),
   values: {
@@ -58,11 +58,15 @@ describe("beatShown: the steps of a from quest a guide shows", () => {
   const wake = quest("core.wake"), settle = quest("core.settle");
   it("each generated step carries the selector it comes with, as served", () => {
     const by = Object.fromEntries(wake.steps.map(s => [s.id, s.selector]));
-    expect(by).toMatchObject({ film: undefined, consent: "consent", "part-base": "part:base", "need-mind": "need:mind", "signin-need-claude": "need:mind", "part-bind-need-mind": "need:mind", "value-name": "value:name" });
+    expect(by).toMatchObject({ film: undefined, consent: "consent", "part-base": "part:base", "need-mind": "need:mind", "signin-need-claude": "need:mind", "part-bind-need-mind": "need:mind", "value-name": "value:name", "part-main": "value:name" });
+    // The main agent is named right after its mind: value-name, then the generated part main.
+    const at = wake.steps.findIndex(s => s.id === "part-main");
+    expect(wake.steps.slice(at - 2, at + 1).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main"]);
+    expect(wake.steps[at].run).toMatchObject({ do: "agent.render-main" });
   });
   it("need:mind: the need step, the sign-ins of its provider, the bind; consent comes with any generated step", () => {
     expect([...beatShown({ only: ["part:base", "part:machine", "need:mind", "part:mind", "value:name"] }, wake)!]).toEqual(
-      ["part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "consent"]);
+      ["part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "consent"]);
     expect([...beatShown({ only: ["film"] }, wake)!]).toEqual(["film"]);
     expect([...beatShown({ only: ["film", "need-mind"] }, wake)!]).toEqual(["film", "need-mind", "consent"]);
   });
@@ -130,11 +134,13 @@ describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)"
   it("a selector on a quest without from, or naming what its from does not name", () => {
     expect(checkOnboarding(file({ only: ["need:mind"] }), uids, undefined, { game: realGame })).toContain(
       "w: only names need:mind, a selector, but core.wake has no from (selectors name what a quest renders of a chart)");
-    expect(lint({ only: ["part:memory", "value:name", "ready"] })).toEqual([
+    expect(lint({ only: ["value:name", "part:memory", "ready"] })).toEqual([
       "w: only names part:memory, which the from of core.wake does not name",
       "w: only names ready, which the from of core.wake does not name",
     ]);
     expect(lint({ only: ["need:channel", "ready"] }, "core.settle")).toEqual([]);
+    // value:name (value-name, part-main) comes right after the part mind, before part:memory.
+    expect(lint({ only: ["part:memory", "value:name"] })).toContain("w: only must follow the order of core.wake");
   });
   it("a generated step id must be of what the from names; own steps first, then the install order", () => {
     expect(lint({ only: ["film", "part-machine", "signin-need-codex", "value:name"] })).toEqual([]);
@@ -184,7 +190,7 @@ describe("journey(): a guide that names what a from quest renders", () => {
     const v = journey(guide, answer(), {});
     const ready = quest("core.settle").steps.map(s => s.id).filter(id => /^ready-/.test(id));
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
-      "wake/consent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind", "wake/value-name",
+      "wake/consent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind", "wake/value-name", "wake/part-main",
       "settle/part-memory", ...ready.map(id => `settle/${id}`),
     ]);
     expect(v.current?.step).toBe("consent");
@@ -199,7 +205,7 @@ describe("journey(): a guide that names what a from quest renders", () => {
     // The two choices are answered (the consent, the provider); the other steps are proven by their checks.
     const save = { answers: { "core.wake/consent": "agree", "core.wake/need-mind": "claude" } };
     const v = journey(guide, answer(checks), save);
-    expect(v.steps.filter(s => s.beat === "wake").map(s => s.state)).toEqual(Array(6).fill("done"));
+    expect(v.steps.filter(s => s.beat === "wake").map(s => s.state)).toEqual(Array(7).fill("done"));
     expect(v.current?.step).toBe("part-memory");
   });
 });
