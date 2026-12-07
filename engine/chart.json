@@ -335,7 +335,8 @@
       "do": "setup.alta-apply",
       "args": {
         "part": "agents",
-        "channel": "need:channel"
+        "channel": "need:channel",
+        "slug": "$slug"
       },
       "requires": [
         "mind",

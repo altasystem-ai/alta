@@ -9,7 +9,7 @@
       "kind": "quest",
       "quest": "core.wake",
       "showCheck": "descriptor-and-raw",
-      "steps": { "name": { "say": { "en": "Check below.", "fr": "Vérification ci-dessous." }, "showCheck": true } }
+      "steps": { "value-name": { "say": { "en": "Check below.", "fr": "Vérification ci-dessous." }, "showCheck": true } }
     }
   ]
 }
