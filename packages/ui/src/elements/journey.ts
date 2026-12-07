@@ -147,6 +147,9 @@ export class AltaJourney extends AltaElement {
   }
 
   /** The panel on demand that plays the chain (made once, with the chain inside). */
+  /** Rows that already listen for the click that reopens the panel. */
+  private wired = new WeakSet<HTMLElement>();
+
   private panel(c: ChainLike): HTMLElement {
     if (!this.railEl) {
       const r = this.custom<HTMLElement & { chainElement?: HTMLElement | null }>("panel", "alta-quest-rail", "panel");
@@ -169,6 +172,16 @@ export class AltaJourney extends AltaElement {
     this.data("step", x.step, li);
     this.data("quest", x.quest, li);
     this.attr(li, "aria-current", x.state === "current" ? "step" : null);
+    // With the panel on demand, the current row opens the panel again (after the person closed it).
+    const reopen = x.state === "current" && this.hasAttribute("panel") && this.hasAttribute("play");
+    this.attr(li, "tabindex", reopen ? "0" : null);
+    this.data("opens", reopen ? true : null, li);
+    if (!this.wired.has(li)) {
+      this.wired.add(li);
+      const open = () => { if (li.dataset.opens !== undefined) (this.railEl as (HTMLElement & { open?: () => void }) | null)?.open?.(); };
+      li.addEventListener("click", open);
+      li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    }
     const mark = this.node(k("mark"), "span", "mark", { "aria-hidden": "true" });
     const words = this.node(k("words"), "span", "step-words");
     const title = this.node(k("title"), "span", "step-title");
