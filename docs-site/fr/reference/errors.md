@@ -494,9 +494,9 @@ An `embeddings` check must name the provider of the memory's embeddings: `ollama
 
 ### `check.part` {#check-part}
 
-A `part` check must name a part of the Alta install.
+A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.
 
-**Réparer :** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules).
+**Réparer :** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules), or `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
 
 ### `check.all` {#check-all}
 
@@ -1655,6 +1655,24 @@ Parts require each other.
 A part that writes has no proof.
 
 **Réparer :** Add a read-only check to `proof`: the run alone never proves it.
+
+### `chart.part-inputs` {#chart-part-inputs}
+
+An `inputs` entry of a part's `part` proof is not the need its argument of the same name passes, or `inputs` is written outside a part's own proof.
+
+**Réparer :** Write each input under the name of the part's argument, with that argument's value: `"args": { "channel": "need:channel" }` → `"inputs": { "channel": "need:channel" }`.
+
+### `chart.part-inputs-missing` {#chart-part-inputs-missing}
+
+A part is applied with a need (`"need:<id>"` in its `args`) that its `part` proof does not list in `inputs`: a new provider would not make it run again.
+
+**Réparer :** Add the need to the proof: `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
+
+### `chart.part-inputs-unused` {#chart-part-inputs-unused}
+
+An `inputs` entry of a part's `part` proof names a need that no argument of the part passes.
+
+**Réparer :** Remove the entry, or pass the need in the part's `args` under that name.
 
 ### `chart.part-undo` {#chart-part-undo}
 

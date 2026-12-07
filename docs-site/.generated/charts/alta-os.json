@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -310,7 +310,10 @@
       "proof": [
         {
           "type": "part",
-          "id": "mind"
+          "id": "mind",
+          "inputs": {
+            "model": "need:mind"
+          }
         },
         {
           "type": "model",
@@ -361,7 +364,10 @@
       "proof": [
         {
           "type": "part",
-          "id": "agents"
+          "id": "agents",
+          "inputs": {
+            "channel": "need:channel"
+          }
         }
       ]
     },

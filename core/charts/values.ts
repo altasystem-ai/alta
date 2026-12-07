@@ -6,7 +6,7 @@
 import type { Text, Choice } from "../quests/standard";
 import { inputProblems, looksSecret, safePattern, type InputKind, type PlainInput } from "../runs/inputs";
 import { paramKind, paramValues, type ParamSpec } from "../runs/executors";
-import { needRefOf, provider, type NeedOf } from "./needs";
+import { needRefOf, provider, providerWord, type NeedOf } from "./needs";
 
 export const VALUE_KINDS = ["text", "choice", "email", "path", "number", "boolean"] as const;
 export type ValueKind = (typeof VALUE_KINDS)[number];
@@ -136,7 +136,7 @@ export function resolveRefs<T extends Record<string, unknown>>(args: T | undefin
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(args ?? {})) {
     const r = refOf(v), n = needRefOf(v);
-    out[k] = n !== undefined ? provider(chosen[needKey(n)])?.word : r === undefined ? v : chosen[r];
+    out[k] = n !== undefined ? providerWord(chosen[needKey(n)]) : r === undefined ? v : chosen[r];
   }
   return out;
 }

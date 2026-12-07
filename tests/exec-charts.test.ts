@@ -40,6 +40,27 @@ const WRITER = {
 
 beforeEach(() => { for (const f of [".fake-openclaw-agents.json", ".fake-openclaw-config.json", ".fake-ollama.json", ".fake-launchctl.json"]) rmSync(join(home, f), { force: true }); });
 
+describe("part { id, inputs }", () => {
+  it("passes only when the part's marker keeps the inputs it is asked for, in the engine's words", async () => {
+    mkdirSync(join(state, "steps"), { recursive: true });
+    const mark = (inputs?: object) => writeFileSync(join(state, "steps", "agents.json"), JSON.stringify({ part: "agents", status: "ok", at: "2026-12-08T10:00:00+01:00", ...(inputs ? { inputs } : {}) }));
+    const env = { home };
+    mark({ channel: "none" });
+    // The provider world is the engine's "none", as the run passes it to alta-step.
+    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).status).toBe("pass");
+    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "none" } }, env)).status).toBe("pass");
+    expect((await runCheck({ type: "part", id: "agents" }, env)).status).toBe("pass");
+    const r = await runCheck({ type: "part", id: "agents", inputs: { channel: "telegram" } }, env);
+    expect(r).toMatchObject({ status: "fail" });
+    expect(r.detail).toBe("the part agents was applied with channel none, now telegram");
+    // A marker written before it kept its inputs: to apply again.
+    mark();
+    expect(await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).toMatchObject({ status: "fail", detail: "the part agents was applied before its channel was kept, now none" });
+    rmSync(join(state, "steps", "agents.json"));
+    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).status).toBe("fail");
+  });
+});
+
 describe("all { of }", () => {
   it("passes when each passes; fails with the first that fails, named, with its reason and message", async () => {
     mkdirSync(join(state, "steps"), { recursive: true });

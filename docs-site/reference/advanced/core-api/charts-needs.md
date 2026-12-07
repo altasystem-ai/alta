@@ -268,6 +268,23 @@ by `id` (its own form) and is not counted here.
 function checkNeedRefs(k: unknown): { field: string; need: string }[]
 ```
 
+### `withCheckArg` <Badge type="info" text="function" />
+
+A check with one argument set: `field` as `checkNeedRefs` names it (`mind`, or `inputs.channel`, never inside `all`).
+
+```ts
+function withCheckArg<K>(k: K, field: string, v: unknown): K
+```
+
+### `providerWord` <Badge type="info" text="const" />
+
+The engine's word of a provider (claude, codex, local, telegram, none): what a part is applied with when an argument
+names the need it is bound to (`resolveRefs`), and what a `part` check compares with the part's marker.
+
+```ts
+const providerWord = (id: unknown): string | undefined => …
+```
+
 ### `resolveCheckNeeds` <Badge type="info" text="function" />
 
 A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):

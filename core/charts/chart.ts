@@ -8,7 +8,7 @@
 // chart folder are given by the caller (`env.files`).
 
 import type { Text, QuestFragment, Branch, Check, Game } from "../quests/standard";
-import { checkFragment, checkGame, checkProblems, choicesFor, type Step } from "../quests/standard";
+import { checkFragment, checkGame, checkProblems, choicesFor, PART_INPUTS, type Step } from "../quests/standard";
 import type { Cutscene } from "../cinematics/cinematics";
 import { checkScene } from "../cinematics/cinematics";
 import type { AgentRole, EntityKind } from "../worldmodel/types";
@@ -26,7 +26,7 @@ import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, typ
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
-import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
@@ -949,6 +949,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else {
       p.proof.forEach((k, j) => proofCheck(`${at}.proof[${j}]`, k, say, needs, { id: c.id, values }));
       if (ex.writes && !p.proof.length) say("chart.part-proof", `${at}.proof`, `${p.do} writes: the part needs a proof (the run alone never proves it)`);
+      partInputs(at, p, say);
     }
     const u = p.undo ?? "none";
     const exUndo = ex.undo ?? "none";
@@ -1009,6 +1010,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (list === undefined) continue;
       if (!Array.isArray(list)) { say("chart.proof-check", `proofs.${role}`, "a list of checks"); continue; }
       list.forEach((k, j) => proofCheck(`proofs.${role}[${j}]`, k, say, needs, { id: c.id, values }));
+      noPartInputs(list, `proofs.${role}`, say);
     }
     if (["agent", "team", "module"].includes(c.kind) && (!Array.isArray(pr.ready) || !pr.ready.length)) say("chart.proof-ready", "proofs.ready", `a ${c.kind} chart says how it is proven ready, end to end`);
     if (c.kind === "package" && (!Array.isArray(pr.installed) || !pr.installed.length)) say("chart.kind", "proofs.installed", "a package chart says how it is proven installed");
@@ -1021,6 +1023,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (a?.title !== undefined && !bothLangs(a.title)) say("chart.texts", `${at}.title`, "a title in English and French");
       if (!isObj(a?.check)) { say("chart.proof-check", `${at}.check`, "a read-only check"); return; }
       proofCheck(`${at}.check`, a.check, say, needs, { id: c.id, values });
+      noPartInputs([a.check], `${at}.check`, say);
       if (typeof a.check.type === "string" && !CHEAP_CHECKS.includes(a.check.type)) say("chart.alive-cost", `${at}.check`, `${a.check.type} is not a cheap check: an alive proof costs nothing`);
       if (a.every !== undefined) { const d = durationS(a.every); if (d === null || d < 300) say("chart.alive-every", `${at}.every`, "a duration of 5m or more (default 15m)"); }
       if (a.grace !== undefined && !(Number.isInteger(a.grace) && a.grace >= 1 && a.grace <= 20)) say("chart.alive-every", `${at}.grace`, "failures in a row before it counts: 1 to 20 (default 2)");
@@ -1136,6 +1139,41 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   return out;
 }
 
+/** The `part` checks among a list of proofs (those inside an `all` too), with their fields. */
+const partProofs = (list: Check[], at: string): { field: string; k: Check }[] =>
+  list.flatMap((k, j) => (k?.type === "all" && Array.isArray(k.of) ? (k.of as Check[]).map((x, i) => ({ field: `${at}[${j}].of[${i}]`, k: x })) : [{ field: `${at}[${j}]`, k }]))
+    .filter(x => x.k?.type === "part");
+
+/**
+ * A part's `part` proofs and the needs its arguments name, both ways: each need the part is applied with
+ * (`"need:<id>"` in its `args`) is listed in `inputs` under the argument that passes it (`chart.part-inputs-missing`),
+ * each `inputs` entry names a need an argument of the part passes (`chart.part-inputs-unused`), under that argument's
+ * name and as the same need (`chart.part-inputs`). So the list stays what the chart computes.
+ */
+function partInputs(at: string, p: ChartPart, say: (rule: string, field: string, msg: string) => void) {
+  const pp = partProofs(p.proof ?? [], `${at}.proof`);
+  if (!pp.length) return;
+  const args = (p.args ?? {}) as Record<string, unknown>;
+  const passed = new Map(Object.entries(args).flatMap(([a, v]) => { const n = needRefOf(v); return n === undefined ? [] : [[n, a] as [string, string]]; }));
+  const listed = new Set<string>();
+  for (const { field, k } of pp) {
+    if (!isObj(k.inputs)) continue;
+    for (const [name, v] of Object.entries(k.inputs as Record<string, unknown>)) {
+      const n = needRefOf(v);
+      if (n === undefined) { say("chart.part-inputs", `${field}.inputs.${name}`, `an input of a part is "need:<id>", the need its argument ${name} passes`); continue; }
+      listed.add(n);
+      if (!passed.has(n)) { say("chart.part-inputs-unused", `${field}.inputs.${name}`, `need:${n}: no argument of the part passes it`); continue; }
+      if (args[name] !== v) say("chart.part-inputs", `${field}.inputs.${name}`, args[name] === undefined ? `the part passes no argument ${name} (need:${n} is its ${passed.get(n)})` : `the part passes ${name} as ${String(args[name])}, not ${String(v)}`);
+    }
+  }
+  for (const [n, a] of passed) if (!listed.has(n)) say("chart.part-inputs-missing", `${pp[0].field}.inputs`, `the part is applied with need:${n} (its argument ${a}): list it, "inputs": { "${a}": "need:${n}" }`);
+}
+
+/** A `part` proof outside a part names no inputs: only a part's own proof knows what it is applied with. */
+function noPartInputs(list: Check[], at: string, say: (rule: string, field: string, msg: string) => void) {
+  for (const { field, k } of partProofs(list, at)) if (k.inputs !== undefined) say("chart.part-inputs", `${field}.inputs`, "inputs only in the proof of the part itself");
+}
+
 /** A proof: a check of the closed list, read by the server; never a game-only check. */
 function proofCheck(field: string, k: Check, say: (rule: string, field: string, msg: string) => void, needs?: Record<string, NeedOf>, own?: { id: unknown; values: Record<string, Value> }) {
   if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
@@ -1153,17 +1191,22 @@ function proofCheck(field: string, k: Check, say: (rule: string, field: string, 
   }
   // An argument "need:<id>" (a part's, a ready or an alive proof): the provider that need is bound to. It names a need
   // of this chart, and the check is valid with every provider that need may take (a mind for `model.mind`).
+  // The inputs of a part are the engine's own (alta-step --model, --channel): another name is no need's place.
+  if (k.type === "part" && isObj(k.inputs)) {
+    const other = Object.keys(k.inputs).filter(x => !(PART_INPUTS as readonly string[]).includes(x));
+    if (other.length) { say("check.part", `${field}.inputs`, `${other.join(", ")}: a part's inputs are ${PART_INPUTS.join(" or ")}`); return; }
+  }
   const refs = own && needs ? checkNeedRefs(k) : [];
   if (refs.length) {
     for (const r of refs) {
       const n = needs![r.need];
       if (!n) { say("chart.ref-unknown", `${field}.${r.field}`, `need:${r.need} is not a need of this chart`); return; }
-      const wrong = candidates(n).find(p => checkProblems(field, { ...k, [r.field]: p.id }).length);
+      const wrong = candidates(n).find(p => checkProblems(field, withCheckArg(k, r.field, p.id)).length);
       if (wrong) { say("chart.need-kind", `${field}.${r.field}`, `need:${r.need} may be bound to ${wrong.id}, which ${String(k.type)}.${r.field} does not take`); return; }
     }
     k = resolveCheckNeeds(k, x => candidates(needs![x])[0]?.id) ?? k;
   }
-  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : /all check/.test(x) ? "check.all" : "chart.proof-check", field, x.replace(`${field}: `, ""));
+  for (const x of checkProblems(field, k)) say(/signin check/.test(x) ? "check.signin" : /chart check/.test(x) ? "check.chart" : /all check/.test(x) ? "check.all" : /part check/.test(x) ? "check.part" : "chart.proof-check", field, x.replace(`${field}: `, ""));
   // chart { id, value | need } on the chart itself: an id of its values or needs.
   if (k.type === "chart" && own && k.id === own.id) {
     if (typeof k.value === "string" && !Object.hasOwn(own.values, k.value)) say("check.chart", field, `${k.value} is not a value of this chart`);

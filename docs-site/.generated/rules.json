@@ -305,7 +305,7 @@
  },
  {
   "id": "check.part",
-  "summary": "A `part` check must name a part of the Alta install."
+  "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`."
  },
  {
   "id": "check.all",
@@ -1062,6 +1062,18 @@
  {
   "id": "chart.part-proof",
   "summary": "A part that writes has no proof."
+ },
+ {
+  "id": "chart.part-inputs",
+  "summary": "An `inputs` entry of a part's `part` proof is not the need its argument of the same name passes, or `inputs` is written outside a part's own proof."
+ },
+ {
+  "id": "chart.part-inputs-missing",
+  "summary": "A part is applied with a need (`\"need:<id>\"` in its `args`) that its `part` proof does not list in `inputs`: a new provider would not make it run again."
+ },
+ {
+  "id": "chart.part-inputs-unused",
+  "summary": "An `inputs` entry of a part's `part` proof names a need that no argument of the part passes."
  },
  {
   "id": "chart.part-undo",

@@ -220,8 +220,24 @@ export const isNeedRef = (v: unknown) => needRefOf(v) !== undefined;
 export function checkNeedRefs(k: unknown): { field: string; need: string }[] {
   if (!isObj(k) || k.type === "need") return [];
   if (k.type === "all") return (Array.isArray(k.of) ? k.of : []).flatMap((x, i) => checkNeedRefs(x).map(r => ({ ...r, field: `of[${i}].${r.field}` })));
-  return Object.entries(k).filter(([f]) => f !== "type" && f !== "when").flatMap(([field, v]) => { const n = needRefOf(v); return n === undefined ? [] : [{ field, need: n }]; });
+  const refs = (o: Record<string, unknown>, pre = "") => Object.entries(o).flatMap(([f, v]) => { const n = needRefOf(v); return n === undefined ? [] : [{ field: `${pre}${f}`, need: n }]; });
+  // `part { id, inputs: { <input>: "need:<id>" } }`: the inputs the part was applied with name their needs too.
+  const inputs = k.type === "part" && isObj(k.inputs) ? refs(k.inputs, "inputs.") : [];
+  return [...refs(Object.fromEntries(Object.entries(k).filter(([f]) => f !== "type" && f !== "when" && f !== "inputs"))), ...inputs];
 }
+
+/** A check with one argument set: `field` as `checkNeedRefs` names it (`mind`, or `inputs.channel`, never inside `all`). */
+export function withCheckArg<K>(k: K, field: string, v: unknown): K {
+  const o = k as Record<string, unknown>;
+  if (field.startsWith("inputs.")) return { ...o, inputs: { ...(o.inputs as object), [field.slice(7)]: v } } as K;
+  return { ...o, [field]: v } as K;
+}
+
+/**
+ * The engine's word of a provider (claude, codex, local, telegram, none): what a part is applied with when an argument
+ * names the need it is bound to (`resolveRefs`), and what a `part` check compares with the part's marker.
+ */
+export const providerWord = (id: unknown): string | undefined => provider(id)?.word;
 
 /**
  * A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
@@ -235,13 +251,13 @@ export function resolveCheckNeeds<K>(k: K, providerOf: (need: string) => string 
     const of = ((k as { of: unknown[] }).of).map(x => resolveCheckNeeds(x, providerOf));
     return of.some(x => x === undefined) ? undefined : ({ ...(k as object), of } as K);
   }
-  const out = { ...(k as Record<string, unknown>) };
+  let out = k;
   for (const r of refs) {
     const p = providerOf(r.need);
     if (p === undefined) return undefined;
-    out[r.field] = p;
+    out = withCheckArg(out, r.field, p);
   }
-  return out as K;
+  return out;
 }
 
 /** The provider of a "provider/model" id, among the minds. */

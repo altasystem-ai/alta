@@ -16,7 +16,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
-| [`core/charts/needs.ts`](./charts-needs) | 46 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 48 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/quests.ts`](./charts-quests) | 20 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 30 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
@@ -36,7 +36,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |
 | [`core/quests/sources/repair.ts`](./quests-sources-repair) | 9 | Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): |
 | [`core/quests/sources/system.ts`](./quests-sources-system) | 6 | System quests generated from the server's probes (lot Q2): |
-| [`core/quests/standard.ts`](./quests-standard) | 87 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
+| [`core/quests/standard.ts`](./quests-standard) | 88 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 26 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 27 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |

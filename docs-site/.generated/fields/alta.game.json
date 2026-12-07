@@ -455,6 +455,33 @@
      "when": "when `type` is `host`"
     },
     {
+     "name": "check.inputs",
+     "anchor": "step-check-inputs",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "What a part must have been applied with (`part`): `model` or `channel`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
+     "when": "when `type` is `part`"
+    },
+    {
+     "name": "check.inputs.model",
+     "anchor": "step-check-inputs-model",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "",
+     "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "check.inputs.channel",
+     "anchor": "step-check-inputs-channel",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "",
+     "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
      "name": "check.value",
      "anchor": "step-check-value",
      "depth": 1,

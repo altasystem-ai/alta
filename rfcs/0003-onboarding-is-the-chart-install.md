@@ -298,6 +298,10 @@ generated step ids.
   reason `install`), before any part runs; each value step and need step writes its answer into it; its condition is
   the worst of its parts and proofs (so `NeedsInput`, then `Planned` and `Running`, then `Ready`). Until the release is
   `Ready`, "change" rewrites revision 1; after, a change is an upgrade (a new revision and a new plan, §4 and §14).
+  Either way, a part is applied with inputs and is up to date only while they hold: its `part` proof lists the needs
+  it is applied with (`inputs`, alta-chart §11), the engine's marker keeps what it was applied with, and a part whose
+  inputs differ from the release's bindings fails its proof. So the plan of a change (before Ready, and the replan of
+  a new revision after) runs again exactly the parts whose inputs differ, with this one comparison.
   A part reads its `"$<id>"` arguments and its `need:` words from the release.
 - **The player's choice of a provider.** For a chart of kind `system`, the answer of `need-<id>` is the player's
   default of that kind: it is kept in the owner profile (`owner.mind`, `owner.channel`), the place `bind` reads by
