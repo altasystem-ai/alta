@@ -22,6 +22,7 @@ export const fr: Record<StringKey, string> = {
   "plan.missingDone": "Installé. Voici la suite :",
   "plan.unavailable": "Ce serveur ne sait pas faire cette étape dans sa version.",
   "plan.error": "Le plan n'a pas pu être lu. Réessaie dans un instant.",
+  "plan.recheck": "Vérifier à nouveau",
   "plan.retry": "Relire le plan",
   "plan.command": "La commande exacte",
   "plan.writes": "Ce que ça change",

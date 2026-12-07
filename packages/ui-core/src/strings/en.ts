@@ -24,6 +24,7 @@ export const en = {
   "plan.missingDone": "Installed. Here is the rest:",
   "plan.unavailable": "This server cannot do this step in its version.",
   "plan.error": "The plan could not be read. Try again in a moment.",
+  "plan.recheck": "Check again",
   "plan.retry": "Read the plan again",
   "plan.command": "The exact command",
   "plan.writes": "What it changes",
