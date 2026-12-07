@@ -59,6 +59,7 @@ place, `owner.mind`.
 | `signin-need-<need id>-site-<n>` | `manual` (`human: external`) | site of a browser need | sign in to that site in the bound browser (alta-chart §4a) |
 | `part-<part id>` | `action` | part whose `when` holds | its executor, its plan card, its `proof` |
 | `part-bind-need-<need id>` | `action` | mind need bound to a provider signed in to (`claude`, `codex`) | `runtime.bind { kind: "mind", provider: "need:<id>" }`, proven by `model { mind }` |
+| `part-main` | `action` | chart of kind `system` with `main` (new) | `agent.render` of the runtime's main agent with its name (section 8), proven by `identity`, undone by the adapter |
 | `ready-<n>` | `check` | proof of `proofs.ready` whose `when` holds, from 1 | the chart works; a chart with none: one `chart { id }` |
 
 The sign-in ids of a provider are the ids of its row (`need-claude`, `need-telegram-pair`), so they are per
@@ -112,14 +113,16 @@ A secret is never a value (alta-chart §4): a secret the install needs stays an 
      part that installs the runtime is done);
    - the chart's own sign-ins the part requires (`signin:<id>`);
    - the value step of each value the part's `args` reference (`"$<id>"`);
+   - `part-main` is placed like a part that requires the part creating the main agent (for `alta-os`, `mind`): right
+     after that part, preceded by the value step of the value `main.name` references;
 3. the need, sign-in and value steps not placed yet, in the chart's order;
 4. the `ready-<n>` steps.
 
 Today the sign-ins all come before the parts; this order replaces it (no chart is released). For `alta-os` it gives
 `consent`, `part-base`, `part-machine`, `need-mind`, `signin-need-claude` (or codex), `part-bind-need-mind`,
-`part-mind`, `part-memory`, `need-channel`, the channel's sign-ins, `value-slug`, `part-agents`, `part-map`,
-`part-modules`, `value-name`, `value-display-name`, `value-language`, `value-timezone`, `ready-1`, `ready-2`,
-`ready-3`, given that the part `mind` requires `need:mind` and `agents` references `$slug` (section 9).
+`part-mind`, `value-name`, `part-main`, `part-memory`, `need-channel` (bound to `world` by `prefer`, section 7), the
+channel's sign-ins when another provider is picked, `value-slug`, `part-agents`, `part-map`, `part-modules`,
+`value-display-name`, `value-language`, `value-timezone`, `ready-1`, `ready-2`, `ready-3`, given that the part `mind` requires `need:mind` and `agents` references `$slug` (section 9).
 
 ### 4. A hand-written quest that renders a chart: `from`
 
@@ -145,7 +148,7 @@ With `from`, the quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title
 2. the **generated steps** of what it names, in the order of section 3:
    - a part: `part-<id>`;
    - a need: `need-<id>`, the sign-ins its provider generates, its site steps, `part-bind-need-<id>`;
-   - a value: `value-<id>`;
+   - a value: `value-<id>`, and `part-main` when `main.name` references that value (section 8);
    - a sign-in: `signin-<id>`;
    - `ready: true`: the `ready-<n>` steps;
    - the quest that carries the consent (rule `quest.from-order` below): `consent` and the `requires-<chart>` steps.
@@ -195,7 +198,9 @@ generated step: it is shown with the chart's condition and reason (`Unsupported`
   "steps": [ { "id": "part-memory", "hint": { "en": "…", "fr": "…" } } ] }
 ```
 
-`core.wake` carries the consent (no other `from` quest of `alta-os` comes before it). The step ids of the content
+`core.wake` plays `film`, `consent`, `part-base`, `part-machine`, `need-mind`, `signin-need-claude` (or codex),
+`part-bind-need-mind`, `part-mind`, `value-name`, `part-main`: it carries the consent (no other `from` quest of
+`alta-os` comes before it), and the main agent has its name at the end of it. The step ids of the content
 change as follows; the implementation renames them in `content/`, the universes and `examples/journey`:
 
 | Before (hand-written) | After (generated) |
@@ -205,7 +210,7 @@ change as follows; the implementation renames them in `content/`, the universes 
 | `signin-claude`, `signin-codex` | `signin-need-claude`, `signin-need-codex` |
 | `connect-claude`, `connect-codex` | `part-bind-need-mind` (one id; its title names the runtime and the provider) |
 | `local-model`, `mind-ready` | `part-mind` (the engine's part pulls the local model; see Known limit) |
-| `name` (`setup.daemon-name`, `answers.wake.name`) | `value-name` (the release's value; applied by the main agent, section 8) |
+| `name` (`setup.daemon-name`, `answers.wake.name`) | `value-name` then `part-main` (the release's value, rendered into the main agent, section 8) |
 | `memory`, `agents`, `map`, `modules` | `part-memory`, `part-agents`, `part-map`, `part-modules` |
 | the input `slug` of `agents` (`answers.settle.slug`) | `value-slug` |
 | (none) | `consent`, `need-channel`, `value-display-name`, `value-language`, `value-timezone`, `ready-<n>` |
@@ -223,7 +228,7 @@ quest renders:
 | `"<step id>"` | that step (as in RFC 0002) |
 | `"part:<id>"` | `part-<id>` |
 | `"need:<id>"` | `need-<id>`, the sign-ins its provider generates, its site steps, `part-bind-need-<id>` |
-| `"value:<id>"` | `value-<id>` |
+| `"value:<id>"` | `value-<id>`, and `part-main` when `main.name` references that value |
 | `"signin:<id>"` | `signin-<id>` |
 | `"ready"` | every `ready-<n>` |
 
@@ -262,9 +267,13 @@ generated step ids.
   A part reads its `"$<id>"` arguments and its `need:` words from the release.
 - **The player's choice of a provider.** For a chart of kind `system`, the answer of `need-<id>` is the player's
   default of that kind: it is kept in the owner profile (`owner.mind`, `owner.channel`), the place `bind` reads by
-  rule 4 and `from: "owner.<key>"` reads, and the release records the binding it was installed with (§14). For any
+  rule 4 and `from: "owner.<key>"` reads. The owner profile stays the engine's answers file
+  (`~/.config/alta/onboarding.json`): `owner.mind` is its key `default_model`, `owner.channel` its key `channel`, read
+  through `ownerFromAnswers`; one place, no second file, and the release records the binding it was installed with (§14). For any
   other chart, it is that chart's own pick (`picked`, the "change" of the consent step), kept in its release's
   `bindings`.
+- **The channel.** `alta-os` says `"needs": { "channel": { "prefer": ["world"] } }`: during the onboarding the
+  channel is the game's own inbox, recommended and preselected; the Telegram quest "changes" it later.
 - **Gone.** `answers.wake.mind`, `answers.wake.name`, `answers.settle.slug` and every `{ "answer": "answers.wake.*" }`
   in a step's `when` or `run.args`. Nothing reads them, nothing writes them.
 - **The check `chart`** gains two parameters, read only, from the release record only:
@@ -284,9 +293,13 @@ main?: { name: Text | "$<value id>" }      only on kind system; a closed object
 
 - `name` is the main agent's name: a Text, or a reference to **one** value of kind `text` (`"$name"`). The object is
   closed and has `name` only for now; it is written so that it can later take `model: "need:mind"` without a break.
-- The name reaches the runtime only through the bound runtime's `agent.render` for the main agent (RenderInput
-  `name`, alta-runtime §3), when the part `agents` applies; the OpenClaw adapter writes it where the runtime keeps it
-  (its identity, and the Name field of `IDENTITY.md`), with its undo. The proof `identity` stays.
+- `main` generates one part, `main` (step `part-main`), as a bound need generates `part-bind-need-<id>`: the bound
+  runtime's `agent.render` of the main agent with its name (RenderInput `name`, alta-runtime §3), proven by
+  `identity`, undone by the adapter (the name it had before). It requires the part that creates the main agent (for
+  `alta-os`, `mind`: the runtime's main agent exists once a mind is set) and comes right after the value step of the
+  value `name` references. The name never waits for the part `agents`: `core.wake` names `values: ["name"]` and gets
+  `value-name` then `part-main`. The OpenClaw adapter writes the name where the runtime keeps it (its identity, and
+  the Name field of `IDENTITY.md`). The part id `main` is reserved in a `system` chart (`chart.main-kind`).
 - The executor `setup.daemon-name` is removed everywhere (executors table, registry, quests, adapter, copy, SDK, MCP
   tools, examples, docs, tests). No `agent.rename` executor and no reduced `agents[]` entry replace it.
 - `alta-os` declares `values.name` (kind `text`, `max` 40, label "Its name" / « Son nom »), and `slug`,
@@ -294,7 +307,8 @@ main?: { name: Text | "$<value id>" }      only on kind system; a closed object
   the engine detects them from the Mac (`os_full_name`, `os_language`, `os_timezone` of
   `engine/scripts/install/alta-bootstrap`). It writes `"main": { "name": "$name" }`.
 
-Rules: `chart.main-kind` (error): `main` on a chart that is not of kind `system`; fix: remove it, or describe the
+Rules: `chart.main-kind` (error): `main` on a chart that is not of kind `system`, or a part of its own with the id
+`main`; fix: remove it, or describe the
 agent in `agents[]`. `chart.main-name` (error): `name` that is neither a Text with English nor a reference to one
 value of kind `text`; fix: `"name": "$<value id>"` with `"kind": "text"`.
 
@@ -318,13 +332,36 @@ the engine (decided; implemented in another pull request):
 `core.voice` is not a `from` quest: what follows the install (talk mode, the microphone, a first word) acts, and a
 `from` quest's own steps never act.
 
-### 10. Known limit: the local mind
+### 10. Known limits
 
+**The local mind.** 
 A mind bound to `claude` or `codex` is bound into the runtime by the generated part `part-bind-need-<id>`
 (`runtime.bind`). A **local** mind has no such part: the runtime is set to the local model by the engine's part
 `mind` (`setup.alta-apply { part: "mind", model: "local" }`) when it pulls the model, not by `runtime.bind`. On a
 runtime other than OpenClaw the local mind therefore depends on that part, not on the adapter. A later change can move
 it to `bind { kind: "mind", provider: "local" }` without changing any step id.
+
+**The runtime chart.** `alta-os` requires the chart `runtime-openclaw` (`requires.charts`). In this round the
+behaviour stays: the part `machine` installs the runtime and writes the runtime chart's release, so the step
+`requires-runtime-openclaw` is met once `part-machine` is done and never asks for a separate install. The lead for
+later: a `requires-<chart>` step placed right before the first part that depends on that chart, instead of after the
+consent.
+
+### 10a. A hosted world
+
+A hosted world loses nothing of `core.wake`:
+
+- `alta-os` declares Linux next to macOS in `support.platforms` and `hosted: "ok"` in `support`;
+- a part may carry `host?: HostCond` (the type of a step's and a choice's `host`, alta-game-0.3): it exists only on
+  those hosts. The part `base` is `"host": "local"`;
+- a part not shown on this host counts as satisfied for `requires`, like a part whose `when` does not hold;
+- in a hosted world `core.wake` keeps `consent`, `need-mind`, the sign-ins, `part-bind-need-mind`, `part-mind`,
+  `value-name` and `part-main`; the parts already in the hosted image are green by their proof.
+
+Rule `chart.part-host` (error): a part's `host` that is not a `HostCond`, or a part whose `host` excludes every host
+the chart's `support` lists. Fix: a host condition the chart supports. The tests run the generated quests on the
+reference host `hosted-free` and `hosted-paid` of `REF_HOSTS` (`core/platform/platform.ts`); the check on a real
+hosted world is done when World reopens.
 
 ### 11. What the old install window did, filed under the standard
 
@@ -371,7 +408,7 @@ New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its e
   game is `answers.<key>`.
 - `check.chart` (error, widened): `chart { id, value }` naming no value of that chart, `chart { id, need }` naming no
   need, or both. Fix: one of them, an id of the chart.
-- `chart.main-kind`, `chart.main-name` (section 8).
+- `chart.main-kind`, `chart.main-name` (section 8), `chart.part-host` (section 10a).
 
 ## Compatibility
 
@@ -427,7 +464,8 @@ In the pull requests that follow this one (point 1 of the review, after the main
 - `server/`: the release written at consent, `values.<id>` answers, the owner profile written by a `system` chart's
   need step, the check `chart { value | need }`;
 - `engine/chart.json`: the values and `main` (section 8), `requires: ["machine", "need:mind"]` on the part `mind`, the
-  ready proof `part { id: "mind" }`;
+  ready proof `part { id: "mind" }`, `needs.channel.prefer: ["world"]`, Linux and `hosted: "ok"` in `support`,
+  `host: "local"` on the part `base`;
 - `content/branches.json` (`core.wake`, `core.settle`), `content/onboarding.json`, `universes/*/onboarding.json`,
   `examples/journey/onboarding.json`: the new ids and the selectors;
 - the SDK (`rules.ts`, `explain.ts`, `schemas.ts`), the JSON schemas (`npm run alta -- schemas`), the generated
@@ -438,20 +476,11 @@ In the pull requests that follow this one (point 1 of the review, after the main
 
 ## Open questions
 
-- **Where the owner profile is kept.** `bind` reads the player's defaults from the engine's answers file
-  (`~/.config/alta/onboarding.json`, `default_model` and `channel`, through `ownerFromAnswers`). The implementation
-  must write `owner.mind` there or move the profile to a file of its own; the format above does not depend on it.
-- **The channel during the onboarding.** `core.settle` names `need:channel`: with nothing connected, rule 6 asks
-  between `telegram` and `world`, Telegram first. The Telegram quest, written in another thread, connects Telegram
-  later; `alta-os` could say `"channel": { "prefer": ["world"] }` so that the onboarding recommends the game's inbox and
-  the Telegram quest "changes" it.
-- **`requires.charts` of `alta-os`.** It requires `runtime-openclaw`, so the consent quest has a step
-  `requires-runtime-openclaw`. The part `machine` installs the runtime today; the implementation must either install
-  the runtime chart first in `core.wake` or let the part `machine` write the runtime chart's release.
-- **A hosted world.** `alta-os` lists macOS only and is not installable in a hosted world, where `core.wake` showed
-  the mind choice, its sign-in and the name. With `from`, a hosted world shows `core.wake` with the chart's reason; the
-  hosted world's mind and name need their own chart, or a host condition on parts (a format change).
+None.
 
 ## Changes during comment
 
-None.
+- Review of the first draft (2026-12-07): the main agent's name no longer waits for the part `agents`: `main`
+  generates `part-main`, right after `value-name` (sections 2, 3, 5, 8). The open questions are answered: the owner
+  profile stays the engine's answers file (section 7); the channel prefers `world` (section 7); the runtime chart is a
+  known limit (section 10); a hosted world keeps `core.wake` with a part's `host` (section 10a).
