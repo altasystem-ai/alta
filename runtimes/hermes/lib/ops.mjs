@@ -136,6 +136,22 @@ export async function bindCheck(i) {
   return { ok: (await envHas(home, need)).length === need.length };
 }
 
+/**
+ * check `model { mind }`: the default profile thinks with that mind (`config get model.provider`, read only, no model
+ * call): claude `anthropic`, codex `openai-codex`, local `custom`. The proof of `bind { kind: "mind" }`, the step a chart
+ * generates for a mind need (alta-chart §4a). Never reads a key.
+ */
+export async function modelCheck(k, via = "") {
+  const want = MINDS[k?.mind]?.provider;
+  if (!want) return { status: "unverifiable", detail: `model: unknown mind ${String(k?.mind)}${via}` };
+  if (!existsSync(join(agentHome("main"), "config.yaml"))) return { status: "fail", detail: `Hermes has no profile yet${via}` };
+  const r = await hm(["config", "get", "model.provider", "--json"], { timeout: 60000 });
+  if (!r.ok) return { status: "unverifiable", detail: `hermes config get did not answer${via}` };
+  let got;
+  try { got = JSON.parse(r.out); } catch { got = r.out.trim(); }
+  return String(got) === want ? { status: "pass", detail: `Hermes thinks with ${k.mind}${via}` } : { status: "fail", detail: `Hermes does not think with ${k.mind} yet${via}` };
+}
+
 /** check `channel { provider? }`: the profile's .env names the bot's token (never read out) and the gateway runs. */
 export async function channelCheck(k, via = "") {
   const agent = String(k.agent ?? "main");
