@@ -600,7 +600,7 @@ def stop_services(m, folder):
         save(folder, m)
     oc = program("ALTA_FRESH_OPENCLAW", None, ("openclaw",))
     if oc and not m.get("gateway_stopped") and any(s["label"].startswith("ai.openclaw.") for s in m["services"]):
-        rc, out, err = run([oc, "gateway", "stop"], timeout=90)
+        rc, out, err = run([oc, "gateway", "stop", "--force"], timeout=90)
         R.line("OK" if rc == 0 else "WARN", "F2", "openclaw gateway stop" + ("" if rc == 0 else " (exit %d: %s)" % (rc, short(err or out))))
         m["gateway_stopped"] = True
         save(folder, m)
