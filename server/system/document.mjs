@@ -19,9 +19,9 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
-import { HOME } from "../lib/paths.mjs";
+import { HOME, ROOT } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
+import { inside, installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 
@@ -30,6 +30,7 @@ const V = await core("charts/values.ts");
 const B = await core("charts/bindings.ts");
 const N = await core("charts/needs.ts");
 const R = await core("charts/repairs.ts");
+const T = await core("system/titles.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
@@ -38,6 +39,17 @@ const iso = ms => new Date(ms).toISOString();
 const isText = t => t && typeof t === "object" && typeof t.en === "string" && t.en.trim() && typeof t.fr === "string" && t.fr.trim();
 const word = s => ({ en: String(s), fr: String(s) });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+/** The words of the document (RFC 0004 §7): content/copy/<lang>/system.json. */
+const COPY = { en: readJson(join(ROOT, "content/copy/en/system.json")) ?? {}, fr: readJson(join(ROOT, "content/copy/fr/system.json")) ?? {} };
+
+/** The `name:` a skill's SKILL.md writes in its front matter (the first 4 KB only), or undefined. */
+export function skillMdName(file) {
+  let head = "";
+  try { head = readFileSync(file, "utf8").slice(0, 4096); } catch { return undefined; }
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head)?.[1] ?? "";
+  const n = /^name:[ \t]*['"]?([^'"\r\n]{1,80}?)['"]?[ \t]*$/m.exec(fm)?.[1]?.trim();
+  return n || undefined;
+}
 
 /**
  * The health of one alive proof, from the guard's state for it (`{ failures, incident, lastAt }`) and this round's
@@ -67,8 +79,9 @@ const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "
 
 /**
  * The document, pure: `{ target, at, repair?, releases, guard, round?, previous? }`.
- *   releases  [{ record, chart, raw, chosen }]: the release record, the chart with its needs bound, the chart file,
- *             the chosen values with the bindings (what a `when` reads)
+ *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
+ *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
+ *             write in their SKILL.md (by slug)
  *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt } } }`
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
  *   previous  the document written before, to keep `since` while an object's status, reason and message are the same
@@ -80,7 +93,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
   const entries = guard?.proofs ?? {};
   const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
 
-  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
+  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, skillNames = {} }) => {
     const id = record.chart;
     const objects = [];
     const seen = new Set();
@@ -111,7 +124,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
 
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject("agent", String(a.id), a.name);
     if (chart?.kind === "system" && chart.main) runtimeObject("agent", "main", isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
-    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, s.title); }
+    // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
+    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject("skill", sid, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
     for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject("automation", String(a.key), a.title);
 
     // A connection per need: synced when the release has a binding; its health is its provider's alive proof, which
@@ -134,7 +148,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     for (const p of alive) {
       const h = aliveHealth.get(p.id);
       const repairs = (p.repair ?? []).filter(r => REPAIR_ID.test(String(r)) && (chart.repairs ?? []).some(x => x.id === r));
-      add("proof", S.proofLocalId("alive", p.id), p.title, undefined, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) },
+      add("proof", S.proofLocalId("alive", p.id), T.proofTitle(p, COPY), undefined, { status: h.status, ...(h.reason ? { reason: h.reason } : {}) },
         { ...(h.readAt ? { readAt: h.readAt } : {}), ...(repairs.length ? { repairs } : {}) });
     }
 
@@ -152,7 +166,13 @@ function installedReleases() {
     if (!record || record.removing) continue;
     const ic = installedChart(id);
     const chosen = ic ? B.withBindings(V.withDefaults(ic.raw.values, record.values ?? {}), releaseBindings(ic.raw, record)) : {};
-    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen });
+    const skillNames = {};
+    for (const s of ic?.raw?.skills ?? []) {
+      const file = typeof s?.slug === "string" && typeof s.path === "string" ? inside(ic.folder, join(s.path, "SKILL.md")) : null;
+      const n = file ? skillMdName(file) : undefined;
+      if (n) skillNames[s.slug] = n;
+    }
+    out.push({ record, chart: ic?.chart ?? null, raw: ic?.raw ?? null, chosen, skillNames });
   }
   return out;
 }

@@ -51,6 +51,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
 | [`core/system/document.ts`](./system-document) | 59 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/titles.ts`](./system-titles) | 10 | Words, not ids (RFC 0004 §7): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
 | [`core/universe/contract.ts`](./universe-contract) | 12 | The universe contract: |
 | [`core/universe/pack.ts`](./universe-pack) | 15 | The universe pack (alta.universe/0.1, PLAN-V2 §2.4): |
