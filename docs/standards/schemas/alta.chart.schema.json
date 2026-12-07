@@ -890,7 +890,7 @@
         "en",
         "fr"
       ],
-      "description": "A text in English and French."
+      "description": "A text in English and French. It addresses nobody: no tu or vous in French, no you or your in English when an impersonal form exists (chart.texts-address)."
     },
     "check": {
       "type": "object",

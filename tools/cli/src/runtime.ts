@@ -213,7 +213,7 @@ test("every answer is JSON", async () => {
   const chart = {
     schema: "alta.chart/0.1", id: `runtime-${id}`, version: "0.1.0", kind: "runtime", runtime: id,
     title: { en: title, fr: title },
-    summary: { en: `The runtime your agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent tes agents : ${title}, installé sur cette machine et maintenu en vie.` },
+    summary: { en: `The runtime the agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent les agents : ${title}, installé sur cette machine et maintenu en vie.` },
     author: "Alta", license: "Apache-2.0", price: "free", origin: "alta", locality: "local",
     support: { platforms: [{ os: "macos" }, { os: "linux" }] },
     capabilities: ["install"],

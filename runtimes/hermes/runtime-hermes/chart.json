@@ -9,8 +9,8 @@
     "fr": "Hermes Agent"
   },
   "summary": {
-    "en": "A runtime your agents can run on: Hermes Agent by Nous Research and its gateway, installed on this machine and kept alive.",
-    "fr": "Un runtime sur lequel tes agents peuvent tourner : Hermes Agent de Nous Research et sa gateway, installés sur cette machine et maintenus en vie."
+    "en": "A runtime the agents can run on: Hermes Agent by Nous Research and its gateway, installed on this machine and kept alive.",
+    "fr": "Un runtime sur lequel les agents peuvent tourner : Hermes Agent de Nous Research et sa gateway, installés sur cette machine et maintenus en vie."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",

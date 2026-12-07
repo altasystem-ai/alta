@@ -8,8 +8,8 @@
     "fr": "Tournée du matin"
   },
   "summary": {
-    "en": "One small quest a day: check that your automations ran overnight.",
-    "fr": "Une petite quête par jour : vérifie que tes automatisations ont tourné cette nuit."
+    "en": "One small quest a day: a check that the automations ran overnight.",
+    "fr": "Une petite quête par jour : vérifier que les automatisations ont tourné cette nuit."
   },
   "author": "someone",
   "license": "MIT",

@@ -96,13 +96,13 @@ alta search --locality local
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 external-drive-ingest    0.2.1      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
-local-transcription      0.1.0      module      local           modules        Your voice notes turned into text on this machine (whisper, local): nothing you say leaves it.
+local-transcription      0.1.0      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
-local-voice              0.1.0      module      local           modules        Your Daemon's own voice, made and spoken on your Mac (Qwen3-TTS, local): a preset, a voice you describe, or yours.
+local-voice              0.1.0      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 people-digest            0.1.0      module      local           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
-rhythms                  0.1.0      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to you.
+rhythms                  0.1.0      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
-alta-os                  0.5.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part you can plan, apply and check.
+alta-os                  0.5.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
 </template>
