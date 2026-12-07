@@ -652,8 +652,11 @@ minus what is installed),
 and **outside any chart** with the `outside` attribute (a company's console shows it; a game leaves it out). A row: the
 mark of its health (an `alta-condition size="dot"` with the condition marks of alta.chart/0.1 §14; an outlined square
 for a chart only available, dashed outside any chart), the name, a grey line (a chart: its kind and summary; an object:
-its role, then "from <chart>"), and its states in words, sync then health ("In sync · Works", "Different · Missing",
-"Not read yet", said once when both axes are `unknown`). `unknown` is shown as such, never guessed. Above the rows, when
+its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
+Missing", "Not read" once when both axes are `unknown`). The words of a status and of a reason the document adds are
+the standard's (`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json`, the
+same as the game's and the command line's: `statusWord`, `syncReasonWords`); a condition reason keeps the library's
+words. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
 the document was computed (part `read`: "Read <date>"), with "demo" for the demo's and "out of date" past
 `SYSTEM_STALE_MINUTES` (15: three rounds of the guard), `data-flag="demo | stale"`: an old document is never shown as
 fresh.
