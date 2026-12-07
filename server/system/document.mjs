@@ -19,8 +19,9 @@
 // that is not `Ready` is listed (`proof part/<id>`) and gives its health to what it creates (the agent of
 // `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of
 // `skill.install`, the connection of its `runtime.bind` part or its need step, an alive proof that names the part).
-// Parts' `check`, `observedRevision`, `outside` and `todo` come with their own lots; the ready and installed proofs
-// are read by no round, so they are not listed yet.
+// `todo` is core/system/todo.ts's, from the guard's stops and requests, the differences and the unfinished install
+// steps. Parts' `check`, `observedRevision` and `outside` come with their own lots; the ready and installed proofs are
+// read by no round, so they are not listed yet.
 // Never a value of a release, a file's content, a secret, an account or a model name.
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
@@ -39,6 +40,7 @@ const B = await core("charts/bindings.ts");
 const N = await core("charts/needs.ts");
 const R = await core("charts/repairs.ts");
 const C = await core("charts/conditions.ts");
+const T = await core("system/todo.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 
@@ -91,17 +93,8 @@ export function stepConditions(record) {
   return out;
 }
 
-/** What a part creates, as `<kind>/<local id>` of the document's objects (the closed list of the header). */
-function createdBy(p) {
-  const a = p?.args ?? {};
-  const plain = v => typeof v === "string" && !v.startsWith("$") && !v.startsWith("need:");
-  if (p?.do === "agent.create" && plain(a.agent)) return [`agent/${a.agent}`];
-  if (p?.do === "agent.render-main") return ["agent/main"];
-  if (p?.do === "automation.enable" && plain(a.key)) return [`automation/${a.key}`];
-  if (p?.do === "skill.install" && plain(a.ref)) return [`skill/${a.ref.split("/").pop()}`];
-  if (p?.do === "runtime.bind" && String(p.id).startsWith("bind-need-")) return [`connection/${String(p.id).slice("bind-need-".length)}`];
-  return [];
-}
+/** What a part creates, as `<kind>/<local id>` of the document's objects (core/system/todo.ts, the header's list). */
+const createdBy = p => T.createdBy(p ?? {});
 
 /**
  * The document, pure: `{ target, at, repair?, releases, guard, round? }`.
@@ -206,7 +199,18 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, re
     return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), target, objects });
   });
 
-  return { ...S.emptyDocument(target, at, repair), releases: docReleases };
+  // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
+  // unfinished install steps, as steps of each chart's install quest.
+  const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
+    const incidents = {};
+    for (const p of chart.proofs?.alive ?? []) {
+      const inc = entries[`${record.chart}/${p.id}`]?.incident;
+      if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
+    }
+    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
+  }));
+
+  return { ...S.emptyDocument(target, at, repair), releases: docReleases, todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */

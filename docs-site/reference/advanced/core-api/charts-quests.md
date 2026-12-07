@@ -36,6 +36,14 @@ Can this chart be installed here, and if not, why (a condition reason and one li
 function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
 ```
 
+### `partTitle` <Badge type="info" text="function" />
+
+A step title for a part, from its own title or from what its executor does.
+
+```ts
+function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2
+```
+
 ### `partRefs` <Badge type="info" text="function" />
 
 The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its
@@ -90,6 +98,14 @@ interface ChartQuestsOptions {
    */
   change?: "words" | "control";
 }
+```
+
+### `NEED_TITLE` <Badge type="info" text="const" />
+
+The title of a need step, by kind.
+
+```ts
+const NEED_TITLE: Readonly<Record<NeedKind, T2>>
 ```
 
 ### `answeredBinding` <Badge type="info" text="const" />

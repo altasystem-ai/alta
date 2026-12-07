@@ -79,7 +79,9 @@ describe("the server's alta.system/1 document", () => {
     expect(statSync(docPath).mode & 0o777).toBe(0o600);
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
-    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", todo: [] });
+    expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
+    // The channel need has no provider: its need step is left to do (RFC 0004 §6).
+    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it writes to you", fr: "Comment il t'écrit" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
@@ -125,6 +127,14 @@ describe("the server's alta.system/1 document", () => {
     expect(by["agent/brief"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(by["proof/alive/ran"].since).toBe("2026-12-07T13:00:00.000Z");
     expect(doc.releases[0]).toMatchObject({ sync: "out-of-sync", health: "degraded" });
+    // The guard asks for the sign-in again (the machine switch is off): a todo, the provider's sign-in step, first.
+    expect(doc.todo.map((x: any) => [x.step, x.why, x.needs])).toEqual([["signin-need-claude", "SigninMissing", "person"], ["need-channel", "NeedUnmet", "person"]]);
+    expect(doc.todo[0].title.en).toMatch(/Claude/);
+  });
+
+  it("the proof passes again: its todo closes by itself", async () => {
+    await guard.guardOnce({ caps: {}, now: T + 600_000, check: async () => ({ status: "pass" }), run });
+    expect(readDoc().todo.map((x: any) => x.step)).toEqual(["need-channel"]);
   });
 
   it("an alive proof's health from the guard's readings", () => {
