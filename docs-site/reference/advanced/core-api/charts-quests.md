@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/quests.ts"><code>core/charts/quests.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3)
 
 ## Exports
 
@@ -17,7 +17,7 @@ outline: [2,3]
 Chart words → the game's words (what the docs page "How the game renders a chart" lists).
 
 ```ts
-const GAME_RENDERING = [ { chart: "release (install)", game: "quest", how: "<branch>.<chart>.install: the owner's yes, then the charts …
+const GAME_RENDERING = [ { chart: "release (install)", game: "quest", how: "<branch>.<chart>.install: the owner's yes (the release is written …
 ```
 
 ### `Installed` <Badge type="info" text="type" />
@@ -34,6 +34,16 @@ Can this chart be installed here, and if not, why (a condition reason and one li
 
 ```ts
 function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
+```
+
+### `partRefs` <Badge type="info" text="function" />
+
+The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its
+arguments name: the agent an `agent.create` makes (its model, channel, permissions, and the automations of that
+agent), the automation an `automation.enable` turns on. In the chart's order of appearance.
+
+```ts
+function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] }
 ```
 
 ### `networkLines` <Badge type="info" text="function" />
@@ -71,7 +81,64 @@ interface ChartQuestsOptions {
   carries?: (provider: string) => boolean;
   /** The runtime the chart is bound to (names it in a generated step; see expandChart). */
   runtime?: string;
+  /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
+  sources?: ValueSources;
 }
+```
+
+### `answeredBinding` <Badge type="info" text="const" />
+
+Is a binding answered with no question (rules 0, 3, 4 of `bind`)? Rules 5 and 6 ask, preselected.
+
+```ts
+const answeredBinding = (b: Binding): boolean => …
+```
+
+### `needStep` <Badge type="info" text="function" />
+
+The need step `need-<id>` (RFC 0003 §2): a choice whose ids are provider ids, words and resources from the provider
+table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
+preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
+
+```ts
+function needStep(chartId: string, b: Binding): Step | undefined
+```
+
+### `valueStep` <Badge type="info" text="function" />
+
+The value step `value-<id>` (RFC 0003 §2): a choice for a choice or a boolean value, else an action with no `run`
+and one input; the answer goes to the release (`saves: "values.<id>"`), proven by `chart { id, value }`. `given`:
+the answer already there (the release's, or what `from` fills): the step then shows it with "change".
+
+```ts
+function valueStep(chartId: string, id: string, v: Value, given?: unknown): Step
+```
+
+### `FromSelector` <Badge type="info" text="type" />
+
+What a generated install step comes with (RFC 0003 §4): the selector of `from` that renders it. `consent` (the
+consent and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its
+bind into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it),
+`signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`).
+
+```ts
+type FromSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+```
+
+### `InstallSteps` <Badge type="info" text="interface" />
+
+The install steps of a chart in the order of RFC 0003 §3, and for each step id the selector it comes with.
+
+```ts
+interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
+```
+
+### `installSteps` <Badge type="info" text="function" />
+
+The install steps of a chart and the `from` selector each one comes with (RFC 0003 §3, §4).
+
+```ts
+function installSteps(chart: Chart, o: ChartQuestsOptions = {}): InstallSteps
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />
@@ -80,4 +147,46 @@ The install and remove quests of a chart, as an alta.quests/0.3 fragment.
 
 ```ts
 function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment
+```
+
+### `fromSelectors` <Badge type="info" text="function" />
+
+The selectors a `from` names; `consent` when the quest carries the chart's consent (rule `quest.from-order`).
+
+```ts
+function fromSelectors(f: QuestFrom, consent: boolean): Set<FromSelector>
+```
+
+### `FROM_WORD_KEYS` <Badge type="info" text="const" />
+
+The words a `from` quest may give a generated step, and a choice or an input of it.
+
+```ts
+const FROM_WORD_KEYS = ["id", "title", "hint", "ask", "choices", "inputs"] as const
+```
+
+### `FROM_ITEM_KEYS` <Badge type="info" text="const" />
+
+```ts
+const FROM_ITEM_KEYS = ["id", "label", "hint"] as const
+```
+
+### `withWords` <Badge type="info" text="function" />
+
+A generated step with the words a quest gives it (RFC 0003 §4, the text replacement of alta-chart §15): its title,
+hint and ask, the label and hint of its choices and inputs, by id. Never anything else; the consent keeps its hint.
+
+```ts
+function withWords(st: Step, w: Words | undefined): Step
+```
+
+### `renderFrom` <Badge type="info" text="function" />
+
+A quest with `from`, rendered (RFC 0003 §4): its own steps first (those whose id is not a generated id), then the
+generated steps of what `from` names, in the chart's order, with the words the quest gives them. `consent`: this
+quest carries the chart's consent. A chart that cannot be installed here gives no generated step: the quest says why
+(`fromBlocked`), never done.
+
+```ts
+function renderFrom(q: QuestDef, chart: Chart, o: ChartQuestsOptions & { consent?: boolean } = {}): QuestDef
 ```

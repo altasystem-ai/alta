@@ -11,7 +11,11 @@
 //              first. `runtime` { id, version?, adapter } is the runtime the chart is bound to (alta-runtime §9): written
 //              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback.
 //   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
-//              §14, ReleaseRecord in core/charts/catalog.ts); never rewritten, moved to the archive with the release
+//              §14, ReleaseRecord in core/charts/catalog.ts); rewritten only by an answer given before the release is
+//              Ready ("change", RFC 0003 §7), never after; moved to the archive with the release
+//   consent    the generated quest's `consent` step writes revision 1 (reason install) before any part runs: the values
+//              `from` fills, the bindings answered with no question; each value step and need step then writes its
+//              answer into it (a need of a `system` chart also into the owner profile, the engine's answers file)
 //   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
 //              against its digest, what `alta rollback` installs again (a copy replaced goes to the archive)
 //   services   ~/.local/state/alta/services/<id>.json, mode 600: { id, owner, label, port, since }; one owner each
@@ -22,7 +26,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
-import { archiveSlot, carriesFor, CHART_ID, release, releaseBindings, releasePath, STATE, world } from "./charts.mjs";
+import { answersPath, archiveSlot, carriesFor, CHART_ID, installedChart, release, releaseBindings, releasePath, sources, STATE, world } from "./charts.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
@@ -133,7 +137,7 @@ const serviceFile = id => join(STATE(), "services", `${id}.json`);
  * A chart of the catalog (or the kept copy a rollback installs again: `kept`), checked for this machine and these
  * values, as `alta lint` checks it: { c, folder } or an error with its status.
  */
-function vet({ id, values = {}, bindings, localOnly }, host, kept) {
+function vet({ id, values = {}, bindings, localOnly, partial = false }, host, kept) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   if (!values || typeof values !== "object" || Array.isArray(values)) throw err(400, "values: an object");
   const folder = kept ?? catalogFolders().get(id);
@@ -152,7 +156,8 @@ function vet({ id, values = {}, bindings, localOnly }, host, kept) {
     if (!b) throw err(400, `bindings: ${need} is not a need of ${id}`);
     if (!b.candidates.includes(p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
   }
-  const vp = V.chosenProblems(c.values, values);
+  // At the consent a value may still wait for its step (partial): only the answers given are checked.
+  const vp = V.chosenProblems(c.values, values).filter(x => !partial || !/: a value is needed$/.test(x));
   if (vp.length) throw err(400, "values", { problems: vp });
   return { c, folder, bindings: N.bind(c, w, host) };
 }
@@ -318,7 +323,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const carries = carriesFor(id);
   return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host }), repairs: repairChoices(B.expandChart(c, bindings, { carries })),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
@@ -352,6 +357,87 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: now });
   for (const g of allow) grantRepair(id, g);   // the boxes the owner ticked in the plan, none by default
   return { ok: true, chart: id, version: c.version, revision: rec.revision, quest: `core.${id}.install`, ...(allow.length ? { grants: allow } : {}) };
+}
+
+/**
+ * The owner agrees to what a chart asks for (the `consent` step of its generated quest, RFC 0003 §7): revision 1 of
+ * its release is written now, before any part runs, with the values `from` fills (each passing its rules) and the
+ * bindings answered with no question (rules 0, 3, 4 of `bind`); a value or a need still to be asked waits for its
+ * step. A chart already installed is left as it is (its install dialog was the consent).
+ */
+export async function consent({ id }, host) {
+  const have = release(id);
+  if (have) return { ok: true, chart: id, version: have.version, revision: have.revision ?? 1, written: false };
+  const probe = vet({ id, values: {}, partial: true }, host);
+  const values = V.prefilled(probe.c.values, sources());
+  const { c, folder, bindings } = vet({ id, values, partial: true }, host);
+  for (const s of c.services ?? []) {
+    const held = readJson(serviceFile(s.id));
+    if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
+  }
+  const runtime = await runtimeRecord(boundRuntime());
+  const d = digest(folder);
+  const kept = keepVersion(id, c.version, folder, d);
+  const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => Q.answeredBinding(b))));
+  const rec = record(id, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
+  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: rec.installedAt });
+  return { ok: true, chart: id, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
+}
+
+/** Is the release Ready: every ready proof of the chart (its needs bound) passes here, read only. */
+async function isReady(id) {
+  const ic = installedChart(id);
+  if (!ic) return false;
+  const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
+  const proofs = (ic.chart.proofs?.ready ?? []).filter(k => !k?.when || V.holds(k.when, chosen));
+  if (!proofs.length) return false;
+  const { runCheck } = await import("../checks/index.mjs");
+  for (const k of proofs) if ((await runCheck(k, { home: HOME }))?.status !== "pass") return false;
+  return true;
+}
+
+/** Merges answers into the engine's answers file (the owner profile), mode 600, atomic. Plain words only. */
+function writeOwner(fields) {
+  const file = answersPath();
+  const before = readJson(file);
+  writePrivate(file, { ...(before && typeof before === "object" && !Array.isArray(before) ? before : {}), ...fields });
+}
+
+/**
+ * The answer of a value step or a need step of a chart's install (RFC 0003 §7), or its "change": written into the
+ * current revision of the release, in place, until the release is Ready; after, a change is an upgrade (a new plan).
+ * `{ id, value, answer }`: a value of the chart, checked by its rules. `{ id, need, provider }`: a provider this machine
+ * can bind to that need; for a chart of kind `system` it becomes the player's default of the kind (the owner profile).
+ */
+export async function answer({ id, value, answer: x, need, provider }, host) {
+  const r = release(id);
+  if (!r) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
+  if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
+  const c = readJson(join(r.folder ?? "", "chart.json"));
+  if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
+  if (await isReady(id)) throw err(409, `${id} is installed and works: a change now is an upgrade`, { reason: "Ready" });
+  const fields = {};
+  if (value !== undefined) {
+    const v = String(value);
+    const p = V.answerProblems(c.values, v, x);
+    if (p.length) throw err(400, "values", { problems: p });
+    const kind = c.values[v].kind;
+    fields.values = { ...(r.values ?? {}), [v]: kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x };
+  } else {
+    const n = String(need), p = String(provider ?? "");
+    const b = N.bind(c, world(), host)[n];
+    if (!b) throw err(400, `${n} is not a need of ${id}`);
+    if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+    if (c.kind === "system") { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    fields.bindings = { ...(r.bindings ?? {}), [n]: p };
+  }
+  const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
+  // The same revision, rewritten: its history record follows (it is never rewritten once the release is Ready).
+  const file = join(historyDir(id), `${rec.revision ?? 1}.json`);
+  const h = readJson(file);
+  if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest });
+  writePrivate(releasePath(id), rec);
+  return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : { need: String(need), provider: String(provider) }) };
 }
 
 /** The revision a rollback goes back to, its kept copy checked: { r, target, folder } or an error. */
@@ -432,15 +518,37 @@ export function forget(id) {
   return { ok: true, chart: id };
 }
 
-/** The quests of every installed chart, as fragments, bound for this host (absent: any host). */
-export function chartFragments(host) {
-  const have = installed(), out = [];
+/**
+ * A chart a quest's `from` names (RFC 0003 §4), and how to render it here: an installed chart from its release (its
+ * values and bindings), else the chart of the catalog with the player's bindings. `demo`: the catalog only, nothing
+ * of the player's read. Undefined when the server has no chart of that id.
+ */
+export function fromChart(id, host, { demo = false } = {}) {
+  const r = demo ? null : release(id);
+  const kept = r && readJson(join(r.folder, "chart.json"));
+  if (kept && kept.id === id) {
+    return { chart: kept, options: { values: r.values, installed: installed(), bindings: releaseBindings(kept, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: sources(), ...(host ? { host } : {}) } };
+  }
+  const folder = catalogFolders().get(id);
+  const c = folder && readJson(join(folder, "chart.json"));
+  if (!c || c.id !== id) return undefined;
+  if (demo) return { chart: c, options: { ...(host ? { host } : {}) } };
+  return { chart: c, options: { installed: installed(), world: world(), carries: carriesFor(id), sources: sources(), ...(host ? { host } : {}) } };
+}
+
+/**
+ * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
+ * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
+ */
+export function chartFragments(host, played = new Set()) {
+  const have = installed(), out = [], src = sources();
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push(Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined }));
+    const f = Q.chartToQuests(c, { values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(id), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}) });
+    out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;
 }

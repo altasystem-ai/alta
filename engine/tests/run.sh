@@ -9,6 +9,8 @@
 # usage: zsh engine/tests/run.sh [--quick] [--only WORD]
 #   --quick skips the long bootstrap selftest; --only runs the tests whose label contains WORD
 #   ALTA_TESTS_LOGDIR=<dir> keeps each test's whole output there (<label>.log)
+#   ALTA_TEST_TIMEOUT=<seconds> the time limit of one test (default 300; the long bootstrap selftest
+#   gets 1200 at least): past it the test's process group is killed and it fails with its output so far
 # Exit 0 = every test passed.
 set -u
 E=${0:A:h:h}            # engine/
@@ -48,14 +50,34 @@ $PY -I $E/scripts/install/alta-bootstrap seed-core --slug testowner --os-repo $O
 WITH_OWNER=(env ALTA_OS_REPO=$OWNER ALTA_OWNER=testowner)
 
 pass=() fail=()
-run() {   # label, command...
+# Each test runs in a process group of its own, its output in a file (not a pipe: a process the test left behind
+# can no longer hold the run), under a time limit: past ALTA_TEST_TIMEOUT seconds (default 300) the whole group is
+# killed and the test fails with what it printed so far. Its name is printed before it starts, so a log always
+# says which test is running. Anything still running in its group after it ends is named, then killed.
+TEST_TIMEOUT=${ALTA_TEST_TIMEOUT:-300}
+# a process group of its own (zsh has no job control without a terminal, as on CI): setpgid, then exec the test
+NEWPGRP=($PY -I -c 'import os, sys; os.setpgid(0, 0); os.execvp(sys.argv[1], sys.argv[1:])')
+run() {   # [--timeout SECONDS] label, command...
+  local limit=$TEST_TIMEOUT; [[ $1 == --timeout ]] && { limit=$2; shift 2; }
   local label=$1; shift
   [[ -z $ONLY || $label == *$ONLY* ]] || return 0
-  local out rc t0=$SECONDS
-  out=$(cd $T && "$@" 2>&1 </dev/null); rc=$?
+  local out rc pid wd left t0=$SECONDS log=$T/test.out mark=$T/test.timeout
+  rm -f $mark
+  print -r -- "...  $label"
+  ( cd $T && exec $NEWPGRP "$@" ) >$log 2>&1 </dev/null &
+  pid=$!
+  ( exec $NEWPGRP zsh -fc 'sleep $1; : > $2; kill -TERM -$3; sleep 5; kill -KILL -$3' watchdog $limit $mark $pid ) >/dev/null 2>&1 &
+  wd=$!
+  wait $pid; rc=$?
+  kill -TERM -$wd 2>/dev/null; wait $wd 2>/dev/null
+  left=$(pgrep -g $pid 2>/dev/null | while read -r p; do ps -o pid=,args= -p $p; done)
+  [[ -z $left ]] || { print -r -- "    left running after the test, killed:"; print -r -- "$left" | cut -c1-200 | sed 's/^/      /'; }
+  kill -KILL -$pid 2>/dev/null
+  out=$(<$log)
+  [[ -f $mark ]] && { rc=124; out+=$'\n'"TIMEOUT after ${limit}s: the test's process group was killed"; }
   [[ -z ${ALTA_TESTS_LOGDIR:-} ]] || print -r -- "$out" > "$ALTA_TESTS_LOGDIR/${label//[^A-Za-z0-9_.-]/_}.log"
   if (( rc == 0 )); then pass+=($label); print -r -- "PASS $label ($((SECONDS - t0))s)"
-  else fail+=($label); print -r -- "FAIL $label (exit $rc)"; { print -r -- "$out" | grep -E '^ *FAIL' | head -40; print -r -- '    ...'; print -r -- "$out" | tail -25; } | sed 's/^/    /'; fi
+  else fail+=($label); print -r -- "FAIL $label (exit $rc, $((SECONDS - t0))s)"; { print -r -- "$out" | grep -E '^ *FAIL' | head -40; print -r -- '    ...'; print -r -- "$out" | tail -25; } | sed 's/^/    /'; fi
 }
 
 print "== engine $E (python $($PY -c 'import sys; print(sys.version.split()[0])'), HOME $HOME)"
@@ -92,7 +114,7 @@ run "alta-map tests (views/galaxy/tests)"          $PY -I $E/views/galaxy/tests/
 run "modules: index + selftests"                   env ALTA_ENGINE=$E zsh $ROOT/modules/tests/run.sh
 run "agents: reviewer merge-gate argPattern"       node --test $ROOT/agents/reviewer/tests/merge-argpattern.test.mjs
 if (( ! QUICK )); then
-  run "alta-bootstrap selftest (steps, full workflow, machine against fakes)" $PY $E/scripts/install/alta-bootstrap selftest
+  run --timeout $(( TEST_TIMEOUT > 1200 ? TEST_TIMEOUT : 1200 )) "alta-bootstrap selftest (steps, full workflow, machine against fakes)" $PY $E/scripts/install/alta-bootstrap selftest
 fi
 
 after=$(fingerprint)

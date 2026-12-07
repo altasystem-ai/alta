@@ -10,7 +10,7 @@ outline: [2,3]
 
 The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3)
 
 ## Exports
 
@@ -208,6 +208,8 @@ interface ChartPart {
   args?: Record<string, string | number | boolean>;
   requires?: string[];
   when?: When;
+  /** Where this part exists (alta-game-0.3 `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
+  host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
   proof: Check[];
@@ -463,10 +465,19 @@ function widenings(old: Chart, next: Chart): string[]
 const widens = (old: Chart, next: Chart) => …
 ```
 
-### `partOrder` <Badge type="info" text="function" />
+### `partHere` <Badge type="info" text="function" />
 
-The parts that hold for these values, in the order they run: `requires` first, then the order of the list.
+Is this part on this host: its `when` holds, its `host` holds, and its executor runs on this system. A part that is
+not counts as done for `requires` (alta-chart §11). No host: every host (its step then carries `host`).
 
 ```ts
-function partOrder(c: Chart, chosen: Record<string, unknown> = {}): ChartPart[]
+function partHere(p: ChartPart, chosen: Record<string, unknown>, host?: Host): boolean
+```
+
+### `partOrder` <Badge type="info" text="function" />
+
+The parts that hold for these values (and this host), in the order they run: `requires` first, then the order of the list.
+
+```ts
+function partOrder(c: Chart, chosen: Record<string, unknown> = {}, host?: Host): ChartPart[]
 ```

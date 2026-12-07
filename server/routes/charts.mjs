@@ -9,6 +9,12 @@
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
 //                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited
+//   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
+//                                     `consent` step of the generated quest writes revision 1 of the release (values
+//                                     filled by `from`, needs answered with no question); nothing when installed
+//   POST /api/charts/answer           { id, value, answer } | { id, need, provider } → { ok, chart, revision, … }
+//                                     capability install: a value step or a need step, or its "change", rewrites the
+//                                     current revision until the release is Ready (409 Ready after: an upgrade)
 //   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, fragment, refused?, edited, rewrite }  read only
 //   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
 //                                     capability install
@@ -20,7 +26,7 @@
 import { readBody, send } from "../http.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
-import { admit, catalog, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { admit, answer, catalog, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 
@@ -38,6 +44,12 @@ export default [
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); }) },
   { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); freshen(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
+  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const r = await consent({ id: idOf(await readBody(req)) }, describeHost()); if (r.written) { freshen(); count("chart.installed", { locality: installedChart(r.chart)?.chart?.locality }); } return r; }) },
+  { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
+    const b = await readBody(req);
+    const r = await answer({ id: idOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, provider: b.provider } : {}) }, describeHost());
+    freshen(); return r;
+  }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); freshen(); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); freshen(); return r; }) },

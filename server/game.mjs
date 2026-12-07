@@ -16,7 +16,10 @@ import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
 import { sources } from "./sources.mjs";
-import { chartFragments, installed } from "./lib/releases.mjs";
+import { chartFragments, fromChart, installed } from "./lib/releases.mjs";
+import { core } from "./lib/core.mjs";
+
+const F = await core("quests/from.ts");
 
 // The runtime's own Control UI (served by the runtime on the loopback; its adapter says where). The game only links to
 // it: the UI refuses to be framed (X-Frame-Options: DENY), and its sign-in stays its own; no token passes through the game.
@@ -94,8 +97,13 @@ export async function quests() {
   const frags = await fragments();
   if (frags.list.length) g = mergeFragments(g, frags.list);
   // The installed Agent Charts: each becomes its install (and, when asked, remove) quest (docs/standards/alta-chart-0.1.md §15).
-  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(describeHost()), have: installed() };
+  // A chart a quest's `from` renders is installed by those quests, not by its generated install quest.
+  const host = describeHost();
+  const played = new Set(F.fromQuests(g).keys());
+  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
+  // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
+  g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO }));
   return { w, g, gameSource, frags, charts };
 }
 

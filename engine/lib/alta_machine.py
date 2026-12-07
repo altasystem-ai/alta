@@ -302,7 +302,9 @@ def tty_run(argv, tty):
 CHOICES = {"telegram": ("yes", "later"), "briefing": ("yes", "no"), "tablet": ("remarkable", "ipad", "none"),
            "import_ai": ("yes", "no"), "model": ("local", "claude", "codex"), "updates": ("ask", "auto"),
            "backup": ("drive", "cloud", "later"), "embeddings": ("local", "cloud"), "onepassword": ("yes", "no"),
-           "setup": ("done",)}
+           "setup": ("done",),
+           # The player's default channel, written by the game when the chart alta-os binds its need (RFC 0003 §7)
+           "channel": ("telegram", "none")}
 TEXT = {"daemon_name": 24, "briefing_time": 5, "briefing_topics": 1000, "first_priority": 140, "owner_name": 60,
         "language": 40, "timezone": 64}
 

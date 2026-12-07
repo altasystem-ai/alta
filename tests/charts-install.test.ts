@@ -18,7 +18,7 @@ const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json
 describe("chartToQuests", () => {
   for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio"]) it(`${p}: a valid fragment`, () => {
     const f = chartToQuests(chartOf(p), { removing: true, values: p.endsWith("studio") ? { folder: "~/Drafts" } : {} });
-    expect(checkFragment(f, game0)).toEqual([]);
+    expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     const install = f.quests[0];
     expect(install.uid).toBe(`core.${chartOf(p).id}.install`);
     expect(install.steps[0]).toMatchObject({ id: "consent", kind: "choice" });
@@ -81,7 +81,10 @@ describe("the server installs a chart", () => {
     let g = await game();
     expect(g.charts).toEqual({ "video-editor": "0.2.0" });
     const q = quest(g, "core.video-editor.install");
-    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "part-bind-need-mind", "part-agent", "part-watch", "ready-1"]);
+    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
+    // Given in the install dialog: the need and the value are answered (the release holds them).
+    expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
+    expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
 
     const agent = await runStep("core.video-editor.install", "part-agent");

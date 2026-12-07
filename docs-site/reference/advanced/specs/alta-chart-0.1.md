@@ -149,8 +149,9 @@ plan card that writes (`chart.data-only`).
 
 ## 4. Values
 
-What the owner chooses. Values are asked once, at install, kept in the release record, and can be changed later by an
-upgrade (a change is a new plan, never a silent edit).
+What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the generated
+quest, section 15), kept in the release record, and can be changed later by an upgrade (a change is a new plan, never
+a silent edit). Until the release is `Ready`, a value step's "change" rewrites the current revision instead.
 
 ```
 values: { <id>: Value }          id: ^[a-z][a-z0-9-]{0,31}$
@@ -182,6 +183,10 @@ Rules:
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
 - A choice with `resources` is greyed where the machine is too small, with the sentence of `shortText()`.
+- A value whose `from` names an answer that is there and passes the value's rules is written into the release at the
+  consent (`prefilled()`, [`core/charts/values.ts`](/reference/advanced/core-api/charts-values)): its step is answered with no question, shows the answer, and
+  offers "change". This is how what the engine detected from the machine (a name, a language, a time zone) is
+  confirmed, never asked again.
 
 ### References
 
@@ -328,7 +333,7 @@ is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `l
 ### Binding: `bind(chart, world, machine)`
 
 Pure ([`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)). `world` is what the player has: their default per kind (`owner`, from the engine's
-answers `default_model` and `channel`), the providers already connected (from the release records), the preset
+answers `model`, else `default_model`, and `channel`), the providers already connected (from the release records), the preset
 "100% local" (`localOnly`), their own pick per need (`picked`, the "change" of the consent step) and the opt-in
 providers they turned on (`enabled`; their default of a kind counts). For each need, the
 first rule that applies:
@@ -872,6 +877,7 @@ parts: [ {
   args?: { <name>: literal | "$<value>" }
   requires?: [ "<part id>" | "signin:<id>" | "need:<id>" ]
   when?: When
+  host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
   undo?: "auto" | "command" | "archive" | "none"
   proof: Check[]                        what `check` reads; role installed
@@ -880,11 +886,18 @@ parts: [ {
 
 Rules:
 
-- `do` is in the closed list and runs on every system of `support.platforms` (`chart.part-executor`,
-  `chart.part-os`); in a hosted world the executor must be hosted if `support.hosted` is `ok`.
+- `do` is in the closed list (`chart.part-executor`) and runs on the systems of `support.platforms`
+  (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
+  step is not generated there). In a hosted world the executor must be hosted if `support.hosted` is `ok`, unless the
+  part says `"host": "local"`.
+- `host` is the type of a step's and a choice's `host` ([alta-game-0.3](alta-game-0.3)): the part exists only on
+  those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
+  not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
+  `"host": "local"`: a hosted world's image already has them.
 - `args` pass `paramProblems` for that executor. A secret argument is never written (`chart.part-secret`).
 - `requires` names parts, sign-ins and needs of this chart; the graph has no cycle (`chart.part-cycle`). A requirement on a
-  sign-in or a part whose `when` does not hold is satisfied. `"need:<id>"` waits for the need's connection: the last
+  sign-in or a part whose `when` does not hold, or a part that does not exist on this host (`host`, or an executor
+  that does not run on this system), is satisfied. `"need:<id>"` waits for the need's connection: the last
   sign-in its provider generates, or nothing when the provider needs none.
 - A part whose executor writes has at least one proof (`chart.part-proof`). The run alone never proves it.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
@@ -1142,7 +1155,7 @@ revision; `revision` starts at 1 and grows with each upgrade or rollback; the pr
 ### Release history
 
 Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never
-rewritten): `{ chart, revision, version, digest, valuesDigest, values, date, reason, from?, kept }`. `reason` is
+rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, date, reason, from?, kept }`. `reason` is
 `install`, `upgrade` or `rollback` (`from`: the revision gone back to). `valuesDigest` is the sha256 of the values as
 canonical JSON (sorted keys). A release installed before the history existed is read from its `release.json` and the
 archived records (migrated by reading, never rewritten). Uninstalling moves the history to the archive with the release;
@@ -1160,6 +1173,21 @@ A new revision is refused, before anything is written, when:
 | `Downgrade` | the chart's version is lower than the installed one, outside a rollback | `alta rollback <chart> [revision]` |
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
 
+**Written at the consent.** A chart installed through its generated quest (or a quest that renders it) gets its release
+record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
+reason `install`, with the values `from` fills and the bindings answered with no question (rules 0, 3 and 4 of
+`bind`). Its condition is then the worst of its parts and proofs: `NeedsInput` while a value or a need waits for its
+step, then `Planned`, `Running`, `Ready`. Each value step and need step writes its answer into that revision
+(`POST /api/charts/answer`); until the release is `Ready` (every ready proof passes), "change" rewrites it in place;
+after, a change is an upgrade (a new revision and a new plan). A part reads its `"$<id>"` arguments and its `need:`
+words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
+with every value and binding given.
+
+**Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the player's default of that
+kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
+mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`), read back by `ownerFromAnswers`, and
+the release records the binding. For any other chart it is that chart's own pick, kept in its release's `bindings`.
+
 The same version again is allowed (new values, or the files written again). When the agent files differ between the
 installed revision and the new one, that agent's `agent.create` part runs again even though its proof holds.
 
@@ -1174,15 +1202,39 @@ the game, a dashboard, a phone):
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for", with the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with your Claude subscription · change", "Morning brief will write to you on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
-| each value | asked once, at install (`--values`, or the renderer's form), kept in the release |
+| each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
+| each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }`; or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to your Claude subscription", after the sign-ins, proven by `model { mind }` |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
-| `proofs.ready` | the last step |
+| `proofs.ready` | the last steps |
 | `proofs.alive` | read by the guard loop; when the release is `Drifted`: what is wrong, the repairs to try (each a plan card), and the boxes to allow them next time |
+
+**The order of the steps** (`chartToQuests`, RFC 0003 §3), the same on every renderer:
+
+1. `consent`, then the `requires-<chart>` steps;
+2. the parts in install order (`requires` first, then the order of `parts`; a part not on this host is left out);
+   right before a part, the steps it waits for that are not placed yet: the need step of each need it requires or
+   names in its `args`, then the sign-ins and site steps its provider generates, then `part-bind-need-<id>` (which
+   also waits for the part's other requirements: a mind is bound into the runtime once the runtime is installed);
+   then the chart's own sign-ins it requires; then the value step of each value its `args` reference;
+3. the need, value and sign-in steps not placed yet, in that order;
+4. the `ready-<n>` steps.
+
+For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-openclaw` (until the part `machine` has
+written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
+`part-mind`, `part-memory`, `need-channel`, `part-agents`, `part-map`, `part-modules`, `ready-1`, `ready-2`, `ready-3`.
+
+**What each step comes with.** Every generated step carries `selector`: the one selector it comes with, computed with
+the order from the chart and its bindings (`installSteps`): `consent` (the consent and the `requires-<chart>` steps),
+`part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
+`value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
+sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
+first need that places it. A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name these
+selectors; nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
 Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again. A rollback is the install plan of
@@ -1201,7 +1253,8 @@ other, and `GAME_RENDERING` lists the words:
 | uninstall | the quest `<branch>.<chart id>.remove` |
 | rollback | the quest `<branch>.<chart id>.rollback`: its consent, then the parts and proofs of the revision gone back to |
 | part, sign-in | a quest step (kind `action`) |
-| need | a line of the consent step; its provider's sign-ins are quest steps |
+| value | a quest step `value-<id>` (a `choice`, or an `action` with one field) |
+| need | a line of the consent step, a choice step `need-<id>`; its provider's sign-ins are quest steps |
 | proof | an achievement: a check step that turns green |
 | `requires` | the talent tree: what unlocks what |
 | capability | a skill |
@@ -1220,6 +1273,10 @@ template` prints the same block, with a `needs:` section; `--bind mind=local,cha
 
 - An author may replace any generated **text** with a fragment in `quests/` that uses the same step ids. They cannot
   remove a step, a plan card, a proof or the consent step (`chart.quest-override`).
+- A hand-written quest may play a share of a chart's install with `from` (alta-game-0.3, "A quest that renders a
+  chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
+  this order, with its own words. The quests of a game that name a chart install all of it once (`quest.from-cover`);
+  the game then adds no generated install quest for that chart.
 - Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
   repeat its actions.
 
@@ -1343,13 +1400,15 @@ object accepts.
 | `chart.data-only` | a data chart with a part other than `item.data`, or with a capability |
 | `chart.part-id` | missing or used twice |
 | `chart.part-executor` | `do` is not in the closed list |
-| `chart.part-os` | the executor does not run on a listed system, or is not hosted where the chart says `ok` |
+| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
+| `chart.part-host` | a part's `host` that is not a host condition, or that excludes every host the chart supports |
 | `chart.part-args` | arguments the executor refuses |
 | `chart.part-secret` | a secret argument written in a part |
 | `chart.part-requires` | names an unknown part, sign-in or need |
 | `chart.part-cycle` | parts that require each other |
 | `chart.part-proof` | a writing part without a proof |
 | `chart.part-undo` | promises more than the executor can undo |
+| `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
 | `chart.proof-ready` | `ready` missing or empty for an agent, a team or a module |
 | `chart.proof-check` | a proof that is not a check of the closed list |
 | `chart.alive-every` | a period under 5 minutes, or a bad duration |
@@ -1375,7 +1434,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 |---|---|
 | executors | `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
-| checks | `agent { id }`, `chart { id, version? }`, `service { id }` (by the registry, next to `service { url }`), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
+| checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |

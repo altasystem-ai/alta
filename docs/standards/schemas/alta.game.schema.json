@@ -639,6 +639,62 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "chart"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                        "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it."
+                      },
+                      "need": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart)."
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "value",
+                            "need"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "value",
+                            "version"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "need",
+                            "version"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "transcription"
                       }
                     },
@@ -746,10 +802,22 @@
               "type": "null"
             }
           ],
-          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`).",
+          "description": "Where the answer is kept, `answers.<key>`: a later step reads it (`when`, `from`, `{ answer }`). `values.<id>` is only on a step generated from a chart (its release).",
           "examples": [
             "answers.daemon.name"
           ]
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(consent|ready|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A quest's `from` and a guide's `only` name it."
         },
         "cmd": {
           "anyOf": [
@@ -1332,6 +1400,83 @@
       ],
       "description": "A step of a quest: something the player does, chooses, or the game does and proves."
     },
+    "stepWords": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$",
+          "description": "A generated step id: `consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`, …."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The step's title in this quest's words."
+        },
+        "hint": {
+          "$ref": "#/$defs/text",
+          "description": "The step's hint in this quest's words. Not on `consent`: it keeps what the chart asks for."
+        },
+        "ask": {
+          "$ref": "#/$defs/text",
+          "description": "The question the giver asks at this step."
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The id of a choice of the generated step."
+              },
+              "label": {
+                "$ref": "#/$defs/text",
+                "description": "The choice's label in this quest's words."
+              },
+              "hint": {
+                "$ref": "#/$defs/text",
+                "description": "The sentence under the choice in this quest's words."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "New words for choices of the generated step, by id (for a need step, provider ids)."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The id of an input of the generated step."
+              },
+              "label": {
+                "$ref": "#/$defs/text",
+                "description": "The field's label in this quest's words."
+              },
+              "hint": {
+                "$ref": "#/$defs/text",
+                "description": "The sentence under the field in this quest's words."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "New words for fields of the generated step, by id (a value step's field is the value id)."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "Words for a step a chart generates, in a quest with `from`: the same id, and only texts; it may name a step that does not exist on this machine (it then changes nothing)."
+    },
     "argValue": {
       "description": "An argument of an executor: a literal, the value of an input of the step (`{ \"input\": \"<id>\" }`), or an answer already given (`{ \"answer\": \"answers.<key>\" }`).",
       "anyOf": [
@@ -1738,7 +1883,14 @@
         "steps": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/step"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/step"
+              },
+              {
+                "$ref": "#/$defs/stepWords"
+              }
+            ]
           },
           "description": "The steps, in the order the player sees them."
         },
@@ -1837,6 +1989,65 @@
         "support": {
           "$ref": "#/$defs/support",
           "description": "Where the quest can be played. Absent: as its branch says."
+        },
+        "from": {
+          "type": "object",
+          "properties": {
+            "chart": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,40}$",
+              "description": "The id of a chart the game knows: one of the build's catalog, or a chart of the same pack."
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Part ids of the chart: each comes with its step `part-<id>`."
+            },
+            "signins": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Ids of the chart's own sign-ins (`signins`): each comes with its step `signin-<id>`."
+            },
+            "needs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Need ids of the chart: each comes with its step `need-<id>`, the sign-ins of the provider it is bound to and the bind into the runtime (`part-bind-need-<id>`)."
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Value ids of the chart: each comes with its step `value-<id>` (and `part-main` when the main agent's name references it)."
+            },
+            "ready": {
+              "const": true,
+              "description": "`true`: this quest ends with the chart's ready proofs (`ready-<n>`)."
+            }
+          },
+          "required": [
+            "chart"
+          ],
+          "additionalProperties": false,
+          "description": "The chart whose install this quest plays: its steps are the chart's generated steps for what it names, in the chart's order, after its own steps (which act on nothing). An entry of `steps` with a generated step id gives that step words only."
         }
       },
       "required": [
@@ -1845,6 +2056,23 @@
         "reward"
       ],
       "allOf": [
+        {
+          "if": {
+            "required": [
+              "from"
+            ]
+          },
+          "then": {},
+          "else": {
+            "properties": {
+              "steps": {
+                "items": {
+                  "$ref": "#/$defs/step"
+                }
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

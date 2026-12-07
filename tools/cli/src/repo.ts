@@ -18,6 +18,22 @@ export const readJson = (p: string): unknown => JSON.parse(readFileSync(p, "utf8
 export const real = (p: string) => { try { return realpathSync(p); } catch { return resolve(p); } };
 export const inside = (p: string, dir: string) => { const a = real(p), b = real(dir); return a === b || a.startsWith(b + sep); };
 
+/**
+ * The charts of the build's catalog (the chart folders of modules/, agents/ and engine/, as the server offers them):
+ * what a quest's `from` may name.
+ */
+export function repoCharts(root: string): { id: string }[] {
+  const out = new Map<string, { id: string }>();
+  const take = (d: string) => { try { const c = readJson(join(d, "chart.json")) as { schema?: string; id?: unknown }; if (c?.schema === "alta.chart/0.1" && typeof c.id === "string" && !out.has(c.id)) out.set(c.id, c as { id: string }); } catch { /* reported when checked */ } };
+  for (const f of ["modules", "agents", "engine"]) {
+    const r = join(root, f);
+    if (!existsSync(r)) continue;
+    if (existsSync(join(r, "chart.json"))) take(r);
+    for (const n of readdirSync(r)) { const d = join(r, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch { /* not a folder */ } }
+  }
+  return [...out.values()];
+}
+
 /** The repository's game and its fragments, leaving out the files given (they are the ones being checked). */
 export function repoGame(root: string, leaveOut: Set<string> = new Set()): { game?: Game; fragments: QuestFragment[] } {
   const g = join(root, "content", "branches.json");

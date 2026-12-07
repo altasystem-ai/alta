@@ -24,6 +24,10 @@
   "summary": "The check needs the game to compare against, and none was found."
  },
  {
+  "id": "env.charts",
+  "summary": "A quest renders a chart (`from`), and no chart was given to check its ids against."
+ },
+ {
   "id": "env.chart-folder",
   "summary": "A chart was checked without its folder, so the files it names are not checked."
  },
@@ -45,7 +49,7 @@
  },
  {
   "id": "game.v3-field",
-  "summary": "`inputs`, `human`, `provenBy` and references in `run.args` need version 0.3 of the standard."
+  "summary": "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard."
  },
  {
   "id": "game.branches",
@@ -122,6 +126,22 @@
  {
   "id": "quest.repair-proof",
   "summary": "A repair quest is proven by a check of the entity it repairs."
+ },
+ {
+  "id": "quest.from",
+  "summary": "`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one."
+ },
+ {
+  "id": "quest.from-step",
+  "summary": "In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint."
+ },
+ {
+  "id": "quest.from-cover",
+  "summary": "Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them."
+ },
+ {
+  "id": "quest.from-order",
+  "summary": "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it."
  },
  {
   "id": "quest.personal-xp",
@@ -280,6 +300,18 @@
   "summary": "A `part` check must name a part of the Alta install."
  },
  {
+  "id": "check.chart",
+  "summary": "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer."
+ },
+ {
+  "id": "step.saves",
+  "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it."
+ },
+ {
+  "id": "step.selector",
+  "summary": "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does."
+ },
+ {
   "id": "choice.recommended",
   "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine)."
  },
@@ -417,7 +449,7 @@
  },
  {
   "id": "beat.only",
-  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it."
+  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out."
  },
  {
   "id": "beat.step-title",
@@ -425,7 +457,7 @@
  },
  {
   "id": "beat.step-choice",
-  "summary": "A step's `choices` in the guide names a choice the quest's step does not have, or gives it no `label` or `hint` text."
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text."
  },
  {
   "id": "beat.step-input",
@@ -981,7 +1013,11 @@
  },
  {
   "id": "chart.part-os",
-  "summary": "The executor does not run on a listed system, or not hosted where the chart says ok."
+  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok."
+ },
+ {
+  "id": "chart.part-host",
+  "summary": "A part's `host` is not a host condition, or excludes every host the chart supports."
  },
  {
   "id": "chart.part-args",
