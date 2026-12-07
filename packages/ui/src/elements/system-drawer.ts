@@ -48,11 +48,10 @@ export class AltaSystemDrawer extends AltaElement {
     const d = new Date(at);
     return isNaN(+d) ? at : d.toLocaleString(this.langOf, { dateStyle: "medium", timeStyle: "short" });
   }
-  /** The words of a reason (the document's closed list: every one has words, tests/ui-system.test.ts): the library's for
-   *  a condition reason, the standard's for any other, one the standard adds after this library included; "" when the
-   *  standard has none yet (its message still says why). */
+  /** The words of a reason, the standard's (every reason of its closed list has words, tests/ui-system.test.ts); ""
+   *  for one the standard adds after this library and has no words for yet (its message still says why). */
   private reasonWords(r: Reason): string {
-    return systemReasonWords(r, this.langOf) ?? (hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : "");
+    return systemReasonWords(r, this.langOf);
   }
   /** What is left to do, one row each: its title, then why and what it needs, in words. */
   private todoRows(todo: readonly Todo[] | undefined, lang: string): Row[] {

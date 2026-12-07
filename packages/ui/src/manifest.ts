@@ -86,7 +86,7 @@ export const MANIFEST: ComponentEntry[] = [
     data: { size: ["dot", "tag", "line"], reason: [] },
     events: ["alta-condition-action"],
     parts: ["mark", "word", "reason", "since", "action"],
-    strings: ["condition.", "reason."],
+    strings: ["condition."],
     files: ["src/elements/condition.ts", "styles/components/step.css"],
   },
   {
@@ -280,7 +280,7 @@ export const MANIFEST: ComponentEntry[] = [
       "section-row", "row-mark", "row-label", "row-value", "row-note", "link", "row-word",
     ],
     nests: ["condition"],
-    strings: ["system.", "condition.", "reason."],
+    strings: ["system.", "condition."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
   },
 ];

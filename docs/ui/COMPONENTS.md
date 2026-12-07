@@ -147,7 +147,7 @@ Change button), `step-head`, `step-title`, `step-value` (the chosen answer, show
 
 **Accessibility.** `<ol>`; the current step has `aria-current="step"`; each head is a button with `aria-expanded`
 when the step can be reopened; Up/Down move between heads, Enter opens. A locked step says what must come first
-(`reason.PartFirst`, `reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
+(`condition.reason.PartFirst`, `condition.reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
 action only if focus was in the chain; the live region says "Step 3 of 6 done: …".
 
 **Game.** The quest step list of the rail (replaces `stepRow` in `client/quests/steps.ts`, used by the guide and
@@ -425,7 +425,10 @@ value" quest of an installed chart.
 
 **States** (the standard's list, lower-cased on `data-state`): `unknown | unsupported | blocked | needs-input |
 planned | running | ready | drifted | repairing | failed`. `data-reason` holds the reason's id (`ResourcesShort`,
-`SigninFirst`, `CapabilityOff`, `ServiceOwned`, `JobLost`, `RepairGaveUp`, …: the closed list).
+`SigninFirst`, `CapabilityOff`, `ServiceOwned`, `JobLost`, `RepairGaveUp`, …: the closed list). Its words are the
+standard's (`content/copy/<lang>/conditions.json`: `condition.state.<State>`, `condition.reason.<Reason>`), the same in
+the game and in Company, addressing nobody; the library keeps no copy of its own (only the neutral word set's, for a
+sentence of the standard that names the world).
 
 **Events.** `alta-condition-action` `{ action: "open-repair" | "open-step" | "retry" }` when its optional button is
 used.
@@ -653,11 +656,11 @@ and **outside any chart** with the `outside` attribute (a company's console show
 mark of its health (an `alta-condition size="dot"` with the condition marks of alta.chart/0.1 §14; an outlined square
 for a chart only available, dashed outside any chart), the name, a grey line (a chart: its kind and summary; an object:
 its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
-Missing", "Not read" once when both axes are `unknown`). The words of a status and of a reason the document adds are
-the standard's (`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json`, the
-same as the game's and the command line's: `statusWord`, `systemReasonWords`); a condition reason keeps the library's
-words, and a reason the standard adds after this library (`Unreadable`…) still says the standard's words, with the
-runtime's message beside it, never left blank. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
+Missing", "Not read" once when both axes are `unknown`). The words of a status and of every reason are the standard's
+(`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json` and `conditions.json`,
+the same as the game's and the command line's: `statusWord`, `systemReasonWords`); a reason the standard adds after
+this library (`Unreadable`…) says the standard's words once it has them, never its id, and the runtime's message is
+shown beside it. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
 the document was computed (part `read`: "Read <date>"), with "demo" for the demo's and "out of date" past
 `SYSTEM_STALE_MINUTES` (15: three rounds of the guard), `data-flag="demo | stale"`: an old document is never shown as
 fresh. Then the alert channel (the document's `alert`, `alertWords` of the standard, `alertText`): nothing while it is

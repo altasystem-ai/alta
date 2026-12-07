@@ -60,7 +60,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`system.` · `condition.` · `reason.`
+`system.` · `condition.`
 
 ## Files
 

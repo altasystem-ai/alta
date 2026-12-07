@@ -42,7 +42,7 @@ export class AltaRunProgress extends AltaElement {
     if (state !== this.last) {
       if (r) this.emit("alta-run-state", { id: r.id, state });
       if (state === "done" && r) this.emit("alta-run-done", { id: r.id });
-      if (state === "failed" && r) this.emit("alta-run-failed", { id: r.id, reasons: [s?.job ? "reason.JobFailed" : "reason.ApplyFailed"] });
+      if (state === "failed" && r) this.emit("alta-run-failed", { id: r.id, reasons: [s?.job ? "condition.reason.JobFailed" : "condition.reason.ApplyFailed"] });
       this.last = state;
     }
     const going = state === "starting" || state === "running" || state === "waiting" || state === "stopping";
@@ -231,7 +231,7 @@ export class AltaRunProgress extends AltaElement {
     if (state !== this.last) {
       if (r) this.emit("alta-run-state", { id: r.id, state });
       if (state === "done" && r) this.emit("alta-run-done", { id: r.id });
-      if (state === "failed" && r) this.emit("alta-run-failed", { id: r.id, reasons: [s?.job ? "reason.JobFailed" : "reason.ApplyFailed"] });
+      if (state === "failed" && r) this.emit("alta-run-failed", { id: r.id, reasons: [s?.job ? "condition.reason.JobFailed" : "condition.reason.ApplyFailed"] });
       this.last = state;
     }
     const going = state === "starting" || state === "running" || state === "waiting" || state === "stopping";

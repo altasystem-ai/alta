@@ -15,6 +15,7 @@ import { fr } from "../packages/ui-core/src/strings/fr";
 import demoDoc from "../content/demo/system.demo.json";
 import copyEn from "../content/copy/en/system.json";
 import copyFr from "../content/copy/fr/system.json";
+import conditionsFr from "../content/copy/fr/conditions.json";
 
 const view = () => systemView(DEMO_SYSTEM, DEMO_CATALOG);
 const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
@@ -40,10 +41,9 @@ describe("every value has words", () => {
     for (const r of REPAIR_RESULTS) both(`system.result.${r}`);
     for (const k of REPAIR_KIND_IDS) both(`system.repairKind.${k}`);
     for (const n of TODO_NEEDS) both(`system.needs.${n}`);
-    // A condition reason: the library's words (every condition mark says them); a reason the document adds: the standard's.
-    for (const r of SYSTEM_REASONS) if (!(SYNC_REASONS as readonly string[]).includes(r)) both(`reason.${r}`);
+    // Every reason, a condition's or one the document adds: the standard's words.
     for (const lang of ["en", "fr"]) {
-      for (const r of SYNC_REASONS) expect(systemReasonWords(r, lang), r).not.toMatch(/^system\.|^$/);
+      for (const r of SYSTEM_REASONS) expect(systemReasonWords(r, lang), r).not.toMatch(/^system\.|^$/);
       for (const st of SYNC_STATUSES) expect(statusWord("sync", st, lang)).not.toMatch(/^system\.|^$/);
       for (const h of HEALTH_STATUSES) expect(statusWord("health", h, lang)).not.toMatch(/^system\.|^$/);
     }
@@ -52,7 +52,7 @@ describe("every value has words", () => {
   });
   it("a reason the standard adds after this library: its words once it has them, never a key or the id", () => {
     expect(systemReasonWords("Unreadable" as never, "en")).toBe(copyEn["system.reason.Unreadable" as keyof typeof copyEn] ?? "");
-    expect(systemReasonWords("ProofFails", "en")).toBeUndefined();
+    expect(systemReasonWords("NeedUnmet", "fr")).toBe(conditionsFr["condition.reason.NeedUnmet"]);
   });
   it("the alert channel in the standard's words, each status, the provider's name", () => {
     expect(view().alert).toEqual({ status: "none" });
