@@ -59,7 +59,7 @@ also a script of its own:
 | Play | `drive.mjs --vm <vm> --mind <mind>` | Opens the app's page from your Mac and clicks what a person clicks: Skip on the films, Continue, the choice of mind, the Daemon's name, each step's agreement. Stops at the first failure |
 
 A run takes 30 to 60 minutes, most of it the downloads (Xcode command line tools, Homebrew, Node, OpenClaw, the model).
-It ends on one of these, in `test-results/vm-<vm>/drive.log`:
+It ends on one of these, in `~/.alta-vm-test/runs/<vm>/drive.log` (outside `test-results/`, which Playwright empties):
 
 - `RESULT: played to the end`: the guide is over, every step proven. The VM is deleted (keep it with `--keep`).
 - `FAILED <step>` or `BLOCKED <step>`: the step's own words follow in the log, with a screenshot (`NNN-failed-<step>.png`).

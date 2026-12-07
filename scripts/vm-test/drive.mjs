@@ -16,7 +16,7 @@ import { chromium } from "@playwright/test";
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const VM = arg("vm", "alta-run8"), MIND = arg("mind", "local"), NAME = arg("name", "Nova"), UNTIL = arg("until", "settle");
-const OUT = arg("out", `test-results/vm-${VM}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+const OUT = arg("out", join(process.env.HOME, ".alta-vm-test", "runs", `${VM}-${new Date().toISOString().replace(/[:.]/g, "-")}`)); // outside test-results: Playwright empties it
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh"); // a wrapper: ssh admin@<vm ip> "$@"
 const STALL_MS = Number(arg("stall", String(25 * 60 * 1000)));
 mkdirSync(OUT, { recursive: true });

@@ -215,18 +215,19 @@ test("the voice quest: transcription, the settings to open, then the player's ow
   test.setTimeout(120_000);
   // The machine of the first test, before its voice: no audio models set in OpenClaw yet.
   rmSync(join(HOME, ".fake-openclaw-config.json"), { force: true });
+  writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify([])); // the microphone not allowed yet
   const errors = await journal(page, request, "core.voice");
   await jDoIt(page, "local-transcription-ready");
-  // Only the player can say yes in macOS's window: the game opens the right setting in one click, then looks.
-  await expect.poll(() => stepState(page, "allow-the-microphone"), { timeout: 15_000 }).toBe("done"); // the fake Mac already allows the microphone
-  const speech = now(page, "allow-speech");
-  await expect(speech).toBeVisible({ timeout: 15_000 });
-  await expect(speech.locator('[data-part="declare"]')).toHaveCount(0);
-  await speech.locator('[data-part="one-click"]').click();
-  await expect(speech.locator('[data-part="said"]')).toBeVisible();
+  // Only the player can say yes in macOS's window: the game opens Talk mode in one click (macOS then asks for the
+  // microphone and speech recognition), then looks.
+  const talk = now(page, "open-talk-mode");
+  await expect(talk).toBeVisible({ timeout: 15_000 });
+  await expect(talk.locator('[data-part="declare"]')).toHaveCount(0);
+  await talk.locator('[data-part="one-click"]').click();
+  await expect(talk.locator('[data-part="said"]')).toBeVisible();
   writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify(["microphone", "speechRecognition"]));
-  await expect.poll(() => stepState(page, "allow-speech"), { timeout: 20_000 }).toBe("done");
-  // Open Talk mode: proven by the permissions, never ticked by hand.
+  // Proven by the permissions, never ticked by hand.
+  await expect.poll(() => stepState(page, "allow-the-microphone"), { timeout: 20_000 }).toBe("done");
   await expect.poll(() => stepState(page, "open-talk-mode")).toBe("done");
   // "Say hello": the card holds a recorder; the agreement waits for a recording.
   const hello = now(page, "say-hello-to");

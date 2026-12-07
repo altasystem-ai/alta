@@ -437,8 +437,8 @@
         "fr": "Ouvre Talk Mode"
        },
        "hint": {
-        "en": "Menu bar → OpenClaw → Talk Mode",
-        "fr": "Barre des menus → OpenClaw → Talk Mode"
+        "en": "Menu bar → OpenClaw → Talk Mode. macOS asks for the microphone and speech recognition: say yes",
+        "fr": "Barre des menus → OpenClaw → Talk Mode. macOS demande le micro et la reconnaissance vocale : dis oui"
        },
        "ask": null,
        "human": "approve",
@@ -473,30 +473,6 @@
         "type": "permission",
         "name": "microphone"
        }
-      },
-      {
-       "id": "allow-speech",
-       "kind": "manual",
-       "human": "approve",
-       "title": {
-        "en": "Allow speech recognition",
-        "fr": "Autorise la reconnaissance vocale"
-       },
-       "hint": {
-        "en": "The same window, one more switch",
-        "fr": "La même fenêtre, un interrupteur de plus"
-       },
-       "run": {
-        "do": "mac.open-pane",
-        "args": {
-         "pane": "speech"
-        }
-       },
-       "check": {
-        "type": "permission",
-        "name": "speech"
-       },
-       "ask": null
       },
       {
        "id": "say-hello-to",

@@ -12,7 +12,7 @@ here=${0:A:h}; root=${here:h:h}
 DMG=${1:?usage: run.sh <dmg> [--mind claude|local] [--vm NAME] [--until settle|wake] [--keep]}; shift
 MIND=claude VM=alta-vmtest-$(date +%m%d-%H%M) UNTIL=settle KEEP=0
 while (( $# )); do case $1 in --mind) MIND=$2; shift 2;; --vm) VM=$2; shift 2;; --until) UNTIL=$2; shift 2;; --keep) KEEP=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
-OUT=$root/test-results/vm-$VM
+OUT=$HOME/.alta-vm-test/runs/$VM  # outside test-results: Playwright empties it at each run
 mkdir -p "$OUT"
 echo "== $VM: prepare (blank image, auto-login, the DMG as a download)"
 zsh "$here/prepare-vm.sh" "$VM" "$DMG" --sudo-free
