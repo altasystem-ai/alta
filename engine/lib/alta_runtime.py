@@ -18,6 +18,16 @@ The engine reads the manifests here and nowhere else, as plain JSON (Python 3.9,
   native_lists(tools, m)    {allow, deny} of the runtime's own units for an agent's Alta tools (§6 rules 1-3; for a map
                             of one unit per tool, the chart's lists unit for unit)
   chart_dir(root, id)       the folder of the runtime's chart (runtimes/<id>/runtime-<id>)
+  runtime_home(...)         where the world's runtime keeps its state (alta-runtime §2.3), absolute: ALTA_RUNTIME_HOME,
+                            set by the server from the adapter's `locate`, else the manifest of ALTA_RUNTIME (default
+                            openclaw) with ALTA_RUNTIME_PROFILE, else DEFAULT_HOME. tilde=True: "~/..." for messages.
+                            The one place the engine learns that folder; no other engine file names it.
+  runtime_path(*parts)      a path under it
+  runtime_bins()            the folders of its programs (its manifest's `bin`), absolute
+  select_profile()          with ALTA_RUNTIME_PROFILE, sets the runtime's own variable (its manifest's `profile.env`,
+                            OPENCLAW_PROFILE) in this process's environment, so every program the engine starts uses
+                            the same install; each engine program that runs the runtime calls it once, first
+  `python3 engine/lib/alta_runtime.py home [--tilde]` prints it, for the shell scripts
   check_manifest(m)         [{id, at, msg}] of the core rules the engine also enforces: runtime.schema, runtime.id,
                             runtime.capabilities, runtime.tools, runtime.home, runtime.unknown-key (core/runtimes/runtime.ts holds
                             the full set; this is the engine's floor, so a broken manifest never reaches a step)
@@ -87,6 +97,95 @@ DEFAULT_TOOLS = {"map": {
     "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
     "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer"
 }, "mcp": "{server}__{tool}"}
+
+
+# Where the default runtime keeps its state (runtimes/openclaw/runtime.json `home` and `profile.home`), for an engine
+# that runs where no manifest is reachable; the tests fail when it differs from the manifest.
+DEFAULT_HOME = "~/.openclaw"
+DEFAULT_PROFILE_HOME = "~/.openclaw-{profile}"
+DEFAULT_BIN = ("~/.openclaw/bin",)
+DEFAULT_PROFILE_ENV = "OPENCLAW_PROFILE"
+PROFILE_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _expand(p, home):
+    return os.path.join(home, p[2:]) if p.startswith("~/") else p
+
+
+def runtime_home(env=None, root=None, tilde=False):
+    """Where the world's runtime keeps its state (alta-runtime §2.3), absolute (tilde=True: "~/..." under the home).
+
+    1. ALTA_RUNTIME_HOME, an absolute folder: what the server read from the adapter's `locate` and gave the engine.
+    2. Else the manifest of ALTA_RUNTIME (default: DEFAULT) under `root` (this checkout), its `home`, or with
+       ALTA_RUNTIME_PROFILE its `profile.home` with the name put in.
+    3. Else DEFAULT_HOME (DEFAULT_PROFILE_HOME with a profile).
+    Raises ValueError for a malformed profile, or a profile asked of a runtime that has none."""
+    env = os.environ if env is None else env
+    home = env.get("HOME") or os.path.expanduser("~")
+    given = env.get("ALTA_RUNTIME_HOME") or ""
+    if given.startswith("/") and ".." not in given.split("/"):
+        out = os.path.normpath(given)
+    else:
+        prof = env.get("ALTA_RUNTIME_PROFILE") or ""
+        if prof and not PROFILE_RE.match(prof):
+            raise ValueError(f"ALTA_RUNTIME_PROFILE {prof}: a lowercase name")
+        rid = env.get("ALTA_RUNTIME") or DEFAULT
+        m = None
+        try:
+            m = runtime(root or _REPO, rid)
+        except ManifestError:
+            m = None
+        if m:
+            base, ph = m["home"], (m.get("profile") or {}).get("home")
+        elif rid == DEFAULT:
+            base, ph = DEFAULT_HOME, DEFAULT_PROFILE_HOME
+        else:
+            raise ValueError(f"no manifest for the runtime {rid}")
+        if prof and not ph:
+            raise ValueError(f"the runtime {rid} has no profiles (asked: {prof})")
+        out = _expand(ph.replace("{profile}", prof) if prof else base, home)
+    if tilde and (out == home or out.startswith(home.rstrip("/") + "/")):
+        return "~" + out[len(home.rstrip("/")):]
+    return out
+
+
+def runtime_bins(env=None, root=None):
+    """The folders where the world's runtime keeps the programs it installs (its manifest's `bin`), absolute."""
+    env = os.environ if env is None else env
+    home = env.get("HOME") or os.path.expanduser("~")
+    rid = env.get("ALTA_RUNTIME") or DEFAULT
+    try:
+        m = runtime(root or _REPO, rid)
+    except ManifestError:
+        m = None
+    bins = (m or {}).get("bin") if m else (DEFAULT_BIN if rid == DEFAULT else ())
+    return [_expand(b, home) for b in bins or ()]
+
+
+def select_profile(env=None, root=None):
+    """With ALTA_RUNTIME_PROFILE, set the runtime's own selecting variable (manifest `profile.env`) in `env` (default:
+    this process's environment) unless it is set already; returns {name: profile} set, {} otherwise."""
+    env = os.environ if env is None else env
+    prof = env.get("ALTA_RUNTIME_PROFILE") or ""
+    if not prof:
+        return {}
+    runtime_home(env, root)   # refuses a malformed profile, or one the runtime does not have
+    rid = env.get("ALTA_RUNTIME") or DEFAULT
+    try:
+        m = runtime(root or _REPO, rid)
+    except ManifestError:
+        m = None
+    var = ((m or {}).get("profile") or {}).get("env") if m else (DEFAULT_PROFILE_ENV if rid == DEFAULT else None)
+    if not var or env.get(var):
+        return {}
+    env[var] = prof
+    return {var: prof}
+
+
+def runtime_path(*parts, env=None):
+    """A path under the runtime's home (runtime_home)."""
+    return os.path.join(runtime_home(env), *parts)
 
 
 def default_tools(*roots):
@@ -285,3 +384,16 @@ def native_lists(tools, m):
 def chart_dir(root, rid):
     """The folder of the chart that installs a runtime: runtimes/<id>/runtime-<id>."""
     return os.path.join(root, DIR, rid, f"runtime-{rid}")
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) >= 2 and sys.argv[1] == "home":
+        try:
+            print(runtime_home(tilde="--tilde" in sys.argv[2:]))
+        except ValueError as e:
+            print(f"alta_runtime: {e}", file=sys.stderr)
+            sys.exit(2)
+    else:
+        print("usage: alta_runtime.py home [--tilde]", file=sys.stderr)
+        sys.exit(64)

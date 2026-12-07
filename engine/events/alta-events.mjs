@@ -1,7 +1,7 @@
 // alta-events.mjs: OpenClaw Gateway hooks transform for the Engine `events` module (opt-in step).
 //
 // Installed only by `alta-event hooks-setup --apply` (owner's go), which copies this file and a sidecar
-// alta-events.config.json into the Gateway transforms dir (default ~/.openclaw/hooks/transforms/) and maps
+// alta-events.config.json into the Gateway transforms dir (default <runtime home>/hooks/transforms/, the home from lib/alta_runtime) and maps
 // POST <hooks.path>/events to it. Idea and reference: alta-brain-setup PR #10 scripts/alta-events.mjs; this port
 // keeps the transport and drops the agent action.
 //

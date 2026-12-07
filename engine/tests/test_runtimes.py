@@ -15,6 +15,7 @@ import copy
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -229,6 +230,40 @@ try:
               R.default_tools(os.path.join(tmp, "nowhere")) == {"id": R.DEFAULT, "tools": R.DEFAULT_TOOLS})
         olds = [a["key"] for a in team.get("automations") or [] if "trigger" in (a.get("schedule") or {})]
         t("repo: no automation of agents/chart.json keeps schedule.trigger", not olds, olds)
+    # where the runtime keeps its state (alta-runtime §2.3): the one helper, runtime_home
+    if os.path.isdir(os.path.join(ROOT, "runtimes", R.DEFAULT)):
+        dm = R.runtime(ROOT, R.DEFAULT)
+        t("DEFAULT_HOME, DEFAULT_PROFILE_HOME and DEFAULT_BIN are the default runtime's manifest",
+          (R.DEFAULT_HOME, R.DEFAULT_PROFILE_HOME, list(R.DEFAULT_BIN)) == (dm["home"], dm["profile"]["home"], dm["bin"]))
+    h = os.path.join(tmp, "h")
+    t("runtime_home(): the server's ALTA_RUNTIME_HOME first",
+      R.runtime_home({"HOME": h, "ALTA_RUNTIME_HOME": "/srv/oc-work", "ALTA_RUNTIME_PROFILE": "x"}) == "/srv/oc-work")
+    t("runtime_home(): a relative ALTA_RUNTIME_HOME is ignored",
+      R.runtime_home({"HOME": h, "ALTA_RUNTIME_HOME": "rel"}, root=root) == os.path.join(h, ".openclaw"))
+    t("runtime_home(): else the manifest's home", R.runtime_home({"HOME": h}, root=root) == os.path.join(h, ".openclaw")
+      and R.runtime_home({"HOME": h, "ALTA_RUNTIME": "other"}, root=root) == os.path.join(h, ".other"))
+    t("runtime_home(): with a profile, the manifest's profile home",
+      R.runtime_home({"HOME": h, "ALTA_RUNTIME_PROFILE": "work"}) == os.path.join(h, ".openclaw-work")
+      and R.runtime_home({"HOME": h, "ALTA_RUNTIME_PROFILE": "work"}, tilde=True) == "~/.openclaw-work")
+    t("runtime_home(): no manifest reachable: the engine's copy",
+      R.runtime_home({"HOME": h, "ALTA_RUNTIME_PROFILE": "w"}, root=os.path.join(tmp, "nowhere")) == os.path.join(h, ".openclaw-w"))
+    for bad_env, why in (({"HOME": h, "ALTA_RUNTIME_PROFILE": "../x"}, "a malformed profile"),
+                         ({"HOME": h, "ALTA_RUNTIME_PROFILE": "w"}, "a profile of a runtime that has none"),
+                         ({"HOME": h, "ALTA_RUNTIME": "ghost"}, "a runtime with no manifest")):
+        try:
+            R.runtime_home(dict(bad_env, **({"ALTA_RUNTIME": "other"} if why.startswith("a profile of") else {})), root=root)
+            t(f"runtime_home(): {why} is refused", False)
+        except ValueError:
+            t(f"runtime_home(): {why} is refused", True)
+    e = {"HOME": h, "ALTA_RUNTIME_PROFILE": "work"}
+    t("select_profile(): sets the runtime's own variable", R.select_profile(e) == {"OPENCLAW_PROFILE": "work"} and e["OPENCLAW_PROFILE"] == "work")
+    e = {"HOME": h, "ALTA_RUNTIME_PROFILE": "work", "OPENCLAW_PROFILE": "other"}
+    t("select_profile(): never overrides one already set", R.select_profile(e) == {} and e["OPENCLAW_PROFILE"] == "other")
+    t("select_profile(): nothing without a profile", R.select_profile({"HOME": h}) == {})
+    t("runtime_bins(): the manifest's bin, expanded", R.runtime_bins({"HOME": h, "ALTA_RUNTIME": "other"}, root=root) == [os.path.join(h, ".other", "bin")])
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "engine", "lib", "alta_runtime.py"), "home", "--tilde"],
+                         env=dict(os.environ, HOME=h, ALTA_RUNTIME_PROFILE="work"), capture_output=True, text=True)
+    t("alta_runtime.py home: prints it for the shell", out.stdout.strip() == "~/.openclaw-work", out)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

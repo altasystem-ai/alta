@@ -55,10 +55,11 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 import alta_rhythm as R  # noqa: E402
+import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (alta-runtime §2.3)
+RT.select_profile()   # the runtime's program, when this runs it, uses the same install
 
 STATE = os.environ.get("ALTA_RHYTHM_DIR") or os.path.join(os.path.expanduser("~"), ".local/share/rhythms")
-SKILLS_DIR = os.environ.get("ALTA_WORKSHOP_SKILLS") or os.path.join(os.path.expanduser("~"),
-                                                                     ".openclaw/agents/main/agent/workshop-skills")
+SKILLS_DIR = os.environ.get("ALTA_WORKSHOP_SKILLS") or RT.runtime_path("agents", "main", "agent", "workshop-skills")
 SITE = os.path.join(os.path.expanduser("~"), ".local/share/galaxy/site")   # next to the galaxy page (alta-map build)
 PAGES = {"view": (os.path.join(ROOT, "views", "rhythms", "rhythms.html"), "rhythms.html"),
          "universe": (os.path.join(ROOT, "views", "rhythms", "universe.html"), "universe.html")}
@@ -469,7 +470,7 @@ def context(rid, t, tz, cfg, ev_id=None):
         "pulse_status": os.path.join(os.path.dirname(PULSE_LOG), "status.json"),
         "improve_ledger": os.path.join(improve, "ledger.jsonl"),
         "reviewer_reports": os.path.expanduser(os.environ.get("ALTA_REVIEWER_REPORT_DIR")
-                                               or os.path.join(home, ".openclaw", "workspace", "memory")),   # reviewer-act
+                                               or RT.runtime_path("workspace", "memory")),   # reviewer-act
         "inbox": own["inbox"],
         "rules_registry": own["rules_registry"],
         "notes": STATE,
