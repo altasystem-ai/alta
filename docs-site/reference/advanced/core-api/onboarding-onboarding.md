@@ -148,6 +148,17 @@ host, with these answers) is done; without it, when the quest is. `steps`: the q
 function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id: string; done: boolean; optional?: boolean }[]): boolean
 ```
 
+### `catchUpAt` <Badge type="info" text="function" />
+
+One state for the guide and the quest panel: the quests' own (the engine's proofs). When the player went ahead in
+the quest panel (a later beat's quest is done), the guide catches up: it goes to the first beat whose quest is not
+done, with the lines just before it, so the narrator never talks about a step already behind. A quest beat not
+done yet is never left. Pure.
+
+```ts
+function catchUpAt(list: Beat[], at: number, done: (uid: string) => boolean): number
+```
+
 ### `variantOk` <Badge type="info" text="const" />
 
 Is this a variant name a file may carry? (A host mode never is.)
