@@ -393,6 +393,8 @@ list and the chips first; everything else folds under "Details".
 | `body` | Text | what happens in a few sentences (under "Details" when the card has `items`) |
 | `command` | string | the exact command (under "Details") |
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
+| `cta` | Text | the verb on the button that agrees ("Start clean"), when the executor's kind says it badly; a quest step's own `cta` comes first |
+| `lead` | Text | the one sentence a brief card says under the step's title; a quest step's own `lead` comes first |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
 | `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |

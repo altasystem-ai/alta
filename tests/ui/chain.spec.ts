@@ -24,9 +24,10 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.press("Enter");
     await expect(said).toHaveText("Step 1 of 6 done: Watch the film.");
     // Each setup: the focus waits on its primary action; Enter agrees; the run goes; the proof passes; the chain moves.
-    for (const [title, n] of [["Prepare your Mac", 2], ["Bring in OpenClaw and its tools", 3]] as const) {
+    // Each step's own verb (`cta`) on its button.
+    for (const [title, n, verb] of [["Prepare your Mac", 2, "Install the tools"], ["Bring in OpenClaw and its tools", 3, "Bring them in"]] as const) {
       await expect(current(page)).toHaveText(title);
-      await expect.poll(() => focused(page), { timeout: 8000 }).toBe("action:Install");
+      await expect.poll(() => focused(page), { timeout: 8000 }).toBe(`action:${verb}`);
       await page.keyboard.press("Enter");
       await expect(said).toHaveText(`Step ${n} of 6 done: ${title}.`, { timeout: 15_000 });
     }
@@ -47,9 +48,9 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.type("a-code-from-the-page");
     await page.keyboard.press("Enter");
     await expect(said).toHaveText("Step 5 of 8 done: Sign in to Claude.", { timeout: 15_000 });
-    for (const [title, n] of [["Connect OpenClaw to Claude", 6], ["Finish setting up its mind", 7]] as const) {
+    for (const [title, n, verb] of [["Connect OpenClaw to Claude", 6, "Connect"], ["Finish setting up its mind", 7, "Finish"]] as const) {
       await expect(current(page)).toHaveText(title);
-      await expect.poll(() => focused(page), { timeout: 8000 }).toBe("action:Install");
+      await expect.poll(() => focused(page), { timeout: 8000 }).toBe(`action:${verb}`);
       await page.keyboard.press("Enter");
       await expect(said).toHaveText(`Step ${n} of 8 done: ${title}.`, { timeout: 15_000 });
     }
@@ -60,8 +61,8 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.type("Nova");
     await page.keyboard.press("Enter");
     await expect(page.locator('[aria-current="step"] alta-plan-card')).toHaveAttribute("data-state", "planned", { timeout: 8000 });
-    for (let i = 0; i < 6 && (await focused(page)) !== "action:Install"; i++) await page.keyboard.press("Tab");
-    await expect.poll(() => focused(page)).toBe("action:Install");
+    for (let i = 0; i < 6 && (await focused(page)) !== "action:Give this name"; i++) await page.keyboard.press("Tab");
+    await expect.poll(() => focused(page)).toBe("action:Give this name");
     await page.keyboard.press("Enter");
     await expect(page.locator("alta-step-chain")).toHaveAttribute("data-state", "complete", { timeout: 15_000 });
     await expect(said).toHaveText("Every step is done.");

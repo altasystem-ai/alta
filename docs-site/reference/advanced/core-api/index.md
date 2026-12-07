@@ -35,7 +35,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |
 | [`core/quests/sources/repair.ts`](./quests-sources-repair) | 9 | Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): |
 | [`core/quests/sources/system.ts`](./quests-sources-system) | 6 | System quests generated from the server's probes (lot Q2): |
-| [`core/quests/standard.ts`](./quests-standard) | 78 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
+| [`core/quests/standard.ts`](./quests-standard) | 80 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
 | [`core/runs/card.ts`](./runs-card) | 15 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 22 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 27 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |

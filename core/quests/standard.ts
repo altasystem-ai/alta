@@ -122,6 +122,10 @@ export interface Step {
   kind: "manual" | "choice" | "check" | "action" | "command" | "link" | "mission" | (string & {});
   title: Text;
   hint?: Text;
+  /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
+  cta?: Text;
+  /** 0.3: the one sentence under the step's title in a brief view (what it does for the player); before the executor's. */
+  lead?: Text;
   os?: OS[] | null;
   arch?: Arch[] | null;
   /** Where this step exists (0.2): hidden elsewhere, like a step of another system. */
@@ -806,16 +810,26 @@ function defaultFits(i: Input): boolean {
   return typeof d === "string";
 }
 
-/** The rules of alta.game/0.3: inputs, references in run.args, human, provenBy. `v` is the version the file declares. */
+/** The longest `cta` (a button) and `lead` (one sentence), in characters, in every language. */
+export const CTA_MAX = 32, LEAD_MAX = 200;
+
+/** The rules of alta.game/0.3: inputs, references in run.args, human, provenBy, cta and lead. `v` is the version the file declares. */
 function checkV3(q: QuestDef, s: Step, v: number, p: string[]) {
   const at = `${q.uid}/${s.id}`;
   const rows: RunSpec[] = s.run == null ? [] : isPerOSTable(s.run) ? Object.values(s.run).filter(Boolean) as RunSpec[] : [s.run as RunSpec];
   const refs = rows.some(r => Object.values(r?.args ?? {}).some(a => a !== null && typeof a === "object"));
   if (v < 0.3) {
-    for (const [f, has] of [["inputs", s.inputs != null], ["human", s.human != null], ["provenBy", s.provenBy != null], ["a reference in run.args", refs]] as const)
+    for (const [f, has] of [["inputs", s.inputs != null], ["human", s.human != null], ["provenBy", s.provenBy != null], ["cta", s.cta != null], ["lead", s.lead != null], ["a reference in run.args", refs]] as const)
       if (has) p.push(`${at}: ${f} needs alta.game/0.3`);
     return;
   }
+  // The words of a brief view: a verb short enough for a button, one sentence; only for a step that acts.
+  for (const [f, v, max] of [["cta", s.cta, CTA_MAX], ["lead", s.lead, LEAD_MAX]] as const) {
+    if (v == null) continue;
+    const texts = typeof v === "string" ? [v] : Object.values(v as Record<string, unknown>);
+    if (!texts.length || texts.some(x => typeof x !== "string" || !x.trim() || x.length > max)) p.push(`${at}: ${f} is a text of 1 to ${max} characters in each language`);
+  }
+  if (s.cta != null && s.run == null) p.push(`${at}: cta names the button of a run: the step has no run`);
   // Why a step stays with the player.
   if (s.human != null && !(HUMAN_REASONS as readonly unknown[]).includes(s.human)) p.push(`${at}: human must be one of ${HUMAN_REASONS.join(", ")}`);
   if (s.kind === "manual" && s.human == null) p.push(`${at}: a manual step says why only the player can do it (human)`);

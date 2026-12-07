@@ -249,7 +249,9 @@ export class AltaStepChain extends AltaElement {
           });
           nodes.push(form);
         }
-        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object> }>("alta-plan-card", "plan", { "no-title": "" });
+        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text }>("alta-plan-card", "plan", { "no-title": "" });
+        // The step's own words: the verb of its button and its one sentence (before the executor's card's).
+        card.cta = step.cta; card.lead = step.lead; card.heading = step.title;
         // Read when the agreement is drawn: the form's secret fields exist once it rendered.
         if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); }
         const progress = el<HTMLElement & { store?: unknown }>("alta-run-progress", "progress");
@@ -444,7 +446,9 @@ export class AltaStepChain extends AltaElement {
       const title = this.node("brief-title", "h2", "brief-title");
       this.text(title, textOf(step.title, lang));
       let lead: HTMLElement | null = null;
-      if (step.why) { lead = this.node("brief-lead", "p", "brief-lead"); this.text(lead, textOf(step.why, lang)); }
+      // Its one sentence: the guide's line for it, else its own `lead` (before its form, its plan, its run).
+      const said = step.why ?? step.lead;
+      if (said) { lead = this.node("brief-lead", "p", "brief-lead"); this.text(lead, textOf(said, lang)); }
       this.kids(box, [title, lead, ...this.dense(this.hostedOf(step).nodes, true)]);
     } else this.kids(box, []);
     this.root([box, this.said(s, lang), ...(this.slotted("after") ?? [])]);

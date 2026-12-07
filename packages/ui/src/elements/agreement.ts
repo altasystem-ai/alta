@@ -32,7 +32,7 @@ function verbOf(executor: string | undefined): StringKey {
 
 export class AltaAgreement extends AltaElement {
   static component = "agreement";
-  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid", "density"]; }
+  static get observedAttributes() { return ["lang", "mode", "verb", "cta", "way", "disabled", "decline", "require-read", "invalid", "density"]; }
   /** name → <alta-secret-field>: handed to the client as they are. */
   secrets?: Record<string, SecretLike>;
   /** Consent mode: what the install asks for. */
@@ -68,7 +68,8 @@ export class AltaAgreement extends AltaElement {
     // The `way` attribute: the way the action agrees to (a sign-in switched to the tool's own window: "terminal").
     const action = this.button("action", "action", () => this.agree(this.getAttribute("way") ?? undefined));
     const verbKey = VERBS[this.getAttribute("verb") ?? ""] ?? (this.getAttribute("verb")?.startsWith("agree.") ? this.getAttribute("verb") as StringKey : verbOf(s?.plan?.executor));
-    const verb = this.t(verbKey);
+    // `cta`: the words of the step or of its card ("Start clean"), in place of the executor's verb.
+    const verb = this.getAttribute("cta") || this.t(verbKey);
     const busy = state === "agreeing";
     const off = state !== "ready";
     this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? (empty?.label ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome")) : verb);

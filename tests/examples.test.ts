@@ -64,7 +64,7 @@ const KEYS = {
   act: K("id title sub level optional"),
   skill: K("id title desc agent after place"),
   quest: K("id uid act giver main title summary quote why ask requires level reward steps type reset repeat origin target expires support"),
-  step: K("id kind title hint os arch host optional check choices saves cmd open ask when agent mission run inputs human provenBy resources"),
+  step: K("id kind title hint cta lead os arch host optional check choices saves cmd open ask when agent mission run inputs human provenBy resources"),
   mission: K("agent brief editable target"),
   cinematics: K("schema trailer quests types items scenes"),
   scene: K("title recap video page shots"),
