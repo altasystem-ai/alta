@@ -64,7 +64,7 @@ export class AltaStepChain extends AltaElement {
   static component = "step-chain";
   static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
   private _quest?: ChainQuestInput;
-  private watching?: { id: string; off: () => void };
+  private watching?: { id: string; h?: unknown; off: () => void };
   private lastNeed = "";
   /** The answers given so far (`answers.wake.mind`): they decide which steps apply, and fill forms. */
   answers: Record<string, unknown> = {};
@@ -164,19 +164,19 @@ export class AltaStepChain extends AltaElement {
       });
       // A choice picked in a done step reopened to change it: the step folds again (another answer is the page's to
       // keep), so its head opens it the next time. The same answer picked again changes nothing and is not an event
-      // of the group: its click folds the step too.
-      const foldIfOpen = (from: EventTarget | null) => {
+      // of the group: its click folds the step too (a chart's answer as well: nothing to keep).
+      const foldIfOpen = (from: EventTarget | null, same = false) => {
         const step = (from as HTMLElement | null)?.closest?.<HTMLElement>('[data-part="step"]');
         if (step?.closest("alta-step-chain") !== this || step.dataset.step !== this.chain.get().open) return;
         // A chart's answer folds once the release kept it (keep), not on the click.
-        if (this.chain.get().steps.find(x => x.id === step.dataset.step)?.release) return;
+        if (!same && this.chain.get().steps.find(x => x.id === step.dataset.step)?.release) return;
         this.chain.send({ type: "fold" });
       };
       this.addEventListener("alta-picked", e => foldIfOpen(e.target));
       // Read before the group handles the click (capture): only the answer it already had.
       this.addEventListener("click", e => {
         const c = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-part="choice"][aria-checked="true"]');
-        if (c) foldIfOpen(c);
+        if (c) foldIfOpen(c, true);
       }, true);
     }
   }
@@ -530,10 +530,11 @@ export class AltaStepChain extends AltaElement {
   /** Follows the current step's flow, and says what it needs of the person when that changes. */
   private sayNeed(s: ChainS) {
     const id = s.current;
-    if (this.watching?.id !== id) {
+    const h = id ? this.hosted.get(id) : undefined;
+    // Another step, or its flow made since (the first render may come before it): follow that one.
+    if (this.watching?.id !== id || this.watching?.h !== h) {
       this.watching?.off();
-      const h = id ? this.hosted.get(id) : undefined;
-      this.watching = id ? { id, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
+      this.watching = id ? { id, h, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
     }
     if (!id) return;
     const need = this.need;
