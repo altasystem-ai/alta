@@ -17,7 +17,12 @@ import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
 const ROOT = join(import.meta.dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const os = (): Chart => json("engine/chart.json");
-const game0 = (): Game => upgradeGame(json("content/branches.json"));
+/** The game of this repository with its own `from` quests (core.wake, core.settle) set aside: the fixture plays alta-os here. */
+const game0 = (): Game => {
+  const g = upgradeGame(json("content/branches.json"));
+  for (const b of g.branches) for (const q of b.quests) if (q.from) { delete q.from; q.steps = q.steps.filter(s => !isGeneratedStepId(s.id)); }
+  return g;
+};
 const charts = (id: string) => (id === "alta-os" ? os() : undefined);
 const MAC: Host = { ...REF_HOSTS.local, machine: { cores: 12, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
 

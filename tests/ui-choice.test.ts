@@ -2,21 +2,13 @@
 // Wake quest: the recommended first, the local model greyed on an 8 GB machine with the sentence that names what is
 // short, never refused when the machine was not measured, hidden where its host does not hold, locked when kept.
 import { describe, expect, it } from "vitest";
-import branches from "../content/branches.json";
 import type { Host } from "../core/platform/platform";
 import type { Choice } from "../core/quests/standard";
 import { choiceRows, gate, groupState, pickable } from "../packages/ui-core/src/index";
+import { MIND as SERVED } from "../packages/ui/harness/wake";
 
-function wake(o: unknown): { steps: { id: string; choices?: Choice[] }[] } {
-  if (Array.isArray(o)) { for (const x of o) { const r = wake(x); if (r) return r; } return undefined as never; }
-  if (o && typeof o === "object") {
-    const r = o as Record<string, unknown>;
-    if (r.uid === "core.wake") return r as never;
-    for (const v of Object.values(r)) { const x = wake(v); if (x) return x; }
-  }
-  return undefined as never;
-}
-const MIND = wake(branches).steps.find(s => s.id === "mind")!.choices!;
+// The need step `need-mind` of core.wake as a Mac's server serves it (alta-os rendered by `from`).
+const MIND = SERVED as Choice[];
 const GiB = 2 ** 30;
 const mac = (memory?: number, extra: Partial<Host> = {}): Host => ({ os: "macos", arch: "arm64", mode: "local", has: [], ...(memory ? { machine: { memory: memory * GiB, disk: 200 * GiB, cpu: 8 } } : {}), ...extra });
 
@@ -38,7 +30,9 @@ describe("choices", () => {
     expect(gate({ memory: "16Gi" }, mac()).state).toBe("unmeasured");
   });
   it("off by host: the trial says its own reason", () => {
-    const local = choiceRows(MIND, mac(64, { mode: "hosted", tier: "free" }), undefined).find(r => r.choice.id === "local")!;
+    // A choice that names the host where it is off, with its own reason (a quest's choice may; the providers of a need do not).
+    const withOff = MIND.map(c => (c.id === "local" ? { ...c, off: { host: "hosted-free", why: { en: "Needs a bigger machine than this trial.", fr: "Il lui faut une machine plus grande que cet essai." } } } : c)) as Choice[];
+    const local = choiceRows(withOff, mac(64, { mode: "hosted", tier: "free" }), undefined).find(r => r.choice.id === "local")!;
     expect(local).toMatchObject({ state: "off", off: "hosted" });
     expect((local.why as { en: string }).en).toMatch(/bigger machine than this trial/);
   });

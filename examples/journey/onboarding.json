@@ -5,7 +5,7 @@
       "id": "wake",
       "kind": "quest",
       "quest": "core.wake",
-      "only": ["part:base", "part:machine", "need:mind", "part:mind", "value:name"],
+      "only": ["consent", "part:base", "part:machine", "need:mind", "part:mind", "value:name"],
       "steps": {
         "consent": { "title": { "en": "What the setup asks for", "fr": "Ce que l'installation demande" } },
         "part-base": {
@@ -45,7 +45,7 @@
       }
     },
     {
-      "id": "settle", "kind": "quest", "quest": "core.settle", "host": "local", "only": ["part:memory", "value:slug", "part:agents"],
+      "id": "settle", "kind": "quest", "quest": "core.settle", "only": ["part:memory", "value:slug", "part:agents"],
       "steps": {
         "part-memory": { "title": { "en": "Set up the memory", "fr": "Installer la mémoire" } },
         "value-slug": {

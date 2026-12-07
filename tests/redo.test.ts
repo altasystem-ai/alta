@@ -9,18 +9,32 @@ import { pickAnswer, ranAgain, takeBack, withRedo } from "../client/quests/redo"
 import type { Save } from "../client/app/state";
 import { cleanSave } from "../server/server.mjs";
 
-const game = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content", "branches.json"), "utf8"))) as Game;
+// A quest whose action reads a choice's answer (`{ "answer": … }` in run.args), added to the real game.
+const T = (en: string) => ({ en, fr: en });
+const PICK = {
+  id: "pick", uid: "core.pick", act: 0, giver: "daemon", title: T("Pick"), reward: { xp: 40 },
+  steps: [
+    { id: "mind", kind: "choice", title: T("Mind"), saves: "answers.pick.mind", choices: [{ id: "local", label: T("Local") }, { id: "claude", label: T("Claude") }, { id: "codex", label: T("Codex") }] },
+    { id: "mind-ready", kind: "action", title: T("Set it up"), run: { do: "setup.alta-apply", args: { part: "mind", model: { answer: "answers.pick.mind" } } }, check: { type: "part", id: "mind" } },
+    { id: "name", kind: "action", title: T("Name"), check: { type: "identity" } },
+  ],
+};
+const game = (() => {
+  const g = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content", "branches.json"), "utf8"))) as Game;
+  (g.branches.find(b => b.id === "core")!.quests as unknown[]).push(PICK);
+  return g;
+})();
 const pass: CheckResult = { status: "pass", detail: "ok" };
 // A Mac where the mind was set up with a local model, then Claude signed in and connected: every machine check passes.
 const checks: Record<string, CheckResult> = Object.fromEntries(game.branches.flatMap(b => b.quests.flatMap(q => q.steps)).filter(s => s.check).map(s => [checkKey(s.check!), pass]));
 const ctx = (save: Save): Context => ({ game, os: "macos", checks: withRedo(checks, game, save), provenQuests: {}, save, now: Date.parse("2026-12-05T12:00:00Z") });
-const wake = (save: Save) => evaluate(ctx(save)).views.find(v => v.quest.uid === "core.wake")!;
+const wake = (save: Save) => evaluate(ctx(save)).views.find(v => v.quest.uid === "core.pick")!;
 const mindStep = (save: Save) => wake(save).steps.find(s => s.step.id === "mind")!;
 const choice = (id: string) => mindStep({}).step.choices!.find(c => c.id === id)!;
 
 describe("changing a choice after its quest is done", () => {
   const first = (): Save => {
-    const save: Save = { v: 2, answers: { "answers.wake.mind": "local", "answers.wake.name": "Nova" }, seen: { "trailer:space": true } };
+    const save: Save = { v: 2, answers: { "answers.pick.mind": "local" }, seen: { "trailer:space": true } };
     return { ...save, ...record(ctx(save), evaluate(ctx(save))).save };
   };
 
@@ -29,8 +43,8 @@ describe("changing a choice after its quest is done", () => {
     expect(wake(save).status).toBe("done");
     const xp = evaluate(ctx(save)).xp;
     takeBack(save, mindStep(save));
-    expect(save.answers?.["answers.wake.mind"]).toBeUndefined();
-    expect(save.changed).toEqual({ "answers.wake.mind": "local" });
+    expect(save.answers?.["answers.pick.mind"]).toBeUndefined();
+    expect(save.changed).toEqual({ "answers.pick.mind": "local" });
     const v = wake(save);
     expect(v.status).toBe("active");
     expect(v.reopened).toBe(true);
@@ -44,13 +58,13 @@ describe("changing a choice after its quest is done", () => {
     takeBack(save, mindStep(save));
     pickAnswer(save, game, mindStep(save), choice("claude"));
     expect(save.changed).toBeUndefined();
-    expect(save.redo).toEqual(["core.wake/mind-ready"]);
+    expect(save.redo).toEqual(["core.pick/mind-ready"]);
     const v = wake(save);
     expect(v.status).not.toBe("done");
     expect(v.steps.find(s => s.step.id === "mind-ready")?.status).toBe("failing");
     // The name is never asked again.
     expect(v.steps.find(s => s.step.id === "name")?.status).toBe("done");
-    expect(ranAgain(save, "core.wake/mind-ready")).toBe(true);
+    expect(ranAgain(save, "core.pick/mind-ready")).toBe(true);
     expect(save.redo).toBeUndefined();
     expect(wake(save).status).toBe("done");
     expect(evaluate(ctx(save)).xp).toBe(xp);
