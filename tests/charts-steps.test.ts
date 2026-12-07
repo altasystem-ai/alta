@@ -72,15 +72,15 @@ describe("alta-os: the generated install of RFC 0003", () => {
   it("the consent's risk names only the parts this host applies: base on a Mac, never on a hosted world", () => {
     const setupLine = (o: Parameters<typeof chartToQuests>[1]) => {
       const hint = step(os(), "consent", o).hint as { en: string; fr: string };
-      return { en: hint.en.split("\n").find(l => l.includes("settings of your machine")), fr: hint.fr.split("\n").find(l => l.includes("réglages de ta machine")) };
+      return { en: hint.en.split("\n").find(l => l.includes("settings of this machine")), fr: hint.fr.split("\n").find(l => l.includes("réglages de cette machine")) };
     };
     const partsOf = (o: Parameters<typeof chartToQuests>[1]) => ids(os(), o).filter(id => id.startsWith("part-") && !id.startsWith("part-bind-") && id !== "part-main").map(id => id.slice(5));
     for (const host of [REF_HOSTS.local, REF_HOSTS["hosted-free"], REF_HOSTS["hosted-paid"]]) {
       const o = { host, installed: HAVE_RUNTIME };
       const line = setupLine(o), parts = partsOf(o);
       // The same list as the part steps, in their order.
-      expect(line.en, host.mode).toBe(`- It changes the settings of your machine (${parts.join(", ")}).`);
-      expect(line.fr, host.mode).toBe(`- Il change les réglages de ta machine (${parts.join(", ")}).`);
+      expect(line.en, host.mode).toBe(`- It changes the settings of this machine (${parts.join(", ")}).`);
+      expect(line.fr, host.mode).toBe(`- Il change les réglages de cette machine (${parts.join(", ")}).`);
     }
     expect(setupLine({ host: REF_HOSTS.local, installed: HAVE_RUNTIME }).en).toContain("(base, machine,");
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(setupLine({ host: REF_HOSTS[h], installed: HAVE_RUNTIME }).en, h).not.toMatch(/\bbase\b/);
@@ -89,7 +89,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
   it("the player's default mind: answered with no question, no sign-in, the bind still there", () => {
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, world: { owner: { mind: "claude" } } };
     expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
-    expect(step(os(), "need-mind", o).hint).toEqual({ en: "Thinks with your Claude subscription · change", fr: "Pense avec ton abonnement Claude · changer" });
+    expect(step(os(), "need-mind", o).hint).toEqual({ en: "Thinks with the Claude subscription · change", fr: "Pense avec l'abonnement Claude · changer" });
   });
 
   it("a local mind on a big Mac: no sign-in, the same bind into the runtime (proven by model { mind: local }), then the part mind", () => {
@@ -160,12 +160,12 @@ describe("the need step, one rule of bind at a time", () => {
   it("rule 4, the player's default: answered, with change", () => {
     const s = needOf(chart(), { owner: { mind: "codex" } });
     expect(s.choices!.some(c => c.recommended)).toBe(false);
-    expect(s.hint).toEqual({ en: "Thinks with your ChatGPT subscription · change", fr: "Pense avec ton abonnement ChatGPT · changer" });
+    expect(s.hint).toEqual({ en: "Thinks with the ChatGPT subscription · change", fr: "Pense avec l'abonnement ChatGPT · changer" });
   });
   it("rule 3, one candidate: answered, no change", () => {
     const s = needOf(chart({ accept: ["claude"] }), {});
     expect(s.choices!.map(c => c.id)).toEqual(["claude"]);
-    expect(s.hint).toEqual({ en: "Thinks with your Claude subscription", fr: "Pense avec ton abonnement Claude" });
+    expect(s.hint).toEqual({ en: "Thinks with the Claude subscription", fr: "Pense avec l'abonnement Claude" });
   });
   it("rule 0, the player's own pick: answered, with change", () => {
     const s = needOf(chart(), { picked: { mind: "local" } }, BIG);

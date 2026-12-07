@@ -120,10 +120,15 @@ ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). 
 In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
 
 - "Un agent qui écrit chaque matin", not "Un agent qui t'écrit chaque matin". "Le fuseau horaire du propriétaire",
-  not "Le fuseau horaire du propriétaire". "An agent that writes every morning", not "An agent that writes to you every morning".
+  not "Ton fuseau horaire". "An agent that writes every morning", not "An agent that writes to you every morning".
 - The tone belongs to the piece that shows the chart, never to the chart: the journey (`alta.onboarding`, the words of
   its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
   right in both.
+- The words the library writes around a chart follow the same rule, because every piece that shows a chart reads
+  them as they are: the steps `chartToQuests` generates (consent, needs, values, sign-ins, parts, ready, remove,
+  rollback: titles, hints, choices, inputs), the provider table's words, the risk, locality and data words, and the
+  words of states and reasons (`content/copy/<lang>/conditions.json`, `content/copy/<lang>/system.json`). The same
+  `addressWords` checks them (`tests/charts-texts-address.test.ts`).
 - What a chart carries from another standard keeps that standard's voice and is not checked by this rule: its quests
   (`branch`), its `universe` and its cutscene (`scene`).
 
@@ -257,9 +262,9 @@ model, such as `"anthropic/claude-sonnet-4-6"`). Defaults stay out of the chart:
 
 Features (closed, `NEED_FEATURES`): a mind `tools`, `vision`, `long-context`, `json`; a channel `push`, `reply`,
 `files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen). Default
-`why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a way
-to write to you." / « Il a besoin d'un moyen de t'écrire. »; a browser "It needs a browser where it is signed in to
-your sites." / « Il a besoin d'un navigateur connecté à tes sites. »
+`why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a channel
+for its messages." / « Il a besoin d'un canal pour ses messages. »; a browser "It needs a browser signed in to the
+sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »
 
 ### A browser and its sites
 
@@ -273,9 +278,9 @@ is valid but warned (`chart.need-sites`, a warning): a browser signed in nowhere
 could not say where it goes. `sites` on a mind or a channel is an error. The engine picks the browser for the host;
 the sites stay the same whichever browser is bound:
 
-- **Each site is one sign-in step**, generated after the chart's own sign-ins: "Sign in to mail.google.com in your
-  agent's browser (a Chrome profile of its own, apart from yours)" / « Connecte-toi à mail.google.com dans le
-  navigateur de ton agent (un profil Chrome à lui, à part du tien) ». The owner types their password into the real
+- **Each site is one sign-in step**, generated after the chart's own sign-ins: "Sign in to mail.google.com in the
+  agent's browser (a Chrome profile of its own, apart from the owner's)" / « Se connecter à mail.google.com dans le
+  navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire) ». The owner types their password into the real
   site, in the bound browser; nothing passes through the game, the server or Alta. The step is `manual` with
   `human: "external"`.
 - **Its proof is the owner's word, in this version.** A read-only check that the browser's profile holds a session
@@ -285,11 +290,11 @@ the sites stay the same whichever browser is bound:
   owner says so, and the step says the game cannot see the session. A `need` proof of a browser need is met once
   bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
 - **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
-  `run`, an account, data `browsing` ("what your agent does on the site, as you"). The browser runs on the host, but
+  `run`, an account, data `browsing` ("what the agent does on the site, in the owner's name"). The browser runs on the host, but
   a browser need with sites is never local once bound: `cloud`, or `local-first` when the need is optional (§8; an
   optional need left unbound does not lower the declared floor). With "100%
-  local", it has no candidate (unmet, or left out when optional): "Asks for a browser signed in to online sites; you
-  chose 100% local."
+  local", it has no candidate (unmet, or left out when optional): "Asks for a browser signed in to online sites; the
+  owner chose 100% local."
 - A new version that adds a site is a widening (§8): the consent again.
 
 ### References
@@ -338,9 +343,9 @@ from a chart.
 - `owner-chrome`: the extension that drives the owner's own Chrome. It reaches every site the owner is signed in to
   and their history, so it is **opt-in** (`optIn`): never a candidate until the owner turned it on (`World.enabled`,
   or their default `browser` is `owner-chrome`), never bound by rule 4 unless it is the owner's own default, never
-  bound by rule 3 without a question, and its consent line is on every consent step that binds it: "It drives your
-  own Chrome: it can see and use every site you are signed in to, and your history." / « Il pilote ton propre Chrome
-  : il peut voir et utiliser chaque site où tu es connecté, et ton historique. » It raises the risk
+  bound by rule 3 without a question, and its consent line is on every consent step that binds it: "It drives the
+  owner's own Chrome: it can see and use every site signed in there, and the history." / « Il pilote le Chrome du
+  propriétaire : il peut voir et utiliser chaque site connecté, et l'historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
 
 A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
@@ -368,7 +373,7 @@ first rule that applies:
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
    connection of its own**: after rule 0, its candidates are only those already connected (or that need no
    connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
-   optional are bound first); with none, it is left out too ("Asks for a channel with push you have not connected.").
+   optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet.").
    Rules 3 to 6 then read those candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
@@ -380,7 +385,7 @@ first rule that applies:
 Guardrails:
 
 - **Reuse is never invisible.** The consent step always says the binding, one line per need: "Morning brief will think
-  with your Claude subscription · change" / « Point du matin pensera avec ton abonnement Claude · changer ». "change"
+  with the Claude subscription · change" / « Point du matin pensera avec l'abonnement Claude · changer ». "change"
   is there when the need has more than one candidate. A browser: "Inbox helper will use its own browser, signed in to
   mail.google.com and my.remarkable.com" / « Assistant courrier utilisera son propre navigateur, connecté à
   mail.google.com et my.remarkable.com ».
@@ -405,7 +410,7 @@ before the install plan is drawn. The chart on disk never holds it.
   `{ "type": "model", "mind": "need:<id>" }` (the provider the need is bound to), undone by a command. It is generated
   whenever the need goes with a mind, connected or not: once the runtime thinks with it, its proof holds and the step
   is done. Its title names the runtime from its manifest's `title` and the provider by its phrase: "Connect OpenClaw
-  to your Claude subscription" / « Brancher OpenClaw sur ton abonnement Claude », "Connect OpenClaw to a model on this
+  to the Claude subscription" / « Brancher OpenClaw sur l'abonnement Claude », "Connect OpenClaw to a model on this
   machine". A part's `"need:<id>"` requirement becomes this part. A channel has its own steps (`channel.connect`).
 - **A new provider is a step to do again.** The bind's proof, and the proof of each part that depends on the need
   (`alta-os`: the part `mind`, `model { mind: "need:mind" }` next to its marker), name the provider the need is bound
@@ -450,7 +455,7 @@ After:
 ```
 
 The chart no longer says Claude or Telegram. A player whose world thinks with a model on the machine installs it with
-no sign-in; one who chose Claude sees "will think with your Claude subscription · change".
+no sign-in; one who chose Claude sees "will think with the Claude subscription · change".
 
 ### Reserved
 
@@ -651,9 +656,9 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A data chart (`quest-pack`, `universe`,
 `cosmetic`) is always `low`. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
 `risk.setup`. The words on the consent step: low "Risk: low. It asks for nothing beyond its own files." / « Risque :
-faible. Il ne demande rien d'autre que ses propres fichiers. »; medium "Risk: medium. Read why below before you agree."
-/ « Risque : moyen. Lis pourquoi ci-dessous avant d'accepter. »; high "Risk: high. It can change your machine or act
-on its own. Read why below." / « Risque : élevé. Il peut changer ta machine ou agir seul. Lis pourquoi ci-dessous. »
+faible. Il ne demande rien d'autre que ses propres fichiers. »; medium "Risk: medium. The reasons are below."
+/ « Risque : moyen. Les raisons sont ci-dessous. »; high "Risk: high. It can change this machine or act on its own.
+The reasons are below." / « Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous. »
 The level is never the word "safe": a low chart still runs an agent.
 
 ### Privacy
@@ -1396,14 +1401,14 @@ the game, a dashboard, a phone):
 |---|---|
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for", with the "Repairs I allow" boxes |
-| each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with your Claude subscription · change", "Morning brief will write to you on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
+| each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with the Claude subscription · change", "Morning brief will send its messages on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }`; or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
-| each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to your Claude subscription", after the sign-ins, proven by `model { mind }` |
-| `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name your main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
+| each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` |
+| `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
@@ -1458,7 +1463,7 @@ other, and `GAME_RENDERING` lists the words:
 | risk level (computed) | a line and its reasons on the consent step |
 | `locality`, `external` | a line and a list on the consent step |
 
-The consent step says the level in one line: `local` "Runs on your machine only." / « Tourne seulement sur ta
+The consent step says the level in one line: `local` "Runs on this machine only." / « Tourne seulement sur cette
 machine. »; `local-first` "Works with the network off. Some extras use online services." / « Marche sans réseau.
 Quelques extras passent par des services en ligne. »; `cloud` "Needs online services to work." / « A besoin de
 services en ligne pour marcher. »; absent "Its author did not say whether it uses the network." / « Son auteur n'a pas
@@ -1781,8 +1786,8 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
 ```
 
 What the owner sees: one consent step (one agent that may only send messages and read memory, one repair that will
-always ask, and two lines: "Morning brief will think with your Claude subscription · change", "Morning brief will write
-to you on Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a world
+always ask, and two lines: "Morning brief will think with the Claude subscription · change", "Morning brief will send
+its messages on Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a world
 that already thinks with a local model and has Telegram paired, there is no sign-in step at all. Its locality is
 `cloud` because a channel that can write first (`push`) is Telegram today; its mind can be local.
 

@@ -62,7 +62,7 @@ describe("the need alert of alta-os", () => {
   it("is bound with no question to the owner's Telegram when it is connected (reuse owner)", () => {
     const b = bind(OS, { owner: { mind: "local", channel: "telegram" } }, mac);
     expect(b.alert).toMatchObject({ status: "bound", provider: "telegram", rule: 3, candidates: ["telegram"] });
-    expect(bindingLines(OS.title, b).en.join("\n")).toContain("Alta OS will write to you on Telegram");
+    expect(bindingLines(OS.title, b).en.join("\n")).toContain("Alta OS will send its messages on Telegram");
     // Connected by another chart's release.
     expect(bind(OS, { owner: { mind: "local", channel: "world" }, connected: ["telegram"] }, mac).alert).toMatchObject({ status: "bound", provider: "telegram" });
   });
@@ -77,10 +77,10 @@ describe("the need alert of alta-os", () => {
     const b = bind(OS, { owner: { mind: "local", channel: "world" } }, mac);
     expect(b.channel).toMatchObject({ status: "bound", provider: "world" });
     expect(b.alert).toMatchObject({ status: "skip", rule: 2, candidates: ["telegram"] });
-    expect((b.alert.reason as { en: string }).en).toBe("Asks for a channel with push you have not connected.");
+    expect((b.alert.reason as { en: string }).en).toBe("Asks for a channel with push not connected yet.");
     const lines = bindingLines(OS.title, b);
-    expect(lines.en).toContain("- alert: Asks for a channel with push you have not connected. (optional: left out)");
-    expect(lines.fr).toContain("- alert : Demande un canal avec push que tu n'as pas connecté. (facultatif : laissé de côté)");
+    expect(lines.en).toContain("- alert: Asks for a channel with push not connected yet. (optional: left out)");
+    expect(lines.fr).toContain("- alert : Demande un canal avec push pas encore connecté. (facultatif : laissé de côté)");
     // Nothing chosen yet (the channel still asked): left out too.
     expect(bind(OS, {}, mac).alert.status).toBe("skip");
     // "100% local": no candidate at all.

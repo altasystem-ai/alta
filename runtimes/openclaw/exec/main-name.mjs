@@ -82,7 +82,7 @@ export default {
     const name = clean(a), before = probe?.before;
     return {
       summary: `Name the main agent ${name}`,
-      title: say(`Name your main agent ${name}`, `Appeler ton agent principal ${name}`),
+      title: say(`Name the main agent ${name}`, `Nommer l'agent principal ${name}`),
       body: say(
         `OpenClaw's main agent takes the name ${name}${before ? ` (now ${before})` : ""}.`,
         `L'agent principal d'OpenClaw prend le nom ${name}${before ? ` (aujourd'hui ${before})` : ""}.`),

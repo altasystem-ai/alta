@@ -43,7 +43,7 @@ export const GAME_RENDERING = [
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
   { chart: "value", game: "quest step", how: "`value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
-  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with your Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to your Claude subscription\", the runtime named by its manifest title)" },
+  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with the Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to the Claude subscription\", the runtime named by its manifest title)" },
 ] as const;
 
 type T2 = { en: string; fr: string };
@@ -121,11 +121,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     if (exId === "signin.cli" && k === "token" && given.flow !== "secret") continue; // only the secret flow takes one
     const kind = paramKind(s);
     const optional = (s as { required?: boolean }).required === false;
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to your machine only, never kept)", "Colle-le ici (envoyé à ta machine seulement, jamais gardé)") } as Input);
+    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to this machine only, never kept)", "À coller ici (envoyé à cette machine seulement, jamais gardé)") } as Input);
     else if (optional) continue;
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
-      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code you received", "Le code que tu as reçu") } as Input);
+      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
     } else continue;
     args[k] = { input: k };
   }
@@ -156,8 +156,8 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
       fr.push(sv.account === "paid" ? "Il faut un compte payant." : "Il faut un compte.");
     }
     if (!installOnly && data.length) {
-      en.push(`What leaves your machine: ${data.map(d => (DATA_WORDS[d] as T2).en).join(", ")}.`);
-      fr.push(`Ce qui sort de ta machine : ${data.map(d => (DATA_WORDS[d] as T2).fr).join(", ")}.`);
+      en.push(`What leaves this machine: ${data.map(d => (DATA_WORDS[d] as T2).en).join(", ")}.`);
+      fr.push(`Ce qui sort de cette machine : ${data.map(d => (DATA_WORDS[d] as T2).fr).join(", ")}.`);
     }
     out.en.push(`- ${en.join(" ")}`);
     out.fr.push(`- ${fr.join(" ")}`);
@@ -219,15 +219,15 @@ export interface ChartQuestsOptions {
 /** The title of a need step, by kind. */
 export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   mind: t("The mind it thinks with", "L'esprit avec lequel il pense"),
-  channel: t("How it writes to you", "Comment il t'écrit"),
+  channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
 };
 
-/** One provider in a need step's words: "Thinks with your Claude subscription". */
+/** One provider in a need step's words: "Thinks with the Claude subscription". */
 function providerLine(p: Provider): T2 {
   const ph = p.phrase as T2;
   const base = p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
-    : p.kind === "channel" ? t(`Writes to you ${ph.en}`, `T'écrit ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
+    : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
   const c = p.consent as T2 | undefined;
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }
@@ -338,8 +338,8 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   push({
     id: "consent", kind: "choice",
     title: t("What this asks for", "Ce que ça demande"),
-    hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on your machine"}. Each change shows its own card before it runs.${netEn}`,
-      `${title.fr} demande : ${fr.join(" ; ") || "rien sur ta machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
+    hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
+      `${title.fr} demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
     choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
     // The release is written at the consent (RFC 0003 §7): its record is the proof the owner agreed.
     check: { type: "chart", id: c.id },
@@ -348,7 +348,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   // 2. Charts required first.
   for (const r of c.requires?.charts ?? []) {
     if (r.optional || (installed[r.id] && satisfies(installed[r.id], r.version ?? ">=0.0.0"))) continue;
-    push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installe ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
+    push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installer ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
   }
 
   // 3. The parts in install order; right before each, the steps it waits for that are not placed yet (RFC 0003 §3):

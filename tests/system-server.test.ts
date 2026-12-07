@@ -97,7 +97,7 @@ describe("the server's alta.system/1 document", () => {
     expect(checkSystem(doc)).toEqual([]);
     expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
     // The channel need has no provider: its need step is left to do (RFC 0004 §6).
-    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it writes to you", fr: "Comment il t'écrit" }, why: "NeedUnmet", needs: "person" }]);
+    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it sends its messages", fr: "Comment il envoie ses messages" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
