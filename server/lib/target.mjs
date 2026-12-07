@@ -2,7 +2,8 @@
 // writes it once (alta-bootstrap O4: `m-` and six random lower-case letters or digits), on the owner's Mac and in a
 // hosted world alike; the owner may rename it, the installer never rewrites it. Never a serial number or a user name.
 // The word `local` stays "this machine" in a verb's context (ctx.target), so it is never a machine's name.
-// Read only here; nothing in the server writes system.toml.
+// Read only here (and `repair`, the machine's repair policy, by server/charts/grants.mjs with parseTopString);
+// nothing in the server writes system.toml.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,12 +19,13 @@ export function targetProblem(name) {
   return null;
 }
 
-/** The top-level `target` of a system.toml text: its string, null when it is not a double-quoted string, undefined
- *  when absent. Keys under a [table] are not top-level. */
-export function parseTarget(text) {
+/** A top-level key of a system.toml text: its string, null when it is not a double-quoted string, undefined when
+ *  absent. Keys under a [table] are not top-level. The machine's repair policy (`repair`) is read with it too. */
+export function parseTopString(text, key) {
+  const re = new RegExp(`^\\s*${key}\\s*=\\s*(.*)$`);
   for (const line of String(text).split(/\r?\n/)) {
     if (/^\s*\[/.test(line)) return undefined;
-    const m = /^\s*target\s*=\s*(.*)$/.exec(line);
+    const m = re.exec(line);
     if (!m) continue;
     const v = /^"([^"\\]*)"\s*(#.*)?$/.exec(m[1]);
     return v ? v[1] : null;
@@ -31,9 +33,15 @@ export function parseTarget(text) {
   return undefined;
 }
 
+/** The top-level `target` of a system.toml text (parseTopString). */
+export const parseTarget = text => parseTopString(text, "target");
+
+/** The path of a home's system.toml. */
+export const systemTomlPath = (home = HOME) => join(home, ".config", "alta", "system.toml");
+
 /** This machine's name from `<home>/.config/alta/system.toml`: `{ target, problem }`, target null with the reason. */
 export function readTarget(home = HOME) {
-  const p = join(home, ".config", "alta", "system.toml");
+  const p = systemTomlPath(home);
   if (!existsSync(p)) return { target: null, problem: "no system.toml: the install has not named this machine yet" };
   let text;
   try { text = readFileSync(p, "utf8"); } catch { return { target: null, problem: "system.toml cannot be read" }; }
