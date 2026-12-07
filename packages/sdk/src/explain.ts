@@ -26,7 +26,7 @@ export interface Problem {
 }
 
 const GUIDES: Record<string, string> = {
-  game: "docs/standards/alta-game-0.3.md", quests: "docs/standards/alta-game-0.3.md", onboarding: "docs/standards/alta-onboarding-0.2.md",
+  game: "docs/standards/alta-game-0.3.md", quests: "docs/standards/alta-game-0.3.md", onboarding: "docs/standards/alta-onboarding-0.3.md",
   cinematics: "docs/standards/alta-cinematics-0.1.md", universe: "docs/standards/alta-universe-0.1.md", "universe-folder": "docs/standards/alta-universe-0.1.md",
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md",
@@ -192,6 +192,11 @@ const ONBOARDING_RULES: Rule[] = [
   [/^variant (\S+): a host mode/, (_, c) => ({ field: at(c, "schema"), rule: "onboarding.variant-name" })],
   [/^no beat is played/, (_, c) => ({ field: at(c, "beats"), rule: "onboarding.host-empty" })],
   [/^([^\s:.]+)\.stops\.(\d+): (unknown host|host needs)/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops", m[2], "host"), rule: "stop.host" })],
+  [/^([^\s:.]+)\.([^\s:]+): not in only/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "beat.only" })],
+  [/^([^\s:.]+)\.([^\s:]+): title and hint need 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "onboarding.v3-field" })],
+  [/^([^\s:.]+)\.([^\s:]+): title must be a text/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "title"), rule: "beat.step-title" })],
+  [/^([^\s:]+): only needs 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "only"), rule: "onboarding.v3-field" })],
+  [/^([^\s:]+): only (is for|must|names)/, (m, c) => ({ field: join(beatPath(c, m[1]), "only"), rule: "beat.only" })],
   [/^([^\s:.]+)\.([^\s:]+): not a step of/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "beat.step" })],
   [/^([^\s:]+): tick \S+ is not a step/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops"), rule: "beat.tick" })],
   [/^([^\s:]+): (unknown host|host needs 0\.2|host \S+ contradicts)/, (m, c) => ({ field: join(beatPath(c, m[1]), "host"), rule: "beat.host" })],

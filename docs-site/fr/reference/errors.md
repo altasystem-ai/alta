@@ -566,9 +566,9 @@ Standard : [Onboarding](/fr/reference/standards/onboarding)
 
 ### `onboarding.schema` {#onboarding-schema}
 
-An onboarding file must say `alta.onboarding/0.2`.
+An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).
 
-**Réparer :** Write `"schema": "alta.onboarding/0.2"`.
+**Réparer :** Write `"schema": "alta.onboarding/0.3"`.
 
 ### `onboarding.beats` {#onboarding-beats}
 
@@ -580,7 +580,13 @@ The onboarding needs a `beats` list.
 
 This field needs version 0.2 of the standard.
 
-**Réparer :** Set `"schema": "alta.onboarding/0.2"`.
+**Réparer :** Set `"schema": "alta.onboarding/0.2"` or later.
+
+### `onboarding.v3-field` {#onboarding-v3-field}
+
+This field needs version 0.3 of the standard.
+
+**Réparer :** Set `"schema": "alta.onboarding/0.3"`.
 
 ### `onboarding.cutscene-quest` {#onboarding-cutscene-quest}
 
@@ -653,6 +659,18 @@ A setup id is malformed.
 The beat plays a scene that does not exist.
 
 **Réparer :** Use the id of a scene of your cinematics file.
+
+### `beat.only` {#beat-only}
+
+`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it.
+
+**Réparer :** List step ids of the quest in its order, e.g. `"only": ["mind", "name"]`.
+
+### `beat.step-title` {#beat-step-title}
+
+A step's `title` in the guide is empty or not a text.
+
+**Réparer :** Write `{ "en": "…", "fr": "…" }`.
 
 ### `beat.input-saves` {#beat-input-saves}
 

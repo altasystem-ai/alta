@@ -3,7 +3,7 @@
 // nodes (focus and typing survive a redraw). The client, language, strings, classes and host machine are the
 // element's own, else the nearest <alta-provider>'s, else the page's (`configure`). Events are bubbling, composed
 // CustomEvents named `alta-<verb>`; their detail never holds a secret.
-import { baseLang, t as tr, type StringKey, type StringTables } from "../../ui-core/src/index";
+import { REGISTERS, WORD_SETS, baseLang, t as tr, type StringKey, type StringTables, type WordStyle } from "../../ui-core/src/index";
 import type { AltaClient } from "../../ui-core/src/client";
 import type { Store } from "../../ui-core/src/machine";
 import type { Host } from "../../../core/platform/platform";
@@ -108,8 +108,21 @@ export abstract class AltaElement extends HTMLElement {
     for (const [l, s] of Object.entries(this.strings)) out[l] = { ...(p[l] ?? {}), ...s };
     return out;
   }
-  /** A sentence of the library, in this element's language. */
-  t(key: StringKey, vars?: Record<string, string | number>): string { return tr(key, vars, this.langOf, this.tables()); }
+  /**
+   * How the words are said: the nearest <alta-provider>'s `register` and `words` attributes, else the page's
+   * (`configure({ register, words })`).
+   */
+  get styleOf(): WordStyle {
+    const p = this.closest("alta-provider");
+    const r = p?.closest("[register]")?.getAttribute("register") ?? pageConfig().register;
+    const w = p?.closest("[words]")?.getAttribute("words") ?? pageConfig().words;
+    return {
+      ...((REGISTERS as readonly string[]).includes(r ?? "") ? { register: r as WordStyle["register"] } : {}),
+      ...((WORD_SETS as readonly string[]).includes(w ?? "") ? { words: w as WordStyle["words"] } : {}),
+    };
+  }
+  /** A sentence of the library, in this element's language and style. */
+  t(key: StringKey, vars?: Record<string, string | number>): string { return tr(key, vars, this.langOf, this.tables(), this.styleOf); }
 
   // ------------------------------------------------------------------ building and patching the tree
 

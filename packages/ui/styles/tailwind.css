@@ -100,6 +100,7 @@
 @custom-variant aui-invalid (&[data-state="invalid"], [data-state="invalid"] &);
 @custom-variant aui-late (&[data-state="late"], [data-state="late"] &);
 @custom-variant aui-leaving (&[data-state="leaving"], [data-state="leaving"] &);
+@custom-variant aui-loading (&[data-state="loading"], [data-state="loading"] &);
 @custom-variant aui-locked (&[data-state="locked"], [data-state="locked"] &);
 @custom-variant aui-lost (&[data-state="lost"], [data-state="lost"] &);
 @custom-variant aui-missing (&[data-state="missing"], [data-state="missing"] &);
@@ -180,6 +181,7 @@
 @custom-variant aui-part-code-row (& [data-part="code-row"]);
 @custom-variant aui-part-collapse (& [data-part="collapse"]);
 @custom-variant aui-part-command (& [data-part="command"]);
+@custom-variant aui-part-complete (& [data-part="complete"]);
 @custom-variant aui-part-confirm (& [data-part="confirm"]);
 @custom-variant aui-part-connector (& [data-part="connector"]);
 @custom-variant aui-part-consent (& [data-part="consent"]);
@@ -222,6 +224,7 @@
 @custom-variant aui-part-link-row (& [data-part="link-row"]);
 @custom-variant aui-part-list (& [data-part="list"]);
 @custom-variant aui-part-live (& [data-part="live"]);
+@custom-variant aui-part-loading (& [data-part="loading"]);
 @custom-variant aui-part-locked-reason (& [data-part="locked-reason"]);
 @custom-variant aui-part-log (& [data-part="log"]);
 @custom-variant aui-part-log-line (& [data-part="log-line"]);
@@ -236,6 +239,7 @@
 @custom-variant aui-part-optional (& [data-part="optional"]);
 @custom-variant aui-part-percent (& [data-part="percent"]);
 @custom-variant aui-part-plan (& [data-part="plan"]);
+@custom-variant aui-part-play (& [data-part="play"]);
 @custom-variant aui-part-prefilled-note (& [data-part="prefilled-note"]);
 @custom-variant aui-part-problem (& [data-part="problem"]);
 @custom-variant aui-part-product (& [data-part="product"]);
@@ -266,11 +270,14 @@
 @custom-variant aui-part-skeleton (& [data-part="skeleton"]);
 @custom-variant aui-part-speaker (& [data-part="speaker"]);
 @custom-variant aui-part-stale (& [data-part="stale"]);
+@custom-variant aui-part-status (& [data-part="status"]);
 @custom-variant aui-part-step (& [data-part="step"]);
 @custom-variant aui-part-step-body (& [data-part="step-body"]);
 @custom-variant aui-part-step-head (& [data-part="step-head"]);
 @custom-variant aui-part-step-main (& [data-part="step-main"]);
+@custom-variant aui-part-step-note (& [data-part="step-note"]);
 @custom-variant aui-part-step-seal (& [data-part="step-seal"]);
+@custom-variant aui-part-step-state (& [data-part="step-state"]);
 @custom-variant aui-part-step-title (& [data-part="step-title"]);
 @custom-variant aui-part-step-value (& [data-part="step-value"]);
 @custom-variant aui-part-step-why (& [data-part="step-why"]);

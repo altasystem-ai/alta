@@ -41,7 +41,7 @@ type: "index"
 |---|---|---|
 | game | `alta.game/0.3` | `alta.game/0.1`, `alta.game/0.2`, `alta.game/0.3` |
 | quests | `alta.quests/0.3` | `alta.quests/0.2`, `alta.quests/0.3` |
-| onboarding | `alta.onboarding/0.2` | `alta.onboarding/0.1`, `alta.onboarding/0.2` |
+| onboarding | `alta.onboarding/0.3` | `alta.onboarding/0.1`, `alta.onboarding/0.2`, `alta.onboarding/0.3` |
 | cinematics | `alta.cinematics/0.1` | `alta.cinematics/0.1` |
 | universe | `alta.universe/0.1` | `alta.universe/0.1` |
 | chart | `alta.chart/0.1` | `alta.chart/0.1` |

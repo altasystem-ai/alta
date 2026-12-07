@@ -486,6 +486,39 @@ are an `Agreement` plus one box of this component.
 Gives its descendants a `client`, a `lang`, the `host` (the machine: OS, hosted, `machine` measures), `strings`,
 `classes`, and sets `data-aui-theme` / `data-aui-scheme` / `data-motion`. No look, no state, `display: contents`.
 The game puts one around the rail; the docs put one, with a fake client, around every live example.
+Two attributes set how the shipped words speak to everything inside it: `register="formal"` (French says "vous";
+default `informal`, "tu", the game's) and `words="neutral"` (no quest, world or game in the library's words; default
+`game`). `configure({ register, words })` sets the same for the whole page.
+
+## 17. Journey `alta-journey`
+
+**Purpose.** The steps of a guide (`alta.onboarding`) for an interface that is not the game: no map, no xp, no
+narrator. A sober vertical list of every step the guide shows, in order, each with its state; the step to do now
+highlighted; "n of total" above. With `play`, the step to do now is played under the list in an `alta-step-chain`
+(its plan card and run, sign-in, choice, values or proof), so the page has nothing to wire.
+
+**Renders.** The `journey()` view of `@altasystem/ui-core`: the guide's quest beats (`only` says which steps of each
+quest), GET /api/game (the quests, the checks, the host) and GET /api/save (the answers). A step's state comes from
+the quest standard's own evaluation, never from the element.
+
+**States.** Host: `loading | ready | complete | error`. Each `step` part: `data-state="done | current | todo |
+skipped"` (`skipped`: its `when` does not hold, it is not played on this host or system), `data-kind` (what it hosts),
+`data-failing` (its check ran and does not pass), `data-step`, `data-quest`.
+
+**Events.** `alta-journey-change` `{ state, current: { beat, quest, step } | null, done, total }` when the step to do
+changes; `alta-journey-complete` `{ done, total }` once.
+
+**Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
+from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`.
+Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
+(a choice, a value) go to the save (POST /api/save).
+
+**Parts.** `header`, `title`, `progress`, `progress-text`, `progress-bar`, `progress-fill`, `loading`, `error`,
+`retry`, `list`, `step`, `mark`, `step-words`, `step-title`, `step-note`, `step-state`, `complete`, `status`, `play`.
+
+**Accessibility.** An ordered list labelled by its title; the current step has `aria-current="step"`; each state is a
+word, never only a mark; the step to do now is said once in a polite region ("Now: …, step 3 of 10."); a read that
+failed is an alert with "Try again".
 
 ---
 

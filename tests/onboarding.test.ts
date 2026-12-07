@@ -1,10 +1,12 @@
 // The host condition and the axis variants of the guide (ONBOARDING-V2 §4): beatsFor, resumeAt, guideProofs,
 // onboardingFor and the validators; the host on steps and choices of the quest standard.
 import { describe, expect, it } from "vitest";
-import { beatsFor, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beatDone, beatShows, beatsFor, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
 import { REF_HOSTS } from "../core/platform/platform";
 import { shownHost } from "../client/app/host";
-import { checkGame, choicesFor, evaluate, type Game } from "../core/quests/standard";
+import { allQuests, checkGame, choicesFor, evaluate, upgradeGame, type Game } from "../core/quests/standard";
 
 const local = REF_HOSTS.local, free = REF_HOSTS["hosted-free"], paid = REF_HOSTS["hosted-paid"];
 const L = (en: string) => ({ en, fr: en });
@@ -198,5 +200,53 @@ describe("client: ?host= and ?axis= replace the host on the demo state only (§4
   it("ignored on a real world", () => {
     expect(shownHost("?host=hosted&axis=play", false, server)).toBe(server);
     expect(shownHost("?host=hosted", false, undefined)).toBeUndefined();
+  });
+});
+
+describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () => {
+  const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
+  const realUids = new Set(allQuests(real).map(x => x.q.uid));
+  const file = (beat: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", ...beat }] });
+  const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real });
+
+  it("the example journey passes against the real game", () => {
+    expect(check(JSON.parse(readFileSync(join(__dirname, "..", "examples/journey/onboarding.json"), "utf8")))).toEqual([]);
+  });
+  it("is refused before 0.3, on a beat that is not a quest, empty or repeated", () => {
+    expect(check(file({ only: ["mind"] }, "alta.onboarding/0.2"))).toContain("w: only needs 0.3");
+    expect(checkOnboarding({ schema: "alta.onboarding/0.3", beats: [{ id: "s", kind: "say", only: ["x"] }] }, realUids)).toContain("s: only is for a quest beat");
+    expect(check(file({ only: [] }))).toContain("w: only must list step ids");
+    expect(check(file({ only: ["mind", "mind"] }))).toContain("w: only names a step twice");
+  });
+  it("refuses an unknown step id and a step out of the quest's order", () => {
+    expect(check(file({ only: ["mind", "nope"] }))).toContain("w: only names nope, not a step of core.wake");
+    expect(check(file({ only: ["name", "mind"] }))).toContain("w: only must follow the order of core.wake");
+  });
+  it("refuses a line for a step the beat does not show", () => {
+    expect(check(file({ only: ["mind"], steps: { film: { say: L("x") } } }))).toContain("w.film: not in only");
+  });
+  it("beatShows and beatDone: the beat waits only for the steps it shows", () => {
+    expect(beatShows({}, "film")).toBe(true);
+    expect(beatShows({ only: ["mind"] }, "film")).toBe(false);
+    const steps = [{ id: "film", done: false }, { id: "mind", done: true }, { id: "extra", done: false, optional: true }];
+    expect(beatDone({ only: ["mind", "extra"] }, false, steps)).toBe(true);
+    expect(beatDone({}, false, steps)).toBe(false);
+    expect(beatDone({ only: ["film"] }, false, steps)).toBe(false);
+    expect(beatDone({ only: ["film"] }, true, steps)).toBe(true);
+  });
+  it("a file of 0.2 reads the same under 0.3", () => {
+    const neutral = JSON.parse(readFileSync(join(__dirname, "..", "content/onboarding.json"), "utf8"));
+    expect(check({ ...neutral, schema: "alta.onboarding/0.3" })).toEqual(check(neutral));
+  });
+});
+
+describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title`, `hint`)", () => {
+  const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
+  const realUids = new Set(allQuests(real).map(x => x.q.uid));
+  const file = (st: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", steps: { name: st } }] });
+  it("needs 0.3, and a title is a text", () => {
+    expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
+    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.name: title and hint need 0.3");
+    expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.name: title must be a text");
   });
 });

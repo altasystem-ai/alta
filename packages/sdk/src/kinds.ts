@@ -25,7 +25,7 @@ export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide:
 export const KINDS: readonly KindInfo[] = [
   { kind: "game", schemas: ["alta.game/0.1", "alta.game/0.2", "alta.game/0.3"], title: "game (branches of quests)", guide: "docs/standards/alta-game-0.3.md" },
   { kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], title: "quest pack (fragment of a branch)", guide: "docs/standards/alta-game-0.3.md" },
-  { kind: "onboarding", schemas: ["alta.onboarding/0.1", "alta.onboarding/0.2"], title: "onboarding guide", guide: "docs/standards/alta-onboarding-0.2.md" },
+  { kind: "onboarding", schemas: ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"], title: "onboarding guide", guide: "docs/standards/alta-onboarding-0.3.md" },
   { kind: "cinematics", schemas: ["alta.cinematics/0.1"], title: "cinematics", guide: "docs/standards/alta-cinematics-0.1.md" },
   { kind: "universe", schemas: ["alta.universe/0.1"], title: "universe pack", guide: "docs/standards/alta-universe-0.1.md" },
   { kind: "universe-folder", schemas: [], title: "universe folder (universe.json, vocabulary.json, palette.json, copy/)", guide: "docs/standards/alta-universe-0.1.md" },

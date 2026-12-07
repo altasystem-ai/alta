@@ -258,6 +258,21 @@ export const en = {
   "chain.requireOpen": "Open that quest",
   "chain.require": "Install {name} first",
 
+  // journey (the steps of a guide, outside the game)
+  "journey.label": "Setup steps",
+  "journey.progress": "{done} of {total}",
+  "journey.progressLong": "{done} of {total} steps done",
+  "journey.state.done": "Done",
+  "journey.state.current": "Now",
+  "journey.state.todo": "To do",
+  "journey.state.skipped": "Not needed here",
+  "journey.failing": "Not proven yet",
+  "journey.loading": "Reading where things stand…",
+  "journey.error": "The server did not answer. Try again in a moment.",
+  "journey.retry": "Try again",
+  "journey.complete": "Everything is set up.",
+  "journey.announce": "Now: {title}, step {n} of {total}.",
+
   // unlock tags
   "unlock.label": "Unlocks",
   "unlock.after": "after this quest",

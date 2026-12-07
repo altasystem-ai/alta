@@ -25,3 +25,4 @@ export { AltaAchievementToast } from "./elements/achievement-toast";
 export type { ToastInput } from "./elements/achievement-toast";
 export { AltaQuestRail } from "./elements/quest-rail";
 export type { RailQuest } from "./elements/quest-rail";
+export { AltaJourney } from "./elements/journey";

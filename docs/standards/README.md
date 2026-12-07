@@ -10,7 +10,8 @@ new schema version, agreed by every lot that uses it.
 |---|---|---|
 | [alta-game-0.3](alta-game-0.3.md) | `alta.game/0.3`, `alta.quests/0.3`: inputs, secrets, `human`, `provenBy`, new checks | `core/quests/standard.ts`, `core/runs/inputs.ts` |
 | [alta-game-0.2](alta-game-0.2.md) | `alta.game/0.2`, `alta.quests/0.2` (read by 0.3) | `core/quests/standard.ts` |
-| [alta-onboarding-0.2](alta-onboarding-0.2.md) | `alta.onboarding/0.2` | `core/onboarding/onboarding.ts` |
+| [alta-onboarding-0.3](alta-onboarding-0.3.md) | `alta.onboarding/0.3`: `only`, the steps of a quest a guide shows | `core/onboarding/onboarding.ts` |
+| [alta-onboarding-0.2](alta-onboarding-0.2.md) | `alta.onboarding/0.2` (read by 0.3) | `core/onboarding/onboarding.ts` |
 | [alta-cinematics-0.1](alta-cinematics-0.1.md) | `alta.cinematics/0.1` | `core/cinematics/cinematics.ts` |
 | [alta-universe-0.1](alta-universe-0.1.md) | `alta.universe/0.1`, `alta.art/0.1` | `core/universe/pack.ts` |
 | [alta-chart-0.1](alta-chart-0.1.md) | `alta.chart/0.1` (Agent Charts), `alta.catalog/0.2`, `alta.license/0.2` | `core/charts/` |

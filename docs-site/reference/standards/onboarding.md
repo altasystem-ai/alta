@@ -11,7 +11,7 @@ The onboarding file is the guide a new player follows: a list of beats, each a f
 
 | | |
 |---|---|
-| **Standard** | `alta.onboarding/0.2` |
+| **Standard** | `alta.onboarding/0.3` |
 | **File** | `onboarding.json` (in a universe folder), or `onboarding.<variant>.json` |
 | **Create it** | `alta new onboarding my-guide` |
 | **Check it** | `alta lint my-guide` |
@@ -62,10 +62,11 @@ Each rule `alta lint` applies to a guide, with its section on the [errors page](
 
 | Version | What it adds | Read by the game |
 |---|---|---|
-| `alta.onboarding/0.2` | On a step: `setup` and `cutscene`; on a beat: `auto` (a proof the game gives by itself) and `wait` | current |
+| `alta.onboarding/0.3` | On a quest beat: `only`, the steps of the quest this guide shows; a step's own `title` and `hint` in this guide | current |
+| `alta.onboarding/0.2` | On a step: `setup` and `cutscene`; on a beat: `auto` (a proof the game gives by itself), `wait` and `host` | yes, as written |
 | `alta.onboarding/0.1` | Beats, lines, quests and tours | yes, as written |
 
-A 0.2 field in a file that declares 0.1 is refused (<ErrorRef id="onboarding.v2-field" />).
+A 0.2 field in a file that declares 0.1 is refused (<ErrorRef id="onboarding.v2-field" />), and `only` in a file that declares 0.1 or 0.2 (<ErrorRef id="onboarding.v3-field" />).
 
 ## Guides that use it
 

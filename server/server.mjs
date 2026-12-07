@@ -3,12 +3,14 @@
 // token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
 // body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
 //
-//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair] [--hosted]
+//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair] [--hosted] [--ui DIR]
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
 // --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
 // the app over IPC ({ type: "world-ready", port, url }).
 // --hosted (or WORLD_MODE=hosted): the world of one player in the cloud, behind the gateway (lib/mode.mjs).
+// --ui DIR: serve the static files of DIR (absolute, with an index.html) instead of dist/: another interface over the
+// same server, routes and security checks.
 //
 // This file only starts things: http.mjs (checks, static files), routes/ (the API), game.mjs (what the game reads),
 // save.mjs, checks/ (read-only checks), lib/ (options, paths, capabilities, where programs are).
@@ -19,7 +21,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { DEMO, PACKAGED, PORT, flag } from "./lib/args.mjs";
-import { DIST, HOME, MAP } from "./lib/paths.mjs";
+import { DIST, HOME, MAP, UI_DIR, uiDirProblem } from "./lib/paths.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
@@ -35,8 +37,13 @@ const server = createServer(handler(routes));
 
 const main = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 const GUARD = flag("--guard-once");
+// Another interface: its folder is checked before anything starts.
+if (main && !GUARD && UI_DIR !== null) {
+  const problem = uiDirProblem(UI_DIR);
+  if (problem) { console.error(problem); process.exit(2); }
+}
 // API tests run a sandboxed server without a built client; the guard loop serves no page.
-if (main && !GUARD && !existsSync(join(DIST, "index.html")) && process.env.WORLD_SANDBOX !== "1") {
+if (main && !GUARD && UI_DIR === null && !existsSync(join(DIST, "index.html")) && process.env.WORLD_SANDBOX !== "1") {
   console.error("dist/ is missing: run `npm run build` first.");
   process.exit(2);
 }

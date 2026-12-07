@@ -1,0 +1,25 @@
+{
+  "schema": "alta.onboarding/0.3",
+  "beats": [
+    {
+      "id": "wake",
+      "kind": "quest",
+      "quest": "core.wake",
+      "only": ["base", "machine", "mind", "signin-claude", "connect-claude", "signin-codex", "connect-codex", "local-model", "mind-ready", "name"],
+      "steps": {
+        "base": {
+          "hint": {
+            "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: this page never sees it",
+            "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : cette page ne le voit jamais"
+          }
+        },
+        "machine": {
+          "hint": { "en": "The apps, the command line tools and the folders of your assistant. Nothing to type", "fr": "Les apps, les outils en ligne de commande et les dossiers de ton assistant. Rien à taper" }
+        },
+        "name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } }
+      }
+    },
+    { "id": "settle", "kind": "quest", "quest": "core.settle", "host": "local", "only": ["memory", "agents"] },
+    { "id": "voice", "kind": "quest", "quest": "core.voice", "host": "local", "only": ["local-transcription-ready"] }
+  ]
+}

@@ -24,7 +24,7 @@
     { "file": "quests.no-uid.fragment.json", "validator": "fragment", "expect": "refused", "exact": true, "match": ["undefined: uid must start with the branch id core."], "gap": "G19" },
     { "file": "onboarding.loose-steps.json", "validator": "onboarding", "expect": "accepted-should-refuse", "gap": "G23" },
     { "file": "mission.store-agent.request.json", "validator": "mission-request", "expect": "refused", "match": ["unknown agent"], "gap": "G09" },
-    { "derive": { "from": "universe", "drop": "onboarding" }, "validator": "pack", "expect": "refused", "match": ["onboarding: schema must be alta.onboarding/0.1 or 0.2", "onboarding: beats missing"], "gap": "G14" },
+    { "derive": { "from": "universe", "drop": "onboarding" }, "validator": "pack", "expect": "refused", "match": ["onboarding: schema must be alta.onboarding/0.1, 0.2 or 0.3", "onboarding: beats missing"], "gap": "G14" },
     { "derive": { "from": "universe", "manifestFrom": "universes/ember/universe.json" }, "validator": "pack", "expect": "refused", "match": ["manifest.fonts: display and body are one of grotesk, serif, mono, rounded (no downloaded font)"], "gap": "G15" },
     { "derive": { "from": "universe", "set": { "path": ["copy", "en", "ui.title"], "value": "Loomhollow, also on HTTP servers" } }, "validator": "pack", "expect": "refused", "match": ["copy.en.ui.title: no address, markup or url() in a pack"], "gap": "G29" },
     { "derive": { "from": "universe", "set": { "path": ["copy"], "value": { "en": {}, "fr": {} } } }, "validator": "pack", "expect": "accepted-should-refuse", "gap": "G17" }

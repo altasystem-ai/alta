@@ -1,14 +1,29 @@
 // Where things are: the repository, the home folder (WORLD_HOME in tests), the system map, the save, the quests.
 
+import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGED, opt } from "./args.mjs";
+import { PACKAGED, flag, opt } from "./args.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const HOME = process.env.WORLD_HOME ?? homedir();
 export const MAP = opt("--map", process.env.WORLD_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
 export const DIST = join(ROOT, "dist");
+// --ui <dir>: the static files of another interface, served instead of the built game (dist/). Everything else (the
+// token, the Host and Origin checks, the routes, the IPC message) stays the same. An absolute folder that holds an
+// index.html; the server refuses to start otherwise.
+export const UI_DIR = flag("--ui") ? opt("--ui", "") : null;
+/** Why a folder cannot be served with --ui (null: it can). Pure but for reading the disk. */
+export function uiDirProblem(dir) {
+  if (typeof dir !== "string" || !dir) return "--ui needs a folder";
+  if (!isAbsolute(dir)) return `--ui ${dir}: give an absolute path`;
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return `--ui ${dir}: no such folder`;
+  if (!existsSync(join(dir, "index.html"))) return `--ui ${dir}: no index.html in it`;
+  return null;
+}
+/** The folder whose files are served: the --ui folder, else the built game. */
+export const STATIC = UI_DIR ? resolve(UI_DIR) : DIST;
 // WORLD_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
 export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/world-of-claw");
 export const SAVE = join(SAVE_DIR, "save.json");

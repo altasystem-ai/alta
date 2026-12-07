@@ -1,0 +1,167 @@
+// <alta-journey>: the steps of a guide (alta.onboarding), for an interface that is not the game (docs/ui/COMPONENTS.md
+// §17). A sober vertical list: each step with its state (done, now, to do, not needed here), the current one
+// highlighted, "n of total" above. With `play`, the current beat's steps are drawn under the list in an
+// <alta-step-chain>, which hosts each step's own element (plan card and run, sign-in, choice, values, proof); an
+// answer picked there is kept in the save and the journey is read again. It runs nothing by itself.
+//
+//   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
+//   el.journey = createJourneyStore(…)   or the page gives its own store
+import {
+  createJourneyStore, journeyChainSteps, journeyClient, textOf,
+  type JourneyE, type JourneyS, type JourneyStep, type JourneyView, type StringKey, type Store, type Text,
+} from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+
+interface ChainLike extends HTMLElement {
+  client?: unknown; host?: unknown; answers?: Record<string, unknown>;
+  show(quest: { id: string; title?: Text }, steps: unknown[]): void;
+}
+
+export class AltaJourney extends AltaElement {
+  static component = "journey";
+  static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading"]; }
+  private _onboarding?: unknown;
+  private _journey?: Store<JourneyS, JourneyE>;
+  /** The store was made here (and is stopped here). */
+  private own = false;
+  private offJourney?: () => void;
+  private lastKey = "";
+  private completeSaid = false;
+  private chainEl?: ChainLike;
+
+  /** The guide to follow (an alta.onboarding file): the element makes its own store over its client. */
+  get onboarding(): unknown { return this._onboarding; }
+  set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
+  /** The journey's store (a page may give its own, or read it). */
+  get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
+  set journey(s: Store<JourneyS, JourneyE> | undefined) { this.drop(); this._journey = s; this.own = false; if (this.connected) this.attach(); }
+  /** The view now: the steps, the current one, done and total. */
+  get view(): JourneyView | undefined { return this._journey?.get().view; }
+  /** Reads the server again (`fresh`: every check run again). */
+  refresh(fresh = false) { this._journey?.send({ type: "refresh", fresh }); }
+
+  protected onConnect() { this.attach(); }
+  protected onDisconnect() { this.offJourney?.(); this.offJourney = undefined; }
+
+  private drop() {
+    this.offJourney?.(); this.offJourney = undefined;
+    if (this.own) this._journey?.stop();
+    this._journey = undefined; this.own = false; this.chainEl = undefined; this.lastKey = "";
+  }
+  private attach() {
+    if (!this._journey && this._onboarding !== undefined) {
+      const client = this.clientOf;
+      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding }); this.own = true; }
+    }
+    this.offJourney?.();
+    this.offJourney = this._journey?.subscribe(() => this.requestRender());
+    this.requestRender();
+  }
+
+  private chain(): ChainLike {
+    if (this.chainEl) return this.chainEl;
+    const c = this.custom<ChainLike>("play", "alta-step-chain", "play");
+    const client = this.clientOf;
+    if (client) c.client = journeyClient(client);
+    c.host = this.hostOf;
+    c.addEventListener("alta-step-done", e => {
+      const d = (e as CustomEvent).detail as { answer?: { key: string; value: unknown } };
+      if (d?.answer && typeof d.answer.value === "string") this._journey?.send({ type: "answer", key: d.answer.key, value: d.answer.value });
+      else this._journey?.send({ type: "refresh", fresh: true });
+    });
+    this.chainEl = c;
+    return c;
+  }
+
+  protected render() {
+    const s = this._journey?.get();
+    const state = s?.state ?? "loading";
+    this.setState(state);
+    const view = s?.view;
+    const lang = this.langOf;
+
+    const header = this.node("header", "div", "header");
+    const title = this.node("title", "div", "title");
+    this.text(title, this.getAttribute("heading") ?? this.t("journey.label"));
+    const progress = this.node("progress", "div", "progress");
+    const ptext = this.node("progress-text", "span", "progress-text");
+    const bar = this.node("progress-bar", "span", "progress-bar", { "aria-hidden": "true" });
+    const fill = this.node("progress-fill", "span", "progress-fill");
+    this.kids(bar, [fill]);
+    if (view) {
+      this.text(ptext, this.t("journey.progress", { done: view.done, total: view.total }));
+      this.attr(progress, "aria-label", this.t("journey.progressLong", { done: view.done, total: view.total }));
+      fill.style.width = `${view.total ? Math.round((view.done / view.total) * 100) : 0}%`;
+    }
+    this.kids(progress, view ? [ptext, bar] : []);
+    this.kids(header, [title, view ? progress : null]);
+
+    let note: HTMLElement | null = null, retry: HTMLButtonElement | null = null;
+    if (state === "loading" && !view) { note = this.node("loading", "p", "loading", { role: "status" }); this.text(note, this.t("journey.loading")); }
+    if (state === "error") {
+      note = this.node("error", "p", "error", { role: "alert" });
+      this.text(note, this.t("journey.error"));
+      retry = this.button("retry", "retry", () => this.refresh(true));
+      this.text(retry, this.t("journey.retry"));
+    }
+
+    const list = this.node("list", "ol", "list");
+    this.attr(list, "aria-label", this.t("journey.label"));
+    const hide = this.hasAttribute("hide-skipped");
+    const keep = new Set<string>();
+    const rows = (view?.steps ?? []).filter(x => !(hide && x.state === "skipped")).map(x => this.row(x, lang, keep));
+    this.forget("j:", keep);
+    this.kids(list, rows);
+
+    let done: HTMLElement | null = null;
+    if (view?.complete) { done = this.node("complete", "p", "complete"); this.text(done, this.t("journey.complete")); }
+
+    // The polite region: the step that comes now, once.
+    const status = this.node("status", "span", "status", { role: "status", "aria-live": "polite" });
+    this.data("sr", true, status);
+    const cur = view?.current;
+    const key = cur ? `${cur.beat}/${cur.step}` : view?.complete ? "complete" : "";
+    if (view && key !== this.lastKey) {
+      this.lastKey = key;
+      const n = cur ? view.steps.filter(x => x.state !== "skipped" && !x.optional).indexOf(cur) + 1 : 0;
+      this.text(status, cur ? this.t("journey.announce", { title: textOf(cur.title, lang), n: Math.max(n, 1), total: view.total }) : view.complete ? this.t("journey.complete") : "");
+      this.emit("alta-journey-change", { state, current: cur ? { beat: cur.beat, quest: cur.quest, step: cur.step } : null, done: view.done, total: view.total });
+      if (view.complete && !this.completeSaid) { this.completeSaid = true; this.emit("alta-journey-complete", { done: view.done, total: view.total }); }
+    }
+
+    let play: HTMLElement | null = null;
+    if (this.hasAttribute("play") && view && cur) {
+      const c = this.chain();
+      c.answers = { ...(s?.save?.answers ?? {}) };
+      c.show({ id: cur.quest, title: cur.title }, journeyChainSteps(view, cur.beat, lang));
+      play = c;
+    }
+    this.root([header, note, retry, list, done, play, status]);
+  }
+
+  private row(x: JourneyStep, lang: string, keep: Set<string>): HTMLElement {
+    const id = `${x.beat}.${x.step}`;
+    const k = (p: string) => { const key = `j:${p}:${id}`; keep.add(key); return key; };
+    const li = this.node(k("step"), "li", "step");
+    this.data("state", x.state, li);
+    this.data("kind", x.kind, li);
+    this.data("failing", x.failing ? true : null, li);
+    this.data("step", x.step, li);
+    this.data("quest", x.quest, li);
+    this.attr(li, "aria-current", x.state === "current" ? "step" : null);
+    const mark = this.node(k("mark"), "span", "mark", { "aria-hidden": "true" });
+    const words = this.node(k("words"), "span", "step-words");
+    const title = this.node(k("title"), "span", "step-title");
+    this.text(title, textOf(x.title, lang));
+    const word = this.node(k("state"), "span", "step-state");
+    this.text(word, this.t(`journey.state.${x.state}` as StringKey));
+    let hint: HTMLElement | null = null;
+    if (x.state === "current" && (x.short || x.failing || x.hint)) {
+      hint = this.node(k("note"), "span", "step-note");
+      this.text(hint, x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : textOf(x.hint, lang));
+    }
+    this.kids(words, [title, hint]);
+    this.kids(li, [mark, words, word]);
+    return li;
+  }
+}

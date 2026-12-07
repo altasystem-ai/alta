@@ -11,7 +11,7 @@ Le fichier d'onboarding est le guide qu'un nouveau joueur suit : une liste de te
 
 | | |
 |---|---|
-| **Standard** | `alta.onboarding/0.2` |
+| **Standard** | `alta.onboarding/0.3` |
 | **Fichier** | `onboarding.json` (dans un dossier d'univers), ou `onboarding.<variante>.json` |
 | **Le créer** | `alta new onboarding my-guide` |
 | **Le vérifier** | `alta lint my-guide` |
@@ -64,10 +64,11 @@ Chaque règle que `alta lint` applique à un guide, avec sa section sur la [page
 
 | Version | Ce qu'elle ajoute | Lue par le jeu |
 |---|---|---|
-| `alta.onboarding/0.2` | Sur une étape : `setup` et `cutscene` ; sur un temps : `auto` (une preuve que le jeu donne seul) et `wait` | actuelle |
+| `alta.onboarding/0.3` | Sur un temps de quête : `only`, les étapes de la quête que ce guide montre ; le `title` et le `hint` propres à ce guide pour une étape | actuelle |
+| `alta.onboarding/0.2` | Sur une étape : `setup` et `cutscene` ; sur un temps : `auto` (une preuve que le jeu donne seul), `wait` et `host` | oui, tel quel |
 | `alta.onboarding/0.1` | Temps, répliques, quêtes et visites | oui, telle quelle |
 
-Un champ 0.2 dans un fichier qui dit 0.1 est refusé (<ErrorRef id="onboarding.v2-field" />).
+Un champ 0.2 dans un fichier qui dit 0.1 est refusé (<ErrorRef id="onboarding.v2-field" />), et `only` dans un fichier qui dit 0.1 ou 0.2 (<ErrorRef id="onboarding.v3-field" />).
 
 ## Guides qui l'utilisent
 

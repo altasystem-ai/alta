@@ -37,6 +37,18 @@ console.log(t("rail.size.wide", undefined, "en"), "/", t("rail.size.wide", undef
 The client talks to the routes of the owner's server only (`createAltaClient({ baseUrl, token })`); a secret typed
 in a field goes from the page to that server, never anywhere else.
 
+### A journey without the game
+
+`journey(onboarding, game, save)` lists the steps of a guide (`alta.onboarding`, `only` from 0.3) with their state
+(`done`, `current`, `todo`, `skipped`), from the quest standard's own evaluation of `GET /api/game`.
+`createJourneyStore({ client, onboarding })` reads the server and keeps answers in the save; `journeyClient(client)`
+keeps what a run's plan saves; `proveFromGame(client, target)` proves a step from a fresh `GET /api/game?fresh=1`.
+
+### Words
+
+French says "tu" by default. `configureStrings({ style: { register: "formal" } })` says "vous";
+`words: "neutral"` never names a quest, a world or the game. `t(key, vars, lang, own, style)` takes a style too.
+
 ## Links
 
 - Source and issues: https://github.com/altasystem-ai/alta

@@ -5,7 +5,7 @@
 // quest panel (client/quests/rail.ts), one current step at a time.
 
 import { isSceneKey, type QuestView, type StepView } from "../../core/quests/standard";
-import { beatsFor, onboardingFor, resumeAt, stopsFor, type Beat, type Onboarding } from "../../core/onboarding/onboarding";
+import { beatDone, beatShows, beatsFor, onboardingFor, resumeAt, stopsFor, type Beat, type Onboarding } from "../../core/onboarding/onboarding";
 import neutralGuide from "../../content/onboarding.json";
 import { ROLE_COLOR, S } from "../app/state";
 import { $, button, sleep, toast } from "../app/dom";
@@ -54,6 +54,9 @@ function beat(): Beat | null {
   return r;
 }
 const beatIdx = (b: Beat) => Math.max(0, played().indexOf(b));
+/** Is the quest of this beat over for the guide: the quest done, or (0.3 `only`) every step the beat shows. */
+const over = (b: Beat, v: QuestView) =>
+  beatDone(b, v.status === "done", v.steps.map(s => ({ id: s.step.id, done: s.status === "done" || s.status === "declared", optional: !!s.step.optional })));
 
 export function startGuide() {
   const save = S.save;
@@ -121,7 +124,7 @@ async function playBeat() {
     renderGuide();
     return;
   }
-  typeLine(say(v.status === "done" ? (b.done ?? b.say) : currentStepSay(b, v) ?? b.say));
+  typeLine(say(over(b, v) ? (b.done ?? b.say) : currentStepSay(b, v) ?? b.say));
   renderGuide();
 }
 const lines = (b: Beat) => (Array.isArray(b.say) ? b.say : [b.say]);
@@ -130,7 +133,7 @@ const lines = (b: Beat) => (Array.isArray(b.say) ? b.say : [b.say]);
  * to type, or the value given) steps aside: it stays shown with its seal, and the next step opens.
  */
 function firstOpen(v: QuestView, b?: Beat) {
-  const waits = (s: StepView) => !s.step.optional && s.status !== "done" && s.status !== "declared";
+  const waits = (s: StepView) => beatShows(b, s.step.id) && !s.step.optional && s.status !== "done" && s.status !== "declared";
   const input = (s: StepView) => b?.steps?.[s.step.id]?.input;
   // A failing step that acts (Step.run: a sign-in to open) never steps aside: its action is what the player does next;
   // unless it cannot run here (capability off, another system): then its row says why, and it steps aside.
@@ -165,22 +168,23 @@ export function renderGuide() {
   $("gOffline").hidden = !S.offline; $("gOffline").textContent = T("ui.offline");
   let canGo = true, later = false, focusKey = b.id;
   // The quest is drawn in the quest panel (client/quests/rail.ts); the card keeps the narrator and the buttons.
-  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto } : null);
+  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}), ...(b.steps ? { words: b.steps } : {}) } : null);
   setBeatInputs(b.kind === "quest" ? (quest, id) => (quest === b.quest ? b.steps?.[id]?.input : undefined) : null);
   if (b.kind === "quest" || b.kind === "tour") {
     const v = questOf(b.quest!)!;
     const autoPlaying = !!b.auto && v.status !== "done";
-    const now = v.status === "done" || b.kind === "tour" || autoPlaying ? undefined : firstOpen(v, b);
+    const done = b.kind === "quest" ? over(b, v) : v.status === "done";
+    const now = done || b.kind === "tour" || autoPlaying ? undefined : firstOpen(v, b);
     if (b.kind === "tour") canGo = true;
     else {
-      canGo = v.status === "done";
-      later = !canGo && !b.auto && v.steps.every(s => s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing");
+      canGo = done;
+      later = !canGo && !b.auto && v.steps.every(s => !beatShows(b, s.step.id) || s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing");
       if (gBusy) canGo = false;
     }
-    const key = v.quest.uid + v.status;
-    if (lastGuideQuest !== key && v.status === "done" && !b.auto && b.kind === "quest") {
+    const key = v.quest.uid + (done ? "done" : v.status);
+    if (lastGuideQuest !== key && done && !b.auto && b.kind === "quest") {
       typeLine(say(b.done ?? b.say));
-    } else if (b.kind === "quest" && !b.auto && v.status !== "done") {
+    } else if (b.kind === "quest" && !b.auto && !done) {
       const cur = now && currentStepSay(b, v);
       let sNow = cur ? say(cur) : !now && later ? T("onb.waitSay") : null;
       // A failure line still in the bubble while no step fails any more (tried again, or done): the beat's line again.
@@ -191,7 +195,7 @@ export function renderGuide() {
     }
     lastGuideQuest = key;
     if (now) focusKey = `${b.id}/${now.step.id}`;
-    else if (v.status === "done") focusKey = `${b.id}/done`;
+    else if (done) focusKey = `${b.id}/done`;
   }
   box.hidden = !box.childNodes.length;
   if (later) btns.append(button(T("onb.later"), "btn linkBtn", () => guideAdvance()));
@@ -237,7 +241,7 @@ export async function guideNext() {
     }
     if (v?.status !== "done" && gLine === 0) { gLine = 1; playBeat(); return; }
   }
-  if (b.kind === "quest" && questOf(b.quest!)?.status !== "done") return;
+  if (b.kind === "quest") { const v = questOf(b.quest!); if (!v || !over(b, v)) return; }
   await guideAdvance();
 }
 

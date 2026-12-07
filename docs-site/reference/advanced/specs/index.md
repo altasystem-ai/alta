@@ -17,7 +17,8 @@ new schema version, agreed by every lot that uses it.
 |---|---|---|
 | [alta-game-0.3](alta-game-0.3) | `alta.game/0.3`, `alta.quests/0.3`: inputs, secrets, `human`, `provenBy`, new checks | [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard), [`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs) |
 | [alta-game-0.2](alta-game-0.2) | `alta.game/0.2`, `alta.quests/0.2` (read by 0.3) | [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard) |
-| [alta-onboarding-0.2](alta-onboarding-0.2) | `alta.onboarding/0.2` | [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) |
+| [alta-onboarding-0.3](alta-onboarding-0.3) | `alta.onboarding/0.3`: `only`, the steps of a quest a guide shows | [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) |
+| [alta-onboarding-0.2](alta-onboarding-0.2) | `alta.onboarding/0.2` (read by 0.3) | [`core/onboarding/onboarding.ts`](/reference/advanced/core-api/onboarding-onboarding) |
 | [alta-cinematics-0.1](alta-cinematics-0.1) | `alta.cinematics/0.1` | [`core/cinematics/cinematics.ts`](/reference/advanced/core-api/cinematics-cinematics) |
 | [alta-universe-0.1](alta-universe-0.1) | `alta.universe/0.1`, `alta.art/0.1` | [`core/universe/pack.ts`](/reference/advanced/core-api/universe-pack) |
 | [alta-chart-0.1](alta-chart-0.1) | `alta.chart/0.1` (Agent Charts), `alta.catalog/0.2`, `alta.license/0.2` | [`core/charts/`](https://github.com/altasystem-ai/alta/tree/main/core/charts) |

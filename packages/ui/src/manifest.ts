@@ -210,6 +210,22 @@ export const MANIFEST: ComponentEntry[] = [
     strings: ["rail."],
     files: ["src/elements/quest-rail.ts", "styles/components/rail.css"],
   },
+  {
+    name: "journey", tag: "alta-journey", mvp: false,
+    states: ["loading", "ready", "complete", "error"],
+    data: {
+      "step:state": ["done", "current", "todo", "skipped"], "step:kind": ["consent", "value", "signin", "part", "proof", "require"],
+      "step:failing": [""], "step:step": [], "step:quest": [],
+    },
+    events: ["alta-journey-change", "alta-journey-complete"],
+    parts: [
+      "header", "title", "progress", "progress-text", "progress-bar", "progress-fill", "loading", "error", "retry", "list", "step", "mark",
+      "step-words", "step-title", "step-note", "step-state", "complete", "status", "play",
+    ],
+    nests: ["step-chain"],
+    strings: ["journey."],
+    files: ["src/elements/journey.ts", "styles/components/journey.css"],
+  },
 ];
 
 export const byName = (name: string) => MANIFEST.find(c => c.name === name);

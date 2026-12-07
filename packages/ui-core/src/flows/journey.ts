@@ -1,0 +1,296 @@
+// The journey: the steps a guide (alta.onboarding) shows, over the quests the owner's server serves, in order, with
+// their state. For an interface that is not the game: no map, no xp, no narrator, the same quests, proofs and
+// executors. Pure: it reads the guide, the answer of GET /api/game and the save (GET /api/save); the step states come
+// from the quest standard's own evaluation (core `evaluate`: checks, `when`, host, os, `provenBy`), never from here.
+//
+//   journey(onboarding, game, save)       → { steps, current, done, total, complete }
+//   journeyChainSteps(view, beat, lang)   → the steps of one beat for <alta-step-chain>.show()
+//   proveFromGame(client, target)         → "pass" | "fail" | "unverifiable", from GET /api/game?fresh=1
+//   journeyClient(client)                 → the client with `prove` and the answers a run keeps (`saves`)
+//   saveAnswers(client, answers)          → the answers written into the save (POST /api/save)
+//   createJourneyStore({ client, onboarding }) → a store that loads, recomputes and keeps answers
+//
+// A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, or `skipped` (its
+// `when` does not hold with the answers, it is not shown on this host or system, its beat is not played here, or its
+// quest cannot be played here).
+import { beatShows, beatsFor, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
+import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
+import { pick, type Host, type OS } from "../../../../core/platform/platform";
+import type { WorldState } from "../../../../core/worldmodel/types";
+import type { AltaClient, RunView, Target } from "../client";
+import { patch, run as start, type Machine, type Store } from "../machine";
+import { textOf, type Text } from "../model";
+import { kindOf, type ChainStep, type QuestStepLike, type StepKind } from "./chain";
+import type { ProofResult } from "./run";
+
+export const JOURNEY_STEP_STATES = ["done", "current", "todo", "skipped"] as const;
+export type JourneyStepState = (typeof JOURNEY_STEP_STATES)[number];
+
+/** What GET /api/game answers, as far as the journey reads it. */
+export interface GameAnswer {
+  game: unknown;
+  /** Results of the read-only checks, keyed by the canonical JSON of each check (core `checkKey`). */
+  checks?: Record<string, CheckResult>;
+  /** Quests proven by the machine as a whole. */
+  proven?: Record<string, string>;
+  host?: Host;
+  os?: OS;
+}
+/** What GET /api/save answers, as far as the journey reads it (answers keyed by the step's `saves`, `answers.…`). */
+export type SaveAnswer = Save & Record<string, unknown>;
+
+export interface JourneyStep {
+  beat: string;
+  quest: string;
+  step: string;
+  /** What the step hosts: `value` (a choice), `signin`, `part` (a plan card and its run), `proof`, `consent`. */
+  kind: StepKind;
+  title: Text;
+  hint?: Text;
+  state: JourneyStepState;
+  optional?: boolean;
+  /** Its check ran and does not pass (a step to do again, or not done yet). */
+  failing?: boolean;
+  /** The machine is too small for it: what is missing. */
+  short?: Text;
+  /** The answer it keeps, when given (a choice's id, a value typed). */
+  answer?: string;
+  /** The quest's step as written, its `run` picked for this system. */
+  def: QuestStepLike;
+}
+export interface JourneyView {
+  steps: JourneyStep[];
+  current?: JourneyStep;
+  /** Steps done, out of the steps that are not skipped. */
+  done: number;
+  total: number;
+  complete: boolean;
+  /** Beats of the guide whose quest the server does not serve. */
+  missing: string[];
+}
+
+const doneStatus = (s: string) => s === "done" || s === "declared";
+
+/** The quest's step as the chain and the elements read it, its `run` picked for this system. */
+function stepLike(s: Step, os: OS): QuestStepLike {
+  const run = s.run ? pick(s.run, os) : null;
+  return {
+    id: s.id, kind: s.kind, title: s.title as Text, ...(s.hint ? { hint: s.hint as Text } : {}), ...(s.optional ? { optional: true } : {}),
+    ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> | undefined } } : {}),
+    ...(s.check ? { check: s.check } : {}), ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}),
+    ...(s.saves ? { saves: s.saves } : {}), ...(s.when ? { when: s.when } : {}),
+  };
+}
+
+/** The quest standard's evaluation of the game as the server serves it, with this save. */
+export function evaluateGame(game: GameAnswer, save: SaveAnswer | null | undefined, o: { now?: number; world?: WorldState } = {}): Evaluation {
+  const host = game.host;
+  return evaluate({
+    game: upgradeGame(game.game), os: host?.os ?? game.os ?? "macos", host, checks: game.checks ?? {}, provenQuests: game.proven ?? {},
+    save: (save ?? {}) as Save, ...(o.now !== undefined ? { now: o.now } : {}), ...(o.world ? { world: o.world } : {}),
+  });
+}
+
+/**
+ * The steps of a guide, in order, with their state. `onboarding` is an alta.onboarding file (its quest beats are read;
+ * `only` says which steps each shows), `game` the answer of GET /api/game, `save` the answer of GET /api/save.
+ */
+export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save?: SaveAnswer | null, o: { now?: number; world?: WorldState } = {}): JourneyView {
+  const onb = onboarding as Onboarding;
+  const host = game.host, os: OS = host?.os ?? game.os ?? "macos";
+  const ev = evaluateGame(game, save, o);
+  const played = new Set(beatsFor(onb, host));
+  const steps: JourneyStep[] = [];
+  const missing: string[] = [];
+  for (const b of (onb?.beats ?? []) as Beat[]) {
+    if (b.kind !== "quest" || !b.quest) continue;
+    const v = ev.views.find(x => x.quest.uid === b.quest);
+    if (!v) { missing.push(b.id); continue; }
+    const off = !played.has(b) || v.status === "unavailable";
+    for (const s of v.quest.steps) {
+      if (!beatShows(b, s.id)) continue;
+      const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
+      const def = stepLike(s, os);
+      // 0.3: the guide's own words for the step, in place of the quest's.
+      const own = b.steps?.[s.id];
+      const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
+      const answer = s.saves ? save?.answers?.[s.saves] : sv?.answer;
+      steps.push({
+        beat: b.id, quest: v.quest.uid, step: s.id, kind: kindOf(def), title,
+        ...(hint ? { hint } : {}), ...(s.optional ? { optional: true } : {}),
+        state: !sv ? "skipped" : doneStatus(sv.status) ? "done" : "todo",
+        ...(sv?.status === "failing" ? { failing: true } : {}), ...(sv?.short ? { short: sv.short as Text } : {}),
+        ...(answer ? { answer } : {}), def,
+      });
+    }
+  }
+  // The current step: the first required one still to do, else the first optional one.
+  const todo = steps.filter(s => s.state === "todo");
+  const current = todo.find(s => !s.optional) ?? todo[0];
+  if (current) current.state = "current";
+  const counted = steps.filter(s => s.state !== "skipped" && !s.optional);
+  const done = counted.filter(s => s.state === "done").length;
+  return { steps, current, done, total: counted.length, complete: !todo.some(s => !s.optional), missing };
+}
+
+/**
+ * The steps of one beat as <alta-step-chain> draws them (`show(quest, steps)`): the skipped ones left out, the answer
+ * given as the folded step's value (a choice's label in `lang`).
+ */
+export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"): ChainStep[] {
+  return view.steps.filter(s => s.beat === beat && s.state !== "skipped").map(s => {
+    const d = s.def;
+    const choice = s.answer ? (d.choices as { id: string; label: Text }[] | undefined)?.find(c => c.id === s.answer) : undefined;
+    const value = choice ? textOf(choice.label, lang) : s.answer;
+    return {
+      id: s.step, title: s.title, kind: s.kind, proof: s.kind === "value" || d.check?.type === "seen" ? "word" : "machine",
+      done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
+      ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
+      ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
+    };
+  });
+}
+
+/**
+ * Whether a quest step's proof passes now, from the server: GET /api/game?fresh=1 (every check run again) and the save,
+ * evaluated by the quest standard. An executor target is "unverifiable" (no step names its proof).
+ */
+export async function proveFromGame(client: AltaClient, target: Target): Promise<ProofResult> {
+  if (!("quest" in target)) return "unverifiable";
+  const [game, save] = await Promise.all([client.game(true) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
+  const sv = evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
+  if (!sv) return "fail";
+  if (doneStatus(sv.status)) return "pass";
+  return sv.check?.status === "unverifiable" ? "unverifiable" : "fail";
+}
+
+/** Writes answers into the save (`answers.…` keys only, as the server keeps them): read, merged, written back. */
+export async function saveAnswers(client: AltaClient, answers: Record<string, string>, seen: string[] = []): Promise<SaveAnswer> {
+  const save = ((await client.save()) ?? {}) as SaveAnswer;
+  const keep = Object.fromEntries(Object.entries(answers).filter(([k]) => k.startsWith("answers.")));
+  const next: SaveAnswer = { ...save, answers: { ...(save.answers ?? {}), ...keep } };
+  if (seen.length) next.seen = { ...(save.seen ?? {}), ...Object.fromEntries(seen.map(k => [k, true as const])) };
+  await client.storeSave(next);
+  return next;
+}
+
+const WRAPPED = Symbol.for("alta.journeyClient");
+
+/**
+ * The client an interface that is not the game gives the elements: the same requests, plus what the game does around
+ * them, generically. A plan's `saves` (an input the step keeps) is written into the save once the run is agreed; a step
+ * proven by its own run (a `seen` key that is not a scene) is marked when its run ends well; `prove` reads the server
+ * again (proveFromGame). Wrapping twice changes nothing.
+ */
+export function journeyClient(base: AltaClient): AltaClient {
+  if ((base as unknown as Record<symbol, unknown>)[WRAPPED]) return base;
+  const saves = new Map<string, Record<string, string>>();
+  const planTarget = new Map<string, Target>();
+  const runTarget = new Map<string, string>();
+  const lastRun = new Map<string, RunView>();
+  const key = (t: Target) => ("quest" in t ? `${t.quest}/${t.step}` : "");
+  const seen = (id: string, r: RunView) => { const k = runTarget.get(id); if (k) lastRun.set(k, r); return r; };
+  const c: AltaClient = {
+    ...base,
+    async plan(t) {
+      const p = await base.plan(t);
+      if (p.saves) saves.set(p.planId, p.saves);
+      planTarget.set(p.planId, t);
+      return p;
+    },
+    async agree(planId, o) {
+      const r = await base.agree(planId, o);
+      const t = planTarget.get(planId);
+      if (t && "quest" in t) { runTarget.set(r.id, key(t)); lastRun.set(key(t), r); }
+      const kept = Object.entries(saves.get(planId) ?? {});
+      if (kept.length) await saveAnswers(base, Object.fromEntries(kept.map(([k, v]) => [`answers.${k}`, v]))).catch(() => undefined);
+      return r;
+    },
+    async run(id) { return seen(id, await base.run(id)); },
+    async undo(id) { return seen(id, await base.undo(id)); },
+    async prove(t) {
+      if (!("quest" in t)) return "unverifiable";
+      // A step proven by its own run: the run that ended well marks its key, unless the executor said no.
+      const r = lastRun.get(key(t));
+      if (r?.state === "ok" && r.result?.ok !== false && r.result?.pass !== false) {
+        const game = (await base.game()) as GameAnswer;
+        const step = upgradeGame(game.game).branches.flatMap(b => b.quests).find(q => q.uid === t.quest)?.steps.find(s => s.id === t.step);
+        const k = step?.check?.type === "seen" ? String(step.check.key) : "";
+        if (k && !isSceneKey(k)) await saveAnswers(base, {}, [k]).catch(() => undefined);
+      }
+      return proveFromGame(base, t);
+    },
+  };
+  (c as unknown as Record<symbol, unknown>)[WRAPPED] = true;
+  return c;
+}
+
+// ------------------------------------------------------------------------------------------ the store
+
+export const JOURNEY_STATES = ["loading", "ready", "complete", "error"] as const;
+export type JourneyState = (typeof JOURNEY_STATES)[number];
+export interface JourneyS {
+  state: JourneyState;
+  onboarding: Onboarding;
+  game?: GameAnswer;
+  save?: SaveAnswer;
+  view?: JourneyView;
+  /** The error word of the last read that failed. */
+  error?: string;
+}
+export type JourneyE =
+  | { type: "refresh"; fresh?: boolean }
+  | { type: "loaded"; game: GameAnswer; save: SaveAnswer }
+  | { type: "failed"; code: string }
+  | { type: "answer"; key: string; value: string };
+export type JourneyX = { type: "load"; fresh: boolean } | { type: "store"; key: string; value: string };
+
+const settle = (s: JourneyS): JourneyS => {
+  if (!s.game) return s;
+  const view = journey(s.onboarding, s.game, s.save);
+  return patch(s, { view, state: view.complete ? "complete" : "ready", error: undefined });
+};
+
+export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding }> = {
+  states: JOURNEY_STATES,
+  initial: i => ({ state: "loading", onboarding: i.onboarding }),
+  reduce(s, e) {
+    switch (e.type) {
+      case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
+      case "loaded": return { s: settle(patch(s, { game: e.game, save: e.save })) };
+      case "failed": return { s: patch(s, { state: "error", error: e.code }) };
+      case "answer": {
+        if (!e.key.startsWith("answers.")) return { s };
+        // Shown at once; written, then read again from the server.
+        const save = { ...(s.save ?? {}), answers: { ...(s.save?.answers ?? {}), [e.key]: e.value } } as SaveAnswer;
+        return { s: settle(patch(s, { save })), fx: [{ type: "store", key: e.key, value: e.value }] };
+      }
+    }
+    return { s };
+  },
+};
+
+export interface JourneyStoreOptions {
+  client: AltaClient;
+  onboarding: Onboarding | unknown;
+  /** Read at once (default true). */
+  auto?: boolean;
+}
+
+/**
+ * The journey over a client: reads GET /api/game and GET /api/save, recomputes, keeps an answer (`answer`) and reads
+ * again; `refresh` with `fresh: true` asks the server to run every check again.
+ */
+export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, JourneyE> {
+  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding }, (fx, ctx) => {
+    const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
+    if (fx.type === "load") {
+      Promise.all([o.client.game(fx.fresh) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
+        .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+    } else {
+      saveAnswers(o.client, { [fx.key]: fx.value }).then(() => ctx.send({ type: "refresh" }), fail);
+    }
+  });
+  if (o.auto !== false) store.send({ type: "refresh" });
+  return store;
+}

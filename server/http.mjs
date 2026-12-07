@@ -1,13 +1,13 @@
 // HTTP of the game server, with the security model of Alta's onboarding server.py: exact Host, a random token sent
 // back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
-// lib/mode.mjs), exact Origin and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/)
-// served as static files.
+// lib/mode.mjs), exact Origin and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
+// or the folder given with --ui) served as static files.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
-import { DIST } from "./lib/paths.mjs";
+import { extname, join, normalize, sep } from "node:path";
+import { STATIC } from "./lib/paths.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 
@@ -76,8 +76,8 @@ export function handler(routes) {
       if (req.method !== "GET") return send(res, 405, "");
       let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
       if (path === "/" || path === "") path = "/index.html";
-      const file = join(DIST, path);
-      if (!file.startsWith(DIST)) return send(res, 403, "");
+      const file = join(STATIC, path);
+      if (!file.startsWith(STATIC + sep)) return send(res, 403, "");
       if (!existsSync(file)) return send(res, 404, "not found", "text/plain");
       return send(res, 200, await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
     } catch (e) {
