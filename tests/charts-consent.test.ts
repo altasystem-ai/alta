@@ -63,7 +63,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
     const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.video-editor.install");
     // The game draws a Change button on the done step: no "· change" in its words (alta template keeps them).
-    expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with your Claude subscription");
+    expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with the Claude subscription");
     // Two waits for the game's cache to expire: more than the default 5 s on a busy machine.
   }, 20_000);
 

@@ -86,16 +86,16 @@ runtime: My Agent will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, permissions.tools
   result: ok
 needs:
-  My Agent will think with your Claude subscription · change
+  My Agent will think with the Claude subscription · change
 risk:
-  Risk: medium. Read why below before you agree.
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude).
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
-  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
 requires:
   alta-os
 sign-ins:
@@ -122,16 +122,16 @@ runtime: My Agent will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, permissions.tools
   result: ok
 needs:
-  My Agent will think with your Claude subscription · change
+  My Agent will think with the Claude subscription · change
 risk:
-  Risk: medium. Read why below before you agree.
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude).
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
-  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
 requires:
   alta-os
 sign-ins:
@@ -157,8 +157,8 @@ core.my-agent.install  Install My Agent
   consent                  choice  What this asks for  [achievement: chart my-agent]
   requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
   need-mind                choice  The mind it thinks with  [achievement: chart my-agent]
-  signin-need-claude       action  Connect your Claude subscription.  [runs signin.cli]  [achievement: signin]
-  part-bind-need-mind      action  Connect OpenClaw to your Claude subscription  [runs runtime.bind]  [achievement: model]
+  signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
+  part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
   part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
   ready-1                  check   My Agent works  [achievement: agent helper]
 

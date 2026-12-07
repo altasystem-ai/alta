@@ -40,7 +40,7 @@ const bindPartId = (need: string) => …
 
 The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
 need whose provider `bindsRuntime` (a mind the owner signs in to): after its sign-ins, proven by the runtime
-thinking with it. "Connect {runtime} to your Claude subscription": the runtime's name from its manifest, the rest
+thinking with it. "Connect {runtime} to the Claude subscription": the runtime's name from its manifest, the rest
 from the provider's row. Undefined for any other need.
 
 ```ts

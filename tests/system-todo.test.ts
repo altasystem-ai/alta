@@ -125,7 +125,7 @@ describe("one todo per chart and step, with the step's words", () => {
   it("titles: a part's own or its executor's words, a need's, a value's label, a sign-in's why, ready", () => {
     const r = rel({});
     expect(stepTitle(r, "part-agent")).toEqual({ en: "Create the agent brief", fr: "Créer l'agent brief" });
-    expect(stepTitle(r, "need-channel").en).toBe("How it writes to you");
+    expect(stepTitle(r, "need-channel").en).toBe("How it sends its messages");
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
     expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief works", fr: "Point du matin marche" });

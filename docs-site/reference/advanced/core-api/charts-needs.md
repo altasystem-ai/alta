@@ -148,9 +148,9 @@ interface Provider {
   optIn?: boolean;
   /** What the owner agrees to when it is bound, said on the consent step (an opt-in provider). */
   consent?: Text;
-  /** A browser: where its sign-in steps happen ("in your agent's browser"). */
+  /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
+  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>". */
   phrase: Text;
 }
 ```
@@ -358,7 +358,7 @@ function bindingValues(b: Record<string, Binding>): Record<string, string>
 
 ### `bindingWords` <Badge type="info" text="function" />
 
-The words of one binding on the consent step: "will think with your Claude subscription".
+The words of one binding on the consent step: "will think with the Claude subscription".
 
 ```ts
 function bindingWords(b: Binding): Text
@@ -366,7 +366,7 @@ function bindingWords(b: Binding): Text
 
 ### `bindingLines` <Badge type="info" text="function" />
 
-One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
 false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 
 ```ts
@@ -399,7 +399,7 @@ interface SiteSignin { id: string; need: string; provider: string; site: string;
 
 ### `siteSignins` <Badge type="info" text="function" />
 
-"Sign in to mail.google.com in your agent's browser": one per site of a bound browser. The owner types their
+"Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
 password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
 read-only check of a browser session exists in this version (the step says so).
 
