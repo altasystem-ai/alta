@@ -53,7 +53,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `format` | yes | exactly `alta.system/1` |
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
-| `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13) |
+| `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1.md) §13), set by the owner with `alta repairs policy auto\|ask` |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |

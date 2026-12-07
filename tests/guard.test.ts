@@ -150,6 +150,30 @@ describe("the guard loop, under auto (the default)", () => {
     expect(G.readPolicy()).toEqual({ policy: "auto", problem: null });
   });
 
+  it("setPolicy writes repair in system.toml, keeps the other keys, the comments and the tables, mode 600", () => {
+    const h = join(HOME, "policy-homes", "write");
+    const f = join(h, ".config/alta/system.toml");
+    const read = () => readFileSync(f, "utf8");
+    expect(G.setPolicy("ask", h)).toEqual({ ok: true, policy: { value: "ask" } });
+    expect(read()).toBe(`repair = "ask"\n`);
+    expect(statSync(f).mode & 0o777).toBe(0o600);
+    expect(statSync(join(h, ".config/alta")).mode & 0o777).toBe(0o700);
+    writeFileSync(f, `# this machine\ntarget = "m-x"\nallow_repair = true\n\n[guard]\nrepair = "never"\n`, { mode: 0o600 });
+    G.setPolicy("auto", h);
+    expect(read()).toBe(`# this machine\ntarget = "m-x"\nallow_repair = true\nrepair = "auto"\n\n[guard]\nrepair = "never"\n`);
+    G.setPolicy("ask", h);
+    expect(read()).toBe(`# this machine\ntarget = "m-x"\nallow_repair = true\nrepair = "ask"\n\n[guard]\nrepair = "never"\n`);
+    expect(G.readPolicy(h)).toEqual({ policy: "ask", problem: null });
+    writeFileSync(f, `target = "m-x"\nrepair = off   # careful\nworld = "/w"`);
+    expect(G.readPolicy(h).problem).toMatch(/"auto" or "ask"/);
+    G.setPolicy("auto", h);
+    expect(read()).toBe(`target = "m-x"\nrepair = "auto"  # careful\nworld = "/w"\n`);
+    expect(G.readPolicy(h)).toEqual({ policy: "auto", problem: null });
+    expect(statSync(f).mode & 0o777).toBe(0o600);
+    for (const v of ["off", "", "AUTO", undefined, 1]) expect(() => G.setPolicy(v, h)).toThrow(/"auto" or "ask"/);
+    expect(read()).toBe(`target = "m-x"\nrepair = "auto"  # careful\nworld = "/w"\n`);
+  });
+
   it("a safe repair runs with no grant; the ledger names the object, the class, the policy and the machine, never a grant", async () => {
     expect(row(await round(T), "ollama-up")).toMatchObject({ decision: "wait" });
     expect(row(await round(T + 5 * M), "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
@@ -294,8 +318,8 @@ describe("through the server and alta repairs", () => {
     let r = await cli("repairs", "list");
     expect(r.code, r.err).toBe(0);
     expect(r.out).toMatch(/automatic repairs on this machine: off/);
-    expect(r.out).toMatch(/alta-os +restart-ollama +service\.restart +allowed since/);
-    expect(r.out).toMatch(/pull-embeddings +model\.pull +asked \(you may allow it\)/);
+    expect(r.out).toMatch(/alta-os +restart-ollama +service\.restart +safe +ask +allowed since/);
+    expect(r.out).toMatch(/pull-embeddings +model\.pull +safe +ask +asked \(you may allow it\)/);
     r = await cli("repairs", "grant", "alta-os", "pull-embeddings");
     expect(r.code, r.err).toBe(0);
     expect(r.out).toMatch(/--allow-repair/);
@@ -317,6 +341,49 @@ describe("through the server and alta repairs", () => {
     systemToml(`target = "${TARGET}"\n`);
     expect(await get()).toEqual({ value: "auto" });
     systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
+  });
+  it("alta repairs policy shows the machine's policy and sets it through the server; list shows each repair's class and policy", async () => {
+    const f = join(HOME, ".config/alta/system.toml");
+    systemToml(`# named by the installer\ntarget = "${TARGET}"\nrepair = "ask"\n\n[models]\nembed = "x"\n`);
+    let r = await cli("repairs", "policy");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toMatch(/^repair policy on this machine: ask\n/);
+    r = await cli("repairs", "list");
+    expect(r.out).toMatch(/^repair policy on this machine: ask/m);
+    expect(r.out).toMatch(/CHART +REPAIR +KIND +CLASS +POLICY +STATE/);
+    expect(r.out).toMatch(/alta-os +pull-embeddings +model\.pull +safe +ask +asked \(you may allow it\)/);
+    expect(r.out).toMatch(/alta-os +need-claude-again +signin\.again +person +ask +always asked/);
+    expect(JSON.parse((await cli("repairs", "list", "--json")).out).charts[0].repairs[0]).toMatchObject({ class: "safe", policy: "ask" });
+
+    r = await cli("repairs", "policy", "auto");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toMatch(/^repair policy on this machine: auto/);
+    expect(readFileSync(f, "utf8")).toBe(`# named by the installer\ntarget = "${TARGET}"\nrepair = "auto"\n\n[models]\nembed = "x"\n`);
+    expect(statSync(f).mode & 0o777).toBe(0o600);
+    expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).policy).toEqual({ value: "auto" });
+    r = await cli("repairs", "list");
+    expect(r.out).toMatch(/alta-os +pull-embeddings +model\.pull +safe +auto +repaired by itself/);
+    expect(r.out).toMatch(/alta-os +need-claude-again +signin\.again +person +auto +always asked/);
+
+    r = await cli("repairs", "policy", "ask", "--json");
+    expect(r.code, r.err).toBe(0);
+    expect(JSON.parse(r.out)).toEqual({ policy: { value: "ask" } });
+    expect(readFileSync(f, "utf8")).toMatch(/\nrepair = "ask"\n/);
+
+    systemToml(`target = "${TARGET}"\nrepair = "never"\n`);
+    r = await cli("repairs", "policy");
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/^repair policy on this machine: ask/);
+    expect(r.out).toMatch(/repair in system\.toml must be "auto" or "ask"/);
+    expect(r.out).toMatch(/alta repairs policy auto\|ask/);
+    expect(JSON.parse((await cli("repairs", "policy", "--json")).out)).toEqual({ policy: { value: "ask", problem: expect.stringMatching(/"auto" or "ask"/) } });
+
+    for (const bad of [["off"], ["auto", "ask"], ["Auto"]]) expect((await cli("repairs", "policy", ...bad)).code).toBe(2);
+    expect(await post("/api/repairs/policy", { value: "off" })).toMatchObject({ status: 400 });
+    expect((await fetch(`${base}/api/repairs/policy`, { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify({ value: "auto" }) })).status).toBe(403);
+    expect(readFileSync(f, "utf8")).toBe(`target = "${TARGET}"\nrepair = "never"\n`);
+    expect(await post("/api/repairs/policy", { value: "ask" })).toEqual({ status: 200, body: { ok: true, policy: { value: "ask" }, capOn: false } });
+    expect(readFileSync(f, "utf8")).toBe(`target = "${TARGET}"\nrepair = "ask"\n`);
   });
   it("removing a chart takes its grants away", async () => {
     expect((await post("/api/charts/remove", { id: "alta-os" })).status).toBe(200);

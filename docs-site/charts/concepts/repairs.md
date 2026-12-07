@@ -6,7 +6,7 @@ description: "Fixes a chart may offer from a closed list, the owner's standing y
 
 # Repairs and standing grants
 
-When an `alive` proof fails, a chart may offer repairs from a closed list. Each one is asked, every time, until the owner allows it in advance. That standing yes is a **grant**.
+When an `alive` proof fails, a chart may offer repairs from a closed list. Under the machine's repair policy `auto` (the default, `alta repairs policy`), a safe one runs by itself and is reported, and the others are asked. Under `ask`, each one is asked, every time, until the owner allows it in advance. That standing yes is a **grant**.
 
 <!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
 ```json [alta-os chart.json: repairs]

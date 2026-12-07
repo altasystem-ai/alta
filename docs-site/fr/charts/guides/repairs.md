@@ -30,9 +30,13 @@ Cette sorte, `automation.rerun`, est toujours demandée : un lancement peut coû
 
 ## 3. Ce que voit le propriétaire
 
+La machine a une politique de réparation. En `auto` (par défaut), une réparation sûre (un redémarrage, un téléchargement de modèle, un rétablissement du runtime) se fait seule et est signalée ; toutes les autres sont demandées. En `ask`, chaque réparation est demandée, sauf celles que le propriétaire a autorisées d'avance. Une partie peut dire `"repair": "ask"` pour être plus prudente que la machine.
+
 À l'installation, le plan liste les réparations du chart, chacune avec une case décochée quand elle peut être autorisée. Plus tard, depuis un terminal :
 
 ```sh [Terminal]
+alta repairs policy
+alta repairs policy ask
 alta repairs list
 alta repairs grant alta-os restart-ollama
 alta repairs log
@@ -41,11 +45,11 @@ alta repairs pause
 alta repairs resume
 ```
 
-Chaque commande passe par le serveur de la machine, avec son jeton dans `WORLD_TOKEN`. Une autorisation tient jusqu'à ce qu'elle soit retirée ; une nouvelle version du chart qui change la réparation l'annule.
+Chaque commande passe par le serveur de la machine, avec son jeton dans `WORLD_TOKEN`. `alta repairs policy auto|ask` écrit la ligne `repair` de `~/.config/alta/system.toml` et rien d'autre ; `alta repairs list` montre la classe de chaque réparation et la politique qui s'y applique. Une autorisation tient jusqu'à ce qu'elle soit retirée ; une nouvelle version du chart qui change la réparation l'annule.
 
 ## 4. Ce qui se passe sur la machine
 
-La boucle de garde lit les preuves toutes les 5 minutes. Quand l'une échoue, elle lance une réparation autorisée seulement si le serveur a été lancé avec `--allow-repair`, puis relit la preuve. Tout le reste est demandé. Chaque décision est une ligne du journal.
+La boucle de garde lit les preuves toutes les 5 minutes. Quand l'une échoue, elle lance une réparation que la politique permet (une réparation sûre en `auto`, une réparation autorisée en `ask`) seulement si le serveur a été lancé avec `--allow-repair`, puis relit la preuve. Tout le reste est demandé. Chaque décision est une ligne du journal.
 
 <NextSteps :items="[
   { title: 'Réparations et autorisations', text: 'Attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },

@@ -2,8 +2,8 @@
 // writes it once (alta-bootstrap O4: `m-` and six random lower-case letters or digits), on the owner's Mac and in a
 // hosted world alike; the owner may rename it, the installer never rewrites it. Never a serial number or a user name.
 // The word `local` stays "this machine" in a verb's context (ctx.target), so it is never a machine's name.
-// Read only here (and `repair`, the machine's repair policy, by server/charts/grants.mjs with parseTopString);
-// nothing in the server writes system.toml.
+// Read only here (and `repair`, the machine's repair policy, by server/charts/grants.mjs with parseTopString). The
+// server writes one line of system.toml: `repair`, when the owner sets the policy (grants.mjs `setPolicy`).
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

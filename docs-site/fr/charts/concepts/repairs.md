@@ -6,7 +6,7 @@ description: "Les corrections qu'un chart peut proposer dans une liste fermée, 
 
 # Réparations et autorisations permanentes
 
-Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une liste fermée. Chacune est demandée, à chaque fois, tant que le propriétaire ne l'a pas autorisée d'avance. Ce oui permanent est une **autorisation**.
+Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une liste fermée. Avec la politique de réparation de la machine `auto` (par défaut, `alta repairs policy`), une réparation sûre se fait seule et est signalée, et les autres sont demandées. En `ask`, chacune est demandée, à chaque fois, tant que le propriétaire ne l'a pas autorisée d'avance. Ce oui permanent est une **autorisation**.
 
 <!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
 ```json [chart.json d'alta-os : repairs]

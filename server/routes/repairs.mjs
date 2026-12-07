@@ -6,6 +6,8 @@
 //                                        ledger: [...], inbox: [...] }   policy: the machine's repair policy (system.toml `repair`);
 //                                        inbox: the guard's lines in words, newest first (server/charts/tell.mjs `inbox`):
 //                                        [{ at, kind: "repair"|"todo"|"stop", chart, proof?, object?, result, text: { en, fr }, new }]
+//                                        each repair: { repair, kind, class, policy, ... } (grants.mjs repairsOf)
+//   POST /api/repairs/policy { value: "auto"|"ask" } → { ok, policy: { value, problem? }, capOn }   `repair` in system.toml
 //   POST /api/repairs/grant  { chart, repair } → { ok, grant }     only a kind that can be granted, of an installed chart
 //   POST /api/repairs/revoke { chart, repair } → { ok }
 //   POST /api/repairs/pause  {} → { ok, paused: true }              "Pause automatic repairs"
@@ -15,7 +17,7 @@
 import { readBody, send } from "../http.mjs";
 import { CAPS } from "../lib/caps.mjs";
 import { installed } from "../lib/releases.mjs";
-import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused } from "../charts/grants.mjs";
+import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused, setPolicy } from "../charts/grants.mjs";
 import { ledgerLines } from "../charts/guard.mjs";
 import { inbox, markSeen } from "../charts/tell.mjs";
 
@@ -36,7 +38,7 @@ export function view() {
   return {
     capOn: !!CAPS.repair, paused: !!g.paused, ...(g.broken ? { broken: true } : {}),
     policy: { value: p.policy, ...(p.problem ? { problem: p.problem } : {}) },
-    charts: Object.keys(installed()).sort().map(chart => ({ chart, repairs: repairsOf(chart, g) })).filter(c => c.repairs.length),
+    charts: Object.keys(installed()).sort().map(chart => ({ chart, repairs: repairsOf(chart, g, p.policy) })).filter(c => c.repairs.length),
     ledger: ledgerLines(50),
     inbox: inbox(ledgerLines(2000)),
   };
@@ -44,6 +46,7 @@ export function view() {
 
 export default [
   { method: "GET", path: "/api/repairs", handler: (req, res) => reply(res, () => view()) },
+  { method: "POST", path: "/api/repairs/policy", handler: (req, res) => reply(res, async () => ({ ...setPolicy((await readBody(req))?.value), capOn: !!CAPS.repair })) },
   { method: "POST", path: "/api/repairs/grant", handler: (req, res) => reply(res, async () => { const { chart, repair } = pair(await readBody(req)); return { ...grantRepair(chart, repair), capOn: !!CAPS.repair }; }) },
   { method: "POST", path: "/api/repairs/revoke", handler: (req, res) => reply(res, async () => { const { chart, repair } = pair(await readBody(req)); return revokeRepair(chart, repair); }) },
   { method: "POST", path: "/api/repairs/pause", handler: (req, res) => reply(res, async () => { await readBody(req); return setPaused(true); }) },

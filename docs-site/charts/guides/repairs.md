@@ -30,9 +30,13 @@ This kind, `automation.rerun`, is always asked: a run may cost a model call. A r
 
 ## 3. What the owner sees
 
+The machine has one repair policy. Under `auto` (the default), a safe repair (a restart, a model download, a recovery of the runtime) runs by itself and is reported; every other one is asked. Under `ask`, every repair is asked unless the owner allowed it in advance. A part may say `"repair": "ask"` to be more careful than the machine.
+
 At install, the plan lists the chart's repairs, each with an unticked box when it may be allowed. Later, from a terminal:
 
 ```sh [Terminal]
+alta repairs policy
+alta repairs policy ask
 alta repairs list
 alta repairs grant alta-os restart-ollama
 alta repairs log
@@ -41,11 +45,11 @@ alta repairs pause
 alta repairs resume
 ```
 
-Each command goes through the machine's server, with its token in `WORLD_TOKEN`. A grant holds until it is revoked; a new version of the chart that changes the repair voids it.
+Each command goes through the machine's server, with its token in `WORLD_TOKEN`. `alta repairs policy auto|ask` writes the `repair` line of `~/.config/alta/system.toml` and nothing else; `alta repairs list` shows each repair's class and the policy that applies to it. A grant holds until it is revoked; a new version of the chart that changes the repair voids it.
 
 ## 4. What happens on the machine
 
-The guard loop reads the proofs every 5 minutes. When one fails, it runs a granted repair only if the server was started with `--allow-repair`, then reads the proof again. Everything else is asked. Each decision is one line of the journal.
+The guard loop reads the proofs every 5 minutes. When one fails, it runs a repair the policy allows (a safe one under `auto`, a granted one under `ask`) only if the server was started with `--allow-repair`, then reads the proof again. Everything else is asked. Each decision is one line of the journal.
 
 <NextSteps :items="[
   { title: 'Repairs and grants', text: 'Backoff, caps, give up, who does what.', link: '/charts/concepts/repairs', kind: 'concept' },

@@ -6,11 +6,14 @@
 //   grantRepair(chart, repair)   one repair of one installed chart, of a kind that can be granted, for its current digest
 //   revokeRepair(chart, repair)  takes it back
 //   setPaused(true|false)        "Pause automatic repairs" / resume
-//   repairsOf(chart)             each repair of an installed chart: kind, grantable, granted, void (its digest changed)
+//   repairsOf(chart)             each repair of an installed chart: kind, class, policy, grantable, granted, void (its digest changed)
 //   dropChart(chart)             a removed chart loses its grants
 //   readPolicy()                 the machine's repair policy (RFC 0004 §5a): `repair = "auto" | "ask"` in
 //                                ~/.config/alta/system.toml, `auto` when absent; a value that is neither is read as
-//                                `ask` (the more careful), with the problem. Read only: `alta repairs policy` writes it.
+//                                `ask` (the more careful), with the problem
+//   setPolicy("auto"|"ask")      writes that one line (`alta repairs policy`, POST /api/repairs/policy): the other keys,
+//                                the comments and the tables stay as they are; mode 600, written atomically
+//   repairPolicy(chart, repair)  the policy that applies to one repair: the machine's, or `ask` under a careful part
 //
 // Under `auto` a `safe` repair runs without a grant and a grant adds nothing to it; under `ask` only a granted repair
 // runs (decideRepair, core/charts/repairs.ts).
@@ -54,8 +57,17 @@ function write(g) {
   renameSync(tmp, f);
 }
 
-/** Each repair of an installed chart, as the page and `alta repairs list` show it. */
-export function repairsOf(chartId, g = readGrants()) {
+/**
+ * The policy that applies to one repair of a chart: `ask` when an alive proof that lists it is under `ask` (its part
+ * says so: proofPolicy), else the machine's. The more careful wins when two proofs list the same repair.
+ */
+export function repairPolicy(chart, repairId, machine) {
+  const proofs = (chart.proofs?.alive ?? []).filter(a => (a.repair ?? []).includes(repairId));
+  return proofs.some(a => R.proofPolicy(chart, a.id, machine) === "ask") ? "ask" : machine;
+}
+
+/** Each repair of an installed chart, as the page and `alta repairs list` show it: its class and the policy that applies. */
+export function repairsOf(chartId, g = readGrants(), machine = readPolicy().policy) {
   const ic = installedChart(chartId);
   if (!ic) return [];
   return (ic.chart.repairs ?? []).map(r => {
@@ -63,7 +75,8 @@ export function repairsOf(chartId, g = readGrants()) {
     const digest = repairDigest(ic.chart, r.id);
     const held = g.grants.find(x => x.chart === chartId && x.repair === r.id);
     return {
-      chart: chartId, repair: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true,
+      chart: chartId, repair: r.id, kind: r.kind, class: k?.class ?? null, policy: repairPolicy(ic.chart, r.id, machine),
+      title: r.title ?? null, suggested: r.suggest === true,
       grantable: k?.grant === "yes", ...(k?.grant === "not-yet" ? { later: true } : {}),
       granted: !!held && held.digest === digest && held.kind === r.kind,
       ...(held && (held.digest !== digest || held.kind !== r.kind) ? { void: true } : {}),
@@ -117,4 +130,36 @@ export function readPolicy(home = HOME) {
   if (v === undefined) return { policy: S.DEFAULT_REPAIR_POLICY, problem: null };
   if (R.REPAIR_POLICIES.includes(v)) return { policy: v, problem: null };
   return { policy: "ask", problem: `repair in system.toml must be "auto" or "ask" in double quotes: every repair is asked` };
+}
+
+/**
+ * The owner sets the machine's repair policy: `repair = "<value>"` in system.toml, in place of the top-level `repair`
+ * line (its comment kept), or after the last top-level line. Nothing else of the file changes. A file that cannot be
+ * read is left as is (409). Answers the policy as GET /api/repairs shows it.
+ */
+export function setPolicy(value, home = HOME) {
+  if (!R.REPAIR_POLICIES.includes(value)) throw err(400, `the repair policy is "auto" or "ask"`);
+  const p = systemTomlPath(home);
+  let text = "";
+  if (existsSync(p)) {
+    try { text = readFileSync(p, "utf8"); } catch { throw err(409, "system.toml cannot be read: it is left as is"); }
+  }
+  const lines = text === "" ? [] : text.replace(/\r?\n$/, "").split(/\r?\n/);
+  let top = lines.findIndex(l => /^\s*\[/.test(l));
+  if (top < 0) top = lines.length;
+  const at = lines.slice(0, top).findIndex(l => /^\s*repair\s*=/.test(l));
+  const line = `repair = "${value}"`;
+  if (at >= 0) {
+    const comment = /^\s*repair\s*=\s*(?:"[^"\\]*"|[^"#]*?)\s*(#.*)$/.exec(lines[at])?.[1];
+    lines[at] = comment ? `${line}  ${comment}` : line;
+  } else {
+    while (top > 0 && lines[top - 1].trim() === "") top--;
+    lines.splice(top, 0, line);
+  }
+  mkdirSync(dirname(p), { recursive: true, mode: 0o700 });
+  const tmp = `${p}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, lines.join("\n") + "\n", { mode: 0o600 });
+  renameSync(tmp, p);
+  const now = readPolicy(home);
+  return { ok: true, policy: { value: now.policy, ...(now.problem ? { problem: now.problem } : {}) } };
 }
