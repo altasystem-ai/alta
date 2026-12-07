@@ -18,6 +18,8 @@ import { AltaAchievementToast } from "./elements/achievement-toast";
 import { AltaQuestRail } from "./elements/quest-rail";
 import { AltaJourney } from "./elements/journey";
 import { AltaTerminal } from "./elements/terminal";
+import { AltaSystemList } from "./elements/system-list";
+import { AltaSystemDrawer } from "./elements/system-drawer";
 
 export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-provider", AltaProvider],
@@ -38,6 +40,8 @@ export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-quest-rail", AltaQuestRail],
   ["alta-journey", AltaJourney],
   ["alta-terminal", AltaTerminal],
+  ["alta-system-list", AltaSystemList],
+  ["alta-system-drawer", AltaSystemDrawer],
 ];
 
 export function registerAll() { for (const [tag, cls] of ELEMENTS) define(tag, cls); }

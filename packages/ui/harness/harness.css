@@ -90,3 +90,11 @@ html[data-harness-theme="galaxy"] .hStage {
   .hPanel { padding: 22px 18px; }
   .hSec { margin-top: 56px; }
 }
+
+/* ?page=system: the System view's page (the approved board's measures). */
+.hSys { max-width: 880px; padding: 24px 8px 96px; display: flex; flex-direction: column; gap: 0; }
+/* The page leaves the drawer its room. */
+.hStage:has(alta-system-list[data-drawer="open"]) { padding-inline-end: 488px; }
+.hSys > .hSub { margin: 12px 0 28px; max-width: 62ch; }
+.hSysTitle { margin: 0; font-family: var(--aui-font-display); font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.02em; color: var(--aui-color-ink); }
+.hSysSaid { margin: 24px 0 0; font: 12px/1.4 var(--aui-font-mono); color: var(--aui-color-muted); min-height: 1em; }

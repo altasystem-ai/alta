@@ -725,3 +725,7 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   (a `when` on a need without `is`: whenever it is bound) and `alert.connect { provider: "need:alert" }`; the executor
   holds the alert forms in code, and for a provider without one its card says `unsupported`: the part is
   `Unsupported`, not a failure. Its proof is `{ "type": "alert" }` (`provider` is now optional).
+- 2026-12-07, review of lot 1, the parts' conditions: the run engine writes a release record's `conditions`, one per
+  part (`part-<id>`, the id of its install step): `Running` when the step's run starts, then `Ready` when the step's
+  proof passes, `Failed` with its reason otherwise (alta-chart §14). A need, a value, a sign-in step and the release
+  itself have no stored condition: they are derived from the release and the checks.

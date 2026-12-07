@@ -244,6 +244,45 @@ export const MANIFEST: ComponentEntry[] = [
     strings: ["terminal.", "ui.copy", "ui.copied"],
     files: ["src/elements/terminal.ts", "styles/components/panel.css"],
   },
+  {
+    // PROVISIONAL: the System view reads a proposed alta.system/1 document (packages/ui-core/src/flows/system.ts).
+    name: "system-list", tag: "alta-system-list", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      drawer: ["open", "closed"],
+      "tab:tab": ["chart", "agent", "skill", "automation", "connection", "proof"], "tab:selected": [""],
+      "group:group": ["todo", "installed", "available", "outside"], "row:group": ["todo", "installed", "available", "outside"], "row:key": [], "row:selected": [""],
+      "mark:available": [""],
+      "row-word:sync": ["synced", "out-of-sync", "unknown"], "row-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
+      "row-word:available": [""], "read:flag": ["stale", "demo"],
+    },
+    events: ["alta-system-open", "alta-system-tab"],
+    parts: [
+      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "read", "unread", "group", "group-title", "rows", "row-item", "row",
+      "mark", "row-words", "row-name", "row-role", "row-word", "drawer",
+    ],
+    nests: ["system-drawer", "condition"],
+    strings: ["system."],
+    files: ["src/elements/system-list.ts", "styles/components/system.css"],
+  },
+  {
+    name: "system-drawer", tag: "alta-system-drawer", mvp: false,
+    states: ["closed", "open"],
+    data: {
+      kind: ["chart", "agent", "skill", "automation", "connection", "proof"], group: ["todo", "installed", "available", "outside"],
+      "axis:axis": ["sync", "health"], "axis:value": ["synced", "out-of-sync", "healthy", "progressing", "degraded", "missing", "unknown"],
+      "action:do": ["step", "install"], "section:section": ["todo", "contents", "details", "repaired"], "link:key": [],
+    },
+    events: ["alta-system-open", "alta-system-close", "alta-system-action"],
+    parts: [
+      "head", "eyebrow", "close", "title", "lead", "axes", "axis", "axis-label", "axis-value", "axis-mark", "axis-word", "condition",
+      "why", "why-words", "why-message", "since", "note", "act", "action-note", "section", "section-title", "section-rows",
+      "section-row", "row-mark", "row-label", "row-value", "row-note", "link", "row-word",
+    ],
+    nests: ["condition"],
+    strings: ["system.", "condition.", "reason."],
+    files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
+  },
 ];
 
 export const byName = (name: string) => MANIFEST.find(c => c.name === name);
