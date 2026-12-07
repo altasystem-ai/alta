@@ -254,11 +254,11 @@ export const MANIFEST: ComponentEntry[] = [
       "group:group": ["todo", "installed", "available", "outside"], "row:group": ["todo", "installed", "available", "outside"], "row:key": [], "row:selected": [""],
       "mark:available": [""],
       "row-word:sync": ["synced", "out-of-sync", "unknown"], "row-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
-      "row-word:available": [""], "read:flag": ["stale", "demo"],
+      "row-word:available": [""], "read:flag": ["stale", "demo"], "alert:status": ["none", "unusable"],
     },
     events: ["alta-system-open", "alta-system-tab"],
     parts: [
-      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "read", "unread", "group", "group-title", "rows", "row-item", "row",
+      "tabs", "tab", "tab-word", "tab-count", "panel", "loading", "error", "retry", "empty", "read", "unread", "alert", "group", "group-title", "rows", "row-item", "row",
       "mark", "row-words", "row-name", "row-role", "row-word", "drawer",
     ],
     nests: ["system-drawer", "condition"],

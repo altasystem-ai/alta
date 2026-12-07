@@ -655,11 +655,14 @@ for a chart only available, dashed outside any chart), the name, a grey line (a 
 its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
 Missing", "Not read" once when both axes are `unknown`). The words of a status and of a reason the document adds are
 the standard's (`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json`, the
-same as the game's and the command line's: `statusWord`, `syncReasonWords`); a condition reason keeps the library's
-words. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
+same as the game's and the command line's: `statusWord`, `systemReasonWords`); a condition reason keeps the library's
+words, and a reason the standard adds after this library (`Unreadable`…) still says the standard's words, with the
+runtime's message beside it, never left blank. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
 the document was computed (part `read`: "Read <date>"), with "demo" for the demo's and "out of date" past
 `SYSTEM_STALE_MINUTES` (15: three rounds of the guard), `data-flag="demo | stale"`: an old document is never shown as
-fresh.
+fresh. Then the alert channel (the document's `alert`, `alertWords` of the standard, `alertText`): nothing while it is
+`ready`; a line (part `alert`, `role="note"`, `data-status="none | unusable"`) when there is none ("No alert channel:
+…") or it cannot be used. No button: the channel is set where the alert need is.
 
 **Drawer.** Opened only by a click on a row (or `open="<key>"`). The kind (a chart: its kind and where it comes from),
 the name, its line, the two axes (a label, a mark, a word each), why (the reason in words and since

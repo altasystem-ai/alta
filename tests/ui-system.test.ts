@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CONDITION_STATES, HEALTH_MARK, HEALTH_STATUSES, SYNC_MARK, SYNC_REASONS, SYNC_STATUSES, SYSTEM_STALE_MINUTES, SYSTEM_TABS, checkSystem,
-  hasKey, isStale, itemOf, statusWord, syncReasonWords, liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems, todoObject,
+  alertText, hasKey, isStale, itemOf, statusWord, systemReasonWords, liveOrDemo, loadSystem, localId, systemSourceOver, systemView, tabCounts, tabGroups, tabItems, todoObject,
 } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
 import { HEALTH_STATUSES as CORE_HEALTH, REPAIR_RESULTS, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS } from "../core/system/document";
@@ -43,12 +43,23 @@ describe("every value has words", () => {
     // A condition reason: the library's words (every condition mark says them); a reason the document adds: the standard's.
     for (const r of SYSTEM_REASONS) if (!(SYNC_REASONS as readonly string[]).includes(r)) both(`reason.${r}`);
     for (const lang of ["en", "fr"]) {
-      for (const r of SYNC_REASONS) expect(syncReasonWords(r, lang), r).not.toMatch(/^system\.|^$/);
+      for (const r of SYNC_REASONS) expect(systemReasonWords(r, lang), r).not.toMatch(/^system\.|^$/);
       for (const st of SYNC_STATUSES) expect(statusWord("sync", st, lang)).not.toMatch(/^system\.|^$/);
       for (const h of HEALTH_STATUSES) expect(statusWord("health", h, lang)).not.toMatch(/^system\.|^$/);
     }
     // The standard's words, the ones the game and the command line show (content/copy/<lang>/system.json).
     expect([statusWord("sync", "out-of-sync", "fr"), statusWord("sync", "unknown", "en")]).toEqual([copyFr["system.sync.out-of-sync"], copyEn["system.sync.unknown"]]);
+  });
+  it("a reason the standard adds after this library: its words once it has them, never a key or the id", () => {
+    expect(systemReasonWords("Unreadable" as never, "en")).toBe(copyEn["system.reason.Unreadable" as keyof typeof copyEn] ?? "");
+    expect(systemReasonWords("ProofFails", "en")).toBeUndefined();
+  });
+  it("the alert channel in the standard's words, each status, the provider's name", () => {
+    expect(view().alert).toEqual({ status: "none" });
+    expect(alertText({ status: "none" }, "en")).toBe(copyEn["system.alert.none"]);
+    expect(alertText({ status: "unusable" }, "fr")).toBe(copyFr["system.alert.unusable"]);
+    expect(alertText({ status: "ready", provider: "telegram" }, "en")).toMatch(/^Alerts go to Telegram/);
+    expect(systemView(undefined, DEMO_CATALOG).alert).toBeUndefined();
   });
   it("the marks are the standard's condition marks", () => {
     for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
