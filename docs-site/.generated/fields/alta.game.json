@@ -203,6 +203,22 @@
      "description": "The question a `choice` step asks."
     },
     {
+     "name": "cta",
+     "anchor": "step-cta",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The verb on the button that does the step's run, one to three words (\"Start clean\"); else the executor's (0.3)."
+    },
+    {
+     "name": "lead",
+     "anchor": "step-lead",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "The one sentence under the title in a brief view: what the step does for the player; else the executor's (0.3)."
+    },
+    {
      "name": "os",
      "anchor": "step-os",
      "depth": 0,
