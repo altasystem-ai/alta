@@ -105,28 +105,33 @@ const enc = encodeURIComponent;
 
 export function createAltaClient(o: ClientOptions = {}): AltaClient {
   const base = (o.baseUrl ?? "").replace(/\/$/, "");
-  const doFetch = o.fetch ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
   const page = () => o.pageUrl ?? (typeof location !== "undefined" ? location.href : undefined);
   const token = () => (typeof o.token === "function" ? o.token() : o.token) ?? "";
-  const transport: Transport = async (path, init) => {
+  return clientOver(fetchTransport(o), { token, page, base });
+}
+
+/** The transport of a page: `fetch` to the server at `baseUrl` (the page's own origin by default). */
+export function fetchTransport(o: Pick<ClientOptions, "baseUrl" | "fetch"> = {}): Transport {
+  const base = (o.baseUrl ?? "").replace(/\/$/, "");
+  const doFetch = o.fetch ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
+  return async (path, init) => {
     if (!doFetch) throw new AltaError(0, "network");
     let r: Response;
     try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin" }); }
     catch { throw new AltaError(0, "network"); }
     return { status: r.status, json: await r.json().catch(() => ({})) };
   };
-  return clientOver(transport, { token, page, base });
 }
 
-/** The client over any transport (the fake client uses it too, so both build the same requests). */
-export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
+/** A request over a transport, with the token; a status outside 2xx is an AltaError with the server's word. */
+export function callerOver(transport: Transport, o: { token?: () => string } = {}) {
   const headers = () => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
     const tk = o.token?.();
     if (tk) h["X-World-Token"] = tk;
     return h;
   };
-  async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
     const j = (r.json ?? {}) as { error?: unknown; problems?: unknown };
     if (r.status < 200 || r.status >= 300) {
@@ -135,7 +140,12 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       throw new AltaError(r.status, code, problems);
     }
     return r.json as T;
-  }
+  };
+}
+
+/** The client over any transport (the fake client uses it too, so both build the same requests). */
+export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
+  const call = callerOver(transport, o);
   /** Refuses before anything is taken from a field: another origin, or an unsafe transport. */
   function guard(path: string) {
     if (!safeSecretTarget((o.base ?? "") + path, o.page?.())) throw new AltaError(0, "secret-origin");

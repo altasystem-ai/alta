@@ -173,14 +173,16 @@ export class AltaSystemDrawer extends AltaElement {
   private objectSections(i: SystemItem, lang: string) {
     const o = i.object!;
     const rows: Row[] = [];
-    const onoff = (x: string) => this.t(`system.onoff.${x === "on" || x === "off" ? x : "unknown"}` as StringKey);
+    const onoff = (x: unknown) => this.t(`system.onoff.${x === "on" || x === "off" ? x : "unknown"}` as StringKey);
+    // A compared field: present or not, or its value (a version); never a secret (alta.system/1).
+    const compared = (x: unknown) => (x === true ? this.t("system.present") : x === false ? this.t("system.absent") : x === undefined ? "—" : String(x));
     rows.push({ key: "from", label: this.t("system.row.from"), value: textOf(i.chartName, lang), link: `chart:${i.chart}` });
     if (o.kind === "automation") {
       rows.push({ key: "wanted", label: this.t("system.row.wanted"), value: onoff(o.wanted ?? "unknown") });
       rows.push({ key: "seen", label: this.t("system.row.seen"), value: onoff(o.seen ?? "unknown") });
-      rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: this.when(o.lastRun.at) }) : this.t("system.never") });
-    } else if (o.sync === "out-of-sync" && (o.wanted || o.seen)) {
-      rows.push({ key: "wanted-seen", label: this.t("system.sync"), value: this.t("system.wantedSeen", { wanted: o.wanted ?? "—", seen: o.seen ?? "—" }) });
+      rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok === "unknown" ? "system.run.unknown" : o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: this.when(o.lastRun.at) }) : this.t("system.never") });
+    } else if (o.sync === "out-of-sync" && (o.wanted !== undefined || o.seen !== undefined)) {
+      rows.push({ key: "wanted-seen", label: this.t("system.sync"), value: this.t("system.wantedSeen", { wanted: compared(o.wanted), seen: compared(o.seen) }) });
     }
     if (o.kind === "proof") {
       rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? this.when(o.readAt) : this.t("system.never") });

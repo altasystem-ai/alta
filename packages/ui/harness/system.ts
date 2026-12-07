@@ -1,9 +1,10 @@
 // ?page=system: the System view of an interface that is not the game (the approved board "lines"), over the demo
-// source of ui-core (a pretend Mac: Alta OS, the core agents, a briefing that waits for its channel, a note keeper to
-// repair, two charts available). Nothing talks to a server. "vous" and neutral words unless the address says otherwise.
+// source of ui-core (the standard's example alta.system/1: a morning brief whose chat channel lost its sign-in, an
+// agent made by hand outside any chart, two charts available). Nothing talks to a server. "vous" and neutral words unless the address says otherwise.
 //   &tab=<chart|agent|skill|automation|connection|proof>   the tab shown
-//   &open=<item key>    the drawer open on an item (e.g. mac-mini/note-keeper/agent/keeper)
+//   &open=<item key>    the drawer open on an item (e.g. mac-mini/morning-brief/connection/channel)
 //   &game               leave out what runs outside any chart, as a game does (a company's console shows it)
+//   &observed           the example as it is (else as today's servers answer: agents, skills, automations not read yet)
 //   &fail | &empty | &slow   the server does not answer; a bare machine; the loading state for 1.5 s
 //   &register=informal  French with "tu"
 import { systemDemo } from "../../ui-core/src/testing/fake-client";
@@ -18,7 +19,7 @@ export function systemPage(provider: HTMLElement, p: Params) {
     ...(p.q.get("tab") ? { tab: p.q.get("tab")! } : {}), ...(p.q.get("open") ? { open: p.q.get("open")! } : {}),
     ...(p.q.has("game") ? {} : { outside: "" }),
   }) as HTMLElement & { source?: unknown };
-  list.source = systemDemo({ fail: p.q.has("fail"), empty: p.q.has("empty"), delay: p.q.has("slow") ? 1500 : 0 });
+  list.source = systemDemo({ fail: p.q.has("fail"), empty: p.q.has("empty"), observed: p.q.has("observed"), delay: p.q.has("slow") ? 1500 : 0 });
   // What the page does with an action: here, only say it (a real page plays the step, shows the plan, asks the repair).
   const said = h("p", { class: "hSysSaid", role: "status", "data-test": "said" });
   list.addEventListener("alta-system-action", e => { said.textContent = JSON.stringify((e as CustomEvent).detail); });

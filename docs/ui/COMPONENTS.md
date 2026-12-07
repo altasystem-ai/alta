@@ -628,13 +628,16 @@ goes (the progress says it).
 and every agent, skill, automation, connection and proof they brought, with its two states. One list, filtered by kind
 and grouped; one drawer on the right, the same for every kind.
 
-**Provisional.** It reads `alta.system/1`, the system state document of RFC 0004 (`rfcs/0004-reconciliation.md` §4:
-releases with their objects, `outside`, `todo`), which GET /api/system serves, with the catalog of GET /api/charts for
-what is available. Until the core's `core/system/document.ts` is on main, the shapes are declared in
-`packages/ui-core/src/flows/system.ts` and the page gives a `SystemSource` (the demo's, `systemDemo()` of
-`@altasystem/ui-core/testing`); then they become re-exports of the core's and the source reads the two routes.
+**Reads.** `alta.system/1` ([the standard](../standards/alta-system-1.md), RFC 0004: releases with their objects,
+`outside`, `todo`), served by GET /api/system, with the catalog of GET /api/charts for what is available. The shapes
+are the core's (`core/system/document.ts`), re-exported by ui-core. The page gives a `SystemSource`:
+`systemSource({ token })` reads the two routes; `liveOrDemo(systemSource(…), systemDemo(), said)` shows the demo while
+the server has no GET /api/system yet (it answers 404) and the server as soon as it answers; any other failure stays an
+error. `systemDemo()` (in `@altasystem/ui-core/testing`) serves the standard's example (`examples/system/system.json`)
+as today's servers answer it, the agents, skills and automations not read yet (`sync: "unknown"`, until the runtimes
+observe), or as it is with `{ observed: true }`.
 
-**Renders.** `systemView(doc, catalog)`: one item per chart (installed or only available), per object, and per thing
+**Renders.** `systemView(doc, catalog)` (`loadSystem` refuses a document `checkSystem` refuses): one item per chart (installed or only available), per object, and per thing
 outside any chart. Each object carries the document's two axes, never computed here: **sync** (`synced | out-of-sync |
 unknown`: does what is seen match what is wanted?) and **health** (`healthy | progressing | degraded | missing |
 unknown`: does it work?); an alive or ready proof has health only. Groups: **to do** (`degraded`, `missing` or
