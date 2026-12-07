@@ -3,7 +3,7 @@
 // masked, emphasis, links).
 import { describe, expect, it } from "vitest";
 import {
-  ASKS, PANEL, maskLine, minutesLeftOf, panelMachine, runNeed, signinNeed, subSteps, terminalMark, terminalPieces,
+  ASKS, PANEL, maskLine, minutesLeftOf, panelMachine, runGlance, runNeed, signinNeed, subSteps, terminalMark, terminalPieces,
   type PanelE, type PanelS, type RunS, type SigninS,
 } from "../packages/ui-core/src/index";
 import { trace } from "../packages/ui-core/src/machine";
@@ -72,6 +72,9 @@ describe("panel: what a step needs", () => {
     expect(runNeed(r("plan-error"))).toBe("failed");
     expect(runNeed(r("done"))).toBe("done");
     expect(runNeed(r("proving", { proof: "late" }))).toBe("input");
+    // The run ended, its proof cannot be read here: the person is asked (Check again), the chip does not stay.
+    expect(runNeed(r("proving", { proof: "unverifiable" }))).toBe("input");
+    expect(runNeed(r("proving", { proof: "checking" }))).toBe("running");
   });
   it("a sign-in: waiting for the person is input, checking runs, failed or expired fails", () => {
     const si = (state: SigninS["state"]) => ({ state }) as SigninS;
@@ -100,6 +103,13 @@ describe("panel: a run, briefly", () => {
     expect(subSteps(card, { phase: "nope" }).map(p => p.state)).toEqual(["todo", "todo", "todo"]);
     expect(subSteps({ title: "x" } as PlanCard, { phase: "brew" })).toEqual([]);
     expect(subSteps(undefined, { phase: "brew" })).toEqual([]);
+  });
+  it("a run that ended is no longer working: its glance says so while its proof is read", () => {
+    const run = { id: "r1", executor: "runtime.bind", state: "ok", result: { ok: true } };
+    const going = runGlance({ state: "running", run: { ...run, state: "running" }, plan: { planId: "p", executor: "runtime.bind", card } } as unknown as RunS, 5000);
+    expect(going.ended).toBe(false);
+    const proving = runGlance({ state: "proving", run, percent: 100, proof: "checking", plan: { planId: "p", executor: "runtime.bind", card } } as unknown as RunS, 5000);
+    expect([proving.ended, proving.percent, proving.minutes]).toEqual([true, 100, undefined]);
   });
   it("minutes left: from the time gone and the percentage, never too early", () => {
     expect(minutesLeftOf(60_000, 50)).toBe(1);

@@ -48,6 +48,7 @@ export const en = {
   "agree.agreed": "Started",
   "agree.fill": "Fill in {field} first",
   "agree.fillSome": "Fill in the fields first",
+  "agree.fillField": "Fill in the field first",
   "agree.terminal": "In a Terminal window instead",
   "agree.decline": "Not now",
   "agree.declined": "Not now. It waits here for you.",

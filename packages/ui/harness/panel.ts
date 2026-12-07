@@ -2,7 +2,8 @@
 // <alta-narrator-line> that says each step's hint, from the rail's `alta-panel`), the rail on the right in mode
 // on-demand with "Wake your Daemon", played by the fake client. Nothing talks to a server.
 //   &at=<step>      the step in front (the ones before it are done): base, machine, mind, signin-claude, name…
-//   &run=hold|fail  a run that stays at 42 % (the chip), or ends on a download that could not reach the network
+//   &run=hold|fail|unverifiable  a run that stays at 42 % (the chip), ends on a download that could not reach the
+//                   network, or ends well with a proof that cannot be read here until checked again
 //   &seal=<ms>      how long the seal stays (0: until closed)
 //   &company        the same panel for an interface that is not the game: no guide, the steps of the journey
 import { textOf } from "../../ui-core/src/index";
@@ -33,7 +34,7 @@ export function panelPage(provider: HTMLElement, p: Params) {
   const rail = h("alta-quest-rail", { mode: "on-demand", ...(p.q.has("seal") ? { seal: p.q.get("seal")! } : {}) }) as HTMLElement & {
     quest?: unknown; done?: string[]; answers?: unknown; unlocks?: unknown; client?: unknown; host?: unknown; close(): void;
   };
-  rail.client = questClient({ run: run === "hold" || run === "fail" ? run : undefined });
+  rail.client = questClient({ run: run === "hold" || run === "fail" || run === "unverifiable" ? run : undefined });
   rail.host = LOCAL_MAC;
   rail.done = done;
   rail.answers = answers;
