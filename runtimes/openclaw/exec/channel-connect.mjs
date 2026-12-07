@@ -117,7 +117,7 @@ export default {
       return {
         summary: "Link WhatsApp in a Terminal window",
         title: say("Link WhatsApp", "Relier WhatsApp"),
-        body: say("A Terminal window opens and shows a QR code, for WhatsApp on the phone to scan (Linked devices). Nothing secret passes through the game.",
+        body: say("A Terminal window opens and shows a QR code to scan with WhatsApp on the phone (Linked devices). Nothing secret passes through the game.",
           "Une fenêtre Terminal s'ouvre et affiche un QR code, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Rien de secret ne passe par le jeu."),
         ways: ["tool"], command: shown(COMMANDS.tool.whatsapp),
         items: [{ name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") }],

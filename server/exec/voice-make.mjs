@@ -102,8 +102,8 @@ export default {
       summary: `Make the main agent's voice: ${a.mode}`,
       title: { en: "Make the main agent's voice", fr: "Faire la voix de l'agent principal" },
       body: {
-        en: `The voice engine of this Mac makes ${what.en}, offline. It becomes the main agent's voice. The voice before is archived, never deleted.${a.mode === "clone" ? " Only the owner's own voice is cloned, or one the owner may use. The recording reads the sentence below (up to " + MAX_SECONDS + " s); the recording is deleted once the voice is made." : ""}`,
-        fr: `Le moteur de voix de ce Mac fabrique ${what.fr}, hors ligne. Ce sera la voix de l'agent principal. La voix d'avant est archivée, jamais effacée.${a.mode === "clone" ? " Seule la propre voix du propriétaire se clone, ou une voix qu'il a le droit d'utiliser. L'enregistrement lit la phrase ci-dessous (" + MAX_SECONDS + " s au plus) ; l'enregistrement est effacé une fois la voix faite." : ""}`,
+        en: `The voice engine of this Mac makes ${what.en}, offline. It becomes the main agent's voice. The voice before is archived, never deleted.${a.mode === "clone" ? " Only the owner's own voice, or one the owner has the right to use, may be cloned. The recording is the sentence below, read aloud (up to " + MAX_SECONDS + " s); the recording is deleted once the voice is made." : ""}`,
+        fr: `Le moteur de voix de ce Mac fabrique ${what.fr}, hors ligne. Ce sera la voix de l'agent principal. La voix d'avant est archivée, jamais effacée.${a.mode === "clone" ? " Seule la voix du propriétaire, ou une voix qu'il a le droit d'utiliser, peut être clonée. L'enregistrement est la phrase ci-dessous, lue à voix haute (" + MAX_SECONDS + " s au plus) ; l'enregistrement est effacé une fois la voix faite." : ""}`,
       },
       command: shown(a, lang),
       writes: ["~/.local/share/alta/voice/voice.json", "~/.local/share/alta/voice/reference.wav"],
@@ -112,8 +112,8 @@ export default {
       ...(noModel ? { blocked: a.mode === "design"
         ? { en: "The design model is not installed yet (about 3 GB): it comes with the voice workflow's installer (--with-design).",
           fr: "Le modèle de description n'est pas encore installé (environ 3 Go) : il vient avec l'installeur du module de voix (--with-design)." }
-        : { en: "The voice models are not installed yet: they come with the voice workflow, installed again.",
-          fr: "Les modèles de voix ne sont pas encore installés : ils viennent avec le module de voix, réinstallé." } } : {}),
+        : { en: "The voice models are not installed yet: reinstalling the voice workflow brings them.",
+          fr: "Les modèles de voix ne sont pas encore installés : réinstaller le module de voix les apporte." } } : {}),
     };
   },
 

@@ -37,7 +37,7 @@ export default {
       command: "local-voice say <line> <file.wav>",
       writes: [],
       ...(probe && !probe.tool ? { blocked: { en: "The voice workflow is not installed on this Mac yet.", fr: "Le module de voix n'est pas encore installé sur ce Mac." } }
-        : probe && !probe.voice ? { blocked: { en: "There is no voice yet: needs one made first.", fr: "Il n'y a pas encore de voix : demande d'abord une voix faite." } } : {}),
+        : probe && !probe.voice ? { blocked: { en: "There is no voice yet: one has to be made first.", fr: "Il n'y a pas encore de voix : il faut d'abord en faire une." } } : {}),
     };
   },
   async run(a, { signal, log }) {

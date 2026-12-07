@@ -207,7 +207,7 @@ const make = id => {
       };
       if (!probe?.found) {
         return { ...card, body: { en: `It installs ${w.what.en}.`, fr: `Elle installe ${w.what.fr}.` },
-          blocked: { en: "The Alta install engine is not on this machine yet: needs the machine prepared first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : demande d'abord la machine préparée." } };
+          blocked: { en: "The Alta install engine is not on this machine yet: the machine has to be prepared first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : la machine doit d'abord être préparée." } };
       }
       if (mode === "check") {
         return { ...card, body: { en: `Checks, without changing anything, that the part ${a.part} is in place: ${w.what.en}.`, fr: `Vérifie, sans rien changer, que la partie ${a.part} est en place : ${w.what.fr}.` } };

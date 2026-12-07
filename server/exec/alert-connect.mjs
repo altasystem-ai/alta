@@ -77,9 +77,9 @@ export const FORMS = {
     channel: "telegram-bot",
     read: () => ({ group: telegramGroup(), token: secretKept(TELEGRAM_TOKEN) }),
     blocked: r => !r.group
-      ? t("The Telegram group is not known yet: needs the agents brought in with Telegram first.", "Le groupe Telegram n'est pas encore connu : demande d'abord les agents venus avec Telegram.")
+      ? t("The Telegram group is not known yet: the agents have to come in with Telegram first.", "Le groupe Telegram n'est pas encore connu : les agents doivent d'abord venir avec Telegram.")
       : !r.token
-        ? t("Alta does not keep the bot's token yet: needs the Telegram bot connected first, with its token pasted in the game.", "Alta ne garde pas encore le jeton du bot : demande d'abord le bot Telegram branché, avec son jeton collé dans le jeu.")
+        ? t("Alta does not keep the bot's token yet: the Telegram bot has to be connected first, with its token pasted in the game.", "Alta ne garde pas encore le jeton du bot : le bot Telegram doit d'abord être branché, avec son jeton collé dans le jeu.")
         : null,
     conf: r => r.group ? { channel: "telegram-bot", "telegram-bot": { chat_id: r.group, token_source: tokenRef(TELEGRAM_TOKEN) } } : null,
     title: t("Alerts on Telegram, even when the agents are stopped", "Les alertes sur Telegram, même quand les agents sont arrêtés"),

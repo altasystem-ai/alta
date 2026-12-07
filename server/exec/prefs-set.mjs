@@ -43,7 +43,7 @@ export default {
       reversible: true,
       undo: { how: "auto", command: `alta-prefs unset ${a.tool}.${a.key}`, text: t("Puts the tool's default back.", "Remet la valeur par défaut de l'outil.") },
     };
-    if (!probe?.installed) card.blocked = t("Alta's preferences command is not on this machine yet: needs the agents brought in first.", "La commande des préférences d'Alta n'est pas encore sur cette machine : demande d'abord les agents venus.");
+    if (!probe?.installed) card.blocked = t("Alta's preferences command is not on this machine yet: the agents have to come in first.", "La commande des préférences d'Alta n'est pas encore sur cette machine : les agents doivent d'abord venir.");
     else if (!probe.known) card.blocked = t(`This version of Alta has no preference ${a.tool}.${a.key}.`, `Cette version d'Alta n'a pas de préférence ${a.tool}.${a.key}.`);
     return card;
   },

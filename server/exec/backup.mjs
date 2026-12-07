@@ -132,7 +132,7 @@ const make = id => ({
   },
   plan(a, probe) {
     const card = CARDS[id](a);
-    if (!probe.installed) card.blocked = t("The backup module is not on this machine yet: needs the agents brought in first.", "Le module de sauvegarde n'est pas encore sur cette machine : demande d'abord les agents venus.");
+    if (!probe.installed) card.blocked = t("The backup module is not on this machine yet: the agents have to come in first.", "Le module de sauvegarde n'est pas encore sur cette machine : les agents doivent d'abord venir.");
     else if (id === "backup.init" && a.connector === "r2" && !probe.override && a.endpoint) {
       Object.assign(card, {
         ways: ["page"], secret: { input: "key_id", inputs: ["key_id", "key"], via: "stdin" },
@@ -142,7 +142,7 @@ const make = id => ({
           "Les deux clés du jeton R2 se collent ici (Access Key ID, puis Secret Access Key). Elles vont de cette page au serveur du propriétaire, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Le jeu ne les affiche pas, ne les note pas et ne les garde pas."),
       });
     }
-    else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): they come first, or a backup to a disk instead.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : ils passent d'abord, ou une sauvegarde sur un disque à la place.");
+    else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): they have to be set first, or the backup goes to a disk instead.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : ils doivent d'abord être posés, ou la sauvegarde va sur un disque à la place.");
     else if (id === "backup.init" && a.connector === "local-disk" && probe.override) card.note = t("This Mac already says which disk to use: that choice is kept.", "Ce Mac dit déjà quel disque utiliser : ce choix est gardé.");
     return card;
   },

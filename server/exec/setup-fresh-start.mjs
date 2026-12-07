@@ -178,7 +178,7 @@ export default {
     if (!probe?.found) {
       return { summary: "Set the previous install aside", title: t("Start clean", "Repartir de zéro"),
         body: t("It sets a previous OpenClaw and Alta install aside, into a backup folder.", "Elle met une installation précédente d'OpenClaw et d'Alta de côté, dans un dossier de sauvegarde."),
-        blocked: t("The Alta install engine is not on this machine yet: needs the machine prepared first.", "Le moteur d'installation d'Alta n'est pas encore sur cette machine : demande d'abord la machine préparée.") };
+        blocked: t("The Alta install engine is not on this machine yet: the machine has to be prepared first.", "Le moteur d'installation d'Alta n'est pas encore sur cette machine : la machine doit d'abord être préparée.") };
     }
     // The engine's plan: read only by its contract (launchctl list, file sizes, pg_isready, two SELECTs).
     return cardOf(await engine("plan", { timeoutMs: PLAN_TIMEOUT_MS }));

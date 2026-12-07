@@ -86,8 +86,8 @@ export default {
       summary: "Record a voice, transcribe it on this machine, show what was heard",
       title: { en: "Record and transcribe", fr: "Enregistrer et transcrire" },
       body: {
-        en: `Up to ${MAX_SECONDS} seconds are recorded below, before the agreement. The voice is transcribed on this machine; nothing is sent elsewhere. The recording is deleted right after, and what was heard is shown once, never kept.`,
-        fr: `Jusqu'à ${MAX_SECONDS} secondes s'enregistrent ci-dessous, avant l'accord. La voix est transcrite sur cette machine ; rien ne part ailleurs. L'enregistrement est effacé juste après, et ce qui a été entendu est montré une fois, jamais gardé.`,
+        en: `A recording of up to ${MAX_SECONDS} seconds is made below, before agreeing. The voice is transcribed on this machine; nothing is sent elsewhere. The recording is deleted right after, and what was heard is shown once, never kept.`,
+        fr: `Un enregistrement de ${MAX_SECONDS} secondes au plus se fait ci-dessous, avant l'accord. La voix est transcrite sur cette machine ; rien ne part ailleurs. L'enregistrement est effacé juste après, et ce qui a été entendu est montré une fois, jamais gardé.`,
       },
       command,
       writes: [],
@@ -95,8 +95,8 @@ export default {
       ...(way ? {} : {
         blocked: probe?.cloud?.length && runtime()
           ? runtime().leaves(probe.cloud)
-          : { en: "Nothing on this machine can transcribe a recording yet: needs whisper.cpp and its model, from Alta's installer, first.",
-            fr: "Rien sur cette machine ne sait encore transcrire un enregistrement : demande d'abord whisper.cpp et son modèle, par l'installeur d'Alta." },
+          : { en: "Nothing on this machine can transcribe a recording yet: whisper.cpp and its model come first, from Alta's installer.",
+            fr: "Rien sur cette machine ne sait encore transcrire un enregistrement : whisper.cpp et son modèle doivent d'abord venir, par l'installeur d'Alta." },
       }),
     };
   },

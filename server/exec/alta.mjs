@@ -205,7 +205,7 @@ export const NEEDS = {
   default_model: { arg: "default_model", input: { id: "default-model", kind: "text", max: 120, pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", label: t("Model of the agents (provider/model)", "Modèle des agents (fournisseur/modèle)") } },
   telegram: { arg: "telegram", input: { id: "telegram", kind: "text", max: 24, pattern: "^(-100[0-9]{5,20}|skip)$",
     label: t("Telegram group id (-100…), or skip", "Identifiant du groupe Telegram (-100…), ou skip"),
-    hint: t("A group with topics turned on, where the bot is an admin. skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. skip continue sans Telegram.") } },
+    hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram.") } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
@@ -220,11 +220,11 @@ export const NEEDS = {
     label: t("OpenAI (or Voyage) key for the cloud embeddings", "Clé OpenAI (ou Voyage) pour les embeddings dans le cloud"),
     hint: t("Kept in the brain's own key file on this machine (readable by the owner only). With local embeddings (Ollama) instead, nothing leaves this machine.", "Gardée dans le fichier de clés du cerveau sur cette machine (lisible par le propriétaire seul). Avec les embeddings locaux (Ollama), rien ne quitte cette machine.") } },
   docker: { human: "approve", text: t("Docker Desktop must be installed and running (only for the optional data add-on).", "Docker Desktop doit être installé et lancé (seulement pour le module de données optionnel).") },
-  postgres: { retry: true, text: t("Postgres could not be installed yet: another try in a moment.", "Postgres n'a pas encore pu être installé : nouvel essai dans un instant.") },
-  gbrain_postgres: { retry: true, text: t("The brain is not on Postgres yet: another try once the memory part is done.", "Le cerveau n'est pas encore sur Postgres : nouvel essai une fois la partie mémoire faite.") },
-  gbrain_doctor: { retry: true, text: t("The brain's health check found something to fix: another try after it.", "Le bilan du cerveau a trouvé quelque chose à réparer : nouvel essai après.") },
-  gbrain_repo: { retry: true, text: t("The brain has no folder to follow yet: another try in a moment.", "Le cerveau n'a pas encore de dossier à suivre : nouvel essai dans un instant.") },
-  wait_lock: { retry: true, text: t("Another install is running: another try once it ends.", "Une autre installation tourne : nouvel essai une fois qu'elle a fini.") },
+  postgres: { retry: true, text: t("Postgres could not be installed yet: retrying in a moment.", "Postgres n'a pas encore pu être installé : nouvel essai dans un instant.") },
+  gbrain_postgres: { retry: true, text: t("The brain is not on Postgres yet: retrying once the memory part is done.", "Le cerveau n'est pas encore sur Postgres : nouvel essai une fois la partie mémoire faite.") },
+  gbrain_doctor: { retry: true, text: t("The brain's health check found something to fix: retrying after the fix.", "Le bilan du cerveau a trouvé quelque chose à réparer : nouvel essai après la réparation.") },
+  gbrain_repo: { retry: true, text: t("The brain has no folder to follow yet: retrying in a moment.", "Le cerveau n'a pas encore de dossier à suivre : nouvel essai dans un instant.") },
+  wait_lock: { retry: true, text: t("Another install is running: retrying once it ends.", "Une autre installation tourne : nouvel essai une fois qu'elle a fini.") },
   confirm_apply: { retry: true, text: t("The card asks for agreement first.", "La carte demande d'abord un accord.") },
 };
 

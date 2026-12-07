@@ -53,11 +53,11 @@ function words(flow, t) {
   const L = t.label, P = t.product;
   return {
     "link-code": t2(
-      `${P} gives a sign-in link. It shows here: it opens in the browser, the sign-in uses the owner's own account, then the code the page gives is pasted here. The code goes from this page to the owner's own server, then straight to ${P}: never saved, never logged.`,
-      `${P} donne un lien de connexion. Il s'affiche ici : il s'ouvre dans le navigateur, la connexion se fait avec le compte du propriétaire, puis le code que donne la page se colle ici. Le code va de cette page au serveur du propriétaire, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
+      `${P} gives a sign-in link. The link shows here and opens in the browser; after the sign-in with the owner's own account, the page gives a code that is pasted here. The code goes from this page to the owner's own server, then straight to ${P}: never saved, never logged.`,
+      `${P} donne un lien de connexion. Le lien s'affiche ici et s'ouvre dans le navigateur ; après la connexion avec le compte du propriétaire, la page donne un code qui se colle ici. Le code va de cette page au serveur du propriétaire, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
     "device-code": t2(
-      `${P} gives a sign-in link and a short code. Both show here: the link opens in the browser, the sign-in to ${L.en} happens there and the code is typed there. ${P} sees it by itself.`,
-      `${P} donne un lien de connexion et un code court. Les deux s'affichent ici : le lien s'ouvre dans le navigateur, la connexion à ${L.fr} se fait là et le code s'y tape. ${P} le voit tout seul.`),
+      `${P} gives a sign-in link and a short code. Both show here: the link opens in the browser, where the sign-in to ${L.en} asks for the code. ${P} sees it by itself.`,
+      `${P} donne un lien de connexion et un code court. Les deux s'affichent ici : le lien s'ouvre dans le navigateur, où la connexion à ${L.fr} demande le code. ${P} le voit tout seul.`),
     "email-link": t2(
       `${P} sends an e-mail. Its link opens in the browser to confirm: ${P} sees it by itself.`,
       `${P} envoie un e-mail. Son lien s'ouvre dans le navigateur pour confirmer : ${P} le voit tout seul.`),

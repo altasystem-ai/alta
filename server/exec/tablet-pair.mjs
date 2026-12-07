@@ -46,7 +46,7 @@ export default {
       command: "rmapi ls /",
       writes: ["rmapi's own pairing on this Mac"],
       reversible: true,
-      undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("This Mac comes off the devices at my.remarkable.com.", "Ce Mac se retire des appareils sur my.remarkable.com.") },
+      undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("This Mac is removed from the devices at my.remarkable.com.", "Ce Mac se retire des appareils sur my.remarkable.com.") },
       open: "https://my.remarkable.com/device/desktop/connect",
     };
     if (probe.paired) card.already = t("This Mac is already paired: nothing will change.", "Ce Mac est déjà appairé : rien ne changera.");

@@ -39,7 +39,7 @@ export default {
       undo: { how: "none", text: t("The pages stay in the brain; gbrain can delete them one by one.", "Les pages restent dans le cerveau ; gbrain peut les supprimer une à une.") },
     };
     if (!probe.vault) card.note = t("This folder has no .obsidian inside: it is imported as plain notes.", "Ce dossier n'a pas de .obsidian dedans : il est importé comme de simples notes.");
-    if (!probe.installed) card.blocked = t("The brain is not on this machine yet: needs the memory built first.", "Le cerveau n'est pas encore sur cette machine : demande d'abord la mémoire construite.");
+    if (!probe.installed) card.blocked = t("The brain is not on this machine yet: the memory has to be built first.", "Le cerveau n'est pas encore sur cette machine : la mémoire doit d'abord être construite.");
     return card;
   },
   async run(a, { signal, log }) {
