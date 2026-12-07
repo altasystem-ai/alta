@@ -12,6 +12,11 @@ owner = "example"
 # person | company
 kind = "person"
 
+# This machine's name (alta-runtime §3.1): a lower-case letter, then up to 31 lower-case letters, digits or dashes;
+# never "local". alta-bootstrap (O4) writes `m-` and six random letters or digits once; rename it freely, it is never
+# rewritten. Never a serial number or a user name.
+target = "m-4f9q2z"
+
 # The owner's OS repo (runtime checkout, never a worktree). ~ is expanded.
 os_repo = "~/alta_system/example-system/example-operating-system"
 

@@ -224,7 +224,11 @@ as before.
 ### 3.1 Targets
 
 A chart never says where it runs. A **target** is a machine a release is installed on, named by an id (`^[a-z][a-z0-9-]{0,31}$`);
-`local` is this machine, and today the only one. The format is written so that one release can later span several
+`local` is this machine, and today the only one. This machine's own name, the one a document about it carries, is
+`target = "…"` in `~/.config/alta/system.toml`: the installer writes `m-` and six random lower-case letters or digits
+once, on the owner's machine and in a hosted world alike; the owner may rename it, the installer never rewrites it. It
+is never a serial number, a user name or `local`, which stays the word for "this machine" in a verb's context
+(`server/lib/target.mjs`). The format is written so that one release can later span several
 targets (a cluster), with no change to a chart:
 
 - Every verb gets its target in its context (`ctx.target`, never in the JSON input, beside the run's signal,
