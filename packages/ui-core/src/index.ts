@@ -36,6 +36,15 @@ export {
   subSteps, terminalMark, terminalPieces,
 } from "./flows/panel";
 export type { RunGlance, PanelE, PanelNeed, PanelS, PanelState, PanelView, PanelX, SubStep, SubStepState, TerminalMark } from "./flows/panel";
+// The System view (provisional: alta.system/1 is a proposal, not in the standard yet).
+export {
+  SYSTEM_FORMAT, SYSTEM_GROUPS, SYSTEM_KINDS, SYSTEM_TABS, SYSTEM_TODO_STATES, SYSTEM_WORDS, itemOf, loadSystem, objectWord, systemView, tabCounts,
+  tabGroups, tabItems,
+} from "./flows/system";
+export type {
+  CatalogChart, OnOff, SystemAction, SystemDoc, SystemGroup, SystemGroupView, SystemItem, SystemKind, SystemObjectDoc, SystemRelease, SystemSource,
+  SystemTab, SystemTodo, SystemView, SystemWord,
+} from "./flows/system";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.
