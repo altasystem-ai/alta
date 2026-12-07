@@ -143,6 +143,10 @@ export const fr: Record<StringKey, string> = {
   "reason.JobFailed": "Le travail en arrière-plan a échoué.",
   "reason.EngineSilent": "Le moteur d'installation n'a pas répondu.",
   "reason.Draft": "C'est un brouillon.",
+  "reason.NeedUnmet": "Aucun esprit ni canal disponible ici ne convient à ce qu'il demande.",
+  "reason.RuntimeMissing": "Aucun runtime capable de le faire tourner n'est installé ici.",
+  "reason.RuntimeLacks": "Le runtime ne sait pas faire une chose dont il a besoin.",
+  "reason.RuntimeDegraded": "Installé sans une partie que le runtime ne sait pas porter.",
 
   "secret.label": "Secret",
   "secret.required": "Il faut le remplir.",

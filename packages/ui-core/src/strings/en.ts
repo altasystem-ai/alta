@@ -150,6 +150,10 @@ export const en = {
   "reason.JobFailed": "The work in the background failed.",
   "reason.EngineSilent": "The install engine did not answer.",
   "reason.Draft": "This is a draft.",
+  "reason.NeedUnmet": "No mind or channel available here fits what it needs.",
+  "reason.RuntimeMissing": "No runtime that can run it is installed here.",
+  "reason.RuntimeLacks": "The runtime cannot do something it needs.",
+  "reason.RuntimeDegraded": "Installed without a part the runtime cannot carry.",
 
   // secret field
   "secret.label": "Secret",
