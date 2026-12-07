@@ -51,7 +51,8 @@ describe("every value has words", () => {
     expect([statusWord("sync", "out-of-sync", "fr"), statusWord("sync", "unknown", "en")]).toEqual([copyFr["system.sync.out-of-sync"], copyEn["system.sync.unknown"]]);
   });
   it("a reason the standard adds after this library: its words once it has them, never a key or the id", () => {
-    expect(systemReasonWords("Unreadable" as never, "en")).toBe(copyEn["system.reason.Unreadable" as keyof typeof copyEn] ?? "");
+    expect(systemReasonWords("Unreadable", "fr")).toBe(conditionsFr["condition.reason.Unreadable"]);
+    expect(systemReasonWords("SomethingNew" as never, "en")).toBe("");
     expect(systemReasonWords("NeedUnmet", "fr")).toBe(conditionsFr["condition.reason.NeedUnmet"]);
   });
   it("the alert channel in the standard's words, each status, the provider's name", () => {

@@ -207,14 +207,17 @@ test("the alert channel: a line above the list when there is none or it cannot b
   await expect(alert).toHaveText(/^Pas de canal d'alerte : /);
 });
 
-test("a reason the standard adds after this library: never blank or raw, its message shown", async ({ page }) => {
+test("Unreadable: its words and since when, never the runtime's message; a reason newer than the library: never raw", async ({ page }) => {
   await open(page, "&tab=automation");
   const plan = K("core-agents", "automation", "guardian-night-plan");
-  await change(page, plan, { health: "unknown", reason: "Unreadable", message: "the state file has been unreadable since 09:00", since: "2026-12-08T09:00:00Z" });
+  await change(page, plan, { health: "unknown", reason: "Unreadable", message: "state file unreadable", since: "2026-12-08T09:00:00Z" });
   await row(page, plan).click();
-  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("the state file has been unreadable since 09:00");
-  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText("Unreadable");
-  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText("system.reason");
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its check has not been readable for more than a day.");
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText("state file unreadable");
+  await change(page, plan, { reason: "SomethingNew" });
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveCount(0);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText(/SomethingNew|reason\./);
   await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
 });
 

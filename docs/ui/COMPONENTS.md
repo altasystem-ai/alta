@@ -659,8 +659,7 @@ its role, then "from <chart>"), and its states in words, sync then health ("As w
 Missing", "Not read" once when both axes are `unknown`). The words of a status and of every reason are the standard's
 (`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json` and `conditions.json`,
 the same as the game's and the command line's: `statusWord`, `systemReasonWords`); a reason the standard adds after
-this library (`Unreadable`…) says the standard's words once it has them, never its id, and the runtime's message is
-shown beside it. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
+this library says the standard's words once it has them, never its id; the runtime's `message` is never shown. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
 the document was computed (part `read`: "Read <date>"), with "demo" for the demo's and "out of date" past
 `SYSTEM_STALE_MINUTES` (15: three rounds of the guard), `data-flag="demo | stale"`: an old document is never shown as
 fresh. Then the alert channel (the document's `alert`, `alertWords` of the standard, `alertText`): nothing while it is
