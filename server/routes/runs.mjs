@@ -12,6 +12,7 @@ import { readBody, send } from "../http.mjs";
 import { quests } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
+import { partTag } from "../charts/conditions.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
 
 // A refusal goes to the server's log too (its code and problems, never a value typed in the page): a card that only
@@ -27,14 +28,14 @@ const reply = async (res, fn, what = "") => {
 const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
 
-/** The step `step` of the quest `quest` in this server's game (never a step sent by the page). */
+/** The step `step` of the quest `quest` in this server's game (never a step sent by the page), with its quest. */
 async function findStep(quest, step) {
   if (typeof quest !== "string" || !ID.test(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
   // The quests only: a plan never waits for the checks of the whole game (GET /api/game runs them).
   const { g } = await quests();
   for (const b of g?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === quest) {
     const s = (q.steps ?? []).find(x => x.id === step);
-    if (s) return s;
+    if (s) return { quest: q, step: s };
   }
   throw fail(404, "unknown step");
 }
@@ -43,8 +44,9 @@ async function findStep(quest, step) {
 async function target(b) {
   if (b?.secrets !== undefined) throw fail(400, "secret-in-args", { problems: ["a secret goes with the agreement, never in a plan"] });
   if (b?.quest !== undefined || b?.step !== undefined) {
-    const step = await findStep(b.quest, b.step);
-    return { step, values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+    const { quest, step } = await findStep(b.quest, b.step);
+    // A part step of a chart's install: its run writes the part's condition (server/charts/conditions.mjs).
+    return { step, tag: partTag(quest, step), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
   }
   return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
 }
@@ -54,7 +56,7 @@ export default [
   {
     method: "POST", path: "/api/runs/plan", handler: (req, res) => reply(res, async () => {
       const t = await target(await readBody(req, 32 * 1024));
-      return t.step ? engine.planStep(t.step, t.values, t.answers) : engine.plan(t.executor, t.args);
+      return t.step ? engine.planStep(t.step, t.values, t.answers, { tag: t.tag }) : engine.plan(t.executor, t.args);
     }, "plan"),
   },
   {

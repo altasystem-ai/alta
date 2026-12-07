@@ -32,11 +32,11 @@ Until the runtime answers `observe`, agents, automations and skills are `sync: u
 their health from the alive proofs that name them; one that no alive proof names is `unknown` (`NotObserved`) until
 observed: never `healthy` without a proof. A connection takes its health from its provider's alive proof, which its
 chart carries or the installed system chart (kind `system`) does.
-While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per step of
-the chart's install quest: `part-<id>`, `need-<id>`, …) give health by the table of section 2: a part that is not
+While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per part,
+`part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
 `Ready` is listed as a `part/<id>` proof (its sync `unknown` until its `check` is read) and gives its health and
 reason to what it creates (the agent of `agent.create`, the main agent of `agent.render-main`, the automation of
-`automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part or of its need step, an
+`automation.enable`, the skill of `skill.install`, the connection of its `runtime.bind` part, an
 alive proof that names the part); a `Ready` part changes nothing.
 With `--demo`, the route serves the demo document `content/demo/system.demo.json` (the demo world's charts), its
 `at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
@@ -237,7 +237,7 @@ Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; 
 | the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
 | an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person` |
 | a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
-| the install is not finished: a step of the release record's `conditions` (alta-chart §14, keyed by step id) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that step | the condition's reason, else `ValueMissing`, `NeedUnmet`, `SigninMissing`, `PartFirst` or `ProofFails` by the kind of step | as above for a part, else `person` |
+| the install is not finished: a part's condition in the release record (alta-chart §14, `part-<id>`, written by the run engine) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that `part-<id>` | the condition's reason, else `PartFirst` | as above for a part |
 | a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
 
 - A step the chart's install quest does not have is never a todo. An `alive` proof that names no `part` and is not a
