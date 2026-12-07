@@ -55,6 +55,8 @@ sys.dont_write_bytecode = True
 import re  # noqa: E402
 import alta_chart  # noqa: E402  the core agents' team chart (agents/chart.json of the Engine's repo)
 import alta_agent_repo  # noqa: E402  an owner agent repo: chart.json, kind agent
+import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (runtime_home: the server tells, else the manifest)
+RT.select_profile()   # the runtime's program, when this runs it, uses the same install
 import alta_owner  # noqa: E402  owner OS repo + owner slug: env, then ~/.config/alta/system.toml, then this checkout
 VIEWS_DIR = os.path.join(SELF_REPO, "views", "galaxy")
 OUT_DIR = os.environ.get("ALTA_MAP_HOME") or os.path.join(HOME, ".local", "share", "galaxy")
@@ -488,7 +490,7 @@ def collect_core(si, views_doc, vp, agents, templates):
         h = holders.get(fn) or {}
         inst = next((a for a in agents if a.get("id") == aid and a.get("src")), None)
         tpl = templates.get(aid)
-        ws = os.path.join(HOME, ".openclaw", "workspace-" + aid)
+        ws = RT.runtime_path("workspace-" + aid)
         holder = str(h.get("holder") or "")
         row = {"id": aid, "display_name": name, "element": element, "function": fn,
                "src": {"file": "architect/rules-registry.md", "key": "R-050"},
@@ -649,7 +651,7 @@ LIVE_JOBS_MAX_PAGES = 50
 def openclaw_bin():
     if os.environ.get("ALTA_OPENCLAW_BIN"):
         return os.environ["ALTA_OPENCLAW_BIN"]
-    extra = [os.path.join(HOME, ".openclaw", "bin"), os.path.join(HOME, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+    extra = [*RT.runtime_bins(), os.path.join(HOME, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
     return shutil.which("openclaw", path=":".join(extra + [os.environ.get("PATH", "")]))
 
 
@@ -816,8 +818,8 @@ ORPHAN_HOLD = ("archived",)                 # a module in one of these states no
 
 
 def openclaw_agent_ids():
-    """Agent ids the OpenClaw config declares (~/.openclaw/openclaw.json, agents.entries or agents.list), ids only."""
-    p = os.environ.get("ALTA_OPENCLAW_CONFIG") or os.path.join(HOME, ".openclaw", "openclaw.json")
+    """Agent ids the OpenClaw config declares (<runtime home>/openclaw.json, agents.entries or agents.list), ids only."""
+    p = os.environ.get("ALTA_OPENCLAW_CONFIG") or RT.runtime_path("openclaw.json")
     try:
         with open(p, encoding="utf-8") as f:
             a = (json.load(f) or {}).get("agents") or {}
@@ -1399,7 +1401,7 @@ def identity_md_name(text):
 
 
 def openclaw_config():
-    p = os.environ.get("ALTA_OPENCLAW_CONFIG") or os.path.join(HOME, ".openclaw", "openclaw.json")
+    p = os.environ.get("ALTA_OPENCLAW_CONFIG") or RT.runtime_path("openclaw.json")
     try:
         with open(p, encoding="utf-8") as f:
             c = json.load(f)
@@ -1430,7 +1432,7 @@ def config_main_name(cfg):
 
 def daemon_name():
     """The main agent's name and where it was read: IDENTITY.md's Name field, else OpenClaw's config; (None, None)."""
-    p = os.path.join(HOME, ".openclaw", "workspace", "IDENTITY.md")
+    p = RT.runtime_path("workspace", "IDENTITY.md")
     try:
         with open(p, encoding="utf-8") as f:
             n = identity_md_name(f.read())
@@ -1451,7 +1453,7 @@ def main_agent_name():
 def collect_daemon():
     """The main agent (OpenClaw's `main`, the Daemon): its workspace folder (measured), its name (IDENTITY.md or
     OpenClaw's config) and whether the config declares it. Read only; nothing else of the config is kept."""
-    ws = os.path.join(HOME, ".openclaw", "workspace")
+    ws = RT.runtime_path("workspace")
     cfg, cp = openclaw_config()
     name, name_src = daemon_name()
     row = {"id": "main", "name": name, "name_src": name_src,

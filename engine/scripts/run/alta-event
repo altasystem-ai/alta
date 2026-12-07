@@ -42,7 +42,8 @@ Last output line: `OK ...` or `FAIL <reason>`. Exit 0 on OK, 1 on FAIL, 2 on usa
 Environment (tests): ALTA_EVENTS_DIR (journal dir), ALTA_EVENTS_TYPES, ALTA_EVENTS_OVERLAY, ALTA_EVENTS_MANIFEST,
 ALTA_EVENTS_SINK (file: route commands are written there as JSON instead of run), ALTA_EVENTS_OPENCLAW_BIN,
 ALTA_OWNER, ALTA_SYSTEM_TOML; hooks step: ALTA_EVENTS_GATEWAY_CONFIG (else OPENCLAW_CONFIG_PATH, else
-$OPENCLAW_STATE_DIR or ~/.openclaw /openclaw.json), ALTA_EVENTS_GATEWAY_ENV (else <state dir>/.env),
+<runtime home>/openclaw.json, the home from lib/alta_runtime: ALTA_RUNTIME_HOME, else the manifest), ALTA_EVENTS_GATEWAY_ENV
+(else <runtime home>/.env),
 ALTA_EVENTS_HOOK_SIDECAR_ENV (tests: JSON env overrides written into the sidecar).
 """
 import argparse
@@ -882,7 +883,7 @@ def cmd_route_set(a):
 # ---------------------------------------------------------------- opt-in Gateway hooks step
 # OFF unless the owner runs `hooks-setup --apply`. Dry run by default. Never creates, reads or prints a token: the
 # config only references an environment variable by name (hooks.token = "${NAME}"), which the owner fills in
-# ~/.openclaw/.env. Never restarts the Gateway (it hot-reloads `hooks`; a new .env variable needs the owner's
+# the runtime's .env (<runtime home>/.env). Never restarts the Gateway (it hot-reloads `hooks`; a new .env variable needs the owner's
 # restart). Docs: <openclaw>/docs/automation/cron-jobs/webhooks.md, docs/gateway/config-hooks.md.
 
 HOOK_MAPPING_ID = "alta-events"
@@ -894,8 +895,19 @@ TOKEN_REF_RE = re.compile(r"^\$\{([A-Z][A-Z0-9_]{2,63})\}$")
 DEFAULT_TOKEN_ENV = "ALTA_HOOKS_TOKEN"
 
 
+def _rt():
+    sys.path.insert(0, os.path.join(ROOT, "lib"))
+    try:
+        import alta_runtime  # noqa: PLC0415
+        return alta_runtime
+    finally:
+        if sys.path and sys.path[0] == os.path.join(ROOT, "lib"):
+            sys.path.pop(0)
+
+
 def gateway_state_dir():
-    return os.environ.get("OPENCLAW_STATE_DIR") or os.path.join(HOME, ".openclaw")
+    """The runtime's home (alta-runtime §2.3), from the one helper lib/alta_runtime.runtime_home."""
+    return _rt().runtime_home()
 
 
 def gateway_config_path():
@@ -1001,11 +1013,12 @@ def sidecar_doc():
     """Paths only (the ~/.local/bin link when present, so the transform follows the runtime checkout)."""
     me = os.path.join(HOME, ".local", "bin", "alta-event")
     doc = {"bin": me if os.path.exists(me) else os.path.realpath(__file__)}
-    # Stable install paths first: an agent session's PATH can carry a per-session shim (~/.openclaw/tmp/...).
-    stable = [p for p in (os.path.join(gateway_state_dir(), "bin", "openclaw"), "/opt/homebrew/bin/openclaw",
+    # Stable install paths first: an agent session's PATH can carry a per-session shim (<workspace>/.openclaw/tmp/...).
+    stable = [p for p in (*(os.path.join(b, "openclaw") for b in _rt().runtime_bins()), "/opt/homebrew/bin/openclaw",
                           "/usr/local/bin/openclaw", os.path.join(HOME, ".local", "bin", "openclaw"))
               if os.access(p, os.X_OK)]
     oc = stable[0] if stable else shutil.which("openclaw")
+    # (OpenClaw's own folder inside a workspace, <workspace>/.openclaw/tmp: not the runtime's home.)
     if oc and "/.openclaw/tmp/" not in oc:
         doc["openclaw"] = os.path.abspath(oc)
     if os.environ.get("ALTA_EVENTS_HOOK_SIDECAR_ENV"):  # tests only: JSON of ALTA_EVENTS_* overrides for the child
@@ -1343,6 +1356,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def main(argv):
+    _rt().select_profile()   # the runtime's program, when this runs it, uses the same install
     p = Parser(prog="alta-event", description=__doc__.split("\n\n")[0],
                formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd")

@@ -379,7 +379,7 @@ class TestHooksSetup(Base):
             f.write(f"ALTA_HOOKS_TOKEN={self.SENTINEL}\n")
         os.chmod(self.dotenv, 0o600)
         self.env.update(ALTA_EVENTS_GATEWAY_CONFIG=self.cfg, ALTA_EVENTS_GATEWAY_ENV=self.dotenv,
-                        OPENCLAW_STATE_DIR=self.gw)
+                        ALTA_RUNTIME_HOME=self.gw)
 
     def write_cfg(self, doc, raw=None):
         with open(self.cfg, "w") as f:
