@@ -33,6 +33,7 @@ export const TABLE = [
   { file: "repairs.mjs", paths: ["/api/repairs"], lot: "C" },          // the owner's standing grants; the guard runs them with --allow-repair
   { file: "market.mjs", paths: ["/api/market"], lot: "C" },            // the repositories added: cached indexes, pulled charts; read only
   { file: "telemetry.mjs", paths: ["/api/telemetry"], lot: "D10" },     // the owner's telemetry answer: off until answered
+  { file: "system.mjs", paths: ["/api/system"], lot: "C" },            // this machine's alta.system/1 document; read only
 ];
 
 async function load(entry, ctx) {

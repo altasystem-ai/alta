@@ -1,0 +1,91 @@
+// GET /api/system (RFC 0004 §4, lot 1e): this machine's alta.system/1 document, read only, behind the token; 404 while
+// the machine has no name or no document is written for it; a file that fails checkSystem is never served. An install
+// through /api/charts writes the document again at once (from the guard's last state), with no guard round.
+// A temporary home, the fakes, the sandbox; nothing runs on this machine.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
+import { checkSystem } from "../core/system/document";
+
+const FIXTURE = join(ROOT, "examples", "charts-repo", "charts", "night-reading");
+const H = { "X-World-Token": "test-token" };
+let srv: Running;
+let home = "";
+const docPath = () => join(home, ".local/state/alta/system.json");
+const setTarget = (name: string | null) => {
+  const f = join(home, ".config/alta/system.toml");
+  if (name === null) { rmSync(f, { force: true }); return; }
+  mkdirSync(join(home, ".config/alta"), { recursive: true });
+  writeFileSync(f, `target = "${name}"\n`);
+};
+const get = async (headers: Record<string, string> = H) => { const r = await fetch(srv.base + "/api/system", { headers }); return { status: r.status, body: await r.json() }; };
+const post = async (p: string, body: unknown) => {
+  const r = await fetch(srv.base + p, { method: "POST", headers: { ...H, "Content-Type": "application/json", Origin: srv.base }, body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json() };
+};
+const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", releases: [], todo: [] });
+
+beforeAll(async () => {
+  const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });
+  home = env.WORLD_HOME;
+  cpSync(FIXTURE, join(env.WORLD_CHARTS, "night-reading"), { recursive: true });
+  srv = await launchServer(["--allow-install"], { env, home });
+}, 20000);
+afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+
+describe("GET /api/system", () => {
+  it("refuses a request without the token", async () => {
+    expect((await get({})).status).toBe(403);
+  });
+
+  it("a machine with no name: 404 NoTarget, even when an old document is there", async () => {
+    setTarget(null);
+    mkdirSync(join(home, ".local/state/alta"), { recursive: true });
+    writeFileSync(docPath(), JSON.stringify(doc("m-old001", "2026-12-01T00:00:00.000Z")));
+    const r = await get();
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ reason: "NoTarget", problem: expect.stringMatching(/system\.toml/) });
+  });
+
+  it("no document, or one written under another name: 404 NoDocument", async () => {
+    setTarget("m-test01");
+    expect((await get()).body).toMatchObject({ reason: "NoDocument" });
+    rmSync(docPath());
+    const r = await get();
+    expect(r).toMatchObject({ status: 404, body: { reason: "NoDocument" } });
+  });
+
+  it("serves the document as written, old or not: its `at` says when it was computed", async () => {
+    const d = doc("m-test01", "2026-12-01T00:00:00.000Z");
+    writeFileSync(docPath(), JSON.stringify(d));
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual(d);
+  });
+
+  it("never serves a document that fails checkSystem", async () => {
+    writeFileSync(docPath(), JSON.stringify({ ...doc("m-test01", "2026-12-01T00:00:00.000Z"), secret: "x" }));
+    const r = await get();
+    expect(r).toEqual({ status: 500, body: { error: expect.any(String), reason: "Invalid" } });
+    writeFileSync(docPath(), "{ not json");
+    expect((await get()).body.reason).toBe("NoDocument");
+  });
+
+  it("an install writes the document again at once; an uninstall too", async () => {
+    rmSync(docPath(), { force: true });
+    const i = await post("/api/charts/install", { id: "night-reading" });
+    expect(i.status).toBe(200);
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect(checkSystem(r.body)).toEqual([]);
+    expect(r.body.target).toBe("m-test01");
+    expect(r.body.releases.map((x: any) => [x.chart, x.revision])).toEqual([["night-reading", 1]]);
+    expect(JSON.parse(readFileSync(docPath(), "utf8"))).toEqual(r.body);
+    expect((await post("/api/charts/remove", { id: "night-reading" })).status).toBe(200);
+    expect((await get()).body.releases).toEqual([]);
+    expect((await post("/api/charts/forget", { id: "night-reading" })).status).toBe(200);
+    expect((await get()).body.releases).toEqual([]);
+  });
+});
