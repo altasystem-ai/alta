@@ -17,14 +17,15 @@ type Table = Partial<Record<StringKey, string>>;
 
 /** French with "vous": every sentence of the shipped French table that speaks to the person. */
 export const frFormal: Table = {
-  "plan.stale": "Une valeur a changé depuis ce plan. Relisez-le avant d'accepter.",
-  "plan.error": "Le plan n'a pas pu être lu. Réessayez dans un instant.",
+  "plan.stale": "Quelque chose a changé depuis. Relisez avant d'accepter.",
+  "plan.error": "Cette étape n'a pas pu être préparée. Réessayez dans un instant.",
   "plan.undo": "Si vous changez d'avis",
   "plan.undo.command": "Pour l'annuler, lancez :",
   "agree.fill": "Remplissez d'abord {field}",
   "agree.fillSome": "Remplissez d'abord les champs",
   "agree.declined": "Pas maintenant. Ça vous attend ici.",
   "agree.refused.busy": "Une autre action tourne. Attendez qu'elle finisse, puis réessayez.",
+  "agree.refused": "Cette action a été refusée. Réessayez dans un instant.",
   "agree.consent.lead": "Lisez-le avant d'accepter. Rien n'est coché pour vous.",
   "run.undoFailed": "Le retour en arrière n'a pas marché. Réessayez dans un instant.",
   "run.waiting": "Ça vous attend.",
@@ -44,6 +45,7 @@ export const frFormal: Table = {
   "values.select": "Choisissez…",
   "choice.locked": "La réponse est gardée. Rouvrez l'étape pour la changer.",
   "signin.link.lead": "Ouvrez cette page, connectez-vous, puis collez ici le code qu'elle vous donne.",
+  "signin.link.qr": "Ou scannez-le avec votre téléphone",
   "signin.code.problem": "Ce code a été refusé. Recopiez-le depuis la page, puis collez-le ici.",
   "signin.device.lead": "Sur {host}, tapez ce code :",
   "signin.email.lead": "Ouvrez le lien de l'e-mail que vous venez de recevoir.",
