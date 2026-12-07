@@ -258,10 +258,18 @@ quest renders:
 | `"signin:<id>"` | `signin-<id>` |
 | `"ready"` | every `ready-<n>` |
 
-- A selector is allowed only on a beat whose quest has `from`, and only for something its `from` names.
+- A selector is allowed only on a beat whose quest has `from`, and only for something its `from` names. `ready` is
+  always the selector, never a step id; the id after `part:`, `need:`, `value:` or `signin:` follows the chart's id
+  grammar (`[a-z][a-z0-9-]{0,31}`); any other entry with a `:` is ill-formed (`beat.only`).
+- **What a selector shows is the chart's to say.** Each step `chartToQuests` generates carries `selector`, one string:
+  the selector it comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), computed with
+  the order of section 3 from the chart and its bindings. A selector of `only` shows the steps of the quest whose
+  `selector` it is; nothing is read from a step id. A sign-in that two needs share (section 2) comes with the need that
+  places it, and shows under that need's selector. Only a generated step has `selector` (rule `step.selector`).
 - The order rule of RFC 0002 holds on what the selectors expand to: in the quest's order.
 - When `only` shows a generated step of the quest that carries `consent`, `consent` is shown too, listed or not: a
-  guide never skips what the chart asks for.
+  guide never skips what the chart asks for. This holds for a quest with `from`, once `only` shows another generated
+  step; the `requires-<chart>` steps are not added with it.
 - A need step a guide does not show keeps the binding `bind` gives with no pick: rules 0, 3, 4 and 5 as they are, and
   rule 6 binds the recommended candidate. A value step a guide does not show keeps its `from` or its `default`; a
   required value with neither cannot be left out (`beat.only`).
@@ -440,7 +448,10 @@ New or changed rules of `alta lint` (SDK `rules.ts`, each with its fix and its e
   renderer reads `chart.ts` when it loads, so the import would make a cycle.
 - `beat.only` (error, widened): a selector (`part:`, `need:`, `value:`, `signin:`, `ready`) on a beat whose quest has no
   `from`, or naming something the quest's `from` does not name; a required value with neither `from` nor `default`
-  left out. Fix: name what the quest renders.
+  left out. Fix: name what the quest renders. Without the chart, `alta lint` checks the selectors' syntax and what
+  `from` names only; which generated steps a selector shows, the keys of `steps` and their words are checked with the
+  chart.
+- `step.selector` (error): `selector` on a step of a file. Fix: remove it; the game sets it on the steps it generates.
 - `beat.step-choice` (error, widened): on a need step, a choice id that is not a provider of the need's kind inside
   its `accept`. Fix: use a provider id.
 - `step.saves` (error, widened): `saves: "values.<id>"` outside a step generated from a chart. Fix: an answer of the
@@ -518,6 +529,12 @@ In the pull requests that follow this one (point 1 of the review, after the main
 None.
 
 ## Changes during comment
+
+- Implementation of the selectors (2026-12-07, after acceptance): the choices where this RFC was silent are written into
+  section 6 and Rules: `ready` is always a selector and a selector id follows the chart's id grammar; each generated
+  step carries `selector`, one string, and a sign-in two needs share shows under the need that places it; `consent`
+  is added only in a `from` quest and only with another generated step, never the `requires-<chart>` steps; without
+  the chart, lint checks the selectors' syntax and what `from` names only; the rule `step.selector`.
 
 - Implementation of `from` (2026-12-07, after acceptance): the choices where this RFC was silent are written into
   section 4 and Rules: the generated-id prefixes are reserved in a `from` quest; a `from` quest keeps a `steps` list
