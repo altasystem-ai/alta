@@ -1265,6 +1265,10 @@ template` prints the same block, with a `needs:` section; `--bind mind=local,cha
 
 - An author may replace any generated **text** with a fragment in `quests/` that uses the same step ids. They cannot
   remove a step, a plan card, a proof or the consent step (`chart.quest-override`).
+- A hand-written quest may play a share of a chart's install with `from` (alta-game-0.3, "A quest that renders a
+  chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
+  this order, with its own words. The quests of a game that name a chart install all of it once (`quest.from-cover`);
+  the game then adds no generated install quest for that chart.
 - Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
   repeat its actions.
 

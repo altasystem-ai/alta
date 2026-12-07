@@ -180,7 +180,32 @@ export interface QuestDef {
   target?: string;           // linked entity id
   expires?: string;          // ISO
   support?: Support;
+  /** 0.3: its action steps come from a chart's generated install steps (RFC 0003 §4, core/charts/quests.ts renderFrom). */
+  from?: QuestFrom;
+  /**
+   * Set by the renderer (core/quests/from.ts expandFrom), never in a file: the chart of `from` cannot be installed
+   * here (a condition reason and one line); the quest is shown with it, never done.
+   */
+  fromBlocked?: { reason: string; detail: string };
 }
+
+/**
+ * What a quest renders of a chart (RFC 0003 §4): the chart's id, and the parts, sign-ins (the chart's own `signins`),
+ * needs and values it names, and `ready: true` for the chart's ready proofs. Each comes with its generated steps.
+ */
+export interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true }
+export const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const;
+const FROM_LISTS = ["parts", "signins", "needs", "values"] as const;
+
+/**
+ * Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
+ * `signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
+ * quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
+ */
+export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$/.test(id);
+/** The fields a quest's entry for a generated step may give (words only), and those of one of its choices or inputs. */
+export const FROM_WORDS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
+export const FROM_ITEM_WORDS = ["id", "label", "hint"] as const;
 
 export interface Skill { id: string; title: Text; desc?: Text; agent?: string; after?: string; place?: { angle: number; radius: number } }
 export interface Act { id: number; title: Text; sub?: Text; level?: number; /** An unavailable quest of an optional act does not block. */ optional?: boolean }
@@ -456,6 +481,7 @@ export function levelOf(xp: number) {
 }
 
 function unavailability(q: QuestDef, b: Branch, ctx: { os: OS; host?: Host }): { reason: string; detail: string } | undefined {
+  if (q.fromBlocked) return q.fromBlocked;
   const host: Host = ctx.host ?? { os: ctx.os, arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo", "gpu"] };
   for (const s of [b.support, q.support]) {
     if (!s) continue;
@@ -920,6 +946,60 @@ function checkV3(q: QuestDef, s: Step, v: number, p: string[], generated = false
     p.push(`${at}: input ${i.id} is not used by run.args${i.kind === "secret" ? "" : " and not saved"}`);
 }
 
+const ID = /^[a-z][a-z0-9-]{0,31}$/;
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+/**
+ * The rules of `from` that need no chart (RFC 0003 §4; the chart's own ids, the cover and the order are checked by
+ * core/quests/from.ts `fromProblems`, with the charts): `quest.from` (its shape), `quest.from-step` (an own step acts
+ * on nothing, an entry for a generated step gives words only, the consent keeps its hint).
+ */
+function fromShape(q: QuestDef, v: number, p: string[]) {
+  const f = q.from as unknown;
+  if (v < 0.3) { p.push(`${q.uid}: from needs alta.game/0.3`); return; }
+  if (!isObj(f)) { p.push(`${q.uid}: from: an object { "chart": "<id>", "parts": [ … ], … }`); return; }
+  for (const k of Object.keys(f)) if (!(FROM_KEYS as readonly string[]).includes(k)) p.push(`${q.uid}: from: unknown key ${k} (${FROM_KEYS.join(", ")})`);
+  if (typeof f.chart !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(f.chart)) p.push(`${q.uid}: from: chart must be a chart id`);
+  for (const k of FROM_LISTS) {
+    const l = f[k];
+    if (l === undefined) continue;
+    if (!Array.isArray(l) || !l.length) { p.push(`${q.uid}: from: ${k} is a list of ids, one at least`); continue; }
+    const seen = new Set<unknown>();
+    for (const id of l) {
+      if (typeof id !== "string" || !ID.test(id)) p.push(`${q.uid}: from: ${k}: ${String(id)} is not an id`);
+      else if (seen.has(id)) p.push(`${q.uid}: from: ${k}: ${id} is named twice`);
+      seen.add(id);
+    }
+  }
+  if (f.ready !== undefined && f.ready !== true) p.push(`${q.uid}: from: ready is true or absent`);
+  if (!FROM_LISTS.some(k => Array.isArray(f[k]) && (f[k] as unknown[]).length) && f.ready !== true) p.push(`${q.uid}: from: names no part, sign-in, need, value or ready`);
+  for (const s of Array.isArray(q.steps) ? q.steps : []) {
+    const at = `${q.uid}/${String(s?.id)}`;
+    if (!isObj(s)) continue;
+    if (!isGeneratedStepId(s.id)) {
+      // An own step acts on nothing: a check of a moment, a manual step, a link.
+      const acts = (["run", "inputs", "choices", "saves"] as const).filter(k => s[k] != null);
+      if (acts.length) p.push(`${at}: from: an own step acts on nothing (${acts.join(", ")}): the chart's parts act`);
+      continue;
+    }
+    const extra = Object.keys(s).filter(k => !(FROM_WORDS as readonly string[]).includes(k));
+    if (extra.length) p.push(`${at}: from: a generated step takes words only (${FROM_WORDS.slice(1).join(", ")}), not ${extra.join(", ")}`);
+    if (s.id === "consent" && s.hint !== undefined) p.push(`${at}: from: the consent keeps its hint (what the chart asks for); give its title only`);
+    for (const [k, txt] of [["title", s.title], ["hint", s.hint], ["ask", s.ask]] as const)
+      if (txt !== undefined && !(isObj(txt) && typeof txt.en === "string")) p.push(`${at}: from: ${k} is a text with English`);
+    for (const k of ["choices", "inputs"] as const) {
+      const l = s[k] as unknown;
+      if (l === undefined) continue;
+      if (!Array.isArray(l)) { p.push(`${at}: from: ${k} is a list of { id, label?, hint? }`); continue; }
+      for (const x of l) {
+        if (!isObj(x) || typeof x.id !== "string") { p.push(`${at}: from: ${k} is a list of { id, label?, hint? }`); continue; }
+        const more = Object.keys(x).filter(y => !(FROM_ITEM_WORDS as readonly string[]).includes(y));
+        if (more.length) p.push(`${at}: from: ${k} ${x.id} takes words only (label, hint), not ${more.join(", ")}`);
+      }
+    }
+  }
+}
+
 /** Problems of a game file (empty = playable). Covers the rules of 0.1, 0.2 and 0.3, by the version it declares. */
 /** `generated`: uids of quests the game generates from a chart (`chartToQuests`): they may write a chart's values. */
 export function checkGame(g: Game, o: { generated?: ReadonlySet<string> } = {}): string[] {
@@ -954,7 +1034,10 @@ export function checkGame(g: Game, o: { generated?: ReadonlySet<string> } = {}):
       if (type === "personal" && q.reward.xp > XP.personal) p.push(`${q.uid}: a personal quest gives at most ${XP.personal} xp`);
       if (type === "daily") dailyXp += q.reward.xp;
       if (q.support) p.push(...checkSupport(q.support).map(x => `${q.uid}: ${x}`));
+      if (q.from !== undefined) fromShape(q, v, p);
       for (const s of q.steps) {
+        // In a quest with `from`, an entry for a generated step gives words only (rule quest.from-step).
+        if (q.from !== undefined && isGeneratedStepId(s?.id)) continue;
         checkStep(q, s, p, v, b.support, !!o.generated?.has(q.uid));
         if (g.schema === "alta.game/0.1" && (s.host != null || s.resources != null || (s.choices ?? []).some(c => c.host !== undefined || c.off !== undefined || c.resources !== undefined))) p.push(`${q.uid}/${s.id}: host needs alta.game/0.2`);
       }
