@@ -326,7 +326,7 @@ is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `l
 ### Binding: `bind(chart, world, machine)`
 
 Pure (`core/charts/needs.ts`). `world` is what the player has: their default per kind (`owner`, from the engine's
-answers `default_model` and `channel`), the providers already connected (from the release records), the preset
+answers `model`, else `default_model`, and `channel`), the providers already connected (from the release records), the preset
 "100% local" (`localOnly`), their own pick per need (`picked`, the "change" of the consent step) and the opt-in
 providers they turned on (`enabled`; their default of a kind counts). For each need, the
 first rule that applies:
