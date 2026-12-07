@@ -49,7 +49,7 @@ import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
 import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
-import { readTarget } from "../lib/target.mjs";
+import { ensureTarget } from "../lib/target.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -161,7 +161,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   st.incidents = st.incidents.filter(i => i.at > day);
   const grants = readGrants();
   const { policy: machinePolicy, problem: policyProblem } = readPolicy();
-  const { target } = readTarget(HOME);
+  const { target } = ensureTarget();
   // A policy that cannot be read is `ask`; the owner is told once in the journal, again only when the problem changes.
   if (policyProblem && policyProblem !== st.policyProblem)
     ledger({ marker: "WARN", result: "asked", reason: "policy", problem: policyProblem, policy: machinePolicy, ...(target ? { target } : {}) }, now);

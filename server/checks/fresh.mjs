@@ -9,12 +9,13 @@
 // OpenClaw's home. Without it: fails when an install is active (an install LaunchAgent file: ai.altasystem.*,
 // ai.openclaw.*, com.gbrain.autopilot; OpenClaw state in its home (alta-runtime §2.3: ~/.openclaw, or
 // ~/.openclaw-<profile> with the server's runtime profile), anything but its `bin`;
-// ~/.config/alta/system.toml; a part marker in ~/.local/state/alta/steps), so the fresh start is offered first;
+// ~/.config/alta/system.toml, unless it holds nothing but the machine's name the server writes; a part marker in ~/.local/state/alta/steps), so the fresh start is offered first;
 // `unverifiable` on a clean machine not noted yet. The result never names a path of the backup.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
+import { onlyTarget, systemTomlPath } from "../lib/target.mjs";
 import { manifestOf } from "../runtimes/manifests.mjs";
 import { runtimeHome } from "../../runtimes/lib/home.mjs";
 
@@ -33,12 +34,19 @@ export function freshMarker(home) {
   return existsSync(join(expand(home, m.backup), "manifest.json")) ? m : null;
 }
 
+/** A system.toml that is a sign of an install: there, and more than the machine's name the server writes. */
+function installConfig(home) {
+  const p = systemTomlPath(home);
+  if (!existsSync(p)) return false;
+  try { return !onlyTarget(readFileSync(p, "utf8")); } catch { return true; }
+}
+
 /** The signs of an install that runs, or would be taken for applied: words, never a value read from a file. */
 export function activeInstall(home) {
   const signs = list(join(home, "Library", "LaunchAgents")).filter(n => LABEL.test(n)).map(n => `LaunchAgent ${n.replace(/\.plist$/, "")}`);
   const oc = runtimeHome(manifestOf("openclaw"), undefined, home);
   if (list(oc.home).some(n => n !== "bin" && n !== ".DS_Store")) signs.push(`OpenClaw state in ${oc.shown}`);
-  if (existsSync(join(home, ".config", "alta", "system.toml"))) signs.push("~/.config/alta/system.toml");
+  if (installConfig(home)) signs.push("~/.config/alta/system.toml");
   if (list(join(home, ".local", "state", "alta", "steps")).some(n => n.endsWith(".json"))) signs.push("applied parts in ~/.local/state/alta/steps");
   return signs.sort();
 }

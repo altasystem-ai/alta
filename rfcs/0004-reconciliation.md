@@ -417,8 +417,8 @@ The document is made for one machine and carries its name. The day an owner has 
 Two reserves are set **now**, so that the addition breaks nothing:
 
 - **The machine's name** on the document and on each release: `target`, an id of the grammar of alta-runtime §3.1
-  (`^[a-z][a-z0-9-]{0,31}$`), kept in `system.toml` (`target = "…"`). The installer writes `m-` and six random
-  letters or digits; the owner may rename it. Never a serial number or a user name. The target `local` of
+  (`^[a-z][a-z0-9-]{0,31}$`), kept in `system.toml` (`target = "…"`). The server writes it on first start when
+  absent (`m-` and six random letters or digits), so a hosted world is named too; the owner may rename it. Never a serial number or a user name. The target `local` of
   alta-runtime §3.1 stays the word for "this machine" in a verb's context.
 - **Object ids unique per machine, chart and object**: `<target>/<chart>/<kind>/<local id>`. Two documents can be
   put side by side with no clash.
@@ -740,3 +740,7 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   `out-of-sync` and `degraded` (`PartDrift`). `outside` lists what is
   present, once per kind and name. After a release record changes, the server writes the
   document at once with its last observation, then with a fresh one in the background; one write at a time.
+- 2026-12-07, after lot 1: the server writes the machine's name on first start when absent (and at a guard round),
+  instead of the installer, whose step O4 runs only in the Mac's `agents` part, so a hosted world had no name and
+  `GET /api/system` answered `NoTarget`. A name that is there, valid or not, is never rewritten; a `system.toml`
+  holding only the name is no install for the fresh start and the installer.

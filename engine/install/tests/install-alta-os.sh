@@ -140,6 +140,10 @@ rm -rf "$P/home/.local" "$P/home/.openclaw" "$P/home/Library" "$P/home/.config"
 mkdir -p "$P/home/.openclaw/bin"; out="$(runpre env)"
 [ -f "$mk" ] && ok "clean start: only OpenClaw's bin folder is not a previous install" || { bad "bin only"; echo "$out"; }
 rm -rf "$P/home/.local" "$P/home/.openclaw"
+# the machine's name the game server writes (RFC 0004 §8) is no install: a system.toml with only `target`
+mkdir -p "$P/home/.config/alta"; printf '# the name\ntarget = "m-abc123"\n' > "$P/home/.config/alta/system.toml"; out="$(runpre env)"
+[ -f "$mk" ] && ok "clean start: a system.toml with only the machine's name is not a previous install" || { bad "target only"; echo "$out"; }
+rm -rf "$P/home/.local" "$P/home/.config"
 
 # --- 7. the whole script from this checkout on a faked Mac (brew, python via brew --prefix, sudo): no clone
 W="$TMP/whole"; mkdir -p "$W/bin" "$W/home" "$W/py/bin"
