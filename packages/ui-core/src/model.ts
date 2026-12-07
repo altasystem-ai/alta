@@ -1,30 +1,26 @@
-// The shapes the machines read. Until the chart work's `core/charts/` is on main, the chart shapes are declared here
-// as structural types written from alta.chart/0.1 (§4 values, §13 repairs, §14 conditions). At that merge they
-// become re-exports of the core's types, and tests/ui-contract.test.ts compares these lists with the core's.
+// The shapes the machines read. The chart conditions are the core's own (core/charts/conditions.ts, pure, bundled in
+// at build): one closed list of states and of reasons for the core, the server and the library. The other chart shapes
+// are declared here as structural types written from alta.chart/0.1 (§4 values, §13 repairs).
+import { CONDITION_REASONS, CONDITION_STATES, WORST_FIRST, type ConditionReason, type ConditionState } from "../../../core/charts/conditions";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
 /** alta.chart/0.1 §14, in the standard's spelling. */
-export const CONDITION_STATES = ["Unknown", "Unsupported", "Blocked", "NeedsInput", "Planned", "Running", "Ready", "Drifted", "Repairing", "Failed"] as const;
-export type ConditionState = (typeof CONDITION_STATES)[number];
+export { CONDITION_STATES, WORST_FIRST };
+export type { ConditionState };
 /** The same, as `data-state` writes them (lower case, a hyphen between words). */
 export type ConditionWord = "unknown" | "unsupported" | "blocked" | "needs-input" | "planned" | "running" | "ready" | "drifted" | "repairing" | "failed";
 export const conditionWord = (s: string): ConditionWord => s.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase() as ConditionWord;
 export const CONDITION_WORDS: readonly ConditionWord[] = CONDITION_STATES.map(conditionWord);
 
 /** alta.chart/0.1 §14: the closed list of reasons. */
-export const REASONS = [
-  "OsNotListed", "ArchNotListed", "HostedNo", "NeedsMissing", "ResourcesShort", "RequiresMissing", "PartFirst",
-  "SigninFirst", "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost",
-  "ProofFails", "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft",
-] as const;
-export type Reason = (typeof REASONS)[number];
+export const REASONS = CONDITION_REASONS;
+export type Reason = ConditionReason;
 
 /** A condition as the page shows it. */
 export interface ConditionView { state: ConditionState; reason?: Reason; since?: string; detail?: string }
 
-/** The release's condition: the worst of its parts, in this order (alta.chart/0.1 §14). */
-export const WORST_FIRST: readonly ConditionState[] = ["Failed", "Drifted", "Repairing", "Blocked", "NeedsInput", "Planned", "Running", "Unknown", "Ready"];
+/** The release's condition: the worst of its parts, in the order of WORST_FIRST (alta.chart/0.1 §14). */
 export function worst(list: readonly ConditionView[]): ConditionView | undefined {
   return [...list].sort((a, b) => WORST_FIRST.indexOf(a.state) - WORST_FIRST.indexOf(b.state))[0];
 }

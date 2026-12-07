@@ -12,6 +12,7 @@ import { wholeQuest } from "./whole";
 import { railPage } from "./rail";
 import { panelPage } from "./panel";
 import { WAKE_DONE, journeyEl } from "./journey";
+import { systemPage } from "./system";
 export { h };
 
 /** The stage the components sit on: the theme's page colour, generous padding. */
@@ -89,6 +90,8 @@ export const PAGES: Record<string, Mount> = {
   rail: railPage,
   /** The panel on demand: the guide talks, the panel opens when a step needs the person. */
   panel: panelPage,
+  /** The System view (provisional): tabs, groups, the one drawer. &tab, &open=<key>, &fail, &empty, &slow, &register. */
+  system: systemPage,
   /** Swatches, the type scale, radii and the motion patterns, played on demand. */
   tokens(provider, p) {
     const s = stage(provider);
