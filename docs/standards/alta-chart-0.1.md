@@ -1187,12 +1187,14 @@ Nothing is repaired silently. One record, the journal line; the same facts every
 | Where | What | When |
 |---|---|---|
 | The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
-| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input) | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; with no alert channel configured, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
 | The document | `lastRepair` of each object: its last journal line that names a repair | every round |
 
 The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
-the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. With no alert
-channel nothing leaves the machine. Each message that left is one line `{ marker: "TOLD", result: "told", where,
+the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
+channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
+Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
+machine: the message exists only in the game, Company and the journal. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
 (`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
 `count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`

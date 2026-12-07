@@ -336,13 +336,17 @@ ones, no output of a program.
 | The document (`lastRepair`, `todo`) | the last journal line of each object; the open todos | every round |
 | The game, the Company app, `alta status` | read the document: the two states, "Ollama had stopped, restarted at 14:02, works again", the todos as steps; `GET /api/repairs` gives the journal's last lines | when they read |
 | The game's inbox (`world`) | one line per repair that ran, per todo that opens, per stop. Written by the guard itself (no model) | as it happens |
-| The external channel bound to `need:channel` of `alta-os` (Telegram, …), when there is one | **at once**: a todo opens (a person must act), the guard gives up, or the circuit breaker pauses. **Once a day**: one summary of the repairs that succeeded | at once, or daily |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy), independent of the runtime; with no alert channel configured, the message exists only in the game, Company and the journal | **at once**: a todo opens (a person must act), the guard gives up, or the circuit breaker pauses. **Once a day**: one summary of the repairs that succeeded | at once, or daily |
 
 Rule: **nothing is repaired silently**, and it holds through display: in the game and in the Company app every
 repair is always visible (the document, the journal, the game's inbox). A `ran` or `fixed` line with no `told`
 line is shown as new by every reader until it is seen. Only the external channel waits for the daily summary, and
 only for what succeeded. The Guardian agent keeps its role (alta-chart §13): it reads the same journal and speaks
 about it in its own words; it still cannot grant or run anything.
+
+Why the alert channel and not a chat channel of the runtime: an alert must not depend on what it watches. The guard
+works when the Gateway is down, so its message goes by a path that does not pass through the runtime: the engine's
+own sender, direct HTTPS to the channel of `alert.json`.
 
 ### 6. `todo`: what is left to do (proposed)
 
@@ -679,3 +683,7 @@ None. The owner answered the questions put to him (D5 to D9, D11, D12).
   gains an optional `summary: Text`, filled today for an agent from its chart's `agents[].summary`; `GET /api/charts`
   gives each chart's `agents: [{ id, name, summary? }]` for the Company app's list of what can be installed (a system
   chart's main agent last, with fixed words for a name given by a value). Never an agent's files, prompt or model.
+- 2026-12-07, review of 2e (#77): the external channel of section 5h is the owner's alert channel
+  (`~/.config/alta/alert.json`), independent of the runtime, and no longer the channel bound to `need:channel` of
+  `alta-os`: an alert must not depend on what it watches, and the guard works when the Gateway is down. With no alert
+  channel configured, the message exists only in the game, Company and the journal.
