@@ -622,6 +622,55 @@ goes (the progress says it).
 
 ---
 
+## 19. System `alta-system-list` and `alta-system-drawer` (provisional)
+
+**Purpose.** What runs on this machine, for an interface that is not the game (Alta Company's "System"): every chart,
+and every agent, skill, automation, connection and proof they brought, with its state. One list, filtered by kind and
+grouped; one drawer on the right, the same for every kind.
+
+**Provisional.** It reads a document that is a proposal, not in `docs/standards` yet: `alta.system/1` (releases with
+their objects and states, and `todo`, the install steps that wait), which GET /api/system would serve, with the
+catalog of GET /api/charts for what is available. The shapes are in `packages/ui-core/src/flows/system.ts`; until the
+standard and the route exist the page gives a `SystemSource` (the demo's, `systemDemo()` of `@altasystem/ui-core/testing`).
+Names and shapes may change when the format lands.
+
+**Renders.** `systemView(doc, catalog)`: one item per chart (installed or only available) and per object. Groups:
+**to do** (a state that waits for the owner, `Failed | Drifted | Blocked | NeedsInput | Planned`, or a chart with a
+step that waits), **installed**, **available** (the catalog minus what is installed). A row: the state's mark (an
+`alta-condition size="dot"`, an outlined square for a chart only available), the name, a grey line (a chart: its kind
+and summary; an object: its role, then "from <chart>"), the state in a word (the condition's, or "On", "Off",
+"Available" for an automation or a chart only available). An object whose state the runtime did not say is `Unknown`,
+in "installed", with "Not read yet" in the drawer: never guessed.
+
+**Drawer.** Opened only by a click on a row (or `open="<key>"`). The kind (a chart: its kind and where it comes
+from), the name, its line, the condition with its reason (`alta-condition size="line"`), the action, then sections: a
+chart's steps that wait, its contents (each a link that opens that object here) and its version; an object's
+"Comes from" (a link to its chart), and by kind: an automation's asked, seen and last run; a proof's last read, what
+it saw and its repairs; a connection's provider. The page leaves the drawer its room while the list has
+`data-drawer="open"` (`--aui-system-drawer-width`, 440 px).
+
+**States.** List: `loading | ready | error`; `data-drawer="open | closed"`; each `tab` part `data-tab`,
+`data-selected`; each `row` part `data-key`, `data-group`, `data-selected`; `row-word` `data-word`. Drawer:
+`closed | open`, `data-kind`.
+
+**Events.** `alta-system-open` `{ key, kind?, chart? }` (a row or a link opened an item), `alta-system-tab` `{ tab }`,
+`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install" | "repair", step?, repair? }`: the page
+plays the step of the chart's install quest, opens the install plan, or asks for the repair. Nothing runs from here.
+
+**Props.** List: `source` (a `SystemSource`) or `view` (a `SystemView`), `refresh()`, `open(key)`, `close()`;
+attributes `tab`, `open`, `heading`. Drawer: `view`, attribute `item`.
+
+**Parts.** List: `tabs`, `tab`, `tab-word`, `tab-count`, `panel`, `loading`, `error`, `retry`, `empty`, `group`,
+`group-title`, `rows`, `row-item`, `row`, `mark`, `row-words`, `row-name`, `row-role`, `row-word`, `drawer`. Drawer:
+`head`, `eyebrow`, `close`, `title`, `lead`, `condition`, `note`, `act`, `action`, `action-note`, `section`,
+`section-title`, `section-rows`, `section-row`, `row-mark`, `row-label`, `row-value`, `link`, `row-word`.
+
+**Accessibility.** Tabs with `role="tab"`, the arrows, Home and End move between them; the rows are buttons with
+`aria-expanded`; the drawer is a labelled complementary region whose heading takes the focus when it opens; Escape and
+the close button close it and the focus goes back to the row. Every state is a word, never only a mark.
+
+---
+
 ## How the pieces sit in the rail
 
 ```

@@ -1,4 +1,4 @@
-/* <alta-system-list> and <alta-system-drawer> (docs/ui/COMPONENTS.md §18, provisional): what runs on this machine.
+/* <alta-system-list> and <alta-system-drawer> (docs/ui/COMPONENTS.md §19, provisional): what runs on this machine.
    The approved board (lines): joined tabs with their counts, the one chosen in ink; the groups under an eyebrow;
    one row per thing, a hairline under it, its mark, its name and a grey line, its state in a word on the right. One
    drawer on the right, the rail's surface and edge, opened only by a click.
@@ -7,10 +7,9 @@
   :where([data-aui="system-list"]) {
     --aui-system-drawer-width: 440px;
     display: flex; flex-direction: column; gap: var(--aui-space-6); color: var(--aui-color-ink); font-family: var(--aui-font-body);
-    transition: padding var(--aui-dur-slow) var(--aui-ease-standard);
   }
-  /* The drawer sits over the page's right edge: the list leaves it the room. */
-  :where([data-aui="system-list"][data-drawer="open"]) { padding-inline-end: calc(var(--aui-system-drawer-width) - var(--aui-space-6)); }
+  /* The drawer sits over the page's right edge. The page leaves it its room while `data-drawer="open"` is on the list
+     (its width is --aui-system-drawer-width), as the page knows its own columns. */
 
   /* Tabs: one joined row of boxes. */
   :where([data-aui="system-list"]) > :where([data-part="tabs"]) { display: flex; flex-wrap: wrap; padding-inline-start: var(--aui-border); }
@@ -49,7 +48,7 @@
   :where([data-aui="system-list"]) :where([data-part="row"]) > :where([data-part="mark"]) { flex: none; }
   /* A chart only available: an outlined square, no condition yet. */
   :where([data-aui="system-list"]) :where([data-part="mark"][data-available]) {
-    display: inline-block; width: 8px; height: 8px; margin: 0 1px; box-sizing: border-box; border: var(--aui-border) solid var(--aui-color-line-strong);
+    display: inline-block; width: 8px; height: 8px; box-sizing: border-box; border: var(--aui-border) solid var(--aui-color-line-strong);
   }
   :where([data-aui="system-list"]) :where([data-part="row-words"]) { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   :where([data-aui="system-list"]) :where([data-part="row-name"]) { font-size: var(--aui-text-md); }
@@ -109,7 +108,6 @@
   :where([data-aui="system-drawer"]) :where([data-part="row-value"]) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
   :where([data-aui="system-drawer"]) :where([data-part="link"]) { flex: 1 1 0; min-width: 0; text-align: start; }
   :where([data-aui="system-drawer"]) :where([data-part="row-word"]) { flex: none; font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
-  :where([data-aui="system-drawer"]) :where([data-part="section-row"]) > :where([data-part="proof"]) { flex-basis: 100%; }
 }
 
 @layer aui.motion {

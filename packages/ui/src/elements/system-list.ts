@@ -1,4 +1,4 @@
-// <alta-system-list>: what runs on this machine (docs/ui/COMPONENTS.md §18, PROVISIONAL like the document it reads).
+// <alta-system-list>: what runs on this machine (docs/ui/COMPONENTS.md §19, PROVISIONAL like the document it reads).
 // Tabs by kind (charts, agents, skills, automations, connections, proofs), each with its count; under them the rows of
 // the tab grouped "to do", "installed", "available". A row: its state's mark, its name, a grey line ("role · from
 // <chart>") and its state in a word. A click opens the one drawer on the right (<alta-system-drawer>, made here), the
@@ -8,7 +8,7 @@
 //   el.view = systemView(doc, catalog)   or the page gives the view
 //   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
 import {
-  SYSTEM_TABS, conditionWord, itemOf, loadSystem, tabCounts, tabGroups, textOf,
+  SYSTEM_TABS, conditionWord, hasKey, itemOf, loadSystem, tabCounts, tabGroups, textOf,
   type StringKey, type SystemItem, type SystemSource, type SystemTab, type SystemView,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -197,8 +197,9 @@ export class AltaSystemList extends AltaElement {
     this.text(name, textOf(i.name, lang));
     const role = this.node(k("role"), "span", "row-role");
     const r = textOf(i.role, lang);
-    const from = i.kind === "chart" ? "" : this.t("system.from", { chart: textOf(i.chartName, lang) });
-    this.text(role, [r, from].filter(Boolean).join(" · "));
+    // A chart: its kind, then its summary. An object: its role, then the chart it comes from.
+    const line = i.kind === "chart" ? [chartKindWord(this, i.chartKind), r] : [r, this.t("system.from", { chart: textOf(i.chartName, lang) })];
+    this.text(role, line.filter(Boolean).join(" · "));
     this.kids(words, [name, role.textContent ? role : null]);
     const word = this.node(k("word"), "span", "row-word");
     this.data("word", i.word, word);
@@ -241,4 +242,10 @@ export class AltaSystemList extends AltaElement {
 export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string }, i: SystemItem): string {
   if (i.word === "available" || i.word === "on" || i.word === "off") return el.t(`system.word.${i.word}` as StringKey);
   return el.t(`condition.${conditionWord(i.word)}` as StringKey);
+}
+
+/** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */
+export function chartKindWord(el: { t(key: StringKey): string }, kind: string | undefined): string {
+  const key = `system.chartKind.${kind}`;
+  return kind && hasKey(key) ? el.t(key) : el.t("system.kind.chart");
 }

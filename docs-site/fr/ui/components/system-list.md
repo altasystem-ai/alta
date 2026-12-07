@@ -1,0 +1,69 @@
+---
+title: "alta-system-list"
+type: "reference"
+description: "Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé et disponible, un tiroir au clic."
+---
+
+
+# `<alta-system-list>`
+
+Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé et disponible, un tiroir au clic.
+
+[Tous les composants](/fr/ui/components/)
+
+## États
+
+La liste fermée que prend `data-state` sur l'élément.
+
+- <span id="state-loading"></span>`loading`
+- <span id="state-ready"></span>`ready`
+- <span id="state-error"></span>`error`
+
+## Autres attributs
+
+Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs est fermée.
+
+| Attribut | Sur | Valeurs |
+|---|---|---|
+| `data-drawer` | l'élément | `open`, `closed` |
+| `data-tab` | `tab` | `chart`, `agent`, `skill`, `automation`, `connection`, `proof` |
+| `data-selected` | `tab` | présent ou absent |
+| `data-group` | `group` | `todo`, `installed`, `available` |
+| `data-group` | `row` | `todo`, `installed`, `available` |
+| `data-key` | `row` | libre |
+| `data-selected` | `row` | présent ou absent |
+| `data-available` | `mark` | présent ou absent |
+| `data-word` | `row-word` | `available`, `on`, `off`, `unknown`, `unsupported`, `blocked`, `needs-input`, `planned`, `running`, `ready`, `drifted`, `repairing`, `failed` |
+
+## Événements
+
+Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+
+- <span id="event-alta-system-open"></span>`alta-system-open`
+- <span id="event-alta-system-tab"></span>`alta-system-tab`
+
+## Parties
+
+Chaque nœud stylable, en `[data-part="…"]`.
+
+`tabs` · `tab` · `tab-word` · `tab-count` · `panel` · `loading` · `error` · `retry` · `empty` · `group` · `group-title` · `rows` · `row-item` · `row` · `mark` · `row-words` · `row-name` · `row-role` · `row-word` · `drawer`
+
+## Dessine en lui-même
+
+[`<alta-system-drawer>`](/fr/ui/components/system-drawer) · [`<alta-condition>`](/fr/ui/components/condition)
+
+## Le styliser
+
+```css
+[data-aui="system-list"][data-state="error"] [data-part="tabs"] { /* … */ }
+```
+
+## Mots qu'il lit
+
+Clés des tables de textes (à surcharger sur `<alta-provider>`).
+
+`system.` · `condition.`
+
+## Fichiers
+
+`packages/ui/src/elements/system-list.ts` · `packages/ui/styles/components/system.css`

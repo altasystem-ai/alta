@@ -274,9 +274,9 @@ export const MANIFEST: ComponentEntry[] = [
     events: ["alta-system-open", "alta-system-close", "alta-system-action"],
     parts: [
       "head", "eyebrow", "close", "title", "lead", "condition", "note", "act", "action-note", "section", "section-title", "section-rows",
-      "section-row", "row-mark", "row-label", "row-value", "link", "row-word", "proof",
+      "section-row", "row-mark", "row-label", "row-value", "link", "row-word",
     ],
-    nests: ["condition", "proof-badge"],
+    nests: ["condition"],
     strings: ["system.", "condition."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
   },

@@ -1,4 +1,4 @@
-// <alta-system-drawer>: the one drawer of the System view (docs/ui/COMPONENTS.md §18, PROVISIONAL), on the right,
+// <alta-system-drawer>: the one drawer of the System view (docs/ui/COMPONENTS.md §19, PROVISIONAL), on the right,
 // the same for every kind: a chart or an object, its state with its reason (<alta-condition size="line">), its
 // action, then what it holds. "Comes from" and the contents are links: they open that item in the same drawer. It is
 // open only while `item` names an item of its view; Escape and the close button close it (`alta-system-close`). Its
@@ -7,11 +7,11 @@
 //   el.view = systemView(doc, catalog); el.setAttribute("item", "agent:note-keeper/keeper")
 import { conditionWord, itemOf, textOf, type StringKey, type SystemItem, type SystemView } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
-import { wordOf } from "./system-list";
+import { chartKindWord, wordOf } from "./system-list";
 
 export const SYSTEM_DRAWER_STATES = ["closed", "open"] as const;
 
-type Row = { key: string; label: string; value: string; link?: string; mark?: SystemItem; badge?: HTMLElement };
+type Row = { key: string; label: string; value: string; link?: string; mark?: SystemItem };
 
 export class AltaSystemDrawer extends AltaElement {
   static component = "system-drawer";
@@ -52,11 +52,9 @@ export class AltaSystemDrawer extends AltaElement {
 
     const head = this.node("head", "div", "head");
     const eyebrow = this.node("eyebrow", "p", "eyebrow");
-    const kind = this.t(`system.kind.${i.kind}` as StringKey);
-    const origin = i.kind === "chart"
-      ? (i.origin === "alta" || i.origin === "community" ? this.t(`system.origin.${i.origin}` as StringKey) : i.origin)
-      : textOf(i.chartName, lang);
-    this.text(eyebrow, origin ? this.t("system.eyebrow", { kind, origin }) : kind);
+    // A chart: its kind and where it comes from; an object: its kind (its chart is in its details).
+    const kind = i.kind === "chart" ? chartKindWord(this, i.chartKind) : this.t(`system.kind.${i.kind}` as StringKey);
+    this.text(eyebrow, i.kind === "chart" && (i.origin === "alta" || i.origin === "community") ? this.t(`system.eyebrow.${i.origin}` as StringKey, { kind }) : kind);
     const close = this.button("close", "close", () => this.shut());
     this.attr(close, "aria-label", this.t("system.close"));
     this.attr(close, "title", this.t("system.close"));
@@ -138,12 +136,7 @@ export class AltaSystemDrawer extends AltaElement {
       rows.push({ key: "last-run", label: this.t("system.row.lastRun"), value: o.lastRun ? this.t(o.lastRun.ok ? "system.run.ok" : "system.run.failed", { time: when(o.lastRun.at) }) : this.t("system.never") });
     }
     if (o.kind === "proof") {
-      // The proof's badge: passed, failed or not read, by its last reading.
-      const badge = this.custom("badge", "alta-proof-badge", "proof");
-      const result = o.state === "Ready" ? "pass" : o.state === "Drifted" || o.state === "Failed" ? "fail" : "unread";
-      this.attr(badge, "result", result);
-      this.attr(badge, "label", textOf(o.title, lang));
-      rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? when(o.readAt) : this.t("system.never"), badge });
+      rows.push({ key: "read", label: this.t("system.row.readAt"), value: o.readAt ? when(o.readAt) : this.t("system.never") });
       if (o.detail) rows.push({ key: "saw", label: this.t("system.row.saw"), value: o.detail });
       if (o.repairs?.length) rows.push({ key: "repairs", label: this.t("system.row.repairs"), value: o.repairs.join(", ") });
     }
@@ -182,7 +175,7 @@ export class AltaSystemDrawer extends AltaElement {
       }
       let word: HTMLElement | null = null;
       if (r.mark) { word = this.node(k(`w:${id}:${r.key}`), "span", "row-word"); this.text(word, wordOf(this, r.mark)); }
-      this.kids(li, [mark, lab, val, word, r.badge ?? null]);
+      this.kids(li, [mark, lab, val, word]);
       return li;
     }));
     this.kids(sec, [h, ul]);
