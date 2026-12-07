@@ -394,6 +394,26 @@ def claude_credentials_mark():
     return secret_mark("Claude Code-credentials")
 
 
+SECRET_SHAPE = re.compile(r"[A-Za-z0-9_:.-]{1,512}")   # what secret_keep writes: no quote, space or backslash
+
+
+def secret_take(service, account):
+    """An Alta secret the owner gave once (a bot token), read back for one run: str or None. Memory only (the caller
+    never prints, logs or writes it but to the target program's stdin)."""
+    rc, out, _ = run([security_bin(), "find-generic-password", "-s", service, "-a", account, "-w"], timeout=30)
+    v = out.strip() if rc == 0 else ""
+    return v if SECRET_SHAPE.fullmatch(v) else None
+
+
+def secret_keep(service, account, value):
+    """Stores an Alta secret in the login keychain through `security -i` on standard input (never in an argv). -U
+    updates the item. True when written."""
+    if not SECRET_SHAPE.fullmatch(value or ""):
+        return False
+    cmd = f'add-generic-password -U -s "{service}" -a "{account}" -w "{value}"\n'
+    return run([security_bin(), "-i"], input_text=cmd, timeout=30)[0] == 0
+
+
 # ------------------------------------------------------------------ signed apps from disk images
 def sha256_file(path):
     h = hashlib.sha256()
@@ -967,6 +987,17 @@ if NAME == "linux":
         if rc != 0:
             return ""
         return "\n".join(l for l in out.splitlines() if l.startswith("modified"))   # never the secret line
+
+    def secret_take(service, account):
+        rc, out, _ = run([security_bin(), "lookup", "service", service, "account", account], timeout=30)
+        v = out.strip() if rc == 0 else ""
+        return v if SECRET_SHAPE.fullmatch(v) else None
+
+    def secret_keep(service, account, value):
+        if not SECRET_SHAPE.fullmatch(value or ""):
+            return False
+        return run([security_bin(), "store", f"--label=Alta {service}", "service", service, "account", account],
+                   input_text=value, timeout=30)[0] == 0
 
     def claude_credentials_mark():
         """Claude Code keeps its sign-in in ~/.claude/.credentials.json on Linux: its modification time."""

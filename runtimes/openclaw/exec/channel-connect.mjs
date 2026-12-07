@@ -22,6 +22,7 @@
 // Undo (shown on the card): `openclaw channels remove --channel <id> --delete`, and for the page way
 // `openclaw secrets store rm TELEGRAM_BOT_TOKEN --yes`. Proof: the `channel { id }` check.
 
+import { spawn } from "node:child_process";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 
@@ -43,6 +44,22 @@ export const undoCommands = (channel, page) => [["channels", "remove", "--channe
 
 /** Can a Terminal window open here? A local Mac or Linux desktop with a terminal and a screen. */
 const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
+
+/** Alta's own copy of the token, for the later Telegram steps (the group found from the owner's hello, the topics):
+ *  OpenClaw's store is write-only. The login keychain through `security -i` on standard input (never an argv); on a
+ *  test machine only the fake ALTA_PLATFORM_SECURITY. Same item as the engine's (alta-bootstrap TG_KEYCHAIN). */
+export const KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
+export function keepInKeychain(token) {
+  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.platform === "darwin" && process.env.WORLD_SANDBOX !== "1" ? "/usr/bin/security" : null);
+  if (!bin) return Promise.resolve(false);
+  const cmd = Buffer.concat([Buffer.from(`add-generic-password -U -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "`), token, Buffer.from('"\n')]);
+  return new Promise(res => {
+    const p = spawn(bin, ["-i"], { stdio: ["pipe", "ignore", "ignore"] });
+    p.on("error", () => res(false));
+    p.on("close", code => res(code === 0));
+    p.stdin.end(cmd, () => cmd.fill(0));
+  });
+}
 
 /** The secret of the run, once: a Buffer, or null. */
 function takeSecret(ctx) {
@@ -126,7 +143,7 @@ export default {
         { name: say("The Telegram channel", "Le canal Telegram"), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
       ],
       duration: say("a few seconds", "quelques secondes"),
-      writes: ["OpenClaw's secret store: TELEGRAM_BOT_TOKEN", "OpenClaw's config: channels.telegram"],
+      writes: ["OpenClaw's secret store: TELEGRAM_BOT_TOKEN", "OpenClaw's config: channels.telegram", "the login keychain: the bot token, for the later Telegram steps"],
       reversible: true, ...(already ? { already: true } : {}), undo,
     };
   },
@@ -141,6 +158,7 @@ export default {
         const stored = await oc(COMMANDS.page[0], { stdin: token, signal, timeout: 30000, quiet: true });
         if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token into its secret store" }; }
         log?.("token stored in OpenClaw's secret store");
+        if (await keepInKeychain(token)) log?.("token kept in the login keychain for the later Telegram steps");
         for (const args of COMMANDS.page.slice(1)) {
           const r = await oc(args, { signal, timeout: 30000, quiet: true });
           if (!r.ok) { log?.("channel not set"); return { ok: false, error: `the token is in OpenClaw's secret store, but ${shown(args.slice(0, 3))} failed` }; }

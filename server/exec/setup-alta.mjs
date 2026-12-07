@@ -29,7 +29,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems } from "./alta.mjs";
 import { argsProblems } from "./args.mjs";
+import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
+
+/** The bot token was given once (the first Telegram step, or an earlier run) and the engine reads it from the login
+ *  keychain: attributes only here (no -w), the secret is never read by the game. Never on a test machine's keychain. */
+export const TG_KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
+export function tokenKept() {
+  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.env.WORLD_SANDBOX === "1" ? null : "/usr/bin/security");
+  if (!bin || process.platform !== "darwin" && !process.env.ALTA_PLATFORM_SECURITY) return false;
+  try { execFileSync(bin, ["find-generic-password", "-s", TG_KEYCHAIN.service, "-a", TG_KEYCHAIN.account], { stdio: "ignore", timeout: 10000 }); return true; }
+  catch { return false; }
+}
 
 export const MODES = { "setup.alta-plan": "plan", "setup.alta-apply": "apply", "setup.alta-check": "check" };
 const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"];
@@ -191,7 +202,7 @@ const make = id => {
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
-        ...(a.part === "agents" && a.channel !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O8\b/.test(s.where)) ? ["telegram_token"] : [])])];
+        ...(a.part === "agents" && a.channel !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
       if (mode === "apply") {
         out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; the game never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien." } };
