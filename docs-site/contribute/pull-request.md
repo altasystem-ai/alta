@@ -24,8 +24,8 @@ You will take one small change from your machine to a merged pull request: a bra
 Clone your fork and install the dependencies. Nothing here signs in or changes your machine outside the folder.
 
 ```sh [Terminal]
-git clone https://github.com/<you>/alta-os.git
-cd alta-os
+git clone https://github.com/<you>/alta.git
+cd alta
 npm install
 git checkout -b fix-the-thing
 ```

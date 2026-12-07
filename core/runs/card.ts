@@ -38,6 +38,11 @@ export interface PlanCard {
   writes?: CardText[];
   /** It cannot run now, and why. */
   blocked?: CardText;
+  /**
+   * The run of this executor still going (its id), set by the engine: the page follows that run instead of the card
+   * (docs/standards/runs-routes-checks.md, plan card).
+   */
+  following?: string;
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
   /** The executor reports a percentage while it runs. */

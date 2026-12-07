@@ -81,7 +81,7 @@ export interface CommandSpec {
 
 const JSON_OPT = (what: string) => ({ name: "json", type: "flag" as const, description: `Print ${what} as JSON.` });
 const SERVER_OPTS = [
-  { name: "server", type: "string" as const, default: "http://127.0.0.1:8790", description: "The machine's server. Its token comes from the WORLD_TOKEN environment variable, never from an argument." },
+  { name: "server", type: "string" as const, description: "The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument." },
   { name: "timeout", type: "number" as const, default: "600", description: "Seconds to wait for each change." },
 ];
 const REPLACE_EDITED = { name: "replace-edited", type: "flag" as const, description: "Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written." };

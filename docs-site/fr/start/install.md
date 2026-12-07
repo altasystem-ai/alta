@@ -19,7 +19,7 @@ description: Installer la commande alta depuis le dépôt, en une minute.
 
 ```sh [Terminal]
 git clone https://github.com/altasystem-ai/alta.git
-cd alta-os
+cd alta
 npm install
 npm install --global ./tools/cli
 ```
@@ -32,7 +32,7 @@ La dernière ligne ajoute une commande `alta` à ton chemin. Elle pointe vers ce
 alta help
 ```
 
-Tu dois voir la liste des commandes : `new`, `check`, `pack`, `dev`, `publish`, `schemas`. Ensuite, va au [Quickstart](/fr/quickstart).
+Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va au [Quickstart](/fr/quickstart).
 
 ## Sans installation globale
 

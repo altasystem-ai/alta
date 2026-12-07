@@ -6,6 +6,9 @@
 //     until answered) is not here: core/telemetry/telemetry.ts.
 //   - the machine's own server (install, upgrade, uninstall, repairs): its token from WORLD_TOKEN, never an argument.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { altaHome } from "./repos";
 import { SDK_VERSION } from "../../../packages/sdk/src/index";
 import { urlProblem, type UrlRules } from "../../../core/charts/index-format";
 
@@ -76,8 +79,14 @@ export interface Server { base: string; get: (p: string) => Promise<{ status: nu
 
 /** A client of the machine's server (install, upgrade, uninstall, repairs), or the sentence that says what is missing. */
 export function server(url: string | undefined): Server | string {
-  const token = process.env.WORLD_TOKEN;
-  if (!token) return "set WORLD_TOKEN to the token of the machine's server (the ?t= of the address it prints when it starts)";
+  let token = process.env.WORLD_TOKEN;
+  // Not told where: the server running on this Mac (the Alta World app or play.sh) says so in a file only this user
+  // reads (server/lib/handshake.mjs). Its token is used for that server only, never for an address given here.
+  if (!token && url === undefined && process.env.WORLD_PORT === undefined) {
+    const found = localServer();
+    if (found) { token = found.token; url = found.url; }
+  }
+  if (!token) return "no server of this machine is running: open Alta World (or set WORLD_TOKEN to the token of the machine's server, the ?t= of the address it prints when it starts)";
   let base: URL;
   try { base = new URL(url ?? `http://127.0.0.1:${process.env.WORLD_PORT ?? 8790}`); } catch { return `--server: ${url} is not an address`; }
   if (base.protocol !== "http:" && base.protocol !== "https:") return "--server: an http or https address";
@@ -90,4 +99,15 @@ export function server(url: string | undefined): Server | string {
     return { status: r.status, body };
   };
   return { base: origin, get: p => call("GET", p), post: (p, b) => call("POST", p, b) };
+}
+
+/** The server this Mac runs now, from ~/.local/share/alta/server.json: only a loopback address, only a live process. */
+export function localServer(): { url: string; token: string } | undefined {
+  try {
+    const j = JSON.parse(readFileSync(join(altaHome(), ".local/share/alta/server.json"), "utf8")) as Json;
+    if (j.schema !== "alta.server/0.1" || typeof j.token !== "string" || !j.token || typeof j.url !== "string") return undefined;
+    if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(j.url)) return undefined;
+    if (Number.isInteger(j.pid)) { try { process.kill(j.pid, 0); } catch (e) { if ((e as { code?: string }).code === "ESRCH") return undefined; } }
+    return { url: j.url, token: j.token };
+  } catch { return undefined; }
 }

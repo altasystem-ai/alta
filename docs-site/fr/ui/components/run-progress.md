@@ -54,7 +54,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `mark` · `line` · `percent` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line`
+`head` · `mark` · `line` · `percent` · `elapsed` · `bar` · `bar-fill` · `live` · `device` · `code` · `copy` · `link` · `qr` · `waiting` · `show` · `fail` · `fail-title` · `fail-line` · `needs` · `note` · `bottom` · `foot` · `stop` · `undo` · `retry` · `log-toggle` · `log` · `log-line`
 
 ## Le styliser
 

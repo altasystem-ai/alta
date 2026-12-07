@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beatDone, beatShows, beatsFor, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
+import { beatDone, beatShows, beatsFor, catchUpAt, checkOnboarding, guideProofs, onboardingFor, resumeAt, stopsFor, type Onboarding } from "../core/onboarding/onboarding";
 import { REF_HOSTS } from "../core/platform/platform";
 import { shownHost } from "../client/app/host";
 import { allQuests, checkGame, choicesFor, evaluate, upgradeGame, type Game } from "../core/quests/standard";
@@ -248,5 +248,22 @@ describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title
     expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
     expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.name: title and hint need 0.3");
     expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.name: title must be a text");
+  });
+});
+
+describe("the guide follows the quest panel (catchUpAt)", () => {
+  const B = (id: string, kind: "say" | "quest" | "tour", quest?: string) => ({ id, kind, say: "x", ...(quest ? { quest } : {}) }) as never;
+  const list = [B("hello", "say"), B("get", "quest", "q.get"), B("lead", "say"), B("wake", "quest", "q.wake"), B("team", "tour", "q.team"), B("end", "say")];
+  it("stays when nothing later is done", () => {
+    expect(catchUpAt(list, 0, () => false)).toBe(0);
+  });
+  it("goes to the lines before the first quest not done, once a later quest was done in the panel", () => {
+    expect(catchUpAt(list, 0, q => q === "q.get")).toBe(2);
+  });
+  it("never leaves a quest beat that is not done", () => {
+    expect(catchUpAt(list, 1, q => q === "q.wake")).toBe(1);
+  });
+  it("goes to the last beat when every quest is done", () => {
+    expect(catchUpAt(list, 0, () => true)).toBe(5);
   });
 });

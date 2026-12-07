@@ -392,6 +392,7 @@ list and the chips first; everything else folds under "Details".
 | `command` | string | the exact command (under "Details") |
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
+| `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
 | `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
 `items` are filled by `setup.base` (Homebrew, git, Python, Node, ticked when found), `setup.alta-plan` and

@@ -5,7 +5,7 @@
 // quest panel (client/quests/rail.ts), one current step at a time.
 
 import { isSceneKey, type QuestView, type StepView } from "../../core/quests/standard";
-import { beatDone, beatShows, beatsFor, onboardingFor, resumeAt, stopsFor, type Beat, type Onboarding } from "../../core/onboarding/onboarding";
+import { beatDone, beatShows, beatsFor, catchUpAt, onboardingFor, resumeAt, stopsFor, type Beat, type Onboarding } from "../../core/onboarding/onboarding";
 import neutralGuide from "../../content/onboarding.json";
 import { ROLE_COLOR, S } from "../app/state";
 import { $, button, sleep, toast } from "../app/dom";
@@ -154,12 +154,32 @@ function currentStepSay(b: Beat, v: QuestView) {
 /** The failure sentences the narrator said: once the step is tried again or done, such a line leaves the bubble. */
 const failSaid = new Set<string>();
 
+/** One state for the guide and the quest panel: the quests' own; the guide catches up (catchUpAt). */
+function catchUp(b: Beat): boolean {
+  if (gBusy || gAdvancing) return false;
+  const list = played(), at = list.indexOf(b);
+  if (at < 0) return false;
+  const to = catchUpAt(list, at, uid => questOf(uid)?.status === "done");
+  if (to === at) return false;
+  S.save.onb = { at: list[to].id };
+  persist();
+  gLine = 0; gStop = 0;
+  playBeat();
+  return true;
+}
+/** The quest the guide leads to while it only talks: the quest panel shows it, not another one. */
+function nextQuestOf(b: Beat): string | undefined {
+  const list = played();
+  return list.slice(Math.max(0, list.indexOf(b))).find(x => x.quest && questOf(x.quest)?.status !== "done")?.quest;
+}
+
 /** Re-renders the guide's quest part and its buttons (after a tick, a choice, a poll). */
 let lastGuideQuest = "", lastFocus = "";
 export function renderGuide() {
   if (!guideOn() || !S.ev) return;
   const b = beat();
   if (!b) { endGuide(played().at(-1)); return; }
+  if (catchUp(b)) return;
   narrator();
   const box = $("gQuest"), btns = $("gBtns");
   const hadFocus = $("guide").contains(document.activeElement) && document.activeElement !== document.body;
@@ -168,7 +188,8 @@ export function renderGuide() {
   $("gOffline").hidden = !S.offline; $("gOffline").textContent = T("ui.offline");
   let canGo = true, later = false, focusKey = b.id;
   // The quest is drawn in the quest panel (client/quests/rail.ts); the card keeps the narrator and the buttons.
-  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}), ...(b.steps ? { words: b.steps } : {}) } : null);
+  const leads = b.kind === "say" ? nextQuestOf(b) : undefined;
+  railBeat(b.kind === "quest" || b.kind === "tour" ? { uid: b.quest!, auto: !!b.auto, ...(b.only ? { only: b.only } : {}), ...(b.steps ? { words: b.steps } : {}) } : leads ? { uid: leads, auto: false } : null);
   setBeatInputs(b.kind === "quest" ? (quest, id) => (quest === b.quest ? b.steps?.[id]?.input : undefined) : null);
   if (b.kind === "quest" || b.kind === "tour") {
     const v = questOf(b.quest!)!;

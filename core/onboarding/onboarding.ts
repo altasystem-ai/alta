@@ -105,6 +105,25 @@ export function beatDone(b: Pick<Beat, "only">, questDone: boolean, steps: { id:
   return steps.filter(s => beatShows(b, s.id) && !s.optional).every(s => s.done);
 }
 
+/**
+ * One state for the guide and the quest panel: the quests' own (the engine's proofs). When the player went ahead in
+ * the quest panel (a later beat's quest is done), the guide catches up: it goes to the first beat whose quest is not
+ * done, with the lines just before it, so the narrator never talks about a step already behind. A quest beat not
+ * done yet is never left. Pure.
+ */
+export function catchUpAt(list: Beat[], at: number, done: (uid: string) => boolean): number {
+  // A quest still to finish holds the guide: it never leaves one behind.
+  const here = list[at];
+  if (here?.kind === "quest" && here.quest && !done(here.quest)) return at;
+  const ahead = list.findIndex((b, k) => k > at && !!b.quest && done(b.quest));
+  if (ahead < 0) return at;
+  let next = list.findIndex((b, k) => k > at && !!b.quest && !done(b.quest));
+  if (next < 0) next = list.length - 1;
+  // The lines that lead into that quest are said first.
+  while (next - 1 > at && list[next - 1].kind === "say") next--;
+  return Math.max(at, next);
+}
+
 /** Is this a variant name a file may carry? (A host mode never is.) */
 export const variantOk = (v: string | null | undefined): v is string => !!v && /^[a-z][a-z0-9-]{0,31}$/.test(v) && !HOST_VARIANT_NAMES.includes(v);
 

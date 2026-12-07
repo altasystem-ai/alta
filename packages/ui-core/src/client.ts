@@ -20,6 +20,8 @@ export type RunState = "running" | "ok" | "failed" | "cancelled";
 /** A run as GET /api/runs/:id answers it (server/runs/engine.mjs). */
 export interface RunView {
   id: string; executor: string; state: RunState;
+  /** When it started (ISO); the page says how long it has been going. */
+  startedAt?: string; endedAt?: string;
   log?: { at: string; msg: string }[];
   progress?: { percent: number; label?: string };
   live?: SigninLive;

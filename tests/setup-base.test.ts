@@ -161,12 +161,19 @@ describe("setup.base", () => {
       expect(r.result.opened).toBeUndefined(); // no window: the page never offers to open it again
       expect(r.result.window).toBeUndefined();
       expect(e.get(r.id).result.running).toBe(true);
+      // Planned again while it goes (the page came back to the step): the card follows the run, never a silent wait.
+      expect((await e.plan("setup.base", {})).card.following).toBe(r.id);
+      // The bar moves with the installer's own lines, and its current line is the run's.
+      expect(e.get(r.id).progress).toMatchObject({ percent: expect.any(Number), label: expect.any(String) });
+      expect(e.get(r.id).progress.percent).toBeLessThan(100);
       await until(() => e.get(r.id).result.running === false);
       const v = e.get(r.id);
       expect(v).toMatchObject({ state: "ok", result: { ok: true, running: false } });
       expect(v.log.map((l: { msg: string }) => l.msg)).toContain("base install ended (0)");
       // Planned again while it runs: blocked; once ended: free.
-      expect((await e.plan("setup.base", {})).card.blocked).toBeUndefined();
+      const again = (await e.plan("setup.base", {})).card;
+      expect(again.blocked).toBeUndefined();
+      expect(again.following).toBeUndefined();
     } finally { delete process.env.FAKE_INSTALL_ALTA_OS_DELAY_MS; }
   });
 

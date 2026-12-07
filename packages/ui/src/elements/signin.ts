@@ -12,6 +12,7 @@ import {
   type SigninFlow, type SigninS, type SigninStores, type StringKey, type Target, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { qrSvg } from "../qr";
 
 interface SecretLike extends HTMLElement { readonly filled: boolean; readonly label?: string; focus(o?: FocusOptions): void }
 
@@ -236,9 +237,25 @@ export class AltaSignin extends AltaElement {
     this.text(a, this.t("signin.link.open", { host: l.host }));
     const host = this.node("link-host", "span");
     this.text(host, this.t("signin.opensIn"));
-    this.kids(wrap, [a, host]);
+    // The same link to take elsewhere: copied, or scanned with a phone (a VM, a shared screen).
+    const copy = this.button("link-copy", "link-copy", () => {
+      void navigator.clipboard?.writeText(shownLink(this.signin!)?.url ?? "").catch(() => {});
+      this.linkCopied = true; this.requestRender();
+      setTimeout(() => { this.linkCopied = false; this.requestRender(); }, 2000);
+    });
+    this.data("variant", "quiet", copy);
+    this.text(copy, this.linkCopied ? this.t("ui.copied") : this.t("signin.link.copy"));
+    const qr = this.node("qr", "figure", "qr");
+    if (qr.dataset.url !== l.url) {
+      qr.dataset.url = l.url;
+      const cap = document.createElement("figcaption");
+      cap.textContent = this.t("signin.link.qr");
+      qr.replaceChildren(qrSvg(l.url, this.t("signin.link.qrLabel", { host: l.host })), cap);
+    }
+    this.kids(wrap, [a, host, copy, qr]);
     return wrap;
   }
+  private linkCopied = false;
 
   private timer(s: SigninS): HTMLElement | null {
     const n = minutesLeft(s);

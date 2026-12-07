@@ -5,6 +5,7 @@ import { reportLine } from "../../../../core/runs/card";
 import { isAllowedLink } from "../../../../core/runs/signin";
 import { activity, activityPhrase, canUndo, failLines, progressState, type ProgressState, type RunS, type StringKey } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { qrSvg } from "../qr";
 
 const SAY: Record<ProgressState, StringKey> = {
   idle: "run.idle", starting: "run.starting", running: "run.running", waiting: "run.waiting", stopping: "run.stopping",
@@ -50,7 +51,7 @@ export class AltaRunProgress extends AltaElement {
     // A known activity (a model downloading) first, even in a background job: it says how far it is.
     const phrase = state === "running" ? activityPhrase(r) : null;
     const said = phrase ? this.t(phrase.key, phrase.vars)
-      : state === "running" && s?.job ? this.t("run.job")
+      : state === "running" && s?.job ? (r?.progress?.label ? activity(r) || this.t("run.job") : this.t("run.job"))
       : state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : (state === "running" && activity(r)) || this.t(SAY[state]);
@@ -64,10 +65,18 @@ export class AltaRunProgress extends AltaElement {
     if (now - this.spoken > 4000 || !going) { this.text(status, said); this.spoken = now; }
     let pct: HTMLElement | null = null;
     if (known && going) { pct = this.node("percent", "span", "percent", { "aria-hidden": "true" }); this.text(pct, this.t("run.percent", { n: Math.round(percent!) })); }
+    // Never a silent wait: while it goes, how long it has been going (it moves at every read of the run).
+    let since: HTMLElement | null = null;
+    const started = r?.startedAt ? Date.parse(r.startedAt) : NaN;
+    if (going && Number.isFinite(started)) {
+      const secs = Math.max(0, Math.round((Date.now() - started) / 1000));
+      since = this.node("elapsed", "span", "elapsed", { "aria-hidden": "true" });
+      this.text(since, secs < 60 ? this.t("run.elapsedS", { s: secs }) : this.t("run.elapsed", { m: Math.floor(secs / 60), s: String(secs % 60).padStart(2, "0") }));
+    }
     const head = this.node("head", "div");
     const mark = this.node("mark", "span", "mark", { "aria-hidden": "true" });
-    this.data("pulse", state === "waiting" ? true : null, mark);
-    this.kids(head, [mark, line, pct]);
+    this.data("pulse", state === "waiting" || going ? true : null, mark);
+    this.kids(head, [mark, line, pct, since]);
 
     // Stop: always reachable while it runs, and named.
     let stop: HTMLButtonElement | null = null;
@@ -105,6 +114,15 @@ export class AltaRunProgress extends AltaElement {
         this.data("variant", "primary", a);
         this.text(a, this.t("signin.link.open", { host: lv.host ?? host }));
         kids.push(a);
+        // The same link for a phone (a VM, a shared screen).
+        const qr = this.node("live-qr", "figure", "qr");
+        if (qr.dataset.url !== url) {
+          qr.dataset.url = url;
+          const cap = document.createElement("figcaption");
+          cap.textContent = this.t("signin.link.qr");
+          qr.replaceChildren(qrSvg(url, this.t("signin.link.qrLabel", { host: lv.host ?? host })), cap);
+        }
+        kids.push(qr);
       }
       this.kids(live, kids);
     }

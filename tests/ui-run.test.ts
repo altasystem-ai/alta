@@ -25,6 +25,7 @@ describe("run flow: the transition table", () => {
     ["a program missing", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, missing: { executor: "pkg.install", args: { pkg: "codex" } } }) }, "missing", []],
     ["the Alta install's own `missing` list is not a program", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, missing: ["mind"] as never }) }, "planned", []],
     ["already done", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, already: true }) }, "already", []],
+    ["a run of this executor still going: followed, never a silent card", at("planning"), { type: "planned", plan: plan({ ...BASE_CARD, blocked: "already running", following: "r9" }) }, "running", ["poll"]],
     ["not in this version", at("planning"), { type: "plan-failed", status: 404, code: "not in this version" }, "unavailable", []],
     ["capability off", at("planning"), { type: "plan-failed", status: 403, code: "capability setup is off" }, "unavailable", []],
     ["problems with the values", at("planning"), { type: "plan-failed", status: 400, code: "bad values", problems: ["name is required"] }, "plan-error", []],
