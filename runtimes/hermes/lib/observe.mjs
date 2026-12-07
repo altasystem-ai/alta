@@ -12,8 +12,10 @@
 //                  or a file's text: a skill's SKILL.md is read for its `version:` line only.
 //
 // "unknown" where Hermes cannot tell: a jobs.json that is there and cannot be read makes the automations "unknown"; a
-// job whose `enabled` is not true or false is in state "unknown"; a run's status other than ok or error is "unknown"; a
-// date written without its zone is left out (it would be a guess).
+// job whose `enabled` is not true or false is in state "unknown"; a run's status other than ok or error is "unknown".
+// A date: Hermes writes it with its offset (`hermes_time.now().isoformat()`); one written without its zone (by an older
+// Hermes) is local time of this machine, as Hermes itself reads it (cron/jobs.py `_ensure_aware`), and Hermes runs on
+// the same machine as the adapter.
 
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +26,7 @@ const OWNER_FILE = "alta-owner.json";
 /** A name `observe` may answer (core/runtimes/observe.ts OBJECT_NAME): one word. */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@\/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
-const ISO = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+const ISO = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** An owner label { chart, revision }, as the server gives it; null when it is not one. */
@@ -68,7 +70,10 @@ export function writeLabels(agent, want) {
   return true;
 }
 
-/** A date of jobs.json as the answer writes it (UTC, with its zone), or undefined when it has no zone or none. */
+/**
+ * A date of jobs.json as the answer writes it (UTC, with its zone), or undefined when there is none. A date without its
+ * zone is this machine's local time (Date.parse reads a date-time with no offset as local time).
+ */
 function dateOf(x) {
   if (typeof x !== "string" || !ISO.test(x.trim())) return undefined;
   const t = Date.parse(x.trim().replace(" ", "T"));
