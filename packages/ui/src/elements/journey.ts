@@ -3,6 +3,8 @@
 // highlighted, "n of total" above. With `play`, the current beat's steps are drawn under the list in an
 // <alta-step-chain>, which hosts each step's own element (plan card and run, sign-in, choice, values, proof); an
 // answer picked there is kept in the save and the journey is read again. It runs nothing by itself.
+// With `play panel`, the step is played in the panel on demand instead (an <alta-quest-rail mode="on-demand"> at the
+// side of the page): it opens only when the step needs the person, in its brief view; `seal` is passed to it.
 //
 //   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
 //   el.journey = createJourneyStore(…)   or the page gives its own store
@@ -19,7 +21,7 @@ interface ChainLike extends HTMLElement {
 
 export class AltaJourney extends AltaElement {
   static component = "journey";
-  static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading"]; }
+  static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading", "panel", "seal"]; }
   private _onboarding?: unknown;
   private _journey?: Store<JourneyS, JourneyE>;
   /** The store was made here (and is stopped here). */
@@ -28,6 +30,7 @@ export class AltaJourney extends AltaElement {
   private lastKey = "";
   private completeSaid = false;
   private chainEl?: ChainLike;
+  private railEl?: HTMLElement & { chainElement?: HTMLElement | null };
 
   /** The guide to follow (an alta.onboarding file): the element makes its own store over its client. */
   get onboarding(): unknown { return this._onboarding; }
@@ -46,7 +49,7 @@ export class AltaJourney extends AltaElement {
   private drop() {
     this.offJourney?.(); this.offJourney = undefined;
     if (this.own) this._journey?.stop();
-    this._journey = undefined; this.own = false; this.chainEl = undefined; this.lastKey = "";
+    this._journey = undefined; this.own = false; this.chainEl = undefined; this.railEl = undefined; this.lastKey = "";
   }
   private attach() {
     if (!this._journey && this._onboarding !== undefined) {
@@ -134,9 +137,22 @@ export class AltaJourney extends AltaElement {
       const c = this.chain();
       c.answers = { ...(s?.save?.answers ?? {}) };
       c.show({ id: cur.quest, title: cur.title }, journeyChainSteps(view, cur.beat, lang));
-      play = c;
+      play = this.hasAttribute("panel") ? this.panel(c) : c;
     }
     this.root([header, note, retry, list, done, play, status]);
+  }
+
+  /** The panel on demand that plays the chain (made once, with the chain inside). */
+  private panel(c: ChainLike): HTMLElement {
+    if (!this.railEl) {
+      const r = this.custom<HTMLElement & { chainElement?: HTMLElement | null }>("panel", "alta-quest-rail", "panel");
+      r.setAttribute("mode", "on-demand");
+      r.chainElement = c;
+      this.railEl = r;
+    }
+    const seal = this.getAttribute("seal");
+    if (seal !== null) this.railEl.setAttribute("seal", seal); else this.railEl.removeAttribute("seal");
+    return this.railEl;
   }
 
   private row(x: JourneyStep, lang: string, keep: Set<string>): HTMLElement {

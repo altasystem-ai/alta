@@ -3,9 +3,17 @@
 // knows nothing about runs. Sizes: normal (a width the person drags or moves by keys, 320 to 560 px), wide, full
 // screen (a modal dialog: focus kept inside, Escape returns), folded to a tab (the rest inert). Under 720 px it is a
 // bottom sheet whose grip cycles three heights.
+//
+// Mode `on-demand` (the panel on demand, docs/ui/COMPONENTS.md §1): closed while the guide talks; it opens only when
+// the step to do needs the person (the chain's `alta-step-need`: an agreement, a choice, something to type or open, a
+// failure), in the brief view (the quest's name, one mark per step, a close button; the step's own brief card; "Step
+// x of n" and "All steps", which opens every step with the size control). While a run goes it closes and a chip keeps
+// the progress in sight (title, percentage, the part now, the minutes left); the chip opens it again. A step proven
+// shows the seal for a moment (what it unlocked, at the end of the quest), then the panel closes. `seal` sets that
+// moment in ms (0: the seal stays until closed).
 import {
-  RAIL, RAIL_SIZES, railMachine, railRead, railSaved, railWidth, run as start, textOf,
-  type ChainS, type RailS, type RailSize, type Store, type StringKey, type Text, type UnlockItem,
+  PANEL, RAIL, RAIL_SIZES, panelMachine, railMachine, railRead, railSaved, railWidth, run as start, runGlance, textOf,
+  type ChainS, type PanelE, type PanelNeed, type PanelS, type RailS, type RailSize, type RunS, type Store, type StringKey, type Text, type UnlockItem,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import type { ChainQuestInput } from "./step-chain";
@@ -13,6 +21,7 @@ import type { ChainQuestInput } from "./step-chain";
 interface ChainLike extends HTMLElement {
   quest?: ChainQuestInput; done?: string[]; answers?: Record<string, unknown>; client?: unknown; host?: unknown;
   readonly chainStore: Store<ChainS, unknown>; focusCurrent(): void;
+  currentRun?(): RunS | undefined; watchRun?(fn: () => void): () => void; readonly need?: PanelNeed;
 }
 /** A quest as the rail shows it: the chain's input, and what its header says. */
 export interface RailQuest extends ChainQuestInput { eyebrow?: Text }
@@ -22,7 +31,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [ta
 
 export class AltaQuestRail extends AltaElement {
   static component = "quest-rail";
-  static get observedAttributes() { return ["lang", "eyebrow", "heading", "side", "placement"]; }
+  static get observedAttributes() { return ["lang", "eyebrow", "heading", "side", "placement", "mode"]; }
   private rail?: Store<RailS, Parameters<typeof railMachine.reduce>[1]>;
   private offRail?: () => void;
   private offChain?: () => void;
@@ -37,13 +46,38 @@ export class AltaQuestRail extends AltaElement {
   private ro?: ResizeObserver;
   private last?: { size: RailSize; width: number; layout: string };
   private wired = false;
+  /** The chain was given by the page (`chainElement`), not made from `quest`. */
+  private ownChain = true;
+  private panel?: Store<PanelS, PanelE>;
+  private offPanel?: () => void;
+  private lastPanel = "";
+  /** When the run of the step in front was first seen going (the chip's minutes left). */
+  private runSince?: { step: string; at: number };
+  /** The run the chip follows (its step), while the panel is closed. */
+  private chipWatch?: { step: string; off: () => void };
 
   get quest(): RailQuest | undefined { return this._quest; }
-  set quest(q: RailQuest | undefined) { this._quest = q; this.chainEl = undefined; this.offChain?.(); this.requestRender(); }
+  set quest(q: RailQuest | undefined) { this._quest = q; if (this.ownChain) { this.chainEl = undefined; this.offChain?.(); } this.requestRender(); }
   get unlocks(): UnlockItem[] | undefined { return this._unlocks; }
   set unlocks(v: UnlockItem[] | undefined) { this._unlocks = v; this.requestRender(); }
   /** The chain inside (a page that proves its own steps draws them with its `show`). */
   get chainElement(): HTMLElement | null { return this.chain(); }
+  /** A chain the page made (an <alta-journey> playing its steps): drawn in the body in place of the rail's own. */
+  set chainElement(c: HTMLElement | null) {
+    this.offChain?.();
+    this.chainEl = (c ?? undefined) as ChainLike | undefined;
+    this.ownChain = !c;
+    if (this.chainEl) this.offChain = this.chainEl.chainStore.subscribe(() => this.requestRender());
+    this.requestRender();
+  }
+  /** Whether the panel opens on demand. */
+  get onDemand(): boolean { return this.getAttribute("mode") === "on-demand"; }
+  /** The panel's store (on demand): closed, open or sealing, and why. */
+  get panelStore(): Store<PanelS, PanelE> | undefined { return this.panel; }
+  /** Opens the panel (on demand): the brief view, or every step. */
+  open(view: "brief" | "chain" = "brief") { this.panel?.send({ type: "open", view }); }
+  /** Closes the panel (on demand). */
+  close() { this.panel?.send({ type: "close" }); }
   /** The rail's size store (a page may read it). */
   get railStore() { return this.rail; }
   get size(): RailSize { return this.rail?.get().state ?? "normal"; }
@@ -70,13 +104,32 @@ export class AltaQuestRail extends AltaElement {
     }
     addEventListener("resize", this.onResize);
     this.onLayout();
+    if (!this.panel) {
+      const seal = Number(this.getAttribute("seal"));
+      this.panel = start(panelMachine, { sealMs: this.hasAttribute("seal") && Number.isFinite(seal) ? seal : PANEL.sealMs }, (fx, ctx) => {
+        const h = setTimeout(() => ctx.send(fx.type === "seal" ? { type: "sealed", id: fx.id } : { type: "reopen", id: fx.id }), fx.ms);
+        ctx.onStop(() => clearTimeout(h));
+      });
+    }
+    this.offPanel?.();
+    this.offPanel = this.panel.subscribe(() => this.requestRender());
     if (!this.wired) {
       this.wired = true;
       this.addEventListener("keydown", e => this.onKey(e));
+      // What the step in front needs of the person, and a step proven: the panel opens, closes, seals.
+      this.addEventListener("alta-step-need", e => {
+        const d = (e as CustomEvent).detail as { step: string; need: PanelNeed };
+        if (this.onDemand && e.target === this.chainEl) this.panel?.send({ type: "need", step: d.step, need: d.need });
+        this.requestRender();
+      });
+      this.addEventListener("alta-step-done", e => {
+        if (this.onDemand && e.target === this.chainEl) this.panel?.send({ type: "need", step: (e as CustomEvent).detail.step, need: "done" });
+      });
     }
   }
   protected onDisconnect() {
-    this.offRail?.(); this.offChain?.();
+    this.offRail?.(); this.offChain?.(); this.offPanel?.();
+    this.chipWatch?.off(); this.chipWatch = undefined;
     this.mq?.removeEventListener("change", this.onLayout);
     this.ro?.disconnect(); this.ro = undefined;
     removeEventListener("resize", this.onResize);
@@ -103,6 +156,7 @@ export class AltaQuestRail extends AltaElement {
     const s = this.rail?.get();
     if (!s) return;
     const t = e.target as HTMLElement;
+    if (e.key === "Escape" && this.onDemand && s.state !== "full" && this.panel?.get().state !== "closed") { e.preventDefault(); this.panel?.send({ type: "close" }); return; }
     if (e.key === "Escape" && s.state === "full" && s.layout === "side") {
       e.preventDefault();
       this.rail!.send({ type: "exit" });
@@ -164,6 +218,7 @@ export class AltaQuestRail extends AltaElement {
   // ------------------------------------------------------------------ drawing
 
   private chain(): ChainLike | null {
+    if (!this.ownChain) return this.chainEl ?? null;
     if (!this._quest) return null;
     if (!this.chainEl) {
       const c = this.custom<ChainLike>("chain", "alta-step-chain", "chain");
@@ -183,6 +238,9 @@ export class AltaQuestRail extends AltaElement {
   protected render() {
     const s = this.rail?.get();
     if (!s) return;
+    if (this.onDemand) { this.renderOnDemand(s); return; }
+    this.data("mode", null); this.data("panel", null); this.data("view", null); this.data("need", null);
+    if (this.chainEl) { this.chainEl.removeAttribute("density"); this.chainEl.removeAttribute("voice"); this.chainEl.hidden = false; }
     const lang = this.langOf;
     const side = s.layout === "side";
     this.setState(s.state);
@@ -333,6 +391,181 @@ export class AltaQuestRail extends AltaElement {
     this.attr(fold, "title", this.t("rail.collapse"));
     this.kids(fold, [this.node("collapse-glyph", "span", null, { "aria-hidden": "true" })]);
     this.kids(box, [sizes, fold]);
+    return box;
+  }
+
+  // ------------------------------------------------------------------ on demand
+
+  private renderOnDemand(s: RailS) {
+    const p = this.panel!.get();
+    const lang = this.langOf;
+    const side = s.layout === "side";
+    const chain = this.chain();
+    const cs = chain?.chainStore.get();
+    const steps = cs?.steps ?? [];
+    const sealing = p.state === "sealing";
+    const view = sealing ? "brief" : p.view;
+    const open = p.state !== "closed";
+    this.setState(s.state);
+    this.data("mode", "on-demand");
+    this.data("panel", p.state);
+    this.data("view", view);
+    this.data("need", p.need);
+    this.data("layout", s.layout);
+    this.data("sheet", side ? null : s.sheet);
+    this.data("dragging", s.dragging ? true : null);
+    this.data("side", this.getAttribute("side") === "start" ? "start" : "end");
+    this.data("placement", this.getAttribute("placement") === "inline" ? "inline" : "fixed");
+    this.data("empty", null);
+    const width = view === "chain" ? railWidth(s, innerWidth) : railWidth({ state: "normal", width: s.width }, innerWidth);
+    this.style.setProperty("--aui-rail-current", `${view === "chain" ? width : Math.min(width, RAIL.normal + 20)}px`);
+    if (chain) { chain.setAttribute("voice", "outside"); if (view === "brief") chain.setAttribute("density", "brief"); else chain.removeAttribute("density"); }
+
+    const questTitle = this._quest ? textOf(this._quest.title, lang) : chain?.quest?.title ? textOf(chain.quest.title, lang) : this.getAttribute("heading") ?? "";
+    const modal = open && view === "chain" && s.state === "full" && side;
+    this.attr(this, "role", modal ? "dialog" : "complementary");
+    this.attr(this, "aria-modal", modal ? "true" : null);
+    this.attr(this, "aria-label", questTitle || this.t("rail.label"));
+
+    // The page's camera moves with what the panel takes (nothing while it is closed).
+    const now = { size: s.state, width: open ? (view === "chain" ? width : Math.min(width, RAIL.normal + 20)) : 0, layout: s.layout };
+    if (!this.last || this.last.size !== now.size || this.last.width !== now.width || this.last.layout !== now.layout) {
+      if (this.last) this.emit("alta-rail-size", { size: s.state, width: side ? now.width : 0 });
+      this.last = now;
+    }
+    // The panel's own event: its state, what the step needs, and the guide's line for it (the step's hint).
+    const key = `${p.state}|${p.need}|${p.step ?? ""}|${view}`;
+    if (key !== this.lastPanel) {
+      this.lastPanel = key;
+      const st = steps.find(x => x.id === p.step);
+      this.emit("alta-panel", { state: p.state, need: p.need, step: p.step ?? null, view, ...(st?.hint ? { hint: textOf(st.hint, lang) } : {}) });
+      if (p.state === "open" && this.contains(document.activeElement) === false && document.activeElement === document.body) { /* the focus is left where it is */ }
+    }
+
+    // Where the step in front is: its number among the steps, and one mark per step.
+    const at = Math.max(0, steps.findIndex(x => x.id === (sealing ? p.step : cs?.current)));
+    const n = cs?.state === "complete" && !sealing ? steps.length : at + 1;
+    const total = steps.length;
+
+    // Header: the quest's name, the marks, close (brief); every step with the size control (all steps).
+    const header = this.node("header", "header");
+    const top = this.node("top", "div", "top");
+    const eyebrow = this.node("eyebrow", "span");
+    this.text(eyebrow, this._quest?.eyebrow && view === "chain" ? textOf(this._quest.eyebrow, lang) : questTitle || this.getAttribute("eyebrow") || this.t("rail.label"));
+    const marks = this.node("marks", "span", "marks", { role: "img" });
+    this.attr(marks, "aria-label", this.t("panel.marks", { n, total }));
+    const keep = new Set<string>();
+    this.kids(marks, steps.map((x, i) => {
+      const k = `pm${i}`; keep.add(k);
+      const m = this.node(k, "i", "mark");
+      const sealed = sealing && x.id === p.step;
+      m.dataset.state = x.done || sealed ? "done" : x.skipped ? "skipped" : x.id === cs?.current && !sealing ? "current" : "next";
+      return m;
+    }));
+    this.forget("pm", keep);
+    const close = this.button("close", "close", () => this.panel?.send({ type: "close" }));
+    this.attr(close, "aria-label", this.t("panel.close"));
+    this.attr(close, "title", this.t("panel.close"));
+    this.kids(close, [this.node("close-glyph", "span", null, { "aria-hidden": "true" })]);
+    const controls = view === "chain" && side ? this.controls(s) : null;
+    this.kids(top, [eyebrow, total ? marks : null, controls, close]);
+    let h: HTMLElement | null = null;
+    if (view === "chain" && questTitle) { h = this.node("title", "h2", "title", { id: `${this.uid}-t` }); this.text(h, questTitle); }
+    this.kids(header, [top, h]);
+
+    // Body: the seal, or the chain (brief: the step in front only).
+    const body = this.node("body", "div", "body", { id: `${this.uid}-body` });
+    // The chain stays in the page while the seal shows (its flows go on): hidden, never removed.
+    if (chain) chain.hidden = sealing;
+    this.kids(body, [sealing ? this.seal(p, steps, cs, lang) : null, chain]);
+
+    // Footer: where it is, and every step (or back to the step).
+    const footer = this.node("footer", "footer");
+    const count = this.node("step-count", "span", "step-count");
+    this.text(count, total ? this.t("panel.step", { n, total }) : "");
+    const all = this.button("all-steps", "all-steps", () => this.panel?.send({ type: "view", view: this.panel.get().view === "chain" ? "brief" : "chain" }));
+    this.data("variant", "link", all);
+    this.text(all, view === "chain" ? this.t("panel.back") : this.t("panel.all"));
+    this.attr(all, "aria-expanded", String(view === "chain"));
+    this.kids(footer, [total ? count : null, sealing || !chain ? null : all]);
+
+    for (const node of [header, body, footer]) this.attr(node, "inert", open ? null : true);
+    this.attr(this, "aria-hidden", null);
+
+    // The chip: a run going while the panel is closed. Never a wait without visible progress.
+    let chip: HTMLElement | null = null;
+    const run = chain?.currentRun?.();
+    const going = !open && (p.need === "running") && !!run;
+    if (run && cs?.current) {
+      if (this.runSince?.step !== cs.current) this.runSince = { step: cs.current, at: Date.now() };
+    }
+    // While the chip shows, each change of the run draws it again (its percentage, its part, its minutes left).
+    const follow = going ? cs?.current : undefined;
+    if (this.chipWatch?.step !== follow) {
+      this.chipWatch?.off();
+      this.chipWatch = follow && chain?.watchRun ? { step: follow, off: chain.watchRun(() => this.requestRender()) } : undefined;
+    }
+    if (going && run) {
+      const g = runGlance(run, Date.now() - (this.runSince?.at ?? Date.now()), lang);
+      const stepTitle = textOf(steps.find(x => x.id === cs?.current)?.title, lang);
+      chip = this.button("run-chip", "run-chip", () => this.panel?.send({ type: "open", view: "brief" }));
+      const pct = typeof g.percent === "number" ? Math.round(g.percent) : undefined;
+      this.attr(chip, "aria-label", pct === undefined ? this.t("panel.chipNoPct", { title: stepTitle }) : this.t("panel.chip", { title: stepTitle, n: pct }));
+      const head = this.node("chip-head", "span", "chip-head");
+      const ct = this.node("chip-title", "span", "chip-title"); this.text(ct, stepTitle);
+      const cp = pct === undefined ? null : this.node("chip-percent", "span", "chip-percent");
+      if (cp) this.text(cp, this.t("run.percent", { n: pct! }));
+      this.kids(head, [ct, cp]);
+      const bar = this.node("chip-bar", "span", "chip-bar", { "aria-hidden": "true" });
+      this.data("progress", pct === undefined ? "unknown" : "known", bar);
+      const fill = this.node("chip-fill", "span", "chip-fill");
+      fill.style.setProperty("--aui-progress", `${pct ?? 0}%`);
+      this.kids(bar, [fill]);
+      const line = this.node("chip-line", "span", "chip-line");
+      const left = g.minutes === undefined ? "" : g.minutes < 1 ? this.t("run.leftSoon") : g.minutes === 1 ? this.t("run.leftOne") : this.t("run.left", { n: g.minutes });
+      this.text(line, [g.now ?? (run.state === "waiting" ? this.t("run.waiting") : ""), left].filter(Boolean).join(" · ") || this.t("run.running"));
+      this.kids(chip, [head, bar, line]);
+    }
+    let grip: HTMLElement | null = null;
+    if (!side && open) {
+      grip = this.button("grip", "sheet-grip", () => this.rail?.send({ type: "cycle" }));
+      this.attr(grip, "aria-label", `${this.t("rail.grip")}: ${this.t(`rail.sheet.${s.sheet}` as StringKey)}`);
+      this.kids(grip, [this.node("grip-bar", "span", null, { "aria-hidden": "true" })]);
+    }
+    this.root([grip, header, body, footer, chip]);
+  }
+
+  /** The seal of a step just proven: its mark, its title, a word; what the quest unlocked when it is the last; then closing. */
+  private seal(p: PanelS, steps: ChainS["steps"], cs: ChainS | undefined, lang: string): HTMLElement {
+    const box = this.node("seal", "div", "seal");
+    const step = steps.find(x => x.id === p.step);
+    const head = this.node("seal-head", "div", "seal-head");
+    const mark = this.node("seal-mark", "span", "seal-mark", { "aria-hidden": "true" });
+    const title = this.node("seal-title", "h2", "seal-title");
+    this.text(title, textOf(step?.title, lang));
+    this.kids(head, [mark, title]);
+    const word = this.node("seal-text", "p", "seal-text", { role: "status" });
+    this.text(word, step?.value ? `${this.t("panel.sealed")} ${textOf(step.value, lang)}` : this.t("panel.sealed"));
+    let label: HTMLElement | null = null, tags: HTMLElement | null = null;
+    // What finishing gives: only at the end, when it is won.
+    if (cs?.state === "complete" && this._unlocks?.length) {
+      label = this.node("seal-label", "span", "seal-label");
+      this.text(label, this.t("panel.unlocked"));
+      const t = this.custom<HTMLElement & { items?: UnlockItem[] }>("seal-tags", "alta-unlock-tags", "seal-tags");
+      t.setAttribute("label", this.t("panel.unlocked"));
+      t.items = this._unlocks.map(u => ({ ...u, unlocked: true }));
+      tags = t;
+    }
+    let bar: HTMLElement | null = null, note: HTMLElement | null = null;
+    if (p.sealMs > 0) {
+      bar = this.node("seal-bar", "span", "seal-bar", { "aria-hidden": "true" });
+      bar.style.setProperty("--aui-seal-ms", `${p.sealMs}ms`);
+      // A new seal restarts the countdown.
+      if (bar.dataset.seal !== String(p.seal)) { bar.dataset.seal = String(p.seal); bar.replaceChildren(this.node(`seal-fill-${p.seal}`, "span", "seal-fill")); }
+      note = this.node("seal-note", "span", "seal-note");
+      this.text(note, this.t("panel.closing"));
+    }
+    this.kids(box, [head, word, label, tags, bar, note]);
     return box;
   }
 }

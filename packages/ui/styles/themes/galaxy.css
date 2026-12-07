@@ -59,6 +59,9 @@
     --aui-rail-bg: color-mix(in srgb, var(--panel, #0b0c10) 92%, transparent);
     --aui-rail-ink: var(--aui-color-ink);
     --aui-rail-line: var(--aui-color-line);
+    --aui-terminal-bg: color-mix(in srgb, var(--panel, #0b0c10) 70%, #000000);
+    --aui-terminal-line: var(--aui-color-line);
+    --aui-terminal-prompt: var(--aui-color-accent);
     --aui-seal-bg: var(--aui-color-ok);
     --aui-seal-ink: var(--bg, #000000);
     --aui-choice-radius: var(--q-step-radius, 12px);

@@ -32,6 +32,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | Attribut | Sur | Valeurs |
 |---|---|---|
 | `data-going` | l'élément | présent ou absent |
+| `data-density` | l'élément | `brief` |
 | `data-done` | `row` | présent ou absent |
 | `data-chip` | `chip` | `size`, `duration`, `resource` |
 
@@ -48,7 +49,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `error` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
 
 ## Emplacements
 
@@ -58,7 +59,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 ## Dessine en lui-même
 
-[`<alta-agreement>`](/fr/ui/components/agreement)
+[`<alta-agreement>`](/fr/ui/components/agreement) · [`<alta-terminal>`](/fr/ui/components/terminal)
 
 ## Le styliser
 

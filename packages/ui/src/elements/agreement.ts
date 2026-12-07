@@ -32,7 +32,7 @@ function verbOf(executor: string | undefined): StringKey {
 
 export class AltaAgreement extends AltaElement {
   static component = "agreement";
-  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid"]; }
+  static get observedAttributes() { return ["lang", "mode", "verb", "way", "disabled", "decline", "require-read", "invalid", "density"]; }
   /** name → <alta-secret-field>: handed to the client as they are. */
   secrets?: Record<string, SecretLike>;
   /** Consent mode: what the install asks for. */
@@ -78,7 +78,8 @@ export class AltaAgreement extends AltaElement {
 
     let alternative: HTMLButtonElement | null = null;
     const ways = s?.plan?.card.ways ?? [];
-    if (ways.includes("terminal") && ways[0] !== "terminal" && !this.hasAttribute("way") && (state === "ready" || state === "invalid")) {
+    // Brief (the panel on demand): the other way is under the card's "Details".
+    if (this.getAttribute("density") !== "brief" && ways.includes("terminal") && ways[0] !== "terminal" && !this.hasAttribute("way") && (state === "ready" || state === "invalid")) {
       alternative = this.button("alternative", "alternative", () => this.agree("terminal"));
       this.data("variant", "link", alternative);
       this.text(alternative, this.t("agree.terminal"));

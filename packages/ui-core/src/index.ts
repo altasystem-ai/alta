@@ -31,8 +31,16 @@ export {
 export type { GameAnswer, JourneyE, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
+export {
+  ASKS, PANEL, PANEL_NEEDS, PANEL_STATES, PANEL_VIEWS, SUB_STEP_STATES, TERMINAL_MARKS, maskLine, minutesLeftOf, panelMachine, runGlance, runNeed, signinNeed,
+  subSteps, terminalMark, terminalPieces,
+} from "./flows/panel";
+export type { RunGlance, PanelE, PanelNeed, PanelS, PanelState, PanelView, PanelX, SubStep, SubStepState, TerminalMark } from "./flows/panel";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
+// QR codes for a link a phone opens instead (the sign-in panel), no dependency.
+export { qrMatrix, qrSvgPath } from "./qr";
+export type { QrEcl } from "./qr";
 
 /** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
 export const VERSION = "0.1.0";

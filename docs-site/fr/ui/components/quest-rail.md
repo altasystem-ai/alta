@@ -1,13 +1,13 @@
 ---
 title: "alta-quest-rail"
 type: "reference"
-description: "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone."
+description: "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone ; à la demande, il ne s'ouvre que quand une étape a besoin de toi."
 ---
 
 
 # `<alta-quest-rail>`
 
-Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone.
+Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone ; à la demande, il ne s'ouvre que quand une étape a besoin de toi.
 
 [Tous les composants](/fr/ui/components/)
 
@@ -33,6 +33,12 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-side` | l'élément | `end`, `start` |
 | `data-placement` | l'élément | `fixed`, `inline` |
 | `data-size` | `size-button` | `normal`, `wide`, `full` |
+| `data-mode` | l'élément | `on-demand` |
+| `data-panel` | l'élément | `closed`, `open`, `sealing` |
+| `data-view` | l'élément | `brief`, `chain` |
+| `data-need` | l'élément | `none`, `agree`, `choose`, `input`, `failed`, `running`, `done` |
+| `data-state` | `mark` | `done`, `current`, `next`, `skipped` |
+| `data-progress` | `chip-bar` | `known`, `unknown` |
 
 ## Événements
 
@@ -40,12 +46,13 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 - <span id="event-alta-rail-size"></span>`alta-rail-size`
 - <span id="event-alta-rail-toggle"></span>`alta-rail-toggle`
+- <span id="event-alta-panel"></span>`alta-panel`
 
 ## Parties
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`handle` · `header` · `top` · `eyebrow` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `controls` · `sizes` · `size-button` · `collapse` · `title` · `body` · `empty` · `chain` · `footer` · `tags` · `tab` · `tab-ring` · `tab-title` · `sheet-grip`
+`handle` · `header` · `top` · `eyebrow` · `progress` · `progress-text` · `progress-bar` · `progress-fill` · `controls` · `sizes` · `size-button` · `collapse` · `title` · `body` · `empty` · `chain` · `footer` · `tags` · `tab` · `tab-ring` · `tab-title` · `sheet-grip` · `marks` · `mark` · `close` · `step-count` · `all-steps` · `run-chip` · `chip-head` · `chip-title` · `chip-percent` · `chip-bar` · `chip-fill` · `chip-line` · `seal` · `seal-head` · `seal-mark` · `seal-title` · `seal-text` · `seal-label` · `seal-tags` · `seal-bar` · `seal-fill` · `seal-note`
 
 ## Emplacements
 
@@ -67,7 +74,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`rail.`
+`rail.` · `panel.` · `run.percent` · `run.left`
 
 ## Fichiers
 

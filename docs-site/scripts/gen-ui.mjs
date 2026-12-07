@@ -29,7 +29,8 @@ const WHAT = {
   "unlock-tags": ["What finishing a quest opens: skills, agents, automations, charts, quests.", "Ce que finir une quête ouvre : compétences, agents, automatisations, charts, quêtes."],
   "achievement-toast": ["A short message when something is proved or finished.", "Un court message quand quelque chose est prouvé ou fini."],
   "journey": ["The steps of a guide outside the game, in order: done, now, to do, or not needed here; with `play`, the step to do now is played under the list.", "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste."],
-  "quest-rail": ["The panel that holds a quest beside the page: normal, wide, full screen or folded; a bottom sheet on a phone.", "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone."],
+  "quest-rail": ["The panel that holds a quest beside the page: normal, wide, full screen or folded; a bottom sheet on a phone; on demand, it opens only when a step needs the person.", "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone ; à la demande, il ne s'ouvre que quand une étape a besoin de toi."],
+  "terminal": ["What a run does, as a terminal shows it: the exact command with Copy, then its output as it arrives, secrets masked. Folded by default.", "Ce que fait un run, comme un terminal le montre : la commande exacte avec Copier, puis sa sortie au fil de l'eau, secrets masqués. Replié par défaut."],
 };
 
 const T = {

@@ -74,6 +74,11 @@ html[data-harness-theme="galaxy"] .hStage {
 .hVoice { position: absolute; left: 50%; top: calc(50% - 110px); transform: translateX(-50%); width: min(420px, 80%); margin: 0; text-align: center; font: 400 20px/28px var(--aui-font-voice); color: var(--aui-color-ink); }
 .hWho { position: absolute; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); margin: 0; font-size: 13px; color: var(--aui-color-muted); }
 
+/* the panel page: the guide's bubble at the bottom, the world under it; the rail opens when a step needs the person */
+.hPanelStage .hWorld { inset: 0; }
+.hGuide { position: fixed; left: 32px; bottom: 32px; width: min(520px, calc(100vw - 64px)); z-index: 1; }
+.hCompany { min-height: 100vh; }
+
 @media (max-width: 720px) {
   .hWorld { inset: 0 0 40vh 0; }
   .hRingBig { width: 120vw; height: 120vw; }

@@ -36,6 +36,9 @@ export interface PlanCard {
   command?: string;
   /** What it writes on the machine, one line each (under "Details"; the list when there are no `items`). */
   writes?: CardText[];
+  /** One short line the person must know before agreeing (macOS asks for the password in its own window): shown
+   *  under the action, outside "Details". */
+  notice?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
   /** It is already done: the run only checks. */

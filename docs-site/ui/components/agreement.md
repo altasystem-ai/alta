@@ -30,6 +30,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 
 | Attribute | On | Values |
 |---|---|---|
+| `data-density` | the element | `brief` |
 | `data-ask` | `ask` | `capability`, `permission`, `signin`, `service`, `repair` |
 | `data-new` | `ask` | present or absent |
 
