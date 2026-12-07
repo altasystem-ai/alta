@@ -233,6 +233,8 @@ interface SystemObject extends ObjectState {
   /** `<target>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
+  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
+  summary?: Text;
   wanted?: Compared;
   seen?: Compared;
   lastRun?: LastRun;

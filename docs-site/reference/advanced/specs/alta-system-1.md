@@ -163,6 +163,7 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
 | `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -183,6 +184,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 - **What differs.** `wanted` and `seen` hold a compared field only (present or not, `on` or `off`, a version), never a
   value of the release, a file's content, a secret, an account or a model name. On a `synced` object they are equal
   when either is given (`system.diff`).
+- **What a summary holds.** An agent's `summary` is its chart's sentence, as written: never the agent's files, its
+  prompt or its model.
 
 ## 5. Names and ids
 
@@ -251,7 +254,7 @@ document by its `format` and checks it with the same function.
 
 | Id | Says |
 |---|---|
-| `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
+| `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title or a summary that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
 | `system.key` | a key the document, a release, an object, `lastRun`, `lastRepair`, an `outside` entry, a todo or a text does not have |
 | `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
 | `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target and chart, names another kind, or appears twice; one chart listed twice on one target |

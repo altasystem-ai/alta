@@ -32,7 +32,7 @@ const CHART = {
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],
   needs: { mind: {}, channel: {} },
   values: { weekly: { kind: "choice", label: { en: "Weekly?", fr: "Chaque semaine ?" }, choices: [{ id: "no", label: { en: "No", fr: "Non" }, recommended: true }, { id: "yes", label: { en: "Yes", fr: "Oui" } }] } },
-  agents: [{ id: "brief", name: { en: "Brief", fr: "Brief" }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],
+  agents: [{ id: "brief", name: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],
   skills: [{ slug: "summarize", path: "skills/summarize" }],
   automations: [
     { key: "daily", title: { en: "Every morning", fr: "Chaque matin" }, agent: "brief", schedule: { daily: "08:00" }, message: "m.md", spends: "model" },
@@ -91,8 +91,11 @@ describe("the server's alta.system/1 document", () => {
   it("agents, automations and skills: not observed yet; health from the proofs that name them, else unknown", () => {
     const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
     // No alive proof names them: never healthy without a proof (until `observe` says they are there).
-    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
+    expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
     expect(by["skill/summarize"]).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    // A summary is an agent's, from its chart; the other objects have none.
+    expect(by["skill/summarize"].summary).toBeUndefined();
+    expect(by["automation/daily"].summary).toBeUndefined();
     expect(by["automation/daily"]).toMatchObject({ title: { en: "Every morning", fr: "Chaque matin" }, sync: "unknown", health: "healthy", readAt: "2026-12-07T13:00:00.000Z" });
     // An automation whose `when` does not hold is not wanted.
     expect(by["automation/weekly"]).toBeUndefined();
@@ -208,5 +211,34 @@ describe("the server's alta.system/1 document", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
     expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
+  });
+});
+
+describe("the catalog's agents (GET /api/charts)", () => {
+  const chartAt = (p: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", p, "chart.json"), "utf8"));
+  let R: any;
+  beforeAll(async () => { R = await import("../server/lib/releases.mjs" as any); });
+
+  it("each agent's id, name and summary, never its files, prompt or model", () => {
+    expect(R.catalogAgents(CHART)).toEqual([{ id: "brief", name: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." } }]);
+    const bare = { ...CHART, agents: [{ ...CHART.agents[0], summary: undefined }] };
+    expect(R.catalogAgents(bare)).toEqual([{ id: "brief", name: { en: "Brief", fr: "Brief" } }]);
+    expect(R.catalogAgents({ ...CHART, agents: undefined })).toEqual([]);
+  });
+
+  it("a system chart's main agent: a fixed word for a name given by a value, never the value", () => {
+    expect(R.catalogAgents(chartAt("engine"))).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    expect(R.catalogAgents({ kind: "system", main: { name: { en: "Ada", fr: "Ada" } } })).toEqual([{ id: "main", name: { en: "Ada", fr: "Ada" } }]);
+  });
+
+  it("served for every chart of the catalog", async () => {
+    const { describeHost } = await import("../server/lib/mode.mjs" as any);
+    const list = R.catalog(describeHost());
+    const os = list.find((c: any) => c.id === "alta-os");
+    expect(os.agents).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    for (const c of list) {
+      expect(Array.isArray(c.agents)).toBe(true);
+      for (const a of c.agents) expect(Object.keys(a).every(k => ["id", "name", "summary"].includes(k))).toBe(true);
+    }
   });
 });

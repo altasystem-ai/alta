@@ -542,6 +542,13 @@ written yet, or one written under another machine name; `500 { reason: "Invalid"
 `checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the example
 document of the standard (`examples/system/system.json`), its `at` set to the moment it is served.
 
+`GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
+can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
+needs?, agents }] }`. `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
+yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-0.1.md) §9), then a system chart's
+main agent (`id: "main"`, no summary), whose name is the fixed words "Main agent" / "Agent principal" when the chart
+names it with a value; never an agent's files, prompt or model.
+
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
 
