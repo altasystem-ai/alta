@@ -10,6 +10,7 @@ import { checkRuntime } from "../core/runtimes/runtime";
 import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { chartToQuests } from "../core/charts/quests";
+import { observeConformance } from "../core/runtimes/observe";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
@@ -413,5 +414,130 @@ describe("checks and the verbs not done yet", () => {
   });
   it("the fakes: only files of tests/fakes run", () => {
     expect(readdirSync(FAKES).sort()).toEqual(["hermes", "install"]);
+  });
+});
+
+describe("observe and the owner label (alta-runtime §3.2)", () => {
+  const owner = { chart: "morning-brief", revision: 2 };
+  const observe = () => R.call("hermes", "observe", {}, "check");
+  const labels = (p = P) => JSON.parse(readFileSync(join(p, "alta-owner.json"), "utf8"));
+  const forbidden = () => [...input().files.flatMap(f => f.text.split("\n")).filter(l => l.length >= 8), "qwen3:8b", "Write the morning brief.", "anthropic/claude-opus-4.6"];
+
+  it("nothing installed: Hermes holds nothing, three empty lists, no program run", async () => {
+    expect(await observe()).toEqual({ agents: [], automations: [], skills: [] });
+    expect(hermesCalls()).toEqual([]);
+  });
+  it("agent.render writes the label on the profile, its job and its skills; observe returns them, files only, closed and stable", async () => {
+    installed();
+    // a profile made by hand in Hermes, and a job of its own: outside any chart, listed with no label
+    await R.call("hermes", "agent.render", { agent: "main", skills: [] }, "apply");
+    mkdirSync(join(HH, "profiles", "mine", "cron"), { recursive: true });
+    writeFileSync(join(HH, "profiles", "mine", "config.yaml"), JSON.stringify({ model: { default: "anthropic/claude-opus-4.6" } }));
+    writeFileSync(join(HH, "profiles", "mine", "cron", "jobs.json"), JSON.stringify({ jobs: [{ id: "job-by-hand", name: "my own reminder, in words", prompt: "a secret plan", enabled: true }] }));
+    expect(await call("agent.render", { ...input(), owner: { chart: "Bad", revision: 0 } }, "validate")).toEqual(["owner: { chart, revision } of the release"]);
+    expect(await call("agent.render", input({ owner }), "apply")).toEqual({ ok: true });
+    expect(mode(join(P, "alta-owner.json"))).toBe(0o600);
+    expect(labels()).toEqual({ agent: owner, jobs: { [jobs()[0].id]: owner }, skills: { news: owner } });
+    clearCalls();
+    const seen = await observe();
+    expect(hermesCalls()).toEqual([]);
+    expect(seen).toEqual({
+      agents: [{ agent: "main", present: true }, { agent: "brief", owner, present: true }, { agent: "mine", present: true }],
+      automations: [{ key: "brief", agent: "brief", owner, state: "off" }, { key: "job-by-hand", agent: "mine", state: "on" }],
+      skills: [{ id: "news", agent: "brief", owner, present: true }],
+    });
+    expect(observeConformance(seen, await observe(), forbidden())).toEqual([]);
+    expect(await R.observe("hermes")).toEqual(seen);
+    // the same input again: nothing to write, the label included
+    expect(await call("agent.render", input({ owner }), "plan")).toMatchObject({ already: true, writes: [] });
+    // an upgrade with nothing else changed: only the label is written, no command run, then nothing to do
+    const up = { ...owner, revision: 3 };
+    expect((await call("agent.render", input({ owner: up }), "plan")).already).toBeUndefined();
+    expect(await call("agent.render", input({ owner: up }), "check")).toEqual({ ok: false });
+    expect(await call("agent.render", input({ owner: up }), "apply")).toEqual({ ok: true });
+    expect(hermesCalls()).toEqual([]);
+    expect(await call("agent.render", input({ owner: up }), "check")).toEqual({ ok: true });
+    expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: up, present: true });
+    // an input with no owner labels nothing and keeps what is there
+    expect(await call("agent.render", input(), "apply")).toEqual({ ok: true });
+    expect(labels().agent).toEqual(up);
+    // removed: the profile goes to the archive with its labels; observe no longer lists it
+    await call("agent.remove", { chart: "morning-brief", agent: "brief" }, "apply");
+    expect((await observe()).agents.map((a: any) => a.agent)).toEqual(["main", "mine"]);
+  });
+  it("automation.set writes the job's label; observe reads its state, last run and next run from jobs.json", async () => {
+    installed();
+    await call("agent.render", input(), "apply");
+    const a = { chart: "morning-brief", agent: "brief", key: "brief", owner };
+    expect(await call("automation.set", { ...a, state: "on", owner: { chart: "x" } }, "validate")).toEqual(["owner: { chart, revision } of the release"]);
+    // the job is already off: the card writes the label only, with no command
+    const card = await call("automation.set", { ...a, state: "off" }, "plan");
+    expect(card).toMatchObject({ command: "", writes: ["~/.hermes/profiles/brief/alta-owner.json"] });
+    expect(card.already).toBeUndefined();
+    expect(await call("automation.set", { ...a, state: "off" }, "check")).toEqual({ ok: false });
+    clearCalls();
+    expect(await call("automation.set", { ...a, state: "off" }, "apply")).toEqual({ ok: true, changed: true });
+    expect(hermesCalls()).toEqual([]);
+    expect(await call("automation.set", { ...a, state: "off" }, "plan")).toMatchObject({ already: true });
+    expect(await call("automation.set", { ...a, state: "on" }, "apply")).toEqual({ ok: true });
+    expect(labels()).toEqual({ jobs: { [jobs()[0].id]: owner }, skills: {} });
+    // a run, as Hermes writes it; the once copy is a run, not an automation
+    await call("automation.set", { ...a, state: "off" }, "apply");
+    await call("automation.set", { ...a, state: "once" }, "apply");
+    const j = JSON.parse(readFileSync(join(P, "cron", "jobs.json"), "utf8"));
+    Object.assign(j.jobs[0], { enabled: true, last_run_at: "2026-12-07T07:00:03.120000+01:00", last_status: "ok", next_run_at: "2026-12-08T07:00:00+01:00" });
+    writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
+    expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "on",
+      lastRun: { at: "2026-12-07T06:00:03.120Z", ok: true }, next: "2026-12-08T06:00:00.000Z" }]);
+    // what Hermes does not say is not guessed: a date without its zone, another status, no enabled
+    Object.assign(j.jobs[0], { enabled: undefined, last_run_at: "2026-12-07T07:00:03", last_status: "running", next_run_at: "2026-12-08 07:00" });
+    writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
+    expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "unknown" }]);
+    Object.assign(j.jobs[0], { enabled: false, last_run_at: "2026-12-07T06:00:00Z", last_status: "error" });
+    writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
+    expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "off", lastRun: { at: "2026-12-07T06:00:00.000Z", ok: false } }]);
+    // a jobs.json Hermes left unreadable: the automations cannot be told, the rest still can
+    writeFileSync(join(P, "cron", "jobs.json"), "{ half");
+    const seen = await observe();
+    expect(seen.automations).toBe("unknown");
+    expect(seen.agents.map((x: any) => x.agent)).toEqual(["main", "brief"]);
+    expect(observeConformance(seen, await observe())).toEqual([]);
+  });
+  it("a skill install labels its skills only when it names its owner (a hub skill by its folder name)", async () => {
+    installed();
+    await call("agent.render", { agent: "main", skills: [{ id: "news", dir: join(skillDir, "news") }] }, "apply");
+    expect(existsSync(join(HH, "alta-owner.json"))).toBe(false);
+    const only = { agent: "main", owner, skills: [{ id: "news", dir: join(skillDir, "news") }, { id: "openai/skills/skill-creator" }] };
+    expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
+    expect(await call("agent.render", only, "check")).toEqual({ ok: true });
+    expect(labels(HH)).toEqual({ jobs: {}, skills: { news: owner, "skill-creator": owner } });
+    writeFileSync(join(HH, "skills", "hub", "skill-creator", "SKILL.md"), "---\nname: skill-creator\nversion: 1.4.0\n---\nThe whole text, never read out.");
+    expect((await observe()).skills).toEqual([{ id: "skill-creator", agent: "main", owner, present: true, version: "1.4.0" }, { id: "news", agent: "main", owner, present: true }]);
+    const up = { ...owner, revision: 3 };
+    expect((await call("agent.render", { ...only, owner: up }, "plan")).writes).toEqual(["~/.hermes/alta-owner.json"]);
+  });
+  it("the conformance charts: after hello and clock are rendered, observe shows what expect.json says (drill: blocked on Hermes)", async () => {
+    installed();
+    const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
+    const want = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/expect.json"), "utf8")).observe.after;
+    const state = join(home, ".local/state/alta");
+    const lines: string[] = [];
+    for (const c of ["hello", "clock"]) {
+      mkdirSync(join(state, "charts", c), { recursive: true });
+      writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision: 2, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
+        installedAt: "2026-12-07T00:00:00Z", conditions: {}, folder: join(ROOT, "runtimes/conformance", c) }));
+      const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8"));
+      for (const a of chart.agents) {
+        const i = renderInput({ chart: c, agent: a.id });
+        for (const f of i.files) lines.push(...f.text.split("\n").map((l: string) => l.trim()).filter((l: string) => l.length > 24));
+        for (const au of i.automations ?? []) lines.push(au.text);
+        expect(await call("agent.render", i, "apply"), `${c}/${a.id}`).toEqual({ ok: true });
+      }
+      const seen = await observe();
+      for (const id of want[c].agents) expect(seen.agents, `${c}: ${id}`).toContainEqual({ agent: id, owner: { chart: c, revision: 2 }, present: true });
+      for (const key of want[c].automations) expect(seen.automations.find((x: any) => x.key === key)?.owner, `${c}: ${key}`).toEqual({ chart: c, revision: 2 });
+    }
+    expect(lines.length).toBeGreaterThan(0);
+    expect(observeConformance(await observe(), await observe(), lines)).toEqual([]);
   });
 });

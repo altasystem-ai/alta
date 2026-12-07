@@ -8,6 +8,8 @@
 //   gateway        $HERMES_HOME/gateway_state.json, as the real one: `gateway install --start-now` and `gateway restart
 //                  --yes` write it with a live pid (the caller's); `gateway status` exits 0 either way
 //   profiles       $HERMES_HOME/profiles/<name>/ with config.yaml (here JSON, the fake's own), SOUL.md, workspace/, cron/jobs.json
+//   jobs           cron/jobs.json with the fields the adapter reads (enabled, next_run_at, last_run_at, last_status); a
+//                  test writes a run into it, the fake never runs a job
 //   chat           `-p <name> chat -Q --query-file -`: reads stdin; no provider (the VM had none), unless FAKE_HERMES_REPLY
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -89,7 +91,7 @@ if (cmd === "cron") {
   if (sub === "create") {
     const { pos, opt } = parse(2);
     const id = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
-    j.jobs.push({ id, name: opt.name ?? null, prompt: pos[1] ?? "", schedule: sched(pos[0]), enabled: !opt.paused, state: opt.paused ? "paused" : "scheduled", deliver: opt.deliver ?? "origin", timezone: opt.timezone ?? null, workdir: opt.workdir ?? null, last_run_at: null });
+    j.jobs.push({ id, name: opt.name ?? null, prompt: pos[1] ?? "", schedule: sched(pos[0]), enabled: !opt.paused, state: opt.paused ? "paused" : "scheduled", deliver: opt.deliver ?? "origin", timezone: opt.timezone ?? null, workdir: opt.workdir ?? null, next_run_at: null, last_run_at: null, last_status: null });
     save();
     out(`Created job: ${id}\n  Name: ${opt.name}\n  Schedule: ${pos[0]}${opt.paused ? "\n  Created PAUSED — resume to schedule, or explicitly run now." : ""}`);
     process.exit(0);
