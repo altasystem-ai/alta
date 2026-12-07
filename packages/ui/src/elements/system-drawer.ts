@@ -160,7 +160,7 @@ export class AltaSystemDrawer extends AltaElement {
     // A chart only available: the agents it would bring, from the catalog (their name and what they do).
     if (!i.release) for (const a of i.catalog?.agents ?? []) {
       const what = a.summary ? textOf(a.summary, lang) : "";
-      contents.push({ key: `agent:${a.id}`, label: this.t("system.kind.agent"), value: [textOf(a.name ?? a.id, lang), what].filter(Boolean).join(" · ") });
+      contents.push({ key: `agent:${a.id}`, label: this.t("system.kind.agent"), value: [textOf(a.name, lang), what].filter(Boolean).join(" · ") });
     }
     const details: Row[] = [];
     if (i.release) {

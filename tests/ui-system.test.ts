@@ -62,14 +62,23 @@ describe("systemView(): charts and objects, grouped", () => {
     for (const m of [...Object.values(HEALTH_MARK), ...Object.values(SYNC_MARK)]) expect(CONDITION_STATES).toContain(m);
     for (const r of SYNC_REASONS) expect(hasKey(`reason.${r}`)).toBe(true);
   });
-  it("an agent's grey line: its object's summary, else its chart's from the catalog, else nothing", () => {
-    const fromCatalog = { en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" };
-    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual(fromCatalog);
+  it("an agent's grey line: its object's summary, else its chart's from the catalog, else nothing (the main agent)", () => {
+    expect(itemOf(view(), K("agent", "brief"))!.role).toEqual(example.releases[0].objects[0].summary);
     const doc = structuredClone(DEMO_SYSTEM);
-    const own = { en: "Its own words", fr: "Ses propres mots" };
-    Object.assign(doc.releases[0].objects.find(o => o.kind === "agent")!, { summary: own });
-    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "brief"))!.role).toEqual(own);
-    expect(itemOf(systemView(DEMO_SYSTEM, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("agent", "brief"))!.role).toBe("");
+    const brief = doc.releases[0].objects.find(o => o.kind === "agent")!;
+    delete brief.summary;
+    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "brief"))!.role).toEqual({ en: "Writes the morning brief and sends it on the channel", fr: "Écrit le point du matin et l'envoie sur le canal" });
+    expect(itemOf(systemView(doc, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("agent", "brief"))!.role).toBe("");
+    // A system chart's main agent: no summary anywhere, its line says only where it comes from.
+    doc.releases[0].objects.push({ kind: "agent", id: "mac-mini/morning-brief/agent/main", title: { en: "Main agent", fr: "Agent principal" }, sync: "unknown", health: "unknown", reason: "NotObserved", since: doc.at });
+    expect(checkSystem(doc)).toEqual([]);
+    expect(itemOf(systemView(doc, DEMO_CATALOG), K("agent", "main"))).toMatchObject({ role: "", name: { fr: "Agent principal" }, group: "installed" });
+  });
+  it("a part that is not ready is a proof part/<id>: its title, its two states, its own step", () => {
+    expect(itemOf(view(), K("proof", "part/schedule"))).toMatchObject({
+      name: example.releases[0].objects.find(o => o.id.endsWith("part/schedule"))!.title, sync: "out-of-sync", group: "todo",
+      action: { do: "step", step: "part-schedule" },
+    });
   });
   it("an install under way (progressing) and what was never read (unknown) stay installed, never to do", () => {
     const doc = structuredClone(DEMO_SYSTEM_OBSERVED);

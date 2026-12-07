@@ -42,9 +42,9 @@ export interface CatalogChart {
   id: string; version: string; kind: string; title?: Text; summary?: Text; origin?: string;
   /** The installed version, when it is. */
   installed?: string;
-  /** PROPOSED (not served yet): the chart's agents, with their `summary` (alta-chart `agents[].summary`): what an
-   *  available chart holds, and the grey line of an installed agent when its object has no `summary`. */
-  agents?: { id: string; name?: Text; summary?: Text }[];
+  /** The chart's agents (`{ id, name, summary? }`; a system chart's main agent last, `main`, without a summary): what
+   *  an available chart would bring, and the grey line of an installed agent when its object has no `summary`. */
+  agents?: { id: string; name: Text; summary?: Text }[];
 }
 
 /** Where the view reads from: the owner's server, or the demo. */
@@ -129,8 +129,8 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
       const action: SystemAction | undefined = !needsOwner(o) ? undefined : repair ? { chart: r.chart, do: "repair", repair } : its;
       items.push({
         key: o.id, kind: o.kind, id: localId(o.id), chart: r.chart, name: o.title ?? localId(o.id),
-        // PROPOSED: the object's own `summary` (not in alta.system/1 yet), else its chart's agent summary.
-        role: (o as SystemObject & { summary?: Text }).summary || (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
+        // Its own `summary`, else its chart's agent summary from the catalog, else nothing.
+        role: o.summary || (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
         group: needsOwner(o) ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
         ...(o.reason ? { reason: o.reason } : {}), ...(o.message ? { message: o.message } : {}), since: o.since,
         ...(action ? { action } : {}), object: o,
