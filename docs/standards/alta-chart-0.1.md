@@ -915,6 +915,7 @@ parts: [ {
   host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
   undo?: "auto" | "command" | "archive" | "none"
+  repair?: "ask"                        what this part installed is always asked; absent: the machine's policy
   proof: Check[]                        what `check` reads; role installed
 } ]
 ```
@@ -938,6 +939,10 @@ Rules:
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
+- `repair` makes the part more careful than the machine's repair policy, never less: with `"ask"`, a repair of what
+  this part installed always waits for the owner's yes, whatever the machine's policy (section 13). `"ask"` is the
+  only value: there is no `"off"`, since a broken object that is never repaired and offers nothing to do would be a
+  silent state (`chart.part-repair`).
 - Order: `requires` first, then the order of the list. One apply at a time on a machine (the engine's lock): a second
   one answers `busy`.
 
@@ -960,7 +965,7 @@ An executor whose work goes on after its run has answered declares `job: true` i
 proofs: {
   installed?: Check[]
   ready: Check[]
-  alive?: [ { id, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ] } ]
+  alive?: [ { id, check: Check, every?: Duration, grace?: number, when?: When, repair?: [ "<repair id>" ], part?: "<part id>" } ]
 }
 ```
 
@@ -980,6 +985,10 @@ Rules:
 - An `alive` check costs nothing: no model call, no network beyond `127.0.0.1` and the tools' own status commands
   (`chart.alive-cost`; the check table marks each type `cheap`).
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
+- `part` names the part of this chart the `alive` proof watches (the generated part `main` included): its `repair`
+  applies to the proof's repairs (section 13), and a failure the guard cannot repair offers that part's step. It must be a part of
+  the chart (`chart.alive-part`). Without it the machine's policy applies. An `alive` proof with a `repair` list, no
+  `part`, and that is not a need's proof has no step to offer when it fails: a warning (`chart.alive-part`).
 - `{ "type": "need", "id": "<need id>" }` (optional `chart`: a need of another chart) is the proof of the provider
   bound to that need (section 4a): `signin { tool: claude }` for Claude, `channel { id: telegram, state: paired }` for
   Telegram, `model { mind: local }` for a local model; a provider with no proof (`world`) meets it. A chart need not
@@ -1045,6 +1054,9 @@ What can never run under a grant, whatever a chart says (`executorTableProblems`
 - anything that pays (`pay`) or sends the owner's data somewhere new;
 - installing, updating or downgrading a chart, or changing a value;
 - touching a service, an automation or a model another chart owns.
+
+A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are always
+asked, whatever the machine's repair policy (`auto` or `ask`). A part can make the policy more careful, never less.
 
 Chart rules: `repair.kind` (unknown kind), `repair.target` (the service, model, automation, tool or channel is not
 declared by this chart), `repair.owner` (restart of a service the chart only `uses`), `repair.args` (a value
@@ -1468,11 +1480,13 @@ object accepts.
 | `chart.part-cycle` | parts that require each other |
 | `chart.part-proof` | a writing part without a proof |
 | `chart.part-undo` | promises more than the executor can undo |
+| `chart.part-repair` | a part's `repair` that is not `"ask"` |
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
 | `chart.proof-ready` | `ready` missing or empty for an agent, a team or a module |
 | `chart.proof-check` | a proof that is not a check of the closed list |
 | `chart.alive-every` | a period under 5 minutes, or a bad duration |
 | `chart.alive-cost` | an `alive` check of a type that is not cheap |
+| `chart.alive-part` | an `alive` proof's `part` that names no part of the chart (with a `repair` list, no `part`, and not a need's proof: a warning, a failure has no step to offer) |
 | `repair.kind` | unknown repair kind |
 | `repair.target` | the repair's target is not declared by this chart |
 | `repair.owner` | restarting a service the chart does not own |
@@ -1620,7 +1634,7 @@ comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the 
     "installed": [{ "type": "agent", "id": "brief" }],
     "ready": [{ "type": "need", "id": "channel" }, { "type": "automation", "key": "morning-brief", "enabled": true }],
     "alive": [
-      { "id": "ran", "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"] }
+      { "id": "ran", "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"], "part": "schedule" }
     ]
   },
   "repairs": [
@@ -1750,8 +1764,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "proofs": {
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"] },
-      { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"] },
+      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
+      { "id": "embeddings-model", "check": { "type": "model", "mind": "local" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
     ]
   },
   "repairs": [
