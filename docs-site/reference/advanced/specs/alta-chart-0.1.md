@@ -140,7 +140,7 @@ installing. All are optional; a chart without them stays valid.
 | `module` | a capability around the agents: skills, commands, automations | `parts`, `proofs.ready` | |
 | `package` | a standalone tool a module uses (a command, an MCP server) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
-| `system` | a layer of Alta OS itself (the chart `alta-os` and its six parts) | origin `alta` | |
+| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `quest-pack` | quests only | `branch` | anything that writes outside the game's folder |
 | `universe` | a universe | `universe` | same |
@@ -426,6 +426,12 @@ The cloud's live sign-in window of `vm-chromium` is designed ([`docs/oss/BROWSER
 kinds of interface are planned after launch and have no field yet: an agent that drives a live interface
 (AG-UI) and an agent that sends interface parts to draw (A2UI). The names stay free for them; a chart that uses them
 today is refused (`chart.need-kind`, `chart.unknown-key`).
+
+`transcription` is reserved as a future need kind: who turns voice notes into text (today only the runtime's own
+program of the machine, `provider: "local"`). The kinds of the runtime verb `bind` stay the need kinds, so
+`bind { kind: "transcription" }` already exists (alta-runtime §3) and a chart reaches it through the part executor
+`transcription.connect` (the module chart `local-transcription`). Written as a need today, it is refused
+(`chart.need-kind`).
 
 
 ## 4b. The runtime

@@ -86,6 +86,7 @@ const QUEST_DEFS: Record<string, Schema> = {
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] } } }),
+          when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
         ],
       })),
       choices: nullable(arr(obj({

@@ -51,12 +51,12 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
       ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "signin", tool: "claude" }),
       ...pass({ type: "model", mind: "claude" }), ...pass({ type: "part", id: "mind" }), ...pass({ type: "identity" }),
       ...pass({ type: "part", id: "memory" }), ...pass({ type: "part", id: "agents" }),
-      [checkKey({ type: "config", path: "tools.media.models" })]: { status: "fail" as const, detail: "no" },
+      [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
     const save = { answers: { "answers.wake.mind": "claude" } };
     const v = journey(GUIDE, answer(all), save);
     expect(v.current).toMatchObject({ step: "local-transcription-ready", failing: true });
-    const done = journey(GUIDE, answer({ ...all, ...pass({ type: "config", path: "tools.media.models" }) }), save);
+    const done = journey(GUIDE, answer({ ...all, ...pass({ type: "transcription", local: true }) }), save);
     expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 10, 10]);
   });
   it("a hosted machine: the local beats and steps are skipped", () => {

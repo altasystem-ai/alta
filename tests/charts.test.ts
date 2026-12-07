@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
 import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
+import { chartToQuests, installability } from "../core/charts/quests";
+import { REF_HOSTS } from "../core/platform/platform";
 import { grantable, REPAIR_KINDS } from "../core/charts/repairs";
 import { EXECUTORS, WORKFLOWS } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -60,8 +62,8 @@ describe("Alta's own charts", () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("twelve modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "google", "google-tools", "ipad", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
+  it("thirteen modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "google", "google-tools", "ipad", "local-transcription", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
   });
   it("the workflows a step may install are the module charts", () => {
     expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module").map(x => x.c.id).sort());
@@ -72,6 +74,48 @@ describe("Alta's own charts", () => {
       expect(c.requires.charts[0].id, c.id).toBe("alta-os");
       for (const r of c.requires.charts) expect(ids.has(r.id), `${c.id} → ${r.id}`).toBe(true);
     }
+  });
+});
+
+describe("alta-os: the base of the Mac is a part", () => {
+  const os = load("engine");
+  const quests = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
+  const quest = (uid: string): any => quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);
+  it("the part base runs setup.base, comes first, and every other part needs it", () => {
+    expect(partOrder(os)[0].id).toBe("base");
+    expect(os.parts[0]).toMatchObject({ id: "base", do: "setup.base", undo: "none" });
+    expect(os.parts[0].args).toBeUndefined();
+    expect(os.parts[0].proof.map((p: any) => `${p.type}:${p.name}`)).toEqual(["bin:python3.13", "bin:brew", "bin:git", "bin:node"]);
+    const byId = new Map(os.parts.map((p: any) => [p.id, p]));
+    const needsBase = (id: string): boolean => id === "base" || ((byId.get(id) as any)?.requires ?? []).some(needsBase);
+    for (const p of os.parts) expect(needsBase(p.id), p.id).toBe(true);
+  });
+  it("core.wake's step base runs that part, and its check is the part's first proof (the one a generated step checks)", () => {
+    const step = quest("core.wake").steps.find((s: any) => s.id === "base");
+    expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
+    expect(step.check).toEqual(os.parts[0].proof[0]);
+  });
+  it("core.settle's memory step passes the memory part's own arguments", () => {
+    const memory = os.parts.find((p: any) => p.id === "memory");
+    expect(memory.args).toEqual({ part: "memory", embeddings: "ollama" });
+    // constants, no "$<value>": the step copies them as they are
+    expect(Object.values(memory.args).some((v: any) => String(v).startsWith("$"))).toBe(false);
+    expect(quest("core.settle").steps.find((s: any) => s.id === "memory").run.args).toEqual(memory.args);
+  });
+  it("hosted: alta-os is not installable there at all, so base blocks nothing; the quest skips base and machine alike", () => {
+    // alta-os supports macOS only and says nothing of hosted: no part of it is planned in a hosted world, on the
+    // reference hosts (Linux) or on a hosted Mac. base is never planned alone in front of machine.
+    expect(installability(os, REF_HOSTS["hosted-free"])).toMatchObject({ ok: false, reason: "OsNotListed" });
+    expect(installability(os, REF_HOSTS["hosted-paid"])).toMatchObject({ ok: false, reason: "OsNotListed" });
+    expect(installability(os, { ...REF_HOSTS.local, mode: "hosted", has: [] })).toMatchObject({ ok: false, reason: "HostedNo" });
+    expect(installability(os, REF_HOSTS.local)).toEqual({ ok: true });
+    // Locally the generated quest runs base, then machine.
+    const ids = chartToQuests(os).quests[0].steps.map((s: any) => s.id);
+    expect(ids.indexOf("part-base")).toBeGreaterThan(-1);
+    expect(ids.indexOf("part-base")).toBeLessThan(ids.indexOf("part-machine"));
+    // The hand-written quest: base and machine are both local-only steps, skipped together in a hosted world.
+    const wake = quest("core.wake").steps;
+    for (const id of ["base", "machine"]) expect(wake.find((s: any) => s.id === id).host, id).toBe("local");
   });
 });
 

@@ -75,6 +75,7 @@ export function requiredCapabilities(chart: unknown, bindings: Record<string, st
     if (!isObj(p)) return;
     if (p.do === "skill.install") need("skills", `parts[${i}]`);
     if (CHANNEL_EXECUTORS.includes(String(p.do))) need("channel", `parts[${i}]`);
+    if (p.do === "transcription.connect") need("transcription", `parts[${i}]`);
   });
 
   // Automations: a schedule, optional when the automation is.
@@ -131,6 +132,7 @@ export const CAP_WORDS: Readonly<Record<RuntimeCapability, { need: Text2; cannot
   "exec.allowlist": { need: { en: "a list of programs", fr: "une liste de programmes" }, cannot: { en: "cannot hold an agent to it", fr: "ne sait pas y tenir un agent" } },
   "mind.choice": { need: { en: "a mind per agent", fr: "un esprit par agent" }, cannot: { en: "cannot give each its own", fr: "ne sait pas en donner un à chacun" } },
   "mind.local": { need: { en: "a model on the machine", fr: "un modèle sur la machine" }, cannot: { en: "cannot use one", fr: "ne sait pas s'en servir" } },
+  transcription: { need: { en: "voice notes transcribed on the machine", fr: "des messages vocaux transcrits sur la machine" }, cannot: { en: "cannot transcribe them there", fr: "ne sait pas les y transcrire" } },
 };
 
 /** What installing on this runtime does with each required capability. */

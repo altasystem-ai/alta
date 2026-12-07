@@ -793,58 +793,8 @@ c.run(GB, env=GENV)
 t("gbrain entry lost: the saved token is reused (no second token)", "auth create" not in read(gcalls)
   and "openclaw config set mcp.servers.gbrain" in read(gcalls), read(gcalls))
 
-# ====================================================================== voice in the Gateway
-M_SRC = read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib", "alta_machine.py"))
-c = Case("voice")
-vcfg = os.path.join(c.dir, "cfg")
-os.makedirs(vcfg, exist_ok=True)
-c.fake("whisper-cli", "exit 0\n")
-c.fake("openclaw", f"""echo "openclaw $*" >> "{c.dir}/calls"
-f="{vcfg}/$3"
-case "$1 $2" in "config get") [ -f "$f" ] && cat "$f" && exit 0; echo '{{"error":"unset"}}'; exit 1 ;;
-                "config set") printf '%s' "$4" > "$f" ;; esac
-exit 0
-""")
-src = os.path.join(c.dir, "model.src")
-write(src, "fake whisper model\n")
-VSHA = hashlib.sha256(b"fake whisper model\n").hexdigest()
-VENV = {"ALTA_WHISPER_URL": "file://" + src, "ALTA_WHISPER_SHA": VSHA}
-VM = 'M.voice_into_gateway(M.Machine("apply", M.Out("install")))'
-vcalls = os.path.join(c.dir, "calls")
-vmodel = os.path.join(c.home, ".local", "share", "alta", "models", "whisper", "ggml-large-v3-turbo-q5_0.bin")
-c.answers({"language": "French"})
-c.run(VM, env=dict(VENV, ALTA_WHISPER_SHA="0" * 64))
-t("voice: a model with the wrong sha256 is never used", "did not download completely" in c.out
-  and not os.path.exists(vmodel) and not os.path.exists(os.path.join(vcfg, "tools.media.models")), c.show())
-c.run(VM, env=VENV)
-ents = json.loads(read(os.path.join(vcfg, "tools.media.models")) or "[]")
-t("voice fresh: model downloaded and checked, local whisper named as the audio model, audio on",
-  "you can talk to your Daemon" in c.out and os.path.isfile(vmodel) and len(ents) == 1
-  and ents[0]["command"].endswith("whisper-cli") and vmodel in ents[0]["args"] and "{{AttachmentPath}}" in ents[0]["args"]
-  and read(os.path.join(vcfg, "tools.media.audio.enabled")) == "true"
-  and "sha256" in read(os.path.join(os.path.dirname(vmodel), "SOURCE.md")), c.show() + read(vcalls))
-vsrc = read(os.path.join(os.path.dirname(vmodel), "SOURCE.md"))
-t("voice: SOURCE.md has the URL actually used, the commit, its date and the download date",
-  "file://" + src in vsrc and "published 2024-10-29" in vsrc and re.search(r"downloaded \d{4}-\d{2}-\d{2}", vsrc) is not None, vsrc)
-t("voice: the model URL is pinned to a commit, never a moving branch",
-  "/resolve/main/" not in M_SRC and re.search(r'WHISPER_MODEL_REV = "[0-9a-f]{40}"', M_SRC) is not None)
-if sys.platform == "darwin":
-    t("voice fresh (macOS): Talk on the Mac's voice, in the owner's language",
-      read(os.path.join(vcfg, "talk.provider")) == "system" and read(os.path.join(vcfg, "talk.speechLocale")) == "fr-FR",
-      read(vcalls))
-write(vcalls, "")
-c.run(VM, env=VENV)
-t("voice re-run: left as it is", "config set" not in read(vcalls) and "you can talk to your Daemon" in c.out, read(vcalls))
-os.unlink(os.path.join(os.path.dirname(vmodel), "SOURCE.md"))
-c.run(VM, env=VENV)
-t("voice: a model already there without SOURCE.md gets one, nothing downloaded",
-  "Downloading the voice model" not in c.out and "published 2024-10-29" in read(os.path.join(os.path.dirname(vmodel), "SOURCE.md")),
-  c.show())
-write(os.path.join(vcfg, "tools.media.models"), json.dumps([{"provider": "openai", "model": "x", "capabilities": ["audio"]}]))
-write(os.path.join(vcfg, "talk.provider"), "elevenlabs")
-write(vcalls, "")
-c.run(VM, env=VENV)
-t("voice: the owner's own audio model and Talk voice are kept", "config set" not in read(vcalls), read(vcalls))
+# (Local transcription is the module chart local-transcription: modules/local-transcription/tests/selftest.sh, and
+# the adapter's transcription.connect: tests/runtimes-transcription.test.ts.)
 
 # ====================================================================== the parts' machine steps (report lines)
 c = Case("machine-plan")
@@ -861,7 +811,7 @@ ok = M.machine_phase(dict(mode=os.environ.get("MODE", "plan"), non_interactive=T
 print("OK=%s NEEDS=%s" % (ok, needs))
 """
 MACHINE_IDS = "H1,H2,H3,H4,H5,H6,R5,R6"
-MIND_IDS = "R2,R3,R4,R7,R8,R9,R10,R11,R13,V1"
+MIND_IDS = "R2,R3,R4,R7,R8,R9,R10,R11,R13"
 before = sorted(os.listdir(c.home))
 out = c.run(MP, env={"IDS": MACHINE_IDS})
 out_mind = c.run(MP, env={"IDS": MIND_IDS})
@@ -871,9 +821,9 @@ t("plan, part machine: report lines for H1..H6, R5, R6 only; nothing written",
   and "LINE OK    H3 cli-package   jq" in out and "LINE DIFF  H6 folders" in out
   and re.search(r"LINE OK +R6 openclaw-cl +OpenClaw 2026.11.10", out) and not re.search(r"LINE \w+ +R[12] ", out)
   and sorted(os.listdir(c.home)) == before, c.show())
-t("plan, part mind: R2..R11 and V1, no paid call (no agent exec, no claude -p), nothing written",
+t("plan, part mind: R2..R11 and no V1 (local transcription is a module), no paid call (no agent exec, no claude -p), nothing written",
   "OK=True" in out_mind and "LINE DIFF  R2 your-daemon" in out_mind and "LINE OK    R10 openclaw-in" in out_mind
-  and "LINE OK    R11 telegram" in out_mind and re.search(r"LINE (OK|DIFF) +V1 ", out_mind) and not re.search(r"LINE \w+ +H1 ", out_mind)
+  and "LINE OK    R11 telegram" in out_mind and not re.search(r"LINE \w+ +V1 ", out_mind) and not re.search(r"LINE \w+ +H1 ", out_mind)
   and sorted(os.listdir(c.home)) == before
   and "agent exec" not in read(os.path.join(c.dir, "oc.calls")) and " -p" not in read(os.path.join(c.dir, "claude.calls")),
   c.show() + read(os.path.join(c.dir, "oc.calls")))
@@ -1038,8 +988,8 @@ t("WSL H1/H2: the Windows computer's name kept, sleep left to Windows, no set-ho
 # ====================================================================== step titles: one per step, no install run left
 src = read(os.path.join(LIB, "alta_machine.py"))
 rids = re.findall(r'\.step\("([HRGVY]\d+)"', src)
-want = [f"H{i}" for i in range(1, 7)] + [f"R{i}" for i in range(1, 12)] + ["R13", "G1", "V1", "Y1", "Y2"]
-t("step titles: one o.step() per step (H1..H6, R1..R11, R13, G1, V1, Y1, Y2); no R12/R14/R15, no install run",
+want = [f"H{i}" for i in range(1, 7)] + [f"R{i}" for i in range(1, 12)] + ["R13", "G1", "Y1", "Y2"]
+t("step titles: one o.step() per step (H1..H6, R1..R11, R13, G1, Y1, Y2); no R12/R14/R15, no install run",
   sorted(rids) == sorted(want) and "def install_main" not in src and "class Install" not in src
   and "welcome_selection" not in src, rids)
 t("no macOS-only call outside alta_platform in the machine phase",

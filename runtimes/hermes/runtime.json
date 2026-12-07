@@ -32,7 +32,8 @@
     "permissions.tools": "assisted",
     "exec.allowlist": "none",
     "mind.choice": "native",
-    "mind.local": "native"
+    "mind.local": "native",
+    "transcription": "none"
   },
   "provides": {
     "mind": [

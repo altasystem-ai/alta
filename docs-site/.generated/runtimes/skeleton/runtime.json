@@ -33,7 +33,8 @@
     "permissions.tools": "none",
     "exec.allowlist": "none",
     "mind.choice": "none",
-    "mind.local": "none"
+    "mind.local": "none",
+    "transcription": "none"
   },
   "provides": {
     "mind": [],

@@ -40,6 +40,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
+| [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | carte de plan | macos, linux | non |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | carte de plan | macos | non |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | carte de plan | macos, linux | oui |
 | [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | carte de plan | macos, linux | oui |
@@ -80,7 +81,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `sunrise`, `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice` | oui |
+| `id` | choice | `sunrise`, `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -445,6 +446,20 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ```json
 "run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `transcription.connect` {#transcription-connect}
+
+Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | choice | `local` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · **Installe ce qui manque** local-transcription
+
+```json
+"run":  { "do": "transcription.connect", "args": { "provider": "local" }}
 ```
 
 ## `connector.connect` {#connector-connect}

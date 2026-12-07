@@ -66,6 +66,14 @@ type SecretVia = "tool" | "page" | "terminal";
 const SECRET_VIAS: readonly SecretVia[]
 ```
 
+### `TRANSCRIPTION_PROVIDERS` <Badge type="info" text="const" />
+
+Who transcribes voice notes for `transcription.connect`: a program of this machine (the only one today).
+
+```ts
+const TRANSCRIPTION_PROVIDERS = ["local"] as const
+```
+
 ### `Installs` <Badge type="info" text="type" />
 
 What installs the program an executor needs when the probe says it is missing (the card's "Install it first").
@@ -172,7 +180,7 @@ const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ff
 The modules a step may install: the module charts of modules/ (modules/&lt;id&gt;/chart.json, kind module; tests/charts.test.ts keeps the two equal).
 
 ```ts
-const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"] as const
+const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", …
 ```
 
 ### `MAIN_NAME_PATTERN` <Badge type="info" text="const" />

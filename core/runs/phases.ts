@@ -66,7 +66,6 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("test", "A test question", "Une question d'essai", 1),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
     phase("onepassword", "1Password, if you said yes", "1Password, si tu as dit oui", 0.2),
-    phase("voice", "Local voice", "Voix locale", 3),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),

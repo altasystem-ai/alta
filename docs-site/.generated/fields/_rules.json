@@ -408,6 +408,12 @@
   "anchor": "check-host"
  },
  {
+  "id": "check.transcription",
+  "standard": "quests",
+  "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.",
+  "anchor": "check-transcription"
+ },
+ {
   "id": "check.part",
   "standard": "quests",
   "summary": "A `part` check must name a part of the Alta install.",

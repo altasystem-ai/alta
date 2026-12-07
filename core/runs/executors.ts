@@ -48,6 +48,9 @@ export type ParamSpec = readonly string[] | {
 export type SecretVia = "tool" | "page" | "terminal";
 export const SECRET_VIAS: readonly SecretVia[] = ["tool", "page", "terminal"];
 
+/** Who transcribes voice notes for `transcription.connect`: a program of this machine (the only one today). */
+export const TRANSCRIPTION_PROVIDERS = ["local"] as const;
+
 /** What installs the program an executor needs when the probe says it is missing (the card's "Install it first"). */
 export type Installs =
   | { pkg: string }        // a package of `pkg.install`
@@ -133,7 +136,7 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
 export const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
-export const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice"] as const;
+export const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription"] as const;
 /** The six parts of the Alta install (engine/STEPS.md). */
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
@@ -244,6 +247,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+  // The bound runtime transcribes voice notes with a program of this machine (its verb `bind { kind: "transcription" }`):
+  // whisper-cli and the model the module local-transcription downloaded. Nothing downloaded here; the undo puts back
+  // the runtime's settings before.
+  { id: "transcription.connect", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+    installs: { workflow: "local-transcription" }, args: { provider: TRANSCRIPTION_PROVIDERS } },
   // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain.
   { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },

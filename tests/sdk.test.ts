@@ -313,6 +313,7 @@ describe("alta.quests/0.3 in the SDK: inputs, secrets, human, provenBy", () => {
     ["backup check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "backup", maxAgeHours: -1 } }]), "quests[0].steps[0].check", "check.backup", true],
     ["bin check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "bin", name: "Not A Name" } }]), "quests[0].steps[0].check", "check.bin", true],
     ["host check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "host", mode: "cloud" } }]), "quests[0].steps[0].check", "check.host", true],
+    ["transcription check", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "transcription", local: false } }]), "quests[0].steps[0].check", "check.transcription", true],
     ["unknown check type", pack([{ id: "p", kind: "check", title: L("p"), check: { type: "permision", name: "microphone" } }]), "quests[0].steps[0].check.type", "check.type", true],
   ];
   for (const [name, doc, field, rule, shape] of cases) it(`refuses ${name}: ${field} [${rule}]${shape ? ", and so does the schema" : ""}`, () => {
