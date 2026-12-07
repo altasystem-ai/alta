@@ -107,10 +107,18 @@ there, and each folder of `~/.hermes/profiles/` with a `config.yaml` (agents, al
 |---|---|---|
 | automation `key` | `<key>` of a job named `alta:<chart>:<key>`, else Hermes' job id (a job's name is free text) | |
 | `state` | the job's `enabled` | `"unknown"` when it is not true or false |
-| `lastRun { at, ok }` | `last_run_at`, `last_status` (`ok` true, `error` false) | `ok` is `"unknown"` for any other status; no `lastRun` when the date has no zone |
-| `next` | `next_run_at`, for a job that is on | left out when the date has no zone |
+| `lastRun { at, ok }` | `last_run_at`, `last_status` (`ok` true, `error` false) | `ok` is `"unknown"` for any other status; no `lastRun` when there is no date |
+| `next` | `next_run_at`, for a job that is on | left out when there is no date |
 | a whole list | | automations `"unknown"` when a `jobs.json` is there and cannot be read |
 | skill `version` | the `version:` line of SKILL.md's front matter, nothing else of it | left out when there is none |
+
+**Dates.** Hermes writes `last_run_at` and `next_run_at` with their offset: `hermes_time.now().isoformat()` (the
+profile's configured zone, else the machine's) in `cron/jobs.py` (`mark_job_run`, `compute_next_run`), Hermes Agent
+v0.23.6. A date without its zone comes from an older Hermes, and Hermes reads it as the machine's local time
+(`cron/jobs.py` `_ensure_aware`: "Legacy naive values are read as *system-local* wall time"). Hermes runs on the same
+machine as the adapter, so `observe` reads it the same way and answers it in UTC. One nuance: `_ensure_aware` attaches
+the offset the machine has now, the adapter the offset of the machine's zone on that date; they differ only for a date
+on the other side of a summer-time change.
 
 Never a model, a key, an account, a job's prompt or a file's text. The one-shot copies `alta:<chart>:<key>:once`
 that `automation.set once` makes are runs, not automations: not listed. Hermes not installed: three empty lists.
@@ -189,5 +197,5 @@ adapter now uses an ISO time with `--repeat 1` (proven above).
 
 Not proven: Telegram (no bot token in the VM; the token path is covered by the fake's tests only), the browser
 binds (config written, no browsing turn), a Claude or Codex mind (no account), `runtime.install` from nothing (the
-installer was seen earlier, not re-run as a job in the VM), MCP exclusions on a real server, a hub skill install, `observe` and the owner label (fakes only: `next_run_at` and
-the words of `last_status` other than `ok` are read as Hermes' cron is understood, not seen in the VM).
+installer was seen earlier, not re-run as a job in the VM), MCP exclusions on a real server, a hub skill install, `observe` and the owner label (fakes only: the words of `last_status` other than `ok` are read
+as Hermes' cron is understood, not seen in the VM; the dates are read as Hermes' code writes them, see **Dates** above).

@@ -489,8 +489,21 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
     expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "on",
       lastRun: { at: "2026-12-07T06:00:03.120Z", ok: true }, next: "2026-12-08T06:00:00.000Z" }]);
-    // what Hermes does not say is not guessed: a date without its zone, another status, no enabled
-    Object.assign(j.jobs[0], { enabled: undefined, last_run_at: "2026-12-07T07:00:03", last_status: "running", next_run_at: "2026-12-08 07:00" });
+    // a date without its zone (an older Hermes) is this machine's local time, as Hermes reads it (cron/jobs.py _ensure_aware)
+    const tz = process.env.TZ;
+    try {
+      process.env.TZ = "Asia/Kolkata"; // +05:30, no summer time
+      Object.assign(j.jobs[0], { last_run_at: "2026-12-07T07:00:03.120000", next_run_at: "2026-12-08 07:00" });
+      writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
+      expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "on",
+        lastRun: { at: "2026-12-07T01:30:03.120Z", ok: true }, next: "2026-12-08T01:30:00.000Z" }]);
+      process.env.TZ = "America/New_York"; // -05:00 in December
+      expect((await observe()).automations[0]).toMatchObject({ lastRun: { at: "2026-12-07T12:00:03.120Z" }, next: "2026-12-08T12:00:00.000Z" });
+    } finally {
+      if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+    }
+    // what Hermes does not say is not guessed: a date that is not one, another status, no enabled
+    Object.assign(j.jobs[0], { enabled: undefined, last_run_at: "yesterday", last_status: "running", next_run_at: "2026-12-08" });
     writeFileSync(join(P, "cron", "jobs.json"), JSON.stringify(j));
     expect((await observe()).automations).toEqual([{ key: "brief", agent: "brief", owner, state: "unknown" }]);
     Object.assign(j.jobs[0], { enabled: false, last_run_at: "2026-12-07T06:00:00Z", last_status: "error" });
