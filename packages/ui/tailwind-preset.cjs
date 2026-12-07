@@ -36,6 +36,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-missing", ['&[data-state="missing"]', '[data-state="missing"] &']);
   addVariant("aui-needs-input", ['&[data-state="needs-input"]', '[data-state="needs-input"] &']);
   addVariant("aui-normal", ['&[data-state="normal"]', '[data-state="normal"] &']);
+  addVariant("aui-off", ['&[data-state="off"]', '[data-state="off"] &']);
   addVariant("aui-ok", ['&[data-state="ok"]', '[data-state="ok"] &']);
   addVariant("aui-partial", ['&[data-state="partial"]', '[data-state="partial"] &']);
   addVariant("aui-pass", ['&[data-state="pass"]', '[data-state="pass"] &']);
@@ -186,6 +187,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-note", '& [data-part="note"]');
   addVariant("aui-part-nothing", '& [data-part="nothing"]');
   addVariant("aui-part-notice", '& [data-part="notice"]');
+  addVariant("aui-part-off", '& [data-part="off"]');
   addVariant("aui-part-optional", '& [data-part="optional"]');
   addVariant("aui-part-other-way", '& [data-part="other-way"]');
   addVariant("aui-part-output", '& [data-part="output"]');

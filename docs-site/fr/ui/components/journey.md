@@ -26,9 +26,10 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 | Attribut | Sur | Valeurs |
 |---|---|---|
-| `data-state` | `step` | `done`, `current`, `todo`, `skipped` |
+| `data-state` | `step` | `done`, `current`, `todo`, `locked`, `skipped` |
 | `data-kind` | `step` | `consent`, `value`, `signin`, `part`, `proof`, `require` |
 | `data-failing` | `step` | présent ou absent |
+| `data-off` | `step` | présent ou absent |
 | `data-step` | `step` | libre |
 | `data-quest` | `step` | libre |
 

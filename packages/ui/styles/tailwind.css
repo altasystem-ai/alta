@@ -108,6 +108,7 @@
 @custom-variant aui-missing (&[data-state="missing"], [data-state="missing"] &);
 @custom-variant aui-needs-input (&[data-state="needs-input"], [data-state="needs-input"] &);
 @custom-variant aui-normal (&[data-state="normal"], [data-state="normal"] &);
+@custom-variant aui-off (&[data-state="off"], [data-state="off"] &);
 @custom-variant aui-ok (&[data-state="ok"], [data-state="ok"] &);
 @custom-variant aui-partial (&[data-state="partial"], [data-state="partial"] &);
 @custom-variant aui-pass (&[data-state="pass"], [data-state="pass"] &);
@@ -259,6 +260,7 @@
 @custom-variant aui-part-note (& [data-part="note"]);
 @custom-variant aui-part-nothing (& [data-part="nothing"]);
 @custom-variant aui-part-notice (& [data-part="notice"]);
+@custom-variant aui-part-off (& [data-part="off"]);
 @custom-variant aui-part-optional (& [data-part="optional"]);
 @custom-variant aui-part-other-way (& [data-part="other-way"]);
 @custom-variant aui-part-output (& [data-part="output"]);

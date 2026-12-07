@@ -65,6 +65,49 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(v.steps.find(s => s.step === "base")?.state).toBe("skipped");
     expect(v.current?.step).toBe("mind");
   });
+  it("`only` respects the quests' locks: a step of a locked quest is locked, never current, and says what comes first", () => {
+    // core.settle and core.voice require core.wake: locked while the guide's wake steps are not done.
+    const v = journey(GUIDE, answer(), {});
+    expect(ids(v, "locked")).toEqual(["memory", "agents", "local-transcription-ready"]);
+    expect(v.steps.find(s => s.step === "memory")?.after).toEqual([{ en: "Prepare your Mac", fr: expect.any(String) }]);
+    // core.wake itself requires core.launch, a quest this guide does not play: it does not lock it.
+    expect(v.steps.find(s => s.step === "base")?.state).toBe("current");
+    // A guide that puts the locked quest first: its steps stay locked, the current step is the first open one.
+    const first = { ...GUIDE, beats: [GUIDE.beats.find((b: { id: string }) => b.id === "settle"), ...GUIDE.beats.filter((b: { id: string }) => b.id !== "settle")] };
+    const f = journey(first, answer(), {});
+    expect(f.steps.slice(0, 2).map(s => s.state)).toEqual(["locked", "locked"]);
+    expect(f.current?.step).toBe("base");
+    expect(f.complete).toBe(false);
+  });
+  it("a lock opens once the guide is over with the quest it waits for, even if that quest is not done (the film left out)", () => {
+    const wake = {
+      ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "signin", tool: "claude" }),
+      ...pass({ type: "model", mind: "claude" }), ...pass({ type: "part", id: "mind" }), ...pass({ type: "identity" }),
+    };
+    const v = journey(GUIDE, answer(wake), { answers: { "answers.wake.mind": "claude" } });
+    expect(ids(v, "locked")).toEqual([]);
+    expect(v.current?.step).toBe("memory");
+    // The same answer, the name not given yet: still locked, and it says which step comes first.
+    const { [checkKey({ type: "identity" })]: _, ...noName } = wake;
+    const w = journey(GUIDE, answer(noName), { answers: { "answers.wake.mind": "claude" } });
+    expect(w.steps.find(s => s.step === "memory")).toMatchObject({ state: "locked", after: [{ en: "Name your assistant" }] });
+    expect(w.current?.step).toBe("name");
+  });
+  it("an action its owner turned off on this server is said (`off`), from `caps` of GET /api/game", () => {
+    const off = journey(GUIDE, { ...answer(), caps: { setup: false, install: true } }, {});
+    expect(off.steps.find(s => s.step === "base")).toMatchObject({ state: "current", off: "setup" });
+    expect(off.steps.find(s => s.step === "memory")).toMatchObject({ state: "locked", off: "setup" });
+    // A choice runs nothing: never off.
+    expect(off.steps.find(s => s.step === "mind")?.off).toBeUndefined();
+    const on = journey(GUIDE, { ...answer(), caps: { setup: true } }, {});
+    expect(on.steps.some(s => s.off)).toBe(false);
+    // No `caps` in the answer: nothing is said.
+    expect(journey(GUIDE, answer(), {}).steps.some(s => s.off)).toBe(false);
+    // A step done is not off.
+    const done = journey(GUIDE, { ...answer(pass({ type: "bin", name: "python3.13" })), caps: {} }, {});
+    expect(done.steps.find(s => s.step === "base")).toMatchObject({ state: "done" });
+    expect(done.steps.find(s => s.step === "base")?.off).toBeUndefined();
+  });
   it("without `only`, a beat shows every step of its quest (the game's own guide)", () => {
     const v = journey({ schema: "alta.onboarding/0.2", beats: [{ id: "wake", kind: "quest", quest: "core.wake" }] }, answer(), {});
     expect(v.steps[0].step).toBe("film");
