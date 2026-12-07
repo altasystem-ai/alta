@@ -30,17 +30,10 @@ export const DEFAULT_REPAIR_POLICY: RepairPolicy = "auto";
  * owner's alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads), `none` when there is
  * no alert channel (nothing leaves the machine: the messages exist only in the game, Company and the journal), or
  * `unusable` when the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field
- * missing). Never the destination, never where the token is kept.
+ * missing). Never the destination, never where the token is kept. Its words: `alertWords` (core/system/titles.ts).
  */
 export const ALERT_STATES = ["telegram-bot", "ntfy", "none", "unusable"] as const;
 export type AlertState = (typeof ALERT_STATES)[number];
-/** The words of each alert state, for the game, the Company app and the command line. */
-export const ALERT_TITLES: Readonly<Record<AlertState, Text>> = {
-  "telegram-bot": { en: "Alerts go to Telegram, even when the agents are down.", fr: "Les alertes partent sur Telegram, même quand les agents sont arrêtés." },
-  ntfy: { en: "Alerts go to ntfy, even when the agents are down.", fr: "Les alertes partent sur ntfy, même quand les agents sont arrêtés." },
-  none: { en: "No alert channel: what the guard tells stays in the game, Company and the journal.", fr: "Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal." },
-  unusable: { en: "The alert channel cannot be used: nothing leaves the machine until it is set again.", fr: "Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau." },
-};
 
 export const OBJECT_KINDS = ["agent", "skill", "automation", "connection", "proof"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];

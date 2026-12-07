@@ -68,7 +68,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1) §13
 "Telling"), its channel only, never the destination nor where the token is kept. A reader says it with its words
-(`ALERT_TITLES`, [`core/system/document.ts`](/reference/advanced/core-api/system-document)):
+(`alertWords`, [`core/system/titles.ts`](/reference/advanced/core-api/system-titles); `system.alert.<value>` in `content/copy/<lang>/system.json`):
 
 | `alert` | When | Words |
 |---|---|---|
@@ -139,6 +139,11 @@ reasons of a difference (`SYNC_REASONS`):
 The five reasons of a difference are a list of their own: they are not reasons of a condition, and the rule
 `condition.reason` of alta-chart §14 does not cover them.
 
+**Words.** An interface shows words, not these ids ([`core/system/titles.ts`](/reference/advanced/core-api/system-titles)): each status of the two axes and each
+reason of a difference has English and French words in `content/copy/<lang>/system.json` (`system.sync.<status>`,
+`system.health.<status>`, `system.reason.<Reason>`); a condition reason keeps its words in `conditions.json`
+(`condition.reason.<Reason>`).
+
 ## 3. Releases
 
 | Field | Required | Rule |
@@ -193,6 +198,11 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 - **The state flattened** (`objectState`): an object carries the two states of section 2 in its fields. `sync` and
   `health` are their two statuses; `reason`, `message` and `since` are those of the axis that is not fine, health
   first when both are not. When both are fine, `since` is the later of the two (when the object last changed).
+- **The title** (`titles.ts`). An agent: its `name`. An automation: its `title`. A connection: its provider's name.
+  A skill: its `title`, else the `name:` its `SKILL.md` writes, else its id. A proof: an alive proof's own `title`,
+  else the standard sentence of its check type with the check's fields filled in ("The automation morning-brief ran in
+  the last 80 h"; `system.check.<type>[.<variant>]` in `system.json`, one per check type of
+  [runs-routes-checks](runs-routes-checks)), else its id. The texts address nobody.
 - **What differs.** `wanted` and `seen` hold a compared field only (present or not, `on` or `off`, a version), never a
   value of the release, a file's content, a secret, an account or a model name. On a `synced` object they are equal
   when either is given (`system.diff`).

@@ -70,7 +70,7 @@ Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RF
 owner's alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads), `none` when there is
 no alert channel (nothing leaves the machine: the messages exist only in the game, Company and the journal), or
 `unusable` when the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field
-missing). Never the destination, never where the token is kept.
+missing). Never the destination, never where the token is kept. Its words: `alertWords` (core/system/titles.ts).
 
 ```ts
 const ALERT_STATES = ["telegram-bot", "ntfy", "none", "unusable"] as const
@@ -80,14 +80,6 @@ const ALERT_STATES = ["telegram-bot", "ntfy", "none", "unusable"] as const
 
 ```ts
 type AlertState = (typeof ALERT_STATES)[number];
-```
-
-### `ALERT_TITLES` <Badge type="info" text="const" />
-
-The words of each alert state, for the game, the Company app and the command line.
-
-```ts
-const ALERT_TITLES: Readonly<Record<AlertState, Text>>
 ```
 
 ### `OBJECT_KINDS` <Badge type="info" text="const" />

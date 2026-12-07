@@ -12,7 +12,8 @@ import { bind, bindingLines, needsOf, ALERT_PROVIDERS, provider } from "../core/
 import { expandChart, withBindings } from "../core/charts/bindings";
 import { partOrder, type Chart } from "../core/charts/chart";
 import { checkProblems } from "../core/quests/standard";
-import { ALERT_STATES, ALERT_TITLES, checkSystem, systemProblems } from "../core/system/document";
+import { ALERT_STATES, checkSystem, systemProblems } from "../core/system/document";
+import { alertWords, checkSentence } from "../core/system/titles";
 import { REF_HOSTS } from "../core/platform/platform";
 import { sandboxEnv } from "./helpers/server";
 
@@ -27,6 +28,7 @@ const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const D = await import("../server/system/document.mjs" as any);
 
 const ROOT = join(import.meta.dirname, "..");
+const copy = { en: JSON.parse(readFileSync(join(ROOT, "content/copy/en/system.json"), "utf8")), fr: JSON.parse(readFileSync(join(ROOT, "content/copy/fr/system.json"), "utf8")) };
 const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
 const mac = REF_HOSTS.local;
 const GROUP = "-1001234567890";
@@ -201,9 +203,11 @@ describe("the document says where alerts go", () => {
     expect(D.alertState(home)).toBe("none");
     expect(doc().alert).toBe("none");
     expect(checkSystem(doc())).toEqual([]);
-    expect(ALERT_TITLES.none.en).toBe("No alert channel: what the guard tells stays in the game, Company and the journal.");
-    expect(ALERT_TITLES.none.fr).toMatch(/^Pas de canal d'alerte/);
-    for (const s of ALERT_STATES) expect(ALERT_TITLES[s].en && ALERT_TITLES[s].fr).toBeTruthy();
+    expect(alertWords("none", copy).en).toBe("No alert channel: what the guard tells stays in the game, Company and the journal.");
+    expect(alertWords("none", copy).fr).toMatch(/^Pas de canal d'alerte/);
+    for (const s of ALERT_STATES) expect(alertWords(s, copy).en, s).not.toMatch(/^system\./);
+    for (const s of ALERT_STATES) expect(alertWords(s, copy).fr, s).not.toMatch(/^system\./);
+    expect(checkSentence({ type: "alert", provider: "telegram" }, copy)).toEqual({ en: "The alert channel goes to telegram", fr: "Le canal d'alerte part sur telegram" });
   });
   it("telegram-bot, or unusable, from the file; an unknown value is refused", () => {
     expect(checkSystem(doc("telegram-bot"))).toEqual([]);
