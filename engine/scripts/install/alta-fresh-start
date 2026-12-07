@@ -438,6 +438,19 @@ def has_install(inv):
     return bool(inv["services"] or inv["folders"] or inv["postgres"]["databases"])
 
 
+def install_config():
+    """~/.config/alta/system.toml is a sign of an install when it sets more than `target`, the machine's name the game
+    server writes with no install (server/lib/target.mjs onlyTarget, kept equal)."""
+    p = os.path.join(HOME, ".config", "alta", "system.toml")
+    if not os.path.exists(p):
+        return False
+    try:
+        text = open(p, encoding="utf-8").read()
+    except OSError:
+        return True
+    return not all(re.match(r"^\s*(#.*)?$", l) or re.match(r"^\s*target\s*=", l) for l in text.splitlines())
+
+
 def active_install():
     """What check reads (files only, no program): the signs of an install that runs or would be taken for applied."""
     signs = []
@@ -449,7 +462,7 @@ def active_install():
         pass
     if openclaw_entries():
         signs.append("OpenClaw state in " + tilde(RUNTIME_HOME))
-    if os.path.exists(os.path.join(HOME, ".config", "alta", "system.toml")):
+    if install_config():
         signs.append("~/.config/alta/system.toml")
     steps = os.path.join(HOME, ".local", "state", "alta", "steps")
     try:
