@@ -618,11 +618,13 @@
                       },
                       "value": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it."
                       },
                       "need": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart)."
                       }
                     },
                     "not": {

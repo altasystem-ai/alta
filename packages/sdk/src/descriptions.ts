@@ -40,6 +40,8 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.check.scope": "What the account must allow, e.g. `gmail` or `calendar`.",
   "step.check.maxAgeHours": "How recent the last backup must be, in hours (at most a year).",
   "step.check.restoreTested": "`true`: a restore of the backup must also have been tested.",
+  "step.check.value": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
+  "step.check.need": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
   "step.check.mode": "Where the world runs: `local` (the player's machine) or `hosted`.",
   "step.choices": "The options of a `choice` step. The answer is kept under `saves`.",
   "step.choices.id": "The option's id: the value saved when the player picks it.",
