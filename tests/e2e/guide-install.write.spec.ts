@@ -29,7 +29,7 @@ async function doIt(page: Page, id: string, fill?: (step: Locator) => Promise<vo
   const s = now(page, id);
   await expect(s, id).toBeVisible({ timeout: 20_000 });
   await expect(s.locator('[data-part="game-body"]'), `${id}: no "I did it"`).toHaveCount(0);
-  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  if (fill) await fill(s); // the plan comes by itself once the fields are right
   const card = s.locator("alta-plan-card").first();
   if (!then) await expect(card, id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
   if (shotName) await shot(page, shotName);
@@ -205,7 +205,7 @@ const jstep = (page: Page, id: string) => railStep(page, id);
 async function jDoIt(page: Page, id: string, fill?: (s: Locator) => Promise<void>) {
   const s = now(page, id);
   await expect(s, id).toBeVisible({ timeout: 20_000 });
-  if (fill) { await fill(s); await s.locator('[data-part="values"] [data-part="submit"]').click(); }
+  if (fill) await fill(s); // the plan comes by itself once the fields are right
   await expect(s.locator("alta-plan-card").first(), id).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
   await s.locator('alta-agreement [data-part="action"]').first().click();
   await expect.poll(() => stepState(page, id), { message: `${id} proves itself`, timeout: 40_000 }).toBe("done");

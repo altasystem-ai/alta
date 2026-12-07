@@ -45,10 +45,9 @@ async function doIt(page: Page, id: string, o: { fill?: (s: Locator) => Promise<
   if (o.then) await o.then(s);
   await expect(railStep(page, id), `${id} proves itself`).toHaveAttribute("data-state", "done", { timeout: 40_000 });
 }
-/** The name, in the step's form: typed, sent; its plan comes. */
+/** The name, in the step's form: typed; its plan comes by itself (one button only, the agreement's). */
 const named = async (s: Locator) => {
   await s.locator('[data-part="values"] input[data-part="control"]').fill("Nova");
-  await s.locator('[data-part="values"] [data-part="submit"]').click();
 };
 /** The code of the fake `claude`, pasted in the sign-in's field (a password field in a closed root). */
 const pasteCode = async (page: Page, s: Locator) => {

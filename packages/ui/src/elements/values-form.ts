@@ -63,6 +63,12 @@ export class AltaValuesForm extends AltaElement {
     if (!form.dataset.wired) {
       form.dataset.wired = "1";
       form.addEventListener("submit", e => { e.preventDefault(); this.submit(); });
+      // Without its own button (submit="none": the step's agreement is the one button), Enter in a field still sends
+      // the form, whatever the number of fields (the browser does it alone only for a single field).
+      form.addEventListener("keydown", e => {
+        const t = e.target as HTMLElement;
+        if (e.key === "Enter" && !e.isComposing && t instanceof HTMLInputElement && this.getAttribute("submit") === "none") { e.preventDefault(); this.submit(); }
+      });
     }
     const keep = new Set<string>();
     const rows = fields.map(f => {

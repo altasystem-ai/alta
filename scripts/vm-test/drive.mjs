@@ -83,7 +83,6 @@ while (!done) {
     const name = await vis(`#rail [data-step="${step}"] [data-part="values"] input:not([type=hidden])`);
     if (name && !(await name.inputValue())) {
       log("fill", step); await name.fill(NAME);
-      const send = await vis(`#rail [data-step="${step}"] [data-part="values"] [data-part="submit"]`); if (send) await click(send, "send values");
       continue;
     }
     const agree = await vis(`#rail [data-step="${step}"] alta-agreement [data-part="action"]`);
