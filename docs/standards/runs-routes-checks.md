@@ -19,7 +19,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
 | `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
-| `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order (`core/runs/phases.ts`): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime |
+| `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order (`core/runs/phases.ts`): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime. A phase that names one choice among others (a mind, a channel) says when it applies, `when: { arg, is: [values] }`: for another value of that argument the card leaves it out and the percent counts without its weight; the argument absent, the engine's default decides and the phase stays |
 
 `executorTableProblems()` keeps the table coherent (tested): `card: "none"` only with `writes: false`; `capture` only
 with `needs: audio` and never hosted; the way `page` exactly when an argument is a secret or the action asks a code
@@ -29,7 +29,9 @@ package, workflow or argument; patterns are anchored. Never a wait without sayin
 with `progress` declares its `phases` and only it ("an executor that reports progress declares its phases"; "phases
 belong to an executor that reports progress"); each list has one phase or more, unique ids (`^[a-z][a-z0-9-]{0,31}$`),
 a title in English and French and, when given, a positive `weight`; a phase about the runtime has a neutral title and
-composes the other with the runtime's name, which it says in both languages; a `by` argument has a closed list and a
+composes the other with the runtime's name, which it says in both languages; a phase's `when: { arg, is }` names a
+closed argument of the executor and some of its values ("when names a closed argument of the executor", "when.is
+lists values of" the argument); a `by` argument has a closed list and a
 list for each of its values, no other.
 
 The phases are a static list in the table rather than something each executor's `plan` returns: the rule is then
@@ -40,7 +42,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 |---|---|---|
 | `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
 | `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
-| `setup.alta-apply` | per part: machine `settings`, `tools`, `apps`, `folders`, `openclaw`, `commands`; mind `model`, `claude`, `provider`, `agent`, `test`, `extras`, `voice`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics`, `agents`; map `map`; modules `modules`, `boards`, `automations` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); a download's percentage inside a phase (the local model waited for in R7) |
+| `setup.alta-apply` | per part: machine `settings`, `tools`, `apps`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `agent`, `test`, `telegram` (when `channel` is `telegram`), `onepassword`, `voice`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); a download's percentage inside a phase (the local model waited for in R7) |
 | `workflow.install` | the modules part's | as `setup.alta-apply` |
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |

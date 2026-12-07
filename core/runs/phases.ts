@@ -9,11 +9,17 @@
 import type { CardPhase } from "./card";
 
 type T2 = { en: string; fr: string };
-/** A phase of the table. `named`: its title with the runtime's name (the runtime's manifest `title`); `title` is then the neutral one. */
-export interface TablePhase extends CardPhase { named?: (runtime: T2) => T2 }
+/**
+ * A phase of the table. `named`: its title with the runtime's name (the runtime's manifest `title`); `title` is then
+ * the neutral one. `when`: the run's argument under which it applies (one of a closed argument's values; the argument
+ * absent, the engine's default decides and the phase stays); another value leaves it out of the card, weight included.
+ */
+export interface TablePhase extends CardPhase { named?: (runtime: T2) => T2; when?: { arg: string; is: readonly string[] } }
 
 const t = (en: string, fr: string) => ({ en, fr });
 const phase = (id: string, en: string, fr: string, weight?: number): TablePhase => ({ id, title: t(en, fr), ...(weight === undefined ? {} : { weight }) });
+/** A phase that applies only when the argument `arg` is one of `is`. */
+const when = (p: TablePhase, arg: string, is: readonly string[]): TablePhase => ({ ...p, when: { arg, is } });
 /** A phase about the runtime: its title says the runtime's name, else the neutral `en`/`fr`. */
 const ofRuntime = (id: string, named: (n: T2) => T2, en: string, fr: string, weight?: number): TablePhase => ({ ...phase(id, en, fr, weight), named });
 
@@ -52,12 +58,14 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   ],
   mind: [
     phase("model", "Its model", "Son modèle", 1),
-    phase("claude", "Claude Code", "Claude Code", 1),
+    // R3 and R4 install and sign in Claude Code only for the Claude mind (the engine's default).
+    when(phase("claude", "Claude Code", "Claude Code", 1), "model", ["claude"]),
     // R7 waits for the local model's download when the mind is local: the engine's percentage moves it.
     ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for your agents", "Le modèle, réglé pour tes agents", 5),
     phase("agent", "The main agent and its service", "L'agent principal et son service", 1),
     phase("test", "A test question", "Une question d'essai", 1),
-    phase("extras", "Telegram and 1Password", "Telegram et 1Password", 0.5),
+    when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
+    phase("onepassword", "1Password, if you said yes", "1Password, si tu as dit oui", 0.2),
     phase("voice", "Local voice", "Voix locale", 3),
   ],
   memory: [
@@ -69,7 +77,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   agents: [
     phase("owner", "Your owner settings", "Tes réglages", 1),
     phase("workspace", "The main workspace", "L'espace de travail principal", 0.5),
-    phase("topics", "Telegram topics", "Sujets Telegram", 0.5),
+    when(phase("topics", "Telegram topics", "Sujets Telegram", 0.5), "channel", ["telegram"]),
     phase("agents", "Four agents", "Quatre agents", 3),
   ],
   map: [

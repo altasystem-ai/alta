@@ -307,12 +307,14 @@ export function executorPhases(id: string, args: Record<string, unknown> = {}, l
   if (!ph) return undefined;
   const l = Array.isArray(ph) ? ph : (ph as { by: string; lists: Record<string, readonly TablePhase[]> }).lists[String(args[(ph as { by: string }).by])];
   const name = runtimeById(runtime)?.title as { en: string; fr: string } | undefined;
-  return l ? (l as readonly TablePhase[]).map(({ named, ...p }) => (named && name ? { ...p, title: named(name) } : { ...p })) : undefined;
+  // A phase for another value of its argument is left out (its weight with it); the argument absent, it stays.
+  const applies = (w: TablePhase["when"]) => !w || args[w.arg] == null || w.is.includes(String(args[w.arg]));
+  return l ? (l as readonly TablePhase[]).filter(p => applies(p.when)).map(({ named, when: _w, ...p }) => (named && name ? { ...p, title: named(name) } : { ...p })) : undefined;
 }
 
 const PHASE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** The problems of one list of phases (`at` names it). */
-function phaseListProblems(at: string, l: unknown): string[] {
+function phaseListProblems(at: string, l: unknown, args: ExecutorInfo["args"] = {}): string[] {
   const p: string[] = [];
   if (!Array.isArray(l) || !l.length) return [`${at}: phases are a list of one or more`];
   const ids = new Set<string>();
@@ -329,6 +331,12 @@ function phaseListProblems(at: string, l: unknown): string[] {
       const n = typeof named === "function" ? named({ en: "Runtime", fr: "Runtime" }) : null;
       if (!n || !["en", "fr"].every(k => typeof (n as Record<string, unknown>)[k] === "string" && ((n as Record<string, string>)[k]).includes("Runtime")))
         p.push(`${at}: phase ${id}: its title with the runtime's name says that name, in English and French`);
+    }
+    const w = (x as TablePhase)?.when;
+    if (w !== undefined) {
+      const vs = w && typeof w.arg === "string" && args?.[w.arg] ? paramValues(args[w.arg]) : undefined;
+      if (!vs) p.push(`${at}: phase ${id}: when names a closed argument of the executor`);
+      else if (!Array.isArray(w.is) || !w.is.length || w.is.some(v => !vs.includes(v))) p.push(`${at}: phase ${id}: when.is lists values of ${w.arg}`);
     }
     if (x?.weight !== undefined && !(typeof x.weight === "number" && Number.isFinite(x.weight) && x.weight > 0)) p.push(`${at}: phase ${id}: weight is a positive number`);
   }
@@ -378,7 +386,7 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS)
     // Never a wait without saying what is happening: a run that reports progress names its milestones.
     if (e.progress && !e.phases) p.push(`${e.id}: an executor that reports progress declares its phases`);
     if (e.phases && !e.progress) p.push(`${e.id}: phases belong to an executor that reports progress`);
-    if (e.phases && Array.isArray(e.phases)) p.push(...phaseListProblems(e.id, e.phases));
+    if (e.phases && Array.isArray(e.phases)) p.push(...phaseListProblems(e.id, e.phases, e.args));
     else if (e.phases) {
       const { by, lists } = e.phases as { by: string; lists: Record<string, readonly CardPhase[]> };
       const vs = e.args?.[by] ? paramValues(e.args[by]) : undefined;
@@ -386,7 +394,7 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS)
       else {
         for (const v of vs) if (!lists?.[v]) p.push(`${e.id}: phases by ${by}: no list for ${v}`);
         for (const k of Object.keys(lists ?? {})) if (!vs.includes(k)) p.push(`${e.id}: phases by ${by}: ${k} is not one of its values`);
-        for (const v of vs) if (lists?.[v]) p.push(...phaseListProblems(`${e.id} (${by} ${v})`, lists[v]));
+        for (const v of vs) if (lists?.[v]) p.push(...phaseListProblems(`${e.id} (${by} ${v})`, lists[v], e.args));
       }
     }
     if (e.net !== undefined && e.net !== "install" && e.net !== "run") p.push(`${e.id}: net is "install", "run" or absent`);

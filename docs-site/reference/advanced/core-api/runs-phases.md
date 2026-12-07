@@ -16,10 +16,12 @@ The phases of the executors that report progress (the `phases` of their row in c
 
 ### `TablePhase` <Badge type="info" text="interface" />
 
-A phase of the table. `named`: its title with the runtime's name (the runtime's manifest `title`); `title` is then the neutral one.
+A phase of the table. `named`: its title with the runtime's name (the runtime's manifest `title`); `title` is then
+the neutral one. `when`: the run's argument under which it applies (one of a closed argument's values; the argument
+absent, the engine's default decides and the phase stays); another value leaves it out of the card, weight included.
 
 ```ts
-interface TablePhase extends CardPhase { named?: (runtime: T2) => T2 }
+interface TablePhase extends CardPhase { named?: (runtime: T2) => T2; when?: { arg: string; is: readonly string[] } }
 ```
 
 ### `BASE_MAC_PHASES` <Badge type="info" text="const" />

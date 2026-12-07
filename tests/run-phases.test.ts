@@ -52,6 +52,27 @@ describe("the executor table: a run that reports progress names its phases", () 
     expect(title("nope")).toEqual(title());
     for (const p of executorPhases("setup.alta-apply", { part: "machine" }, EXECUTORS, "openclaw")!) expect("named" in p, p.id).toBe(false);
   });
+  it("a phase for another choice is left out, its weight with it; the argument absent, it stays", () => {
+    const ids = (args: Record<string, unknown>) => executorPhases("setup.alta-apply", args)!.map(p => p.id);
+    expect(ids({ part: "mind", model: "local" })).not.toContain("claude");
+    expect(ids({ part: "mind", model: "claude" })).toContain("claude");
+    expect(ids({ part: "mind" })).toContain("claude");
+    expect(ids({ part: "mind", channel: "none" })).not.toContain("telegram");
+    expect(ids({ part: "agents", channel: "none" })).toEqual(["owner", "workspace", "agents"]);
+    expect(ids({ part: "agents", channel: "telegram" })).toContain("topics");
+    for (const p of executorPhases("setup.alta-apply", { part: "mind", model: "local" })!) expect("when" in p, p.id).toBe(false);
+    // Renormalized: owner 1, workspace 0.5, agents 3 → the agents phase starts at 1.5 / 4.5.
+    const agents = executorPhases("setup.alta-apply", { part: "agents", channel: "none" })!;
+    expect(phasePercent(agents, "agents", 0)).toBe(33);
+    expect(phasePercent(executorPhases("setup.alta-apply", { part: "agents", channel: "telegram" })!, "agents", 0)).toBe(40);
+  });
+  it("refuses a when that names no closed argument, or a value it does not have", () => {
+    const args = { mode: ["a", "b"], name: { kind: "text" as const, max: 10 } } as ExecutorInfo["args"];
+    expect(bad({ progress: true, args, phases: [{ ...ph("x"), when: { arg: "mode", is: ["a"] } } as never] })).toBe("");
+    expect(bad({ progress: true, args, phases: [{ ...ph("x"), when: { arg: "name", is: ["a"] } } as never] })).toMatch(/when names a closed argument of the executor/);
+    expect(bad({ progress: true, args, phases: [{ ...ph("x"), when: { arg: "nope", is: ["a"] } } as never] })).toMatch(/when names a closed argument/);
+    expect(bad({ progress: true, args, phases: [{ ...ph("x"), when: { arg: "mode", is: ["z"] } } as never] })).toMatch(/when\.is lists values of mode/);
+  });
   it("refuses a runtime-named title that does not say the runtime's name", () => {
     const named = (n: { en: string; fr: string }) => ({ en: `In ${n.en}`, fr: "Dedans" });
     expect(bad({ progress: true, phases: [{ ...ph("a"), named } as never] })).toMatch(/its title with the runtime's name says that name/);
