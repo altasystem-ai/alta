@@ -76,6 +76,7 @@ function stepLike(s: Step, os: OS): QuestStepLike {
   const run = s.run ? pick(s.run, os) : null;
   return {
     id: s.id, kind: s.kind, title: s.title as Text, ...(s.hint ? { hint: s.hint as Text } : {}), ...(s.optional ? { optional: true } : {}),
+    ...(s.cta ? { cta: s.cta as Text } : {}), ...(s.lead ? { lead: s.lead as Text } : {}),
     ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> | undefined } } : {}),
     ...(s.check ? { check: s.check } : {}), ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}),
     ...(s.saves ? { saves: s.saves } : {}), ...(s.when ? { when: s.when } : {}),
@@ -147,6 +148,7 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
+      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}),
     };
   });
 }

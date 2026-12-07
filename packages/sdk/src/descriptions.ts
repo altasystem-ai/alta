@@ -24,6 +24,8 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.kind": "What the step is: `action` (the game does it), `check` (proven by the machine), `choice`, `manual` (the player does it), `command`, `link` or `mission`. See the closed lists.",
   "step.title": "The step's title, as the player reads it in the quest.",
   "step.hint": "One line under the title: what to do, or why.",
+  "step.cta": "The verb on the button that does the step's run, one to three words (\"Start clean\"); else the executor's (0.3).",
+  "step.lead": "The one sentence under the title in a brief view: what the step does for the player; else the executor's (0.3).",
   "step.ask": "The question a `choice` step asks.",
   "step.os": "The systems the step is shown on. Absent: all. Use it for a step that differs from one system to another.",
   "step.arch": "The processors the step is shown on (`arm64`, `x64`). Absent: all.",

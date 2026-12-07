@@ -1,9 +1,10 @@
 // The run flow of the UI library (packages/ui-core/src/flows/run.ts): the transition table row by row, every state
 // reachable and left, the views each component reads, and each scenario of the fake client played end to end.
 import { describe, expect, it } from "vitest";
+import { phasePercent } from "../core/runs/card";
 import { trace } from "../packages/ui-core/src/machine";
 import {
-  RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine,
+  RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
 import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
@@ -219,11 +220,10 @@ describe("run flow: the fake client's scenarios end to end", () => {
 });
 
 describe("the activity sentence", () => {
-  it("says an engine line in words, whether it is the log's last line or the executor's label", () => {
+  it("says the log's last engine line in words", () => {
     const raw = "OK    H2 power         pmset -c sleep 0";
     expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView)).toBe("Pmset -c sleep 0");
-    expect(activity({ state: "running", log: [], progress: { percent: 10, label: raw } } as unknown as RunView)).toBe("Pmset -c sleep 0");
-    expect(activity({ state: "running", log: [], progress: { percent: 10, label: "Downloading the model" } } as unknown as RunView)).toBe("Downloading the model");
+    expect(activity({ state: "running", log: [] } as unknown as RunView)).toBe("");
   });
   it("a known activity is a phrase of the reader's language, with the program's own percentage", () => {
     const at = (msg: string) => activityPhrase({ state: "running", log: [{ msg }] } as unknown as RunView);
@@ -231,5 +231,34 @@ describe("the activity sentence", () => {
     expect(at("waiting for qwen3:4b to finish downloading")).toEqual({ key: "run.doing.model" });
     expect(at("==> Downloading https://example.com/x")).toBeNull();
     expect(at("Installing Node")).toBeNull();
+  });
+  it("is only a fallback: once the run names its phase, the phase says it", () => {
+    const log = [{ msg: "downloading the local model qwen3:4b: 45%" }];
+    expect(activityPhrase({ state: "running", log, progress: { phase: "provider", percent: 40 } } as unknown as RunView)).toBeNull();
+  });
+});
+
+describe("the run's one state: the phase going and the percent", () => {
+  const phases = [
+    { id: "download", title: { en: "Downloading", fr: "Téléchargement" }, weight: 2 },
+    { id: "install", title: { en: "Installing", fr: "Installation" } },
+  ];
+  const s = (progress?: unknown, percent?: number) => ({ plan: { card: { title: "x", phases } }, run: { state: "running", log: [], progress }, percent }) as unknown as RunS;
+  it("the title of the phase in the reader's language, with the percent of the whole run", () => {
+    expect(runNow(s({ phase: "install", percent: 80 }, 80), "fr")).toEqual({ phase: "install", title: "Installation", percent: 80 });
+    expect(runNow(s({ phase: "download", percent: 10 }, 10))).toEqual({ phase: "download", title: "Downloading", percent: 10 });
+  });
+  it("no phase yet, or one the card does not list: the percent alone (the page falls back to the activity)", () => {
+    expect(runNow(s(undefined, 0))).toEqual({ percent: 0 });
+    expect(runNow(s({ phase: "nope", percent: 5 }, 5))).toEqual({ percent: 5 });
+    expect(runNow(undefined)).toEqual({});
+  });
+  it("percent of the whole run from the phase weights and the share done in the phase", () => {
+    expect(phasePercent(phases, "download", 0)).toBe(0);
+    expect(phasePercent(phases, "download", 75)).toBe(50);
+    expect(phasePercent(phases, "install", 0)).toBe(67);
+    expect(phasePercent(phases, "install", 100)).toBe(100);
+    expect(phasePercent(phases, "install", 250)).toBe(100);
+    expect(phasePercent(phases, "nope", 10)).toBeNull();
   });
 });

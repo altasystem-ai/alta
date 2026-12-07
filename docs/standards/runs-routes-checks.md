@@ -18,13 +18,39 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `secret` | `{ via: ("tool" or "page" or "terminal")[], last4? }` | how a secret reaches the program, in the card's order of preference; `page` exactly when an argument has `kind: "secret"` |
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
-| `progress` | boolean | the executor reports a percentage |
+| `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
+| `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order (`core/runs/phases.ts`): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime. A phase that names one choice among others (a mind, a channel) says when it applies, `when: { arg, is: [values] }`: for another value of that argument the card leaves it out and the percent counts without its weight; the argument absent, the engine's default decides and the phase stays |
 
 `executorTableProblems()` keeps the table coherent (tested): `card: "none"` only with `writes: false`; `capture` only
 with `needs: audio` and never hosted; the way `page` exactly when an argument is a secret or the action asks a code
 while it runs (`asks: "code"`, which needs `page`); a hosted executor that takes
 a secret offers the page or the tool's own sign-in (a hosted world has no Terminal); `installs` names a known
-package, workflow or argument; patterns are anchored.
+package, workflow or argument; patterns are anchored. Never a wait without saying what is happening: an executor
+with `progress` declares its `phases` and only it ("an executor that reports progress declares its phases"; "phases
+belong to an executor that reports progress"); each list has one phase or more, unique ids (`^[a-z][a-z0-9-]{0,31}$`),
+a title in English and French and, when given, a positive `weight`; a phase about the runtime has a neutral title and
+composes the other with the runtime's name, which it says in both languages; a phase's `when: { arg, is }` names a
+closed argument of the executor and some of its values ("when names a closed argument of the executor", "when.is
+lists values of" the argument); a `by` argument has a closed list and a
+list for each of its values, no other.
+
+The phases are a static list in the table rather than something each executor's `plan` returns: the rule is then
+checked on the whole table, before any run, the server cannot forget them on one path of a plan, and the page knows
+a run's milestones from the card alone. The executor only names, while it runs, which of them is going.
+
+| Executor | Phases (in order) | What moves them |
+|---|---|---|
+| `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
+| `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
+| `runtime.bind` | `pause`, `connect`, `restart` (the first and last say the bound runtime's name) | the adapter's own steps: its service stopped, the provider's sign-in, its service started again |
+| `setup.alta-apply` | per part: machine `settings`, `tools`, `apps`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `agent`, `test`, `telegram` (when `channel` is `telegram`), `onepassword`, `voice`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); a download's percentage inside a phase (the local model waited for in R7) |
+| `workflow.install` | the modules part's | as `setup.alta-apply` |
+| `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
+| `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
+| `model.pull` | `download`, `verify` | `ollama pull`'s percentages, then "verifying sha256 digest" |
+| `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R5, R6, then R9; Hermes' installer, then its gateway |
+| `backup.run` | `dump`, `snapshot` | `alta-backup dump`, then `backup` |
+| `voice.make` | `archive`, `make` | the current voice set aside, then `local-voice` |
 
 Active in this version: `agent.message` (`server/exec/agent-message.mjs`), `signin.cli` and its alias `llm.signin`
 (`server/exec/signin-cli.mjs`), and
@@ -40,7 +66,7 @@ Declared, file to come (an absent file is "not in this version"):
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`) |
 | `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the game never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job (`server/lib/jobs.mjs`, `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
-| `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<UTC time>/`; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
+| `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply --backup <name>` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<name>/`, the folder its plan named; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
 | `setup.brew`, `setup.machine` (macOS), `setup.alta-os` (and Linux) | setup | see left | no | yes | plan | none | `password` (secret, optional): the Mac password typed in the card, else sudo asks it in a Terminal window |
 | `runtime.bind` | setup | macOS, Linux | yes | yes | plan | command | `kind`: mind; `provider`: claude, codex. The bound runtime's verb `bind`; its own login in a Terminal window (`needs: [terminal, gui]`) |
 | `setup.other-signin` | setup | macOS, Linux | yes | yes | plan | command | `provider` (text), `key` (secret) |
@@ -89,8 +115,11 @@ executor may run under the owner's standing grant (alta.grants/0.1, capability `
 
 An executor file exports `default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
 … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }`, where `ctx` is
-`{ signal, log(msg, data?), progress(percent, label?), keep(state), state, env }`. `validate` is required (the engine
-refuses an executor without it). `progress` is for an executor that declares it; `keep` holds what the undo needs (an
+`{ signal, log(msg, data?), progress(phase, within?), keep(state), state, env, card }`. `validate` is required (the
+engine refuses an executor without it). `progress` is for an executor that declares it: `phase` an id of its card's
+`phases` (another is ignored), `within` how much of that phase is done (0 to 100, default 0); `card` is the plan card
+the player agreed to, as the server made it (read only: a name the plan chose, such as the fresh start's backup
+folder, reaches the run through it); `keep` holds what the undo needs (an
 old value) in memory only, and `undo` gets it back as `ctx.state`; an executor with `undo: "auto"` gives `undo`. A
 probe that says `installed: false` makes the card say what is missing. Argv is constant, never a shell. A file with
 several `ids` may give each its own object in `byId`. An executor that records (`capture: "audio"`) may give
@@ -195,7 +224,7 @@ field and never its value, the plan not spent:
 
 The run reads each one once: `ctx.secret(<argument>)` gives a `Buffer` (a copy; `null` the second time or when none
 was given), which the executor writes to the program's standard input and zeroes. The engine scrubs the run's log
-lines, progress label, result and error (the value, with or without the spaces around it, becomes `•••`), and zeroes
+lines, result and error (the value, with or without the spaces around it, becomes `•••`), and zeroes
 every `Buffer` when the run ends, whatever the end.
 
 ### Sign-in from the player's browser: `signin.cli`
@@ -338,7 +367,7 @@ own argument check, from the table row), `proc.mjs` (one program, its standard e
 | `setup.alta-apply { part, … }` | `alta-step <part> apply --json [--steps] [--with] [--model] [--channel] [--embeddings] [--answers FILE] [--secrets-stdin]`; the report streams line by line (live progress); a secret the part needs (the Telegram bot token for the agents' topics, the cloud embeddings key) goes as one JSON line on alta-step's standard input, built from the run's Buffer and zeroed after | the part's `plan` (read only), in words: title and body (EN, FR), `steps[]` (`kind`, `where`, `text`), `counts`, `needs[]` (a secret need is a `secret` input), `missing[]`, `secret: { input, inputs, via: "stdin" }` when a field is needed, `blocked` while a required part is not applied | `part { id }`, and the step's own check |
 | `setup.alta-plan`, `setup.alta-check` | `alta-step <part> plan` / `check` (read only) | the same / what is checked | the run's result |
 | `setup.brew`, `setup.base`, `setup.alta-os`, `setup.machine` | way `page`: `engine/install-alta-os.sh` on the server itself with `SUDO_ASKPASS=engine/scripts/install/alta-askpass` and `NONINTERACTIVE=1`; every `sudo` is `sudo -A`, the helper reads the password from a named pipe the server serves during the run (`server/exec/askpass.mjs`: a FIFO in a 0700 folder, never argv, the environment or a file; the Buffer is zeroed after); the Command Line Tools by `softwareupdate -i <label>` (no window); the script's report streams with a progress. Way `terminal`: a Terminal window runs the same script and sudo asks there | what is already there, what the script installs, `ways`, `secret: { input: "password", via: "askpass" }` | `bin`, `part` |
-| `setup.fresh-start` | `alta-fresh-start apply --json` (`engine/scripts/install/`, run with `python3.13 -I`; on PATH first, which is how the tests' `tests/fakes/bin/alta-fresh-start` runs the real script against the fakes): the app asked to quit, `openclaw gateway stop`, `launchctl bootout` of each install LaunchAgent, `pg_dump -Fc` then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`, every folder and plist moved (a rename, never a copy then a delete) into `~/Alta Backups/<time>/` with `manifest.json` written item by item and a README; one at a time (lock), resumed after a crash. Progress: stages F1 to F5 of the report, and `n/m` while it moves | the engine's `plan` (read only): `items` (services, the database, each folder with its size), `writes` (each move, from where to where), `found` (`services`, `folders`, `databases`, `ownerPaths`: the paths of the old settings, never moved), `kept` (what stays untouched, also in `body`), `backup`, `steps[]`; `already` when nothing is found (the run then only writes the marker); `blocked` while Postgres does not answer. `undo: { how: "command", command: "engine/scripts/install/alta-fresh-start restore \"<backup>\"" }`; the result gives `backup` and `restore` | `fresh` |
+| `setup.fresh-start` | `alta-fresh-start apply --backup <name> --json`, `<name>` the folder the plan named (from the agreed card's `backup`; the engine refuses, changing nothing, when it exists already) (`engine/scripts/install/`, run with `python3.13 -I`; on PATH first, which is how the tests' `tests/fakes/bin/alta-fresh-start` runs the real script against the fakes): the app asked to quit, `openclaw gateway stop`, `launchctl bootout` of each install LaunchAgent, `pg_dump -Fc` then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`, every folder and plist moved (a rename, never a copy then a delete) into `~/Alta Backups/<time>/` with `manifest.json` written item by item and a README; one at a time (lock), resumed after a crash. Progress: stages F1 to F5 of the report, and `n/m` while it moves | the engine's `plan` (read only): `items` (services, the database, each folder with its size), `writes` (each move, from where to where), `found` (`services`, `folders`, `databases`, `ownerPaths`: the paths of the old settings, never moved), `kept` (the standard list of what stays untouched: Homebrew, OpenClaw, Ollama, Claude Code, the Keychain, `~/alta_system`, `~/.local/bin`), `backup` (the exact folder, `~/Alta Backups/<UTC time>`, chosen by the plan; the body, `writes` and the undo command name it), `steps[]`; `already` when nothing is found (the run then only writes the marker); `blocked` while Postgres does not answer. `undo: { how: "command", command: "engine/scripts/install/alta-fresh-start restore \"<backup>\"" }`; the result gives `backup` and `restore` | `fresh` |
 | `workflow.install { id }` | `alta-step modules apply --with <id>` | the modules part's plan for that module, and what it brings | `module { id }` |
 | `connector.connect { id: google, email }` | `alta-google connect --email <address> --json --timeout 300` (Google's page in the browser; the token in the Keychain, kept by gog) | whether an account is already there (`alta-google status --json`), never which | `account` |
 | `prefs.set { tool, key, value }` | `alta-prefs set <tool>.<key> <json> --why <fixed words>`; undo `alta-prefs unset` | blocked when the tool declares no such key under `[prefs]` (`alta-prefs get`) | the step's check |
@@ -357,8 +386,9 @@ for `openclaw_onboard`, the provider of the run's `model`, `pkg.install` for `ol
 embeddings key, Docker, the Telegram bot token), or `retry`. An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control
-characters out, a credential-like line dropped, the run's secret as `•••`), and `progress(percent, line)` counts the
-part's sub-steps as they are reported. `alta-step` itself hands its report over when the part ends.
+characters out, a credential-like line dropped, the run's secret as `•••`). The engine prints `== step <id>` when a
+sub-step starts (engine/STEPS.md §3); that line and the sub-step's report lines move the run to the sub-step's phase
+(`PART_PHASES`), its share of the phase being how far into the phase's sub-steps it is. `alta-step` itself hands its report over when the part ends.
 
 **Secrets.** None of these executors takes a secret in its arguments. `tablet.pair` reads its code once through the
 run's secret seam (`ctx.secret("code")`), writes it to `rmapi`'s standard input and zeroes the buffer. The agents
@@ -406,23 +436,29 @@ list and the chips first; everything else folds under "Details".
 | `body` | Text | what happens in a few sentences (under "Details" when the card has `items`) |
 | `command` | string | the exact command (under "Details") |
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
+| `kept` | `{ name: Text, what?: Text }[]` | what the run leaves as it is, listed like `items` under a "kept" heading (at most 12) |
+| `phases` | `{ id, title: Text, weight? }[]` | the run's milestones in order, set by the server from the executor table (an executor's own `phases` is dropped); `weight` its share of the run, relative (default 1). Present exactly when the executor reports progress |
+| `cta` | Text | the verb on the button that agrees ("Start clean"), when the executor's kind says it badly; a quest step's own `cta` comes first |
+| `lead` | Text | the one sentence a brief card says under the step's title; a quest step's own `lead` comes first |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
 | `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
-| `progress`, `undo`, `missing`, `capture`, `read` | | see below and Sound |
+| `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
 `items` are filled by `setup.base` (Homebrew, git, Python, Node, ticked when found), `setup.alta-plan` and
 `setup.alta-apply` (per part, `PART_ITEMS` of `server/exec/alta.mjs`, ticked when the part's plan reports them OK and
 left out when the plan only notes them), `pkg.install`, `signin.cli` (and `llm.signin`), `channel.connect` and
 `connector.connect`. A sign-in card also has `signin`, `ways` and `terminalCommand` (see `signin.cli`).
 
-While a run goes, the page shows one progress bar and one current line in words: `reportLine` of `core/runs/card.ts`
-strips the engine's code from a report line (`OK    R10 openclaw-in   the model answers` → ✓ "The model answers")
-and Homebrew's `==> `. A line of a run still going is never said as a failure: only a line marked FAIL takes a
-sentence of `knownReason` (`run.why.*`). Other lines may say what the run is doing (`knownActivity`, `run.doing.*`):
-the local model downloading (the engine's "downloading the local model qwen3:4b: 45%", printed while it waits for
-`ollama pull`) reads "Downloading the model… 45 %", with the program's own percentage in place of the part's. The raw
-log is folded under "Details". A failed `setup.alta-apply` gives its engine FAIL lines
+While a run goes, the page shows one progress bar and one current line in words, read from ONE state (`runNow` of
+`@altasystem/ui-core`, the same for the quest in the centre, the panel on the right and its chip): the title of the
+phase going (`progress.phase` in the card's `phases`) and the percentage of the whole run; the brief view lists the
+phases as the run's parts (done, now, to do; `phaseParts` of `core/runs/card.ts`). Only before a run names a phase
+does the page fall back to its last line: `reportLine` strips the engine's code from a report line
+(`OK    R10 openclaw-in   the model answers` → ✓ "The model answers") and Homebrew's `==> `, and `knownActivity`
+(`run.doing.*`) may say a known activity (a model downloading, with the program's own percentage). A line of a run
+still going is never said as a failure: only a line marked FAIL takes a sentence of `knownReason` (`run.why.*`). The
+raw log is folded under "Details". A failed `setup.alta-apply` gives its engine FAIL lines
 in `result.fails` (`{ kind, where, text }`, the engine's English) and its `needs`: the page says the first one in a
 sentence, the next three below, the rest under "Details", and each need's words. For any other executor,
 `failReasons` takes the FAIL lines of the run's log and error (terminal colours stripped): `setup.base` logs its
@@ -431,17 +467,19 @@ result may say `changed: false` when the run stopped before writing anything: th
 changed." under the reason (never said without it).
 
 The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`text` in English and French), and
-`progress: true` when the executor reports one. When the probe says the program is not installed, the card gains
+`phases` when the executor reports progress (from the table, for its arguments). When the probe says the program is not installed, the card gains
 `missing: { pkg | workflow, executor, args, text }`: the card of `pkg.install` or `workflow.install` that installs it
 (from the table's `installs`). Two cards, two agreements: a plan with something missing does not run (409 `missing`).
 
-While a run goes, `progress: { percent, label?, at }` shows where it is (100 when it ends well). An executor that
-declares `progress` never leaves a person waiting without a sign: every line of its program is the run's current
-label, and the percent comes from the program when it prints one (`ollama pull`), or else from milestones the
-executor declares on the program's own lines (`server/runs/milestones.mjs`: each pattern with the percent it reaches,
-and an optional small creep between two milestones, never past the next one; the bar never goes back). `setup.base`
-is the example: its installer prints no percentage. A run that goes on as a job (`result.job`) reaches 100 only when
-the job ends, never when the run answers. The page also shows the time it has been going. A finished run of an
+While a run goes, `progress: { phase, percent, at }` shows where it is (`RunProgress` of `core/runs/card.ts`):
+`phase` the id of the card's phase going now, `percent` the percentage of the WHOLE run, never going back, counted
+by the server (`phasePercent`): the weights of the phases before it, plus the share of the current one the executor
+reported, over the weights of all. Before the executor names a phase, the view has no `progress`. When the run ends
+well, `progress` is its last phase at 100, except while a job it left still goes (the job's own progress keeps
+coming). Within a phase, an executor whose program prints no percentage moves by milestones it declares on the
+program's own lines (`server/runs/milestones.mjs`: each pattern with the share of the phase it reaches, and an
+optional small creep between two milestones, never past the next one): `setup.base` is the example. The page also
+shows the time the run has been going. A finished run of an
 executor with `undo: "auto"` says `undo: { how: "auto", available: true }`; its undo runs with what the run kept in
 memory (`ctx.keep`), never shown and lost when the server restarts. The one click (`direct`) is for an executor with
 `card: "none"`, which writes nothing; `/api/ask` goes through `engine.direct("agent.message")`, its shown text and

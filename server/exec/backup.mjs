@@ -104,7 +104,7 @@ const CARDS = {
     body: { en: "Your databases are dumped, then your Alta folders are backed up, encrypted. It can take a while the first time.", fr: "Tes bases de données sont exportées, puis tes dossiers d'Alta sont sauvegardés, chiffrés. La première fois peut prendre du temps." },
     command: `alta-backup dump && alta-backup backup ${a.connector}`,
     writes: ["a new encrypted snapshot on the target"],
-    reversible: false, progress: true,
+    reversible: false,
     undo: { how: "none", text: t("A snapshot is only added, never replaces anything.", "Un instantané est seulement ajouté, il ne remplace rien.") },
   }),
   "backup.restore-test": a => ({
@@ -174,12 +174,11 @@ const make = id => ({
       return ab(["init", a.connector], { signal, log });
     }
     if (id === "backup.run") {
-      progress?.(5, "dump");
+      progress?.("dump");
       const d = await ab(["dump"], { signal, log });
       if (!d.ok) return d;
-      progress?.(40, "backup");
+      progress?.("snapshot");
       const b = await ab(["backup", a.connector], { signal, log });
-      if (b.ok) progress?.(100, "done");
       return b;
     }
     return ab(["restore-test", a.connector], { signal, log });

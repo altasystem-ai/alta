@@ -48,6 +48,17 @@ const SETTLE_MS = Number(process.env.WORLD_SETUP_SETTLE_MS ?? 25000);
 
 let current = null; // { child, lines, code } while the install runs, and after (its result)
 
+// The installer's lines that start a phase of the run (core/runs/phases.ts BASE_MAC_PHASES), never going back: its
+// step lines, then Homebrew's own once Apple's Command Line Tools are behind.
+const PHASES = [[/==> \[01\]/, "preflight"], [/==> \[02\]/, "clt"], [/Homebrew/, "brew"], [/==> \[03\]/, "engine"]];
+const ORDER = PHASES.map(([, p]) => p);
+/** The phase a line of the installer moves the run to (never back), or the one it was in. */
+export function phaseOfLine(line, at = null) {
+  let out = at;
+  for (const [re, p] of PHASES) if (re.test(line) && ORDER.indexOf(p) > ORDER.indexOf(out ?? "")) out = p;
+  return out;
+}
+
 const found = name => { const p = bin(name); return p.includes("/") && !p.startsWith("/usr/bin/") ? p : null; };
 
 /** The script to run: the fake in tests, else the copy's install-alta-os.sh. */
@@ -81,14 +92,17 @@ const failure = lines => {
 };
 
 /**
- * How far the install is, from its own lines (5 minutes to an hour, three steps): the installer prints no
- * percentage, so each known milestone moves the bar, and each package installed by Homebrew a little more.
+ * How far the install is within its phase, from its own lines (5 minutes to an hour): the installer prints no
+ * percentage, so each known milestone moves the phase's share, and each package Homebrew installs a little more.
  */
-const milestone = milestones([
-  [/==> \[01\]/, 2], [/Disk: .* free/, 4], [/Command Line Tools/i, 8], [/softwareupdate|Installing Command Line Tools/i, 10],
-  [/==> \[02\]/, 30], [/Downloading and installing Homebrew|Installing Homebrew/i, 32], [/Homebrew already installed|Installation successful/, 45],
-  [/PATH block written/, 48], [/\bok\s+git\b/, 60], [/\bok\s+python@3\.13\b/, 72], [/\bok\s+node\b/, 86], [/==> \[03\]/, 90],
-], { match: /Pouring|Bottle .*\(|Fetching/, from: 45, to: 88, step: 0.5 }); // a package Homebrew installs: a small step
+const WITHIN = {
+  preflight: milestones([[/Disk: .* free/, 60]]),
+  clt: milestones([[/Installing Apple's Command Line Tools/, 5], [/ok\s+Command Line Tools/, 100]]),
+  brew: milestones([
+    [/Downloading and installing Homebrew|Installing Homebrew/i, 2], [/Homebrew already installed|Installation successful/, 30],
+    [/PATH block written/, 35], [/\bok\s+git\b/, 50], [/\bok\s+python@3\.13\b/, 70], [/\bok\s+node\b/, 95],
+  ], { match: /Pouring|Bottle .*\(|Fetching/, from: 30, to: 93, step: 0.5 }), // a package Homebrew installs: a small step
+};
 
 export default {
   id: "setup.base",
@@ -124,7 +138,7 @@ export default {
     else if (!probe.scriptThere) card.blocked = { en: "The app's copy of Alta OS is missing (~/alta_system/alta-os). Quit and open the app again.", fr: "La copie d'Alta OS de l'app manque (~/alta_system/alta-os). Quitte l'app et rouvre-la." };
     return card;
   },
-  async run(_a, { signal, log, progress = () => {} }) {
+  async run(_a, { signal, log, progress }) {
     if (current && current.code === undefined) return { ok: false, error: "the install is already running" };
     const { file, argv } = onTerminal(installer());
     // No terminal window: sudo uses SUDO_ASKPASS. Homebrew's installer uses it too (sudo -A). The helper's folder
@@ -142,16 +156,18 @@ export default {
     const unwatch = watchAskpass(dir, "setup.base");
     const done = () => { unwatch(); rmSync(dir, { recursive: true, force: true }); };
     log("base install started");
+    let phase = null, within = 0;
     const onData = c => {
       for (const raw of String(c).split("\n")) {
         const l = clean(raw);
         if (!l.trim()) continue;
         run.lines.push(l); if (run.lines.length > 400) run.lines.shift();
-        // Never a silent wait: every line of the installer moves the bar (by milestone) and is the run's current line.
-        const plain = l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim();
-        run.percent = milestone(plain, run.percent) ?? run.percent;
-        progress(run.percent ?? 1, plain.slice(0, 120));
         process.stdout.write(`[base] ${l}\n`); // the app's log (its own log is ~/Library/Logs/alta-os-install-*.log)
+        // Never a silent wait: a step line starts its phase; a milestone moves the share of it done.
+        const next = phaseOfLine(l, phase);
+        if (next !== phase) { phase = next; within = 0; progress?.(phase, 0); }
+        const w = phase ? WITHIN[phase]?.(l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim(), within) : undefined;
+        if (w !== undefined && w !== within) { within = w; progress?.(phase, within); }
         const step = /==> \[(\d+)\] (.+?)\s+\(/.exec(l);
         if (step) log(`step ${step[1]}: ${step[2]}`);
         // Why it stopped, in the installer's own words ("FAIL Only 17 GB free on the disk, …"): the page says it.

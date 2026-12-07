@@ -7,6 +7,9 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkGame, type Game } from "../core/quests/standard";
+import { phasePercent } from "../core/runs/card";
+import { executorPhases } from "../core/runs/executors";
+import { ALTA_PART_PHASES, BASE_PHASES } from "../core/runs/phases";
 import { explain } from "../packages/sdk/src/explain";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { calls, sandboxEnv } from "./helpers/server";
@@ -47,19 +50,24 @@ describe("the whole install, part by part, from a virgin machine", () => {
   });
 
   it("machine: the card is the part's plan in words, the run streams the engine's report, the proof passes", async () => {
-    const lines: string[] = [], pct: number[] = [];
+    const lines: string[] = [], seen: [string, number][] = [];
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
+    // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
+    expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
+    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
     expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Prépare la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);
     expect(p.card.steps.find((s: any) => s.where.startsWith("H3"))).toMatchObject({ kind: "DIFF" });
     expect(p.card.body.fr).toMatch(/chose\(s\) à faire/);
     // the executor itself, to see its progress
-    const r = await setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log: (l: string) => lines.push(l), progress: (n: number) => pct.push(n) });
+    const r = await setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log: (l: string) => lines.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]) });
     expect(r).toMatchObject({ ok: true, status: "ok", part: "machine" });
     expect(lines.some(l => /^OK\s+H3/.test(l))).toBe(true);
-    expect(pct.at(-1)).toBe(100);
-    expect(pct.slice(0, -1).every((n, i, a) => i === 0 || n >= a[i - 1])).toBe(true);
+    // Every phase of the part, in its order, named by the engine's sub-steps; the percent never goes back.
+    expect([...new Set(seen.map(([ph]) => ph))]).toEqual(ALTA_PART_PHASES.machine.map(x => x.id));
+    const pct = seen.map(([ph, w]) => phasePercent(ALTA_PART_PHASES.machine, ph, w)!);
+    expect(pct.every((n, i, a) => i === 0 || n >= a[i - 1])).toBe(true);
     expect((await check({ type: "part", id: "machine" })).status).toBe("pass");
   });
 
@@ -389,7 +397,7 @@ describe("memory.import and the base", () => {
     const p = await engine.plan("setup.brew", {});
     expect(p.card.ways).toEqual(["page", "terminal"]);
     expect(p.card.secret).toEqual({ input: "password", via: "askpass" });
-    expect(p.card.progress).toBe(true);
+    expect(p.card.phases).toEqual(BASE_PHASES);
     expect(p.card.body.fr).toMatch(/tuyau privé/);
     await expect(engine.plan("setup.brew", { password: "x" })).rejects.toMatchObject({ status: 400 });
     // no Terminal here (a Mac server without a screen): the page only
@@ -398,10 +406,10 @@ describe("memory.import and the base", () => {
   });
   it("setup.brew, page way: sudo -A gets the password from the askpass pipe; it is zeroed and in no argv, env, journal or result", async () => {
     const password = Buffer.from("fake-mac-password");
-    const logs: string[] = [], pct: number[] = [];
+    const logs: string[] = [], seen: [string, number][] = [];
     const before = calls(home).length;
     const r = await baseBrew.run({}, {
-      log: (l: string) => logs.push(l), progress: (n: number) => pct.push(n),
+      log: (l: string) => logs.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]),
       secret: (id: string) => (id === "password" ? password : null), env: { host: mac },
     });
     expect(r).toEqual({ ok: true, way: "page" });
@@ -413,7 +421,8 @@ describe("memory.import and the base", () => {
     expect(sudo.every(c => c.askpass === "ok" && c.leak === false)).toBe(true);
     expect(sudo[1].argv).toEqual(["-A", "/usr/sbin/softwareupdate", "-i", "Command Line Tools for Xcode-26.1"]);
     expect(logs.some(l => /==> \[02\] Packages/.test(l))).toBe(true);
-    expect(pct.at(-1)).toBe(100);
+    expect([...new Set(seen.map(([ph]) => ph))]).toEqual(["preflight", "packages", "engine"]);
+    const pct = seen.map(([ph, w]) => phasePercent(BASE_PHASES, ph, w)!);
     expect(pct).toEqual([...pct].sort((a, b) => a - b));
     expect(JSON.stringify(mine) + logs.join("\n") + JSON.stringify(r)).not.toContain("fake-mac-password");
     // this run's pipe and its folder are gone (only this run's: other test files serve their own pipes in the same

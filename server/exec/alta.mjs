@@ -26,10 +26,40 @@ export const SUBSTEPS = {
   machine: ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
   mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13", "V1"],
   memory: ["R1", "S3", "X", "G1"],
-  agents: ["O1", "O2", "O3", "O4", "O6", "O7", "O8", "M1", "1", "2", "3", "4", "5", "6", "7", "8"],
+  agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
   modules: ["W", "M2", "M3", "Y1", "Y2"],
 };
+
+/**
+ * The sub-steps of each phase of a part (the phases are the core's, core/runs/phases.ts ALTA_PART_PHASES, in the same
+ * order; tests/run-phases.test.ts keeps the two equal): a sub-step the engine starts (`== step <id>`) or reports
+ * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
+ */
+export const PART_PHASES = {
+  machine: { settings: ["H1", "H2"], tools: ["H3"], apps: ["H4"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
+  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"], voice: ["V1"] },
+  memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
+  agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
+  map: { map: ["S5"] },
+  modules: { modules: ["W"], boards: ["M2"], automations: ["M3", "Y1", "Y2"] },
+};
+
+/** The phase of a part a sub-step belongs to, or null. */
+export function phaseOfStep(part, id) {
+  for (const [phase, ids] of Object.entries(PART_PHASES[part] ?? {})) if (ids.includes(id)) return phase;
+  return null;
+}
+
+/**
+ * The sub-step a line of the engine's report names, or null: its start (`== step H3`, engine/STEPS.md §3) or one of
+ * its report lines (`OK    H3 packages   …`).
+ */
+export function stepOfLine(line) {
+  const l = String(line ?? "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+  return /^\s*==\s+step\s+([A-Z]?[0-9]{1,2}|[A-Z])\s*$/.exec(l)?.[1]
+    ?? /^\s*(?:OK|DIFF|WARN|FAIL|NOTE|SKIP|NEED)\s+([A-Z]?[0-9]{1,2}|[A-Z])\b/.exec(l)?.[1] ?? null;
+}
 
 export const PART_WORDS = {
   machine: {

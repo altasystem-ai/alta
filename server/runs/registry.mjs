@@ -6,7 +6,7 @@
 // alta.game/0.3 fields (see the core's file): `args` (what a step may give: a closed list, or the kind of a value),
 // `card` ("none": one click, only when the executor writes nothing), `undo`, `secret` (how a secret reaches the
 // program: its own login, the game page, or a Terminal window), `capture` (the card records sound), `installs` (what
-// installs a missing program) and `progress`. Every row of the plan is declared here once; each later change only adds
+// installs a missing program) and `progress` (its phases are the core's alone: core/runs/phases.ts, read by the engine). Every row of the plan is declared here once; each later change only adds
 // the executor's file.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";

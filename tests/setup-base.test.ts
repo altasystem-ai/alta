@@ -163,8 +163,8 @@ describe("setup.base", () => {
       expect(e.get(r.id).result.running).toBe(true);
       // Planned again while it goes (the page came back to the step): the card follows the run, never a silent wait.
       expect((await e.plan("setup.base", {})).card.following).toBe(r.id);
-      // The bar moves with the installer's own lines, and its current line is the run's.
-      expect(e.get(r.id).progress).toMatchObject({ percent: expect.any(Number), label: expect.any(String) });
+      // The bar moves with the installer's own lines: the phase going, and the percent of the whole run.
+      expect(e.get(r.id).progress).toMatchObject({ phase: expect.stringMatching(/^(preflight|clt|brew|engine)$/), percent: expect.any(Number) });
       expect(e.get(r.id).progress.percent).toBeLessThan(100);
       await until(() => e.get(r.id).result.running === false);
       const v = e.get(r.id);

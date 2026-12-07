@@ -157,6 +157,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-icon", '& [data-part="icon"]');
   addVariant("aui-part-input", '& [data-part="input"]');
   addVariant("aui-part-install-first", '& [data-part="install-first"]');
+  addVariant("aui-part-kept", '& [data-part="kept"]');
+  addVariant("aui-part-kept-title", '& [data-part="kept-title"]');
   addVariant("aui-part-kind", '& [data-part="kind"]');
   addVariant("aui-part-kind-switch", '& [data-part="kind-switch"]');
   addVariant("aui-part-label", '& [data-part="label"]');

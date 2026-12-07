@@ -87,7 +87,8 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   await expect(mcard.locator('[data-part="row"]').first()).toContainText("Command line tools");
   // How long it takes is on the card itself.
   await expect(mcard.locator('[data-chip="duration"]')).toHaveText("5 to 15 min");
-  await expect(machine.locator('alta-agreement [data-part="action"]')).toHaveText(/^Install/);
+  // The step's own verb (its `cta`), before the executor's.
+  await expect(machine.locator('alta-agreement [data-part="action"]')).toHaveText("Bring them in");
   await shot(page, "guide-1-machine-card");
   await machine.locator('alta-agreement [data-part="action"]').click();
   const progress = machine.locator("alta-run-progress");

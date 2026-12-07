@@ -13,7 +13,7 @@
 //   (askpass.mjs: never argv, never the environment, never a file). The script runs here, without a window:
 //   `SUDO_ASKPASS=<helper> ALTA_ASKPASS_FIFO=<pipe> NONINTERACTIVE=1 install-alta-os.sh`, every sudo is `sudo -A`, the
 //   Command Line Tools come from `softwareupdate -i` (no GUI prompt). Its report streams into the run's journal as it
-//   comes, with a progress over its three steps. The Buffer is zeroed when the run ends, whatever happens.
+//   comes, with its progress as the phases of the table (core/runs/phases.ts BASE_PHASES): preflight, packages, Alta OS. The Buffer is zeroed when the run ends, whatever happens.
 // - `terminal` (the fallback): a Terminal window runs the same script and sudo asks the password there; the game
 //   never sees it.
 //
@@ -71,9 +71,21 @@ function takePassword(ctx) {
   return Buffer.isBuffer(s) ? s : Buffer.from(String(s), "utf8");
 }
 
-// The script's own step lines ("==> [02] Packages") and the share of the work done when one is seen; Homebrew's and
-// softwareupdate's lines move it a little inside the packages step.
-const STEPS = [[/==> \[01\] Preflight/, 5], [/==> \[02\] Packages/, 15], [/Command Line Tools/, 25], [/Homebrew|==> (Downloading|Installing|Pouring)/, 45], [/==> \[03\] Alta OS/, 85], [/Alta OS base installed/, 99]];
+// The script's own step lines ("==> [02] Packages") start a phase; Apple's Command Line Tools and Homebrew's lines move
+// the packages phase along (the share of it done when one is seen).
+const STEPS = [[/==> \[01\] Preflight/, "preflight", 0], [/==> \[02\] Packages/, "packages", 0], [/Command Line Tools/, "packages", 30],
+  [/Homebrew|==> (Downloading|Installing|Pouring)/, "packages", 60], [/==> \[03\] Alta OS/, "engine", 0]];
+const ORDER = ["preflight", "packages", "engine"];
+/** The phase and its share a line moves the run to, never back: { phase, within }. */
+export function basePhaseOf(line, at = { phase: null, within: 0 }) {
+  let out = at;
+  for (const [re, phase, within] of STEPS) {
+    if (!re.test(line)) continue;
+    const later = ORDER.indexOf(phase) > ORDER.indexOf(out.phase ?? "");
+    if (later || (phase === out.phase && within > out.within)) out = { phase, within };
+  }
+  return out;
+}
 
 /** Runs the script here, sudo fed through the askpass pipe. */
 async function runFromPage(buf, { signal, log, progress }) {
@@ -83,23 +95,23 @@ async function runFromPage(buf, { signal, log, progress }) {
   const line = passwordLine(buf);
   if (!line) return { ok: false, error: "the password is empty or holds a line break" };
   const served = await servePassword(line);
-  let pct = 0;
+  let at = { phase: null, within: 0 };
   try {
     const r = await runProgram(path, [], {
       signal, timeoutMs: BASE_TIMEOUT_MS, lines: "both",
       env: { SUDO_ASKPASS: helper, ALTA_ASKPASS_FIFO: served.fifo, NONINTERACTIVE: "1", HOMEBREW_NO_ANALYTICS: "1" },
       onLine: l => {
         log?.(l);
-        for (const [re, p] of STEPS) if (re.test(l) && p > pct) pct = p;
-        progress?.(pct, l);
+        const next = basePhaseOf(l, at);
+        if (next !== at) { at = next; progress?.(at.phase, at.within); }
       },
     });
     const asked = served.reads();
     log?.("base install ended", { exit: r.code, passwordAsked: asked });
-    if (r.code === 0) { progress?.(100, "done"); return { ok: true, way: "page" }; }
+    if (r.code === 0) return { ok: true, way: "page" };
     // Stopped in the preflight after sudo asked: the password was refused (the script's own line about it never
     // reaches the journal: a line naming a password is dropped by the cleaner).
-    const refused = pct <= 5 && asked > 0;
+    const refused = (at.phase ?? "preflight") === "preflight" && asked > 0;
     return {
       ok: false, way: "page",
       error: r.timedOut ? "the base install took too long" : r.aborted ? "cancelled"
@@ -137,7 +149,6 @@ export const make = id => ({
       writes: ["Apple's Command Line Tools, Homebrew in /opt/homebrew, git, python@3.13, node, the PATH block of ~/.zprofile, and Alta OS"],
       hosts: ["brew.sh", "github.com", "swscan.apple.com"],
       reversible: false,
-      progress: true,
       undo: { how: "none", text: t("Nothing is removed by the game; Homebrew and its packages stay.", "Le jeu ne retire rien ; Homebrew et ses paquets restent.") },
     };
     if (!probe.script) card.blocked = t("The base install script is not shipped with this copy of the game.", "Le script d'installation de base n'est pas fourni avec cette copie du jeu.");

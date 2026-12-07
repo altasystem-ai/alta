@@ -84,17 +84,22 @@ describe("panel: what a step needs", () => {
 
 describe("panel: a run, briefly", () => {
   const card = {
-    title: "Prepare your Mac", items: [
-      { name: "Homebrew" }, { name: "Git, Python 3.13" }, { name: "Node" }, { name: "Command line tools", done: true },
+    title: "Prepare your Mac", phases: [
+      { id: "preflight", title: { en: "Checking this Mac", fr: "Vérification de ce Mac" } },
+      { id: "brew", title: { en: "Homebrew", fr: "Homebrew" }, weight: 4 },
+      { id: "engine", title: "Alta OS" },
     ],
   } as unknown as PlanCard;
-  it("the part the line names runs, those before are done, an item already there is done", () => {
-    expect(subSteps(card, "Installing Git and Python 3.13", 40).map(p => p.state)).toEqual(["done", "running", "todo", "done"]);
+  it("the parts are the card's phases: those before the one going are done, those after still to do", () => {
+    expect(subSteps(card, { phase: "brew" }, "fr")).toEqual([
+      { name: "Vérification de ce Mac", state: "done" }, { name: "Homebrew", state: "running" }, { name: "Alta OS", state: "todo" }]);
   });
-  it("without a name in the line, the percentage says how far; ended: all done; no items: nothing", () => {
-    expect(subSteps(card, "Working", 70).map(p => p.state)).toEqual(["done", "done", "running", "done"]);
-    expect(subSteps(card, "", undefined, "en", true).every(p => p.state === "done")).toBe(true);
-    expect(subSteps(undefined, "x", 10)).toEqual([]);
+  it("before any phase: all still to do; ended: all done; an unknown phase or no phases: nothing guessed", () => {
+    expect(subSteps(card, undefined).map(p => p.state)).toEqual(["todo", "todo", "todo"]);
+    expect(subSteps(card, { phase: "brew" }, "en", true).every(p => p.state === "done")).toBe(true);
+    expect(subSteps(card, { phase: "nope" }).map(p => p.state)).toEqual(["todo", "todo", "todo"]);
+    expect(subSteps({ title: "x" } as PlanCard, { phase: "brew" })).toEqual([]);
+    expect(subSteps(undefined, { phase: "brew" })).toEqual([]);
   });
   it("minutes left: from the time gone and the percentage, never too early", () => {
     expect(minutesLeftOf(60_000, 50)).toBe(1);

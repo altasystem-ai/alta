@@ -43,7 +43,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "error"],
     data: { going: [""], density: ["brief"], "row:done": [""], "chip:chip": ["size", "duration", "resource"] },
     events: ["alta-plan", "alta-plan-error", "alta-details-toggle", "alta-install-first"],
-    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
+    parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "error", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
       "lead", "facts", "notice", "other-way", "terminal"],
     slots: ["before-rows", "after-cost", "actions"],
     nests: ["agreement", "terminal"],

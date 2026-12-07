@@ -11,14 +11,18 @@
 //                         core's own resolveArgs (core/runs/inputs.ts), on this host's system.
 //   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); one run at a
 //                         time; a structured journal (no argument values: an instruction to an agent may be private);
-//                         cancel through an AbortSignal; live `progress` for an executor that declares it.
+//                         cancel through an AbortSignal; live `progress` for an executor that declares it: the phase
+//                         going (an id of the card's `phases`, from the core's table) and the percentage of the whole
+//                         run, counted here from the phases' weights (core/runs/card.ts phasePercent), never going back.
 //   undo(runId)           for an executor with `undo: "auto"`: runs its `undo` with what its run kept in memory.
 //   direct(id, args)      one click, no card: only an executor with `card: "none"` that writes nothing, or one whose
 //                         caller shows what will be sent and takes the click as the agreement (/api/ask).
 //
 // An executor file: export default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
 // … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }, where ctx is { signal,
-// log(msg, data?), progress(percent, label?), keep(state), state, env, secret(name), capture }. `keep` holds what
+// log(msg, data?), progress(phase, within?), keep(state), state, env, secret(name), capture, card }. `progress` names
+// the phase of the card going now and, optionally, how much of it is done (0 to 100); an unknown phase is ignored.
+// `card` is the plan card the player agreed to, as the server made it (read only). `keep` holds what
 // the undo needs, in memory only (never in the journal, never shown to the page); the undo gets it back as
 // `ctx.state`. Argv is constant, never a shell.
 //
@@ -65,6 +69,13 @@ if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHoo
 }
 const { paramProblems, resolveArgs, looksSecret, isInputRef, isAnswerRef } = await import(pathToFileURL(join(CORE, "runs", "inputs.ts")).href);
 const { pick } = await import(pathToFileURL(join(CORE, "platform", "platform.ts")).href);
+const { executorPhases } = await import(pathToFileURL(join(CORE, "runs", "executors.ts")).href);
+const { phasePercent } = await import(pathToFileURL(join(CORE, "runs", "card.ts")).href);
+
+/** The id of the runtime the world is bound to, or undefined (read late: server/runtimes imports the run engine's neighbours). */
+async function boundRuntimeId() {
+  try { return (await import("../runtimes/index.mjs")).boundRuntime() ?? undefined; } catch { return undefined; }
+}
 
 const EXEC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
 export const PLAN_TTL_MS = 5 * 60 * 1000;
@@ -217,7 +228,11 @@ export function createEngine(env) {
       (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
     if (going) card.following = going.id;
     card.undo = undoOf(info, card);
-    if (info.progress) card.progress = true;
+    // The milestones of the run come from the table, never from the executor's own card.
+    delete card.phases;
+    // A phase about the runtime says the bound runtime's name (its manifest's title).
+    const phases = info.progress ? executorPhases(info.id, args, undefined, await boundRuntimeId()) : undefined;
+    if (phases) card.phases = phases;
     // A missing prerequisite: said by the probe (`missing: true`), or `installed: false` from an executor whose table row
     // names what installs its program. For an executor without `installs` (pkg.install, app.open), `installed` is about
     // its own target and stays on the card for the executor to read.
@@ -226,7 +241,7 @@ export function createEngine(env) {
     const planId = randomBytes(18).toString("base64url");
     const expiresAt = now() + PLAN_TTL_MS;
     // `secretInputs`: which input of the step feeds each secret argument (a plan from a step); never a value.
-    plans.set(planId, { id, args, digest: digest(id, args), expiresAt, used: false, missing: !!missing, secretInputs,
+    plans.set(planId, { id, args, card, digest: digest(id, args), expiresAt, used: false, missing: !!missing, secretInputs,
       ways: Array.isArray(card.ways) ? card.ways.filter(w => typeof w === "string") : [] });
     return { planId, executor: id, card, expiresAt: new Date(expiresAt).toISOString(), ...extra };
   }
@@ -282,7 +297,7 @@ export function createEngine(env) {
   });
 
   /** Starts a run record and its work; `work(ctx)` returns the result. */
-  async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way } = {}) {
+  async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card } = {}) {
     if (current) { secrets.zero(); throw err(409, "a run is already going", { run: current.id }); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
@@ -295,11 +310,14 @@ export function createEngine(env) {
     const ctx = {
       signal: ac.signal, env,
       log: (msg, data) => { r.log.push({ at: iso(), msg: secrets.scrub(String(msg)).slice(0, 300), ...(data ? { data: secrets.scrub(data) } : {}) }); },
-      progress: (percent, label) => {
-        const p = Math.max(0, Math.min(100, Math.round(Number(percent))));
-        if (!Number.isFinite(p)) return;
-        r.progress = { percent: p, at: iso(), ...(typeof label === "string" && label ? { label: secrets.scrub(label).slice(0, 120) } : {}) };
+      // The phase going now and how much of it is done: the percentage of the whole run, never going back.
+      progress: (phase, within = 0) => {
+        const p = typeof phase === "string" ? phasePercent(card?.phases ?? [], phase, Number(within)) : null;
+        if (p === null) return;
+        r.progress = { phase, percent: Math.max(r.progress?.percent ?? 0, p), at: iso() };
       },
+      // The card the player agreed to (read only): what the run said it would do, such as a name it chose then.
+      card: card ? structuredClone(card) : undefined,
       // What the undo needs (an old value): in memory only, never in the journal or the view.
       keep: state => { r.kept = state; },
       // The secret of an argument, once, as a Buffer the executor zeroes after use (null when none was given).
@@ -327,7 +345,10 @@ export function createEngine(env) {
         secrets.zero();
         r.onInput = null; r.live = undefined;
         r.endedAt = iso();
-        if (r.state === "ok" && info.progress && r.progress && !r.result?.job) r.progress = { ...r.progress, percent: 100 }; // a job goes on: its own bar
+        // Ended well: the last phase, at 100. Not while a job it left goes on (its own progress keeps coming).
+        const going = !!(r.result?.job && r.result.running !== false && jobState(r.result.job)?.running);
+        const last = card?.phases?.at(-1)?.id;
+        if (r.state === "ok" && info.progress && last && !going) r.progress = { phase: last, percent: 100, at: iso() };
         if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
         current = null;
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });
@@ -362,7 +383,7 @@ export function createEngine(env) {
     const capture = p.capture ?? null;
     p.capture = null;
     // The recording lives as long as its run: deleted when it ends, whatever the end.
-    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined });
+    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card });
     return view(r);
   }
 

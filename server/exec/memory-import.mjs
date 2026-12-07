@@ -36,7 +36,6 @@ export default {
       command: "gbrain import <your folder> --allow-noncanonical-root --json",
       writes: ["pages in your brain (gbrain), on this Mac"],
       reversible: false,
-      progress: true,
       undo: { how: "none", text: t("The pages stay in the brain; gbrain can delete them one by one.", "Les pages restent dans le cerveau ; gbrain peut les supprimer une à une.") },
     };
     if (!probe.vault) card.note = t("This folder has no .obsidian inside: it is imported as plain notes.", "Ce dossier n'a pas de .obsidian dedans : il est importé comme de simples notes.");

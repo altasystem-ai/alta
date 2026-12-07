@@ -5,7 +5,8 @@
 //             answers its RPC probe on the loopback; the engine's own test, engine/lib/alta_machine.py). Read only.
 //   install   nothing to do when detect says present, in range and healthy (an existing machine moves to runtimes with
 //             no step run). Otherwise the engine installs OpenClaw, its own steps only, through the executor
-//             setup.alta-apply (server/exec/setup-alta.mjs): its progress, its cleaned report, no secret.
+//             setup.alta-apply (server/exec/setup-alta.mjs): its cleaned report, no secret; its progress as the two
+//             phases of runtime.install (core/runs/phases.ts): `program` (R5, R6), then `service` (R9).
 //               alta-step machine apply --json --steps R5,R6        (R5 the OpenClaw app, macOS only; R6 its command line)
 //               alta-step mind apply --json --steps R9              (then, only if the Gateway still does not answer:
 //                                                                     the Gateway service; it needs no mind)
@@ -65,7 +66,6 @@ export const make = (manifest, update) => {
         command: ["alta-step", "machine", "apply", "--json", "--steps", STEPS].join(" ") + (d.present && d.inRange && !d.healthy ? `\nalta-step mind apply --json --steps ${GATEWAY_STEPS}` : ""),
         writes: [say("OpenClaw: the app and its command line", "OpenClaw : l'app et sa ligne de commande"),
           ...(d.present && d.inRange && !d.healthy ? [say("OpenClaw's Gateway service", "le service Gateway d'OpenClaw")] : [])],
-        progress: true,
         undo: { how: "command", command: "engine/uninstall.sh", text: say("Alta's own uninstaller removes what the install added; the game never deletes anything.", "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien.") },
       };
       if (ready(d)) {
@@ -83,11 +83,14 @@ export const make = (manifest, update) => {
     async run(a, { signal, log, progress } = {}) {
       const before = await detect(manifest);
       if (ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }
-      const r = await apply().apply(args, { signal, log, progress, stdin: null });
+      // The engine's phases of the machine part become the program's; its share of them, the program's share.
+      const as = phase => (_p, within) => progress?.(phase, within);
+      const r = await apply().apply(args, { signal, log, progress: as("program"), stdin: null });
       if (!r.ok) return { ok: false, error: r.error ?? "the install did not finish" };
       let after = await detect(manifest);
       if (after.present && after.inRange && !after.healthy) {
-        const g = await apply().apply({ part: "mind", steps: GATEWAY_STEPS }, { signal, log, progress, stdin: null });
+        progress?.("service");
+        const g = await apply().apply({ part: "mind", steps: GATEWAY_STEPS }, { signal, log, progress: as("service"), stdin: null });
         if (!g.ok) log?.("the Gateway service was not set up: the mind part does it");
         after = await detect(manifest);
       }

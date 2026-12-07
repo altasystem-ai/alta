@@ -134,10 +134,11 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): seen check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.key"), rule: "check.seen" })],
   [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   // alta.game/0.3: inputs, references, human, provenBy.
-  [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
+  [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],
   [/^([^\s/:]+)\/([^\s:]+): human must be/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.human" })],
   [/^([^\s/:]+)\/([^\s:]+): provenBy/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "provenBy"), rule: "step.proven-by" })],
+  [/^([^\s/:]+)\/([^\s:]+): (cta|lead) /, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3]), rule: "step.words" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step only runs a helper/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "run.do"), rule: "step.run-card", guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): (inputs must be a list|inputs need a run)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "inputs"), rule: "step.inputs" })],
   [/^([^\s/:]+)\/([^\s:]+): input (\S+): not(\.values|\.why)? /, (m, c) => ({ field: join(inputPath(c, m[1], m[2], m[3]), "not" + (m[4] ?? "")), rule: "step.input-not" })],

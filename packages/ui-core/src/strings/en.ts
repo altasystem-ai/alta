@@ -15,6 +15,7 @@ export const en = {
   "plan.idle": "Nothing planned yet.",
   "plan.planning": "Getting this step ready: looking at what is already there…",
   "plan.items": "What it installs or changes",
+  "plan.kept": "Kept as it is",
   "plan.rowDone": "already there",
   "plan.already": "Already done: it only checks.",
   "plan.stale": "Something changed since this was prepared. Look at it again before you agree.",
