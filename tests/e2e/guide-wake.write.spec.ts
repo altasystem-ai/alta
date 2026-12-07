@@ -210,10 +210,10 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await agree(page, "local-model").click();
   const text = now(page, "local-model").locator('alta-run-progress [data-part="line"]');
   const seen = new Set<string>();
-  await expect.poll(async () => { const t = (await text.textContent()) ?? ""; seen.add(t); return t; }, { timeout: 20_000, intervals: [150] }).toMatch(/^Downloading the model… \d+ %$/);
+  await expect.poll(async () => { const t = (await text.textContent()) ?? ""; seen.add(t); return t; }, { timeout: 20_000, intervals: [150] }).toBe("The model in OpenClaw");   // its phase
   await shot(page, "wake-5-model-download");
   for (const t of seen) expect(t).not.toMatch(/did not answer|Ollama/);
-  expect([...seen].some(t => t.startsWith("Downloading the model"))).toBe(true);
+  await expect(now(page, "local-model").locator('alta-run-progress [data-part="percent"]')).toHaveText(/^\d+ %$/);
   await now(page, "local-model").locator('alta-run-progress [data-part="stop"]').click();
   engineSwitch(null);
   expect(errors).toEqual([]);

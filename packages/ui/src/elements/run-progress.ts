@@ -60,8 +60,10 @@ export class AltaRunProgress extends AltaElement {
     // the run names one, a known activity (a model downloading), else its last line.
     const phase = state === "running" ? runNow(s, this.langOf).title : undefined;
     const phrase = state === "running" && !phase ? activityPhrase(r) : null;
-    const said = phase ? phase : phrase ? this.t(phrase.key, phrase.vars)
-      : state === "running" && s?.job ? this.t("run.job")
+    // A background job also says the person can keep going.
+    const job = state === "running" && s?.job ? this.t("run.job") : "";
+    const said = phase ? (job ? `${phase}. ${job}` : phase) : phrase ? this.t(phrase.key, phrase.vars)
+      : job ? job
       : state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : (state === "running" && activity(r)) || this.t(SAY[state]);
@@ -240,7 +242,7 @@ export class AltaRunProgress extends AltaElement {
     const phrase = state === "running" && !g.now ? activityPhrase(r) : null;
     const said = state === "waiting" && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
-      : state === "running" && g.now ? g.now
+      : state === "running" && g.now ? (s?.job ? `${g.now}. ${this.t("run.job")}` : g.now)
       : phrase ? this.t(phrase.key, phrase.vars) : state === "running" && s?.job ? this.t("run.job")
       : (state === "running" && g.line) || this.t(SAY[state]);
     const status = this.node("status", "span", null, { role: "status", "aria-live": "polite" });
