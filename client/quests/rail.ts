@@ -236,9 +236,10 @@ const isDone = (sv: StepView) => sv.status === "done" || sv.status === "declared
  * action cannot run on this server (its body says why). As the guide's current step (client/guide/guide.ts).
  */
 function aside(sv: StepView) {
+  if (releaseOf(sv.step as QuestStepLike) && sv.status !== "done") return !!stepGate(sv);
   if (sv.status !== "failing") return false;
   const run = pick(sv.step.run ?? null, S.host?.os ?? S.os);
-  if (run) return !!stepGate(sv);
+  if (run || releaseOf(sv.step as QuestStepLike)) return !!stepGate(sv);
   return !!(S.save.ticked?.[sv.key] || sv.answer);
 }
 

@@ -17,6 +17,7 @@ import * as fx from "../fx";
 import { pick } from "../../core/platform/platform";
 import { focusRail, railBeat, railFailSay, railHasFocus, railSeal } from "../quests/rail";
 import { setBeatInputs } from "../quests/bodies";
+import { releaseOf, type QuestStepLike } from "../../packages/ui-core/src/flows/chain";
 import { stepGate } from "../quests/gate";
 import { closePanel } from "../ui/panel";
 import { closeWindow } from "../ui/window";
@@ -149,8 +150,10 @@ function firstOpen(v: QuestView, b?: Beat) {
   const input = (s: StepView) => b?.steps?.[s.step.id]?.input;
   // A failing step that acts (Step.run: a sign-in to open) never steps aside: its action is what the player does next;
   // unless it cannot run here (capability off, another system): then its row says why, and it steps aside.
-  const runsHere = (s: StepView) => !!pick(s.step.run ?? null, S.host?.os ?? S.os) && !stepGate(s);
-  const aside = (s: StepView) => s.status === "failing" && !runsHere(s) && (!input(s) || !!S.save.answers?.[input(s)!.saves]);
+  // A chart's step (consent, need, value) acts too: it writes the release.
+  const runsHere = (s: StepView) => (!!pick(s.step.run ?? null, S.host?.os ?? S.os) || !!releaseOf(s.step as QuestStepLike)) && !stepGate(s);
+  // A chart's step the server cannot write here steps aside before it is ever tried (its release is never written).
+  const aside = (s: StepView) => (s.status === "failing" || (!!releaseOf(s.step as QuestStepLike) && !!stepGate(s))) && !runsHere(s) && (!input(s) || !!S.save.answers?.[input(s)!.saves]);
   // When only stepped-aside steps are left, none is current: their rows say what is missing, and Later is offered.
   return v.steps.find(s => waits(s) && !aside(s));
 }
@@ -219,7 +222,8 @@ export function renderGuide() {
     if (b.kind === "tour") canGo = true;
     else {
       canGo = done;
-      later = !canGo && !b.auto && v.steps.every(s => !beatShows(b, s.step.id) || s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing");
+      later = !canGo && !b.auto && v.steps.every(s => !beatShows(b, s.step.id) || s.step.optional || s.status === "done" || s.status === "declared" || s.status === "failing"
+        || (!!releaseOf(s.step as QuestStepLike) && !!stepGate(s)));
       if (gBusy) canGo = false;
     }
     const key = v.quest.uid + (done ? "done" : v.status);

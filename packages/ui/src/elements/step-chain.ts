@@ -536,7 +536,11 @@ export class AltaStepChain extends AltaElement {
       this.watching?.off();
       this.watching = id ? { id, h, off: h?.watch?.(() => this.requestRender()) ?? (() => {}) } : undefined;
     }
-    if (!id) return;
+    if (!id) {
+      // Nothing to do now (every step left waits, or steps aside): the panel is told it needs nothing.
+      if (this.lastNeed !== ":none") { this.lastNeed = ":none"; this.emit("alta-step-need", { step: "", need: "none" }); }
+      return;
+    }
     const need = this.need;
     const key = `${id}:${need}`;
     if (key === this.lastNeed) return;
