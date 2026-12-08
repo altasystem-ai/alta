@@ -22,7 +22,7 @@ test("from a virgin machine to every part applied: plan cards, needs as fields, 
   expect(blocked.body.card.missing).toEqual(["machine"]);
 
   const machine = await play(request, "setup.alta-apply", { part: "machine" });
-  expect(machine.card.title).toEqual({ en: "Prepare the machine", fr: "Prépare la machine" });
+  expect(machine.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
   expect(machine.run.state).toBe("ok");
   // The engine's report came back as lines, cleaned.
   expect(machine.run.log.some((l: any) => /^OK\s+H3/.test(l.msg))).toBe(true);

@@ -88,11 +88,11 @@ async function ab(args, { signal, log, timeoutMs = HEAVY_MS, stdin = null } = {}
 const CARDS = {
   "backup.init": a => ({
     summary: `Prepare the ${a.connector} backup`,
-    title: t("Prepare your encrypted backup", "Prépare ta sauvegarde chiffrée"),
+    title: t("Prepare the encrypted backup", "Préparer la sauvegarde chiffrée"),
     body: a.connector === "local-disk"
-      ? { en: `A password for your backups is made in this Mac's Keychain (never shown here; keep a copy in your password manager). Then a folder for the encrypted backups is created on the disk ${volumeOf(a.target) ?? ""}. Nothing on the disk is erased.`,
-        fr: `Un mot de passe pour tes sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici ; garde-en une copie dans ton gestionnaire de mots de passe). Puis un dossier pour les sauvegardes chiffrées est créé sur le disque ${volumeOf(a.target) ?? ""}. Rien n'est effacé sur le disque.` }
-      : { en: "A password for your backups is made in this Mac's Keychain (never shown here), then the encrypted repository is created in your bucket.", fr: "Un mot de passe pour tes sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici), puis le dépôt chiffré est créé dans ton bucket." },
+      ? { en: `A password for the backups is made in this Mac's Keychain (never shown here; a copy belongs in a password manager). Then a folder for the encrypted backups is created on the disk ${volumeOf(a.target) ?? ""}. Nothing on the disk is erased.`,
+        fr: `Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici ; une copie a sa place dans un gestionnaire de mots de passe). Puis un dossier pour les sauvegardes chiffrées est créé sur le disque ${volumeOf(a.target) ?? ""}. Rien n'est effacé sur le disque.` }
+      : { en: "A password for the backups is made in this Mac's Keychain (never shown here), then the encrypted repository is created in the bucket.", fr: "Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici), puis le dépôt chiffré est créé dans le bucket." },
     command: `alta-backup password-init && alta-backup init ${a.connector}`,
     writes: ["a Keychain item (alta-backup-restic)", a.connector === "local-disk" ? "~/.config/alta/backup/local-disk.yaml and a folder alta-backup-restic on the disk" : "the repository in the bucket"],
     reversible: false,
@@ -100,8 +100,8 @@ const CARDS = {
   }),
   "backup.run": a => ({
     summary: `Back up now to ${a.connector}`,
-    title: t("Make your first backup", "Fais ta première sauvegarde"),
-    body: { en: "Your databases are dumped, then your Alta folders are backed up, encrypted. It can take a while the first time.", fr: "Tes bases de données sont exportées, puis tes dossiers d'Alta sont sauvegardés, chiffrés. La première fois peut prendre du temps." },
+    title: t("Make the first backup", "Faire la première sauvegarde"),
+    body: { en: "The databases are dumped, then the Alta folders are backed up, encrypted. It can take a while the first time.", fr: "Les bases de données sont exportées, puis les dossiers d'Alta sont sauvegardés, chiffrés. La première fois peut prendre du temps." },
     command: `alta-backup dump && alta-backup backup ${a.connector}`,
     writes: ["a new encrypted snapshot on the target"],
     reversible: false,
@@ -109,12 +109,12 @@ const CARDS = {
   }),
   "backup.restore-test": a => ({
     summary: `Test a restore from ${a.connector}`,
-    title: t("Check that you can get a file back", "Vérifie que tu peux récupérer un fichier"),
-    body: { en: "A sample of your backup is restored into a temporary folder and compared with the original, then the folder is removed. Your files are not touched.", fr: "Un échantillon de ta sauvegarde est restauré dans un dossier temporaire et comparé à l'original, puis le dossier est retiré. Tes fichiers ne sont pas touchés." },
+    title: t("Check that a file comes back", "Vérifier qu'un fichier se récupère"),
+    body: { en: "A sample of the backup is restored into a temporary folder and compared with the original, then the folder is removed. No file of the owner is touched.", fr: "Un échantillon de la sauvegarde est restauré dans un dossier temporaire et comparé à l'original, puis le dossier est retiré. Aucun fichier du propriétaire n'est touché." },
     command: `alta-backup restore-test ${a.connector}`,
     writes: ["the result of the test, in ~/.local/share/backup"],
     reversible: false,
-    undo: { how: "none", text: t("Nothing to undo: the test changes none of your files.", "Rien à annuler : le test ne change aucun de tes fichiers.") },
+    undo: { how: "none", text: t("Nothing to undo: the test changes no file.", "Rien à annuler : le test ne change aucun fichier.") },
   }),
 };
 
@@ -132,17 +132,17 @@ const make = id => ({
   },
   plan(a, probe) {
     const card = CARDS[id](a);
-    if (!probe.installed) card.blocked = t("The backup module is not on this machine yet: bring in the agents first.", "Le module de sauvegarde n'est pas encore sur cette machine : fais d'abord venir les agents.");
+    if (!probe.installed) card.blocked = t("The backup module is not on this machine yet: the agents have to come in first.", "Le module de sauvegarde n'est pas encore sur cette machine : les agents doivent d'abord venir.");
     else if (id === "backup.init" && a.connector === "r2" && !probe.override && a.endpoint) {
       Object.assign(card, {
         ways: ["page"], secret: { input: "key_id", inputs: ["key_id", "key"], via: "stdin" },
         command: `alta-backup r2-init --endpoint ${a.endpoint} --bucket ${a.bucket} && alta-backup password-init && alta-backup init r2`,
         writes: ["two Keychain items (alta-backup-r2: access-key-id, secret-access-key)", "~/.config/alta/backup/r2.yaml (endpoint, bucket)", "a Keychain item (alta-backup-restic)", "the repository in the bucket"],
-        note: t("Paste the two keys of your R2 token (Access Key ID, then Secret Access Key). They go from this page to your own server, then into this Mac's Keychain through the standard input of the backup module. The game never shows them, logs them or keeps them.",
-          "Colle les deux clés de ton jeton R2 (Access Key ID, puis Secret Access Key). Elles vont de cette page à ton propre serveur, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Le jeu ne les affiche pas, ne les note pas et ne les garde pas."),
+        note: t("The two keys of the R2 token go here (Access Key ID, then Secret Access Key). They go from this page to the owner's own server, then into this Mac's Keychain through the standard input of the backup module. The game never shows them, logs them or keeps them.",
+          "Les deux clés du jeton R2 se collent ici (Access Key ID, puis Secret Access Key). Elles vont de cette page au serveur du propriétaire, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Le jeu ne les affiche pas, ne les note pas et ne les garde pas."),
       });
     }
-    else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): set them first, or back up to a disk.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : pose-les d'abord, ou sauvegarde sur un disque.");
+    else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): they have to be set first, or the backup goes to a disk instead.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : ils doivent d'abord être posés, ou la sauvegarde va sur un disque à la place.");
     else if (id === "backup.init" && a.connector === "local-disk" && probe.override) card.note = t("This Mac already says which disk to use: that choice is kept.", "Ce Mac dit déjà quel disque utiliser : ce choix est gardé.");
     return card;
   },

@@ -26,7 +26,7 @@ type: "index"
 | [`alta pull`](/fr/reference/cli/pull) | downloads a chart from a repository added here, checks its sha256 and its tree digest against the index, lints it and keeps it for alta install |
 | [`alta verify`](/fr/reference/cli/verify) | recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified |
 | [`alta attest`](/fr/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
-| [`alta repairs`](/fr/reference/cli/repairs) | the repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it |
+| [`alta repairs`](/fr/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
 | [`alta runtime`](/fr/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
 | [`alta new`](/fr/reference/cli/new) | creates content from a skeleton; genres: chart, quest-pack, onboarding, cinematics, universe, mission, signin (`alta new chart` is `alta chart new`) |
 | [`alta dev`](/fr/reference/cli/dev) | plays the game in demo with this content, in a temporary copy, read only |

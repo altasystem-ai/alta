@@ -90,7 +90,7 @@ export const KEPT = [
   { name: "Ollama", what: t("and its models", "et ses modèles") },
   { name: "Claude Code", what: t("and its sign-in", "et sa connexion") },
   { name: t("The Keychain", "Le Trousseau") },
-  { name: "~/alta_system", what: t("your repositories, never moved", "tes dépôts, jamais déplacés") },
+  { name: "~/alta_system", what: t("the repositories, never moved", "les dépôts, jamais déplacés") },
   { name: "~/.local/bin", what: t("and the PATH block of ~/.zprofile", "et le bloc PATH de ~/.zprofile") },
 ];
 
@@ -106,9 +106,9 @@ export function cardOf(j) {
   const restore = `${RESTORE} "${backup ?? "~/Alta Backups/<folder>"}"`;
   const card = {
     summary: "Set the previous OpenClaw and Alta install aside, for a clean install",
-    title: t("Start clean", "Repars de zéro"),
+    title: t("Start clean", "Repartir de zéro"),
     cta: t("Start clean", "Repartir de zéro"),
-    lead: t("Your current install is backed up and set aside; nothing is deleted.", "Ton installation actuelle est sauvegardée et mise de côté ; rien n'est effacé."),
+    lead: t("The current install is backed up and set aside; nothing is deleted.", "L'installation actuelle est sauvegardée et mise de côté ; rien n'est effacé."),
     command: "alta-fresh-start apply --json",
     duration: t("1 to 5 min", "1 à 5 min"),
     reversible: true,
@@ -148,12 +148,12 @@ export function cardOf(j) {
   const out = {
     ...card, items, writes,
     body: t(
-      `Your previous OpenClaw and Alta install is set aside, not deleted: its services stop, its brain's database is backed up and renamed aside, and its folders move to ${backup}, with a list of what came from where.${owners ? ` Your own folders named by the old settings stay where they are: ${owners}.` : ""}`,
-      `Ton installation précédente d'OpenClaw et d'Alta est mise de côté, pas effacée : ses services s'arrêtent, la base de données de son cerveau est sauvegardée et renommée à part, et ses dossiers partent dans ${backup}, avec la liste de ce qui vient d'où.${owners ? ` Tes propres dossiers nommés par les anciens réglages restent où ils sont : ${owners}.` : ""}`),
+      `The previous OpenClaw and Alta install is set aside, not deleted: its services stop, its brain's database is backed up and renamed aside, and its folders move to ${backup}, with a list of what came from where.${owners ? ` The owner's own folders named by the old settings stay where they are: ${owners}.` : ""}`,
+      `L'installation précédente d'OpenClaw et d'Alta est mise de côté, pas effacée : ses services s'arrêtent, la base de données de son cerveau est sauvegardée et renommée à part, et ses dossiers partent dans ${backup}, avec la liste de ce qui vient d'où.${owners ? ` Les dossiers du propriétaire nommés par les anciens réglages restent où ils sont : ${owners}.` : ""}`),
   };
   if (found.postgres.installed && !found.postgres.ready) {
-    out.blocked = t("Postgres does not answer, so the brain's database cannot be backed up: start it (brew services start postgresql@18), then try again.",
-      "Postgres ne répond pas, la base de données du cerveau ne peut donc pas être sauvegardée : démarre-le (brew services start postgresql@18), puis réessaie.");
+    out.blocked = t("Postgres does not answer, so the brain's database cannot be backed up: it needs starting first (brew services start postgresql@18).",
+      "Postgres ne répond pas, la base de données du cerveau ne peut donc pas être sauvegardée : il demande d'abord à être démarré (brew services start postgresql@18).");
   }
   return out;
 }
@@ -176,9 +176,9 @@ export default {
   probe() { const s = freshStart(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-fresh-start") }; },
   async plan(_a, probe) {
     if (!probe?.found) {
-      return { summary: "Set the previous install aside", title: t("Start clean", "Repars de zéro"),
+      return { summary: "Set the previous install aside", title: t("Start clean", "Repartir de zéro"),
         body: t("It sets a previous OpenClaw and Alta install aside, into a backup folder.", "Elle met une installation précédente d'OpenClaw et d'Alta de côté, dans un dossier de sauvegarde."),
-        blocked: t("The Alta install engine is not on this machine yet: prepare the machine first.", "Le moteur d'installation d'Alta n'est pas encore sur cette machine : prépare d'abord la machine.") };
+        blocked: t("The Alta install engine is not on this machine yet: the machine has to be prepared first.", "Le moteur d'installation d'Alta n'est pas encore sur cette machine : la machine doit d'abord être préparée.") };
     }
     // The engine's plan: read only by its contract (launchctl list, file sizes, pg_isready, two SELECTs).
     return cardOf(await engine("plan", { timeoutMs: PLAN_TIMEOUT_MS }));

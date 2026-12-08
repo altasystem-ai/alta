@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta repairs: the repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it."
+description: "alta repairs: what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask."
 ---
 
 
 # `alta repairs`
 
-The repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it.
+What is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ The repairs you allow to run without asking when a release's proof fails; every 
 <div class="alta-usage">
 
 ```text
-alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log [--json] [--server <url>]
+alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log [--json] [--server <url>]
 ```
 
 </div>
@@ -33,7 +33,8 @@ alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> |
 
 | Nom | | Description |
 |---|---|---|
-| `list|grant|revoke|pause|resume|log` | **requis** | list: each repair of the installed releases and its state. grant: allow one repair of one release until you revoke it (only a service restart, a model download or a gateway recovery). revoke: take it back. pause and resume: stop every automatic repair at once, or let them run again. log: what was repaired, asked or given up. |
+| `policy|list|grant|revoke|pause|resume|log` | **requis** | policy: the machine's repair policy, auto (the default) or ask, and what is wrong with the value in ~/.config/alta/system.toml if it is neither (then every repair is asked, exit 1); with auto or ask, set it (only that line of system.toml changes). It also shows the machine switch, allow_repair = true in system.toml, without which every repair is asked. list: each repair of the installed releases, its class (safe, person, money, data), the policy that applies to it (ask under a part that says so) and its state. grant: under ask, allow one repair of one release until you revoke it (only a safe one: a service restart, a model download or a gateway recovery). revoke: take it back. pause and resume: stop every automatic repair at once, or let them run again. log: what was repaired, asked or given up. |
+| `auto|ask` | *facultatif* | policy: the policy to set. |
 | `chart` | *facultatif* | list: one release only. grant, revoke: the release. |
 | `repair` | *facultatif* | grant, revoke: the repair's id (from alta repairs list). |
 
@@ -70,6 +71,22 @@ alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> |
 
 <ToolTabs>
 <template #cli>
+
+<p class="alta-api-caption">The machine's repair policy</p>
+
+```sh [Terminal]
+alta repairs policy
+```
+
+<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+
+<p class="alta-api-caption">Ask before every repair</p>
+
+```sh [Terminal]
+alta repairs policy ask
+```
+
+<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">What may be repaired here</p>
 

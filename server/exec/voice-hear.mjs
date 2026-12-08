@@ -83,11 +83,11 @@ export default {
     const way = probe?.way;
     const command = way === "whisper" ? "whisper-cli -m <model> -f <recording> -nt -np" : runtime()?.command ?? "";
     return {
-      summary: "Record your voice, transcribe it on this machine, show what was heard",
-      title: { en: "Let me hear you", fr: "Laisse-moi t'écouter" },
+      summary: "Record a voice, transcribe it on this machine, show what was heard",
+      title: { en: "Record and transcribe", fr: "Enregistrer et transcrire" },
       body: {
-        en: `Record up to ${MAX_SECONDS} seconds below, then agree. Your voice is transcribed on this machine; nothing is sent elsewhere. The recording is deleted right after, and what I heard is shown to you once, never kept.`,
-        fr: `Enregistre jusqu'à ${MAX_SECONDS} secondes ci-dessous, puis donne ton accord. Ta voix est transcrite sur cette machine ; rien ne part ailleurs. L'enregistrement est effacé juste après, et ce que j'ai entendu t'est montré une fois, jamais gardé.`,
+        en: `A recording of up to ${MAX_SECONDS} seconds is made below, before agreeing. The voice is transcribed on this machine; nothing is sent elsewhere. The recording is deleted right after, and what was heard is shown once, never kept.`,
+        fr: `Un enregistrement de ${MAX_SECONDS} secondes au plus se fait ci-dessous, avant l'accord. La voix est transcrite sur cette machine ; rien ne part ailleurs. L'enregistrement est effacé juste après, et ce qui a été entendu est montré une fois, jamais gardé.`,
       },
       command,
       writes: [],
@@ -95,8 +95,8 @@ export default {
       ...(way ? {} : {
         blocked: probe?.cloud?.length && runtime()
           ? runtime().leaves(probe.cloud)
-          : { en: "Nothing on this machine can transcribe a recording yet: install whisper.cpp and its model with Alta's installer, then come back.",
-            fr: "Rien sur cette machine ne sait encore transcrire un enregistrement : installe whisper.cpp et son modèle avec l'installeur d'Alta, puis reviens." },
+          : { en: "Nothing on this machine can transcribe a recording yet: whisper.cpp and its model come first, from Alta's installer.",
+            fr: "Rien sur cette machine ne sait encore transcrire un enregistrement : whisper.cpp et son modèle doivent d'abord venir, par l'installeur d'Alta." },
       }),
     };
   },

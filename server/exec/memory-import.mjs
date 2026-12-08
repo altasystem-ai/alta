@@ -28,18 +28,18 @@ export default {
   plan(a, probe) {
     const card = {
       summary: "Import a folder of notes into the brain",
-      title: t("Bring your notes into the memory", "Apporte tes notes dans la mémoire"),
+      title: t("Bring notes into the memory", "Apporter des notes dans la mémoire"),
       body: {
-        en: "Your notes (Markdown) are read and copied into your brain on this Mac, so your agents can recall them. Your folder is only read. It can take a while for a large vault.",
-        fr: "Tes notes (Markdown) sont lues et copiées dans ton cerveau sur ce Mac, pour que tes agents s'en souviennent. Ton dossier est seulement lu. Ça peut prendre du temps pour un grand coffre.",
+        en: "The notes (Markdown) are read and copied into the brain on this Mac, so the agents can recall them. The folder is only read. It can take a while for a large vault.",
+        fr: "Les notes (Markdown) sont lues et copiées dans le cerveau sur ce Mac, pour que les agents s'en souviennent. Le dossier est seulement lu. Ça peut prendre du temps pour un grand coffre.",
       },
-      command: "gbrain import <your folder> --allow-noncanonical-root --json",
-      writes: ["pages in your brain (gbrain), on this Mac"],
+      command: "gbrain import <folder> --allow-noncanonical-root --json",
+      writes: ["pages in the brain (gbrain), on this Mac"],
       reversible: false,
       undo: { how: "none", text: t("The pages stay in the brain; gbrain can delete them one by one.", "Les pages restent dans le cerveau ; gbrain peut les supprimer une à une.") },
     };
     if (!probe.vault) card.note = t("This folder has no .obsidian inside: it is imported as plain notes.", "Ce dossier n'a pas de .obsidian dedans : il est importé comme de simples notes.");
-    if (!probe.installed) card.blocked = t("The brain is not on this machine yet: build the memory first.", "Le cerveau n'est pas encore sur cette machine : construis d'abord la mémoire.");
+    if (!probe.installed) card.blocked = t("The brain is not on this machine yet: the memory has to be built first.", "Le cerveau n'est pas encore sur cette machine : la mémoire doit d'abord être construite.");
     return card;
   },
   async run(a, { signal, log }) {

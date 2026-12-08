@@ -70,13 +70,15 @@ The installer turns automatic repair on: it writes `allow_repair = true` in `~/.
 The owner keeps the last word:
 
 ```sh [Terminal]
+alta repairs policy          # the policy and the machine switch
+alta repairs policy ask      # ask before every repair
 alta repairs list            # the repairs of each installed chart
 alta repairs pause           # stop every automatic repair now
 alta repairs resume
 alta repairs log             # what was repaired, asked or given up
 ```
 
-`repair = "ask"` in `system.toml` asks before every repair; `alta repairs grant <chart> <repair>` then lets one safe repair run without a question. `allow_repair = false` turns automatic repair off; the installer never writes over it.
+`alta repairs policy ask` writes `repair = "ask"` in `system.toml` (that line and nothing else) and asks before every repair; `alta repairs grant <chart> <repair>` then lets one safe repair run without a question. `allow_repair = false` turns automatic repair off; the installer never writes over it.
 
 <NextSteps :items="[
   { title: 'Repairs and grants', text: 'Classes, backoff, caps, give up, who does what.', link: '/charts/concepts/repairs', kind: 'concept' },

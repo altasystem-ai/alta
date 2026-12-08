@@ -1112,9 +1112,13 @@ Each repair kind has a **class**, closed and in code (`class` on `REPAIR_KINDS`)
 | `money` | may cost money or model calls | never: asked, `needs: "money"` |
 | `data` | removes, archives or writes over the owner's data (no kind of the list has it yet) | never: asked, `needs: "data"` |
 
-The machine has one **policy**: `auto` (the default) or `ask`. Under `auto` a `safe` repair runs without a grant,
+The machine has one **policy**: `auto` (the default) or `ask`, written `repair = "auto" | "ask"` in
+`~/.config/alta/system.toml`. The owner sees it with `alta repairs policy` and sets it with
+`alta repairs policy auto|ask` (`POST /api/repairs/policy`): the server writes that one line, the other keys, the
+comments and the tables of the file unchanged, mode 600. Under `auto` a `safe` repair runs without a grant,
 and a grant adds nothing to it and cannot allow another class. Under `ask` only a repair the owner granted runs, as
-below. Only a `safe` kind may be granted. The rule `repair.class` (`executorTableProblems`, on the tables in code)
+below: `alta repairs grant` and `revoke` are the owner's overrides of `ask`, one repair of one chart at a time. Only a
+`safe` kind may be granted. `alta repairs list` shows, per repair, its class and the policy that applies to it. The rule `repair.class` (`executorTableProblems`, on the tables in code)
 refuses a kind without a class, a `safe` kind whose executor is not marked `repair: "auto"` (or is a part's or a
 sign-in's), takes a secret, pays or widens (`pay`, `forge`) or removes (`undo: "archive"`), and a granted kind that is
 not `safe`. The list below holds under `auto` too.
@@ -1194,6 +1198,9 @@ Rules of the grant:
   D11), on the owner's machine and in a hosted world alike: `alta-bootstrap` O4 adds `allow_repair = true` when the
   key is absent and never rewrites it, so `allow_repair = false`, written by the owner, turns every automatic repair
   off for good. `paused` (`alta repairs pause`) stops them at once without touching the file.
+  `GET /api/repairs`, `alta repairs list` and `alta repairs policy` show this switch as the machine's, read from
+  `system.toml` (`allowRepair`), never from the flags of the server that answers: a value that is not `true` or
+  `false` is off, with its problem.
 - A removed chart loses its grants. A grant never moves to another machine.
 
 ### What the owner agrees to at install
@@ -1264,7 +1271,7 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
-| The owner | gives, sees and takes back every grant | `alta repairs`, or a renderer (the game) |
+| The owner | sets the machine's policy; gives, sees and takes back every grant | `alta repairs`, or a renderer (the game) |
 
 ### Routes
 
@@ -1273,8 +1280,9 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 
 | Route | Does |
 |---|---|
-| `GET /api/repairs` | `{ capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask` |
-| `POST /api/repairs/grant` `{ chart, repair }` | one grant; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
+| `GET /api/repairs` | `{ allowRepair: { value, problem? }, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [{ repair, kind, class, policy, title, suggested, grantable, granted, void?, grantedAt? }] }], ledger, inbox }` (`inbox`: below, "Telling"); `policy`: the machine's repair policy (`system.toml` `repair`), with `problem` when it could not be read and is read as `ask`; `allowRepair`: the machine switch (`system.toml` `allow_repair`, `true` only), with `problem` when it is not a boolean; a repair's `class` is its kind's, its `policy` the one that applies to it (`ask` when an `alive` proof that lists it names a part that says `repair: "ask"`, else the machine's) |
+| `POST /api/repairs/policy` `{ value: "auto" \| "ask" }` | sets the machine's repair policy: `repair` in `system.toml`, nothing else of the file changed; answers `{ ok, policy: { value, problem? }, allowRepair }`. 400 for another value, 409 for a file that cannot be read (left as is) |
+| `POST /api/repairs/grant` `{ chart, repair }` | one grant, answered with `allowRepair`; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |
 | `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "world"`, up to its newest line |
@@ -1739,7 +1747,7 @@ alta status --history <chart>            the revisions of one release
 alta repo list | search [<words>]
 alta verify <dir|archive> [--key FILE | --repo NAME]   who signed these exact files, and the risk level (offline)
 alta attest <dir> --key FILE [--type publish|review]   for publishers: sign what you publish
-alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log
+alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log
 ```
 
 `install`, `upgrade`, `rollback`, `uninstall`, `chart pin` and `chart unpin` go through the machine's server (its

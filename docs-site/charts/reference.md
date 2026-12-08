@@ -29,7 +29,7 @@ Everything about charts that is exact rather than explained: the format, the com
 | [`alta upgrade`](/reference/cli/upgrade) | moves a release to a new version |
 | [`alta uninstall`](/reference/cli/uninstall) | undoes a release, part by part |
 | [`alta repo`](/reference/cli/repo) | the repositories a machine installs from |
-| [`alta repairs`](/reference/cli/repairs) | the repairs the owner allowed, and their journal |
+| [`alta repairs`](/reference/cli/repairs) | the machine's repair policy, the repairs the owner allowed, and their journal |
 
 ## Repair kinds
 

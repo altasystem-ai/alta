@@ -2,10 +2,14 @@
 // no tu or vous in French (an error), no you or your in English (a warning). The tone belongs to the journey that
 // shows the chart. Every chart of this repository, and every chart of the standard's examples, passes. So do the words
 // the library writes around a chart, which every piece (World, Company, the CLI) reads as they are: the steps
-// chartToQuests generates, the provider, risk, locality and data words, and the copy of states and reasons.
+// chartToQuests generates, the provider, risk, locality and data words, and the copy of states and reasons. And so do
+// the words the server writes on its own: the plan cards of its executors (server/exec/, the runtimes' exec/, the
+// install words of server/exec/alta.mjs). What World alone shows addresses the player, in French with "tu": the
+// journey (content/branches.json, the narrator's voice) and the copy of runs (content/copy/*/runs.json).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { addressWords, chartProblems, chartTexts } from "../core/charts/chart";
 import { bind, NEED_WHY, PROVIDERS, type World } from "../core/charts/needs";
@@ -141,6 +145,7 @@ describe("the shared words of the library address nobody", () => {
   const langs = readdirSync(join(ROOT, "content/copy"), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
   it("there are languages", () => expect(langs).toEqual(expect.arrayContaining(["en", "fr"])));
   for (const lang of langs)
+    // runs.json is the copy of runs that World shows the player: it keeps "tu" (decided on 2026-12-08).
     for (const file of ["conditions.json", "system.json"])
       it(`content/copy/${lang}/${file}`, () => {
         const copy = JSON.parse(readFileSync(join(ROOT, "content/copy", lang, file), "utf8")) as Record<string, string>;
@@ -181,4 +186,48 @@ describe("the shared words of the library address nobody", () => {
         }
       expect([...found]).toEqual([]);
     });
+});
+
+/** Every string literal of a JavaScript file (a template literal with its holes as `${}`), with its line. */
+const literals = (file: string): [number, string][] => {
+  const src = ts.createSourceFile(file, readFileSync(join(ROOT, file), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const out: [number, string][] = [];
+  const visit = (n: ts.Node) => {
+    const s = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text
+      : ts.isTemplateExpression(n) ? [n.head.text, ...n.templateSpans.map(x => x.literal.text)].join("${}") : null;
+    if (s !== null) out.push([src.getLineAndCharacterOfPosition(n.getStart()).line + 1, s]);
+    ts.forEachChild(n, visit);
+  };
+  visit(src);
+  return out;
+};
+
+/**
+ * The texts of the server that may keep addressing someone: only a text that cannot be said without it, each with a
+ * comment saying why. An entry is `<file>: <the literal as written>`. Empty: every text addresses nobody.
+ */
+const KEPT = new Set<string>([]);
+
+describe("the words the server writes on its own address nobody", () => {
+  const files = execFileSync("git", ["ls-files", "server/exec/*.mjs", "runtimes/*/exec/*.mjs"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+  it("there are executors, the Alta install words among them", () => {
+    expect(files.length).toBeGreaterThan(40);
+    expect(files).toEqual(expect.arrayContaining(["server/exec/alta.mjs", "server/exec/alert-connect.mjs", "runtimes/openclaw/exec/main-name.mjs"]));
+  });
+  // A literal says nothing of its language: both word lists are looked for in each one.
+  for (const f of files)
+    it(f, () => {
+      const found = literals(f)
+        .filter(([, s]) => !KEPT.has(`${f}: ${s}`))
+        .map(([line, s]) => { const w = addressWords({ en: s, fr: s }); return { line, s, w: [...w.fr, ...w.en] }; })
+        .filter(x => x.w.length)
+        .map(x => `${f}:${x.line} [${x.w.join(", ")}] ${x.s}`);
+      expect(found).toEqual([]);
+    });
+  it("the kept texts are still there", () => {
+    for (const k of KEPT) {
+      const at = k.indexOf(": ");
+      expect(literals(k.slice(0, at)).map(([, s]) => s), k).toContain(k.slice(at + 2));
+    }
+  });
 });

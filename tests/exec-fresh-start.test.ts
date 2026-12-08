@@ -88,7 +88,7 @@ describe("setup.fresh-start", () => {
     expect((await check()).status).toBe("pass");   // the marker of the clean run is still there
     const p = await engine.plan("setup.fresh-start", {});
     const c = p.card;
-    expect(c.title).toEqual({ en: "Start clean", fr: "Repars de zéro" });
+    expect(c.title).toEqual({ en: "Start clean", fr: "Repartir de zéro" });
     expect(c.blocked).toBeUndefined();
     expect(c.already).toBeUndefined();
     expect(c.found.services.map((s: any) => s.label).sort()).toEqual(["ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot"]);

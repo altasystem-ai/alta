@@ -25,7 +25,7 @@ describe("setup.base", () => {
 
   it("the card says what is installed, from where, and that macOS asks the password in its own window", async () => {
     const p = await engine().plan("setup.base", {});
-    expect(p.card.title.fr).toBe("Préparer ton Mac");
+    expect(p.card.title.fr).toBe("Préparer le Mac");
     expect(p.card.body.en).toMatch(/Homebrew/);
     expect(p.card.body.en).toMatch(/its own window/);
     expect(p.card.body.fr).toMatch(/le jeu ne le voit jamais/);

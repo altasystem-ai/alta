@@ -116,10 +116,10 @@ export default {
     const missing = PROGRAMS.filter(n => !probe.have[n]);
     const card = {
       summary: "Install the base of this Mac: Homebrew, git, Python 3.13 and Node",
-      title: { en: "Prepare your Mac", fr: "Préparer ton Mac" },
+      title: { en: "Prepare the Mac", fr: "Préparer le Mac" },
       body: {
-        en: `Alta installs the base tools your Mac needs: Homebrew (with Apple's Command Line Tools), git, Python 3.13 and Node. ${missing.length ? `Missing now: ${missing.join(", ")}.` : "They look installed: this only checks them."} macOS asks for your Mac password once, in its own window: type it there, the game never sees it (the game steps aside so you see that window). It takes 5 minutes to an hour (Apple's Command Line Tools can be slow to download) and downloads about 1 GB from brew.sh and github.com. You can keep playing meanwhile.`,
-        fr: `Alta installe les outils de base de ton Mac : Homebrew (avec les Command Line Tools d'Apple), git, Python 3.13 et Node. ${missing.length ? `Il manque : ${missing.join(", ")}.` : "Ils ont l'air installés : ça ne fait que les vérifier."} macOS te demande le mot de passe de ton Mac une fois, dans sa propre fenêtre : tape-le là, le jeu ne le voit jamais (le jeu s'écarte pour que tu voies cette fenêtre). Ça prend de 5 minutes à une heure (les Command Line Tools d'Apple peuvent être lents à télécharger) et télécharge environ 1 Go depuis brew.sh et github.com. Tu peux continuer à jouer pendant ce temps.`,
+        en: `Alta installs the base tools the Mac needs: Homebrew (with Apple's Command Line Tools), git, Python 3.13 and Node. ${missing.length ? `Missing now: ${missing.join(", ")}.` : "They look installed: this only checks them."} macOS asks for the Mac password once, in its own window: it is typed there, the game never sees it (the game steps aside so that window shows). It takes 5 minutes to an hour (Apple's Command Line Tools can be slow to download) and downloads about 1 GB from brew.sh and github.com. The game goes on meanwhile.`,
+        fr: `Alta installe les outils de base du Mac : Homebrew (avec les Command Line Tools d'Apple), git, Python 3.13 et Node. ${missing.length ? `Il manque : ${missing.join(", ")}.` : "Ils ont l'air installés : ça ne fait que les vérifier."} macOS demande le mot de passe du Mac une fois, dans sa propre fenêtre : il se tape là, le jeu ne le voit jamais (le jeu s'écarte pour que cette fenêtre se voie). Ça prend de 5 minutes à une heure (les Command Line Tools d'Apple peuvent être lents à télécharger) et télécharge environ 1 Go depuis brew.sh et github.com. Le jeu continue pendant ce temps.`,
       },
       command: "bash ~/alta_system/alta-os/engine/install-alta-os.sh",
       writes: ["Homebrew in /opt/homebrew (and Apple's Command Line Tools)", "git, python@3.13, node (Homebrew)", "a PATH block in ~/.zprofile"],
@@ -129,13 +129,13 @@ export default {
         { name: "Homebrew", what: { en: "installs the other tools", fr: "installe les autres outils" }, ...(probe.have.brew ? { done: true } : {}) },
         { name: "git", what: { en: "keeps versions of files", fr: "garde les versions des fichiers" }, ...(probe.have.git ? { done: true } : {}) },
         { name: "Python 3.13", what: { en: "runs Alta's install", fr: "fait tourner l'installation d'Alta" }, ...(probe.have["python3.13"] ? { done: true } : {}) },
-        { name: "Node", what: { en: "runs your agents' runtime", fr: "fait tourner le runtime de tes agents" }, ...(probe.have.node ? { done: true } : {}) },
+        { name: "Node", what: { en: "runs the agents' runtime", fr: "fait tourner le runtime des agents" }, ...(probe.have.node ? { done: true } : {}) },
       ],
       duration: { en: "5 to 60 min", fr: "5 à 60 min" },
       size: { en: "about 1 GB", fr: "environ 1 Go" },
     };
-    if (probe.running) card.blocked = { en: "The install is already running. Wait for it, it proves itself when it is done.", fr: "L'installation tourne déjà. Attends-la : l'étape se valide seule quand elle est finie." };
-    else if (!probe.scriptThere) card.blocked = { en: "The app's copy of Alta OS is missing (~/alta_system/alta-os). Quit and open the app again.", fr: "La copie d'Alta OS de l'app manque (~/alta_system/alta-os). Quitte l'app et rouvre-la." };
+    if (probe.running) card.blocked = { en: "The install is already running: it proves itself when it is done.", fr: "L'installation tourne déjà : l'étape se valide seule quand elle est finie." };
+    else if (!probe.scriptThere) card.blocked = { en: "The app's copy of Alta OS is missing (~/alta_system/alta-os): the app brings it back when it opens again.", fr: "La copie d'Alta OS de l'app manque (~/alta_system/alta-os) : l'app la remet quand elle s'ouvre à nouveau." };
     return card;
   },
   async run(_a, { signal, log, progress }) {

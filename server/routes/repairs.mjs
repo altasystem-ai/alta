@@ -1,21 +1,24 @@
 // The owner's standing grants (docs/standards/alta-chart-0.1.md §13): what each installed chart may repair, what the
 // owner allowed, and the guard loop's ledger. Only the owner (the page or `alta repairs`, with the server's token)
-// writes a grant; a chart never does. Running a granted repair also needs the machine switch --allow-repair.
+// writes a grant; a chart never does. A repair runs by itself only when the machine switch is on: `allow_repair = true`
+// in system.toml (what the guard job obeys), never the flags of the server that answers here.
 //
-//   GET  /api/repairs                    { capOn, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [...] }],
+//   GET  /api/repairs                    { allowRepair: { value, problem? }, paused, broken?, policy: { value, problem? }, charts: [{ chart, repairs: [...] }],
 //                                        ledger: [...], inbox: [...] }   policy: the machine's repair policy (system.toml `repair`);
+//                                        allowRepair: the machine switch (system.toml `allow_repair`);
 //                                        inbox: the guard's lines in words, newest first (server/charts/tell.mjs `inbox`):
 //                                        [{ at, kind: "repair"|"todo"|"stop", chart, proof?, object?, result, text: { en, fr }, new }]
-//   POST /api/repairs/grant  { chart, repair } → { ok, grant }     only a kind that can be granted, of an installed chart
+//                                        each repair: { repair, kind, class, policy, ... } (grants.mjs repairsOf)
+//   POST /api/repairs/policy { value: "auto"|"ask" } → { ok, policy: { value, problem? }, allowRepair }   `repair` in system.toml
+//   POST /api/repairs/grant  { chart, repair } → { ok, grant, allowRepair } only a kind that can be granted, of an installed chart
 //   POST /api/repairs/revoke { chart, repair } → { ok }
 //   POST /api/repairs/pause  {} → { ok, paused: true }              "Pause automatic repairs"
 //   POST /api/repairs/resume {} → { ok, paused: false }
 //   POST /api/repairs/seen   {} → { ok, upTo? }                   the owner saw the inbox: one `told` line, where "world"
 
 import { readBody, send } from "../http.mjs";
-import { CAPS } from "../lib/caps.mjs";
 import { installed } from "../lib/releases.mjs";
-import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused } from "../charts/grants.mjs";
+import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused, setPolicy, switchView } from "../charts/grants.mjs";
 import { ledgerLines } from "../charts/guard.mjs";
 import { inbox, markSeen } from "../charts/tell.mjs";
 
@@ -34,9 +37,9 @@ export function view() {
   const g = readGrants();
   const p = readPolicy();
   return {
-    capOn: !!CAPS.repair, paused: !!g.paused, ...(g.broken ? { broken: true } : {}),
+    allowRepair: switchView(), paused: !!g.paused, ...(g.broken ? { broken: true } : {}),
     policy: { value: p.policy, ...(p.problem ? { problem: p.problem } : {}) },
-    charts: Object.keys(installed()).sort().map(chart => ({ chart, repairs: repairsOf(chart, g) })).filter(c => c.repairs.length),
+    charts: Object.keys(installed()).sort().map(chart => ({ chart, repairs: repairsOf(chart, g, p.policy) })).filter(c => c.repairs.length),
     ledger: ledgerLines(50),
     inbox: inbox(ledgerLines(2000)),
   };
@@ -44,7 +47,8 @@ export function view() {
 
 export default [
   { method: "GET", path: "/api/repairs", handler: (req, res) => reply(res, () => view()) },
-  { method: "POST", path: "/api/repairs/grant", handler: (req, res) => reply(res, async () => { const { chart, repair } = pair(await readBody(req)); return { ...grantRepair(chart, repair), capOn: !!CAPS.repair }; }) },
+  { method: "POST", path: "/api/repairs/policy", handler: (req, res) => reply(res, async () => ({ ...setPolicy((await readBody(req))?.value), allowRepair: switchView() })) },
+  { method: "POST", path: "/api/repairs/grant", handler: (req, res) => reply(res, async () => { const { chart, repair } = pair(await readBody(req)); return { ...grantRepair(chart, repair), allowRepair: switchView() }; }) },
   { method: "POST", path: "/api/repairs/revoke", handler: (req, res) => reply(res, async () => { const { chart, repair } = pair(await readBody(req)); return revokeRepair(chart, repair); }) },
   { method: "POST", path: "/api/repairs/pause", handler: (req, res) => reply(res, async () => { await readBody(req); return setPaused(true); }) },
   { method: "POST", path: "/api/repairs/seen", handler: (req, res) => reply(res, async () => { await readBody(req); return markSeen(); }) },

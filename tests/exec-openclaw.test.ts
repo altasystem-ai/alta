@@ -186,7 +186,7 @@ describe("channel.connect", () => {
     for (let i = 0; i < 50 && (await check({ type: "channel", id: "telegram" })) !== "pass"; i++) await new Promise(res => setTimeout(res, 100));
     expect(since(n).map(c => c.argv)).toContainEqual(["channels", "add", "--channel", "telegram"]);
     expect(await check({ type: "channel", id: "telegram" })).toBe("pass");
-    expect(await connect.run({ channel: "telegram" }, ctx(null, hosted))).toMatchObject({ ok: false, error: expect.stringMatching(/paste the bot token/) });
+    expect(await connect.run({ channel: "telegram" }, ctx(null, hosted))).toMatchObject({ ok: false, error: expect.stringMatching(/the bot token goes in the card/) });
   });
 
   it("WhatsApp: the tool's own link in a Terminal window", async () => {

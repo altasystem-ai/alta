@@ -69,13 +69,15 @@ L'installeur allume la réparation automatique : il écrit `allow_repair = true`
 Le propriétaire garde le dernier mot :
 
 ```sh [Terminal]
+alta repairs policy          # la politique et l'interrupteur de la machine
+alta repairs policy ask      # demander avant chaque réparation
 alta repairs list            # les réparations de chaque chart installé
 alta repairs pause           # arrêter tout de suite chaque réparation automatique
 alta repairs resume
 alta repairs log             # ce qui a été réparé, demandé ou abandonné
 ```
 
-`repair = "ask"` dans `system.toml` demande avant chaque réparation ; `alta repairs grant <chart> <réparation>` laisse alors une réparation sûre tourner sans question. `allow_repair = false` éteint la réparation automatique ; l'installeur n'écrit jamais par-dessus.
+`alta repairs policy ask` écrit `repair = "ask"` dans `system.toml` (cette ligne et rien d'autre) et demande avant chaque réparation ; `alta repairs grant <chart> <réparation>` laisse alors une réparation sûre tourner sans question. `allow_repair = false` éteint la réparation automatique ; l'installeur n'écrit jamais par-dessus.
 
 <NextSteps :items="[
   { title: 'Réparations et autorisations', text: 'Classes, attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },
