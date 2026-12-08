@@ -371,10 +371,13 @@ const ASKED_WORDS: Readonly<Record<AskedWhy, { en: string; fr: string }>> = {
 /**
  * The consent step's block (RFC 0004, "How it is shown"), in English and French: "Fixed without asking, and
  * reported", one line per repair that runs by itself, then what is always asked with why. Under the policy `ask`, one
- * heading for all. Empty for a chart with no repair.
+ * heading for all. Empty for a chart with no repair. Two repairs that read the same (the chart's own `restart-ollama`
+ * and the Ollama row's `need-ollama-restart`) are one line: the block says what happens, not how many ids do it.
  */
-export function repairLines(plan: readonly RepairPlanLine[]): { en: string[]; fr: string[] } {
+export function repairLines(all: readonly RepairPlanLine[]): { en: string[]; fr: string[] } {
   const out = { en: [] as string[], fr: [] as string[] };
+  const seen = new Set<string>();
+  const plan = all.filter(r => { const k = `${r.alone}|${r.asked ?? ""}|${r.title.en}`; if (seen.has(k)) return false; seen.add(k); return true; });
   if (!plan.length) return out;
   if (plan.every(r => r.asked === "policy")) {
     out.en.push(`Asked before it runs (${ASKED_WORDS.policy.en}):`, ...plan.map(r => `- ${r.title.en}`));
