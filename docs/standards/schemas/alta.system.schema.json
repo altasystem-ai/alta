@@ -25,6 +25,29 @@
       ],
       "description": "The machine's repair policy: `auto` (what can be redone without a person is repaired, then told) or `ask` (every repair waits for a yes)."
     },
+    "alert": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ready",
+            "none",
+            "unusable"
+          ],
+          "description": "`ready` (the engine's sender can use the alert channel), `none` (no alert channel: the messages stay in the game, Company and the journal) or `unusable` (the file is there but cannot be used)."
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The id of the provider the alert channel goes with (`telegram`…, an open list): with `ready`, and with `unusable` when the file names one; never with `none`."
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "description": "Where the guard tells the owner outside the game, read from `~/.config/alta/alert.json`: `{ status, provider? }`."
+    },
     "releases": {
       "type": "array",
       "items": {
@@ -186,6 +209,7 @@
                     "RuntimeMissing",
                     "RuntimeLacks",
                     "RuntimeDegraded",
+                    "Unreadable",
                     "ObjectMissing",
                     "ObjectModified",
                     "ObjectExtra",
@@ -504,6 +528,7 @@
               "RuntimeMissing",
               "RuntimeLacks",
               "RuntimeDegraded",
+              "Unreadable",
               "ObjectMissing",
               "ObjectModified",
               "ObjectExtra",
@@ -538,6 +563,7 @@
     "at",
     "target",
     "repair",
+    "alert",
     "releases",
     "todo"
   ],

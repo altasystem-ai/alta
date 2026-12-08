@@ -77,6 +77,15 @@ describe("verbs", () => {
     expect(g.out).toMatch(/achievement: /);
     const j = JSON.parse((await alta(["template", mb, "--json", "--host", "hosted-paid"])).out);
     expect(j).toMatchObject({ schema: "alta.template/1", chart: "morning-brief", host: "hosted-paid", values: { hour: "07:30" } });
+    // What it repairs by itself and what it always asks, under the policy auto (the default on every machine).
+    expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
+    expect(j.repairPolicy).toBe("auto");
+    expect(j.repairs).toContainEqual({ id: "rerun", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
+    const vd = tmp();
+    writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
+    const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);
+    expect(os.code, os.err).toBe(EXIT.ok);
+    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Download qwen3-embedding:0\.6b again\n/);
     expect((await alta(["template", mb, "--host", "mars"])).code).toBe(EXIT.usage);
     expect((await alta(["template", mb, "--renderer", "web"])).code).toBe(EXIT.usage);
     const d = tmp();

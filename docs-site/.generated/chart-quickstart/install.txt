@@ -1,15 +1,15 @@
 morning-brief 0.1.0 (agent) on http://127.0.0.1:8790: installable
 needs:
-  Morning Brief will think with your Claude subscription · change
+  Morning Brief will think with the Claude subscription · change
 risk:
-  Risk: medium. Read why below before you agree.
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude).
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
-  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
 sign-ins:
   need-claude          signin.cli
 parts:
@@ -18,7 +18,8 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 
 Nothing changed. Run it again with --yes to install: each part runs as planned above, nothing else.

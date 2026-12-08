@@ -13,7 +13,7 @@ export const CONDITION_REASONS = [
   "OsNotListed", "ArchNotListed", "HostedNo", "NeedsMissing", "ResourcesShort", "RequiresMissing", "PartFirst", "SigninFirst",
   "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost", "ProofFails",
   "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "NeedUnmet",
-  "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded",
+  "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded", "Unreadable",
 ] as const;
 export type ConditionReason = (typeof CONDITION_REASONS)[number];
 
@@ -91,3 +91,20 @@ export function conditionProblems(at: string, c: unknown): string[] {
 
 /** The copy key of a state or a reason, for the page (content/copy/<lang>/conditions.json). */
 export const conditionKey = (c: Pick<Condition, "state" | "reason">) => (c.reason ? `condition.reason.${c.reason}` : `condition.state.${c.state}`);
+
+// ---------------------------------------------------------------- a release record's `conditions` (§14)
+
+/**
+ * The keys of a release record's `conditions`: one per part, `part-<part id>`, the id of the part's step in the chart's
+ * install quest (`chartToQuests`: `part-bind-need-<need>` and `part-main` included). Written by the run engine only.
+ * Never a key for a need, a value or a sign-in step: those come from the release (its values and bindings) and the
+ * checks; nor for the release itself, whose condition is computed (the worst of its parts, and what is still asked).
+ */
+export const PART_CONDITION_KEY = /^part-[a-z][a-z0-9-]{0,63}$/;
+export const partConditionKey = (part: string) => `part-${part}`;
+
+/** A part's condition after a change: `since` stays while the state and the reason are the same. */
+export function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string): Condition {
+  const same = previous?.state === state && previous?.reason === reason && typeof previous?.since === "string" && !Number.isNaN(Date.parse(previous.since));
+  return cond(state, reason, same ? (previous!.since as string) : now);
+}

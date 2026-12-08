@@ -1,0 +1,193 @@
+{
+ "format": "alta.system/1",
+ "at": "2026-12-07T13:00:00.000Z",
+ "target": "m-test01",
+ "repair": "auto",
+ "alert": {
+  "status": "none"
+ },
+ "releases": [
+  {
+   "chart": "morning-brief",
+   "version": "1.2.0",
+   "revision": 3,
+   "pinned": true,
+   "observedRevision": 2,
+   "target": "m-test01",
+   "objects": [
+    {
+     "kind": "agent",
+     "id": "m-test01/morning-brief/agent/brief",
+     "title": {
+      "en": "Brief",
+      "fr": "Brief"
+     },
+     "sync": "out-of-sync",
+     "health": "unknown",
+     "reason": "ObjectModified",
+     "message": "written for revision 2, not 3",
+     "since": "2026-12-07T13:00:00.000Z",
+     "summary": {
+      "en": "Writes the morning brief.",
+      "fr": "Écrit le point du matin."
+     },
+     "readAt": "2026-12-07T13:00:00.000Z"
+    },
+    {
+     "kind": "skill",
+     "id": "m-test01/morning-brief/skill/summarize",
+     "title": {
+      "en": "Summarize notes",
+      "fr": "Summarize notes"
+     },
+     "sync": "out-of-sync",
+     "health": "missing",
+     "reason": "ObjectMissing",
+     "since": "2026-12-07T13:00:00.000Z",
+     "wanted": true,
+     "seen": false,
+     "readAt": "2026-12-07T13:00:00.000Z"
+    },
+    {
+     "kind": "automation",
+     "id": "m-test01/morning-brief/automation/daily",
+     "title": {
+      "en": "Every morning",
+      "fr": "Chaque matin"
+     },
+     "sync": "out-of-sync",
+     "health": "healthy",
+     "reason": "ObjectModified",
+     "since": "2026-12-07T13:00:00.000Z",
+     "wanted": "off",
+     "seen": "on",
+     "lastRun": {
+      "at": "2026-12-07T08:00:00.000Z",
+      "ok": true
+     },
+     "readAt": "2026-12-07T13:00:00.000Z"
+    },
+    {
+     "kind": "agent",
+     "id": "m-test01/morning-brief/agent/old",
+     "title": {
+      "en": "old",
+      "fr": "old"
+     },
+     "sync": "out-of-sync",
+     "health": "unknown",
+     "reason": "ObjectExtra",
+     "since": "2026-12-07T13:00:00.000Z",
+     "wanted": false,
+     "seen": true,
+     "readAt": "2026-12-07T13:00:00.000Z"
+    },
+    {
+     "kind": "connection",
+     "id": "m-test01/morning-brief/connection/mind",
+     "title": {
+      "en": "Claude",
+      "fr": "Claude"
+     },
+     "sync": "synced",
+     "health": "healthy",
+     "since": "2026-12-07T13:00:00.000Z",
+     "readAt": "2026-12-07T13:00:00.000Z"
+    },
+    {
+     "kind": "connection",
+     "id": "m-test01/morning-brief/connection/channel",
+     "title": {
+      "en": "channel",
+      "fr": "channel"
+     },
+     "sync": "out-of-sync",
+     "health": "missing",
+     "reason": "ObjectMissing",
+     "since": "2026-12-07T13:00:00.000Z",
+     "wanted": true,
+     "seen": false
+    },
+    {
+     "kind": "proof",
+     "id": "m-test01/morning-brief/proof/alive/ran",
+     "title": {
+      "en": "The automation daily ran in the last 26 h",
+      "fr": "L'automatisation daily a tourné dans les dernières 26 h"
+     },
+     "health": "healthy",
+     "since": "2026-12-07T13:00:00.000Z",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "repairs": [
+      "rerun"
+     ]
+    },
+    {
+     "kind": "proof",
+     "id": "m-test01/morning-brief/proof/alive/need-claude",
+     "title": {
+      "en": "The sign-in to claude is done",
+      "fr": "La connexion à claude est faite"
+     },
+     "health": "healthy",
+     "since": "2026-12-07T13:00:00.000Z",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "repairs": [
+      "need-claude-again"
+     ]
+    },
+    {
+     "kind": "proof",
+     "id": "m-test01/morning-brief/proof/alive/need-telegram",
+     "title": {
+      "en": "The channel telegram is paired",
+      "fr": "Le canal telegram est appairé"
+     },
+     "health": "healthy",
+     "since": "2026-12-07T13:00:00.000Z",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "repairs": [
+      "need-telegram-reconnect",
+      "need-telegram-pair"
+     ]
+    },
+    {
+     "kind": "proof",
+     "id": "m-test01/morning-brief/proof/part/bind-need-mind",
+     "title": {
+      "en": "Connect OpenClaw to the Claude subscription",
+      "fr": "Brancher OpenClaw sur l'abonnement Claude"
+     },
+     "sync": "synced",
+     "health": "healthy",
+     "since": "2026-12-07T13:00:00.000Z",
+     "readAt": "2026-12-07T13:00:00.000Z"
+    }
+   ],
+   "sync": "out-of-sync",
+   "health": "missing"
+  }
+ ],
+ "todo": [
+  {
+   "chart": "morning-brief",
+   "step": "need-channel",
+   "title": {
+    "en": "How it sends its messages",
+    "fr": "Comment il envoie ses messages"
+   },
+   "why": "NeedUnmet",
+   "needs": "person"
+  }
+ ],
+ "outside": [
+  {
+   "kind": "agent",
+   "id": "mine"
+  },
+  {
+   "kind": "automation",
+   "id": "by-hand"
+  }
+ ]
+}

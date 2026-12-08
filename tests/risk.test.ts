@@ -19,6 +19,17 @@ const agentWith = (perm: Record<string, unknown>, extra: Record<string, unknown>
 const rules = (c: never) => riskOf(c).reasons.map(r => r.rule);
 
 describe("riskOf: one rule at a time", () => {
+  it("risk.repair-grant says what is repaired without asking and what stays asked, in words, en and fr", () => {
+    const r = riskOf(base({ capabilities: ["setup"], repairs: [
+      { id: "restart", kind: "service.restart", args: { id: "ollama" } },
+      { id: "rerun", kind: "automation.rerun", args: { key: "daily" } },
+    ] })).reasons.find(x => x.rule === "risk.repair-grant")!;
+    expect(r.en).toBe("Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again).");
+    expect(r.fr).toBe("Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily).");
+    expect(r.en).not.toMatch(/if you allow|you/i);
+    const only = riskOf(base({ capabilities: ["setup"], repairs: [{ id: "restart", kind: "service.restart", args: { id: "ollama" } }] })).reasons.find(x => x.rule === "risk.repair-grant")!;
+    expect(only.en).toBe("Some repairs run without asking, then are reported (Restart Ollama).");
+  });
   it("nothing asked: low, no reason", () => {
     expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
   });
@@ -118,7 +129,7 @@ describe("the consent step shows the level and its reasons", () => {
     expect(consent.id).toBe("consent");
     // The consent step shows the risk of the providers bound (with no choice of the owner: Claude, Telegram).
     const r = riskOf(c, {}, { mind: "claude", channel: "telegram", browser: "agent-chrome" });
-    expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs you to sign in (Claude, ChatGPT, Telegram).");
+    expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Telegram).");
     expect(consent.hint.en).toContain(RISK_WORDS.high.en);
     expect(consent.hint.fr).toContain(RISK_WORDS.high.fr);
     for (const x of r.reasons) { expect(consent.hint.en).toContain(`- ${x.en}`); expect(consent.hint.fr).toContain(`- ${x.fr}`); }

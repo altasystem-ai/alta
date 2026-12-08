@@ -39,9 +39,10 @@ const bindPartId = (need: string) => …
 ### `bindPart` <Badge type="info" text="function" />
 
 The generated part that binds a need's provider into the runtime (`runtime.bind`, alta-runtime §3 `bind`), for a
-need whose provider `bindsRuntime` (a mind the owner signs in to): after its sign-ins, proven by the runtime
-thinking with it. "Connect {runtime} to your Claude subscription": the runtime's name from its manifest, the rest
-from the provider's row. Undefined for any other need.
+need whose provider `bindsRuntime` (every mind: Claude, ChatGPT, a model on this machine): after its sign-ins when it
+has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
+resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
+subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
 
 ```ts
 function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined
@@ -82,6 +83,26 @@ Does a binding still need its provider connected (a sign-in step)?
 
 ```ts
 function connects(b: Binding): boolean
+```
+
+### `allOf` <Badge type="info" text="function" />
+
+One check that holds when each of `list` holds: none is undefined, one is that check, more is `all { of }` (an
+`all` among them gives its own checks: a list is never nested). What a chart could have written itself.
+
+```ts
+function allOf(list: Check[]): Check | undefined
+```
+
+### `boundProof` <Badge type="info" text="function" />
+
+A proof of the chart with its needs bound: `need { id }` becomes the provider's own proof; a `"need:<id>"` argument
+becomes the id of the provider the need is bound to (`model { mind: "need:mind" }` → `model { mind: "local" }`).
+Undefined when a need it names has no provider (the proof does not apply). An `all` binds each of its checks and
+keeps those that apply (none: undefined; one: that check).
+
+```ts
+function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined
 ```
 
 ### `expandChart` <Badge type="info" text="function" />

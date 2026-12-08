@@ -141,7 +141,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     examples: [{ title: "Package a chart", command: "alta package my-agent" }, { title: "JSON, to fill a chart's source", command: "alta package my-agent --json" }, { title: "For a public repository (a shareable chart only)", command: "alta package my-agent --public" }],
     docs: `${DOCS_URL}/reference/cli/package` },
   { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--renderer game] [--json]",
-    summary: "what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs (read only; alias: chart plan)",
+    summary: "what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan)",
     args: [{ name: "dir", required: true, description: "The chart folder." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },

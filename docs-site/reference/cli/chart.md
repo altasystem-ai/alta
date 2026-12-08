@@ -119,8 +119,8 @@ price:        free
 privacy:      personal
 locality:     local-first
 risk:         medium
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude, ChatGPT).
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude, ChatGPT).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
@@ -148,8 +148,8 @@ price:        free
 privacy:      personal
 locality:     local-first
 risk:         medium
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude, ChatGPT).
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude, ChatGPT).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
@@ -177,16 +177,16 @@ runtime: My Agent will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, permissions.tools
   result: ok
 needs:
-  My Agent will think with your Claude subscription · change
+  My Agent will think with the Claude subscription · change
 risk:
-  Risk: medium. Read why below before you agree.
-  - It installs programs on your machine.
-  - It needs you to sign in (Claude).
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
-  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
 requires:
   alta-os
 sign-ins:
@@ -197,8 +197,9 @@ parts:
 proofs:
   model
   agent helper
-repairs (none allowed until you say so):
-  need-claude-again    signin.again       (always asked)
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
 ```
 
 <p class="alta-api-caption">Keep a release at its version</p>

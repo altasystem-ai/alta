@@ -91,12 +91,20 @@ interface ChartQuestsOptions {
   runtime?: string;
   /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
   sources?: ValueSources;
+  /** The machine's repair policy (`repair` in system.toml, `auto` when absent): the consent says what runs by itself. */
+  repairPolicy?: RepairPolicy;
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
+   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
+   * "change": it lists the provider it is bound to only.
+   */
+  ready?: boolean;
 }
 ```
 
@@ -123,7 +131,7 @@ table. Answered with no question, it shows the binding and "change" when there i
 preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
 
 ```ts
-function needStep(chartId: string, b: Binding, words = true): Step | undefined
+function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined
 ```
 
 ### `valueStep` <Badge type="info" text="function" />

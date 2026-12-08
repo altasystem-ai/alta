@@ -27,7 +27,13 @@ const post = async (p: string, body: unknown) => {
   const r = await fetch(srv.base + p, { method: "POST", headers: { ...H, "Content-Type": "application/json", Origin: srv.base }, body: JSON.stringify(body) });
   return { status: r.status, body: await r.json() };
 };
-const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", releases: [], todo: [] });
+/** GET /api/system until `ok` holds (the document is written in the background), 4 s at most. */
+const until = async (ok: (r: { status: number; body: any }) => boolean) => {
+  let r = await get();
+  for (let i = 0; i < 40 && !ok(r); i++) { await new Promise(res => setTimeout(res, 100)); r = await get(); }
+  return r;
+};
+const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
 
 beforeAll(async () => {
   const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });
@@ -79,16 +85,19 @@ describe("GET /api/system", () => {
     rmSync(docPath(), { force: true });
     const i = await post("/api/charts/install", { id: "night-reading" });
     expect(i.status).toBe(200);
-    const r = await get();
+    // Written at once with the last observation the server holds (the request never waits for the runtime), then
+    // again with a fresh one in the background.
+    const r = await until(x => x.status === 200 && x.body.releases?.length === 1);
     expect(r.status).toBe(200);
     expect(checkSystem(r.body)).toEqual([]);
     expect(r.body.target).toBe("m-test01");
     expect(r.body.releases.map((x: any) => [x.chart, x.revision])).toEqual([["night-reading", 1]]);
-    expect(JSON.parse(readFileSync(docPath(), "utf8"))).toEqual(r.body);
+    const file = JSON.parse(readFileSync(docPath(), "utf8"));
+    expect(file.releases.map((x: any) => [x.chart, x.revision])).toEqual([["night-reading", 1]]);
     expect((await post("/api/charts/remove", { id: "night-reading" })).status).toBe(200);
-    expect((await get()).body.releases).toEqual([]);
+    expect((await until(x => x.body.releases?.length === 0)).body.releases).toEqual([]);
     expect((await post("/api/charts/forget", { id: "night-reading" })).status).toBe(200);
-    expect((await get()).body.releases).toEqual([]);
+    expect((await until(x => x.body.releases?.length === 0)).body.releases).toEqual([]);
   });
 
   it("a run that wrote rewrites the document within a second", async () => {

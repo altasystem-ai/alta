@@ -28,7 +28,8 @@ import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
-import { parseTopBool, parseTopString, systemTomlPath } from "../lib/target.mjs";
+import { onlyTarget, parseTopBool, parseTopString, systemTomlPath } from "../lib/target.mjs";
+import { assertSandbox } from "../lib/sandbox.mjs";
 
 const R = await core("charts/repairs.ts");
 const S = await core("system/document.ts");
@@ -162,12 +163,15 @@ export function switchView(home = HOME) {
  */
 export function setPolicy(value, home = HOME) {
   if (!R.REPAIR_POLICIES.includes(value)) throw err(400, `the repair policy is "auto" or "ask"`);
+  try { assertSandbox({ home }); } catch (e) { throw err(409, e.message); }
   const p = systemTomlPath(home);
-  let text = "";
-  if (existsSync(p)) {
-    try { text = readFileSync(p, "utf8"); } catch { throw err(409, "system.toml cannot be read: it is left as is"); }
-  }
-  const lines = text === "" ? [] : text.replace(/\r?\n$/, "").split(/\r?\n/);
+  // A machine with no install has no system.toml, or one holding only its name (onlyTarget): the policy waits for the
+  // install, so that a `repair` line never makes the fresh start take the machine for an installed one.
+  if (!existsSync(p)) throw err(409, "Alta is not installed on this machine yet: the policy is set after the install");
+  let text;
+  try { text = readFileSync(p, "utf8"); } catch { throw err(409, "system.toml cannot be read: it is left as is"); }
+  if (onlyTarget(text)) throw err(409, "Alta is not installed on this machine yet: the policy is set after the install");
+  const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
   let top = lines.findIndex(l => /^\s*\[/.test(l));
   if (top < 0) top = lines.length;
   const at = lines.slice(0, top).findIndex(l => /^\s*repair\s*=/.test(l));

@@ -1,11 +1,19 @@
 // A chart's texts address nobody (docs/standards/alta-chart-0.1.md, "Texts address nobody", rule chart.texts-address):
 // no tu or vous in French (an error), no you or your in English (a warning). The tone belongs to the journey that
-// shows the chart. Every chart of this repository, and every chart of the standard's examples, passes.
+// shows the chart. Every chart of this repository, and every chart of the standard's examples, passes. So do the words
+// the library writes around a chart, which every piece (World, Company, the CLI) reads as they are: the steps
+// chartToQuests generates, the provider, risk, locality and data words, and the copy of states and reasons.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { addressWords, chartProblems, chartTexts } from "../core/charts/chart";
+import { bind, NEED_WHY, PROVIDERS, type World } from "../core/charts/needs";
+import { mainPart } from "../core/charts/bindings";
+import { DATA_WORDS, LOCALITY_WORDS } from "../core/charts/external";
+import { riskLines, riskOf, RISK_WORDS } from "../core/charts/risk";
+import { chartToQuests, NEED_TITLE } from "../core/charts/quests";
+import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { RULES } from "../packages/sdk/src/rules";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -108,5 +116,69 @@ describe("the alta.system/1 documents carry chart texts: they address nobody too
       const texts = chartTexts(JSON.parse(readFileSync(join(ROOT, f), "utf8")));
       expect(texts.length).toBeGreaterThan(0);
       expect(texts.map(([at, t]) => [at, addressWords(t)]).filter(([, w]: any) => w.fr.length || w.en.length)).toEqual([]);
+    });
+});
+
+/** The Texts of a value (any `{ en, fr }` in it) whose words address the reader, with where they are. */
+const addressing = (x: unknown): string[] => {
+  const out: string[] = [];
+  const walk = (y: unknown, at: string) => {
+    if (Array.isArray(y)) y.forEach((z, i) => walk(z, `${at}[${i}]`));
+    else if (y && typeof y === "object") {
+      const o = y as Record<string, unknown>;
+      if (typeof o.en === "string" || typeof o.fr === "string") {
+        const w = addressWords(o);
+        if (w.fr.length || w.en.length) out.push(`${at}: ${JSON.stringify({ en: o.en, fr: o.fr })}`);
+      }
+      for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
+    }
+  };
+  walk(x, "");
+  return out;
+};
+
+describe("the shared words of the library address nobody", () => {
+  const langs = readdirSync(join(ROOT, "content/copy"), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  it("there are languages", () => expect(langs).toEqual(expect.arrayContaining(["en", "fr"])));
+  for (const lang of langs)
+    for (const file of ["conditions.json", "system.json"])
+      it(`content/copy/${lang}/${file}`, () => {
+        const copy = JSON.parse(readFileSync(join(ROOT, "content/copy", lang, file), "utf8")) as Record<string, string>;
+        expect(Object.keys(copy).length).toBeGreaterThan(0);
+        const words = (s: string) => { const w = addressWords({ [lang]: s }); return [...w.fr, ...w.en]; };
+        expect(Object.entries(copy).filter(([, s]) => words(s).length)).toEqual([]);
+      });
+
+  it("the tables: need titles and whys, providers, locality, data and risk words", () => {
+    expect(addressing({ NEED_TITLE, NEED_WHY, PROVIDERS, LOCALITY_WORDS, DATA_WORDS, RISK_WORDS })).toEqual([]);
+  });
+
+  // Every chart of the repository, rendered for every kind of world and host: what each provider, each risk and each
+  // generated step (consent, needs, values, sign-ins, sites, parts, main, ready, remove, rollback) says.
+  const worlds: World[] = [
+    {},
+    { localOnly: true },
+    { owner: { mind: "claude", channel: "telegram", browser: "owner-chrome" }, enabled: ["owner-chrome"] },
+    { owner: { mind: "codex", channel: "world" }, connected: ["codex"] },
+    { owner: { mind: "local" } },
+  ];
+  const hosts: (Host | undefined)[] = [undefined, REF_HOSTS.local, REF_HOSTS["hosted-free"]];
+  const files = execFileSync("git", ["ls-files", "*chart.json"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(f => /(^|\/)chart\.json$/.test(f));
+  const charts = files.map(f => [f, JSON.parse(readFileSync(join(ROOT, f), "utf8"))] as const).filter(([, c]) => !chartProblems(c).some(p => p.level !== "warning"));
+  it("there are valid charts, the system chart among them", () => {
+    expect(charts.length).toBeGreaterThan(20);
+    expect(charts.some(([f]) => f === "engine/chart.json")).toBe(true);
+  });
+  for (const [f, c] of charts)
+    it(`what chartToQuests generates for ${f}`, () => {
+      const found = new Set<string>();
+      for (const world of worlds)
+        for (const host of hosts) {
+          const bindings = bind(c, world, host);
+          const o = { world, host, bindings, removing: true, rollback: { from: "0.0.1" } };
+          for (const x of [chartToQuests(c, o), chartToQuests(c, { ...o, change: "control" as const }), bindings, riskLines(riskOf(c)), mainPart(c)])
+            for (const a of addressing(x)) found.add(a);
+        }
+      expect([...found]).toEqual([]);
     });
 });

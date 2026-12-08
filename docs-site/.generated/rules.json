@@ -292,12 +292,24 @@
   "summary": "A `host` check must say the mode: local or hosted."
  },
  {
+  "id": "check.alert",
+  "summary": "An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel."
+ },
+ {
   "id": "check.transcription",
   "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today."
  },
  {
+  "id": "check.embeddings",
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
+ },
+ {
   "id": "check.part",
   "summary": "A `part` check must name a part of the Alta install."
+ },
+ {
+  "id": "check.all",
+  "summary": "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own."
  },
  {
   "id": "check.chart",
@@ -893,7 +905,7 @@
  },
  {
   "id": "chart.need-kind",
-  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says."
+  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says."
  },
  {
   "id": "chart.need-accept",
@@ -1393,7 +1405,7 @@
  },
  {
   "id": "system.status",
-  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'."
+  "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'."
  },
  {
   "id": "system.id",

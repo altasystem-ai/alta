@@ -78,6 +78,9 @@ describe("alta status, through a test server", () => {
   });
 
   it("a machine with no name, then no document yet: says so, exit 1", async () => {
+    // The server named the machine at its start (RFC 0004 §8); with the name gone, `alta status` says so.
+    expect(readFileSync(join(home, ".config/alta/system.toml"), "utf8")).toMatch(/^target = "m-[a-z0-9]{6}"$/m);
+    rmSync(join(home, ".config/alta/system.toml"));
     const a = await alta("status");
     expect(a.code).toBe(EXIT.problems);
     expect(a.err).toMatch(/no name yet.*system\.toml/);

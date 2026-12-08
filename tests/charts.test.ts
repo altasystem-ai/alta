@@ -167,7 +167,7 @@ describe("the main agent (kind system only)", () => {
     const parts = expandChart(os(), {}).parts;
     const ids = parts.map(p => p.id);
     expect(ids.indexOf("main")).toBe(ids.indexOf("mind") + 1);
-    expect(parts.find(p => p.id === "main")).toEqual({ id: "main", title: { en: "Name your main agent", fr: "Nomme ton agent principal" },
+    expect(parts.find(p => p.id === "main")).toEqual({ id: "main", title: { en: "Name the main agent", fr: "Nommer l'agent principal" },
       do: "agent.render-main", args: { name: "$name" }, requires: ["mind"], undo: "auto", proof: [{ type: "identity" }] });
     const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
     const at = steps.findIndex(s => s.id === "part-main");

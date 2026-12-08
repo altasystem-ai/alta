@@ -4,8 +4,9 @@
 // quest's own choice again in the quest panel: nothing runs or is written before an agreement. The Claude subscription is
 // picked, the sign-in done in the page (the fake `claude`), OpenClaw connected, the rest of the mind set up again
 // (its action reads the choice), and every proof turns green: the quest is done again, without a second reward, the
-// name untouched. In English and in French; then on a hosted world (no Terminal). The choice is the need `mind` of
-// alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
+// name untouched. In English and in French; then Claude → local → Claude (each change binds the new mind into
+// OpenClaw, its proof names the mind, so the bind and the part mind are to do again, then done, and the fake OpenClaw's
+// model follows); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
@@ -29,9 +30,9 @@ function blankMachine() {
 
 const TXT = {
   en: { local: "A local, private model", claude: "My Claude subscription", change: "Change", mind: "Mind", again: "Quest complete again",
-    signedIn: "Signed in to Claude Code", thinksClaude: "OpenClaw thinks with anthropic/claude-opus-5-5" },
+    signedIn: "Signed in to Claude Code", thinksClaude: "OpenClaw thinks with anthropic/claude-opus-5-5", thinksLocal: "OpenClaw thinks with ollama/qwen3:8b" },
   fr: { local: "Un modèle local, privé", claude: "Mon abonnement Claude", change: "Changer", mind: "Esprit", again: "Quête de nouveau accomplie",
-    signedIn: "Connecté à Claude Code", thinksClaude: "OpenClaw pense avec anthropic/claude-opus-5-5" },
+    signedIn: "Connecté à Claude Code", thinksClaude: "OpenClaw pense avec anthropic/claude-opus-5-5", thinksLocal: "OpenClaw pense avec ollama/qwen3:8b" },
 } as const;
 
 /** The step to do now in the quest panel: `fill` (a form), the agreement, `then` (a sign-in), the proof. */
@@ -111,8 +112,8 @@ for (const lang of ["en", "fr"] as const) {
     const card = page.locator("#window #mindCard");
     await expect(card.locator(".k")).toHaveText(t.mind);
     await expect(card.locator(".cfgMindVal")).toHaveText(t.local);
-    // The local model: no step of the chart proves it (no bind), so no proof under it.
-    await expect(card.locator(".cfgMindProof")).toHaveCount(0);
+    // The local model is bound into OpenClaw like any mind (the need's bind): the model it thinks with, under it.
+    await expect(card.locator(".cfgMindProof")).toHaveText(t.thinksLocal, { timeout: 20_000 });
     await expect(card.locator(".cfgMindChange")).toHaveText(t.change);
     await page.waitForTimeout(300);
     await shot(page, `mind-${lang}-1-configure-local`);
@@ -184,9 +185,15 @@ for (const lang of ["en", "fr"] as const) {
   });
 }
 
-test("back from Claude to the local model: the release keeps it, Configure says it", async ({ page, request }) => {
-  test.setTimeout(120_000);
-  // A Mac after its prologue with Claude: signed in, OpenClaw thinking with Claude, the Daemon named.
+/** OpenClaw's default model in the fake (what `openclaw models status` answers), or null. */
+const ocModel = () => { try { return JSON.parse(readFileSync(join(HOME, ".fake-openclaw-models.json"), "utf8")).resolvedDefault ?? null; } catch { return null; } };
+/** The steps that follow from the mind: its bind into OpenClaw and the part mind. */
+const MIND_STEPS = ["part-bind-need-mind", "part-mind"] as const;
+
+test("Claude → local → Claude: each change binds the new mind, OpenClaw's model follows, the steps are to do then done", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  // A Mac after its prologue with Claude: signed in, OpenClaw thinking with Claude, the Daemon named, the part mind
+  // applied (its marker): before, that marker alone proved the part, whatever the mind.
   blankMachine();
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
@@ -202,23 +209,45 @@ test("back from Claude to the local model: the release keeps it, Configure says 
   await page.setViewportSize(DESK);
   const errors = await openGame(page, "write");
   await expect.poll(async () => (await api(request, "write", "GET", "/api/save")).body?.log?.["core.wake"]?.n, { timeout: 15_000 }).toBe(1);
-  await page.keyboard.press("o");
-  const card = page.locator("#window #mindCard");
-  await expect(card.locator(".cfgMindVal")).toHaveText(TXT.en.claude);
-  await card.locator(".cfgMindChange").click();
-  await pick(railStep(page, "need-mind"), "local");
-  // The release keeps the local model.
-  await expect.poll(() => release()?.bindings?.mind, { timeout: 10_000 }).toBe("local");
-  await proven(page, "need-mind");
-  await playOn(page);
-  // The page has read the release again (the game's need step says the local model) before Configure opens.
-  await expect.poll(() => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === "core.wake").steps.find((x: any) => x.step.id === "need-mind")?.step.choices?.[0]?.id), { timeout: 15_000 }).toBe("local");
+
+  /** Configure → Mind → Change → `to`: the release keeps it, the steps of the mind are to do, then played. */
+  const change = async (to: "local" | "claude", from: string) => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("o");
+    const card = page.locator("#window #mindCard");
+    await expect(card.locator(".cfgMindVal")).toHaveText(from);
+    await card.locator(".cfgMindChange").click();
+    await expect.poll(() => page.evaluate(() => (window as any).__world.rail)).toBe("core.wake");
+    await pick(railStep(page, "need-mind"), to);
+    await expect.poll(() => release()?.bindings?.mind, { timeout: 10_000 }).toBe(to);
+    await proven(page, "need-mind");
+    // No step is "already proven" by the mind before: the bind and the part mind are to do again.
+    for (const id of MIND_STEPS) await expect.poll(() => stepState(page, id), { timeout: 20_000, message: id }).not.toBe("done");
+    expect(await wakeStatus(page)).not.toBe("done");
+    await shot(page, `mind-switch-${to}-to-do`);
+    await playOn(page);
+    for (const id of MIND_STEPS) await expect.poll(() => stepState(page, id), { timeout: 20_000, message: id }).toBe("done");
+  };
+
+  // Claude → local: OpenClaw thinks with the model on this machine.
+  await change("local", TXT.en.claude);
+  expect(ocModel()).toBe("ollama/qwen3:8b");
+  expect(readCalls().some(c => c.bin === "openclaw" && c.argv.join(" ") === "models set ollama/qwen3:8b")).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("o");
-  await expect(page.locator("#window #mindCard .cfgMindVal")).toHaveText(TXT.en.local);
-  // No step of the chart proves the local model (it has no bind, its part was applied already): no proof to show.
-  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveCount(0);
-  await shot(page, "mind-back-local-configure");
+  await expect(page.locator("#window #mindCard .cfgMindVal")).toHaveText(TXT.en.local, { timeout: 10_000 });
+  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveText(TXT.en.thinksLocal, { timeout: 20_000 });
+  await shot(page, "mind-switch-local-configure");
+  await page.keyboard.press("Escape");
+
+  // local → Claude: already signed in, so only the bind; OpenClaw thinks with Claude again.
+  await change("claude", TXT.en.local);
+  expect(ocModel()).toBe("anthropic/claude-opus-5-5");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("o");
+  await expect(page.locator("#window #mindCard .cfgMindVal")).toHaveText(TXT.en.claude, { timeout: 10_000 });
+  await expect(page.locator("#window #mindCard .cfgMindProof")).toHaveText(`${TXT.en.signedIn} · ${TXT.en.thinksClaude}`, { timeout: 20_000 });
+  await shot(page, "mind-switch-claude-configure");
   expect(errors).toEqual([]);
 });
 
@@ -242,7 +271,8 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
   await page.keyboard.press("o");
   const card = page.locator("#window #mindCard");
   await expect(card.locator(".cfgMindVal")).toHaveText(TXT.en.local);
-  await expect(card.locator(".cfgMindProof")).toHaveCount(0);
+  // Its bind is proven by the model OpenClaw thinks with.
+  await expect(card.locator(".cfgMindProof")).toHaveText("OpenClaw thinks with ollama/qwen3:4b", { timeout: 20_000 });
   await shot(page, "mind-hosted-1-configure-local");
   await card.locator(".cfgMindChange").click();
   const mind = railStep(page, "need-mind");

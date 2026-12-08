@@ -25,6 +25,21 @@ export const REPAIR_POLICIES = ["auto", "ask"] as const;
 export type RepairPolicy = (typeof REPAIR_POLICIES)[number];
 export const DEFAULT_REPAIR_POLICY: RepairPolicy = "auto";
 
+/**
+ * Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
+ * alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads): `ready` when the sender can
+ * use it, with `provider` the id of the provider it goes with (an open list: `telegram`…); `none` when there is no alert
+ * channel (nothing leaves the machine: the messages exist only in the game, Company and the journal); `unusable` when
+ * the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing), with
+ * `provider` when the file names one. Never the destination, never where the token is kept. Its words: `alertWords`
+ * (core/system/titles.ts).
+ */
+export const ALERT_STATUSES = ["ready", "none", "unusable"] as const;
+export type AlertStatus = (typeof ALERT_STATUSES)[number];
+export interface Alert { status: AlertStatus; provider?: string }
+/** A provider id in `alert.provider`: the id of a row of the provider table, or of a channel the sender knows. */
+export const ALERT_PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
 export const OBJECT_KINDS = ["agent", "skill", "automation", "connection", "proof"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 
@@ -125,14 +140,16 @@ export interface SystemDocument {
   /** The machine's name. */
   target: string;
   repair: RepairPolicy;
+  /** Where the guard tells the owner outside the game. */
+  alert: Alert;
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
 }
 
 /** A document with nothing installed yet. */
-export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY): SystemDocument =>
-  ({ format: SYSTEM_FORMAT, at, target, repair, releases: [], todo: [] });
+export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }): SystemDocument =>
+  ({ format: SYSTEM_FORMAT, at, target, repair, alert, releases: [], todo: [] });
 
 // ---------------------------------------------------------------- the conditions of alta-chart §14 → health
 
@@ -248,7 +265,8 @@ export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "releases", "outside", "todo"],
+  document: ["format", "at", "target", "repair", "alert", "releases", "outside", "todo"],
+  alert: ["status", "provider"],
   release: ["chart", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
   object: ["kind", "id", "title", "summary", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
   lastRun: ["at", "ok"],
@@ -294,6 +312,15 @@ export function systemProblems(doc: unknown): SystemProblem[] {
   date(doc.at, "at");
   if (typeof doc.target !== "string" || !TARGET_ID.test(doc.target)) say("system.id", "target", "a machine's name: a lower-case letter, then letters, digits or -, 32 at most");
   if (!inList(REPAIR_POLICIES, doc.repair)) say("system.status", "repair", REPAIR_POLICIES.join(" or "));
+  if (!isObj(doc.alert)) say("system.format", "alert", "an object { status, provider? }");
+  else {
+    keys(doc.alert, KEYS.alert, "alert");
+    if (!inList(ALERT_STATUSES, doc.alert.status)) say("system.status", "alert.status", ALERT_STATUSES.join(", "));
+    const pv = doc.alert.provider;
+    if (pv !== undefined && (typeof pv !== "string" || !ALERT_PROVIDER_ID.test(pv))) say("system.id", "alert.provider", "a provider id: a lower-case letter, then letters, digits or -, 32 at most");
+    if (doc.alert.status === "ready" && pv === undefined) say("system.format", "alert.provider", "a ready alert channel names its provider");
+    if (doc.alert.status === "none" && pv !== undefined) say("system.format", "alert.provider", "no alert channel names no provider");
+  }
 
   const ids = new Set<string>();
   const charts = new Set<string>();

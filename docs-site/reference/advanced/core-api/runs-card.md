@@ -102,6 +102,11 @@ interface PlanCard {
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
+   * It can never run as asked, and why (an alert channel for a provider that has no alert form): the step is
+   * `Unsupported` (alta-chart §14), not a failure; the engine refuses its run (409 `unsupported`).
+   */
+  unsupported?: CardText;
+  /**
    * The run of this executor still going (its id), set by the engine: the page follows that run instead of the card
    * (docs/standards/runs-routes-checks.md, plan card).
    */

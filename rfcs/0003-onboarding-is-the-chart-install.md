@@ -376,7 +376,9 @@ A mind bound to `claude` or `codex` is bound into the runtime by the generated p
 (`runtime.bind`). A **local** mind has no such part: the runtime is set to the local model by the engine's part
 `mind` (`setup.alta-apply { part: "mind", model: "local" }`) when it pulls the model, not by `runtime.bind`. On a
 runtime other than OpenClaw the local mind therefore depends on that part, not on the adapter. A later change can move
-it to `bind { kind: "mind", provider: "local" }` without changing any step id.
+it to `bind { kind: "mind", provider: "local" }` without changing any step id. Done since: every mind goes through
+`part-bind-need-<id>` (`runtime.bind`), the local one included, proven by `model { mind: "need:<id>" }`; a new provider
+makes the bind and the part `mind` steps to do again (alta-chart §4a, "What a binding adds").
 
 **The runtime chart.** `alta-os` requires the chart `runtime-openclaw` (`requires.charts`). In this round the
 behaviour stays: the part `machine` installs the runtime and writes the runtime chart's release, so the step
@@ -404,21 +406,23 @@ hosted world is done when World reopens.
 
 The install window of the earlier Alta OS (`install/onboarding/app.html` and `server.py`) did ten things the
 onboarding lost. Each is filed under the construct of the standard that says it. "Engine" says whether the engine
-already does the work. "Here" is done by the implementation of this RFC; "proposal" waits for the owner and is not
-coded.
+already does the work. "Here" is done by the implementation of this RFC. The other rows were decided by the owner on
+2026-12-07 (17:42 and 17:54 UTC, the timing at 17:56 UTC): what is not required leaves the onboarding. "Before the
+release" and "after the release" say when; [RFC 0005](0005-onboarding-options.md) writes the embeddings need, the
+step "Options" and the two module charts. "Proposal" still waits for the owner and is not coded.
 
 | # | What was lost | Construct | Engine | Status |
 |---|---|---|---|---|
-| 1 | Import a memory from a ChatGPT or Claude export (guide to `~/Downloads`); sources `notes` and `ai` of `core.memory` have no step | a part of a memory module chart (a value for the source, a `path` value for the export, an import executor) | no (only a read-only import of an Obsidian vault) | proposal |
-| 2 | Embeddings: local or cloud, with an OpenAI or Voyage key | a value `embeddings` (`local`, `cloud`; `from: "answers.embeddings"`), the key a secret input of the step of the part `memory`, a service `when` cloud (locality `local-first`) | yes (`embeddings`, `embeddings_key`, `embeddings_provider` of `setup.alta-apply`) | proposal (the part writes `ollama` today; offering cloud changes the chart's locality) |
-| 3 | The morning brief: its time and its contents read by nobody | a module chart: values `time` (`daily: "$time"`) and `topics`, an automation, a `need:mind` and a `need:channel` | partly (`workflow.install` gets the id only) | proposal |
-| 4 | Claude: a sign-in in the browser without a code, a proof by a real answer, "choose another mind" | a `ready` proof: `part { id: "mind" }` in `proofs.ready` (the engine's part `mind` succeeds only after one live turn answered, `oc_answers`); "choose another mind": the need step's "change"; the sign-in flow: a provider row | the live turn: yes; the browser flow without a code: no | here (the ready proof, "change"); proposal (the browser flow) |
+| 1 | Import a memory from a ChatGPT or Claude export (guide to `~/Downloads`); sources `notes` and `ai` of `core.memory` have no step | a part of a memory module chart (a value for the source, a `path` value for the export, an import executor) | no (only a read-only import of an Obsidian vault) | decided: a module chart `memory-import`, offered in the step "Options" at the end of the onboarding, with its own consent; after the release (RFC 0005) |
+| 2 | Embeddings: local or cloud, with an OpenAI or Voyage key | a need `embeddings` of `alta-os` (a new need kind), its providers in the table, the part `memory` reading `need:embeddings` (RFC 0005; filed first as a value `embeddings`) | yes (`embeddings`, `embeddings_key`, `embeddings_provider` of `setup.alta-apply`) | decided: a need of `alta-os` of a new kind `embeddings`, local by default with no question, "change" for a cloud provider; before the release (RFC 0005) |
+| 3 | The morning brief: its time and its contents read by nobody | a module chart: values `time` (`daily: "$time"`) and `topics`, an automation, a `need:mind` and a `need:channel` | partly (`workflow.install` gets the id only) | decided: a registry chart, outside the onboarding |
+| 4 | Claude: a sign-in in the browser without a code, a proof by a real answer, "choose another mind" | a `ready` proof: `part { id: "mind" }` in `proofs.ready` (the engine's part `mind` succeeds only after one live turn answered, `oc_answers`); "choose another mind": the need step's "change"; the sign-in flow: a provider row | the live turn: yes; the browser flow without a code: no | here (the ready proof, "change"); proposal (the browser flow: not covered by the decision of 2026-12-07) |
 | 5 | Name, language, timezone detected from the Mac and confirmed | values with `from: "answers.<key>"`, answered at consent with "change" (section 2) | yes (`os_full_name`, `os_language`, `os_timezone`) | here |
-| 6 | 1Password for the keys (`core.backup/your-keys` has no effect) | a need of a new kind (a secret store) or a module chart with its sign-in | no | proposal |
-| 7 | The block "This Mac" of the agents' `TOOLS.md` | a render name of agent text files (alta-chart §9, closed list), filled by the part `agents` | no | proposal |
-| 8 | The update rule (`core.updates/your-rule` has no run) | a value of `alta-os` (`ask`, `auto`) read by a part, or a runtime setting through the adapter | partly (the answer `updates` exists, nothing applies it) | proposal |
+| 6 | 1Password for the keys (`core.backup/your-keys` has no effect) | a module chart with its sign-in, likely a provider of a new need kind (a secret store); RFC 0005 sketches it | no | decided: a module chart `secrets-1password`, offered in the step "Options" with its own consent; after the release (RFC 0005) |
+| 7 | The block "This Mac" of the agents' `TOOLS.md` | a render name of agent text files (alta-chart §9, closed list), filled by the part `agents` | no | decided: in the System view, not in the onboarding |
+| 8 | The update rule (`core.updates/your-rule` has no run) | a value of `alta-os` (`ask`, `auto`) read by a part, or a runtime setting through the adapter | partly (the answer `updates` exists, nothing applies it) | decided: a policy of the machine, `auto` or `ask`, after the release |
 | 9 | Speaking an answer, and "step N of TOTAL" with tips | the voice: the module chart `local-transcription` (section 9); the position and the tips: the renderer (`<alta-journey>`, the guide's `steps.<id>.hint`), not a format | the voice: yes (with the module) | here (the voice); the position is a renderer matter |
-| 10 | Google: the address prefilled, an expired access named, the connectors of Claude found | a module chart with a `signins` entry (the `account` check, its repair `signin.again`) and a value `from: "owner.<key>"` | partly (`account { service }` reads the state) | proposal |
+| 10 | Google: the address prefilled, an expired access named, the connectors of Claude found | a module chart with a `signins` entry (the `account` check, its repair `signin.again`) and a value `from: "owner.<key>"` | partly (`account { service }` reads the state) | decided: outside the onboarding |
 
 ## Rules
 
@@ -531,6 +535,10 @@ In the pull requests that follow this one (point 1 of the review, after the main
 None.
 
 ## Changes during comment
+
+- The rows of section 11 (2026-12-07, after acceptance): the owner decided what is not required leaves the
+  onboarding (17:42 and 17:54 UTC) and the timing (17:56 UTC); each row that was "proposal" says its decision. The
+  sign-in in the browser without a code (row 4) is not covered and stays a proposal.
 
 - Implementation of the selectors (2026-12-07, after acceptance): the choices where this RFC was silent are written into
   section 6 and Rules: `ready` is always a selector and a selector id follows the chart's id grammar; each generated

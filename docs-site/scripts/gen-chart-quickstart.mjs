@@ -103,13 +103,15 @@ async function loadCore() {
 
 const W = {
   en: {
-    kind: "Kind", does: "Runs", grant: "May be allowed in advance", cap: "Runs per day at most",
+    kind: "Kind", does: "Runs", cls: "Class", alone: "Under auto (the default)", grant: "Under ask: may be allowed in advance", cap: "Runs per day at most",
+    aloneWords: { yes: "fixed without asking, and reported", no: "always asked" },
     grantWords: { yes: "yes, by the owner, one box per repair", "not-yet": "not yet: always asked", never: "never: always asked" },
     state: "State", shows: "What the owner reads", reason: "Reason",
     chart: "In the chart", game: "In the game", how: "How",
   },
   fr: {
-    kind: "Type", does: "Lance", grant: "Peut être autorisée d'avance", cap: "Lancements par jour, au plus",
+    kind: "Type", does: "Lance", cls: "Classe", alone: "Avec auto (par défaut)", grant: "Avec ask : peut être autorisée d'avance", cap: "Lancements par jour, au plus",
+    aloneWords: { yes: "réparé sans demander, et signalé", no: "toujours demandée" },
     grantWords: { yes: "oui, par la personne, une case par réparation", "not-yet": "pas encore : toujours demandée", never: "jamais : toujours demandée" },
     state: "État", shows: "Ce que la personne lit", reason: "Raison",
     chart: "Dans le chart", game: "Dans le jeu", how: "Comment",
@@ -126,7 +128,7 @@ const RENDER_FR = {
   "requires": ["requires", "arbre de talents", "une étape de vérification par chart requis : l'arbre montre ce qui débloque quoi"],
   "capability": ["capacité", "compétence", "ce que le chart permet aux agents de faire, montré comme une compétence une fois ses preuves tenues"],
   "value": ["valeur", "étape de quête", "`value-<id>` : un choix (une valeur à choix ou oui/non) ou un champ (tout autre genre), gardé dans la release ; remplie par `from`, elle montre la réponse et « changer »"],
-  "need": ["besoin", "une ligne à l'étape d'accord, une étape de choix, puis des étapes de connexion", "l'étape d'accord dit à quel fournisseur chaque besoin est lié (« pensera avec ton abonnement Claude · changer ») ; `need-<id>` liste les fournisseurs que cette machine peut porter, répondue sans question quand ton choix, ton réglage par défaut ou le seul candidat convient (« changer » s'il y en a un autre), posée sinon ; puis les connexions du fournisseur s'il n'est pas encore connecté, et le branchement d'un esprit dans le runtime"],
+  "need": ["besoin", "une ligne à l'étape d'accord, une étape de choix, puis des étapes de connexion", "l'étape d'accord dit à quel fournisseur chaque besoin est lié (« pensera avec l'abonnement Claude · changer ») ; `need-<id>` liste les fournisseurs que cette machine peut porter, répondue sans question quand ton choix, ton réglage par défaut ou le seul candidat convient (« changer » s'il y en a un autre), posée sinon ; puis les connexions du fournisseur s'il n'est pas encore connecté, et le branchement d'un esprit dans le runtime"],
   "locality, services": ["localité, services", "une ligne et une liste à l'étape d'accord", "à quel point il a besoin du réseau, puis chaque service en ligne qui s'applique : pourquoi, compte ou non, ce qui sort de la machine"],
 };
 const row = cells => `| ${cells.map(c => c.replace(/(<[a-z]+>\.<[a-z]+>\.[a-z]+)/g, "`$1`")).join(" | ")} |`;
@@ -138,8 +140,8 @@ export async function tables() {
   for (const lang of ["en", "fr"]) {
     const w = W[lang];
     const copy = JSON.parse(readFileSync(join(ROOT, "content/copy", lang, "conditions.json"), "utf8"));
-    out[`.generated/charts/repair-kinds.${lang}.txt`] = table([w.kind, w.does, w.grant, w.cap],
-      core.REPAIR_KINDS.map(k => [`\`${k.kind}\``, k.executor === "part" || k.executor === "signin" ? `\`${k.executor}\`` : `[\`${k.executor}\`](${lang === "fr" ? "/fr" : ""}/reference/standards/executors)`, w.grantWords[k.grant], String(k.dailyCap)]));
+    out[`.generated/charts/repair-kinds.${lang}.txt`] = table([w.kind, w.does, w.cls, w.alone, w.grant, w.cap],
+      core.REPAIR_KINDS.map(k => [`\`${k.kind}\``, k.executor === "part" || k.executor === "signin" ? `\`${k.executor}\`` : `[\`${k.executor}\`](${lang === "fr" ? "/fr" : ""}/reference/standards/executors)`, `\`${k.class}\``, w.aloneWords[k.class === "safe" ? "yes" : "no"], w.grantWords[k.grant], String(k.dailyCap)]));
     out[`.generated/charts/conditions.${lang}.txt`] = table([w.state, w.shows], core.CONDITION_STATES.map(s => [`\`${s}\``, copy[`condition.state.${s}`]]))
       + "\n" + table([w.reason, w.shows], core.CONDITION_REASONS.map(r => [`\`${r}\``, copy[`condition.reason.${r}`]]));
     const rows = core.GAME_RENDERING.map(r => {

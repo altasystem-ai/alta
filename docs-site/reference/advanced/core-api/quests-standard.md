@@ -167,6 +167,21 @@ const MINDS = ["claude", "codex", "local"] as const
 type Mind = (typeof MINDS)[number];
 ```
 
+### `EMBEDDINGS_PROVIDERS` <Badge type="info" text="const" />
+
+The providers an `embeddings` check names (only the local one today), and the embeddings model of each: the model
+ the memory part pulls and indexes with (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal).
+
+```ts
+const EMBEDDINGS_PROVIDERS = ["ollama"] as const
+```
+
+### `EMBEDDINGS_MODELS` <Badge type="info" text="const" />
+
+```ts
+const EMBEDDINGS_MODELS: Readonly<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>>
+```
+
 ### `SIGNIN_MINDS` <Badge type="info" text="const" />
 
 Minds signed in through their own command line tool (`signin` check, `llm.signin` executor).

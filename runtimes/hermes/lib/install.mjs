@@ -48,11 +48,15 @@ export async function installedVersion() {
   return SEMVER.test(v) ? v : null;
 }
 
-/** The host gateway runs: its state file says running and its pid is alive. Reads two files; runs nothing. */
+/**
+ * The host gateway, from its state file: `known` the file is there, `alive` its pid is a live process (whatever state it
+ * says: starting, degraded, draining…), `running` alive and in the state `running`. Reads two files; runs nothing.
+ */
 export async function gatewayState() {
   const st = await readJson(join(hermesHome(), "gateway_state.json"));
-  const running = st?.gateway_state === "running" && alivePid(st?.pid);
-  return { known: !!st, running, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
+  const alive = alivePid(st?.pid);
+  const running = st?.gateway_state === "running" && alive;
+  return { known: !!st, alive, running, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
 }
 
 /** What is on this machine: { present, version?, inRange?, healthy?, detail }. Never throws, never runs a program. */

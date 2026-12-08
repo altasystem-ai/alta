@@ -1,7 +1,8 @@
 // The machine's document alta.system/1 built by the server (RFC 0004 §4, lot 1d), in a temporary home with the fakes:
 // the guard round writes ~/.local/state/alta/system.json (mode 600) from the release records and its own readings;
-// agents, automations and skills are `sync: unknown` until a runtime answers `observe`; a connection is synced when
-// its need has a binding; `since` moves only when a status changes; nothing is written for a machine with no name.
+// agents, automations and skills are `sync: unknown` while the runtime cannot tell (`observe` answers "unknown"); a connection is synced when
+// its need has a binding; `since` moves only when a status changes; a machine with no name is named by the round, nothing is
+// written under a name that is not one.
 // No repair runs: the round's `run` is a fake that is never allowed (the machine switch stays off).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,6 +57,8 @@ function install() {
 // The fake readings: the automation ran, the Claude sign-in fails.
 const check = async (k: { type: string }) => ({ status: k.type === "signin" ? "fail" : "pass" });
 const run = async () => { throw new Error("no repair runs in this test"); };
+// The runtime cannot tell here (the comparison with what it holds: tests/system-sync.test.ts).
+const observe = async () => ({ agents: "unknown", automations: "unknown", skills: "unknown" });
 
 describe("the server's alta.system/1 document", () => {
   let guard: any, D: any;
@@ -65,25 +68,36 @@ describe("the server's alta.system/1 document", () => {
     D = await import("../server/system/document.mjs" as any);
   });
 
-  it("a machine with no name: the round runs and writes no document", async () => {
+  it("a machine with no name: the round names it first (RFC 0004 §8), then writes the document under that name", async () => {
     setTarget(null);
-    await guard.guardOnce({ caps: {}, now: T - 600_000, check, run });
+    await guard.guardOnce({ caps: {}, now: T - 600_000, check, run, observe });
+    const name = /^target = "(m-[a-z0-9]{6})"$/m.exec(readFileSync(join(HOME, ".config/alta/system.toml"), "utf8"))?.[1];
+    expect(name).toBeTruthy();
+    expect(readDoc().target).toBe(name);
+    rmSync(docPath);
+    rmSync(join(HOME, ".local/state/alta/guard"), { recursive: true, force: true });
+  });
+
+  it("a name that is not one: kept as the owner wrote it, the round runs and writes no document", async () => {
+    setTarget('target = "Mac Mini"');
+    await guard.guardOnce({ caps: {}, now: T - 600_000, check, run, observe });
     expect(existsSync(docPath)).toBe(false);
+    expect(readFileSync(join(HOME, ".config/alta/system.toml"), "utf8")).toBe('target = "Mac Mini"\n');
     setTarget('target = "local"');
-    expect(D.writeSystem({ guard: { proofs: {} }, now: T }).written).toBe(false);
+    expect((await D.writeSystem({ guard: { proofs: {} }, now: T, observe })).written).toBe(false);
     expect(existsSync(docPath)).toBe(false);
   });
 
   it("the guard round writes it, mode 600, valid, with the machine's name in every id", async () => {
     rmSync(join(HOME, ".local/state/alta/guard"), { recursive: true, force: true });
     setTarget(`target = "${TARGET}"`);
-    await guard.guardOnce({ caps: {}, now: T, check, run });
+    await guard.guardOnce({ caps: {}, now: T, check, run, observe });
     expect(statSync(docPath).mode & 0o777).toBe(0o600);
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
     expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
     // The channel need has no provider: its need step is left to do (RFC 0004 §6).
-    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it writes to you", fr: "Comment il t'écrit" }, why: "NeedUnmet", needs: "person" }]);
+    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it sends its messages", fr: "Comment il envoie ses messages" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
@@ -120,7 +134,7 @@ describe("the server's alta.system/1 document", () => {
   });
 
   it("the next round: the failing proof is degraded; `since` moves only for what changed", async () => {
-    await guard.guardOnce({ caps: {}, now: T + 300_000, check, run });
+    await guard.guardOnce({ caps: {}, now: T + 300_000, check, run, observe });
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
     const by = Object.fromEntries(doc.releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
@@ -137,7 +151,7 @@ describe("the server's alta.system/1 document", () => {
   });
 
   it("the proof passes again: its todo closes by itself", async () => {
-    await guard.guardOnce({ caps: {}, now: T + 600_000, check: async () => ({ status: "pass" }), run });
+    await guard.guardOnce({ caps: {}, now: T + 600_000, check: async () => ({ status: "pass" }), run, observe });
     expect(readDoc().todo.map((x: any) => x.step)).toEqual(["need-channel"]);
   });
 
@@ -223,7 +237,7 @@ describe("the server's alta.system/1 document", () => {
 
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
-    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", releases: [], todo: [] });
+    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
   });
 });

@@ -474,17 +474,35 @@ A `host` check must say the mode: local or hosted.
 
 **Réparer :** Write `"check": { "type": "host", "mode": "hosted" }`.
 
+### `check.alert` {#check-alert}
+
+An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel.
+
+**Réparer :** Write `"check": { "type": "alert" }`, or `{ "type": "alert", "provider": "telegram" }` for one provider.
+
 ### `check.transcription` {#check-transcription}
 
 A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.
 
 **Réparer :** Write `"check": { "type": "transcription", "local": true }`.
 
+### `check.embeddings` {#check-embeddings}
+
+An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.
+
+**Réparer :** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
+
 ### `check.part` {#check-part}
 
 A `part` check must name a part of the Alta install.
 
 **Réparer :** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules).
+
+### `check.all` {#check-all}
+
+An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own.
+
+**Réparer :** Write `"check": { "type": "all", "of": [{ "type": "bin", "name": "ollama" }, { "type": "model", "mind": "local" }] }`; put the checks of an inner `all` in the outer list.
 
 ### `check.chart` {#check-chart}
 
@@ -1400,9 +1418,9 @@ A value's default looks like a secret.
 
 ### `chart.need-kind` {#chart-need-kind}
 
-A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind; a warning when `kind` repeats what the id already says.
+A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it.
+**Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
@@ -1660,7 +1678,7 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 A proof is not a check of the closed list, or a check that reads the game instead of the machine.
 
-**Réparer :** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`.
+**Réparer :** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; several that must all hold go in `all { of }`.
 
 ### `chart.alive-every` {#chart-alive-every}
 
@@ -2154,7 +2172,7 @@ A key the document, a release, an object, a todo, an `outside` entry or a text d
 
 ### `system.status` {#system-status}
 
-A value outside its closed list (a sync or health status, a reason, `repair`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.
+A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.
 
 **Réparer :** Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`).
 

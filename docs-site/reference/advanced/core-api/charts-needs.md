@@ -10,7 +10,7 @@ outline: [2,3]
 
 Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -148,10 +148,15 @@ interface Provider {
   optIn?: boolean;
   /** What the owner agrees to when it is bound, said on the consent step (an opt-in provider). */
   consent?: Text;
-  /** A browser: where its sign-in steps happen ("in your agent's browser"). */
+  /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will write to you <this>". */
+  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>". */
   phrase: Text;
+  /**
+   * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
+   * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
+   */
+  alert?: string;
 }
 ```
 
@@ -171,9 +176,9 @@ const PROVIDER_IDS: readonly string[]
 
 ### `bindsRuntime` <Badge type="info" text="const" />
 
-Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3), after its sign-ins? A mind
-the owner signs in to (Claude, ChatGPT): signing in is not enough, the runtime must then think with that account. A
-local mind is set in the runtime with the model it pulls (the engine's part `mind`); a channel has its own steps.
+Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
+think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
+machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
 
 ```ts
 const bindsRuntime = (p: Provider | undefined): boolean => …
@@ -191,6 +196,22 @@ const RUNTIME_BOUND_MINDS: readonly string[]
 
 ```ts
 const provider = (id: unknown) => …
+```
+
+### `ALERT_PROVIDERS` <Badge type="info" text="const" />
+
+The providers the guard can alert on (their `alert` word), in the table's order.
+
+```ts
+const ALERT_PROVIDERS: readonly string[]
+```
+
+### `alertProvider` <Badge type="info" text="const" />
+
+The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is.
+
+```ts
+const alertProvider = (channel: string): string => …
 ```
 
 ### `providersOf` <Badge type="info" text="const" />
@@ -235,6 +256,26 @@ const needRefOf = (v: unknown): string | undefined => …
 
 ```ts
 const isNeedRef = (v: unknown) => …
+```
+
+### `checkNeedRefs` <Badge type="info" text="function" />
+
+The needs a check names in its arguments (`model { mind: "need:mind" }`): each argument whose whole string is
+`"need:<id>"`, in order, and those of each entry of an `all` (field `of[<i>].<field>`). A `need` check names its need
+by `id` (its own form) and is not counted here.
+
+```ts
+function checkNeedRefs(k: unknown): { field: string; need: string }[]
+```
+
+### `resolveCheckNeeds` <Badge type="info" text="function" />
+
+A check with each `"need:<id>"` argument replaced by the provider id that need is bound to (`provider(id)`):
+`model { mind: "need:mind" }` bound to `local` reads `model { mind: "local" }`. Undefined when a need it names has no
+provider (unmet, or an optional need left out): the check does not apply.
+
+```ts
+function resolveCheckNeeds<K>(k: K, providerOf: (need: string) => string | undefined): K | undefined
 ```
 
 ### `mindOfModel` <Badge type="info" text="const" />
@@ -342,7 +383,9 @@ Binds every need of a chart (pure). The first rule that applies:
 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
 a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The player's own pick (`world.picked`) comes before 3 when it is a candidate.
+The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
+need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 
 ```ts
 function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding>
@@ -358,7 +401,7 @@ function bindingValues(b: Record<string, Binding>): Record<string, string>
 
 ### `bindingWords` <Badge type="info" text="function" />
 
-The words of one binding on the consent step: "will think with your Claude subscription".
+The words of one binding on the consent step: "will think with the Claude subscription".
 
 ```ts
 function bindingWords(b: Binding): Text
@@ -366,7 +409,7 @@ function bindingWords(b: Binding): Text
 
 ### `bindingLines` <Badge type="info" text="function" />
 
-One line per need for the consent step: "This chart will think with your Claude subscription · change". `words`
+One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
 false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 
 ```ts
@@ -399,7 +442,7 @@ interface SiteSignin { id: string; need: string; provider: string; site: string;
 
 ### `siteSignins` <Badge type="info" text="function" />
 
-"Sign in to mail.google.com in your agent's browser": one per site of a bound browser. The owner types their
+"Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
 password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
 read-only check of a browser session exists in this version (the step says so).
 

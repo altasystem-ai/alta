@@ -1,12 +1,12 @@
 needs:
-  Morning Brief will think with your Claude subscription · change
+  Morning Brief will think with the Claude subscription · change
   Morning Brief will use its own browser, signed in to mail.google.com and my.remarkable.com
 network:
   Needs online services to work.
-  - Claude: It thinks with your Claude subscription: what you ask goes to Claude. A paid account is needed. What leaves your machine: what you ask.
-  - mail.google.com: Your agent signs in to mail.google.com in its browser and uses it for you. An account is needed. What leaves your machine: what your agent does on the site, as you.
-  - my.remarkable.com: Your agent signs in to my.remarkable.com in its browser and uses it for you. An account is needed. What leaves your machine: what your agent does on the site, as you.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+  - mail.google.com: The agent signs in to mail.google.com in its browser and uses it for the owner. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
+  - my.remarkable.com: The agent signs in to my.remarkable.com in its browser and uses it for the owner. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
 sign-ins:
   need-claude          signin.cli
-  need-browser-site-1  by you: Sign in to mail.google.com in your agent's browser (a Chrome profile of its own, apart from yours)
-  need-browser-site-2  by you: Sign in to my.remarkable.com in your agent's browser (a Chrome profile of its own, apart from yours)
+  need-browser-site-1  by you: Sign in to mail.google.com in the agent's browser (a Chrome profile of its own, apart from the owner's)
+  need-browser-site-2  by you: Sign in to my.remarkable.com in the agent's browser (a Chrome profile of its own, apart from the owner's)

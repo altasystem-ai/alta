@@ -57,7 +57,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`condition.` · `reason.`
+`condition.`
 
 ## Fichiers
 

@@ -34,8 +34,8 @@ const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "practice"];
 const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"];
-// The minds a runtime is pointed at by `bind` after their sign-in (bindsRuntime in core/charts/needs.ts).
-const RUNTIME_BOUND_MINDS = ["claude", "codex"];
+// The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
+const RUNTIME_BOUND_MINDS = ["claude", "codex", "local"];
 
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
@@ -109,6 +109,9 @@ export const EXECUTORS = [
     args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+  // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
+  // which have an alert form (the others: its card is unsupported, never a failure).
+  { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "RT", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: ["local"] } },
   { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",

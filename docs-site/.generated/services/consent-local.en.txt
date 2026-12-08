@@ -1,10 +1,10 @@
 Morning Brief asks for: 1 agent(s): Helper. Each change shows its own card before it runs.
 
 - Morning Brief will think with a model on this machine
-- Morning Brief will write to you here, in the game
+- Morning Brief will send its messages here, in the game
 
-Risk: medium. Read why below before you agree.
-- It installs programs on your machine.
+Risk: medium. The reasons are below.
+- It installs programs on this machine.
 - An agent may reach the network where it chooses (channel.send).
 
 Works with the network off. Some extras use online services.

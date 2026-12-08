@@ -25,8 +25,9 @@ import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
-import { bind, bindingLines, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
-import { bindingIds, bindPartId, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
+import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
+import { bind, bindingLines, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
+import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 import { isGeneratedStepId } from "../quests/standard";
@@ -43,7 +44,7 @@ export const GAME_RENDERING = [
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
   { chart: "value", game: "quest step", how: "`value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
-  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with your Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to your Claude subscription\", the runtime named by its manifest title)" },
+  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with the Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to the Claude subscription\", the runtime named by its manifest title)" },
 ] as const;
 
 type T2 = { en: string; fr: string };
@@ -121,11 +122,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     if (exId === "signin.cli" && k === "token" && given.flow !== "secret") continue; // only the secret flow takes one
     const kind = paramKind(s);
     const optional = (s as { required?: boolean }).required === false;
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to your machine only, never kept)", "Colle-le ici (envoyé à ta machine seulement, jamais gardé)") } as Input);
+    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to this machine only, never kept)", "À coller ici (envoyé à cette machine seulement, jamais gardé)") } as Input);
     else if (optional) continue;
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
-      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code you received", "Le code que tu as reçu") } as Input);
+      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
     } else continue;
     args[k] = { input: k };
   }
@@ -156,8 +157,8 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
       fr.push(sv.account === "paid" ? "Il faut un compte payant." : "Il faut un compte.");
     }
     if (!installOnly && data.length) {
-      en.push(`What leaves your machine: ${data.map(d => (DATA_WORDS[d] as T2).en).join(", ")}.`);
-      fr.push(`Ce qui sort de ta machine : ${data.map(d => (DATA_WORDS[d] as T2).fr).join(", ")}.`);
+      en.push(`What leaves this machine: ${data.map(d => (DATA_WORDS[d] as T2).en).join(", ")}.`);
+      fr.push(`Ce qui sort de cette machine : ${data.map(d => (DATA_WORDS[d] as T2).fr).join(", ")}.`);
     }
     out.en.push(`- ${en.join(" ")}`);
     out.fr.push(`- ${fr.join(" ")}`);
@@ -165,7 +166,16 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
   return out;
 }
 
-const proofOf = (list: Check[] | undefined): Check | undefined => (list && list.length ? list[0] : undefined);
+/**
+ * The check of a part's step: its first proof, and each other proof that names a need (`"need:<id>"` in its arguments,
+ * resolved to the bound provider): `all { of }` when that makes more than one. A part that depends on a need says so
+ * in a proof (`model { mind: "need:mind" }`): when the provider changes, its step is to do again even if its first proof
+ * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
+ * resolves one with the release's bindings.
+ */
+function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined): Check | undefined {
+  return allOf((raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k));
+}
 
 export interface ChartQuestsOptions {
   /** The branch the quests join (default "core"). */
@@ -192,26 +202,34 @@ export interface ChartQuestsOptions {
   runtime?: string;
   /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
   sources?: ValueSources;
+  /** The machine's repair policy (`repair` in system.toml, `auto` when absent): the consent says what runs by itself. */
+  repairPolicy?: RepairPolicy;
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
+   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
+   * "change": it lists the provider it is bound to only.
+   */
+  ready?: boolean;
 }
 
 /** The title of a need step, by kind. */
 export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   mind: t("The mind it thinks with", "L'esprit avec lequel il pense"),
-  channel: t("How it writes to you", "Comment il t'écrit"),
+  channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
 };
 
-/** One provider in a need step's words: "Thinks with your Claude subscription". */
+/** One provider in a need step's words: "Thinks with the Claude subscription". */
 function providerLine(p: Provider): T2 {
   const ph = p.phrase as T2;
   const base = p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
-    : p.kind === "channel" ? t(`Writes to you ${ph.en}`, `T'écrit ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
+    : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
   const c = p.consent as T2 | undefined;
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }
@@ -224,19 +242,20 @@ export const answeredBinding = (b: Binding): boolean => (b.status === "bound" ||
  * table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
-export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
+export function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined {
   if (b.status === "unmet" || b.status === "skip" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
-  // of a step that recommends none (ui-core `releaseAnswerOf`).
-  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
+  // of a step that recommends none (ui-core `releaseAnswerOf`). A Ready release: that provider only (no "change").
+  const fixed = ready && answered && !!b.provider;
+  const ids = fixed ? [b.provider!] : b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
   const choices = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
-  const more = words && b.candidates.length > 1;
+  const more = words && !fixed && b.candidates.length > 1;
   const hint = answered && chosen
     ? t(`${providerLine(chosen).en}${more ? " · change" : ""}`, `${providerLine(chosen).fr}${more ? " · changer" : ""}`)
     : why;
@@ -314,15 +333,18 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const words = o.change !== "control";
   const bound = bindingLines(title, bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}`;
+  // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
+  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
+  const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const placed = new Set<string>();
   // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
   const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push({ ...st, selector: owner } as Step); };
   push({
     id: "consent", kind: "choice",
     title: t("What this asks for", "Ce que ça demande"),
-    hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on your machine"}. Each change shows its own card before it runs.${netEn}`,
-      `${title.fr} demande : ${fr.join(" ; ") || "rien sur ta machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
+    hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
+      `${title.fr} demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
     choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
     // The release is written at the consent (RFC 0003 §7): its record is the proof the owner agreed.
     check: { type: "chart", id: c.id },
@@ -331,7 +353,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   // 2. Charts required first.
   for (const r of c.requires?.charts ?? []) {
     if (r.optional || (installed[r.id] && satisfies(installed[r.id], r.version ?? ">=0.0.0"))) continue;
-    push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installe ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
+    push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installer ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
   }
 
   // 3. The parts in install order; right before each, the steps it waits for that are not placed yet (RFC 0003 §3):
@@ -346,8 +368,11 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
     return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
-      run: { do: p.do, args }, ...(proofOf(p.proof) ? { check: proofOf(p.proof) } : {}) } as Step;
+      run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
+  // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
+  const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
+  const checkOf = (p: ChartPart): Check | undefined => stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string) => {
@@ -373,7 +398,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
-    const st = needStep(c.id, b, words);
+    const st = needStep(c.id, b, words, o.ready === true);
     if (!st) return;
     const before = owner;
     owner = `need:${n}`;

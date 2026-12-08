@@ -6,8 +6,8 @@
 // object, the class, the policy and the machine. Then the same through the server's API and `alta repairs`, and
 // `server.mjs --guard-once` as the job runs it. No repair runs on this machine: every round's `run` is a fake.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
@@ -170,10 +170,19 @@ describe("the guard loop, under auto (the default)", () => {
     const h = join(HOME, "policy-homes", "write");
     const f = join(h, ".config/alta/system.toml");
     const read = () => readFileSync(f, "utf8");
+    mkdirSync(h, { recursive: true });
+    // No install yet (no system.toml, or only the name the server wrote): refused, nothing written, so the fresh start
+    // never takes the machine for an installed one.
+    expect(() => G.setPolicy("ask", h)).toThrow(/not installed on this machine yet/);
+    expect(existsSync(f)).toBe(false);
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, `# the name\ntarget = "m-x"\n`, { mode: 0o600 });
+    expect(() => G.setPolicy("ask", h)).toThrow(/not installed on this machine yet/);
+    expect(read()).toBe(`# the name\ntarget = "m-x"\n`);
+    writeFileSync(f, `target = "m-x"\nallow_repair = true\n`, { mode: 0o600 });
     expect(G.setPolicy("ask", h)).toEqual({ ok: true, policy: { value: "ask" } });
-    expect(read()).toBe(`repair = "ask"\n`);
+    expect(read()).toBe(`target = "m-x"\nallow_repair = true\nrepair = "ask"\n`);
     expect(statSync(f).mode & 0o777).toBe(0o600);
-    expect(statSync(join(h, ".config/alta")).mode & 0o777).toBe(0o700);
     writeFileSync(f, `# this machine\ntarget = "m-x"\nallow_repair = true\n\n[guard]\nrepair = "never"\n`, { mode: 0o600 });
     G.setPolicy("auto", h);
     expect(read()).toBe(`# this machine\ntarget = "m-x"\nallow_repair = true\nrepair = "auto"\n\n[guard]\nrepair = "never"\n`);
@@ -302,7 +311,7 @@ describe("the guard loop, under auto (the default)", () => {
 
   it("the document written outside a round (after an install or a run) says the machine's policy too", async () => {
     const { refreshSystem } = await import("../server/system/refresh.mjs" as any);
-    expect(refreshSystem(T + 90 * M)).toMatchObject({ written: true });
+    expect(await refreshSystem(T + 90 * M)).toMatchObject({ written: true });
     expect(systemDoc()).toMatchObject({ repair: "ask", at: new Date(T + 90 * M).toISOString() });
   });
 });
@@ -325,6 +334,16 @@ describe("through the server and alta repairs", () => {
     const t = await post("/api/charts/template", { id: "alta-os", values });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
+    // The machine says ask (above): nothing runs by itself, the boxes are the owner's override.
+    expect(t.body.repairPolicy).toBe("ask");
+    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["restart-ollama", "safe", false, "policy"], ["pull-embeddings", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"]]);
+    // Under auto (the default): the safe repairs run by itself and are reported; the consent step says so.
+    systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
+    const a0 = await post("/api/charts/template", { id: "alta-os", values });
+    expect(a0.body.repairPolicy).toBe("auto");
+    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["pull-embeddings", true, null], ["need-claude-again", false, "person"]]);
+    expect(a0.body.fragment.quests[0].steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
     const a = await post("/api/charts/install", { id: "alta-os", values, grants: ["restart-ollama"] });
     expect(a.status, JSON.stringify(a.body)).toBe(200);

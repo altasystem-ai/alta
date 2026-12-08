@@ -36,7 +36,7 @@ export interface ChainStep {
   done?: boolean;
   skipped?: boolean;
   optional?: boolean;
-  /** What must come first (`reason.PartFirst`, a sentence): the step stays locked. */
+  /** What must come first (`condition.reason.PartFirst`, a sentence): the step stays locked. */
   locked?: Text;
   /** The chosen answer, shown on the folded step. */
   value?: Text;

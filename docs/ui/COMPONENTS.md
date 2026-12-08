@@ -147,7 +147,7 @@ Change button), `step-head`, `step-title`, `step-value` (the chosen answer, show
 
 **Accessibility.** `<ol>`; the current step has `aria-current="step"`; each head is a button with `aria-expanded`
 when the step can be reopened; Up/Down move between heads, Enter opens. A locked step says what must come first
-(`reason.PartFirst`, `reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
+(`condition.reason.PartFirst`, `condition.reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
 action only if focus was in the chain; the live region says "Step 3 of 6 done: …".
 
 **Game.** The quest step list of the rail (replaces `stepRow` in `client/quests/steps.ts`, used by the guide and
@@ -425,7 +425,10 @@ value" quest of an installed chart.
 
 **States** (the standard's list, lower-cased on `data-state`): `unknown | unsupported | blocked | needs-input |
 planned | running | ready | drifted | repairing | failed`. `data-reason` holds the reason's id (`ResourcesShort`,
-`SigninFirst`, `CapabilityOff`, `ServiceOwned`, `JobLost`, `RepairGaveUp`, …: the closed list).
+`SigninFirst`, `CapabilityOff`, `ServiceOwned`, `JobLost`, `RepairGaveUp`, …: the closed list). Its words are the
+standard's (`content/copy/<lang>/conditions.json`: `condition.state.<State>`, `condition.reason.<Reason>`), the same in
+the game and in Company, addressing nobody; the library keeps no copy of its own (only the neutral word set's, for a
+sentence of the standard that names the world).
 
 **Events.** `alta-condition-action` `{ action: "open-repair" | "open-step" | "retry" }` when its optional button is
 used.
@@ -619,6 +622,82 @@ was typed in the page; this is a second net for what a program prints.
 
 **Accessibility.** A group labelled "Terminal"; the output is a focusable list; it is not a live region while a run
 goes (the progress says it).
+
+---
+
+## 19. System `alta-system-list` and `alta-system-drawer` (provisional)
+
+**Purpose.** What runs on this machine, for an interface that is not the game (Alta Company's "System"): every chart,
+and every agent, skill, automation, connection and proof they brought, with its two states. One list, filtered by kind
+and grouped; one drawer on the right, the same for every kind.
+
+**Reads.** `alta.system/1` ([the standard](../standards/alta-system-1.md), RFC 0004: releases with their objects,
+`outside`, `todo`), served by GET /api/system, with the catalog of GET /api/charts for what is available. The shapes
+are the core's (`core/system/document.ts`), re-exported by ui-core. The page gives a `SystemSource`:
+`systemSource({ token })` reads the two routes; `liveOrDemo(systemSource(…), systemDemo(), said)` shows the demo while
+the server has no GET /api/system yet (it answers 404) and the server as soon as it answers; any other failure stays an
+error. When the route says the machine is not read yet (404 `NoTarget` or `NoDocument`), the list shows what is
+available under a note (part `unread`), never the demo. An agent's grey line is its object's `summary`, else its chart's `agents[].summary`
+from the catalog, else nothing (a system chart's main agent has none); a chart only available lists the agents it would bring from the
+catalog's `agents: [{ id, name, summary? }]`. `systemDemo()` (in `@altasystem/ui-core/testing`) serves the demo world's
+document as it is (`content/demo/system.demo.json`, the one `alta --demo` serves) and a catalog read from the charts'
+own `chart.json`; a source says it is the demo (`mode()`), and the list says so. The view never computes a state,
+never picks a repair and never guesses which object a todo is for.
+
+**Renders.** `systemView(doc, catalog)` (`loadSystem` refuses a document `checkSystem` refuses): one item per chart (installed or only available), per object, and per thing
+outside any chart. Each object carries the document's two axes, never computed here: **sync** (`synced | out-of-sync |
+unknown`: does what is seen match what is wanted?) and **health** (`healthy | progressing | degraded | missing |
+unknown`: does it work?); an alive or ready proof has health only. Groups: **to do** (it has a todo: a chart with a
+todo of its own, an object whose todo step names it exactly, `todoObject()`: `part-<id>` the proof `part/<id>`,
+`ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`; any other todo stays with its chart),
+**installed** (a broken object without a todo of its own too: its mark and words say it), **available** (the catalog
+minus what is installed),
+and **outside any chart** with the `outside` attribute (a company's console shows it; a game leaves it out). A row: the
+mark of its health (an `alta-condition size="dot"` with the condition marks of alta.chart/0.1 §14; an outlined square
+for a chart only available, dashed outside any chart), the name, a grey line (a chart: its kind and summary; an object:
+its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
+Missing", "Not read" once when both axes are `unknown`). The words of a status and of every reason are the standard's
+(`statusWords`, `reasonWords` of `core/system/titles.ts` over `content/copy/<lang>/system.json` and `conditions.json`,
+the same as the game's and the command line's: `statusWord`, `systemReasonWords`); a reason the standard adds after
+this library says the standard's words once it has them, never its id; the runtime's `message` is never shown. A mark is `aria-hidden`: the words beside it say the state. `unknown` is shown as such, never guessed. Above the rows, when
+the document was computed (part `read`: "Read <date>"), with "demo" for the demo's and "out of date" past
+`SYSTEM_STALE_MINUTES` (15: three rounds of the guard), `data-flag="demo | stale"`: an old document is never shown as
+fresh. Then the alert channel (the document's `alert`, `alertWords` of the standard, `alertText`): nothing while it is
+`ready`; a line (part `alert`, `role="note"`, `data-status="none | unusable"`) when there is none ("No alert channel:
+…") or it cannot be used. No button: the channel is set where the alert need is.
+
+**Drawer.** Opened only by a click on a row (or `open="<key>"`). The kind (a chart: its kind and where it comes from),
+the name, its line, the two axes (a label, a mark, a word each), why (the reason in words and since
+when, the date shown with or without a reason; never the state's `message`, a technical detail), the action (its todo's step), then sections: its todos (each its title,
+then why and what it needs in words, part `row-note`: "A person must act", "It costs money", "It touches data"); a
+chart's contents (each a link that opens that object here) and its version, the revision running when it is not the
+installed one (`observedRevision`), pin and repair policy; an object's last repair (`lastRepair`, said by its kind and
+result: "Service restart: it works again") and its details: "Comes from" (a link to its chart), wanted and seen
+(present, absent, on, off or a version), an automation's last run, a proof's last read and how many repairs its chart
+declares. Every value is a word of a closed list, never an id shown raw. Outside any chart: a note, no state, no
+action. The page leaves the drawer its room while the list has `data-drawer="open"` (`--aui-system-drawer-width`).
+
+**States.** List: `loading | ready | error`; `data-drawer="open | closed"`; each `tab` part `data-tab`,
+`data-selected`; each `row` part `data-key`, `data-group`, `data-selected`; `row-word` `data-sync`, `data-health`,
+`data-available`; `read` `data-flag`. Drawer: `closed | open`, `data-kind`, `data-group`; each `axis` part `data-axis`, `data-value`.
+
+**Events.** `alta-system-open` `{ key, kind?, chart? }` (a row or a link opened an item), `alta-system-tab` `{ tab }`,
+`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install", step? }`: the page plays the step of the
+chart's install quest (a todo) or opens the install plan. Nothing runs from here, and no repair is offered: what the
+guard cannot do by itself is a todo of the document.
+
+**Props.** List: `source` (a `SystemSource`) or `view` (a `SystemView`), `refresh()`, `open(key)`, `close()`;
+attributes `tab`, `open`, `heading`, `outside`. Drawer: `view`, attribute `item`.
+
+**Parts.** List: `tabs`, `tab`, `tab-word`, `tab-count`, `panel`, `loading`, `error`, `retry`, `empty`, `read`, `unread`, `group`,
+`group-title`, `rows`, `row-item`, `row`, `mark`, `row-words`, `row-name`, `row-role`, `row-word`, `drawer`. Drawer:
+`head`, `eyebrow`, `close`, `title`, `lead`, `axes`, `axis`, `axis-label`, `axis-value`, `axis-mark`, `axis-word`,
+`condition`, `why`, `why-words`, `since`, `note`, `act`, `action`, `action-note`, `section`,
+`section-title`, `section-rows`, `section-row`, `row-mark`, `row-label`, `row-value`, `row-note`, `link`, `row-word`.
+
+**Accessibility.** Tabs with `role="tab"`, the arrows, Home and End move between them; the rows are buttons with
+`aria-expanded`; the drawer is a labelled complementary region whose heading takes the focus when it opens; Escape and
+the close button close it and the focus goes back to the row. Every state is a word, never only a mark.
 
 ---
 

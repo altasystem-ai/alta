@@ -6,7 +6,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MANIFEST, CONDITIONS } from "../packages/ui/src/manifest";
-import { en, fr, CONDITION_WORDS, AGREEMENT_STATES, PLAN_CARD_STATES, PROGRESS_STATES, PROOF_STATES } from "../packages/ui-core/src/index";
+import { CONDITION_REASONS, CONDITION_STATES } from "../core/charts/conditions";
+import { en, fr, REASONS, CONDITION_STATES as UI_STATES, CONDITION_WORDS, AGREEMENT_STATES, PLAN_CARD_STATES, PROGRESS_STATES, PROOF_STATES } from "../packages/ui-core/src/index";
 
 const ROOT = join(__dirname, "..");
 const UI = join(ROOT, "packages/ui");
@@ -53,6 +54,14 @@ describe("UI contract", () => {
     expect(states("proof-badge")).toEqual([...PROOF_STATES]);
     expect(states("condition")).toEqual([...CONDITION_WORDS]);
     expect([...CONDITIONS]).toEqual([...CONDITION_WORDS]);
+  });
+  it("the conditions are the core's: the same states, the same reasons, each reason with words", () => {
+    expect([...UI_STATES]).toEqual([...CONDITION_STATES]);
+    expect([...REASONS]).toEqual([...CONDITION_REASONS]);
+    for (const r of REASONS) {
+      expect(en[`condition.reason.${r}` as keyof typeof en], r).toBeTruthy();
+      expect(fr[`condition.reason.${r}` as keyof typeof fr], `${r} (fr)`).toBeTruthy();
+    }
   });
   it("a state a stylesheet names exists; a part it names is the component's", () => {
     const bad: string[] = [];
