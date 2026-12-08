@@ -101,6 +101,8 @@ assert "alta-system/workflows/sunrise" in manifest.read_text()
 assert (home / ".config/alta/system.toml").exists()
 assert (home / ".openclaw/workspace-reviewer/AGENTS.md").is_file()
 assert "== modules" in r.stdout
+# the modules apply refreshes the system map at once (the game reads the new module from it)
+assert "OK    modules map" in r.stdout, "the modules apply did not refresh the map"
 result = ("PASS full fresh-HOME apply of every part --with sunrise; owner selection + link + agents/modules verified\n"
           "PASS live LaunchAgents unchanged; services/API simulated, no real launchctl invoked\n")
 with (proof / "bootstrap.log").open("a") as f:
