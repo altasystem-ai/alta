@@ -1,6 +1,7 @@
 // chart { id, version? }: an Agent Chart is installed here: its release record ~/.local/state/alta/charts/<id>/
 // release.json (docs/standards/alta-chart-0.1.md §14), at a version in the range when one is given.
-// chart { id, value }: the release holds an answer to that value that passes the value's rules (a value step).
+// chart { id, value }: the release holds an answer to that value that passes the value's rules (a value step); for an
+// optional value (`required: false`) an empty answer counts: the owner left it out.
 // chart { id, need }: the release holds a binding for that need; for a chart of kind system, the owner's default of the
 // need's kind counts too (a need step, RFC 0003 §7). Read only; the result never carries a value.
 
@@ -30,7 +31,8 @@ export default async function chart(k, env, via = "") {
     if (k.value !== undefined) {
       const v = String(k.value);
       if (!KEY.test(v) || !Object.hasOwn(c.values ?? {}, v)) return { status: "unverifiable", detail: `${v} is not a value of ${id}${via}` };
-      const has = Object.hasOwn(r.values ?? {}, v) && r.values[v] !== "" && r.values[v] !== null;
+      // An optional value the owner left empty is answered too (its step kept "", or null): it was seen and left out.
+      const has = Object.hasOwn(r.values ?? {}, v) && (c.values[v]?.required === false || (r.values[v] !== "" && r.values[v] !== null));
       if (!has || V.answerProblems(c.values, v, r.values[v]).length) return { status: "fail", detail: `${id}: ${v} is not answered yet${via}` };
       return { status: "pass", detail: `${id}: ${v} is answered${via}` };
     }

@@ -18,16 +18,8 @@ Algorithm: NOAA solar position (zenith 90.833°), two refinement passes, no depe
 `SUNRISE_UNKNOWN polar day/night`.
 
 ## Owner values
-The module's chart (`chart.json`) declares one value: `node`, the OpenClaw node id of the phone. The owner sets it in
-`overlays/sunrise/values.json` of their core repo:
-
-```json
-{ "node": "<node id from: openclaw nodes list>" }
-```
-
-`sunrise.py` reads it with `alta-hook param sunrise node`, passing this clone's parent directory in
-`ALTA_TOOL_DIRS` so the Engine helper finds this `chart.json`. Check it with
-`ALTA_TOOL_DIRS=<clone parent> alta-hook check sunrise`. No value (or no `alta-hook`): the cached place only.
+None for now. The phone (`node`, the OpenClaw node id of a paired phone) is not asked at install: nothing in the
+setup pairs a phone yet (decided 2026-12-08), so the cached place is used. `SUNRISE_NODE` still names one by hand.
 
 ## Install
 It ships as the module folder `~/alta_system/alta-os/modules/sunrise/`, installed by the app. From that folder:
