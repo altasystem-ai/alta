@@ -6357,7 +6357,7 @@ def selftest():
     t("no token at all (no stdin, no env, no terminal): NEED telegram_bot_token, the stdin way named",
       rc == 1 and "NEED  telegram_bot_token" in out and "--secrets-stdin" in out and not created(), out[-500:])
     for bad, why in (("not json\n", "not JSON"), (json.dumps({"name": "GITLAB_TOKEN", "value": "glpat-SECRETVALUE"}) + "\n", "GITLAB_TOKEN"),
-                     (json.dumps({"name": "OPENAI_API_KEY", "value": "a\nb"}) + "\n", "not one line")):
+                     (json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": "a\nb"}) + "\n", "not one line")):
         rc, out = bs("plan", "--part", "agents", "--non-interactive", "--secrets-stdin", notty=True, inp=bad)
         t(f"--secrets-stdin refuses a bad line ({why}): exit 64, the value never echoed",
           rc == 64 and why in out and "SECRETVALUE" not in out, out[-300:])
