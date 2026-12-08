@@ -76,8 +76,20 @@ function list(seen: Observe | undefined, kind: ObservedKind): Entry[] | "unknown
 }
 
 /** The entry of a wanted object: by name; the one labelled for this chart first, then one present. */
+/**
+ * The engine names a core agent's job `alta:agent-<agent>:<slug>` (its automation templates); the chart that declares
+ * it says `<agent>-<slug>`. Both are that job.
+ */
+const ENGINE_JOB = /^alta:agent-([a-z][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/;
+const sameName = (kind: ObservedKind, e: Entry, local: string) => {
+  const n = nameOf(kind, e);
+  if (n === local) return true;
+  const m = kind === "automation" ? ENGINE_JOB.exec(n) : null;
+  return !!m && `${m[1]}-${m[2]}` === local;
+};
+
 function find(kind: ObservedKind, entries: Entry[], local: string, chart: string): Entry | undefined {
-  const hits = entries.filter(e => nameOf(kind, e) === local);
+  const hits = entries.filter(e => sameName(kind, e, local));
   return hits.find(e => e.owner?.chart === chart && presentOf(kind, e)) ?? hits.find(e => presentOf(kind, e)) ?? hits.find(e => e.owner?.chart === chart) ?? hits[0];
 }
 
@@ -110,6 +122,9 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   const a = e as ObservedAutomation;
   const lastRun = a.lastRun ? { lastRun: { at: a.lastRun.at, ok: a.lastRun.ok } } : {};
   if (a.state !== "on" && a.state !== "off") return notObserved(true, { ...onOff, ...lastRun });
+  // A job the engine made (alta:agent-<agent>:<slug>) is on or off as the engine and the owner left it: no part of the
+  // chart turns it, so its state is not compared.
+  if (nameOf(w.kind, e) !== w.local) return { sync: { status: "synced" }, seen: a.state, ...lastRun, read: true };
   if (a.state !== onOff.wanted) return { sync: { status: "out-of-sync", reason: "ObjectModified" }, ...onOff, seen: a.state, ...lastRun, read: true };
   return { sync: { status: "synced" }, ...onOff, seen: a.state, ...lastRun, read: true };
 }
