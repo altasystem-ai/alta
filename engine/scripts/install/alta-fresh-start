@@ -440,9 +440,42 @@ def has_install(inv):
     return bool(inv["services"] or inv["folders"] or inv["postgres"]["databases"])
 
 
+# The top-level keys of system.toml the game server writes, install or not (server/lib/target.mjs SERVER_KEYS).
+SERVER_KEY_RE = re.compile(r"^\s*(target|world)\s*=")
+
+
+def keep_machine_keys(folder):
+    """After F4: the game server's own keys of the system.toml now in the backup (`target`, the machine's name, and
+    `world`, where the guard finds the game) are written back alone, so the machine keeps its name and its guard while
+    the new install writes its config around them (alta-bootstrap O4). Top-level lines only; nothing when there are
+    none or a system.toml is already back."""
+    src = os.path.join(folder, "home", ".config", "alta", "system.toml")
+    dst = os.path.join(HOME, ".config", "alta", "system.toml")
+    try:
+        text = open(src, encoding="utf-8").read()
+    except OSError:
+        return
+    keep = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("["):
+            break
+        if SERVER_KEY_RE.match(line):
+            keep.append(line.strip() + "\n")
+    if not keep or os.path.lexists(dst):
+        return
+    os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("# ~/.config/alta/system.toml: machine config. No secrets. Top-level keys before any [table].\n"
+                "# Kept by the fresh start: the game server's own keys (target: this machine's name; world: the game).\n"
+                + "".join(keep))
+    R.line("OK", "F4", "kept this machine's name and its game in %s" % tilde(dst))
+
+
 def install_config():
-    """~/.config/alta/system.toml is a sign of an install when it sets more than `target`, the machine's name the game
-    server writes with no install (server/lib/target.mjs onlyTarget, kept equal)."""
+    """~/.config/alta/system.toml is a sign of an install when it sets more than the game server's own keys, `target`
+    (the machine's name) and `world` (the folder of the game the guard runs), which it writes with no install
+    (server/lib/target.mjs onlyTarget, kept equal)."""
     p = os.path.join(HOME, ".config", "alta", "system.toml")
     if not os.path.exists(p):
         return False
@@ -450,7 +483,7 @@ def install_config():
         text = open(p, encoding="utf-8").read()
     except OSError:
         return True
-    return not all(re.match(r"^\s*(#.*)?$", l) or re.match(r"^\s*target\s*=", l) for l in text.splitlines())
+    return not all(re.match(r"^\s*(#.*)?$", l) or SERVER_KEY_RE.match(l) for l in text.splitlines())
 
 
 def active_install():
@@ -910,6 +943,7 @@ def cmd_apply(name=None):
             R.line("OK", "F1", "backup folder %s" % tilde(folder))
         if not take_aside(m, folder):
             return answer("apply", "fail", backup=tilde(folder), found=public_inv(inv), kept=list(KEPT))
+        keep_machine_keys(folder)
         m["status"], m["done"] = "done", iso()
         save(folder, m)
         write_marker(folder)
