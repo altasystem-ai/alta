@@ -261,3 +261,13 @@ describe("the server's document against the fake runtimes", () => {
     expect(obj("hello", "agent/hello")).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing" });
   });
 });
+
+describe("a core agent's job, named by the engine", () => {
+  it("alta:agent-<agent>:<slug> is the chart's <agent>-<slug>; its on or off is the engine's, not compared", () => {
+    const seen = { agents: [], skills: [], automations: [{ key: "alta:agent-guardian:night-plan", agent: "guardian", state: "on" as const }] };
+    const owner = { chart: "core-agents", revision: 1 };
+    expect(compareObject({ kind: "automation", local: "guardian-night-plan", on: false }, seen as any, owner)).toEqual({ sync: { status: "synced" }, read: true });
+    // No `seen` without its `wanted`: the document's check refuses a synced object whose two differ (system.diff).
+    expect(compareObject({ kind: "automation", local: "reviewer-daily", on: false }, seen as any, owner)).toMatchObject({ missing: true });
+  });
+});

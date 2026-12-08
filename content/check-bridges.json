@@ -10,7 +10,6 @@
   "quests": {
     "core.get": "alta-installed",
     "core.install": "alta-installed",
-    "core.launch": "alta-installed",
-    "core.team": "core-agents-present"
+    "core.launch": "alta-installed"
   }
 }

@@ -24,7 +24,7 @@
 // Values are never secrets (a chart cannot declare one); a release never holds one. Nothing here runs a program.
 
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 import { answersPath, archiveSlot, carriesFor, CHART_ID, installedChart, release, releaseBindings, releasePath, sources, STATE, world } from "./charts.mjs";
@@ -53,6 +53,8 @@ const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
 /** The files of a chart folder: path → bytes (links left out), sorted. */
 function tree(dir) {
   const out = [];
+  let top = dir;
+  try { top = realpathSync(dir); } catch {}
   const walk = d => {
     for (const name of readdirSync(d).sort()) {
       const p = join(d, name), rel = relative(dir, p).split(sep).join("/");
@@ -60,7 +62,14 @@ function tree(dir) {
       const st = lstatSync(p);
       if (st.isDirectory()) walk(p);
       else if (st.isFile()) out.push({ path: rel, bytes: readFileSync(p), mode: st.mode & 0o755 });
-      else if (st.isSymbolicLink()) out.push({ path: rel, bytes: null });
+      else if (st.isSymbolicLink()) {
+        // A link to a file of the same chart folder is that file (as `alta lint` reads it, and the copy holds it as a
+        // plain file); a link that leaves the folder is never followed.
+        let to = null;
+        try { to = realpathSync(p); } catch {}
+        if (to && to.startsWith(top + sep) && statSync(to).isFile()) out.push({ path: rel, bytes: readFileSync(to), mode: statSync(to).mode & 0o755 });
+        else out.push({ path: rel, bytes: null });
+      }
     }
   };
   walk(dir);
