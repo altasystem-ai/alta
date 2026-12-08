@@ -1,8 +1,11 @@
 // Every sentence of the library, in English, by flat and stable key (docs/ui/DESIGN.md §6.2). Neutral words only
 // (tests/purity.test.ts reads this file). Variables are written {name}. French twin: ./fr.ts, same keys (checked by
-// its type and by tests/ui-strings.test.ts). The condition and reason words move to content/copy with the chart work.
+// its type and by tests/ui-strings.test.ts). The words of a condition's state and reason are the standard's
+// (content/copy/<lang>/conditions.json, `condition.state.<State>`, `condition.reason.<Reason>`), never written twice here.
+import conditions from "../../../../content/copy/en/conditions.json";
 
 export const en = {
+  ...conditions,
   // shared
   "ui.details": "Details",
   "ui.close": "Close",
@@ -110,51 +113,11 @@ export const en = {
   "proof.late": "Still looking. It can take a minute.",
   "proof.recheck": "Check again",
 
-  // conditions (alta.chart/0.1 §14)
-  "condition.unknown": "Unknown",
-  "condition.unsupported": "Not supported",
-  "condition.blocked": "Blocked",
-  "condition.needs-input": "Needs an answer",
-  "condition.planned": "Planned",
-  "condition.running": "Running",
-  "condition.ready": "Ready",
-  "condition.drifted": "Needs a repair",
-  "condition.repairing": "Repairing",
-  "condition.failed": "Failed",
+  // conditions (alta.chart/0.1 §14): the states and reasons are the standard's, above
   "condition.since": "since {time}",
   "condition.action.open-repair": "See the repair",
   "condition.action.open-step": "Open the step",
   "condition.action.retry": "Try again",
-
-  // reasons (alta.chart/0.1 §14)
-  "reason.OsNotListed": "This system is not supported.",
-  "reason.ArchNotListed": "This processor is not supported.",
-  "reason.HostedNo": "Not available in a hosted world.",
-  "reason.NeedsMissing": "This machine lacks something it needs.",
-  "reason.ResourcesShort": "This machine is too small for it.",
-  "reason.RequiresMissing": "Another chart must be installed first.",
-  "reason.PartFirst": "Finish the step before.",
-  "reason.SigninFirst": "Sign in first.",
-  "reason.CapabilityOff": "The server was started without this permission.",
-  "reason.ServiceOwned": "Another install looks after this service.",
-  "reason.ValueMissing": "A value is missing.",
-  "reason.SigninMissing": "A sign-in is missing.",
-  "reason.AnswerMissing": "An answer is missing.",
-  "reason.Busy": "Another action is running.",
-  "reason.JobLost": "The app restarted while it ran.",
-  "reason.ProofFails": "Its check does not pass any more.",
-  "reason.RepairGaveUp": "The repair did not work. It needs you.",
-  "reason.RepairFlapping": "It keeps breaking after each repair.",
-  "reason.RepairsPaused": "Repairs are paused.",
-  "reason.ApplyFailed": "The install stopped with an error.",
-  "reason.JobFailed": "The work in the background failed.",
-  "reason.EngineSilent": "The install engine did not answer.",
-  "reason.Draft": "This is a draft.",
-  "reason.NeedUnmet": "No mind or channel available here fits what it needs.",
-  "reason.RuntimeMissing": "No runtime that can run it is installed here.",
-  "reason.RuntimeLacks": "The runtime cannot do something it needs.",
-  "reason.RuntimeDegraded": "Installed without a part the runtime cannot carry.",
-  "reason.Unreadable": "Its check has not been readable for more than a day.",
 
   // secret field
   "secret.label": "Secret",

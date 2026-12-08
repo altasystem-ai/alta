@@ -57,7 +57,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`condition.` · `reason.`
+`condition.`
 
 ## Files
 

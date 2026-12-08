@@ -25,6 +25,7 @@ import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
 import { riskLines, riskOf } from "./risk";
+import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
 import { bind, bindingLines, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
@@ -201,6 +202,8 @@ export interface ChartQuestsOptions {
   runtime?: string;
   /** What a value's `from` reads (the engine's answers, the owner profile): such a value is answered at the consent. */
   sources?: ValueSources;
+  /** The machine's repair policy (`repair` in system.toml, `auto` when absent): the consent says what runs by itself. */
+  repairPolicy?: RepairPolicy;
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
@@ -330,7 +333,10 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const words = o.change !== "control";
   const bound = bindingLines(title, bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}`;
+  // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
+  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
+  const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const placed = new Set<string>();
   // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
   const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push({ ...st, selector: owner } as Step); };

@@ -35,6 +35,12 @@
     margin: 0; padding: var(--aui-space-3) var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-line-strong);
     font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
   }
+  /* The alert channel, when it is not ready: a line above the list, its edge saying none (info) or unusable (warn). */
+  :where([data-aui="system-list"]) :where([data-part="alert"]) {
+    margin: 0; padding: var(--aui-space-2) var(--aui-space-4); border-inline-start: 3px solid var(--aui-color-info);
+    font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
+  }
+  :where([data-aui="system-list"]) :where([data-part="alert"][data-status="unusable"]) { border-inline-start-color: var(--aui-color-warn); }
 
   /* Groups and rows. */
   :where([data-aui="system-list"]) :where([data-part="group-title"]) {

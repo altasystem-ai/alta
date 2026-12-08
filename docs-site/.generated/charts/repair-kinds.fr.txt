@@ -1,11 +1,11 @@
-| Type | Lance | Peut être autorisée d'avance | Lancements par jour, au plus |
-| --- | --- | --- | --- |
-| `service.restart` | [`service.restart`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
-| `model.pull` | [`model.pull`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
-| `runtime.recover` | [`runtime.recover`](/fr/reference/standards/executors) | oui, par la personne, une case par réparation | 6 |
-| `signin.refresh` | [`signin.refresh`](/fr/reference/standards/executors) | pas encore : toujours demandée | 6 |
-| `channel.reconnect` | [`channel.reconnect`](/fr/reference/standards/executors) | pas encore : toujours demandée | 6 |
-| `automation.rerun` | [`automation.run`](/fr/reference/standards/executors) | jamais : toujours demandée | 1 |
-| `part.reapply` | `part` | jamais : toujours demandée | 6 |
-| `signin.again` | `signin` | jamais : toujours demandée | 6 |
-| `channel.pair` | [`channel.pair-approve`](/fr/reference/standards/executors) | jamais : toujours demandée | 6 |
+| Type | Lance | Classe | Avec auto (par défaut) | Avec ask : peut être autorisée d'avance | Lancements par jour, au plus |
+| --- | --- | --- | --- | --- | --- |
+| `service.restart` | [`service.restart`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
+| `model.pull` | [`model.pull`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
+| `runtime.recover` | [`runtime.recover`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
+| `signin.refresh` | [`signin.refresh`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
+| `channel.reconnect` | [`channel.reconnect`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
+| `automation.rerun` | [`automation.run`](/fr/reference/standards/executors) | `money` | toujours demandée | jamais : toujours demandée | 1 |
+| `part.reapply` | `part` | `person` | toujours demandée | jamais : toujours demandée | 6 |
+| `signin.again` | `signin` | `person` | toujours demandée | jamais : toujours demandée | 6 |
+| `channel.pair` | [`channel.pair-approve`](/fr/reference/standards/executors) | `person` | toujours demandée | jamais : toujours demandée | 6 |

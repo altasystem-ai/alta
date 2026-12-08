@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, proofPolicy, repairClass, stopReason, REPAIR_CLASSES, REPAIR_KINDS,
+  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, proofPolicy, repairClass, repairLines, repairPlan, stopReason, REPAIR_CLASSES, REPAIR_KINDS,
   REPAIR_POLICIES, REPAIR_RULES, type GrantsFile, type Incident, type RepairHistory, type RepairKind, type RepairState,
 } from "../core/charts/repairs";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
@@ -259,5 +259,73 @@ describe("grants", () => {
     expect(emptyGrants()).toEqual({ schema: "alta.grants/0.1", paused: false, grants: [] });
     expect(chart.repairs!.every(r => r.suggest === true)).toBe(true);
     expect(decideRepair(incident(), chart, emptyGrants(), none, state(), T0)).toMatchObject({ do: "ask" });
+  });
+});
+
+describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it is shown\"): repairPlan, repairLines", () => {
+  const brief = {
+    id: "brief",
+    parts: [{ id: "schedule", repair: "ask" as const }, { id: "memory" }],
+    proofs: { alive: [
+      { id: "ollama-up", repair: ["restart-ollama", "rerun"], part: "memory" },
+      { id: "tuned", repair: ["pull"], part: "schedule" },
+    ] },
+    repairs: [
+      { id: "restart-ollama", kind: "service.restart" as const, args: { id: "ollama" }, title: { en: "Restart Ollama", fr: "Relancer Ollama" } },
+      { id: "rerun", kind: "automation.rerun" as const, args: { key: "morning" } },
+      { id: "pull", kind: "model.pull" as const, args: { model: "qwen3" } },
+      { id: "again", kind: "signin.again" as const, args: { signin: "claude" } },
+    ],
+  };
+  it("auto (the default): a safe repair runs by itself; money, a person and a part that says ask are asked, with why", () => {
+    expect(repairPlan(brief, "auto").map(r => [r.id, r.class, r.alone, r.asked ?? null])).toEqual([
+      ["restart-ollama", "safe", true, null],
+      ["rerun", "money", false, "money"],
+      ["pull", "safe", false, "part"],
+      ["again", "person", false, "person"],
+    ]);
+  });
+  it("ask: nothing runs by itself; a standing grant stays the owner's override", () => {
+    expect(repairPlan(brief, "ask").every(r => !r.alone && r.asked)).toBe(true);
+    expect(repairPlan(brief, "ask")[0].asked).toBe("policy");
+  });
+  it("a safe repair no alive proof names never runs: it is not said to run by itself", () => {
+    const c = { ...brief, proofs: { alive: [] } };
+    expect(repairPlan(c, "auto")[0]).toMatchObject({ id: "restart-ollama", alone: false, asked: "no-proof" });
+  });
+  it("the consent block, in English and French: what runs by itself and is reported, then what is always asked", () => {
+    const l = repairLines(repairPlan(brief, "auto"));
+    expect(l.en).toEqual([
+      "Fixed without asking, and reported:",
+      "- Restart Ollama",
+      "Always asked:",
+      "- Run morning again: it may cost money.",
+      "- Download qwen3 again: its part is always asked.",
+      "- Sign in to Claude again: a person must act.",
+    ]);
+    expect(l.fr).toEqual([
+      "Réparé sans demander, et signalé :",
+      "- Relancer Ollama",
+      "Toujours demandé :",
+      "- Refaire tourner morning : ça peut coûter de l'argent.",
+      "- Retélécharger qwen3 : sa partie demande toujours.",
+      "- Se reconnecter à Claude : quelqu'un doit agir.",
+    ]);
+  });
+  it("under ask the block says the machine asks before every repair; no repair, no block", () => {
+    expect(repairLines(repairPlan(brief, "ask")).en[0]).toBe("Asked before it runs (this machine asks before every repair):");
+    expect(repairLines(repairPlan(brief, "ask")).fr[0]).toBe("Demandé avant de tourner (cette machine demande avant chaque réparation) :");
+    expect(repairLines(repairPlan({ id: "x" }, "auto"))).toEqual({ en: [], fr: [] });
+  });
+  it("the block addresses nobody, in both languages, for every kind and every reason", async () => {
+    const { addressWords } = await import("../core/charts/chart");
+    const every = { id: "all", repairs: REPAIR_KINDS.map((k, i) => ({ id: `r${i}`, kind: k.kind, args: { id: "x", model: "m", tool: "t", channel: "c", key: "k", part: "p", signin: "s" } })), proofs: { alive: [] } };
+    for (const policy of REPAIR_POLICIES) {
+      const l = repairLines(repairPlan(every as never, policy));
+      for (const x of [...l.en, ...l.fr, ...repairLines(repairPlan(brief, policy)).en, ...repairLines(repairPlan(brief, policy)).fr]) expect(addressWords({ en: x, fr: x }), x).toEqual({ en: [], fr: [] });
+    }
+  });
+  it("alta-os: its two repairs run by itself under auto", () => {
+    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["pull-embeddings", true]]);
   });
 });

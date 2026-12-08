@@ -42,9 +42,9 @@ export {
   SYSTEM_REASONS, SYSTEM_TABS, TODO_NEEDS, checkSystem, itemOf, liveOrDemo, loadSystem, localId, SYSTEM_STALE_MINUTES, isStale, todoObject, systemSource, systemSourceOver,
   systemView, tabCounts, tabGroups, tabItems,
 } from "./flows/system";
-export { statusWord, syncReasonWords } from "./flows/system-words";
+export { alertText, statusWord, systemReasonWords } from "./flows/system-words";
 export type {
-  CatalogChart, Compared, HealthStatus, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
+  CatalogChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
   SystemGroup, SystemGroupView, SystemItem, SystemObject, SystemReason, SystemRelease, SystemSource, SystemTab, SystemView, Todo,
 } from "./flows/system";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).

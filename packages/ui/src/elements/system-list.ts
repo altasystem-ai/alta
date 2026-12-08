@@ -10,7 +10,7 @@
 //   tab="agent"                     the tab shown (default "chart"); open="<item key>" the drawer's item
 //   outside                         also list what runs outside any chart
 import {
-  HEALTH_MARK, SYSTEM_TABS, hasKey, isStale, itemOf, loadSystem, statusWord, tabCounts, tabGroups, textOf,
+  HEALTH_MARK, SYSTEM_TABS, alertText, hasKey, isStale, itemOf, loadSystem, statusWord, tabCounts, tabGroups, textOf,
   type HealthStatus, type StringKey, type SyncStatus, type SystemItem, type SystemSource, type SystemTab, type SystemView,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -178,7 +178,15 @@ export class AltaSystemList extends AltaElement {
       const time = isNaN(+d) ? view.at : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
       this.text(read, [this.t("system.read", { time }), flag && this.t(`system.read.${flag}` as StringKey)].filter(Boolean).join(" · "));
     }
-    this.kids(panel, [read, unread, ...content]);
+    // Where the guard tells the owner outside the game: nothing to say while it is ready; a line above the list when
+    // there is no channel or it cannot be used (the standard's words; the channel is set elsewhere, so no button).
+    let alert: HTMLElement | null = null;
+    if (view?.alert && view.alert.status !== "ready" && this.state === "ready") {
+      alert = this.node("alert", "p", "alert", { role: "note" });
+      this.data("status", view.alert.status, alert);
+      this.text(alert, alertText(view.alert, lang));
+    }
+    this.kids(panel, [read, unread, alert, ...content]);
 
     let drawer: DrawerLike | null = null;
     if (view) {

@@ -59,8 +59,8 @@ describe("UI contract", () => {
     expect([...UI_STATES]).toEqual([...CONDITION_STATES]);
     expect([...REASONS]).toEqual([...CONDITION_REASONS]);
     for (const r of REASONS) {
-      expect(en[`reason.${r}` as keyof typeof en], r).toBeTruthy();
-      expect(fr[`reason.${r}` as keyof typeof fr], `${r} (fr)`).toBeTruthy();
+      expect(en[`condition.reason.${r}` as keyof typeof en], r).toBeTruthy();
+      expect(fr[`condition.reason.${r}` as keyof typeof fr], `${r} (fr)`).toBeTruthy();
     }
   });
   it("a state a stylesheet names exists; a part it names is the component's", () => {

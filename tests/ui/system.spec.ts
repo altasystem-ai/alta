@@ -187,6 +187,40 @@ test("without a server: the error and its retry; a bare machine: only what is av
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveCount(0);
 });
 
+test("the alert channel: a line above the list when there is none or it cannot be used, nothing when ready, no button", async ({ page }) => {
+  await open(page);
+  const alert = page.locator('alta-system-list [data-part="alert"]');
+  await expect(alert).toHaveAttribute("data-status", "none");
+  await expect(alert).toHaveAttribute("role", "note");
+  await expect(alert).toHaveText(/^No alert channel: /);
+  await expect(alert.locator("button")).toHaveCount(0);
+  const set = (a: unknown) => page.evaluate(a => {
+    const el = document.querySelector("alta-system-list") as HTMLElement & { view: object };
+    el.view = { ...structuredClone(el.view), alert: a };
+  }, a);
+  await set({ status: "unusable" });
+  await expect(alert).toHaveAttribute("data-status", "unusable");
+  await expect(alert).toHaveText(/^The alert channel cannot be used: /);
+  await set({ status: "ready", provider: "telegram" });
+  await expect(alert).toHaveCount(0);
+  await open(page, "&lang=fr");
+  await expect(alert).toHaveText(/^Pas de canal d'alerte : /);
+});
+
+test("Unreadable: its words and since when, never the runtime's message; a reason newer than the library: never raw", async ({ page }) => {
+  await open(page, "&tab=automation");
+  const plan = K("core-agents", "automation", "guardian-night-plan");
+  await change(page, plan, { health: "unknown", reason: "Unreadable", message: "state file unreadable", since: "2026-12-08T09:00:00Z" });
+  await row(page, plan).click();
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its check has not been readable for more than a day.");
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText("state file unreadable");
+  await change(page, plan, { reason: "SomethingNew" });
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveCount(0);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText(/SomethingNew|reason\./);
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
+});
+
 // The document the server writes once the runtime is observed (tests/fixtures/system/observed.json, checked against the
 // server by tests/ui-system-observed.test.ts): each state of the sync axis, said in the standard's words.
 const observed = async (page: Page, q: string, open: string) => {
