@@ -457,7 +457,7 @@
       "fr": "Tes messages vocaux sont transcrits ici, sur ta machine : rien ne part. Le mode Talk te répond à voix haute."
      },
      "requires": [
-      "core.hear"
+      "core.wake"
      ],
      "reward": {
       "xp": 100,

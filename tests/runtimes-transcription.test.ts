@@ -155,9 +155,8 @@ describe("the voice quest and the content", () => {
   const quests = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
   const voice = quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.voice");
   const hear = quests.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.hear");
-  it("transcription is the chart local-transcription, installed by core.hear (from); core.voice comes after it and runs nothing of it", () => {
+  it("transcription is the chart local-transcription, installed by core.hear (from); core.voice (Talk mode) runs nothing of it", () => {
     expect(hear.from).toEqual({ chart: "local-transcription", parts: ["model", "connect"], ready: true });
-    expect(voice.requires).toContain("core.hear");
     expect(voice.steps.some((s: any) => s.run?.do === "transcription.connect")).toBe(false);
   });
   it("the mind part of the install has no voice phase any more (the module does it)", async () => {

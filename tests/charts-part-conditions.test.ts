@@ -80,6 +80,18 @@ describe("the parts' conditions, written by the run engine", () => {
     expect(rel()).toMatchObject({ chart: "night-desk", revision: 1, bindings: { mind: "claude" } });
   });
 
+  it("the server's own proof reads the system map: a module proof passes once the map shows it running", async () => {
+    const tag = { ...C.partTag(QUEST, step("part-agent")), check: { type: "module", id: "local-transcription" } };
+    const map = join(HOME, ".local/share/galaxy/system-map.json");
+    mkdirSync(join(map, ".."), { recursive: true });
+    writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }));
+    await C.partEnded(tag, { state: "ok" });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Failed", reason: "ProofFails" });
+    writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [{ module: "local-transcription", state: "running" }] }));
+    await C.partEnded(tag, { state: "ok" });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Ready" });
+  });
+
   it("the apply fails: Failed / ApplyFailed; a run again: Running then Ready", async () => {
     const tag = C.partTag(QUEST, step("part-schedule"));
     C.partStarted(tag);

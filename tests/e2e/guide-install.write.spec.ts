@@ -54,7 +54,7 @@ const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/
 const field = (s: Locator, id: string) => s.locator(`[data-part="values"] [data-part="field"]:has([id$="-${id}"])`);
 
 /** The fake engine's switches, read at each call (tests/fakes/bin/alta-step): slower lines, a part that fails. */
-const engineSwitch = (o: { lineMs?: number; fail?: string } | null) => {
+const engineSwitch = (o: { lineMs?: number; fail?: string; map?: string } | null) => {
   const f = join(HOME, ".fake-alta-step.json");
   if (o) writeFileSync(f, JSON.stringify(o)); else rmSync(f, { force: true });
 };
@@ -253,32 +253,36 @@ async function jDoIt(page: Page, id: string, fill?: (s: Locator) => Promise<void
   await expect.poll(() => stepState(page, id), { message: `${id} proves itself`, timeout: 40_000 }).toBe("done");
 }
 
-test("the voice quests: core.hear installs the chart local-transcription, then core.voice: the settings to open, the player's own yes proves itself", async ({ page, request }) => {
+test("the voice quests: core.hear installs the chart local-transcription (consent, the model), core.voice: the settings to open, the player's own yes proves itself", async ({ page, request }) => {
   test.setTimeout(150_000);
   // The machine of the first test, before its voice: no audio models set in OpenClaw yet, no voice model.
   rmSync(join(HOME, ".fake-openclaw-config.json"), { force: true });
   const model = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
   rmSync(model, { force: true });
   writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify([])); // the microphone not allowed yet
-  // The system map of this machine (the map part ran): the module's proof reads it.
+  // The system map of this machine, as the map part leaves it; the fake modules part adds its module to it.
   const map = join(HOME, ".local/share/galaxy/system-map.json");
-  if (!existsSync(map)) { mkdirSync(join(HOME, ".local/share/galaxy"), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
-  const sw = join(HOME, ".fake-alta-step.json");
-  writeFileSync(sw, JSON.stringify({ ...(existsSync(sw) ? JSON.parse(readFileSync(sw, "utf8")) : {}), map }));
+  mkdirSync(join(HOME, ".local/share/galaxy"), { recursive: true });
+  writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n");
+  engineSwitch({ map });
   const errors = await journal(page, request, "core.hear");
-  // The chart's consent first (its release is written), then its parts: the voice model, then transcription on.
+  // The chart's consent first (its release is written), then its first part: the voice model.
   await expect(now(page, "consent")).toBeVisible({ timeout: 20_000 });
   await now(page, "consent").locator('[data-part="action"]').click();
   await expect.poll(() => stepState(page, "consent"), { timeout: 20_000 }).toBe("done");
-  await jDoIt(page, "part-model");
+  const s = now(page, "part-model");
+  await expect(s).toBeVisible({ timeout: 20_000 });
+  await expect(s.locator("alta-plan-card").first()).toHaveAttribute("data-state", "planned", { timeout: 15_000 });
+  await s.locator('alta-agreement [data-part="action"]').first().click();
+  // The engine's modules part ran for this module and fetched the model; the part's proof (the module running on the
+  // system map) is read by the server once the run ends: the release's condition says Ready. (This test server shows
+  // the demo world, whose map the step reads: the step itself stays to prove there.)
+  const cond = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/local-transcription/release.json"), "utf8")).conditions?.["part-model"]?.state; } catch { return undefined; } };
+  await expect.poll(cond, { message: "the part's proof passes", timeout: 40_000 }).toBe("Ready");
   expect(existsSync(model)).toBe(true);
-  await jDoIt(page, "part-connect");
-  await shot(page, "voice-transcription-card");
-  await expect.poll(() => stepState(page, "ready-1"), { message: "transcription proves itself", timeout: 40_000 }).toBe("done");
   const calls = readCalls();
   expect(calls.some(c => c.bin === "alta-step" && c.argv.join(" ").includes("modules apply") && c.argv.join(" ").includes("local-transcription"))).toBe(true);
-  expect(calls.some(c => c.bin === "openclaw" && c.argv.slice(0, 3).join(" ") === "config set tools.media.models")).toBe(true);
-  expect(await page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === "core.hear")?.status)).toBe("done");
+  await shot(page, "voice-transcription-card");
   await openInRail(page, "core.voice");
   // Only the player can say yes in macOS's window: the game opens Talk mode in one click (macOS then asks for the
   // microphone and speech recognition), then looks.
