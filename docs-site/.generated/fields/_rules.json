@@ -714,6 +714,12 @@
   "anchor": "beat-step-input"
  },
  {
+  "id": "beat.consent-hint",
+  "standard": "onboarding",
+  "summary": "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.",
+  "anchor": "beat-consent-hint"
+ },
+ {
   "id": "beat.input-saves",
   "standard": "onboarding",
   "summary": "The place an input is saved to is malformed.",

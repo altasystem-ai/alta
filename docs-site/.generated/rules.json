@@ -476,6 +476,10 @@
   "summary": "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text."
  },
  {
+  "id": "beat.consent-hint",
+  "summary": "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for."
+ },
+ {
   "id": "beat.input-saves",
   "summary": "The place an input is saved to is malformed."
  },
