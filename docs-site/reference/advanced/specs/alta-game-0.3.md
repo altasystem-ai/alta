@@ -166,7 +166,13 @@ sets `fromBlocked: { reason, detail }` on the quest it serves (`reason`: `OsNotL
 `NeedsMissing`, `ResourcesShort`, `NeedUnmet`, or `Unknown` for a chart it does not have); it is never written in a
 file and the schemas do not list it. A chart that
 a `from` quest names is installed by those quests: the game adds no generated install quest
-(`<branch>.<chart>.install`) for it.
+(`<branch>.<chart>.install`) for it. Its `consent` writes the chart's release record (revision 1, `POST /api/charts/consent`), so
+the chart is one of the `releases` of the machine's document ([alta-system-1](alta-system-1)) and the objects it
+wants are its own, not `outside`. A chart with no part of its own, whose objects a part of another chart creates (the
+core agents, `agents/chart.json`, made by the part `agents` of `alta-os`), is installed the same way: its quest names
+`ready` (and its needs), the consent records it, its ready proofs show the objects are there. The game's own:
+`core.wake` and `core.settle` render `alta-os`, `core.team` renders `core-agents`, `core.hear` renders
+`local-transcription`.
 
 A generated `choice` step that carries a server check (`consent` with `chart { id }`, `need-<id>` with
 `chart { id, need }`, a choice `value-<id>` with `chart { id, value }`) is done when that check passes, not when an

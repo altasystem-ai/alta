@@ -3,6 +3,8 @@
 // chain and the choices of the harness show the real quest's words and the chart's generated steps.
 import branches from "../../../content/branches.json";
 import altaOs from "../../../engine/chart.json";
+import coreAgents from "../../../agents/chart.json";
+import localTranscription from "../../../modules/local-transcription/chart.json";
 import { renderFrom } from "../../../core/charts/quests";
 import type { Chart } from "../../../core/charts/chart";
 import type { Host } from "../../../core/platform/platform";
@@ -31,11 +33,13 @@ export const WAKE = served("core.wake");
 
 /** What the harness's fake server keeps of the release of alta-os: the consent, the values, the needs picked. */
 export interface FakeRelease { values?: Record<string, string>; picked?: Record<string, string>; connected?: string[] }
-/** The whole game as a server serves it for a host: each quest with `from` rendered from alta-os and this release. */
+/** The whole game as a server serves it for a host: each quest with `from` rendered from its chart (alta-os and this release, the core agents, local transcription). */
 export function servedGame(host: Host, r: FakeRelease = {}): Game {
-  return expandFrom(branches as unknown as Game, id => (id === "alta-os" ? {
-    chart: altaOs as unknown as Chart,
-    options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(r.values ? { values: r.values } : {}), world: { picked: r.picked ?? {}, connected: r.connected ?? [] } },
+  const world = { picked: r.picked ?? {}, connected: r.connected ?? [] };
+  const charts: Record<string, Chart> = { "alta-os": altaOs as unknown as Chart, "core-agents": coreAgents as unknown as Chart, "local-transcription": localTranscription as unknown as Chart };
+  return expandFrom(branches as unknown as Game, id => (charts[id] ? {
+    chart: charts[id],
+    options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(id === "alta-os" && r.values ? { values: r.values } : {}), world },
   } : undefined));
 }
 export const MIND = WAKE.steps.find(s => s.id === "need-mind")!.choices!;

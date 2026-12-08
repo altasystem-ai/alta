@@ -371,6 +371,71 @@
    ],
    "quests": [
     {
+     "id": "hear",
+     "act": 1,
+     "giver": "daemon",
+     "main": true,
+     "title": {
+      "en": "Let me understand you",
+      "fr": "Laisse-moi te comprendre"
+     },
+     "summary": {
+      "en": "A speech model on this machine turns your voice into text.",
+      "fr": "Un modèle de parole sur cette machine transforme ta voix en texte."
+     },
+     "quote": {
+      "en": "“Before I listen, I need ears of my own. Here, not elsewhere.”",
+      "fr": "« Avant de t'écouter, il me faut mes propres oreilles. Ici, pas ailleurs. »"
+     },
+     "why": {
+      "en": "Voice notes are transcribed here, on your machine: nothing leaves it.",
+      "fr": "Tes messages vocaux sont transcrits ici, sur ta machine : rien ne part."
+     },
+     "requires": [
+      "core.wake"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "ask": {
+      "en": "Help me set up local transcription.",
+      "fr": "Aide-moi à installer la transcription locale."
+     },
+     "uid": "core.hear",
+     "support": {
+      "platforms": [
+       {
+        "os": "macos"
+       }
+      ],
+      "needs": [
+       "audio"
+      ]
+     },
+     "from": {
+      "chart": "local-transcription",
+      "parts": [
+       "model",
+       "connect"
+      ],
+      "ready": true
+     },
+     "steps": [
+      {
+       "id": "part-model",
+       "title": {
+        "en": "The speech model",
+        "fr": "Le modèle de parole"
+       },
+       "hint": {
+        "en": "About 550 MB, on this machine: nothing leaves it",
+        "fr": "Environ 550 Mo, sur cette machine : rien ne part"
+       }
+      }
+     ]
+    },
+    {
      "id": "voice",
      "act": 1,
      "giver": "daemon",
@@ -405,29 +470,6 @@
       "fr": "Aide-moi à essayer le mode Talk."
      },
      "steps": [
-      {
-       "id": "local-transcription-ready",
-       "kind": "action",
-       "title": {
-        "en": "Local transcription ready",
-        "fr": "Transcription locale prête"
-       },
-       "hint": {
-        "en": "A speech model on this machine (about 550 MB): nothing leaves it",
-        "fr": "Un modèle de parole sur cette machine (environ 550 Mo) : rien ne part"
-       },
-       "check": {
-        "type": "transcription",
-        "local": true
-       },
-       "ask": null,
-       "run": {
-        "do": "transcription.connect",
-        "args": {
-         "provider": "local"
-        }
-       }
-      },
       {
        "id": "open-talk-mode",
        "kind": "manual",
@@ -2568,7 +2610,7 @@
       "fr": "Chacun a un rôle. Tu les retrouveras dans les quêtes qu'ils te confient."
      },
      "requires": [
-      "core.wake"
+      "core.settle"
      ],
      "reward": {
       "xp": 100,
@@ -2640,7 +2682,15 @@
        }
       }
      ],
-     "uid": "core.team"
+     "uid": "core.team",
+     "from": {
+      "chart": "core-agents",
+      "needs": [
+       "mind",
+       "channel"
+      ],
+      "ready": true
+     }
     },
     {
      "id": "voice-forge",

@@ -87,8 +87,8 @@ describe("beatShown: the steps of a from quest a guide shows", () => {
   });
   it("selector is the game's: a file that writes it is refused (step.selector)", () => {
     const g = json("content/branches.json");
-    g.branches[0].quests[0].steps[0].selector = "part:base";
-    const q = g.branches[0].quests[0];
+    const q = g.branches.flatMap((b: { quests: unknown[] }) => b.quests).find((x: { uid: string }) => x.uid === "core.voice");
+    q.steps[0].selector = "part:base";
     expect(checkGame(g)).toContain(`${q.uid}/${q.steps[0].id}: selector is only on a step generated from a chart; remove it (a guide's only names the step or a selector)`);
   });
   it("a selector on a quest without from shows nothing; beatShows and beatDone read the expansion", () => {
