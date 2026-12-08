@@ -142,7 +142,8 @@ const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "
 
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds, has a `proof` list
- * and whose install is done, on the default period. Writes `st.parts`; a part no longer there is forgotten.
+ * and whose install is done (its condition, written when its step ran, is no longer under way: a part never applied
+ * has none and is not read), on the default period. Writes `st.parts`; a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
@@ -150,7 +151,10 @@ async function readParts(st, now, read) {
     if (!chart) continue;
     for (const p of B.withMainPart(chart)) {
       if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
-      if (UNDER_WAY.includes(record.conditions?.[`part-${p.id}`]?.state)) continue;
+      // Only a part whose install step ran and is done: one never applied (a guide that leaves it out, or a part not
+      // reached yet while the install goes on) has no condition and nothing to drift from.
+      const cond = record.conditions?.[`part-${p.id}`]?.state;
+      if (!cond || UNDER_WAY.includes(cond)) continue;
       const key = `${record.chart}/${p.id}`;
       const old = st.parts?.[key];
       if (old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }

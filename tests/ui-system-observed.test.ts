@@ -51,7 +51,7 @@ function install() {
   writeFileSync(join(folder, "skills/summarize/SKILL.md"), "---\nname: Summarize notes\ndescription: Summarizes.\n---\n# Summarize\n");
   const d = join(HOME, ".local/state/alta/charts/morning-brief");
   mkdirSync(d, { recursive: true });
-  writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "morning-brief", version: "1.2.0", revision: 3, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, render: {}, bindings: { mind: "claude" }, pinned: true, pinReason: "keep" }));
+  writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "morning-brief", version: "1.2.0", revision: 3, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: { "part-bind-need-mind": { state: "Ready", since: "2026-12-01T08:00:00Z" } }, folder, render: {}, bindings: { mind: "claude" }, pinned: true, pinReason: "keep" }));
 }
 
 // The fake readings: the automation ran, the Claude sign-in fails.
