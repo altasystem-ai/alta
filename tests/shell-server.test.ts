@@ -33,7 +33,10 @@ const base = (h: string, extra: Record<string, string> = {}) => ({
   WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
 });
 
-describe("the server started by the Mac app", () => {
+// A test here may wait for the server to start (forkServer: up to 10 s for world-ready, a fresh node process that
+// loads the whole server, slower on a busy CI runner) and then for its first probe (up to 5 s): the default 5 s test
+// timeout is smaller than those waits, so a slow start failed the test while the server was still on time.
+describe("the server started by the Mac app", { timeout: 20_000 }, () => {
   it("--port 0: the system picks a port, announced over IPC with the token; Host is checked against that port", async () => {
     const h = home();
     const s = await forkServer(["--port", "0", "--demo", "--packaged"], base(h));
@@ -129,6 +132,22 @@ describe("ensureAltaOs", () => {
     expect(ensureAltaOs({ root: r, dir }).state).toBe("theirs");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("theirs");
     expect(existsSync(join(dir, MARKER))).toBe(false);
+  });
+  it("copies a link the app carries as the file it points to, over an older copy that holds a plain file there", () => {
+    // agents/automations/*.md are links in the repository (../guardian/automation/…). A copy of them as links would
+    // point into the app, and Node's cpSync cannot lay a link over the plain file an older copy holds (EEXIST).
+    const r = root(), dir = join(home(), "alta-os");
+    mkdirSync(join(r, "agents", "automation"));
+    writeFileSync(join(r, "agents", "automation", "plan.md"), "the plan");
+    mkdirSync(join(r, "agents", "automations"));
+    symlinkSync("../automation/plan.md", join(r, "agents", "automations", "guardian-plan.md"));
+    mkdirSync(join(dir, "agents", "automations"), { recursive: true });
+    writeFileSync(join(dir, "agents", "automations", "guardian-plan.md"), "an older plan");
+    writeFileSync(join(dir, MARKER), JSON.stringify({ from: "alta-world", app: "0.1.0", files: "older" }));
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    const copied = join(dir, "agents", "automations", "guardian-plan.md");
+    expect(statSync(copied).isFile()).toBe(true);
+    expect(readFileSync(copied, "utf8")).toBe("the plan");
   });
   it("ALTA_OS_DIR (absolute) names the folder", () => {
     expect(altaOsDir({ ALTA_OS_DIR: "/x/y" }, "/h")).toBe("/x/y");

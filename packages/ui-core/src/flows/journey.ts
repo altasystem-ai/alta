@@ -87,6 +87,12 @@ export interface JourneyView {
   complete: boolean;
   /** Beats of the guide whose quest the server does not serve. */
   missing: string[];
+  /**
+   * A need a beat does not show (alta-onboarding 0.3, Selectors): its step still to answer, the quest open for the
+   * guide, the provider the chart's rules give with no pick (its recommended choice). The store sends each as the
+   * need's answer (POST /api/charts/answer) once the chart's release exists.
+   */
+  binds: { chart: string; need: string; provider: string }[];
 }
 
 const doneStatus = (s: string) => s === "done" || s === "declared";
@@ -172,6 +178,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   };
   const steps: JourneyStep[] = [];
   const missing: string[] = [];
+  const binds: JourneyView["binds"] = [];
   for (const b of (onb?.beats ?? []) as Beat[]) {
     if (b.kind !== "quest" || !b.quest) continue;
     const v = ev.views.find(x => x.quest.uid === b.quest);
@@ -182,7 +189,18 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     // 0.3: the steps `only` names, its selectors expanded against the quest's generated steps (RFC 0003 §6).
     const shown = beatShown(b, v.quest);
     for (const s of v.quest.steps) {
-      if (shown && !shown.has(s.id)) continue;
+      if (shown && !shown.has(s.id)) {
+        // A need the beat does not show keeps the binding the chart's rules give with no pick: its recommended
+        // choice (rule 5: the candidate already connected; rule 6: the recommended one), sent for it.
+        const sv = off || lock ? undefined : v.steps.find(x => x.step.id === s.id);
+        const r = releaseOf(s as QuestStepLike);
+        if (sv && !doneStatus(sv.status) && r && "need" in r) {
+          const choices = (s.choices ?? []) as { id: string; recommended?: boolean }[];
+          const pick = choices.find(c => c.recommended) ?? choices[0];
+          if (pick && !binds.some(x => x.chart === r.chart && x.need === r.need)) binds.push({ chart: r.chart, need: r.need, provider: pick.id });
+        }
+        continue;
+      }
       const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
       // 0.3: the guide's own words for the step, its choices and its fields, in place of the quest's.
       const own = b.steps?.[s.id];
@@ -210,7 +228,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   const counted = steps.filter(s => s.state !== "skipped" && !s.optional);
   const done = counted.filter(s => s.state === "done").length;
   const complete = !steps.some(s => (s.state === "todo" || s.state === "current" || s.state === "locked") && !s.optional);
-  return { steps, current, done, total: counted.length, complete, missing };
+  return { steps, current, done, total: counted.length, complete, missing, binds };
 }
 
 /**
@@ -329,7 +347,10 @@ export type JourneyE =
   | { type: "loaded"; game: GameAnswer; save: SaveAnswer }
   | { type: "failed"; code: string }
   | { type: "answer"; key: string; value: string };
-export type JourneyX = { type: "load"; fresh: boolean } | { type: "store"; key: string; value: string };
+export type JourneyX =
+  | { type: "load"; fresh: boolean }
+  | { type: "store"; key: string; value: string }
+  | { type: "bind"; binds: JourneyView["binds"] };
 
 const settle = (s: JourneyS): JourneyS => {
   if (!s.game) return s;
@@ -345,7 +366,11 @@ export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding:
   reduce(s, e) {
     switch (e.type) {
       case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
-      case "loaded": return { s: settle(patch(s, { game: e.game, save: e.save })) };
+      case "loaded": {
+        const next = settle(patch(s, { game: e.game, save: e.save }));
+        // A need the guide does not show: its recommended answer is sent, then the journey is read again.
+        return { s: next, fx: next.view?.binds.length ? [{ type: "bind", binds: next.view.binds }] : [] };
+      }
       case "failed": return { s: patch(s, { state: "error", error: e.code }) };
       case "answer": {
         if (!e.key.startsWith("answers.")) return { s };
@@ -370,11 +395,19 @@ export interface JourneyStoreOptions {
  * again; `refresh` with `fresh: true` asks the server to run every check again.
  */
 export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, JourneyE> {
+  // Each hidden need is answered once by this store: a refusal (no release yet, 409) is not sent again in a loop.
+  const sent = new Set<string>();
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
       Promise.all([o.client.game(fx.fresh) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
         .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+    } else if (fx.type === "bind") {
+      const todo = fx.binds.filter(b => !sent.has(`${b.chart}/${b.need}`));
+      for (const b of todo) sent.add(`${b.chart}/${b.need}`);
+      if (!todo.length) return;
+      Promise.allSettled(todo.map(b => o.client.chartAnswer({ id: b.chart, need: b.need, provider: b.provider })))
+        .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else {
       saveAnswers(o.client, { [fx.key]: fx.value }).then(() => ctx.send({ type: "refresh" }), fail);
     }

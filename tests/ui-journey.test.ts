@@ -167,6 +167,7 @@ function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
     if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "agent.render-main", card: {}, saves: { "wake.name": "Ada" } } };
     if (path === "/api/runs/run") return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     if (path.startsWith("/api/runs/")) return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
+    if (path === "/api/charts/answer") return { status: 200, json: { ok: true, chart: body.id, revision: 1, ...body } };
     return { status: 404, json: { error: "not found" } };
   };
   return { client: clientOver(transport), calls, state };
@@ -251,6 +252,23 @@ describe("the journey store", () => {
     store.send({ type: "refresh", fresh: true });
     const undone = await settled(store, x => x.view?.steps.find(y => y.step === "part-base")?.state !== "done");
     expect(undone.already).toEqual([]);
+    store.stop();
+  });
+  it("a need the guide does not show gets the chart's recommended answer once its quest is open, sent once", async () => {
+    // examples/journey/onboarding.json shows part:memory, value:slug and part:agents of core.settle, not need:channel.
+    const closed = journey(GUIDE, answer(), {});
+    expect(closed.binds).toEqual([]);   // core.settle is locked until core.wake is over: no release to answer yet
+    const open = journey(GUIDE, answer(WAKE_DONE), {});
+    expect(open.steps.map(x => x.step)).not.toContain("need-channel");
+    expect(open.binds).toEqual([{ chart: OS, need: "channel", provider: "world" }]);
+    const s = fakeServer(answer(WAKE_DONE));
+    const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
+    await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
+    const sent = s.calls.filter(c => c.path === "/api/charts/answer");
+    expect(sent).toEqual([{ method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "world" } }]);
+    store.send({ type: "refresh" });
+    await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);
+    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(1);
     store.stop();
   });
   it("an error is a state, and refresh tries again", async () => {

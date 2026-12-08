@@ -57,8 +57,11 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
 - When `only` shows a generated step of a quest that carries `consent`, `consent` is shown too, listed or not: a guide
   never skips what the chart asks for.
 - A need step the guide does not show keeps the binding the chart's rules give with no pick (the recommended candidate
-  when nothing is connected). A value step it does not show keeps its `from` or its `default`; a required value with
-  neither cannot be left out.
+  when nothing is connected). Answered with no question (rules 0, 3, 4 of `bind`), the release already holds it. Else
+  (rules 5 and 6) the interface that shows the guide sends the step's `recommended` choice as its answer
+  (POST /api/charts/answer, as a shown step would), once, when the beat's quest is open (not locked: the chart's
+  release exists); `journey()` lists these answers (`binds`) and its store sends them. A value step it does not show
+  keeps its `from` or its `default`; a required value with neither cannot be left out.
 - A key of `steps` is a step id `only` names, or a generated step id one of its selectors can show on some machine:
   `steps.signin-need-codex.title` is valid next to `need:mind` even where the mind is bound to Claude.
 - `steps.need-<id>.choices.<provider id>` rewords one provider; the ids are the providers of the need's kind inside its
