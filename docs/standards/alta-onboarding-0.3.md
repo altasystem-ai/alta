@@ -26,7 +26,7 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
   is done or declared.
 - An interface that is not the game, with no film and no map, writes its own guide over the same quests and leaves
   out the steps it has no use for (example: `examples/journey/onboarding.json`, which plays the setup steps of
-  `core.wake`, `core.settle` and `core.voice` without the film). `journey()` of `@altasystem/ui-core` reads it.
+  `core.wake`, `core.settle` and `core.hear` without the film). `journey()` of `@altasystem/ui-core` reads it.
 
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "machine", "mind", "name"] }
@@ -100,7 +100,7 @@ still to do in each quest it waits for (`after`). The guide's path decides which
   shows the guide stands for it (the game's own install and first launch, for an app that is already open);
 - the act's or quest's `level` always holds (`after` is then empty: the step says it opens later).
 
-In `examples/journey/onboarding.json`, `core.settle` and `core.voice` require `core.wake`: their steps are locked
+In `examples/journey/onboarding.json`, `core.settle` and `core.hear` require `core.wake`: their steps are locked
 until the guide's `wake` steps are done. `core.wake` requires `core.launch`, which this guide does not play: it is
 open from the start.
 

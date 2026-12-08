@@ -12,6 +12,9 @@ are involved, and a decision for each row:
 
 Nothing here changes what the engine installs today. The engine still installs the team with
 `alta-step agents apply` (the `agents` part of the chart `alta-os`), which runs `alta-bootstrap` agent steps 1 to 8.
+The chart is installed in the protocol's sense by the game's quest `core.team` (`from: { chart: "core-agents", needs,
+ready }`): its consent writes the release record, so the machine's document lists the chart and its four agents are
+its own, not `outside`; its ready proofs show the agents the part `agents` of `alta-os` made.
 
 ## Summary
 
