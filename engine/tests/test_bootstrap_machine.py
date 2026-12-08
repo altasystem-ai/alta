@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The machine-library steps of the parts (lib/alta_machine.py), against fakes.
 Usage: python3 tests/test_bootstrap_machine.py [ENGINE]
-Also run by `alta-bootstrap selftest` (section 10).
+Run by engine/tests/run.sh (also with --quick).
 
 These are the install steps that used to live in install.sh (its steps 6 to 14): the cases install/tests/flow.sh,
 telegram-handoff.sh, embeddings-key.sh, gbrain-gateway.sh, answers.sh (consumers) and onboarding.sh (rhythm, workflow

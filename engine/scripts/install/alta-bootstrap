@@ -25,9 +25,11 @@ Modes
   apply     run the steps whose diff is not empty, in order, stop at the first FAIL; snapshot the Gateway config and
             the exec approvals to ~/.local/share/archive/<date>/bootstrap/ (mode 600) before the first write
   check     plan, exit 1 on any diff (drift check; read-only, the posture probe is read from its last record)
-  selftest  plan / apply / check of the parts against a temporary HOME with fake glab and openclaw (no network, no
-            live write), ending with the fresh-HOME apply of every part --with sunrise of
-            tests/test_bootstrap_full_workflow.py and the machine-library steps against fakes (tests/test_bootstrap_machine.py)
+  selftest [--section core|full]   plan / apply / check of the parts against a temporary HOME with fake glab and
+            openclaw (no network, no live write; core, sections 1-8), then the fresh-HOME apply of every part --with
+            sunrise of tests/test_bootstrap_full_workflow.py (full, section 9); no --section runs both. The
+            machine-library steps (tests/test_bootstrap_machine.py) and the Linux platform (tests/test_platform_linux.py)
+            are tests of their own in engine/tests/run.sh
   automation-update KEY   apply the template alta:<module>:<slug> (alta:agent-<id>:<slug> for a core agent's) to its
             live job with `automations edit` (same id, enabled state kept); owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
@@ -4820,7 +4822,7 @@ def main(argv):
         elif a in ("-h", "--help"):
             print(__doc__)
             return 0
-        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--part"):
+        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--part", "--section"):
             opts[a[2:]] = next(it, None)
         elif a == "--steps":
             opts["steps"] = [x.strip().upper() for x in (next(it, "") or "").split(",") if x.strip()]
@@ -4845,7 +4847,13 @@ def main(argv):
             print(f"unknown argument: {a}", file=sys.stderr)
             return 64
     if opts["mode"] == "selftest":
-        return selftest()
+        if opts.get("section") not in (None, *SELFTEST_SECTIONS):
+            print(f"alta-bootstrap: selftest --section takes one of {', '.join(SELFTEST_SECTIONS)}", file=sys.stderr)
+            return 64
+        return selftest(opts.get("section"))
+    if "section" in opts:
+        print("alta-bootstrap: --section is a selftest option", file=sys.stderr)
+        return 64
     why = part_usage(opts)
     if why:
         print(f"alta-bootstrap: {why}", file=sys.stderr)
@@ -6004,8 +6012,62 @@ def plist_lint(path):
         return False
 
 
-def selftest():
-    """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write."""
+SELFTEST_SECTIONS = ("core", "full")   # core: sections 1-8 (the parts against fakes), full: section 9 (fresh-HOME apply)
+
+
+def _selftest_tally():
+    """(t, passed, failed): t(name, cond, detail) prints OK or FAIL and counts it."""
+    passed, failed = [0], []
+
+    def t(name, cond, detail=""):
+        if cond:
+            passed[0] += 1
+            print(f"OK {name}")
+        else:
+            failed.append(name)
+            print(f"FAIL {name} {detail}")
+    return t, passed, failed
+
+
+def _selftest_lap(clock, label):
+    """Print how long the section before `label` took (`  time <section>: <s> s`), then start the clock for `label`."""
+    now = time.monotonic()
+    if clock:
+        print(f"  time {clock[-1][0]}: {now - clock[-1][1]:.1f} s", flush=True)
+    clock.append((label, now))
+
+
+def _selftest_full_workflow(tmp, t):
+    """Section 9 of the selftest (alta-bootstrap selftest --section full)."""
+    # 9. full fresh-HOME apply --with sunrise (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
+    # gate runner proves the card-level bootstrap. The real workflows checkout of the Engine seed pin is reached only
+    # through a --shared clone inside tmp, detached at the pin: no write to it, its HEAD may move on without breaking this.
+    full_test = os.path.join(ENGINE, "tests", "test_bootstrap_full_workflow.py")
+    wf_tmp, full_proof = MODULES_ROOT, os.path.join(tmp, "full-proof")
+    genv = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    genv["GIT_CEILING_DIRECTORIES"] = tmp
+    ok_wf = alta_owner.has_modules(wf_tmp)
+    t("full bootstrap: in-repo modules/ present", os.path.isfile(full_test) and ok_wf, short(wf_tmp))
+    if ok_wf and os.path.isfile(full_test):
+        try:
+            fr = subprocess.run([sys.executable, full_test, ENGINE, wf_tmp, full_proof], env=genv, cwd=tmp,
+                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900)
+            fout, frc = fr.stdout + fr.stderr, fr.returncode
+        except subprocess.TimeoutExpired as e:
+            fout, frc = f"timeout: {e}", -1
+        t("full bootstrap: fresh-HOME apply of every part --with sunrise rc=0, selection + link + agents/modules verified",
+          frc == 0 and "FULL_BOOTSTRAP_RC=0" in fout
+          and "PASS full fresh-HOME apply of every part --with sunrise" in fout, fout[-1500:])
+        t("full bootstrap: live LaunchAgents unchanged, services/API simulated",
+          frc == 0 and "PASS live LaunchAgents unchanged" in fout, fout[-300:])
+        summ = [l for l in fout.splitlines() if l.startswith("== summary")]
+        if summ:
+            print("  full bootstrap " + summ[-1])
+
+
+def selftest(section=None):
+    """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write.
+    section: None runs everything, "core" sections 1-8, "full" section 9 alone (see SELFTEST_SECTIONS)."""
     if tomllib is None:   # same refusal as run_main: every bs() child would fail on 3.9 and crash the asserts
         print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
         return 2
@@ -6013,17 +6075,27 @@ def selftest():
         # Every fake here is a Mac's (launchctl, LaunchAgent plists in ~/Library, brew services, the Ollama stand-in that
         # reads the fake launchd state): on any host the selftest and each run it starts go through lib/alta_platform.py's
         # macOS implementation against them, never the host's own service manager (a Linux runner has no user bus). The
-        # Linux implementation has its own fakes: tests/test_platform_linux.py (section 11) and the Linux cases of
-        # tests/test_bootstrap_machine.py (section 10), both run below on the real host platform.
+        # Linux implementation has its own fakes: tests/test_platform_linux.py and the Linux cases of
+        # tests/test_bootstrap_machine.py, both run by engine/tests/run.sh on the real host platform.
         os.environ["ALTA_PLATFORM_OS"] = "macos"
         sys.stdout.flush()
         sys.stderr.flush()
-        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "selftest"])
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "selftest"]
+                 + (["--section", section] if section else []))
     for v in list(os.environ):   # a git hook exports GIT_DIR & co.: never let them point git at the caller's repo
         if v.startswith("GIT_"):
             del os.environ[v]
     tmp = os.path.realpath(tempfile.mkdtemp(prefix="alta-bootstrap-selftest-"))
     os.environ["GIT_CEILING_DIRECTORIES"] = tmp
+    if section == "full":   # section 9 alone: none of the fakes below, it brings its own
+        t, passed, failed = _selftest_tally()
+        clock = []
+        _selftest_lap(clock, "9 full bootstrap")
+        _selftest_full_workflow(tmp, t)
+        _selftest_lap(clock, "end")
+        shutil.rmtree(tmp, ignore_errors=True)
+        print(f"{'OK' if not failed else 'FAIL'} alta-bootstrap selftest --section full: {passed[0]} passed, {len(failed)} failed")
+        return 0 if not failed else 1
     home = os.path.join(tmp, "home")
     bindir = os.path.join(tmp, "shims")
     gitbase = os.path.join(tmp, "git")
@@ -6123,15 +6195,8 @@ def selftest():
     env["ALTA_TELEGRAM_API"] = f"http://127.0.0.1:{srv.server_address[1]}"
     outputs = []
     me = os.path.realpath(__file__)
-    passed, failed = [0], []
-
-    def t(name, cond, detail=""):
-        if cond:
-            passed[0] += 1
-            print(f"OK {name}")
-        else:
-            failed.append(name)
-            print(f"FAIL {name} {detail}")
+    t, passed, failed = _selftest_tally()
+    clock = []
 
     def bs1(script, args, e, notty=False, timeout=300, inp=None):
         if "ALTA_OLLAMA_URL" not in e:   # never this Mac's Ollama: the stub, with this run's fake state and HOME
@@ -6223,6 +6288,7 @@ def selftest():
     def st():
         return json.load(open(state))
 
+    _selftest_lap(clock, '1')
     # 1. plan on an empty machine: diffs, nothing written
     rc, out = bs("plan", "--slug", "testowner", "--non-interactive")
     t("plan exit 0 on a fresh machine", rc == 0, out[-400:])
@@ -6275,6 +6341,7 @@ def selftest():
     rc, out = bs("plan", "--slug", "Bad_Slug", "--non-interactive")
     t("bad slug refused", rc == 1 and "must match" in out)
 
+    _selftest_lap(clock, '1b')
     # 1b. one apply at a time (known issues R1-R3): a held lock refuses apply; plan (read-only) still runs
     import fcntl
     lockp = os.path.join(home, ".local", "state", "alta", "bootstrap", "lock")
@@ -6294,6 +6361,7 @@ def selftest():
     fcntl.flock(lf, fcntl.LOCK_UN)
     lf.close()
 
+    _selftest_lap(clock, '2')
     # 2. apply on gitlab.com: the group cannot be created by API -> fallback link, stop (non-interactive)
     rc, out = bs("apply", "--slug", "testowner", "--yes", "--non-interactive")
     t("apply stops at O2 with the web UI link (gitlab.com API cannot create top-level groups)",
@@ -6313,6 +6381,7 @@ def selftest():
     t("G1: no Gateway gbrain entry is written (owner step, no token handled)",
       not (st()["config"].get("mcp") or {}).get("servers") and "never mints or reads a token" in out, out[:900])
 
+    _selftest_lap(clock, '3')
     # 3. owner created the group in the UI; the bot is not admin yet -> owner values recorded, O8 stops, no topic
     s = st()
     s["groups"]["testowner-os"] = {"id": 42, "visibility": "private"}
@@ -6357,6 +6426,7 @@ def selftest():
         rc, out = bs("plan", "--part", "agents", "--non-interactive", "--secrets-stdin", notty=True, inp=bad)
         t(f"--secrets-stdin refuses a bad line ({why}): exit 64, the value never echoed",
           rc == 64 and why in out and "SECRETVALUE" not in out, out[-300:])
+    _selftest_lap(clock, '4')
     # 4. bot is admin -> O8 creates the five topics; a topic id already bound elsewhere is never rebound
     tg["admin"] = True
     rc, out = bs("apply", "--yes", "--non-interactive")
@@ -6505,6 +6575,7 @@ def selftest():
     t("check: system phase OK after apply (skills dir, shared serve installed and loaded)",
       re.search(r"^  OK    S1 skills dir", out, re.M) and re.search(r"^  OK    S3 gbrain serve +\S+ installed and loaded", out, re.M)
       and len([c for c in launchd()["calls"] if c[0] == "bootstrap" and c[-1].endswith(GBRAIN_MCP + ".plist")]) == 1, out[:900])
+    _selftest_lap(clock, '4b')
     # 4b. automation templates (card 0db1d253): module pass M3, declarationKey identity, boards M2, check, automation-update
     DK, RK = "alta:task-board:dispatcher", "alta:agent-reviewer:weekly"
     s = st()
@@ -6644,6 +6715,7 @@ def selftest():
     rc, out = bs("automation-update", "alta:agent-guardian:night-plan")   # core-agent key: alta:agent-<id>:<slug>
     t("automation-update on a core agent's template (alta:agent-guardian:night-plan)", rc == 0
       and "Guardian" in (job("alta:agent-guardian:night-plan") or {}).get("payload", {}).get("message", ""), out[-400:])
+    _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten
     s = st()
     s["config"]["agents"]["entries"]["architect"]["tools"]["allow"].append("read")
@@ -6653,6 +6725,7 @@ def selftest():
     t("drift in a live entry is reported and not overwritten", rc == 1 and "live entry differs" in out
       and "read" in st()["config"]["agents"]["entries"]["architect"]["tools"]["allow"], out[-400:])
     t("approvals for an id without agent entry FAIL (old id inherited)", "oldid" in out and "no agent entry" in out)
+    _selftest_lap(clock, '5b')
     # 5b. step 1 render with owner fillers (plan 2026-11-28 core-agent overlays and hooks §4.6)
     _fl = os.path.join(_core, "agents", "operator")
     _hk = os.path.join(_fl, "hooks.json")
@@ -6753,6 +6826,7 @@ def selftest():
         t("template_ref: no commit to describe -> system.toml engine_version is the fallback",
           re.search(r"guardian 1 render +record", out), out[-300:])
     open(_cfgp, "w").write(_cfg_txt)
+    _selftest_lap(clock, '5c')
     # 5c. list_jobs (item 5) against the fake Gateway: snapshot moved mid-paging, a bad nextOffset, a short total
     state_l = os.path.join(tmp, "state-list.json")
     saved = {k: os.environ.get(k) for k in ("ALTA_BOOTSTRAP_OPENCLAW", "BOOTSTRAP_FAKE_STATE")}
@@ -6778,6 +6852,7 @@ def selftest():
     finally:
         for k, v in saved.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    _selftest_lap(clock, '6')
     # 6. Telegram skipped: topic steps SKIP, not FAIL; no token, no API call
     home2, gitbase2, state2 = os.path.join(tmp, "home2"), os.path.join(tmp, "git2"), os.path.join(tmp, "state2.json")
     for d in (os.path.join(home2, ".local", "bin"), gitbase2):
@@ -6800,6 +6875,7 @@ def selftest():
       'telegram = "skip"' in open(os.path.join(home2, ".config", "alta", "system.toml")).read() and len(tg["calls"]) == calls_before)
     rc, out = bs("check", extra=skip_env, drop=("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("skip: check exits 0 (SKIP is not drift)", rc == 0, out[-500:])
+    _selftest_lap(clock, '6a')
     # 6a. no channel (the game's agents step, --channel none) on a machine where an older install recorded a group:
     # no topic, no token asked, the group kept for the channel quest; then that quest (--channel telegram) lifts the skip
     toml2 = os.path.join(home2, ".config", "alta", "system.toml")
@@ -6817,6 +6893,7 @@ def selftest():
                  drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("channel quest: --channel telegram lifts the earlier skip and plans the topics (the token is asked at apply)",
       "lift the earlier skip" in out and re.search(r"^  DIFF  O8 operator", out, re.M), out[-900:])
+    _selftest_lap(clock, "6a'")
     # 6a'. the channel quest at apply: no group typed, the group and the owner found from the hello (getUpdates);
     # a missing setting is named with its fix; the token kept in the keychain, never asked again
     quest_env = dict(skip_env, ALTA_TG_FIND_WAIT="1")
@@ -6846,6 +6923,7 @@ def selftest():
       and oc2.get("groupAllowFrom") == ["42"] and oc2["groups"]["-1001112223334"]["requireMention"] is False
       and TG_TEST_TOKEN not in out,
       f"rc={rc} oc={oc2}\n" + "\n".join(l for l in out.splitlines() if re.search(r"O7|O8|5 topic|FAIL", l)) + "\n" + text2)
+    _selftest_lap(clock, '6b')
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")
     os.makedirs(os.path.join(home3, ".local", "bin"))
@@ -6861,6 +6939,7 @@ def selftest():
       and not any(c[0] == "bootstrap" for c in launchd(state3)["calls"])
       and json.load(open(state3))["config"]["mcp"]["servers"]["gbrain"] == stdio, out[-600:])
 
+    _selftest_lap(clock, "6b'")
     # 6b'. G1 tool side: a brain not on Postgres (pglite, or no effective_engine) -> apply stops at S3 with a NEED line
     for eng in ("pglite", ""):
         h = os.path.join(tmp, "home-engine-" + (eng or "missing"))
@@ -6882,6 +6961,7 @@ def selftest():
     t("G1: plan on pglite shows the NEED line and proposes no S3 install",
       re.search(r"^  NEED  gbrain_postgres", out, re.M) and not re.search(r"^  DIFF  S3 gbrain serve +install", out, re.M), out[-600:])
 
+    _selftest_lap(clock, "6b''")
     # 6b''. S3 native store (decision gbrain-store = homebrew-postgres, card a041b54c): Homebrew postgresql@18 + pgvector,
     # database gbrain, brain on 127.0.0.1:5432/gbrain; no Docker anywhere in the default run
     nodrop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
@@ -7324,6 +7404,7 @@ def selftest():
               and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in p["calls"])
               and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)), out[-900:])
 
+    _selftest_lap(clock, "6b'' 5432 old major")
     # 5432 held by an old major that brew services does not report (Postgres.app, a manual pg_ctl): FAIL, never vector
     h, s = s3_home("pg17-hidden", pg=dict(m4, service_hidden=True, installed=["pgvector", "postgresql@17", "postgresql@18"]),
                    brain=False)
@@ -7594,6 +7675,7 @@ def selftest():
     t("S3 and add-on: no secret in any output (DB password raw or URL-encoded, key-script output, compose config)",
       not leaks, str(leaks[:3]))
 
+    _selftest_lap(clock, '6c')
     # 6c. fresh Mac: no git identity, no decision cache (the Engine ships none), owner group already created
     home4, gitbase4, state4 = os.path.join(tmp, "home4"), os.path.join(tmp, "git4"), os.path.join(tmp, "state4.json")
     nobin = os.path.join(tmp, "shims-fresh")   # PATH without the fake decision-cache.py
@@ -7629,6 +7711,7 @@ def selftest():
       and out.count("(system.toml default_model; no decision cache entry)") == len(CORE_AGENTS), out[-900:])
     rc, out = bs("check", extra=fresh_env, drop=fresh_drop)
     t("fresh Mac: check exits 0 after the one apply (re-run is a no-op)", rc == 0, out[-600:])
+    _selftest_lap(clock, '6d')
     # 6d. reserved slug: refused without confirmation, accepted for the company install (env), kind recorded
     rc, out = bs("plan", "--slug", "alta", "--group", "alta-system-os", "--non-interactive", extra=fresh_env | {"HOME": home2},
                  drop=fresh_drop)
@@ -7640,6 +7723,7 @@ def selftest():
     t("reserved slug accepted with ALTA_BOOTSTRAP_COMPANY=1", re.search(r"^  OK    O1 owner +slug alta, group alta-system-os", out, re.M),
       out[-600:])
 
+    _selftest_lap(clock, '6e')
     # 6e. chat onboarding (OpenClaw.app agent): no terminal, stdin closed, --answers, --json, --channel none
     home6, gitbase6, state6 = os.path.join(tmp, "home6"), os.path.join(tmp, "git6"), os.path.join(tmp, "state6.json")
     for d in (os.path.join(home6, ".local", "bin"), gitbase6):
@@ -7703,6 +7787,7 @@ def selftest():
     t("answers file with a secret-looking key refused (exit 64, value never echoed)",
       rc == 64 and j and j["status"] == "fail" and "secret-looking" in se and '"x"' not in so + se, (so + se)[-300:])
 
+    _selftest_lap(clock, '6b tty')
     # 6b. ask() on a real terminal: a child in its own session whose controlling tty is a pty; stdin is /dev/null,
     # so an answer can only come through /dev/tty. open('/dev/tty', 'r+') raised UnsupportedOperation there.
     def pty_ask(answer):
@@ -7745,6 +7830,7 @@ def selftest():
     so, seen, se = pty_ask("")
     t("ask() on a real tty returns the default on an empty answer", so == "'dflt'", f"stdout={so!r} {se[-300:]}")
 
+    _selftest_lap(clock, '6f')
     # 6f. clean Mac, Engine checkout (marker .alta-engine): S4 links every shared Engine command (card 77e2463c)
     eng = os.path.join(tmp, "engine")
     for d in ("lib", "scripts", "agents", "launchagents", "templates", "views"):
@@ -7806,6 +7892,7 @@ def selftest():
       and re.search(r"^  OK    S5 galaxy +system map written and " + re.escape(GALAXY_JOB) + " loaded", out_s5_7, re.M),
       out_s5_7[-1400:])
 
+    _selftest_lap(clock, '6g')
     # 6g. S5 galaxy (card 6c896b76): fresh install, rerun skip, plan/check change nothing, build failure
     s5_drop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
 
@@ -7902,6 +7989,7 @@ def selftest():
           rc == 0 and re.search(r"^  WARN  S5 galaxy +~/\.local/bin/alta-map missing: .*alta-relink", out, re.M)
           and s5_untouched(s5_state(h, s)), out[-800:])
 
+    _selftest_lap(clock, '6g M1')
     # 6g. M1 main workspace: managed blocks in the main AGENTS.md (card 0db1d253). Three full runs (plan, apply,
     # re-run) prove the placement and the write path; the other cases call the step in-process in plan mode (no write).
     import alta_blocks
@@ -7985,6 +8073,7 @@ def selftest():
     t("M1 no AGENTS.md yet: WARN, never created by bootstrap", ok and after is None
       and any(l.startswith("WARN M1 main workspace") and "absent" in l for l in ls), str(ls))
 
+    _selftest_lap(clock, '7')
     # 7. the token never leaves memory: not in any output, file, argv or stub log
     leaks = [p for p in glob.glob(os.path.join(tmp, "**", "*"), recursive=True)
              if os.path.isfile(p) and TG_TEST_TOKEN.encode() in open(p, "rb").read()
@@ -7999,6 +8088,7 @@ def selftest():
     t("Bot API only reached with the right token", tg["bad_token"] == 0, str(tg["bad_token"]))
     srv.shutdown()
 
+    _selftest_lap(clock, '8')
     # 8. isolation
     t("live Gateway config untouched", live_before == (os.path.getmtime(live_cfg) if os.path.exists(live_cfg) else None))
     t("live LaunchAgents untouched (gbrain serve, gbrain autopilot)",
@@ -8014,64 +8104,12 @@ def selftest():
     after = subprocess.run(["git", "-C", decoy, "for-each-ref"], env=env, capture_output=True, text=True).stdout
     t("plan isolated from inherited GIT_* variables", before and before == after)
 
-    # 9. full fresh-HOME apply --with sunrise (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
-    # gate runner proves the card-level bootstrap. The real workflows checkout of the Engine seed pin is reached only
-    # through a --shared clone inside tmp, detached at the pin: no write to it, its HEAD may move on without breaking this.
-    full_test = os.path.join(ENGINE, "tests", "test_bootstrap_full_workflow.py")
-    wf_tmp, full_proof = MODULES_ROOT, os.path.join(tmp, "full-proof")
-    genv = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    genv["GIT_CEILING_DIRECTORIES"] = tmp
-    ok_wf = alta_owner.has_modules(wf_tmp)
-    t("full bootstrap: in-repo modules/ present", os.path.isfile(full_test) and ok_wf, short(wf_tmp))
-    if ok_wf and os.path.isfile(full_test):
-        try:
-            fr = subprocess.run([sys.executable, full_test, ENGINE, wf_tmp, full_proof], env=genv, cwd=tmp,
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900)
-            fout, frc = fr.stdout + fr.stderr, fr.returncode
-        except subprocess.TimeoutExpired as e:
-            fout, frc = f"timeout: {e}", -1
-        t("full bootstrap: fresh-HOME apply of every part --with sunrise rc=0, selection + link + agents/modules verified",
-          frc == 0 and "FULL_BOOTSTRAP_RC=0" in fout
-          and "PASS full fresh-HOME apply of every part --with sunrise" in fout, fout[-1500:])
-        t("full bootstrap: live LaunchAgents unchanged, services/API simulated",
-          frc == 0 and "PASS live LaunchAgents unchanged" in fout, fout[-300:])
-        summ = [l for l in fout.splitlines() if l.startswith("== summary")]
-        if summ:
-            print("  full bootstrap " + summ[-1])
-
-    # 10. the machine-library steps of the parts (lib/alta_machine.py and lib/alta_platform.py) against fakes:
-    # tests/test_bootstrap_machine.py, each case in its own temp HOME with no controlling terminal (macOS only).
-    mach_test = os.path.join(ENGINE, "tests", "test_bootstrap_machine.py")
-    t("machine phase: tests/test_bootstrap_machine.py present", os.path.isfile(mach_test), short(mach_test))
-    if os.path.isfile(mach_test):
-        menv = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ALTA_", "TELEGRAM_"))}
-        try:
-            mr = subprocess.run([sys.executable, mach_test, ENGINE], env=menv, cwd=tmp, capture_output=True, text=True,
-                                stdin=subprocess.DEVNULL, timeout=900, start_new_session=True)
-            mout, mrc = mr.stdout + mr.stderr, mr.returncode
-        except subprocess.TimeoutExpired as e:
-            mout, mrc = f"timeout: {e}", -1
-        t("machine steps: H1-H6, R1-R11, R13, G1, Y1, Y2 of the parts against fakes",
-          mrc == 0 and "MACHINE_TESTS_RC=0" in mout,
-          "\n".join(l for l in mout.splitlines() if not l.startswith("PASS"))[-2500:])
-        summ = [l for l in mout.splitlines() if l.startswith("machine: ")]
-        if summ:
-            print("  " + summ[-1])
-    # 11. the Linux implementation of lib/alta_platform.py (ALTA_PLATFORM_OS=linux) against fakes: tests/test_platform_linux.py
-    lin_test = os.path.join(ENGINE, "tests", "test_platform_linux.py")
-    if os.path.isfile(lin_test):
-        lenv = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ALTA_", "TELEGRAM_"))}
-        try:
-            lr = subprocess.run([sys.executable, lin_test], env=lenv, cwd=tmp if os.path.isdir(tmp) else None,
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300, start_new_session=True)
-            lout, lrc = lr.stdout + lr.stderr, lr.returncode
-        except subprocess.TimeoutExpired as e:
-            lout, lrc = f"timeout: {e}", -1
-        t("platform: the Linux implementation (systemd --user units, apt/dnf, secret-tool) against fakes",
-          lrc == 0 and "platform linux:" in lout and ", 0 failed" in lout,
-          "\n".join(l for l in lout.splitlines() if not l.startswith("PASS"))[-1500:])
+    if section is None:
+        _selftest_lap(clock, "9 full bootstrap")
+        _selftest_full_workflow(tmp, t)
+    _selftest_lap(clock, "end")
     shutil.rmtree(tmp, ignore_errors=True)
-    print(f"{'OK' if not failed else 'FAIL'} alta-bootstrap selftest: {passed[0]} passed, {len(failed)} failed")
+    print(f"{'OK' if not failed else 'FAIL'} alta-bootstrap selftest{' --section ' + section if section else ''}: {passed[0]} passed, {len(failed)} failed")
     return 0 if not failed else 1
 
 
