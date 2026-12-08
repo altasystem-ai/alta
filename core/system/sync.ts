@@ -124,7 +124,7 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   if (a.state !== "on" && a.state !== "off") return notObserved(true, { ...onOff, ...lastRun });
   // A job the engine made (alta:agent-<agent>:<slug>) is on or off as the engine and the owner left it: no part of the
   // chart turns it, so its state is not compared.
-  if (nameOf(w.kind, e) !== w.local) return { sync: { status: "synced" }, seen: a.state, ...lastRun, read: true };
+  if (nameOf(w.kind, e) !== w.local) return { sync: { status: "synced" }, ...lastRun, read: true };
   if (a.state !== onOff.wanted) return { sync: { status: "out-of-sync", reason: "ObjectModified" }, ...onOff, seen: a.state, ...lastRun, read: true };
   return { sync: { status: "synced" }, ...onOff, seen: a.state, ...lastRun, read: true };
 }

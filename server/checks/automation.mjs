@@ -32,7 +32,14 @@ export default async function automation(k, env, via) {
   if (k.ranWithinHours === undefined) return { status: "pass", detail: `automation "${good[0].key}"${via}` };
 
   const runs = good.map(a => ({ a, at: Date.parse(a.lastRun?.at ?? "") })).filter(r => Number.isFinite(r.at)).sort((x, y) => y.at - x.at);
-  if (!runs.length) return { status: "fail", detail: `automation "${good[0].key}" has not run yet${via}` };
+  if (!runs.length) {
+    // Not run yet, and its first run is ahead within the window: it is not late (a chart just installed). A first run
+    // that is past, or none planned, is a fail.
+    const first = good.map(a => Date.parse(a.next ?? "")).filter(t => Number.isFinite(t) && t > Date.now()).sort((x, y) => x - y)[0];
+    if (first !== undefined && (first - Date.now()) / 3600000 <= Number(k.ranWithinHours))
+      return { status: "pass", detail: `automation "${good[0].key}" has not run yet; its first run is at ${new Date(first).toISOString()}${via}` };
+    return { status: "fail", detail: `automation "${good[0].key}" has not run yet${via}` };
+  }
   const { a, at } = runs[0];
   const hours = (Date.now() - at) / 3600000;
   if (hours > Number(k.ranWithinHours)) return { status: "fail", detail: `automation "${a.key}" last ran ${Math.round(hours)} h ago${via}` };

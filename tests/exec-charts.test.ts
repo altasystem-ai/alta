@@ -217,7 +217,9 @@ describe("the checks chart and automation { ranWithinHours }", () => {
   it("automation reads the runtime's observe: its key, its state, lastRun.at", async () => {
     try {
       jobs([{ id: "a1-brief", declarationKey: "alta:brief:morning", name: "Morning brief", enabled: true, state: ago(3) },
-        { id: "a2-sun", declarationKey: "sunrise.daily", name: "Sunrise", enabled: false }]);
+        { id: "a2-sun", declarationKey: "sunrise.daily", name: "Sunrise", enabled: false },
+        { id: "a3-new", declarationKey: "alta:agent-reviewer:daily", name: "Reviewer · daily review", enabled: true, state: { nextRunAtMs: Date.now() + 5 * 3600e3 } },
+        { id: "a4-late", declarationKey: "late.daily", name: "Late", enabled: true, state: { nextRunAtMs: Date.now() - 3600e3 } }]);
       expect(await check({ type: "automation", key: "alta:brief:morning", ranWithinHours: 6 })).toBe("pass");
       expect(await check({ type: "automation", key: "brief", ranWithinHours: 6 }), "a word of the key").toBe("pass");
       expect(await check({ type: "automation", key: "brief", ranWithinHours: 2 })).toBe("fail");
@@ -225,6 +227,9 @@ describe("the checks chart and automation { ranWithinHours }", () => {
       expect(await check({ type: "automation", key: "sunrise.daily", enabled: true })).toBe("fail");
       expect(await check({ type: "automation", key: "sunrise.daily", enabled: false })).toBe("pass");
       expect(await check({ type: "automation", key: "sunrise.daily", ranWithinHours: 24 }), "never ran").toBe("fail");
+      expect(await check({ type: "automation", key: "alta:agent-reviewer:daily", ranWithinHours: 26 }), "not run yet, first run ahead: not late").toBe("pass");
+      expect(await check({ type: "automation", key: "alta:agent-reviewer:daily", ranWithinHours: 2 }), "first run beyond the window").toBe("fail");
+      expect(await check({ type: "automation", key: "late.daily", ranWithinHours: 26 }), "first run past and not run").toBe("fail");
       expect(await check({ type: "automation", key: "Morning brief" }), "the name is not read: observe has none").toBe("fail");
       expect(await check({ type: "automation", key: "nightly" }), "not listed: not there").toBe("fail");
     } finally { rmSync(cron, { force: true }); }
