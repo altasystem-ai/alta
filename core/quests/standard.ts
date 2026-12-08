@@ -73,9 +73,9 @@ export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 export const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
 /**
  * The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
- * --model` and `--channel`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+ * --model`, `--channel` and `--embeddings`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
  */
-export const PART_INPUTS = ["model", "channel"] as const;
+export const PART_INPUTS = ["model", "channel", "embeddings"] as const;
 const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
 /** The minds a Daemon can think with, as checks and executors name them. */

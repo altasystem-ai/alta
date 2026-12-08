@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -152,6 +152,9 @@
         "world"
       ]
     },
+    "embeddings": {
+      "default": "ollama"
+    },
     "alert": {
       "kind": "channel",
       "why": {
@@ -237,9 +240,6 @@
       },
       "port": 11434
     }
-  ],
-  "models": [
-    "qwen3-embedding:0.6b"
   ],
   "parts": [
     {
@@ -330,17 +330,21 @@
       "do": "setup.alta-apply",
       "args": {
         "part": "memory",
-        "embeddings": "ollama"
+        "embeddings": "need:embeddings"
       },
       "requires": [
         "machine",
-        "mind"
+        "mind",
+        "need:embeddings"
       ],
       "undo": "command",
       "proof": [
         {
           "type": "part",
-          "id": "memory"
+          "id": "memory",
+          "inputs": {
+            "embeddings": "need:embeddings"
+          }
         }
       ]
     },
@@ -465,18 +469,6 @@
           "restart-ollama"
         ],
         "part": "memory"
-      },
-      {
-        "id": "embeddings-model",
-        "check": {
-          "type": "embeddings",
-          "provider": "ollama"
-        },
-        "every": "1h",
-        "repair": [
-          "pull-embeddings"
-        ],
-        "part": "memory"
       }
     ]
   },
@@ -486,14 +478,6 @@
       "kind": "service.restart",
       "args": {
         "id": "ollama"
-      },
-      "suggest": true
-    },
-    {
-      "id": "pull-embeddings",
-      "kind": "model.pull",
-      "args": {
-        "model": "qwen3-embedding:0.6b"
       },
       "suggest": true
     }

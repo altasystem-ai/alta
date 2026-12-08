@@ -163,6 +163,7 @@ export const RULES: readonly RuleInfo[] = [
     ["beat.step-title", "A step's `title` or `lead` in the guide is empty or not a text.", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`."],
     ["beat.step-choice", "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.", "Use the id of a choice of that step (a provider id on a need step), with `label` and/or `hint` as `{ \"en\": \"…\", \"fr\": \"…\" }`."],
     ["beat.step-input", "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.", "Use the id of an input of that step, with `label` and/or `hint` as `{ \"en\": \"…\", \"fr\": \"…\" }`."],
+    ["beat.consent-hint", "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.", "Remove `hint` from `steps.consent`; give it a `title` only."],
     ["beat.input-saves", "The place an input is saved to is malformed.", "Write `<pack>.<name>` in lower case."],
   ]),
   ...rows("cinematics", [

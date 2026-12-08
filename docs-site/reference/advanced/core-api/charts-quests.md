@@ -99,12 +99,6 @@ interface ChartQuestsOptions {
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
-  /**
-   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
-   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
-   * "change": it lists the provider it is bound to only.
-   */
-  ready?: boolean;
 }
 ```
 
@@ -131,7 +125,7 @@ table. Answered with no question, it shows the binding and "change" when there i
 preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
 
 ```ts
-function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined
+function needStep(chartId: string, b: Binding, words = true): Step | undefined
 ```
 
 ### `valueStep` <Badge type="info" text="function" />
@@ -169,6 +163,33 @@ The install steps of a chart and the `from` selector each one comes with (RFC 00
 
 ```ts
 function installSteps(chart: Chart, o: ChartQuestsOptions = {}): InstallSteps
+```
+
+### `ChangeStep` <Badge type="info" text="interface" />
+
+A step of the plan of a provider change: `again` when the current revision has it with another run or proof.
+
+```ts
+interface ChangeStep { id: string; title: T2; again: boolean }
+```
+
+### `ChangePlan` <Badge type="info" text="interface" />
+
+The plan of a new revision that binds a need to another provider after the release is Ready (alta-chart §14, "A
+provider changed after Ready"): the same version, files and values, other bindings. `line`: the consent line of the
+new binding. `steps`: each step that runs something (a part, a sign-in, the bind into the runtime) whose run or proof
+is not the same with the new bindings (`again`: its proof names the need, `part { inputs }` or `model { mind }`), or
+that the new provider brings (its sign-ins). `widens`: what the new binding adds to what leaves the machine (§8,
+"Widening"), and `services` those services. Pure: nothing is written, nothing runs.
+
+```ts
+interface ChangePlan { need: string; from?: string; to: string; line: T2; steps: ChangeStep[]; widens: string[]; services: ExternalService[] }
+```
+
+### `changePlan` <Badge type="info" text="function" />
+
+```ts
+function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />

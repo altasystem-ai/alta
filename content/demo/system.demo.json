@@ -7,7 +7,7 @@
   "releases": [
     {
       "chart": "alta-os",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
@@ -39,6 +39,17 @@
           "title": {
             "en": "Its chat channel",
             "fr": "Son canal de discussion"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-11-28T10:00:00Z"
+        },
+        {
+          "kind": "connection",
+          "id": "maya-mac/alta-os/connection/embeddings",
+          "title": {
+            "en": "How it indexes its memory",
+            "fr": "Comment il indexe sa mémoire"
           },
           "sync": "synced",
           "health": "healthy",
@@ -96,7 +107,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/alive/embeddings-model",
+          "id": "maya-mac/alta-os/proof/alive/need-ollama",
           "title": {
             "en": "The embeddings model is there",
             "fr": "Le modèle d'embeddings est là"
@@ -104,7 +115,8 @@
           "health": "healthy",
           "readAt": "2026-12-04T09:00:00Z",
           "repairs": [
-            "pull-embeddings"
+            "need-ollama-pull",
+            "need-ollama-restart"
           ],
           "since": "2026-11-28T10:00:00Z"
         }

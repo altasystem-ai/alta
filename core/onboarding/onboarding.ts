@@ -307,6 +307,8 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
         for (const sid of Object.keys(b.steps ?? {})) {
           if (!b.only.includes(sid) && !(generated && isGeneratedStepId(sid))) p.push(`${b.id}.${sid}: not in only`);
         }
+        // The chart's consent says what the chart asks for: a guide gives it a title only (alta-game 0.3, `from`).
+        if (generated && b.steps?.consent?.hint !== undefined) p.push(`${b.id}.consent: the consent keeps its hint (what the chart asks for); give its title only`);
       }
     }
     for (const [i, st] of (b.stops ?? []).entries()) if (st?.host !== undefined) {

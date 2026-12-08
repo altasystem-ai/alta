@@ -1,7 +1,7 @@
-// The check embeddings { provider } and the alive proof `embeddings-model` of alta-os that reads it, in a temporary
+// The check embeddings { provider } and the alive proof `need-ollama` of alta-os (the row of its embeddings provider) that reads it, in a temporary
 // home with the fakes (tests/fakes/ollama keeps its models in $WORLD_HOME/.fake-ollama.json; never a download, never
 // a real Ollama; the fake gbrain reads, and the fake alta-memory-key keeps a key in, $WORLD_HOME/.gbrain/config.json). The proof reads the memory's embeddings model, not the runtime's mind: with the mind on Claude and
-// the model there it passes and nothing runs; with the model missing it fails and the repair `pull-embeddings`
+// the model there it passes and nothing runs; with the model missing it fails and the repair `need-ollama-pull`
 // (model.pull, the real executor on the fake `ollama`) runs once, then the proof passes; with Ollama not answering it
 // is unverifiable: no failure counted, no repair.
 import { spawnSync } from "node:child_process";
@@ -11,6 +11,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 import { EMBEDDINGS_MODELS, checkProblems } from "../core/quests/standard";
 import { CHEAP_CHECKS } from "../core/charts/chart";
+import { bind, provider } from "../core/charts/needs";
+import { expandChart } from "../core/charts/bindings";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
@@ -38,10 +40,16 @@ describe("the check embeddings { provider }", () => {
 
   it("is in the standard: three providers, the local one's model the one alta-os and the engine pull, cheap", () => {
     expect(EMBEDDINGS_MODELS).toEqual({ ollama: MODEL });
-    expect(chart.models).toContain(MODEL);
-    expect(chart.repairs.find((r: any) => r.id === "pull-embeddings")).toMatchObject({ kind: "model.pull", args: { model: MODEL } });
+    // alta-os needs embeddings, ollama by default: the provider's row carries the model, the proof and its repairs.
+    expect(chart.needs.embeddings).toEqual({ default: "ollama" });
+    expect(chart.models).toBeUndefined();
+    expect(provider("ollama")).toMatchObject({ kind: "embeddings", models: [MODEL], proof: { type: "embeddings", provider: "ollama" } });
+    expect(provider("ollama")!.repairs.find(r => r.id === "need-ollama-pull")).toMatchObject({ kind: "model.pull", args: { model: MODEL } });
     expect(readFileSync(join(ROOT, "engine/scripts/install/alta-bootstrap"), "utf8")).toMatch(new RegExp(`^OLLAMA_EMBED, OLLAMA_CHAT = "${MODEL.replace(/[.]/g, "\\.")}"`, "m"));
-    expect(chart.proofs.alive.find((p: any) => p.id === "embeddings-model")).toMatchObject({ check: { type: "embeddings", provider: "ollama" }, repair: ["pull-embeddings"], part: "memory" });
+    const x = expandChart(chart, bind(chart, {}));
+    expect(x.models).toEqual([MODEL]);
+    expect(x.proofs.alive.find((p: any) => p.id === "need-ollama")).toMatchObject({ check: { type: "embeddings", provider: "ollama" }, repair: ["need-ollama-pull", "need-ollama-restart"] });
+    expect(chart.proofs.alive.map((p: any) => p.id)).toEqual(["ollama-up"]);
     expect(CHEAP_CHECKS).toContain("embeddings");
     expect(checkProblems("x", { type: "embeddings", provider: "ollama" })).toEqual([]);
     expect(checkProblems("x", { type: "embeddings", provider: "openai" })).toEqual([]);
@@ -110,7 +118,7 @@ describe("the check embeddings { provider } for a cloud provider", () => {
   });
 });
 
-describe("the alive proof embeddings-model, through the guard", () => {
+describe("the alive proof need-ollama (the need embeddings bound to ollama), through the guard", () => {
   const T = Date.parse("2026-12-08T03:00:00Z");
   const ran: string[] = [];
   let guard: any, pull: any;
@@ -121,7 +129,7 @@ describe("the alive proof embeddings-model, through the guard", () => {
     const res = await pull.run(r.args, { log() {}, progress() {} });
     return { ok: !!res.ok };
   };
-  const row = (rows: any[]) => rows.find((r: any) => r.proof === "embeddings-model");
+  const row = (rows: any[]) => rows.find((r: any) => r.proof === "need-ollama");
   beforeAll(async () => {
     const d = join(HOME, ".local/state/alta/charts/alta-os");
     mkdirSync(d, { recursive: true });
@@ -135,30 +143,30 @@ describe("the alive proof embeddings-model, through the guard", () => {
 
   it("the mind on Claude and the model there: the proof passes, no repair runs", async () => {
     models([MODEL]);
-    for (const dt of [0, 3600_000, 7200_000]) expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + dt, run }))).toEqual({ chart: "alta-os", proof: "embeddings-model", status: "pass" });
-    expect(ran).not.toContain("pull-embeddings");
+    for (const dt of [0, 3600_000, 7200_000]) expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + dt, run }))).toEqual({ chart: "alta-os", proof: "need-ollama", status: "pass" });
+    expect(ran).not.toContain("need-ollama-pull");
     expect(pulls()).toEqual([]);
-    expect(ledger().filter(l => l.proof === "embeddings-model")).toEqual([]);
+    expect(ledger().filter(l => l.proof === "need-ollama")).toEqual([]);
   });
-  it("the model missing: it fails, pull-embeddings runs once (the fake ollama), then the proof passes", async () => {
+  it("the model missing: it fails, need-ollama-pull runs once (the fake ollama), then the proof passes", async () => {
     models([]);
     expect(row(await guard.guardOnce({ caps: { repair: true }, now: T, run }))).toMatchObject({ status: "fail", decision: "wait" });
     expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + 300_000, run }))).toMatchObject({ status: "fail", decision: "run", result: "ran" });
-    expect(ran.filter(id => id === "pull-embeddings")).toHaveLength(1);
+    expect(ran.filter(id => id === "need-ollama-pull")).toHaveLength(1);
     expect(pulls().map(c => c.argv)).toEqual([["pull", MODEL]]);
     await new Promise(r => setTimeout(r, 300));   // the job's last line
-    expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + 600_000, run }))).toEqual({ chart: "alta-os", proof: "embeddings-model", status: "pass" });
+    expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + 600_000, run }))).toEqual({ chart: "alta-os", proof: "need-ollama", status: "pass" });
     expect(pulls()).toHaveLength(1);
-    expect(ledger().filter(l => l.proof === "embeddings-model").map(l => [l.repair, l.result])).toEqual([["pull-embeddings", "ran"], ["pull-embeddings", "fixed"]]);
+    expect(ledger().filter(l => l.proof === "need-ollama").map(l => [l.repair, l.result])).toEqual([["need-ollama-pull", "ran"], ["need-ollama-pull", "fixed"]]);
   });
   it("Ollama does not answer: unverifiable round after round, no failure counted, no pull", async () => {
     models([]);
     process.env.FAKE_OLLAMA_FAIL = "list";
-    for (const dt of [0, 3600_000, 7200_000, 10800_000]) expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + dt, run }))).toEqual({ chart: "alta-os", proof: "embeddings-model", status: "unverifiable" });
-    expect(ran).not.toContain("pull-embeddings");
+    for (const dt of [0, 3600_000, 7200_000, 10800_000]) expect(row(await guard.guardOnce({ caps: { repair: true }, now: T + dt, run }))).toEqual({ chart: "alta-os", proof: "need-ollama", status: "unverifiable" });
+    expect(ran).not.toContain("need-ollama-pull");
     expect(pulls()).toEqual([]);
     const st = JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
-    expect(st.proofs["alta-os/embeddings-model"]).toMatchObject({ failures: 0, incident: null });
-    expect(existsSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl")) ? ledger().filter(l => l.proof === "embeddings-model") : []).toEqual([]);
+    expect(st.proofs["alta-os/need-ollama"]).toMatchObject({ failures: 0, incident: null });
+    expect(existsSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl")) ? ledger().filter(l => l.proof === "need-ollama") : []).toEqual([]);
   });
 });

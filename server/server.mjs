@@ -25,7 +25,7 @@ import { DIST, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./
 import { CAPS } from "./lib/caps.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
-import { ensureTarget } from "./lib/target.mjs";
+import { ensureTarget, ensureWorld } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { findControlUi } from "./game.mjs";
@@ -64,6 +64,10 @@ if (main) {
   const named = ensureTarget();
   if (named.wrote) console.log(`This machine is named ${named.target} (target in ~/.config/alta/system.toml; you may rename it).`);
   else if (named.problem && !DEMO) console.error(named.problem);
+  // Where the guard job finds the game (alta-chart §13): this server's own folder, written when absent or gone.
+  const placed = ensureWorld();
+  if (placed.wrote) console.log(`The guard job runs the game in ${placed.world} (world in ~/.config/alta/system.toml).`);
+  else if (placed.problem && !DEMO) console.error(placed.problem);
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");

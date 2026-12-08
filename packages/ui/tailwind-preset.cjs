@@ -236,6 +236,17 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-require", '& [data-part="require"]');
   addVariant("aui-part-retry", '& [data-part="retry"]');
   addVariant("aui-part-reveal", '& [data-part="reveal"]');
+  addVariant("aui-part-revision", '& [data-part="revision"]');
+  addVariant("aui-part-revision-actions", '& [data-part="revision-actions"]');
+  addVariant("aui-part-revision-agree", '& [data-part="revision-agree"]');
+  addVariant("aui-part-revision-keep", '& [data-part="revision-keep"]');
+  addVariant("aui-part-revision-lead", '& [data-part="revision-lead"]');
+  addVariant("aui-part-revision-line", '& [data-part="revision-line"]');
+  addVariant("aui-part-revision-service", '& [data-part="revision-service"]');
+  addVariant("aui-part-revision-services", '& [data-part="revision-services"]');
+  addVariant("aui-part-revision-step", '& [data-part="revision-step"]');
+  addVariant("aui-part-revision-steps", '& [data-part="revision-steps"]');
+  addVariant("aui-part-revision-title", '& [data-part="revision-title"]');
   addVariant("aui-part-row", '& [data-part="row"]');
   addVariant("aui-part-row-item", '& [data-part="row-item"]');
   addVariant("aui-part-row-label", '& [data-part="row-label"]');

@@ -254,8 +254,8 @@ Schemas: `alta.chart` (`suggests`, a need's `default`, the kind `embeddings`), `
   again. Rule 4b binds it to `ollama`, which its part already runs: the plan has nothing to do, and the consent line
   says nothing leaves the machine.
 - Changing the provider after the release is `Ready` follows exactly the path of changing the mind (R7, the path (c)
-  of PR #84): a new revision by plan, then the consent. No second mechanism: until that path exists, "change" of the
-  embeddings is hidden after `Ready`, as the mind's is. The part `memory`'s plan card says that the memory is indexed
+  of PR #84): a new revision by plan, then the consent (alta-chart §14, "A provider changed after Ready"). No second
+  mechanism: the need `embeddings` goes through it like the mind and the channel. The part `memory`'s plan card says that the memory is indexed
   again, and with a cloud provider that it costs money.
 
 ## Security and privacy

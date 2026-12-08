@@ -13,7 +13,10 @@
 // the chart's release through the client (POST /api/charts/consent, /api/charts/answer), never to the save; a refusal
 // is said under it and nothing is kept. Done, a need with more than one provider or a value has a Change button (full
 // density only): it reopens the choice or the field, and the new answer goes to the release the same way while it is
-// not Ready (`alta-step-change`; the page reads the server again).
+// not Ready (`alta-step-change`; the page reads the server again). Once the release is Ready (409 `Ready`), another
+// provider is a new revision: its plan is shown under the choice (`revision`: the new binding, the steps that run
+// again, what leaves the machine), and nothing is kept until the owner agrees (POST /api/charts/change); "Keep" or
+// leaving keeps the provider it had.
 //
 // Density `brief` (the panel on demand): only the step to do now, its title and its own elements in their brief
 // density; its `hint` is not drawn (it is the guide's line, given with `alta-step-need`). In both densities the chain
@@ -24,7 +27,7 @@
 import { splitHosts } from "../../../../core/runs/signin";
 import {
   AltaError, TURNED_OFF, chainMachine, chainSteps, createRunStore, createSigninStore, run as start, runNeed, signinNeed, stepState, textOf,
-  type AltaClient, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
+  type AltaClient, type ChartChangePlan, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
@@ -338,14 +341,18 @@ export class AltaStepChain extends AltaElement {
         g.choices = step.choices; g.host = this.hostOf;
         const cur = step.answer ?? (step.saves ? this.answers[step.saves] : undefined);
         if (typeof cur === "string") g.setAttribute("value", cur);
+        // A need of a Ready release: the plan of its new revision, drawn here until the owner agrees or keeps.
+        const revision = el<HTMLDivElement>("div", "revision", { role: "group" });
+        revision.hidden = true;
+        const back = () => { revision.hidden = true; revision.replaceChildren(); if (typeof cur === "string") g.setAttribute("value", cur); else g.removeAttribute("value"); };
         g.addEventListener("alta-picked", e => {
           const id = (e as CustomEvent).detail.id as string;
           const c = (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === id);
           const shown = c ? textOf(c.label, this.langOf) : id;
-          if (step.release) { void this.keep(step, id, shown, note); return; }
+          if (step.release) { void this.keep(step, id, shown, note, { box: revision, back }); return; }
           this.finish(step.id, { value: shown, ...(step.saves ? { answer: [step.saves, id] as [string, unknown] } : {}) });
         });
-        return { nodes: step.release ? [g, note] : [g], stop() {}, need: () => "choose" };
+        return { nodes: step.release ? [g, revision, note] : [g], stop() {}, need: () => "choose" };
       }
       case "consent": {
         if (step.release) {
@@ -584,13 +591,20 @@ export class AltaStepChain extends AltaElement {
    * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). Refused:
    * said in `note`, nothing kept.
    */
-  private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement) {
+  private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement, change?: { box: HTMLElement; back(): void }) {
     const r = step.release;
     if (!r) return;
     const client = this.clientOf;
     delete note.dataset.refused;
+    if (change) { change.box.hidden = true; change.box.replaceChildren(); }
     note.textContent = this.t("chain.sending");
     try {
+      // A done need answered again: its plan first. A Ready release changes it by a new revision, shown before
+      // anything is kept; before Ready (`inPlace`) the answer rewrites the current revision.
+      if (client && "need" in r && change && this.chain.get().steps.find(x => x.id === step.id)?.done) {
+        const p = await client.chartChangePlan({ id: r.chart, need: r.need, provider: String(answer) });
+        if (!p.inPlace) { note.textContent = ""; this.revise(step, { chart: r.chart, need: r.need, provider: String(answer) }, p, shown, note, change); return; }
+      }
       if (client) {
         if ("consent" in r) await client.chartConsent(r.chart);
         else if ("need" in r) await client.chartAnswer({ id: r.chart, need: r.need, provider: String(answer) });
@@ -598,13 +612,82 @@ export class AltaStepChain extends AltaElement {
       }
     } catch (e) {
       const err = e instanceof AltaError ? e : undefined;
-      note.dataset.refused = "";
-      note.textContent = err?.status === 403 && err.code === TURNED_OFF ? this.t("chain.notKept.off")
-        : err?.status === 409 && /ready/i.test(err.code) ? this.t("chain.notKept.ready")
-        : this.t("chain.notKept", { why: err?.code ?? "error" });
+      // A need of a Ready release: another provider is a new revision, shown before anything is kept.
+      if (err?.status === 409 && err.reason === "Ready" && client && "need" in r && change) {
+        const a = { chart: r.chart, need: r.need, provider: String(answer) };
+        let p: ChartChangePlan;
+        try { p = await client.chartChangePlan({ id: a.chart, need: a.need, provider: a.provider }); } catch (e2) { change.back(); this.refused(note, e2 instanceof AltaError ? e2 : undefined); return; }
+        note.textContent = "";
+        this.revise(step, a, p, shown, note, change);
+        return;
+      }
+      this.refused(note, err);
       return;
     }
     note.textContent = "";
+    this.kept(step, answer, shown);
+  }
+
+  private refused(note: HTMLElement, err: AltaError | undefined) {
+    note.dataset.refused = "";
+    note.textContent = err?.status === 403 && err.code === TURNED_OFF ? this.t("chain.notKept.off")
+      : err?.status === 409 && err.reason === "Ready" ? this.t("chain.notKept.ready")
+      : err?.status === 409 && err.reason === "Stale" ? this.t("chain.revision.stale")
+      : this.t("chain.notKept", { why: err?.code ?? "error" });
+  }
+
+  /**
+   * The plan of a new revision that binds a need to another provider (POST /api/charts/change/plan, read only, given): the new
+   * binding's line, the steps that run again (each with its own card later), the services it adds; then the owner's
+   * yes (POST /api/charts/change) or "Keep" (nothing written, the choice goes back to the provider it had).
+   */
+  private revise(step: ChainStep, a: { chart: string; need: string; provider: string }, p: ChartChangePlan, shown: Text | undefined, note: HTMLElement, change: { box: HTMLElement; back(): void }) {
+    const client = this.clientOf!;
+    const lang = this.langOf;
+    if (p.same || !p.plan) { change.back(); this.chain.send({ type: "fold" }); return; }
+    const box = change.box;
+    const node = <K extends keyof HTMLElementTagNameMap>(tag: K, part: string, text?: string) => { const x = document.createElement(tag); x.dataset.part = part; if (text !== undefined) x.textContent = text; return x; };
+    const kids: HTMLElement[] = [node("p", "revision-title", this.t("chain.revision.title", { n: p.to?.revision ?? "" })), node("p", "revision-line", textOf(p.plan.line, lang))];
+    const steps = node("ul", "revision-steps");
+    for (const x of p.plan.steps) steps.append(node("li", "revision-step", x.again ? textOf(x.title, lang) : this.t("chain.revision.new", { title: textOf(x.title, lang) })));
+    kids.push(node("p", "revision-lead", this.t(p.plan.steps.length ? "chain.revision.steps" : "chain.revision.none")));
+    if (p.plan.steps.length) kids.push(steps);
+    if (p.plan.services.length) {
+      kids.push(node("p", "revision-lead", this.t("chain.revision.leaves")));
+      const list = node("ul", "revision-services");
+      for (const sv of p.plan.services) list.append(node("li", "revision-service", sv.purpose ? `${sv.name}: ${textOf(sv.purpose, lang)}` : sv.name));
+      kids.push(list);
+    }
+    const yes = node("button", "revision-agree", this.t("chain.revision.agree"));
+    yes.type = "button"; yes.dataset.variant = "primary";
+    const was = (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === p.from.provider);
+    const no = node("button", "revision-keep", this.t("chain.revision.keep", { name: was ? textOf(was.label, lang) : (p.from.provider ?? "") }));
+    no.type = "button"; no.dataset.variant = "quiet";
+    const row = node("div", "revision-actions");
+    row.append(yes, no);
+    kids.push(row);
+    box.replaceChildren(...kids);
+    box.hidden = false;
+    this.attr(box, "aria-label", this.t("chain.revision.title", { n: p.to?.revision ?? "" }));
+    no.addEventListener("click", () => { change.back(); note.textContent = this.t("chain.revision.kept"); this.chain.send({ type: "fold" }); });
+    yes.addEventListener("click", async () => {
+      yes.disabled = true; no.disabled = true;
+      delete note.dataset.refused;
+      note.textContent = this.t("chain.sending");
+      try { await client.chartChange({ id: a.chart, need: a.need, provider: a.provider, revision: p.from.revision }); } catch (e) {
+        change.back(); this.refused(note, e instanceof AltaError ? e : undefined); return;
+      }
+      box.hidden = true; box.replaceChildren();
+      note.textContent = "";
+      this.kept(step, a.provider, shown);
+    });
+    yes.focus();
+  }
+
+  /** A chart's answer kept: a step not done yet is finished; a done step (changed) keeps its new answer and folds. */
+  private kept(step: ChainStep, answer: string | undefined, shown: Text | undefined) {
+    const r = step.release;
+    if (!r) return;
     const now = this.chain.get().steps.find(x => x.id === step.id);
     if (now?.done) {
       this.chain.send({ type: "load", keep: true, steps: this.chain.get().steps.map(x => (x.id === step.id ? { ...x, ...(shown !== undefined ? { value: shown } : {}), ...(answer !== undefined ? { answer } : {}) } : x)) });

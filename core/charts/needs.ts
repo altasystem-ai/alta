@@ -349,7 +349,7 @@ export interface Binding {
 /**
  * The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
  * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
- * and `channel` (telegram or none).
+ * `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
  */
 export function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>> {
   const out: Partial<Record<NeedKind, string>> = {};
@@ -362,6 +362,8 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   // The browser: absent, the host's own (the agent's Chrome, the server's Chromium); the owner may turn on their own.
   const br = a?.browser;
   if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
+  const em = providersOf("embeddings").find(p => p.word === a?.embeddings);
+  if (em) out.embeddings = em.id;
   return out;
 }
 
@@ -374,6 +376,7 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
   if (!p || p.kind !== kind) return undefined;
   if (kind === "mind") return { model: p.word };
   if (kind === "channel") return { channel: p.word };
+  if (kind === "embeddings") return { embeddings: p.word };
   return undefined;
 }
 

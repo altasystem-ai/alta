@@ -99,9 +99,18 @@ describe("alta-os: the base of the Mac is a part", () => {
   });
   it("core.settle renders the part memory, with the part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
-    expect(memory.args).toEqual({ part: "memory", embeddings: "ollama" });
-    expect(quest("core.settle").from.parts).toContain("memory");
-    expect(chartToQuests(os).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual(memory.args);
+    expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings" });
+    expect(memory.requires).toEqual(["machine", "mind", "need:embeddings"]);
+    expect(quest("core.settle").from).toMatchObject({ parts: expect.arrayContaining(["memory"]), needs: expect.arrayContaining(["embeddings"]) });
+    // The need's default binds ollama with no question (rule 4b): the part runs with its word.
+    const steps = chartToQuests(os).quests[0].steps;
+    expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama" });
+    expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBe(steps.findIndex((s: any) => s.id === "part-memory") - 1);
+    // A cloud provider picked: its sign-in (the key, flow secret) between the need step and the part, which runs with its word.
+    const cloud = chartToQuests(os, { world: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
+    const at = cloud.indexOf("part-memory");
+    expect(cloud.slice(at - 2, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "part-memory"]);
+    expect(chartToQuests(os, { world: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage" });
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");
@@ -172,7 +181,7 @@ describe("the main agent (kind system only)", () => {
     const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
     const at = steps.findIndex(s => s.id === "part-main");
     expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
-    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "part-memory"]);
+    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "need-embeddings"]);
     // only a system chart's `main` generates it
     expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
     const noMain = os(); delete noMain.main;

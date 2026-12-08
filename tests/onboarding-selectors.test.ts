@@ -125,6 +125,11 @@ describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)"
     expect(lint(beat)).toEqual([]);
     expect(lint(beat, undefined, null)).toEqual([]);
   });
+  it("the chart's consent keeps its hint: a guide gives it a title only (beat.consent-hint)", () => {
+    const beat = { only: ["part:base", "value:name"], steps: { consent: { title: L("What it asks for"), hint: L("A sentence instead of the list") } } };
+    expect(lint(beat)).toEqual(["w.consent: the consent keeps its hint (what the chart asks for); give its title only"]);
+    expect(checkOnboarding(file(beat), uids)).toEqual(["w.consent: the consent keeps its hint (what the chart asks for); give its title only"]);
+  });
   it("an ill-formed selector, with or without a game", () => {
     expect(checkOnboarding(file({ only: ["step:mind", "part:Base"] }), uids)).toEqual([
       "w: only names step:mind: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready)",
@@ -196,6 +201,13 @@ describe("journey(): a guide that names what a from quest renders", () => {
     expect(v.current?.step).toBe("consent");
     const need = v.steps.find(s => s.step === "need-mind")!;
     expect((need.def.choices as any[]).find(c => c.id === "claude").label).toEqual(L("A Claude subscription"));
+  });
+  it("the consent shows the hint the server serves, whatever the guide's words say", () => {
+    const words = { ...guide, beats: [{ ...guide.beats[0], steps: { consent: { title: L("What it asks for"), hint: L("A sentence instead of the list") } } }, guide.beats[1]] };
+    const consent = journey(words, answer(), {}).steps.find(s => s.step === "consent")!;
+    expect(consent.title).toEqual(L("What it asks for"));
+    expect(consent.hint).toEqual(quest("core.wake").steps.find(s => s.id === "consent")!.hint);
+    expect(JSON.stringify(consent.hint)).not.toMatch(/A sentence instead/);
   });
   it("the beat is over once the steps its selectors show are done: the next quest opens", () => {
     const checks = {

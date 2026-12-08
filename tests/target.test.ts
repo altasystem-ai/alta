@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
 
 process.env.WORLD_SANDBOX = "1";
-const { TARGET_RE, ensureTarget, newTarget, onlyTarget, parseTarget, readTarget, targetProblem, withTarget } = await import("../server/lib/target.mjs" as any);
+const { GAME_ROOT, TARGET_RE, ensureTarget, ensureWorld, newTarget, onlyTarget, parseTarget, readTarget, targetProblem, withTarget, withTop } = await import("../server/lib/target.mjs" as any);
 const toml = (home: string) => join(home, ".config/alta/system.toml");
 const NAME = /^target = "m-[a-z0-9]{6}"$/m;
 
@@ -115,6 +115,47 @@ describe("the server names the machine when it has no name", () => {
   });
 });
 
+describe("where the guard job finds the game: world", () => {
+  const game = () => { const d = mkdtempSync(join(tmpdir(), "world-game-")); mkdirSync(join(d, "server")); writeFileSync(join(d, "server/server.mjs"), ""); return d; };
+
+  it("no system.toml: written with the folder of this server's game, which is no install", async () => {
+    const home = homeWith(null), root = game();
+    expect(ensureWorld({ home, demo: false, root })).toEqual({ world: root, wrote: true, problem: null });
+    const text = readFileSync(toml(home), "utf8");
+    expect(text).toContain(`world = "${root}"\n`);
+    expect(statSync(toml(home)).mode & 0o777).toBe(0o600);
+    expect(onlyTarget(text)).toBe(true);
+    expect(onlyTarget(`${text}target = "m-abc123"\n`)).toBe(true);
+    const { activeInstall } = await import("../server/checks/fresh.mjs" as any);
+    expect(activeInstall(home)).toEqual([]);
+    expect(GAME_ROOT).toBe(ROOT);
+  });
+
+  it("an install's system.toml: added before the first table; a world gone is replaced; one that holds a game is kept", () => {
+    const root = game(), other = game();
+    const old = 'owner = "me"\n\n[agents.main]\nemoji = "x"\n';
+    const home = homeWith(old);
+    expect(ensureWorld({ home, demo: false, root }).wrote).toBe(true);
+    expect(readFileSync(toml(home), "utf8")).toBe(old.replace("[agents.main]", `world = "${root}"\n[agents.main]`));
+    const gone = homeWith('owner = "me"\nworld = "/no/such/app"\n');
+    expect(ensureWorld({ home: gone, demo: false, root })).toEqual({ world: root, wrote: true, problem: null });
+    expect(readFileSync(toml(gone), "utf8")).toBe(`owner = "me"\nworld = "${root}"\n`);
+    const kept = homeWith(`world = "${other}"\n`);
+    expect(ensureWorld({ home: kept, demo: false, root })).toEqual({ world: other, wrote: false, problem: null });
+    expect(withTop('a = 1\nworld = "x"\n[t]\nworld = "y"\n', "world", "z")).toBe('a = 1\nworld = "z"\n[t]\nworld = "y"\n');
+  });
+
+  it("writes nothing in demo, for a folder with no server, or one a TOML string cannot hold", () => {
+    const home = homeWith(null);
+    expect(ensureWorld({ home, demo: true, root: game() }).wrote).toBe(false);
+    expect(ensureWorld({ home, demo: false, root: mkdtempSync(join(tmpdir(), "world-empty-")) })).toMatchObject({ wrote: false, problem: expect.stringMatching(/no server/) });
+    const odd = join(tmpdir(), `world-"odd-${process.pid}`);
+    mkdirSync(join(odd, "server"), { recursive: true }); writeFileSync(join(odd, "server/server.mjs"), "");
+    expect(ensureWorld({ home, demo: false, root: odd })).toMatchObject({ wrote: false, problem: expect.stringMatching(/cannot be written/) });
+    expect(existsSync(toml(home))).toBe(false);
+  });
+});
+
 describe("the server at its start", () => {
   const running: Running[] = [];
   afterAll(() => { for (const s of running) s.stop(); });
@@ -125,6 +166,8 @@ describe("the server at its start", () => {
     const text = readFileSync(toml(env.WORLD_HOME), "utf8");
     expect(text).toMatch(NAME);
     expect(s.out()).toContain(`This machine is named ${parseTarget(text)}`);
+    expect(text).toContain(`world = "${ROOT}"`);
+    expect(s.out()).toContain(`The guard job runs the game in ${ROOT}`);
   }, 20000);
 
   it("in --demo, writes nothing", async () => {

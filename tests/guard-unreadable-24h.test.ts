@@ -79,8 +79,8 @@ describe("a proof that cannot be read for 24 hours", () => {
 
   it("a round where the proof is not due keeps the reason", async () => {
     const rows = await round(T + 25 * H + 60_000);
-    expect(rows.find((r: any) => r.proof === "embeddings-model")).toMatchObject({ status: "not-due" });
-    expect(object("embeddings-model")).toMatchObject({ health: "unknown", reason: "Unreadable" });
+    expect(rows.find((r: any) => r.proof === "need-ollama")).toMatchObject({ status: "not-due" });
+    expect(object("need-ollama")).toMatchObject({ health: "unknown", reason: "Unreadable" });
   });
 
   it("a pass reading clears it", async () => {

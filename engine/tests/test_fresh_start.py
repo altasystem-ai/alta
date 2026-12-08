@@ -344,6 +344,23 @@ rc, j, err = fresh(["plan"], h, ALTA_RUNTIME_HOME=os.path.join(h, ".openclaw"))
 t("ALTA_RUNTIME_HOME given by the server: that folder, holding only the program, is kept",
   [x["path"] for x in j.get("found", {}).get("folders", []) if x["path"].startswith("~/.openclaw")] == [], (j, err))
 
+# 10. the game server's own keys of system.toml (target: the machine's name; world: where the guard finds the game) stay
+h = home("server-keys")
+write(os.path.join(h, ".config", "alta", "system.toml"),
+      '# notes\nschema = 1\nowner = "me"\ntarget = "m-abc123"\nworld = "/Applications/Alta.app/Contents/Resources/app"\n'
+      '[agents.main]\ntarget = "not-top-level"\n')
+write(os.path.join(h, ".config", "alta", "onboarding.json"), "{}\n")
+rc, j, err = fresh(["apply"], h)
+kept = open(os.path.join(h, ".config", "alta", "system.toml")).read() if os.path.isfile(os.path.join(h, ".config", "alta", "system.toml")) else ""
+t("server keys: apply keeps target and world alone in a new system.toml (600), the rest of ~/.config/alta moved",
+  rc == 0 and [l for l in kept.splitlines() if not l.startswith("#")] == ['target = "m-abc123"', 'world = "/Applications/Alta.app/Contents/Resources/app"']
+  and oct(os.stat(os.path.join(h, ".config", "alta", "system.toml")).st_mode & 0o777) == "0o600"
+  and sorted(os.listdir(os.path.join(h, ".config", "alta"))) == ["system.toml"]
+  and "owner" in open(os.path.join(h, os.path.join(*j.get("backup", "~/x")[2:].split("/")), "home", ".config", "alta", "system.toml")).read(), (j, err, kept))
+os.remove(os.path.join(h, ".local", "state", "alta", "fresh-start.json"))
+rc, j, _ = fresh(["check"], h)
+t("server keys: a system.toml with only them is no install for check", j.get("status") != "fail" and "~/.config/alta/system.toml" not in json.dumps(j.get("active", [])), j)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))
 sys.exit(1 if failed else 0)

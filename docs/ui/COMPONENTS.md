@@ -120,7 +120,11 @@ the owner's word: the hollow mark of today).
 `consent` shows what the chart asks for (its hint, as written) and an explicit yes (`AltaClient.chartConsent`, POST
 /api/charts/consent); `need-<id>` is a `ChoiceGroup` of providers and `value-<id>` a `ChoiceGroup` or a `ValuesForm`
 with its own button (`AltaClient.chartAnswer`, POST /api/charts/answer). The step is proven by its check; a refusal
-(capability turned off, release already Ready) is said under it (`release-note`, `data-refused`) and nothing is kept.
+(capability turned off, a value of a release already Ready) is said under it (`release-note`, `data-refused`) and
+nothing is kept. A need of a Ready release answered with another provider (409 `Ready`) shows the plan of its new
+revision under the choice (part `revision`: `AltaClient.chartChangePlan`, its line, the steps that run again, what
+leaves the machine), with "Agree to this revision" (`revision-agree`, `AltaClient.chartChange`) and "Keep <provider>"
+(`revision-keep`): nothing is kept before the yes; "Keep" puts the choice back.
 
 **Change.** Done, a need with more than one provider or a value has a **Change** button beside its head (part `change`,
 full density only; `aria-label` "Change: <title>"). It reopens the step with its answer picked (`ChainStep.answer`,

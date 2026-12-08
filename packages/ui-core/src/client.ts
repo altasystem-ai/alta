@@ -8,6 +8,7 @@
 // built from the status and the server's `error` word only, never from the request.
 import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
 import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
+import type { Text } from "./model";
 
 export type Method = "GET" | "POST";
 /** One request and its answer, as the library needs it. A test gives its own. */
@@ -97,12 +98,30 @@ export interface AltaClient {
   chartConsent(id: string): Promise<ChartAnswered>;
   /**
    * An answer for a chart's release, while it is not Ready (RFC 0003 §7): a value (`value`, `answer`) or the provider
-   * of a need (`need`, `provider`). 409 once the release is Ready.
+   * of a need (`need`, `provider`). 409 `Ready` once the release is Ready: a need's provider then changes through a
+   * new revision (`chartChangePlan`, then `chartChange`).
    */
   chartAnswer(a: { id: string; value: string; answer: unknown } | { id: string; need: string; provider: string }): Promise<ChartAnswered>;
+  /** Read only: the new revision that binds a need of a Ready release to another provider, and its plan (`inPlace` before Ready). */
+  chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
+  /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
+  chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
 }
-/** What POST /api/charts/consent and /api/charts/answer answer. */
+/** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
+/** One step of a change's plan: it runs again (`again`), or comes with the new provider. */
+export interface ChartChangeStep { id: string; title: Text; again: boolean }
+/**
+ * What POST /api/charts/change/plan answers: the revision now and the one the change makes, and the plan (the new
+ * binding's line, the steps, the services it adds). `same`: the need is already bound to that provider (no plan).
+ * `inPlace`: the release is not Ready, the answer rewrites its current revision (`chartAnswer`, no plan).
+ */
+export interface ChartChangePlan {
+  chart: string; need: string; provider: string; same?: true; inPlace?: true;
+  from: { revision: number; provider?: string };
+  to?: { revision: number; bindings: Record<string, string> };
+  plan?: { line: Text; steps: ChartChangeStep[]; widens: string[]; services: { id: string; name: string; purpose?: Text; hosts?: string[]; data?: string[]; account?: string }[] };
+}
 
 const enc = encodeURIComponent;
 
@@ -192,5 +211,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     world: () => call("GET", "/api/world"),
     chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
+    chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
+    chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
   };
 }

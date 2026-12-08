@@ -156,10 +156,10 @@ const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] 
 ### `PART_INPUTS` <Badge type="info" text="const" />
 
 The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
---model` and `--channel`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+--model`, `--channel` and `--embeddings`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
 
 ```ts
-const PART_INPUTS = ["model", "channel"] as const
+const PART_INPUTS = ["model", "channel", "embeddings"] as const
 ```
 
 ### `MINDS` <Badge type="info" text="const" />

@@ -55,7 +55,10 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
 - What the selectors expand to is shown in the quest's order, which the entries of `only` follow: the quest's own
   steps first, then the generated steps in the chart's install order (a selector stands where its first step is).
 - When `only` shows a generated step of a quest that carries `consent`, `consent` is shown too, listed or not: a guide
-  never skips what the chart asks for.
+  never skips what the chart asks for. Nor does it hide it: the chart's `consent` keeps its hint, the list of what the
+  chart asks for (its sign-ins, services, risk, online services and repairs, alta-chart §8 and §15); a guide gives it
+  a title only (`steps.consent.title`). A `steps.consent.hint` next to a selector is refused, and `journey()` shows
+  the hint the server serves whatever the guide says.
 - A need step the guide does not show keeps the binding the chart's rules give with no pick (the recommended candidate
   when nothing is connected). Answered with no question (rules 0, 3, 4 of `bind`), the release already holds it. Else
   (rules 5 and 6) the interface that shows the guide sends the step's `recommended` choice as its answer
@@ -71,7 +74,9 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
   POST /api/charts/answer), never to the save; the step is done when its `chart` check passes. Done, a need with more
   than one provider, or a value, shows a **Change** control (the game's rail, `<alta-step-chain>`, `<alta-journey>`):
   it reopens the choice or the field and sends the new answer the same way, which rewrites revision 1 of the release
-  while it is not Ready (after: an upgrade). The words "· change" belong to the text renderers (`alta template`).
+  while it is not Ready. After, a value changes with an upgrade, and a need's provider by a new revision whose plan
+  the control shows before anything is written (POST /api/charts/change/plan, then the owner's yes, POST
+  /api/charts/change; alta-chart §14). The words "· change" belong to the text renderers (`alta template`).
 - The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
   (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
   (`installSteps`, `renderable` of `core/quests/from.ts`).
@@ -169,4 +174,6 @@ words. The answer saved is the same whatever words were shown.
    those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
    quest; with the chart, on a need step, an id that is not a provider of the need's kind inside its `accept`
    (`beat.step-choice`);
-8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`).
+8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`);
+9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
+   its own, the list of what the chart asks for (`beat.consent-hint`).

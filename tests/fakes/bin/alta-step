@@ -8,12 +8,12 @@
 // What it asks, as the real engine does when it runs without a terminal (a `need`):
 //   mind     model (no --model and none recorded); claude_signin (claude chosen, the fake claude not signed in);
 //            openclaw_onboard (codex chosen, the fake codex not signed in)
-//   memory   embeddings_key (cloud embeddings)
+//   memory   openai_key / voyage_key (--embeddings openai or voyage, and no key set for it: the fake alta-memory-key
+//            keeps it in $WORLD_HOME/.gbrain/config.json)
 //   agents   slug (no answer); telegram (Telegram not skipped and no group); telegram_bot_token (a group is given:
 //            the topics need the token, and none came with --secrets-stdin)
-//   memory   embeddings_key, unless OPENAI_API_KEY or VOYAGE_API_KEY came with --secrets-stdin
-// --secrets-stdin: JSON lines {name, value} on standard input, names TELEGRAM_BOT_TOKEN, OPENAI_API_KEY, VOYAGE_API_KEY
-// (anything else: usage). The journal records the names, the byte count and whether a value was also in the argv or
+// --secrets-stdin: JSON lines {name, value} on standard input, name TELEGRAM_BOT_TOKEN (anything else: usage).
+// --embeddings: ollama, openai or voyage (anything else: usage). The journal records the names, the byte count and whether a value was also in the argv or
 // the environment (`leak`), never a value.
 //   modules  usage error on a module that has no chart in modules/
 // The mind part sets OpenClaw's default model in the fake openclaw (R7) only when none is set, as the real engine does.
@@ -66,6 +66,7 @@ function opts(rest) {
       o[a.slice(2)] = rest[++i];
     } else return { error: `unknown argument ${a}` };
   }
+  if (o.embeddings !== undefined && !["ollama", "openai", "voyage"].includes(o.embeddings)) return { error: `--embeddings takes ollama, openai, voyage, not ${o.embeddings}` };
   return o;
 }
 
@@ -156,7 +157,9 @@ function needs(part, mode, o, ans, st) {
     else if (mode === "apply" && model === "claude" && !existsSync(join(HOME, ".fake-claude-login"))) n.push({ key: "claude_signin", question: "sign in to Claude Code: run 'claude' once in Terminal" });
     else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
   }
-  if (part === "memory" && mode !== "check" && o.embeddings === "cloud" && !o.secrets.OPENAI_API_KEY && !o.secrets.VOYAGE_API_KEY) n.push({ key: "embeddings_key", question: "cloud embeddings chosen but no OpenAI/Voyage key is set for gbrain" });
+  if (part === "memory" && mode !== "check" && ["openai", "voyage"].includes(o.embeddings) && !read(join(HOME, ".gbrain", "config.json"), {})?.[`${o.embeddings}_api_key`]) {
+    n.push({ key: `${o.embeddings}_key`, question: `embeddings with ${o.embeddings} chosen but no ${o.embeddings} key is set for the memory: alta-memory-key set ${o.embeddings}` });
+  }
   if (part === "agents" && mode === "apply") {
     const slug = o.slug ?? ans.slug ?? st.slug;
     if (!slug) n.push({ key: "slug", question: "Owner slug: lowercase letters and digits, starting with a letter (e.g. the first name)", pattern: "^[a-z][a-z0-9]*$" });
@@ -179,7 +182,7 @@ async function part(pid, rest) {
     for (const l of raw.split("\n").filter(x => x.trim())) {
       let j = null;
       try { j = JSON.parse(l); } catch {}
-      if (!j || !["TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "VOYAGE_API_KEY"].includes(j.name) || typeof j.value !== "string" || !j.value.trim()) { o.error = "a line of the secrets on standard input is refused"; break; }
+      if (!j || j.name !== "TELEGRAM_BOT_TOKEN" || typeof j.value !== "string" || !j.value.trim()) { o.error = "a line of the secrets on standard input is refused"; break; }
       o.secrets[j.name] = j.value;
       names.push(j.name);
     }
@@ -223,7 +226,7 @@ async function part(pid, rest) {
     return emit(out);
   }
   // apply
-  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", embeddings_key: "S3 embeddings" };
+  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", openai_key: "S3 embeddings", voyage_key: "S3 embeddings" };
   const stopAt = out.needs.length ? STOP[out.needs[0].key] : null;
   for (const [where, what, did] of ls) {
     begin(where);
@@ -292,8 +295,8 @@ async function part(pid, rest) {
   saveFake(s);
   mkdirSync(STATE, { recursive: true });
   writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {},
-    // The inputs it was applied with (engine/STEPS.md §4): --model and --channel, as given.
-    inputs: Object.fromEntries(["model", "channel"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
+    // The inputs it was applied with (engine/STEPS.md §4): --model, --channel and --embeddings, as given.
+    inputs: Object.fromEntries(["model", "channel", "embeddings"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
   // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.WORLD_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }

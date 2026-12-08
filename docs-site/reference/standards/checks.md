@@ -453,7 +453,7 @@ Passes when: the install engine says that part is done (its marker), applied wit
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | yes |
-| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model` or `channel` | no |
+| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel` or `embeddings` | no |
 
 **Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
 

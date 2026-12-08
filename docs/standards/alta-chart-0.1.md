@@ -167,7 +167,9 @@ plan card that writes (`chart.data-only`).
 
 What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the generated
 quest, section 15), kept in the release record, and can be changed later by an upgrade (a change is a new plan, never
-a silent edit). Until the release is `Ready`, a value step's "change" rewrites the current revision instead.
+a silent edit). Until the release is `Ready`, a value step's "change" rewrites the current revision instead. A need's
+provider is not a value: after `Ready` it changes by a new revision of its own (§14, "A provider changed after
+Ready").
 
 ```
 values: { <id>: Value }          id: ^[a-z][a-z0-9-]{0,31}$
@@ -191,8 +193,8 @@ Rules:
 - The kinds are those of `INPUT_KINDS` (`core/runs/inputs.ts`) without `secret`. A value is never a secret, and a
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
-  `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind` and `owner.channel` (the
-  player's default provider of each kind, section 4a) (`chart.value-from`).
+  `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind`, `owner.channel` and
+  `owner.embeddings` (the player's default provider of each kind, section 4a) (`chart.value-from`).
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules of [alta-game-0.3](alta-game-0.3.md): at most one `recommended` per host, at
@@ -288,6 +290,12 @@ the page to the owner's server, then on standard input to the program of its sig
 the memory reads it; its status command says a key is set by its exit code only, and the key is never read back. A
 chart never writes the key. The consent line: "Alta OS will index its memory on this machine · change" / « Alta OS
 indexera sa mémoire sur cette machine · changer ».
+
+`alta-os` declares it with `default: "ollama"`; its part `memory` is applied with `"embeddings": "need:embeddings"`
+(the engine's word of the bound provider: `ollama`, `openai` or `voyage`) and names it in its proof's `inputs`, so a
+new provider applies the part again: the memory is then indexed again, and with a cloud provider that costs money
+(the part's plan card says both). The provider's row carries the proof (`need-ollama`, ...) and its repairs; the need
+step of a `system` chart writes the engine's answers key `embeddings` (`owner.embeddings`).
 
 ### A browser and its sites
 
@@ -447,7 +455,9 @@ before the install plan is drawn. The chart on disk never holds it.
 - **A new provider is a step to do again.** The bind's proof, and the proof of each part that depends on the need
   (`alta-os`: the part `mind`, `model { mind: "need:mind" }` next to its marker), name the provider the need is bound
   to. When the answer changes, they fail by themselves: the steps go back to "to do", none stays proven by the
-  provider before, and the bind and the parts run again for the new one. No step id changes.
+  provider before, and the bind and the parts run again for the new one. No step id changes. Before the release is
+  `Ready` the answer rewrites the current revision; after, it is a new revision, by plan then agreement, for every
+  kind of need alike (§14, "A provider changed after Ready").
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
   kind (`prompts` for a mind, `messages` for a channel, `files` for embeddings), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
@@ -631,7 +641,8 @@ Two different things, both shown on the consent screen before any step.
 **`capabilities`**: what the **server** must be allowed to do, from `CAP_NAMES` (`ask`, `setup`, `install`; `forge`
 and `pay` are refused in a chart). The list must equal the set of capabilities of the executors the chart names in
 `parts`, `signins` and `repairs`: nothing missing, nothing extra (`chart.capabilities`). The sign-ins a need may
-generate do not count: `setup` may be listed for them, it is not required. A machine started without
+generate do not count: `setup` may be listed for them, it is not required; nor do the repairs of a need's providers
+(an embeddings provider's `model.pull`): their capability may be listed, it is not required. A machine started without
 one of them shows the chart as `Blocked`, reason `CapabilityOff`.
 
 **`permissions`**: what each **agent** may do, on its entry in `agents`:
@@ -1280,7 +1291,7 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 `unverifiable` is neither: it counts no failure, opens or closes nothing and runs no repair (the proof's object is
 `unknown`); a check answers it when what it reads cannot be told, as `embeddings` while Ollama does not answer.
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
-stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
+stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
 runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
 its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
@@ -1318,7 +1329,7 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 
 | Role | What | Where |
 |---|---|---|
-| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | `server/charts/guard.mjs`; `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the game in `system.toml` `world`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
+| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | `server/charts/guard.mjs`; `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the game in `system.toml` `world`, which the game server writes at its start (the folder it runs from; when absent, or when the folder named holds no `server/server.mjs` any more; `ensureWorld`, `server/lib/target.mjs`) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
@@ -1438,7 +1449,8 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime? }`, mode 600, never a secret. `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the world's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
-revision; `revision` starts at 1 and grows with each upgrade or rollback; the previous record goes to the archive.
+revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
+the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
 revision, keyed by the id of the part's step in the chart's install quest (section 15): `part-<part id>`,
@@ -1464,8 +1476,10 @@ asked. A part with no key has not run in this revision: its proof says what it i
 ### Release history
 
 Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never
-rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, date, reason, from?, kept }`. `reason` is
-`install`, `upgrade` or `rollback` (`from`: the revision gone back to). `valuesDigest` is the sha256 of the values as
+rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, from?, kept }`. `reason` is
+`install`, `upgrade`, `rollback` (`from`: the revision gone back to) or `change` (a need bound to another provider
+after `Ready`, below). `bindings` is the revision's own (need id → provider id), as in the release record; a record
+written before it was kept has none. `valuesDigest` is the sha256 of the values as
 canonical JSON (sorted keys). A release installed before the history existed is read from its `release.json` and the
 archived records (migrated by reading, never rewritten). Uninstalling moves the history to the archive with the release;
 a new install starts again at revision 1. `alta status --history <chart>` prints it.
@@ -1488,10 +1502,38 @@ reason `install`, with the values `from` fills and the bindings answered with no
 `bind`). Its condition is then the worst of its parts and proofs: `NeedsInput` while a value or a need waits for its
 step, then `Planned`, `Running`, `Ready`. Each value step and need step writes its answer into that revision
 (`POST /api/charts/answer`); until the release is `Ready` (every ready proof passes), "change" rewrites it in place;
-after, a change is an upgrade (a new revision and a new plan) and `POST /api/charts/answer` answers 409 `Ready`: the
-game then renders each answered need step with the provider it is bound to only, so it offers no "change" (its
-interface draws no Change button). A part reads its `"$<id>"` arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
+after, `POST /api/charts/answer` answers 409 `Ready`: a value changes with an upgrade (a new revision and a new plan),
+a need's provider by the path below. Either way the need step keeps its "change". A part reads its `"$<id>"`
+arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.
+
+**A provider changed after `Ready`.** Changing the provider of a need of a `Ready` release (a mind, a channel,
+embeddings, any kind) is a new revision, made by plan then agreement, and the only way to change it after `Ready`:
+
+1. The owner picks another provider in the need step ("change"). The plan of the new revision is computed, read only
+   (`POST /api/charts/change/plan { id, need, provider }`, `changePlan` in `core/charts/quests.ts`): revision `n + 1`,
+   the same version, digest, kept files and values (so the same `valuesDigest`), the bindings with that one need bound
+   to the new provider. It lists the binding's consent line ("Alta OS will think with a model on this machine"), each
+   step of the install that runs something (a part, a sign-in, a bind into the runtime) and whose run or proof is not
+   the same with the new bindings (the parts whose proofs name the need, `part { id, inputs }` and
+   `model { mind: "need:<id>" }`, and the bind: they run again) or that only the new provider brings (its sign-ins and
+   connect steps: new), and what the new binding adds to what leaves the machine (§8, "Widening": a cloud provider's
+   service, with its hosts and data). Nothing is written: not the release record, not a history record, not the
+   owner profile, nothing on the machine.
+2. The owner agrees (`POST /api/charts/change { id, need, provider, revision }`, capability `install`; `revision` is
+   the current revision the plan was made for). Revision `n + 1` is written, reason `change`, with the new bindings
+   and `conditions: {}`; the release record of revision `n` goes to the archive and its history record stays as it
+   is. For a chart of kind `system` the new provider becomes the owner's default of its kind (below). The steps the
+   plan listed are then to do: their proofs name the provider no more, and each runs again with the new provider's
+   word after its own plan card and the owner's yes, like any revision. The need step shows "change" again.
+3. Refusing ("Keep"), or leaving the page, writes nothing: the binding stays the one of revision `n`.
+
+A renderer asks for the plan whenever a done need step is answered again: while the release is not `Ready` the plan
+says `inPlace` and the answer rewrites the current revision (above). The agreement is refused, before anything is
+written, when the release is not `Ready` (409 `NotReady`), being uninstalled, or `Pinned` (§14 refusals: a pin holds the whole release); when the
+current revision is no longer the one the plan was made for (409 `Stale`: the plan is shown again); and when the
+provider is not a candidate of that need here (400). The same provider again writes nothing. A change keeps the
+chart's files, so `Downgrade` and `FilesEdited` do not apply. A value answered after `Ready` stays 409.
 
 **Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the player's default of that
 kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
@@ -1548,7 +1590,9 @@ first need that places it. A quest's `from` (alta-game-0.3) and a guide's `only`
 selectors; nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
 Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
-the difference between the two plans and, when `widens()` is true, the consent again. A rollback is the install plan of
+the difference between the two plans and, when `widens()` is true, the consent again. A provider changed after
+`Ready` shows its own plan under the need step (§14), what it adds to what leaves the machine included, and is
+written only once the owner agrees. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14
 apply to an upgrade and a rollback alike.
 
@@ -2021,13 +2065,11 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "proofs": {
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
-      { "id": "embeddings-model", "check": { "type": "embeddings", "provider": "ollama" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
+      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" }
     ]
   },
   "repairs": [
-    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true },
-    { "id": "pull-embeddings", "kind": "model.pull", "args": { "model": "qwen3-embedding:0.6b" }, "suggest": true }
+    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true }
   ]
 }
 ```

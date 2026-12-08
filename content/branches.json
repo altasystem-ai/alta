@@ -2471,6 +2471,7 @@
       ],
       "needs": [
        "channel",
+       "embeddings",
        "alert"
       ],
       "values": [
@@ -2483,14 +2484,21 @@
      },
      "steps": [
       {
+       "id": "need-embeddings",
+       "title": {
+        "en": "Choose how its memory is indexed",
+        "fr": "Choisis comment sa mémoire est indexée"
+       }
+      },
+      {
        "id": "part-memory",
        "title": {
         "en": "Give it a memory",
         "fr": "Donne-lui une mémoire"
        },
        "hint": {
-        "en": "A database and a search index on this machine, with local embeddings",
-        "fr": "Une base de données et un index de recherche sur cette machine, avec des embeddings locaux"
+        "en": "A database and a search index on this machine",
+        "fr": "Une base de données et un index de recherche sur cette machine"
        }
       },
       {

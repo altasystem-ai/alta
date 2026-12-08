@@ -49,6 +49,10 @@ npx playwright test --trace off   # ports 8799/8798, or set WORLD_E2E_PORTS=<dem
 zsh engine/tests/run.sh           # when you touch engine/
 ```
 
+While you work, and before each push, `npm run check:changed` runs the short loop: the same lanes as CI, narrowed to
+the files you touched (types, the unit tests related to them, content, docs, workflows, the e2e specs that name them).
+`-- --dry-run` prints the plan. It does not replace the full list above, which CI runs on every pull request.
+
 For anything a person sees, look at it in a browser. For anything the docs tell a person to do, run it as they would.
 
 ## 5. Writing
