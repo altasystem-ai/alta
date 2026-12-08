@@ -34,9 +34,6 @@ export const frFormal: Table = {
   "run.waiting.window": "Une fenêtre Terminal est ouverte. Terminez là-bas : ça se vérifie tout seul.",
   "run.job": "Ça continue en arrière-plan. Vous pouvez avancer : ça se vérifie tout seul à la fin.",
   "proof.word": "Sur votre parole",
-  "reason.PartFirst": "Terminez d'abord l'étape d'avant.",
-  "reason.SigninFirst": "Connectez-vous d'abord.",
-  "reason.RepairGaveUp": "La réparation n'a pas marché. Elle a besoin de vous.",
   "secret.unavailable": "Ce serveur ne le prend pas tapé ici. Utilisez plutôt la connexion de l'outil.",
   "secret.hint": "Va seulement à votre propre serveur, puis au programme. Jamais gardé, jamais réaffiché.",
   "run.closeHint": "Vous pouvez fermer ce panneau. La progression reste visible.",
@@ -77,7 +74,8 @@ export const frFormal: Table = {
 
 /** Neutral words in English: no quest, no world, no game. */
 export const enNeutral: Table = {
-  "reason.HostedNo": "Not available on a hosted machine.",
+  "condition.reason.HostedNo": "Not available on a hosted machine.",
+  "condition.reason.RuntimeLacks": "The runtime here cannot do something it needs.",
   "choice.off.hosted": "Not on a hosted machine.",
   "signin.problem.local": "This code works only in a browser on the machine that runs the server. Use the link above.",
   "chain.requireOpen": "Open those steps",
@@ -90,7 +88,8 @@ export const enNeutral: Table = {
 
 /** Neutral words in French ("tu"). */
 export const frNeutral: Table = {
-  "reason.HostedNo": "Indisponible sur une machine hébergée.",
+  "condition.reason.HostedNo": "Indisponible sur une machine hébergée.",
+  "condition.reason.RuntimeLacks": "Le moteur d'ici ne sait pas faire une chose dont il a besoin.",
   "choice.off.hosted": "Pas sur une machine hébergée.",
   "signin.problem.local": "Ce code ne marche que dans un navigateur de la machine qui fait tourner le serveur. Utilise le lien au-dessus.",
   "chain.requireOpen": "Ouvrir ces étapes",

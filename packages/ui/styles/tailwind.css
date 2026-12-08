@@ -155,6 +155,7 @@
 @custom-variant aui-part-actions (& [data-part="actions"]);
 @custom-variant aui-part-again (& [data-part="again"]);
 @custom-variant aui-part-agreement (& [data-part="agreement"]);
+@custom-variant aui-part-alert (& [data-part="alert"]);
 @custom-variant aui-part-all-steps (& [data-part="all-steps"]);
 @custom-variant aui-part-already (& [data-part="already"]);
 @custom-variant aui-part-alternative (& [data-part="alternative"]);

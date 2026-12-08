@@ -37,6 +37,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-health` | `row-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-available` | `row-word` | present or absent |
 | `data-flag` | `read` | `stale`, `demo` |
+| `data-status` | `alert` | `none`, `unusable` |
 
 ## Events
 
@@ -49,7 +50,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`tabs` · `tab` · `tab-word` · `tab-count` · `panel` · `loading` · `error` · `retry` · `empty` · `read` · `unread` · `group` · `group-title` · `rows` · `row-item` · `row` · `mark` · `row-words` · `row-name` · `row-role` · `row-word` · `drawer`
+`tabs` · `tab` · `tab-word` · `tab-count` · `panel` · `loading` · `error` · `retry` · `empty` · `read` · `unread` · `alert` · `group` · `group-title` · `rows` · `row-item` · `row` · `mark` · `row-words` · `row-name` · `row-role` · `row-word` · `drawer`
 
 ## Draws inside itself
 
