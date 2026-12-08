@@ -28,6 +28,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 |---|---|---|
 | `data-columns` | l'élément | `1`, `2`, `3` |
 | `data-density` | l'élément | `brief` |
+| `data-many` | l'élément | `true` |
 | `data-state` | `choice` | `available`, `recommended`, `picked`, `dimmed`, `off` |
 | `data-off` | `choice` | `resources`, `host`, `os`, `hosted` |
 | `data-short` | `choice` | libre |

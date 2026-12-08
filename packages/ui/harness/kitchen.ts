@@ -98,6 +98,15 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
+    name: "choice-many", tag: "alta-choice-group",
+    lead: ["Any number of answers, none included: boxes and one button. What this machine cannot take stays visible, with its reason.", "Autant de réponses que voulu, aucune comprise : des cases et un bouton. Ce que cette machine ne peut pas prendre reste visible, avec sa raison."],
+    cells: p => [
+      { label: "none · 8 GB Mac", wide: true, make: () => many(p, SMALL_MAC) },
+      { label: "two ticked · big Mac", wide: true, make: () => many(p, BIG_MAC, ["notes", "voice"]) },
+      { label: "locked", wide: true, make: () => many(p, BIG_MAC, ["notes"], true) },
+    ],
+  },
+  {
     name: "resource-gate", tag: "alta-resource-gate",
     lead: ["What a choice needs of the machine, against what was measured. Unmeasured is never refused.", "Ce qu'un choix demande à la machine, face à ce qui a été mesuré. Non mesuré n'est jamais refusé."],
     cells: () => [
@@ -193,6 +202,17 @@ function typed(e: HTMLElement): HTMLElement {
 function choices(p: Params, host: Host, value?: string, locked = false): HTMLElement {
   const g = h("alta-choice-group", { label: fr(p, "Choose its mind", "Choisis son esprit"), columns: "3", ...(value ? { value } : {}), ...(locked ? { locked: "" } : {}) }) as HTMLElement & { choices?: unknown; host?: Host };
   g.choices = MIND; g.host = host;
+  return g;
+}
+/** The charts a system chart suggests, as its step `options` offers them (alta-chart §15): the voice needs 16 GB. */
+const SUGGESTED = [
+  { id: "notes", label: { en: "Notes summaries", fr: "Résumés des notes" }, hint: { en: "A summary of the day's notes, every evening.", fr: "Un résumé des notes du jour, chaque soir." } },
+  { id: "voice", label: { en: "Local voice", fr: "Voix locale" }, hint: { en: "Voice notes transcribed on this machine.", fr: "Les notes vocales transcrites sur cette machine." }, resources: { memory: "16Gi" } },
+  { id: "import", label: { en: "Memory import", fr: "Import de mémoire" }, hint: { en: "An export of another assistant, read into the memory.", fr: "L'export d'un autre assistant, lu dans la mémoire." } },
+];
+function many(p: Params, host: Host, picked: string[] = [], locked = false): HTMLElement {
+  const g = h("alta-choice-group", { many: "", label: fr(p, "Add more now?", "En ajouter maintenant ?"), columns: "3", ...(locked ? { locked: "" } : {}) }) as HTMLElement & { choices?: unknown; host?: Host; picked?: string[] };
+  g.choices = SUGGESTED; g.host = host; g.picked = picked;
   return g;
 }
 function gateEl(host: Host, as = "sentence"): HTMLElement {

@@ -103,10 +103,10 @@ const QUEST_RULES: Rule[] = [
   // `from` (RFC 0003 §4): "<uid>: from: …" and "<uid>/<step>: from: …".
   [/^(\S+): from needs alta\.game\/0\.3/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "game.v3-field" })],
   [/^([^\s/:]+)\/([^\s:]+): from: /, (m, c) => ({ field: stepPath(c, m[1], m[2]), rule: "quest.from-step" })],
-  [/^([^\s/:]+): from: \S+: (the \S+ \S+ is named by|ready is named by)/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "quest.from-cover" })],
+  [/^([^\s/:]+): from: \S+: (the \S+ \S+ is named by|ready is named by|options is named by)/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "quest.from-cover" })],
   [/^([^\s/:]+): from: \S+: (its steps wait for|\S+ and this quest require no other)/, (m, c) => ({ field: join(subjectPath(c, m[1]), "requires"), rule: "quest.from-order" })],
   [/^([^\s/:]+): from: (parts|signins|needs|values)\b/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from", m[2]), rule: "quest.from" })],
-  [/^([^\s/:]+): from: (chart|ready)\b/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from", m[2]), rule: "quest.from" })],
+  [/^([^\s/:]+): from: (chart|ready|options)\b/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from", m[2]), rule: "quest.from" })],
   [/^([^\s/:]+): from: /, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "quest.from" })],
   [/^schema must be alta\.game/, (_, c) => ({ field: at(c, "schema"), rule: "game.schema" })],
   [/^schema must be alta\.quests/, (_, c) => ({ field: at(c, "schema"), rule: "quests.schema" })],
@@ -142,6 +142,7 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): seen check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.key"), rule: "check.seen" })],
   [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
+  [/^([^\s/:]+)\/([^\s:]+): many is /, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "many"), rule: "step.many" })],
   [/^([^\s/:]+)\/([^\s:]+): selector is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "selector"), rule: "step.selector" })],
   // alta.game/0.3: inputs, references, human, provenBy.
   [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],

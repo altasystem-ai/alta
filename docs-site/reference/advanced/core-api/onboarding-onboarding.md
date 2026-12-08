@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/onboarding/onboarding.ts"><code>core/onboarding/onboarding.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name. 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And `title`, `hint` and `lead` on a step of a beat: what this guide calls the step and the sentence that opens its card, in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks. RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
+The onboarding standard (alta.onboarding/0.2, reads 0.1): a guided chain of beats, played like a video game's tutorial. Each world can ship its own file (universes/&lt;id&gt;/onboarding.json); content/onboarding.json is the neutral fallback. A beat is one of: - say: the narrator speaks (one or more lines), the player continues. - quest: a quest of the Alta Quest Standard, played inside the guide. `auto` names a proof the game holds by itself ("app-open": this app running proves the install quests on a Mac; "hosted": a hosted world proves its arrival quest), and the quest completes on its own, step after step. `steps` gives the narrator a line per step and can ask for an input in place. - tour: the camera walks the player to things in the world while the narrator presents them; each stop can tick a step of a quest. The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics). 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move on once its run has started (`wait: "started"`); the proof "hosted". 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local, hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing axis is a file variant (onboarding.&lt;axis&gt;.json, see onboardingFor); a host mode is never a variant name. 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And `title`, `hint` and `lead` on a step of a beat: what this guide calls the step and the sentence that opens its card, in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks. RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`), matched against the `selector` each generated step carries (`beatShown`).
 
 **Standards that cite this file**: [alta.onboarding/0.2: the guide](/reference/advanced/specs/alta-onboarding-0.2) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3)
 
@@ -147,7 +147,7 @@ function resumeAt(o: Onboarding, at: string | undefined, host: Host | undefined)
 
 ### `SELECTOR_KINDS` <Badge type="info" text="const" />
 
-The kinds of selector that take an id; `ready` takes none.
+The kinds of selector that take an id; `ready` and `options` take none.
 
 ```ts
 const SELECTOR_KINDS = ["part", "need", "value", "signin"] as const
@@ -156,13 +156,14 @@ const SELECTOR_KINDS = ["part", "need", "value", "signin"] as const
 ### `Selector` <Badge type="info" text="type" />
 
 ```ts
-type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" };
+type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" } | { kind: "options" };
 ```
 
 ### `selectorOf` <Badge type="info" text="function" />
 
-What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), a step id
-(undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` is always the selector.
+What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`), a
+step id (undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` and `options` are always
+the selector (the step `options` comes with the selector `options`).
 
 ```ts
 function selectorOf(x: unknown): Selector | null | undefined
@@ -197,7 +198,7 @@ function fromNames(f: QuestFrom, s: Selector): boolean
 The steps of a quest a selector shows, in the quest's order: those whose `selector` (set by the game on each step it
 generates from a chart, RFC 0003 §4) is that selector. `need:mind` shows `need-mind`, its provider's sign-ins and
 sites and `part-bind-need-mind`; `value:name` shows `value-name`, and `part-main` when the main agent's name
-references it; `ready` every `ready-<n>`.
+references it; `ready` every `ready-<n>`; `options` the step `options`.
 
 ```ts
 function selectorSteps(s: Selector, steps: readonly StepOfQuest[]): string[]

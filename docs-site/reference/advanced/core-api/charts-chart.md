@@ -332,6 +332,22 @@ Is a license an SPDX expression of the common identifiers (AND, OR, WITH, parent
 function isSpdx(license: unknown): boolean
 ```
 
+### `Suggestion` <Badge type="info" text="interface" />
+
+One entry of a system chart's `suggests`: a chart id and what it adds, in one sentence.
+
+```ts
+interface Suggestion { chart: string; why: Text }
+```
+
+### `MAX_SUGGESTS` <Badge type="info" text="const" />
+
+The most entries `suggests` takes.
+
+```ts
+const MAX_SUGGESTS = 8
+```
+
 ### `Chart` <Badge type="info" text="interface" />
 
 ```ts
@@ -378,6 +394,11 @@ interface Chart {
   runtime?: string;
   /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
   main?: MainAgent;
+  /**
+   * Kind `system` only: optional charts that go well with this one, offered once it is Ready by the generated step
+   * `options` (§15): each a chart id and one sentence of what it adds. 1 to 8 entries.
+   */
+  suggests?: Suggestion[];
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;

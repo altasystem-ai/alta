@@ -27,7 +27,8 @@ of the game it joins (`checkFragment`).
 | `human` | `speak \| approve \| device \| external \| judge \| before` | why only the player can do this step |
 | `provenBy` | step id | the step has no proof of its own: it is done as soon as that step of the same quest is proven |
 | `saves` | `"answers.<key>"`, or `"values.<id>"` on a generated step only | where a choice step's answer is kept: `Save.answers`. `"values.<id>"` is written by the value steps a chart generates (`value-<id>`, alta-chart §15): the answer goes to the chart's release record (`POST /api/charts/answer`), never to the save; in a file it is refused (rule `step.saves`) |
-| `selector` | on a generated step only | the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`; alta-chart §15), set by the game; a guide's `only` names it (alta-onboarding-0.3). In a file it is refused (rule `step.selector`) |
+| `selector` | on a generated step only | the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`; alta-chart §15), set by the game; a guide's `only` names it (alta-onboarding-0.3). In a file it is refused (rule `step.selector`) |
+| `many` | `true`, on a generated `choice` step only | the answer is a list of choice ids, any number of them, none included: a renderer shows boxes and one button ("Not now" while none is ticked). Today only the step `options` of a system chart that suggests charts ([alta-chart §15, The step `options`](alta-chart-0.1#the-step-options)). In a file it is refused (rule `step.many`) |
 | `cta` | Text | the verb on the button that does the step's `run`, one to three words ("Start clean"), 32 characters at most in each language; else the executor's card's `cta`, else the verb of the executor's kind (Install, Sign in…) |
 | `lead` | Text | the one sentence a brief view says under the step's title: what the step does for the player, 200 characters at most; else the executor's card's `lead`, else the card's title when it says more than the step's title, else the items still to install |
 
@@ -125,7 +126,7 @@ A quest may take its action steps from a chart's generated install steps (RFC 00
 [alta-chart §15](alta-chart-0.1#15-the-install-plan-and-how-a-renderer-shows-it)):
 
 ```
-from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], values?: string[], ready?: true }
+from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], values?: string[], ready?: true, options?: true }
 ```
 
 | Field | Meaning |
@@ -136,6 +137,7 @@ from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], 
 | `needs` | need ids: each comes with `need-<id>`, the sign-ins its provider generates (`signin-need-<provider>…`), its site steps and `part-bind-need-<id>` |
 | `values` | value ids: each comes with `value-<id>`, and `part-main` when the main agent's name references that value (a name that is a Text, referencing no value: `part-main` goes with the quest that carries the consent) |
 | `ready` | `true`: the quest ends with the chart's `ready-<n>` steps |
+| `options` | `true` (a system chart only): the quest offers, after the ready proofs, the charts the chart suggests: the step `options` ([alta-chart §15](alta-chart-0.1#the-step-options)), with no step when the catalogue has none of them. Its choice ids, for words, are the chart ids of `suggests` |
 
 The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`, `requires`,
 `reward`, `support` and `type` (a quest of any type may have `from`), and a `steps` list, which may be empty. The
@@ -143,7 +145,7 @@ generated-id prefixes are reserved in a `from` quest: an own step cannot use the
 [`core/quests/from.ts`](/reference/advanced/core-api/quests-from)):
 
 1. its **own steps**: the entries of `steps` whose id is not a generated id (`isGeneratedStepId`: `consent`,
-   `ready-<n>`, and `requires-`, `need-`, `value-`, `signin-`, `part-` followed by an id). They act on nothing: no
+   `ready-<n>`, `options`, and `requires-`, `need-`, `value-`, `signin-`, `part-` followed by an id). They act on nothing: no
    `run`, `inputs`, `choices` or `saves` (a `seen` check, a `manual` moment, a link);
 2. the **generated steps** of what it names, in the chart's install order (alta-chart §15); the quest that carries the
    consent also gets `consent` and the `requires-<chart>` steps. That quest is the one `from` quest of the chart that
@@ -169,7 +171,7 @@ a `from` quest names is installed by those quests: the game adds no generated in
 (`<branch>.<chart>.install`) for it.
 
 A generated `choice` step that carries a server check (`consent` with `chart { id }`, `need-<id>` with
-`chart { id, need }`, a choice `value-<id>` with `chart { id, value }`) is done when that check passes, not when an
+`chart { id, need }`, a choice `value-<id>` with `chart { id, value }`, `options` with `chart { id, options: true }`) is done when that check passes, not when an
 answer is in the save: its answer is the release's. The served step says it: a need answered lists the provider it
 goes with first and recommends none; a typed value's field carries the answer as its `default`.
 
@@ -189,13 +191,15 @@ Rules (`alta lint`; the shape in `checkGame`, what needs the chart in `fromProbl
 need the chart are not run and a warning `env.charts` says so):
 
 - `quest.from`: `from` that is not an object, with an unknown key, naming nothing, a `chart` the game does not know,
-  an id that is not a part, sign-in, need or value of that chart, an id twice; `from` in a file below 0.3
-  (`game.v3-field`).
+  an id that is not a part, sign-in, need or value of that chart, an id twice, `options` that is not `true` or on a
+  chart that is not of kind `system`; `from` in a file below 0.3 (`game.v3-field`). A system chart that suggests
+  nothing yet may be named with `options: true`: the step then never shows.
 - `quest.from-step`: an own step with `run`, `inputs`, `choices` or `saves`; an entry for a generated step that gives
   anything but words, a hint on `consent`, a step this quest does not render (on any machine), or a choice or input id
   the generated step does not have.
 - `quest.from-cover` (with the whole game): once a quest names a chart, each part, sign-in, need and value of it, and
-  `ready`, is named by exactly one quest.
+  `ready`, is named by exactly one quest; `options` too, once the chart has `suggests`.
+- `step.many`: `many` on a step of a file.
 - `quest.from-order` (with the whole game): more than one `from` quest of a chart that requires no other; a quest
   whose generated steps come after a step of another `from` quest of the same chart (in the install order the chart
   renders with no machine given: no host, no player's bindings; `consent` and `requires-<chart>` left out) without

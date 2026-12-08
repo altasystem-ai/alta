@@ -181,6 +181,11 @@ export interface Step {
    * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
    */
   selector?: string | null;
+  /**
+   * 0.3, set by the game on a generated choice step only (today the step `options` of a chart with `suggests`): the
+   * answer is a list of choice ids, any number of them, zero included. A file never writes it (rule `step.many`).
+   */
+  many?: true | null;
 }
 
 export interface QuestDef {
@@ -216,18 +221,19 @@ export interface QuestDef {
 
 /**
  * What a quest renders of a chart (RFC 0003 §4): the chart's id, and the parts, sign-ins (the chart's own `signins`),
- * needs and values it names, and `ready: true` for the chart's ready proofs. Each comes with its generated steps.
+ * needs and values it names, `ready: true` for the chart's ready proofs, and `options: true` for the step `options` of
+ * a chart with `suggests`. Each comes with its generated steps.
  */
-export interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true }
-export const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const;
+export interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true; options?: true }
+export const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready", "options"] as const;
 const FROM_LISTS = ["parts", "signins", "needs", "values"] as const;
 
 /**
  * Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
- * `signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
+ * `signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`, `options`? In a
  * quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
  */
-export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$/.test(id);
+export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|options|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$/.test(id);
 /** The fields a quest's entry for a generated step may give (words only), and those of one of its choices or inputs. */
 export const FROM_WORDS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
 export const FROM_ITEM_WORDS = ["id", "label", "hint"] as const;
@@ -449,8 +455,8 @@ function visible(s: Step, ctx: Context): boolean {
   return true;
 }
 
-/** `chart { id, value }` or `chart { id, need }`: an answer of a chart's install, kept in its release. */
-const answerOfRelease = (c: Check) => c.type === "chart" && ((c as { value?: unknown }).value !== undefined || (c as { need?: unknown }).need !== undefined);
+/** `chart { id, value }`, `chart { id, need }` or `chart { id, options }`: an answer of a chart's install, kept in its release. */
+const answerOfRelease = (c: Check) => c.type === "chart" && ((c as { value?: unknown }).value !== undefined || (c as { need?: unknown }).need !== undefined || (c as { options?: unknown }).options !== undefined);
 
 function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepView {
   const key = stepKey(q, s, period);
@@ -751,6 +757,9 @@ function checkStep(q: QuestDef, s: Step, p: string[], v = 0.3, branchSupport?: S
   if (!generated && typeof s.saves === "string" && s.saves.startsWith("values.")) p.push(`${at}: saves values.<id> is only on a step generated from a chart; an answer of the game is answers.<key>`);
   // `selector` says what a generated step comes with: the game sets it, never a file (RFC 0003 §6).
   if (!generated && s.selector != null) p.push(`${at}: selector is only on a step generated from a chart; remove it (a guide's only names the step or a selector)`);
+  // `many` takes a list of choices on a step the game generates (the step `options`), never on a step of a file.
+  if (!generated && s.many != null) p.push(`${at}: many is only on a step generated from a chart; remove it (a quest offers charts with from.options)`);
+  if (generated && s.many != null && (s.many !== true || s.kind !== "choice")) p.push(`${at}: many is true, on a choice step only`);
   if (s.resources != null) for (const x of checkResources(s.resources)) p.push(`${at}: ${x}`);
   for (const c of s.choices ?? []) {
     if (c.host !== undefined && !isHostCond(c.host)) p.push(`${at}: choice ${c.id}: unknown host ${String(c.host)}`);
@@ -840,10 +849,13 @@ export function checkProblems(at: string, c: Check): string[] {
   }
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
-  // chart { id, value } or chart { id, need }: an answer of the install is in the release record (RFC 0003 §7).
-  if (c.type === "chart" && ((c.value !== undefined && c.need !== undefined)
+  // chart { id, value }, chart { id, need } or chart { id, options: true }: an answer of the install is in the release
+  // record (RFC 0003 §7; the answer of the step options).
+  const answers = [c.value, c.need, c.options].filter(x => x !== undefined).length;
+  if (c.type === "chart" && (answers > 1
     || (c.value !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.value))) || (c.need !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.need)))
-    || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
+    || (c.options !== undefined && c.options !== true)
+    || (answers > 0 && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart) or options: true, one of them, and no version with it`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
@@ -1027,7 +1039,8 @@ function fromShape(q: QuestDef, v: number, p: string[]) {
     }
   }
   if (f.ready !== undefined && f.ready !== true) p.push(`${q.uid}: from: ready is true or absent`);
-  if (!FROM_LISTS.some(k => Array.isArray(f[k]) && (f[k] as unknown[]).length) && f.ready !== true) p.push(`${q.uid}: from: names no part, sign-in, need, value or ready`);
+  if (f.options !== undefined && f.options !== true) p.push(`${q.uid}: from: options is true or absent`);
+  if (!FROM_LISTS.some(k => Array.isArray(f[k]) && (f[k] as unknown[]).length) && f.ready !== true && f.options !== true) p.push(`${q.uid}: from: names no part, sign-in, need, value, ready or options`);
   for (const s of Array.isArray(q.steps) ? q.steps : []) {
     const at = `${q.uid}/${String(s?.id)}`;
     if (!isObj(s)) continue;

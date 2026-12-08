@@ -688,6 +688,10 @@
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9-]{0,31}$",
                         "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart)."
+                      },
+                      "options": {
+                        "const": true,
+                        "description": "`true` (`chart`, a system chart with `suggests`): passes when the release holds the answer of the step `options`, any number of charts chosen, none included."
                       }
                     },
                     "not": {
@@ -701,12 +705,30 @@
                         {
                           "required": [
                             "value",
+                            "options"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "need",
+                            "options"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "value",
                             "version"
                           ]
                         },
                         {
                           "required": [
                             "need",
+                            "version"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "options",
                             "version"
                           ]
                         }
@@ -924,13 +946,13 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^(consent|ready|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$"
+              "pattern": "^(consent|ready|options|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A quest's `from` and a guide's `only` name it."
+          "description": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`). A quest's `from` and a guide's `only` name it."
         },
         "cmd": {
           "anyOf": [
@@ -1513,6 +1535,13 @@
               }
             }
           }
+        },
+        {
+          "not": {
+            "required": [
+              "many"
+            ]
+          }
         }
       ],
       "description": "A step of a quest: something the player does, chooses, or the game does and proves."
@@ -1522,8 +1551,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$",
-          "description": "A generated step id: `consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`, …."
+          "pattern": "^(consent|options|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$",
+          "description": "A generated step id: `consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`, `options`, …."
         },
         "title": {
           "$ref": "#/$defs/text",
@@ -2158,6 +2187,10 @@
             "ready": {
               "const": true,
               "description": "`true`: this quest ends with the chart's ready proofs (`ready-<n>`)."
+            },
+            "options": {
+              "const": true,
+              "description": "`true`: this quest offers, after the ready proofs, the charts a system chart suggests (the step `options`); there is no step when the catalogue has none of them."
             }
           },
           "required": [

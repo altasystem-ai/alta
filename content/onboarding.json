@@ -209,6 +209,13 @@
       "en": "And your time zone, {owner}, so your morning brief comes at the right hour."
      }
     }
+  ,
+    "options": {
+     "say": {
+      "fr": "Je sais faire d'autres choses. Coche ce que tu veux ajouter maintenant, ou garde ça pour plus tard.",
+      "en": "I can do more. Tick what you want to add now, or keep it for later."
+     }
+    }
    },
    "done": {
     "fr": "Je suis chez moi maintenant. Viens voir l'équipe.",

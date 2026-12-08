@@ -77,6 +77,7 @@ Chart {
   repairs?
   runtime?
   main?
+  suggests?
   spawn?, branch?, universe?, scene?
   review?
 }
@@ -110,12 +111,13 @@ Chart {
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `suggests` | `[{ chart, why }]`, 1 to 8 entries | kind `system` only | optional charts that go well with this one, offered once it works by the generated step `options` ([section 15](#15-the-install-plan-and-how-a-renderer-shows-it), [The step `options`](#the-step-options)); each is installed by its own install quest, with its own consent. `chart`: a chart id, not this chart, not one of `requires.charts`, each once; `why`: one sentence of what it adds, a Text that addresses nobody (`chart.suggests`, `chart.texts-address`). A chart the catalogue does not have is a warning when `alta lint` knows the charts |
 
 ### Texts address nobody
 
 Every Text of a chart (its `title`, `summary`, `why` and `changes`; a value's `label` and `hint`, a choice's; a need's
 and a sign-in's `why`; a service's `purpose`; an agent's `name` and `summary`; the `title` of a skill, an automation, a
-part, a proof or a repair) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
+part, a proof or a repair; the `why` of a `suggests` entry) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
 ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). This is an error (`chart.texts-address`).
 In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
 
@@ -1435,9 +1437,11 @@ Mapping (`toCondition`, `core/charts/conditions.ts`):
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
 `~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime? }`, mode 600, never a secret. `bindings`
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime?, options? }`, mode 600, never a secret. `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the world's connected
-providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
+providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). `options` (a system chart with `suggests`)
+is the answer of the step `options`: the chart ids chosen, maybe none; it is not part of the revision's history record
+and never anything about the charts but their ids ([The step `options`](#the-step-options)). It is the current
 revision; `revision` starts at 1 and grows with each upgrade or rollback; the previous record goes to the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
@@ -1533,7 +1537,8 @@ the game, a dashboard, a phone):
    also waits for the part's other requirements: a mind is bound into the runtime once the runtime is installed);
    then the chart's own sign-ins it requires; then the value step of each value its `args` reference;
 3. the need, value and sign-in steps not placed yet, in that order;
-4. the `ready-<n>` steps.
+4. the `ready-<n>` steps;
+5. the step `options` of a system chart with `suggests`, when the catalogue offers one of them ([below](#the-step-options)).
 
 For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-openclaw` (until the part `machine` has
 written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
@@ -1543,7 +1548,7 @@ written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signi
 the order from the chart and its bindings (`installSteps`): `consent` (the consent and the `requires-<chart>` steps),
 `part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
 `value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
-sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
+sign-in of the chart's own `signins`), `ready` (every `ready-<n>`) and `options` (the step `options`). A sign-in shared by two needs comes with the
 first need that places it. A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name these
 selectors; nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
@@ -1551,6 +1556,31 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 the difference between the two plans and, when `widens()` is true, the consent again. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14
 apply to an upgrade and a rollback alike.
+
+### The step `options`
+
+A system chart lists in `suggests` charts that go well with it (section 3). Once its ready proofs pass, the install
+plan offers them in one step, id `options`, selector `options`, after the `ready-<n>` steps:
+
+- a `choice` step with `many: true`: any number of choices, none included. One choice per suggested chart **the
+  catalogue has and this machine has not installed yet**, in the order of `suggests`; its `label` is the suggested
+  chart's `title`, its `hint` the entry's `why`. A chart the catalogue has but this machine cannot install (`support`,
+  `resources`, a need no provider fits) is shown greyed with its reason (`off` on this host: the words of
+  `condition.reason.<Reason>`, section 14), never picked;
+- **no step at all** when no choice can be picked (the catalogue has none of them, or all are installed): nothing to
+  skip, no empty screen;
+- "Not now" answers with no chart; the step is done once answered, with any number of charts, zero included. Proven
+  by `chart { id, options: true }` ([runs-routes-checks](runs-routes-checks.md)): the release record holds an
+  `options` answer (`options: string[]`, section 14);
+- **nothing runs through it**: each chart chosen is installed by its own install quest (`<branch>.<chart id>.install`),
+  its consent first, then its sign-ins, plan cards and proofs. The step writes only the answer;
+- once answered, the charts chosen stay listed; a chart added to the catalogue later does not bring the step back: it
+  shows in the catalogue. The step is never a todo of [alta.system/1](alta-system-1.md) (`system.todo-step`), and is
+  not part of a rollback.
+
+A quest renders it with `from.options` ([alta-game-0.3](alta-game-0.3.md)); a guide shows it with the selector
+`options` and rewords a chart with `steps.options.choices.<chart id>` ([alta-onboarding-0.3](alta-onboarding-0.3.md)).
+`alta template` prints it under "options" when this machine's catalogue has a suggested chart.
 
 ### How the game renders a chart
 
@@ -1648,7 +1678,7 @@ object accepts.
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
 | `chart.status` | not `ready` or `draft` |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
-| `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
+| `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text, a `suggests` entry's `why` included, addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
@@ -1694,6 +1724,7 @@ object accepts.
 | `chart.range` | a version range that is not in the grammar |
 | `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
 | `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
+| `chart.suggests` | `suggests` on a chart that is not of kind `system`; not a list of 1 to 8 entries; an entry with a key other than `chart` and `why`; a chart id ill-formed, this chart, one of `requires.charts`, or twice; a `why` not in English and French. A warning: a suggested chart the catalogue does not have, when the charts are known |
 | `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |

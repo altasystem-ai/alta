@@ -295,7 +295,7 @@ A todo is a step of the chart's own install quest to do again (`chartToQuests`, 
 | Field | Rule |
 |---|---|
 | `chart` | the chart's id |
-| `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
+| `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>`. Never the step `options` (the charts a system chart suggests): a chart not chosen is nothing left to do (`system.todo-step`) |
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |

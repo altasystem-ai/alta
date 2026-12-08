@@ -7,9 +7,11 @@
 //              the charts `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
-//              render, removing?, runtime? }: the current revision; a release replaced or removed goes to the archive
+//              render, removing?, runtime?, options? }: the current revision; a release replaced or removed goes to the archive
 //              first. `runtime` { id, version?, adapter } is the runtime the chart is bound to (alta-runtime §9): written
-//              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback.
+//              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback. `options`
+//              (a system chart with `suggests`): the chart ids the owner chose at the step `options`, maybe none; each
+//              one chosen and not installed yet has its own install quest, its consent first (chartFragments)
 //   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
 //              §14, ReleaseRecord in core/charts/catalog.ts); rewritten only by an answer given before the release is
 //              Ready ("change", RFC 0003 §7), never after; moved to the archive with the release
@@ -351,7 +353,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const repairPolicy = readPolicy().policy;
   return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
+    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, catalog: suggestedCatalog(c) }),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
@@ -598,13 +600,14 @@ export function fromChart(id, host, { demo = false, ready = new Set() } = {}) {
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}), repairPolicy: readPolicy().policy,
+      catalog: suggestedCatalog(kept), ...(Array.isArray(r.options) ? { options: r.options } : {}) } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy, catalog: suggestedCatalog(c) } };
 }
 
 /**
@@ -627,6 +630,21 @@ function ownRuntime(c, have) {
 }
 
 /**
+ * The charts of the catalogue a system chart suggests (`suggests`), by id: what its step `options` offers. Empty for
+ * any other chart, or when the catalogue has none of them.
+ */
+export function suggestedCatalog(c) {
+  if (c?.kind !== "system" || !Array.isArray(c.suggests)) return {};
+  const folders = catalogFolders(), out = {};
+  for (const s of c.suggests) {
+    const folder = typeof s?.chart === "string" && folders.get(s.chart);
+    const x = folder && readJson(join(folder, "chart.json"));
+    if (x?.id === s.chart) out[s.chart] = x;
+  }
+  return out;
+}
+
+/**
  * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
  * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
  */
@@ -637,8 +655,17 @@ export function chartFragments(host, played = new Set(), ready = new Set()) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy });
+    const catalog = suggestedCatalog(c);
+    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy,
+      catalog, ...(Array.isArray(r.options) ? { options: r.options } : {}) });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
+    // Each chart chosen at the step `options` and not installed yet: its own install quest, its consent first.
+    for (const x of Array.isArray(r.options) ? r.options : []) {
+      const oc = catalog[x];
+      if (!oc || have[x] || out.some(g => g.quests.some(q => q.uid === `core.${x}.install`))) continue;
+      const g = Q.chartToQuests(oc, { change: "control", installed: ownRuntime(oc, have), world: world(), carries: carriesFor(oc), sources: src, ...(host ? { host } : {}), repairPolicy });
+      out.push({ ...g, quests: g.quests.filter(q => q.uid === `${g.branch}.${x}.install`) });
+    }
   }
   return out;
 }

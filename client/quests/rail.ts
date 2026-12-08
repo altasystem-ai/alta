@@ -249,7 +249,7 @@ function aside(sv: StepView) {
  */
 export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served = sv.step): ChainStep {
   const s = sv.step;
-  // A chart's consent, need or value (RFC 0003 §7): its answer goes to the release, proven by its check.
+  // A chart's consent, need, value or options (RFC 0003 §7): its answer goes to the release, proven by its check.
   const release = releaseOf(s as QuestStepLike);
   const run = pick(s.run ?? null, S.host?.os ?? S.os);
   const custom = s.kind !== "choice" && !!s.kind && !["manual", "check", "action", "command", "link", "mission"].includes(s.kind);
@@ -269,7 +269,7 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served =
     ...(s.cta ? { cta: s.cta as ChainStep["cta"] } : {}), ...(s.lead ? { lead: s.lead as ChainStep["lead"] } : {}),
     ...(v.status === "locked" ? { locked: T("ui.step.later") } : aside(sv) ? { locked: stepGate(sv) ?? T(sv.check?.reason ? `ui.step.reason.${sv.check.reason}` : "ui.step.failingHelp") } : {}),
     ...(run ? { run: { do: run.do, args: run.args as Record<string, unknown> } } : {}),
-    ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}), ...(s.saves ? { saves: s.saves } : {}),
+    ...(s.choices ? { choices: s.choices } : {}), ...(s.many ? { many: true } : {}), ...(s.inputs ? { inputs: s.inputs } : {}), ...(s.saves ? { saves: s.saves } : {}),
     ...(release ? { release, ...(changeable(release, s.choices ?? undefined) ? { change: true } : {}), ...(answer !== undefined ? { answer } : {}) } : {}),
   };
 }

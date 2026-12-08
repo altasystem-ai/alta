@@ -364,7 +364,7 @@
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "The steps of the quest this guide shows, by step id or, for a quest with `from`, by selector of what it renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step."
+          "description": "The steps of the quest this guide shows, by step id or, for a quest with `from`, by selector of what it renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`), in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step."
         }
       },
       "required": [

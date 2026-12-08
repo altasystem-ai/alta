@@ -1,0 +1,33 @@
+{
+  "$comment": "A system chart that suggests two optional charts: once its ready proofs pass, the step options offers those the catalogue has and this machine has not installed, each installed by its own install quest, its consent first. The quest that renders it names options in its from (quests.fragment.json).",
+  "schema": "alta.chart/0.1",
+  "id": "home-os",
+  "version": "0.1.0",
+  "kind": "system",
+  "title": { "en": "Home system", "fr": "Système maison" },
+  "summary": { "en": "A local model and the charts that go well with it.", "fr": "Un modèle local et les charts qui vont bien avec." },
+  "author": "Alta",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "ollama", "name": "Ollama", "hosts": ["ollama.com", "registry.ollama.ai"], "phase": ["install"],
+        "purpose": { "en": "Downloads the local model.", "fr": "Télécharge le modèle local." }
+      }
+    ]
+  },
+  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] },
+  "capabilities": ["install"],
+  "models": ["qwen3:0.6b"],
+  "parts": [
+    { "id": "model", "do": "model.pull", "args": { "model": "qwen3:0.6b" }, "undo": "none", "proof": [{ "type": "model", "mind": "local" }] }
+  ],
+  "proofs": { "ready": [{ "type": "model", "mind": "local" }] },
+  "suggests": [
+    { "chart": "video-editor", "why": { "en": "An agent that cuts the videos of the week.", "fr": "Un agent qui monte les vidéos de la semaine." } },
+    { "chart": "reading-log", "why": { "en": "A log of the books read, kept on this machine.", "fr": "Un carnet des livres lus, gardé sur cette machine." } }
+  ]
+}

@@ -336,6 +336,18 @@ export class AltaStepChain extends AltaElement {
         }
         const g = el<HTMLElement & { choices?: unknown; host?: unknown }>("alta-choice-group", "choices", { label: textOf(step.title, this.langOf) });
         g.choices = step.choices; g.host = this.hostOf;
+        if (step.many) {
+          // Boxes, any number ticked, none included; the list goes to the release (the step `options`).
+          g.setAttribute("many", "");
+          g.addEventListener("alta-picked", e => {
+            const ids = ((e as CustomEvent).detail.ids ?? []) as string[];
+            const labels = ids.map(id => (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === id)).map((c, i) => (c ? textOf(c.label, this.langOf) : ids[i]));
+            const shown = labels.length ? labels.join(", ") : this.t("choice.many.none");
+            if (step.release) { void this.keep(step, ids, shown, note); return; }
+            this.finish(step.id, { value: shown, ...(step.saves ? { answer: [step.saves, ids] as [string, unknown] } : {}) });
+          });
+          return { nodes: step.release ? [g, note] : [g], stop() {}, need: () => "choose" };
+        }
         const cur = step.answer ?? (step.saves ? this.answers[step.saves] : undefined);
         if (typeof cur === "string") g.setAttribute("value", cur);
         g.addEventListener("alta-picked", e => {
@@ -580,11 +592,12 @@ export class AltaStepChain extends AltaElement {
   }
 
   /**
-   * Sends a chart's answer (RFC 0003 §7): the consent, a need's provider or a value. Kept: a step not done yet is
+   * Sends a chart's answer (RFC 0003 §7): the consent, a need's provider, a value or the charts chosen at the step
+   * `options` (a list, maybe empty). Kept: a step not done yet is
    * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). Refused:
    * said in `note`, nothing kept.
    */
-  private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement) {
+  private async keep(step: ChainStep, answer: string | string[] | undefined, shown: Text | undefined, note: HTMLElement) {
     const r = step.release;
     if (!r) return;
     const client = this.clientOf;
@@ -593,6 +606,7 @@ export class AltaStepChain extends AltaElement {
     try {
       if (client) {
         if ("consent" in r) await client.chartConsent(r.chart);
+        else if ("options" in r) await client.chartAnswer({ id: r.chart, options: Array.isArray(answer) ? answer : [] });
         else if ("need" in r) await client.chartAnswer({ id: r.chart, need: r.need, provider: String(answer) });
         else await client.chartAnswer({ id: r.chart, value: r.value, answer });
       }
@@ -607,7 +621,7 @@ export class AltaStepChain extends AltaElement {
     note.textContent = "";
     const now = this.chain.get().steps.find(x => x.id === step.id);
     if (now?.done) {
-      this.chain.send({ type: "load", keep: true, steps: this.chain.get().steps.map(x => (x.id === step.id ? { ...x, ...(shown !== undefined ? { value: shown } : {}), ...(answer !== undefined ? { answer } : {}) } : x)) });
+      this.chain.send({ type: "load", keep: true, steps: this.chain.get().steps.map(x => (x.id === step.id ? { ...x, ...(shown !== undefined ? { value: shown } : {}), ...(typeof answer === "string" ? { answer } : {}) } : x)) });
       this.chain.send({ type: "fold" });
       this.emit("alta-step-change", { step: step.id, release: r, ...(answer !== undefined ? { answer } : {}) });
       return;

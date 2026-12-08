@@ -231,6 +231,10 @@ export const CHART_ROOT: Schema = {
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),
       requires: d("What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\".", arr(str())),
     })),
+    suggests: d("A system chart only: optional charts that go well with it, offered once it works by the step `options`; each is installed on its own, with its own consent.", arr(obj({
+      chart: d("The id of the chart suggested: not this chart, not one it requires, each once.", str({ pattern: ID })),
+      why: text("What the chart adds, in one sentence that addresses nobody"),
+    }, ["chart", "why"]), { minItems: 1, maxItems: 8 })),
     parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
     proofs: d("How it is proven: installed, ready, alive.", obj({
       installed: d("The checks that say its files and programs are there.", arr(ref("check"))),
@@ -248,5 +252,6 @@ export const CHART_ROOT: Schema = {
     { if: { properties: { origin: { const: "community" } }, required: ["origin"] }, then: { required: ["source"] } },
     { if: { properties: { kind: { enum: ["quest-pack", "universe", "cosmetic"] } }, required: ["kind"] }, then: { required: ["package"] } },
     { if: { required: ["main"] }, then: { properties: { kind: { const: "system" } } } },
+    { if: { required: ["suggests"] }, then: { properties: { kind: { const: "system" } } } },
   ],
 };

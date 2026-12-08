@@ -153,6 +153,40 @@ test.describe("forms", () => {
     await expect(page.locator('[data-choice="codex"]')).toHaveAttribute("aria-checked", "true");
   });
 
+  test("many: boxes, the greyed one never ticked, one button from Not now to Add", async ({ page }) => {
+    await open(page, "c=choice-many&state=none · 8 GB Mac");
+    const g = page.locator("alta-choice-group");
+    await expect(page.getByRole("group", { name: "Add more now?" })).toBeVisible();
+    const boxes = page.getByRole("checkbox");
+    await expect(boxes).toHaveCount(3);
+    const voice = page.locator('[data-choice="voice"]');
+    await expect(voice).toHaveAttribute("data-state", "off");
+    await expect(voice).toHaveAccessibleDescription("Needs 16 GB of memory (this machine: 8 GB).");
+    const go = g.locator('[data-part="continue"]');
+    await expect(go).toHaveText("Not now");
+    const off = await listen(page, "alta-choice-off");
+    await voice.focus();
+    await page.keyboard.press("Space");
+    expect(await off()).toEqual({ id: "voice", reason: "resources" });
+    await expect(voice).toHaveAttribute("aria-checked", "false");
+    // Ticking one and another, then one off again: the list in the choices' order.
+    await page.locator('[data-choice="import"]').click();
+    await page.locator('[data-choice="notes"]').focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator('[data-choice="notes"]')).toHaveAttribute("aria-checked", "true");
+    await expect(g).toHaveAttribute("data-state", "picked");
+    await expect(go).toHaveText("Add");
+    const picked = await listen(page, "alta-picked");
+    await go.click();
+    expect(await picked()).toEqual({ ids: ["notes", "import"] });
+    await page.locator('[data-choice="notes"]').click();
+    await page.locator('[data-choice="import"]').click();
+    await expect(go).toHaveText("Not now");
+    const none = await listen(page, "alta-picked");
+    await go.click();
+    expect(await none()).toEqual({ ids: [] });
+  });
+
   test("values: errors after leaving a field, focus on the first on submit, the count said", async ({ page }) => {
     await open(page, "c=values-form&state=pristine");
     const form = page.locator("alta-values-form");

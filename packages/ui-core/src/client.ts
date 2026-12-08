@@ -97,9 +97,10 @@ export interface AltaClient {
   chartConsent(id: string): Promise<ChartAnswered>;
   /**
    * An answer for a chart's release, while it is not Ready (RFC 0003 §7): a value (`value`, `answer`) or the provider
-   * of a need (`need`, `provider`). 409 once the release is Ready.
+   * of a need (`need`, `provider`). 409 once the release is Ready, except the answer of the step `options` (`options`:
+   * the chart ids chosen, maybe none), given once the release is Ready.
    */
-  chartAnswer(a: { id: string; value: string; answer: unknown } | { id: string; need: string; provider: string }): Promise<ChartAnswered>;
+  chartAnswer(a: { id: string; value: string; answer: unknown } | { id: string; need: string; provider: string } | { id: string; options: string[] }): Promise<ChartAnswered>;
 }
 /** What POST /api/charts/consent and /api/charts/answer answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }

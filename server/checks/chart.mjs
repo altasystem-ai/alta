@@ -2,7 +2,9 @@
 // release.json (docs/standards/alta-chart-0.1.md §14), at a version in the range when one is given.
 // chart { id, value }: the release holds an answer to that value that passes the value's rules (a value step).
 // chart { id, need }: the release holds a binding for that need; for a chart of kind system, the owner's default of the
-// need's kind counts too (a need step, RFC 0003 §7). Read only; the result never carries a value.
+// need's kind counts too (a need step, RFC 0003 §7).
+// chart { id, options: true }: the release holds an answer of the step options (a list of chart ids, maybe empty).
+// Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,6 +26,10 @@ export default async function chart(k, env, via = "") {
   const home = env?.home ?? HOME;
   const r = readJson(join(home, ".local", "state", "alta", "charts", id, "release.json"));
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
+  if (k.options !== undefined) {
+    if (k.options !== true) return { status: "unverifiable", detail: "chart: options is true" };
+    return Array.isArray(r.options) ? { status: "pass", detail: `${id}: the options are answered${via}` } : { status: "fail", detail: `${id}: the options are not answered yet${via}` };
+  }
   if (k.value !== undefined || k.need !== undefined) {
     const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
     if (!c || c.id !== id) return { status: "unverifiable", detail: `the files of ${id} are not here${via}` };

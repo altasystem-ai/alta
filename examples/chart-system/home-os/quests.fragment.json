@@ -1,0 +1,15 @@
+{
+  "schema": "alta.quests/0.3",
+  "branch": "core",
+  "quests": [
+    {
+      "id": "home-os", "uid": "core.home-os", "act": 1, "giver": "daemon", "reward": { "xp": 40 },
+      "title": { "en": "Set up the home system", "fr": "Installe le système maison" },
+      "from": { "chart": "home-os", "parts": ["model"], "ready": true, "options": true },
+      "steps": [
+        { "id": "options", "title": { "en": "Add more now?", "fr": "En ajouter maintenant ?" },
+          "choices": [ { "id": "video-editor", "label": { "en": "A video editor", "fr": "Un monteur vidéo" } } ] }
+      ]
+    }
+  ]
+}

@@ -230,7 +230,7 @@ A repair quest is proven by a check of the entity it repairs.
 
 ### `quest.from` {#quest-from}
 
-`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.
+`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, `ready: true` or `options: true` (only when the chart has `suggests`); each id once, and at least one.
 
 **Réparer :** Write `"from": { "chart": "<chart id>", "parts": ["<part id>"] }` with ids of the chart, as in its `chart.json`.
 
@@ -242,7 +242,7 @@ In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choice
 
 ### `quest.from-cover` {#quest-from-cover}
 
-Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.
+Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, `ready`, and `options` when the chart has `suggests`, is named by exactly one of them.
 
 **Réparer :** Name the missing id in one quest's `from`, or remove it from the second one.
 
@@ -506,15 +506,21 @@ An `all` check lists 1 to 16 checks that must all pass, in one list: none of the
 
 ### `check.chart` {#check-chart}
 
-A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.
+A `chart` check takes `value` or `need` (an id of that chart) or `options: true` (on a chart with `suggests`), one of them and without `version`: it passes when the chart's release holds that answer.
 
-**Réparer :** Write `"check": { "type": "chart", "id": "<chart>", "value": "<value id>" }` (or `"need": "<need id>"`), with an id the chart declares.
+**Réparer :** Write `"check": { "type": "chart", "id": "<chart>", "value": "<value id>" }` (or `"need": "<need id>"`, or `"options": true`), with an id the chart declares.
 
 ### `step.saves` {#step-saves}
 
 `saves: "values.<id>"` writes a value of a chart's release: only a step the game generates from a chart has it.
 
 **Réparer :** Keep a game answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
+
+### `step.many` {#step-many}
+
+`many` says that a choice step generated from a chart takes a list of choices: the game sets it, a file never does.
+
+**Réparer :** Remove `many`; a quest that offers several charts names `options` in its `from` and lets the chart's `suggests` give the choices.
 
 ### `step.selector` {#step-selector}
 
@@ -740,7 +746,7 @@ The beat plays a scene that does not exist.
 
 ### `beat.only` {#beat-only}
 
-`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.
+`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.
 
 **Réparer :** List step ids of the quest in its order, or name what its `from` renders, e.g. `"only": ["part:machine", "need:mind", "value:name"]`.
 
@@ -1166,7 +1172,7 @@ A text is missing its English or its French (the chart's title, summary or why; 
 
 ### `chart.texts-address` {#chart-texts-address}
 
-A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.
+A text of the chart (a title, a summary, a value's label, a `suggests` entry's `why`, …) speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.
 
 **Réparer :** Write it for nobody: "Un agent qui écrit chaque matin", not "qui t'écrit"; "An agent that writes every morning", not "that writes to you". The journey (`alta.onboarding`) says tu or vous in its own words.
 
@@ -1559,6 +1565,12 @@ An agent lacks files, a model or permissions, or names a missing file.
 `main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`.
 
 **Réparer :** Only a system chart describes the runtime's own main agent (an agent or team chart declares its agents in `agents`); the part id `main` is the one `main` generates: choose another id.
+
+### `chart.suggests` {#chart-suggests}
+
+`suggests` on a chart that is not of kind `system`; not a list of 1 to 8 entries; an entry with a key other than `chart` and `why`; a chart id that is ill-formed, this chart, one of `requires.charts`, or twice; a `why` not in English and French. (warning) A suggested chart the catalogue does not have, when the charts are known.
+
+**Réparer :** Write `"suggests": [{ "chart": "<chart id>", "why": { "en": "…", "fr": "…" } }]` on a system chart, each chart once, never one it requires.
 
 ### `chart.main-name` {#chart-main-name}
 
@@ -2208,7 +2220,7 @@ A machine's name that is not one, an object id that is not `<target>/<chart>/<ki
 
 ### `system.todo-step` {#system-todo-step}
 
-A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.
+A todo's `step` is not a step id of the chart's install quest (the step `options` is never a todo), or one chart and step is listed twice.
 
 **Réparer :** Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo.
 

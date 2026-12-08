@@ -28,6 +28,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 |---|---|---|
 | `data-columns` | the element | `1`, `2`, `3` |
 | `data-density` | the element | `brief` |
+| `data-many` | the element | `true` |
 | `data-state` | `choice` | `available`, `recommended`, `picked`, `dimmed`, `off` |
 | `data-off` | `choice` | `resources`, `host`, `os`, `hosted` |
 | `data-short` | `choice` | any |

@@ -44,6 +44,8 @@ export interface ChainStep {
   run?: { do: string; args?: Record<string, unknown> };
   /** A choice to make (value). */
   choices?: unknown[];
+  /** The choice takes any number of answers, none included (a step with `many`: the step `options`). */
+  many?: boolean;
   /** Fields to fill before it acts. */
   inputs?: unknown[];
   /** Where the answer is kept in the save (`answers.<quest>.<key>`). */
@@ -53,7 +55,8 @@ export interface ChainStep {
   /**
    * The answer goes to a chart's release, not to the save (a step a chart generates for a quest with `from`, RFC 0003
    * §7): its consent (POST /api/charts/consent), a need (`need`: the provider picked) or a value (`value`: the answer),
-   * POST /api/charts/answer. The chain sends it through its client, then the step is proven by its check.
+   * POST /api/charts/answer, or the charts chosen at the step `options` (`options`: the list). The chain sends it
+   * through its client, then the step is proven by its check.
    */
   release?: ReleaseAnswer;
   /** Done, its answer can be changed: a Change button reopens the choice (a need with more than one provider, a value). */
@@ -61,8 +64,8 @@ export interface ChainStep {
   /** The answer it has now (a choice's id, a field's value): the choice drawn as picked when it is reopened. */
   answer?: string;
 }
-/** Where a generated step's answer goes: the chart, and its consent, a need or a value. */
-export type ReleaseAnswer = { chart: string; consent: true } | { chart: string; need: string } | { chart: string; value: string };
+/** Where a generated step's answer goes: the chart, and its consent, a need, a value or the step `options`. */
+export type ReleaseAnswer = { chart: string; consent: true } | { chart: string; need: string } | { chart: string; value: string } | { chart: string; options: true };
 export interface ChainQuest { id: string; title: Text; steps: ChainStep[] }
 
 export interface ChainS {
@@ -148,6 +151,8 @@ export interface QuestStepLike {
   id: string; kind?: string; title: Text; hint?: Text; why?: Text; optional?: boolean; cta?: Text; lead?: Text;
   run?: { do: string; args?: Record<string, unknown> }; check?: { type: string; [k: string]: unknown };
   choices?: unknown[]; inputs?: unknown[]; saves?: string;
+  /** A generated choice step of many answers (the step `options`; set by the server). */
+  many?: boolean | null;
   when?: { answer: string; equals?: unknown; in?: unknown[] };
   /** The selector a step a chart generates comes with (`consent`, `need:<id>`, `value:<id>`, …; set by the server). */
   selector?: string;
@@ -155,7 +160,8 @@ export interface QuestStepLike {
 
 /**
  * Where the answer of a step a chart generates goes (RFC 0003 §7), read from its id and its selector, never guessed from
- * words: `consent` (selector `consent`), `need-<id>` (selector `need:<id>`), `value-<id>` (selector `value:<id>`).
+ * words: `consent` (selector `consent`), `need-<id>` (selector `need:<id>`), `value-<id>` (selector `value:<id>`),
+ * `options` (selector `options`).
  * `chart`: the chart the quest renders (its `from.chart`); else the chart its check reads (`chart {id}`). Undefined for
  * any other step.
  */
@@ -163,6 +169,7 @@ export function releaseOf(step: Pick<QuestStepLike, "id" | "selector" | "check">
   chart ??= step.check?.type === "chart" && typeof step.check.id === "string" ? step.check.id : undefined;
   if (!chart || !step.selector) return undefined;
   if (step.id === "consent" && step.selector === "consent") return { chart, consent: true };
+  if (step.id === "options" && step.selector === "options") return { chart, options: true };
   const m = /^(need|value)-(.+)$/.exec(step.id);
   if (!m || step.selector !== `${m[1]}:${m[2]}`) return undefined;
   return m[1] === "need" ? { chart, need: m[2] } : { chart, value: m[2] };
@@ -174,7 +181,7 @@ export function releaseOf(step: Pick<QuestStepLike, "id" | "selector" | "check">
  */
 export function releaseAnswerOf(step: Pick<QuestStepLike, "id" | "selector" | "check" | "choices" | "inputs">): string | undefined {
   const r = releaseOf(step);
-  if (!r || "consent" in r) return undefined;
+  if (!r || "consent" in r || "options" in r) return undefined;
   if ("need" in r) {
     const choices = (step.choices ?? []) as { id: string; recommended?: boolean }[];
     return choices.length && !choices.some(c => c.recommended) ? choices[0].id : undefined;
@@ -184,7 +191,7 @@ export function releaseAnswerOf(step: Pick<QuestStepLike, "id" | "selector" | "c
 }
 /** Whether a done step's answer may be changed: a need with more than one provider to pick, any value. */
 export function changeable(r: ReleaseAnswer | undefined, choices: unknown[] | undefined): boolean {
-  if (!r || "consent" in r) return false;
+  if (!r || "consent" in r || "options" in r) return false;
   return "need" in r ? (choices?.length ?? 0) > 1 : true;
 }
 
@@ -229,7 +236,7 @@ export function chainSteps(steps: QuestStepLike[], o: { answers?: Record<string,
       proof: !release && (kind === "value" || s.check?.type === "seen") ? "word" : "machine",
       done: o.done?.includes(s.id) ?? false,
       ...(value !== undefined ? { value: o.label ? o.label(s, value) : String(value) } : {}),
-      ...(s.run ? { run: s.run } : {}), ...(s.choices ? { choices: s.choices } : {}), ...(s.inputs ? { inputs: s.inputs } : {}),
+      ...(s.run ? { run: s.run } : {}), ...(s.choices ? { choices: s.choices } : {}), ...(s.many ? { many: true } : {}), ...(s.inputs ? { inputs: s.inputs } : {}),
       ...(s.saves ? { saves: s.saves } : {}),
       ...(release ? { release, ...(changeable(release, s.choices) ? { change: true } : {}), ...(answer !== undefined ? { answer } : {}) } : {}),
     };
