@@ -127,8 +127,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run docs:build
 
-  # On macOS the long bootstrap selftest runs beside the other tests, in two parallel jobs (engine/tests/run.sh
-  # --selftest core|full): no macOS job runs it all in one. Linux runs everything in one job.
+  # On macOS the long bootstrap selftest runs beside the other tests, in parallel jobs (engine/tests/run.sh --selftest
+  # PARTS, alta-bootstrap selftest --section): no macOS job runs it all. Linux runs everything in one job.
   engine:
     name: engine (${{ matrix.os }}, ${{ matrix.suite }})
     needs: preflight
@@ -144,7 +144,7 @@ jobs:
           - os: macos-latest
             suite: selftest-core
           - os: macos-latest
-            suite: selftest-full
+            suite: selftest-services
           - os: ubuntu-latest
             suite: all
     steps:
@@ -161,8 +161,8 @@ jobs:
           case "$SUITE" in
             all) zsh engine/tests/run.sh ;;
             tests) zsh engine/tests/run.sh --quick ;;
-            selftest-core) zsh engine/tests/run.sh --selftest core ;;
-            selftest-full) zsh engine/tests/run.sh --selftest full ;;
+            selftest-core) zsh engine/tests/run.sh --selftest core,full ;;
+            selftest-services) zsh engine/tests/run.sh --selftest services ;;
             *) echo "unknown suite: $SUITE"; exit 64 ;;
           esac
 

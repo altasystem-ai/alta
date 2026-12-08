@@ -33,7 +33,7 @@ Code finds these folders through `lib/alta_owner.py` (`alta_root()`, `agents_roo
 
 ```sh
 zsh engine/tests/run.sh          # everything (about 10 minutes); --quick skips the bootstrap selftest, --only WORD filters
-zsh engine/tests/run.sh --selftest core   # the bootstrap selftest alone, one part (core | full): what CI runs in parallel
+zsh engine/tests/run.sh --selftest core,full   # only these parts of the bootstrap selftest (core, services, full): CI runs them in parallel
 ```
 
 Every test runs under a temporary HOME with fake binaries (brew, openclaw, launchctl, glab, gbrain, docker...). No
