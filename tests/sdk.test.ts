@@ -164,9 +164,10 @@ describe("onboarding 0.3: a guide's words for a step's choices and fields are lo
       ["w.mind: choices must map ids to words", "beat.step-choice", "beats[0].steps.mind.choices"],
       ["w.agents: inputs.name is not an input of core.settle/agents", "beat.step-input", "beats[0].steps.agents.inputs.name"],
       ["w.agents: inputs needs 0.3", "onboarding.v3-field", "beats[0].steps.agents.inputs"],
+      ["w.consent: the consent keeps its hint (what the chart asks for); give its title only", "beat.consent-hint", "beats[0].steps.consent.hint"],
     ];
     for (const [m, rule, field] of cases) expect(sdk.explain("onboarding", [m], doc)[0], m).toMatchObject({ rule, field });
-    for (const id of ["beat.step-choice", "beat.step-input"]) expect(sdk.RULES.find(r => r.id === id)?.fix, id).toBeTruthy();
+    for (const id of ["beat.step-choice", "beat.step-input", "beat.consent-hint"]) expect(sdk.RULES.find(r => r.id === id)?.fix, id).toBeTruthy();
   });
 });
 
