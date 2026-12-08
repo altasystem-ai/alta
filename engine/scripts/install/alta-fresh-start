@@ -23,7 +23,8 @@ F1..F5 is the stage) so a caller shows progress. Exit: 0 ok or diff, 1 drift or 
 
 Environment (tests and unusual machines): ALTA_FRESH_BACKUPS (the backups folder, default ~/Alta Backups),
 ALTA_FRESH_LAUNCHCTL, ALTA_FRESH_OPENCLAW, ALTA_FRESH_OSASCRIPT (programs), ALTA_FRESH_PG_BIN (folder of psql,
-pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_UID, ALTA_PLATFORM_OS. The runtime's folder is the one
+pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_DB_WAIT (seconds a stopping program may keep the
+database busy, 60), ALTA_FRESH_UID, ALTA_PLATFORM_OS. The runtime's folder is the one
 lib/alta_runtime says (ALTA_RUNTIME_HOME given by the server, else the manifest and ALTA_RUNTIME_PROFILE). ALTA_FRESH_SANDBOX=1: refuses to
 run unless HOME is a temporary folder and every program is named by its variable (the tests' fakes).
 """
@@ -749,6 +750,26 @@ def stop_services(m, folder):
     return True
 
 
+BUSY_RE = re.compile(r"is being accessed by other users")
+
+
+def rename_db(old, new, stage="F3"):
+    """ALTER DATABASE old RENAME TO new once no session holds it. The services are stopped, but a program they started
+    may still be finishing (gbrain's jobs worker waits up to 30 s for its job after autopilot stops, and reconnects
+    meanwhile): its sessions are ended and the rename tried again, every 2 s, for ALTA_FRESH_DB_WAIT seconds (60)."""
+    wait = int(os.environ.get("ALTA_FRESH_DB_WAIT") or 60)
+    deadline, noted = time.monotonic() + wait, False
+    while True:
+        psql("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '%s' AND pid <> pg_backend_pid()" % old)
+        rc, out, err = psql('ALTER DATABASE "%s" RENAME TO "%s"' % (old, new))
+        if rc == 0 or not BUSY_RE.search(err or out or "") or time.monotonic() >= deadline:
+            return rc, out, err
+        if not noted:
+            R.line("NOTE", stage, "%s is still in use by a program that is stopping: waiting for it (%d s at most)" % (old, wait))
+            noted = True
+        time.sleep(min(2, max(0.1, deadline - time.monotonic())))
+
+
 def back_up_databases(m, folder):
     """F3: pg_dump of each database into the backup, then a rename aside. Resumes where a crash left it."""
     if not m["databases"]:
@@ -787,9 +808,7 @@ def back_up_databases(m, folder):
             db["dump_size"] = os.path.getsize(out_file)
             save(folder, m)
             R.line("OK", "F3", "%s dumped (%s)" % (db["name"], human(db["dump_size"])))
-        # Services are stopped: a session still open on the database would block the rename.
-        psql("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '%s' AND pid <> pg_backend_pid()" % db["name"])
-        rc, out, err = psql('ALTER DATABASE "%s" RENAME TO "%s"' % (db["name"], db["renamed_to"]))
+        rc, out, err = rename_db(db["name"], db["renamed_to"])
         if rc != 0:
             R.line("FAIL", "F3", "cannot rename %s to %s (%s); its dump is in the backup" % (db["name"], db["renamed_to"], short(err or out)))
             return False
@@ -1030,7 +1049,7 @@ def cmd_restore(ref):
             if not pg_bindir() or not db_exists(db["renamed_to"]):
                 R.line("WARN", "R3", "the database %s is not there: its dump is %s (pg_restore)" % (db["renamed_to"], db["dump"]))
                 continue
-            rc, out, err = psql('ALTER DATABASE "%s" RENAME TO "%s"' % (db["renamed_to"], db["name"]))
+            rc, out, err = rename_db(db["renamed_to"], db["name"], "R3")
             if rc != 0:
                 R.line("FAIL", "R3", "cannot rename %s back to %s (%s)" % (db["renamed_to"], db["name"], short(err or out)))
                 return answer("restore", "fail", backup=tilde(folder))

@@ -11,6 +11,7 @@ Postgres). Temp HOME only; ALTA_FRESH_SANDBOX=1 makes the script refuse anything
    writes manifest.json, README and the marker; check ok, and still ok once a new install recreates ~/.openclaw.
 3. restore: the newer install set aside into the backup, the old one back (folders, database name, services).
 4. a crash in the middle: pg_dump fails, the manifest says how far it went, the next apply resumes the same backup.
+   A database a stopping program still holds: apply waits for it (ALTA_FRESH_DB_WAIT), then renames or fails.
 5. Postgres down: apply refuses before changing anything. 6. lock held: busy (75). 7. Linux: unsupported (5);
    sandbox: HOME not temporary is refused; usage (64).
 Usage: python3 engine/tests/test_fresh_start.py
@@ -271,6 +272,23 @@ rc, j, err = fresh(["apply"], h)
 t("resume: the next apply finishes the same backup", rc == 0 and j.get("backup") and
   os.path.join(h, j["backup"][2:]) == b1 and read(os.path.join(b1, "manifest.json"))["status"] == "done"
   and len(os.listdir(os.path.join(h, "Alta Backups"))) == 2, (j, err))
+
+# 4b. a program that is stopping still holds the database (gbrain's jobs worker after autopilot stops)
+h = home("dbbusy")
+make_install(h)
+s = read(os.path.join(h, ".fake-postgres.json")); s["databases"]["gbrain"]["busy"] = 2
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["apply"], h)
+t("database held by a stopping program: apply waits for it, then renames it aside",
+  rc == 0 and j.get("status") == "ok" and "gbrain" not in dbs(h) and "is still in use by a program that is stopping" in err,
+  (j, err))
+h = home("dbheld")
+make_install(h)
+s = read(os.path.join(h, ".fake-postgres.json")); s["databases"]["gbrain"]["busy"] = 1000
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["apply"], h, ALTA_FRESH_DB_WAIT="1")
+t("database held past the wait: apply fails with Postgres's reason, gbrain kept, its dump in the backup",
+  rc == 1 and j.get("status") == "fail" and "gbrain" in dbs(h) and "being accessed by other users" in err, (j, err))
 
 # 5. Postgres down
 h = home("pgdown")
