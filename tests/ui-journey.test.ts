@@ -38,11 +38,11 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
       "wake/consent", "wake/part-base", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
       "wake/part-mind", "wake/value-name", "wake/part-main", "settle/part-memory", "settle/value-slug", "settle/part-agents",
-      "voice/local-transcription-ready",
+      "voice/consent", "voice/part-model", "voice/part-connect",
     ]);
     expect(v.current?.step).toBe("consent");
     expect(v.current?.kind).toBe("consent");
-    expect([v.done, v.total, v.complete]).toEqual([0, 13, false]);
+    expect([v.done, v.total, v.complete]).toEqual([0, 15, false]);
     expect(v.steps.find(s => s.step === "need-mind")).toMatchObject({ kind: "value", title: { en: "Choose the model" }, change: true });
     expect(v.steps.find(s => s.step === "part-base")?.kind).toBe("part");
     expect(v.steps.find(s => s.step === "value-name")).toMatchObject({ kind: "value", title: { en: "Name your assistant", fr: "Nomme ton assistant" } });
@@ -63,13 +63,14 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
       ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama" } }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "world" } }),
+      ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
     const release = { picked: { mind: "claude" }, values: { name: "Nova", slug: "ada" } };
     const v = journey(GUIDE, answer(all, local, release), {});
-    expect(v.current).toMatchObject({ step: "local-transcription-ready", failing: true });
+    expect(v.current).toMatchObject({ beat: "voice", step: "part-connect", failing: true });
     const done = journey(GUIDE, answer({ ...all, ...pass({ type: "transcription", local: true }) }, local, release), {});
-    expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 13, 13]);
+    expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 15, 15]);
     expect(done.steps.find(s => s.step === "value-name")).toMatchObject({ answer: "Nova", change: true });
   });
   it("a hosted world: the same chart, without the Mac's own part; the local beat is skipped", () => {
@@ -80,9 +81,9 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(v.current?.step).toBe("consent");
   });
   it("`only` respects the quests' locks: a step of a locked quest is locked, never current, and says what comes first", () => {
-    // core.settle and core.voice require core.wake: locked while the guide's wake steps are not done.
+    // core.settle and core.hear require core.wake: locked while the guide's wake steps are not done.
     const v = journey(GUIDE, answer(), {});
-    expect(ids(v, "locked")).toEqual(["part-memory", "value-slug", "part-agents", "local-transcription-ready"]);
+    expect(ids(v, "locked")).toEqual(["part-memory", "value-slug", "part-agents", "consent", "part-model", "part-connect"]);
     expect(v.steps.find(s => s.step === "part-memory")?.after).toEqual([{ en: "What the setup asks for", fr: expect.any(String) }]);
     // core.wake itself requires core.launch, a quest this guide does not play: it does not lock it.
     expect(v.steps.find(s => s.step === "consent")?.state).toBe("current");
@@ -109,7 +110,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(off.steps.find(s => s.step === "part-memory")).toMatchObject({ state: "locked", off: "setup" });
     // A choice runs nothing: never off.
     expect(off.steps.find(s => s.step === "need-mind")?.off).toBeUndefined();
-    const on = journey(GUIDE, { ...answer(), caps: { setup: true } }, {});
+    const on = journey(GUIDE, { ...answer(), caps: { setup: true, install: true } }, {});
     expect(on.steps.some(s => s.off)).toBe(false);
     // No `caps` in the answer: nothing is said.
     expect(journey(GUIDE, answer(), {}).steps.some(s => s.off)).toBe(false);

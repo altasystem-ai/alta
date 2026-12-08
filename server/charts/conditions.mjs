@@ -15,7 +15,8 @@
 // revision the run was planned for; then the machine's document is computed again (server/system/refresh.mjs).
 // Never a value, an argument or a program's line.
 
-import { HOME } from "../lib/paths.mjs";
+import { readFileSync } from "node:fs";
+import { HOME, MAP } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { setPartCondition } from "../lib/releases.mjs";
@@ -47,6 +48,11 @@ const write = (tag, state, reason) => {
   refreshSoon();
 };
 
+/** The system map as it is now (a `module` proof reads it), or null when there is none or it cannot be read. */
+function systemMap() {
+  try { return JSON.parse(readFileSync(MAP, "utf8")); } catch { return null; }
+}
+
 /** The part's run started. */
 export function partStarted(tag) {
   if (tag?.chart) write(tag, "Running");
@@ -69,7 +75,7 @@ export async function partEnded(tag, { state, job } = {}, { check } = {}) {
   if (!tag.check) return write(tag, "Unknown");
   let res;
   try {
-    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, bridges: null, skills: async () => null, chart: tag.chart });
+    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, map: systemMap(), bridges: null, skills: async () => null, chart: tag.chart });
   } catch { res = { status: "unverifiable" }; }
   if (res?.status === "pass") return write(tag, "Ready");
   if (res?.status === "fail") return write(tag, "Failed", "ProofFails");

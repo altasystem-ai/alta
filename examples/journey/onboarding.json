@@ -60,6 +60,6 @@
         "part-agents": { "title": { "en": "Set up the agents", "fr": "Installer les agents" } }
       }
     },
-    { "id": "voice", "kind": "quest", "quest": "core.voice", "host": "local", "only": ["local-transcription-ready"] }
+    { "id": "voice", "kind": "quest", "quest": "core.hear", "host": "local", "only": ["part:model", "part:connect"] }
   ]
 }

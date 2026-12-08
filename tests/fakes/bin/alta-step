@@ -23,7 +23,7 @@
 //   FAKE_ALTA_STEP_FAIL=<part>   apply of that part fails (FAIL line, exit 1)
 //   FAKE_ALTA_STEP_BUSY=1        another apply holds the lock (busy, 75)
 // The same switches from a file a running test server can be given: $WORLD_HOME/.fake-alta-step.json
-// { "fail": "<part>", "lineMs": <n> }.
+// { "fail": "<part>", "lineMs": <n>, "map": "<the system map the modules part adds to>" }.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -300,12 +300,15 @@ async function part(pid, rest) {
   // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.WORLD_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
-  if (map && pid === "modules" && o.with) {
-    const m = read(map, null);
+  // The modules part adds its modules to that map, or to the one the switch file names ({ "map": "<path>" }: the map
+  // a running test server reads), when there is one.
+  const seen = map ?? SWITCH.map;
+  if (seen && pid === "modules" && o.with) {
+    const m = read(seen, null);
     if (m) {
       m.installs = m.installs ?? [];
       for (const w of o.with.split(",")) { const i = m.installs.find(x => x.module === w); if (i) i.state = "running"; else m.installs.push({ module: w, state: "running" }); }
-      writeFileSync(map, JSON.stringify(m, null, 1) + "\n");
+      writeFileSync(seen, JSON.stringify(m, null, 1) + "\n");
     }
   }
   out.status = "ok";
