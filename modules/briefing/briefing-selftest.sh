@@ -6,7 +6,7 @@
 # real owner file read (HOME is the temp dir). Section D: the brief composer (contracts, config, a failing owner
 # hook gives one "indisponible" entry and exit 0, a record hook is refused, shadow-diff). Exit 1 on any failed assertion. Run with zsh by path; not executable, so never linked.
 set -u
-REALHOME="$HOME"; TOOL="${0:A:h}"; ENGINE="${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}"; ENGINE="${~ENGINE}"
+REALHOME="$HOME"; TOOL="${0:A:h}"; ENGINE="${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}"; ENGINE="${ENGINE/#\~/$HOME}"
 # alta-hook comes from the Engine checkout ($ALTA_ENGINE, else `engine` in ~/.config/alta/system.toml)
 HOOKBIN="$ENGINE/scripts/run/alta-hook"
 [ -x "$HOOKBIN" ] || { echo "FAIL alta-hook not found at $HOOKBIN (set ALTA_ENGINE)"; exit 2; }
