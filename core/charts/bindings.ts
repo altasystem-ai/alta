@@ -167,7 +167,9 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   for (const a of c.proofs?.alive ?? []) {
     if (!needHolds(a.when)) continue;
     const k = proofOf(a.check);
-    if (k) alive.push({ ...a, check: k });
+    // Two proofs left with the same check and repairs (ollama-up and ollama-up-mind when Ollama serves both needs) are
+    // read once: the first one, so one failure never runs the same repair twice in a round.
+    if (k && !alive.some(x => JSON.stringify([x.check, x.repair ?? []]) === JSON.stringify([k, a.repair ?? []]))) alive.push({ ...a, check: k });
   }
   const repairs: Repair[] = [...(c.repairs ?? [])];
   const carried = new Set<string>();

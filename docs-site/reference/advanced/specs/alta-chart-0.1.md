@@ -1111,7 +1111,8 @@ Rules:
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
 - `when` on an `alive` proof that names a need (`{ "need": "mind", "is": ["local"] }`): the proof is read only
   while the release binds that need to a provider it lists (to any provider, without `is`). Otherwise the guard does not
-  read it, runs none of its repairs, and the machine's document does not show it.
+  read it, runs none of its repairs, and the machine's document does not show it. Two `alive` proofs left with the same
+  check and the same repairs are read once (the first), so one failure never runs a repair twice in a round.
 - `title` says what an `alive` proof proves, in words ("Telegram answers"). Without it, an interface shows the
   standard sentence of its check type. When written, it is a Text in English and French (`chart.texts`).
 - `part` names the part of this chart the `alive` proof watches (the generated part `main` included): its `repair`

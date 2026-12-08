@@ -31,6 +31,11 @@ describe("an alive proof under a need's when", () => {
     expect(ids).toContain("ollama-up-mind");
     expect(ids).not.toContain("ollama-up");
   });
+  it("Ollama for both needs: one proof, read once, so a failure restarts Ollama once", () => {
+    const ids = alive([b("mind", "local"), b("embeddings", "ollama")]);
+    expect(ids).toContain("ollama-up");
+    expect(ids).not.toContain("ollama-up-mind");
+  });
   it("a when without is holds whenever the need is bound", () => {
     const c = { ...os, proofs: { ...os.proofs, alive: [{ id: "x", check: { type: "service", id: "ollama" }, when: { need: "alert" } }] } };
     expect((expandChart(c, { alert: b("alert", "telegram") }, { runtime: "openclaw" }).proofs?.alive ?? []).map(a => a.id)).toContain("x");
