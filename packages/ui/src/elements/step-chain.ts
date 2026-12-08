@@ -330,9 +330,11 @@ export class AltaStepChain extends AltaElement {
           const form = el<HTMLElement & { schema?: unknown; answers?: unknown; host?: unknown }>("alta-values-form", "values");
           form.schema = step.inputs; form.answers = this.answers; form.host = this.hostOf;
           const key = (step.inputs?.[0] as { id?: string } | undefined)?.id ?? "";
+          const optional = (step.inputs?.[0] as { required?: boolean } | undefined)?.required === false;
           form.addEventListener("alta-values-submit", e => {
             const v = (e as CustomEvent).detail.values?.[key];
-            if (v === undefined || v === "") return;
+            // An optional value left empty is an answer too: kept empty, the step done (chart { id, value } passes).
+            if (v === undefined || v === "") { if (optional) void this.keep(step, "", this.t("ui.optional"), note); return; }
             void this.keep(step, String(v), String(v), note);
           });
           return { nodes: [form, note], stop() {}, need: () => "input" };

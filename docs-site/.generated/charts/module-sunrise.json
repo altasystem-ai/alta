@@ -43,18 +43,6 @@
   "capabilities": [
     "install"
   ],
-  "values": {
-    "node": {
-      "kind": "text",
-      "label": {
-        "en": "The phone that shares its place",
-        "fr": "Le téléphone qui partage sa position"
-      },
-      "default": "",
-      "required": false,
-      "pattern": "^$|^[0-9A-Za-z_.:-]{1,128}$"
-    }
-  },
   "package": {
     "type": "alta-module",
     "scripts": {
@@ -84,7 +72,7 @@
           },
           {
             "name": "alta-hook",
-            "how": "Engine helper that reads the owner's param `node` (else SUNRISE_NODE, else no phone)"
+            "how": "SUNRISE_NODE names a phone by hand; the install asks for none yet (cached place only)"
           }
         ],
         "paths": [
