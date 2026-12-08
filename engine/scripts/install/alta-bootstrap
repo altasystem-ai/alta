@@ -5030,7 +5030,7 @@ def workflows_selection(requested, checkout):
                 pdata = alta_chart.module(os.path.join(checkout, p["path"]))
                 pplat = module_platform(pdata, f"package {pid} (needed by {name})")
                 if pplat.get("install"):
-                    p = dict(p, install=pplat["install"], check=pplat["check"])
+                    p = dict(p, install=pplat["install"], check=pplat["check"], check_args=pplat.get("check_args", []))
             if pid not in [q[0] for q in packages]:
                 packages.append((pid, p))
         root = os.path.realpath(os.path.join(checkout, name))
@@ -5111,7 +5111,10 @@ def package_step(opts, pid, pin, env, checkout=None):
             return False
         for action in (("install", "check") if mode == "apply" else ("check",)) if mode != "plan" else ():
             script = os.path.join(path, pin.get(action) or f"scripts/{action}.sh")
-            rc, out, err = run([script], env=env, cwd=path, timeout=600)
+            # A package's check may take arguments (checkArgs: --install-only when what it checks comes later, such as
+            # a server the module that needs it starts).
+            args = [a for a in (pin.get("check_args") or []) if isinstance(a, str)] if action == "check" else []
+            rc, out, err = run([script, *args], env=env, cwd=path, timeout=600)
             if rc:
                 R.line("FAIL", label, f"{action} exited {rc}: {script_failure(out, err)}")
                 return False

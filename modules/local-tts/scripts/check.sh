@@ -1,5 +1,6 @@
 #!/bin/zsh
-# scripts/check.sh [--link-dir DIR]   (package local-tts)
+# scripts/check.sh [--install-only] [--link-dir DIR]   (package local-tts)
+# --install-only: the files and tools only, not the server (the module local-voice starts it after this check).
 # Read-only; the only network access is one GET to the local TTS server (loopback by default). Prints OK / WARN / FAIL lines, then END. Exit 0 = no FAIL, 1 = at least one FAIL.
 #   - chart.json present; every command executable and syntax clean (zsh -n / bash -n / Python compile in memory)
 #   - each <link dir>/<command> (--link-dir, $LOCAL_TTS_LINK_DIR, ~/.local/bin) is a symlink resolving to this clone's copy.
@@ -10,7 +11,8 @@ ROOT=${0:A:h:h}
 MODULE=local-tts
 CMDS=(tts-synth.sh)
 LINKDIR=${LOCAL_TTS_LINK_DIR:-$HOME/.local/bin}
-[[ ${1:-} == --link-dir ]] && LINKDIR=${2:?--link-dir needs a path}
+ONLY=0
+while (( $# )); do case $1 in --install-only) ONLY=1 ;; --link-dir) shift; LINKDIR=${1:?--link-dir needs a path} ;; esac; shift; done
 fails=0
 ok() { print "OK $*"; }
 warn() { print "WARN $*"; }
@@ -57,6 +59,7 @@ tool_checks() {
   elif [[ -n $model ]]; then ok "voice model set in $cfgf${key:+ ($key)}"
   else warn "no voice model (LOCAL_TTS_MODEL or \"model\" in $cfgf${key:+ at $key}): every call needs --model"; fi
   # server reachable: the command's own read-only probe
+  (( ONLY )) && { ok "server not checked (--install-only)"; return; }
   out=$(PATH=$PATH:/opt/homebrew/bin bash $ROOT/tts-synth.sh check 2>&1) && ok "$out" || fail "${out:-tts-synth.sh check failed} (start the local TTS server)"
 }
 tool_checks
