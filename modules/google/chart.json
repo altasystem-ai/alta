@@ -84,21 +84,11 @@
     "install",
     "setup"
   ],
-  "values": {
-    "email": {
-      "kind": "email",
-      "label": {
-        "en": "The Google address",
-        "fr": "L'adresse Google"
-      }
-    }
-  },
   "signins": {
     "google": {
       "use": "connector.connect",
       "args": {
-        "id": "google",
-        "email": "$email"
+        "id": "google"
       },
       "proof": {
         "type": "account",
@@ -167,16 +157,6 @@
       {
         "type": "module",
         "id": "google"
-      },
-      {
-        "type": "account",
-        "service": "google",
-        "scope": "gmail"
-      },
-      {
-        "type": "account",
-        "service": "google",
-        "scope": "calendar"
       }
     ]
   }

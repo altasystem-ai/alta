@@ -703,7 +703,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     if (asked) for (const [k, s] of Object.entries(spec)) {
       if (a[k] !== undefined || (s as { required?: boolean }).required === false) continue;
-      if (paramKind(s) === "secret" || SECRET_ARG.test(k)) forCheck[k] = { input: k };
+      if (paramKind(s) === "secret" || SECRET_ARG.test(k) || paramKind(s) === "email") forCheck[k] = { input: k };
     }
     for (const x of paramProblems(exId, forCheck)) {
       if (/looks like a secret/.test(x)) say(secretRule, `${field}.args`, x);

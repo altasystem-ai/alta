@@ -260,3 +260,17 @@ describe("the check chart { id, value | need }", () => {
     expect(chartProblems(c).filter(p => p.rule === "check.chart").map(p => p.msg)).toEqual(["nope is not a value of this chart", "channel is not a need of this chart"]);
   });
 });
+
+describe("a chart's own sign-ins: what they connect, asked at their step", () => {
+  it("Google asks its address at the sign-in, not as a value; reMarkable is paired before it installs", () => {
+    const o = { host: REF_HOSTS.local, installed: { "runtime-openclaw": "0.1.0", "alta-os": "0.5.0" } };
+    const g = json("modules/google/chart.json") as Chart;
+    expect(chartProblems(g).filter(x => /error/.test(String(x)))).toEqual([]);
+    expect(ids(g, o)).toEqual(["consent", "part-install", "signin-google", "ready-1"]);
+    expect(step(g, "signin-google", o)).toMatchObject({ title: { en: "Connect the Google account", fr: "Brancher le compte Google" },
+      inputs: [{ id: "email", kind: "email" }], run: { do: "connector.connect", args: { id: "google", email: { input: "email" } } }, check: { type: "account", service: "google" } });
+    const r = json("modules/remarkable/chart.json") as Chart;
+    expect(ids(r, o)).toEqual(["consent", "signin-remarkable", "part-install", "ready-1"]);
+    expect(step(r, "signin-remarkable", o)).toMatchObject({ title: { en: "Pair the reMarkable", fr: "Appairer la reMarkable" }, inputs: [{ id: "code", kind: "secret", required: false }] });
+  });
+});
