@@ -744,7 +744,7 @@ The beat plays a scene that does not exist.
 
 ### `beat.step-title` {#beat-step-title}
 
-A step's `title` in the guide is empty or not a text.
+A step's `title` or `lead` in the guide is empty or not a text.
 
 **Fix:** Write `{ "en": "…", "fr": "…" }`.
 

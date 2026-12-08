@@ -208,7 +208,7 @@ const ONB_DEFS: Record<string, Schema> = {
       steps: { type: "object", additionalProperties: obj({
         say: ref("text"), sayDone: ref("text"),
         input: obj({ saves: str({ pattern: "^[a-z0-9][a-z0-9.\\-_]{0,79}$" }), placeholder: ref("text"), ask: ref("text") }, ["saves"]),
-        setup: str({ pattern: "^[a-z0-9][a-z0-9.\\-]{0,63}$" }), cutscene: str(), title: ref("textRequired"), hint: ref("text"),
+        setup: str({ pattern: "^[a-z0-9][a-z0-9.\\-]{0,63}$" }), cutscene: str(), title: ref("textRequired"), hint: ref("text"), lead: ref("textRequired"),
         choices: ref("words"), inputs: ref("words"),
       }) },
       stops: arr(obj({ walk: str(), say: ref("text"), tick: str(), host: { enum: [...HOST_CONDS] } }, ["walk"])),

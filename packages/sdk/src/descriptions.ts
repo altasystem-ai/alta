@@ -213,6 +213,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "beat.steps.*.cutscene": "A scene to play on this step, by id (from the cinematics).",
   "beat.steps.*.title": "What this guide calls the step, in place of the quest's title (0.3).",
   "beat.steps.*.hint": "The line under the step, in place of the quest's hint (0.3).",
+  "beat.steps.*.lead": "The sentence that opens the step's card in this guide, in place of the quest step's lead (0.3).",
   "beat.steps.*.choices": "What this guide calls the step's choices, by choice id, in place of the quest's words (0.3).",
   "beat.steps.*.inputs": "What this guide calls the fields the step asks, by input id, in place of the quest's words (0.3).",
   "words.*.label": "The label of this choice or field in this guide, in place of the quest's.",

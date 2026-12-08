@@ -465,7 +465,7 @@
  },
  {
   "id": "beat.step-title",
-  "summary": "A step's `title` in the guide is empty or not a text."
+  "summary": "A step's `title` or `lead` in the guide is empty or not a text."
  },
  {
   "id": "beat.step-choice",
