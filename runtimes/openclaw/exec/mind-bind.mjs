@@ -124,8 +124,8 @@ export default {
         summary: `Download ${model} with Ollama when it is missing, then run ${command}`,
         title: { en: `Connect ${name.en} to a model on this machine`, fr: `Brancher ${name.fr} sur un modèle de cette machine` },
         body: {
-          en: `${name.en} then thinks with ${model}, a model on this machine: nothing you ask leaves it. Ollama downloads the model first when it is not there yet (it can take a while). Nothing to type, no account.`,
-          fr: `${name.fr} pense ensuite avec ${model}, un modèle sur cette machine : rien de ce que tu demandes n'en sort. Ollama télécharge d'abord le modèle s'il n'est pas encore là (ça peut prendre du temps). Rien à taper, aucun compte.`,
+          en: `${name.en} then thinks with ${model}, a model on this machine: no question leaves it. Ollama downloads the model first when it is not there yet (it can take a while). Nothing to type, no account.`,
+          fr: `${name.fr} pense ensuite avec ${model}, un modèle sur cette machine : aucune question n'en sort. Ollama télécharge d'abord le modèle s'il n'est pas encore là (ça peut prendre du temps). Rien à taper, aucun compte.`,
         },
         command,
         writes: [`${name.en}'s default model`, "the local model, in Ollama's own folder (when missing)"],
@@ -139,11 +139,11 @@ export default {
       summary: quiet ? `Run ${command}, with the Gateway stopped then started again` : `Open a Terminal window that runs ${command}`,
       title: { en: `Connect ${name.en} to ${c.label}`, fr: `Brancher ${name.fr} sur ${c.label}` },
       body: quiet ? {
-        en: `${name.en} runs ${command} by itself: it reuses your Claude Code sign-in, nothing to type. Its Gateway stops for a moment and starts again. ${name.en} then uses ${c.label} as its default model. If it cannot finish by itself, a Terminal window opens for it.`,
-        fr: `${name.fr} lance ${command} tout seul : il reprend ta connexion à Claude Code, rien à taper. Sa Gateway s'arrête un instant puis repart. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
+        en: `${name.en} runs ${command} by itself: it reuses the Claude Code sign-in, nothing to type. Its Gateway stops for a moment and starts again. ${name.en} then uses ${c.label} as its default model. If it cannot finish by itself, a Terminal window opens for it.`,
+        fr: `${name.fr} lance ${command} tout seul : il reprend la connexion à Claude Code, rien à taper. Sa Gateway s'arrête un instant puis repart. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
       } : {
-        en: `A Terminal window opens and runs ${command}. ${name.en} then uses ${c.label} as its default model. You answer ${name.en}'s questions in that window.`,
-        fr: `Une fenêtre Terminal s'ouvre et lance ${command}. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. Tu réponds aux questions de ${name.fr} dans cette fenêtre.`,
+        en: `A Terminal window opens and runs ${command}. ${name.en} then uses ${c.label} as its default model. ${name.en}'s questions are answered in that window.`,
+        fr: `Une fenêtre Terminal s'ouvre et lance ${command}. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. Les questions de ${name.fr} se répondent dans cette fenêtre.`,
       },
       command,
       writes: [`${name.en}'s default model and its sign-in for this provider`],
@@ -163,6 +163,6 @@ export default {
       if (signal?.aborted) return { ok: false, opened: false, command: shown("openclaw", c.args), error: "cancelled" };
       log?.("the sign-in did not finish by itself: a Terminal window opens for it");
     }
-    return openInTerminal({ name: "openclaw", args: c.args, before: [["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: connect ${name.en} to ${c.label}. Close this window when it is done.`, log });
+    return openInTerminal({ name: "openclaw", args: c.args, before: [["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: connect ${name.en} to ${c.label}. This window can be closed when it is done.`, log });
   },
 };

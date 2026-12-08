@@ -63,41 +63,41 @@ export function stepOfLine(line) {
 
 export const PART_WORDS = {
   machine: {
-    title: { en: "Prepare the machine", fr: "Prépare la machine" },
+    title: { en: "Prepare the machine", fr: "Préparer la machine" },
     what: {
       en: "the command line tools and apps the system needs, the folders, power settings (never sleep on power), and OpenClaw with its command line",
       fr: "les outils en ligne de commande et les apps dont le système a besoin, les dossiers, l'alimentation (jamais en veille sur secteur), et OpenClaw avec sa ligne de commande",
     },
   },
   mind: {
-    title: { en: "Wake the mind", fr: "Réveille l'esprit" },
+    title: { en: "Wake the mind", fr: "Réveiller l'esprit" },
     what: {
-      en: "the model your assistant thinks with (local, Claude or Codex), OpenClaw's main agent and its background service, one test question, and the local voice",
-      fr: "le modèle avec lequel ton assistant pense (local, Claude ou Codex), l'agent principal d'OpenClaw et son service en arrière-plan, une question d'essai, et la voix locale",
+      en: "the model the assistant thinks with (local, Claude or Codex), OpenClaw's main agent and its background service, one test question, and the local voice",
+      fr: "le modèle avec lequel l'assistant pense (local, Claude ou Codex), l'agent principal d'OpenClaw et son service en arrière-plan, une question d'essai, et la voix locale",
     },
   },
   memory: {
-    title: { en: "Build the memory", fr: "Construis la mémoire" },
+    title: { en: "Build the memory", fr: "Construire la mémoire" },
     what: {
       en: "Postgres with pgvector on this machine, the brain (gbrain) and its shared server, the embeddings, and the brain plugged into OpenClaw",
       fr: "Postgres avec pgvector sur cette machine, le cerveau (gbrain) et son serveur partagé, les embeddings, et le cerveau branché sur OpenClaw",
     },
   },
   agents: {
-    title: { en: "Bring in the agents", fr: "Fais venir les agents" },
+    title: { en: "Bring in the agents", fr: "Faire venir les agents" },
     what: {
-      en: "your owner settings, your own system folder, the main workspace, then the four agents: operator, reviewer, guardian and architect, with their automations (created turned off)",
-      fr: "tes réglages de propriétaire, ton propre dossier système, l'espace de travail principal, puis les quatre agents : opérateur, relecteur, gardien et architecte, avec leurs automatisations (créées éteintes)",
+      en: "the owner's settings, the owner's own system folder, the main workspace, then the four agents: operator, reviewer, guardian and architect, with their automations (created turned off)",
+      fr: "les réglages du propriétaire, son propre dossier système, l'espace de travail principal, puis les quatre agents : opérateur, relecteur, gardien et architecte, avec leurs automatisations (créées éteintes)",
     },
   },
   map: {
-    title: { en: "Draw the map", fr: "Dessine la carte" },
+    title: { en: "Draw the map", fr: "Dessiner la carte" },
     what: { en: "the system map the game reads, refreshed every 15 minutes, and the vital signs", fr: "la carte du système que le jeu lit, rafraîchie toutes les 15 minutes, et les signes vitaux" },
   },
   modules: {
-    title: { en: "Add the modules", fr: "Ajoute les modules" },
+    title: { en: "Add the modules", fr: "Ajouter les modules" },
     what: {
-      en: "the modules you chose, the task boards, the modules' automations, and every automation turned on once",
+      en: "the chosen modules, the task boards, the modules' automations, and every automation turned on once",
       fr: "les modules choisis, les tableaux de tâches, les automatisations des modules, et chaque automatisation allumée une fois",
     },
   },
@@ -116,7 +116,7 @@ export const PART_ITEMS = {
       { ids: ["H4"], name: t("A few apps", "Quelques apps"), what: t("the ones the system uses", "celles que le système utilise") },
       { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
-      { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in your home folder", "dans ton dossier personnel") },
+      { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
     ],
   },
   mind: {
@@ -134,15 +134,15 @@ export const PART_ITEMS = {
     items: [
       { ids: ["R1"], name: "gbrain", what: t("the brain's program", "le programme du cerveau") },
       { ids: ["S3"], name: t("Postgres and the brain", "Postgres et le cerveau"), what: t("where memories are kept", "là où vivent les souvenirs") },
-      { ids: ["X"], name: t("The data add-on", "Le module de données"), what: t("only if you asked", "seulement si demandé") },
-      { ids: ["G1"], name: t("The brain in OpenClaw", "Le cerveau dans OpenClaw"), what: t("your agents can search it", "tes agents peuvent y chercher") },
+      { ids: ["X"], name: t("The data add-on", "Le module de données"), what: t("only if asked", "seulement si demandé") },
+      { ids: ["G1"], name: t("The brain in OpenClaw", "Le cerveau dans OpenClaw"), what: t("the agents can search it", "les agents peuvent y chercher") },
     ],
   },
   agents: {
     duration: t("1 to 3 min", "1 à 3 min"),
     items: [
-      { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("Your owner settings", "Tes réglages"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
-      { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where your main agent works", "là où ton agent principal travaille") },
+      { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("The owner's settings", "Les réglages du propriétaire"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
+      { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where the main agent works", "là où l'agent principal travaille") },
       { ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
       { ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
     ],
@@ -156,7 +156,7 @@ export const PART_ITEMS = {
   modules: {
     duration: t("1 to 5 min", "1 à 5 min"),
     items: [
-      { ids: ["W"], name: t("Your modules", "Tes modules"), what: t("the ones you chose", "ceux que tu as choisis") },
+      { ids: ["W"], name: t("The modules", "Les modules"), what: t("the chosen ones", "ceux qui ont été choisis") },
       { ids: ["M2"], name: t("Task boards", "Tableaux de tâches"), what: t("one per team", "un par équipe") },
       { ids: ["M3", "Y1", "Y2"], name: t("The automations", "Les automatisations"), what: t("each turned on once", "chacune allumée une fois") },
     ],
@@ -193,39 +193,39 @@ export const ANSWER_ARGS = { slug: "slug", group: "group", company: "company", d
  * `arg`; `then`: another executor of the table; `human`: words only. Keys from alta-bootstrap and lib/alta_machine.py.
  */
 export const NEEDS = {
-  model: { arg: "model", input: { id: "model", kind: "choice", label: t("Where your assistant thinks", "Où ton assistant pense"),
+  model: { arg: "model", input: { id: "model", kind: "choice", label: t("Where the assistant thinks", "Où l'assistant pense"),
     choices: [{ id: "local", label: t("On this machine (local)", "Sur cette machine (local)") }, { id: "claude", label: t("Claude", "Claude") }, { id: "codex", label: t("ChatGPT (Codex)", "ChatGPT (Codex)") }] } },
   slug: { arg: "slug", input: { id: "slug", kind: "text", max: 32, pattern: "^[a-z][a-z0-9]{0,31}$",
-    label: t("A short name for you (lowercase letters and digits, such as your first name)", "Un nom court pour toi (minuscules et chiffres, comme ton prénom)") } },
-  group: { arg: "group", input: { id: "group", kind: "text", max: 64, pattern: "^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$", label: t("Name of your system's group", "Nom du groupe de ton système") } },
+    label: t("The owner's short name (lowercase letters and digits, such as a first name)", "Le nom court du propriétaire (minuscules et chiffres, comme un prénom)") } },
+  group: { arg: "group", input: { id: "group", kind: "text", max: 64, pattern: "^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$", label: t("Name of the system's group", "Nom du groupe du système") } },
   company: { arg: "company", input: { id: "company", kind: "boolean", label: t("This is Alta System's own install", "C'est l'installation d'Alta System elle-même") } },
-  display_name: { arg: "display_name", input: { id: "display-name", kind: "text", max: 80, label: t("Your name, as shown in documents", "Ton nom, tel qu'il apparaît dans les documents") } },
-  language: { arg: "language", input: { id: "language", kind: "text", max: 40, label: t("The language your agents use with you", "La langue que tes agents utilisent avec toi") } },
-  timezone: { arg: "timezone", input: { id: "timezone", kind: "text", max: 64, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", label: t("Your time zone (such as Europe/Paris)", "Ton fuseau horaire (comme Europe/Paris)") } },
-  default_model: { arg: "default_model", input: { id: "default-model", kind: "text", max: 120, pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", label: t("Model of your agents (provider/model)", "Modèle de tes agents (fournisseur/modèle)") } },
+  display_name: { arg: "display_name", input: { id: "display-name", kind: "text", max: 80, label: t("The owner's name, as shown in documents", "Le nom du propriétaire, tel qu'il apparaît dans les documents") } },
+  language: { arg: "language", input: { id: "language", kind: "text", max: 40, label: t("The language the agents use with the owner", "La langue des agents avec le propriétaire") } },
+  timezone: { arg: "timezone", input: { id: "timezone", kind: "text", max: 64, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", label: t("Time zone (such as Europe/Paris)", "Fuseau horaire (comme Europe/Paris)") } },
+  default_model: { arg: "default_model", input: { id: "default-model", kind: "text", max: 120, pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", label: t("Model of the agents (provider/model)", "Modèle des agents (fournisseur/modèle)") } },
   telegram: { arg: "telegram", input: { id: "telegram", kind: "text", max: 24, pattern: "^(-100[0-9]{5,20}|skip)$",
-    label: t("Your Telegram group id (-100…), or skip", "L'identifiant de ton groupe Telegram (-100…), ou skip"),
-    hint: t("A group with topics turned on, where your bot is an admin. Type skip to go on without Telegram.", "Un groupe avec les sujets activés, où ton bot est admin. Tape skip pour continuer sans Telegram.") } },
-  claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Sign in to Claude first.", "Connecte-toi d'abord à Claude.") },
+    label: t("Telegram group id (-100…), or skip", "Identifiant du groupe Telegram (-100…), ou skip"),
+    hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram.") } },
+  claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
-  openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Connect its mind first.", "Branche d'abord son esprit.") },
-  ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Install Ollama first.", "Installe d'abord Ollama.") },
+  openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
+  ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Needs Ollama installed first.", "Demande d'abord Ollama installé.") },
   // Secrets: a `secret` field of the card; the value goes with the agreement, then to the engine on its standard input.
   telegram_bot_token: { arg: "telegram_token", secret: true, input: { id: "telegram-token", kind: "secret",
-    label: t("Your Telegram bot token (from BotFather)", "Le jeton de ton bot Telegram (donné par BotFather)"),
-    hint: t("Used once to create your agents' topics, then forgotten. Or go on without Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets de tes agents, puis oublié. Ou continue sans sujets Telegram (canal : aucun).") } },
-  gitlab_login: { human: "external", text: t("Hosting your system online needs your GitLab sign-in: this install keeps everything on this machine for now.", "Héberger ton système en ligne demande ta connexion GitLab : cette installation garde tout sur cette machine pour l'instant.") },
-  group_created: { human: "external", text: t("Create the group on GitLab in your browser, then try again.", "Crée le groupe sur GitLab dans ton navigateur, puis réessaie.") },
+    label: t("Telegram bot token (from BotFather)", "Le jeton du bot Telegram (donné par BotFather)"),
+    hint: t("Used once to create the agents' topics, then forgotten. Without it, no Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets des agents, puis oublié. Sans lui, pas de sujets Telegram (canal : aucun).") } },
+  gitlab_login: { human: "external", text: t("Hosting the system online needs a GitLab sign-in: this install keeps everything on this machine for now.", "Héberger le système en ligne demande une connexion GitLab : cette installation garde tout sur cette machine pour l'instant.") },
+  group_created: { human: "external", text: t("Needs the group created on GitLab in the browser first.", "Demande d'abord le groupe créé sur GitLab dans le navigateur.") },
   embeddings_key: { arg: "embeddings_key", secret: true, input: { id: "embeddings-key", kind: "secret",
-    label: t("Your OpenAI (or Voyage) key for the cloud embeddings", "Ta clé OpenAI (ou Voyage) pour les embeddings dans le cloud"),
-    hint: t("Kept in the brain's own key file on this machine (only you can read it). Or pick local embeddings (Ollama): nothing leaves this machine.", "Gardée dans le fichier de clés du cerveau sur cette machine (toi seul peux le lire). Ou choisis les embeddings locaux (Ollama) : rien ne quitte cette machine.") } },
+    label: t("OpenAI (or Voyage) key for the cloud embeddings", "Clé OpenAI (ou Voyage) pour les embeddings dans le cloud"),
+    hint: t("Kept in the brain's own key file on this machine (readable by the owner only). With local embeddings (Ollama) instead, nothing leaves this machine.", "Gardée dans le fichier de clés du cerveau sur cette machine (lisible par le propriétaire seul). Avec les embeddings locaux (Ollama), rien ne quitte cette machine.") } },
   docker: { human: "approve", text: t("Docker Desktop must be installed and running (only for the optional data add-on).", "Docker Desktop doit être installé et lancé (seulement pour le module de données optionnel).") },
-  postgres: { retry: true, text: t("Postgres could not be installed yet: try again in a moment.", "Postgres n'a pas encore pu être installé : réessaie dans un instant.") },
-  gbrain_postgres: { retry: true, text: t("The brain is not on Postgres yet: try again once the memory part is done.", "Le cerveau n'est pas encore sur Postgres : réessaie une fois la partie mémoire faite.") },
-  gbrain_doctor: { retry: true, text: t("The brain's health check found something to fix: try again after it.", "Le bilan du cerveau a trouvé quelque chose à réparer : réessaie après.") },
-  gbrain_repo: { retry: true, text: t("The brain has no folder to follow yet: try again in a moment.", "Le cerveau n'a pas encore de dossier à suivre : réessaie dans un instant.") },
-  wait_lock: { retry: true, text: t("Another install is running: wait for it to end, then try again.", "Une autre installation tourne : attends qu'elle finisse, puis réessaie.") },
-  confirm_apply: { retry: true, text: t("The card asks your agreement first.", "La carte demande d'abord ton accord.") },
+  postgres: { retry: true, text: t("Postgres could not be installed yet: retrying in a moment.", "Postgres n'a pas encore pu être installé : nouvel essai dans un instant.") },
+  gbrain_postgres: { retry: true, text: t("The brain is not on Postgres yet: retrying once the memory part is done.", "Le cerveau n'est pas encore sur Postgres : nouvel essai une fois la partie mémoire faite.") },
+  gbrain_doctor: { retry: true, text: t("The brain's health check found something to fix: retrying after the fix.", "Le bilan du cerveau a trouvé quelque chose à réparer : nouvel essai après la réparation.") },
+  gbrain_repo: { retry: true, text: t("The brain has no folder to follow yet: retrying in a moment.", "Le cerveau n'a pas encore de dossier à suivre : nouvel essai dans un instant.") },
+  wait_lock: { retry: true, text: t("Another install is running: retrying once it ends.", "Une autre installation tourne : nouvel essai une fois qu'elle a fini.") },
+  confirm_apply: { retry: true, text: t("The card asks for agreement first.", "La carte demande d'abord un accord.") },
 };
 
 /** One engine need in the game's terms: never more than its key, the field or action, and the engine's question. */
@@ -276,7 +276,7 @@ export const STATUS_WORDS = {
   blocked: t("Another part must be done first.", "Une autre partie doit être faite avant."),
   unsupported: t("This part does not run on this system yet.", "Cette partie ne tourne pas encore sur ce système."),
   fail: t("A step failed.", "Une étape a échoué."),
-  busy: t("Another install is running: wait for it to end.", "Une autre installation tourne : attends qu'elle finisse."),
+  busy: t("Another install is running: it has to end first.", "Une autre installation tourne : elle doit d'abord finir."),
   usage: t("The install did not understand the request.", "L'installation n'a pas compris la demande."),
   engine: t("The install engine did not answer.", "Le moteur d'installation n'a pas répondu."),
 };

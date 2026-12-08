@@ -211,7 +211,7 @@ test("macOS's password dialog: a banner says it waits in its own window, then go
   } finally { rmSync(join(HOME, ".fake-osascript.json"), { force: true }); }
 });
 
-test("in the Mac app the banner has 'Show me that window', which asks the app to step aside (in French)", async ({ page, request }) => {
+test("in the Mac app the banner has 'Show that window', which asks the app to step aside (in French)", async ({ page, request }) => {
   // The app is the server's parent only in the built app: its answer is shaped here as the server gives it there.
   let waits = true, shown = 0;
   await page.route("**/api/runs/waiting", route => route.fulfill({ json: { waiting: waits ? { what: "password", executor: "setup.base", since: "2026-12-05T10:00:00Z" } : null, app: true } }));
@@ -337,7 +337,7 @@ test("a secret: a password field, sent once with the agreement, to the program's
   await expect(secret).toHaveAttribute("data-state", "empty");
   expect(await page.locator('#rail input[type="password"]').count()).toBe(0);
   // The card is planned without it: a secret never goes in a plan. The agreement waits for it.
-  await expect(plan(page)).toContainText("Brancher ton bot Telegram");
+  await expect(plan(page)).toContainText("Brancher le bot Telegram");
   await expect(agree(page)).toHaveAttribute("aria-disabled", "true");
   const value = "123456789:S3CR3T-e2e-never-kept_0123456789abcdef";
   const n = readCalls().length;

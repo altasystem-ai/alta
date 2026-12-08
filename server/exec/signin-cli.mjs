@@ -53,20 +53,20 @@ function words(flow, t) {
   const L = t.label, P = t.product;
   return {
     "link-code": t2(
-      `${P} gives a sign-in link. It shows here: open it in your browser, sign in with your own account, then paste here the code the page gives you. The code goes from this page to your own server, then straight to ${P}: never saved, never logged.`,
-      `${P} donne un lien de connexion. Il s'affiche ici : ouvre-le dans ton navigateur, connecte-toi avec ton propre compte, puis colle ici le code que la page te donne. Le code va de cette page à ton propre serveur, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
+      `${P} gives a sign-in link. The link shows here and opens in the browser; after the sign-in with the owner's own account, the page gives a code that is pasted here. The code goes from this page to the owner's own server, then straight to ${P}: never saved, never logged.`,
+      `${P} donne un lien de connexion. Le lien s'affiche ici et s'ouvre dans le navigateur ; après la connexion avec le compte du propriétaire, la page donne un code qui se colle ici. Le code va de cette page au serveur du propriétaire, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
     "device-code": t2(
-      `${P} gives a sign-in link and a short code. Both show here: open the link in your browser, sign in to ${L.en} and type the code there. ${P} sees it by itself.`,
-      `${P} donne un lien de connexion et un code court. Les deux s'affichent ici : ouvre le lien dans ton navigateur, connecte-toi à ${L.fr} et tape le code là-bas. ${P} le voit tout seul.`),
+      `${P} gives a sign-in link and a short code. Both show here: the link opens in the browser, where the sign-in to ${L.en} asks for the code. ${P} sees it by itself.`,
+      `${P} donne un lien de connexion et un code court. Les deux s'affichent ici : le lien s'ouvre dans le navigateur, où la connexion à ${L.fr} demande le code. ${P} le voit tout seul.`),
     "email-link": t2(
-      `${P} sends you an e-mail. Open its link in your browser and confirm: ${P} sees it by itself.`,
-      `${P} t'envoie un e-mail. Ouvre son lien dans ton navigateur et confirme : ${P} le voit tout seul.`),
+      `${P} sends an e-mail. Its link opens in the browser to confirm: ${P} sees it by itself.`,
+      `${P} envoie un e-mail. Son lien s'ouvre dans le navigateur pour confirmer : ${P} le voit tout seul.`),
     secret: t2(
-      `Type your token in the card. It goes from this page to your own server, then straight to ${P} on its standard input: never saved, never logged, erased once used.`,
-      `Tape ton jeton dans la carte. Il va de cette page à ton propre serveur, puis directement à ${P} par son entrée standard : jamais gardé, jamais écrit dans un journal, effacé une fois utilisé.`),
+      `The token is typed in the card. It goes from this page to the owner's own server, then straight to ${P} on its standard input: never saved, never logged, erased once used.`,
+      `Le jeton se tape dans la carte. Il va de cette page au serveur du propriétaire, puis directement à ${P} par son entrée standard : jamais gardé, jamais écrit dans un journal, effacé une fois utilisé.`),
     "tool-browser": t2(
-      `A Terminal window opens and runs ${P}'s own sign-in, which opens your browser on this Mac. Nothing you type passes through the game.`,
-      `Une fenêtre Terminal s'ouvre et lance la connexion de ${P}, qui ouvre ton navigateur sur ce Mac. Rien de ce que tu tapes ne passe par le jeu.`),
+      `A Terminal window opens and runs ${P}'s own sign-in, which opens the browser on this Mac. Nothing typed there passes through the game.`,
+      `Une fenêtre Terminal s'ouvre et lance la connexion de ${P}, qui ouvre le navigateur sur ce Mac. Rien de ce qui s'y tape ne passe par le jeu.`),
   }[flow];
 }
 
@@ -89,7 +89,7 @@ const make = id => ({
     const command = shown(t.program, way.argv);
     const card = {
       summary: own ? `Open a Terminal window that runs ${command}` : `Run ${command} and show its sign-in in the page`,
-      title: t2(`Sign in to ${t.label.en}`, `Te connecter à ${t.label.fr}`),
+      title: t2(`Sign in to ${t.label.en}`, `Connexion à ${t.label.fr}`),
       body: words(flow, t),
       command,
       writes: [`the sign-in of ${t.product} on this machine, kept by ${t.product} itself`],
@@ -98,9 +98,9 @@ const make = id => ({
         own
           ? { name: t2("A Terminal window", "Une fenêtre Terminal"), what: t2(`runs ${command}`, `lance ${command}`) }
           : flow === "secret"
-            ? { name: t2("Your token", "Ton jeton"), what: t2(`goes to ${t.program} only, then is erased`, `va seulement à ${t.program}, puis est effacé`) }
-            : { name: t2("Your own browser", "Ton propre navigateur"), what: S.LINK_FLOWS.includes(flow) ? t2(`a link to ${hosts[0] ?? "the provider"}`, `un lien vers ${hosts[0] ?? "le fournisseur"}`) : t2("nothing to open", "rien à ouvrir") },
-        { name: t2(`Your ${t.label.en} sign-in`, `Ta connexion ${t.label.fr}`), what: t2(`kept by ${t.product} itself`, `gardée par ${t.product} lui-même`) },
+            ? { name: t2("The token", "Le jeton"), what: t2(`goes to ${t.program} only, then is erased`, `va seulement à ${t.program}, puis est effacé`) }
+            : { name: t2("The browser", "Le navigateur"), what: S.LINK_FLOWS.includes(flow) ? t2(`a link to ${hosts[0] ?? "the provider"}`, `un lien vers ${hosts[0] ?? "le fournisseur"}`) : t2("nothing to open", "rien à ouvrir") },
+        { name: t2(`The ${t.label.en} sign-in`, `La connexion ${t.label.fr}`), what: t2(`kept by ${t.product} itself`, `gardée par ${t.product} lui-même`) },
       ],
       duration: t2("about 1 min", "environ 1 min"),
       ways: own ? ["terminal"] : term ? ["page", "terminal"] : ["page"],
@@ -108,7 +108,7 @@ const make = id => ({
       ...(term && !own ? { terminalCommand: shown(t.program, t.ways["tool-browser"].argv) } : {}),
       ...(flow === "secret" ? { secret: { input: "token", via: "stdin" } } : {}),
     };
-    if (probe?.absent) card.blocked = t2(`${t.product} is not installed on this machine (the ${t.program} command was not found). Install it first, then come back.`, `${t.product} n'est pas installé sur cette machine (la commande ${t.program} est introuvable). Installe-le d'abord, puis reviens.`);
+    if (probe?.absent) card.blocked = t2(`${t.product} is not installed on this machine (the ${t.program} command was not found). Needs it installed first.`, `${t.product} n'est pas installé sur cette machine (la commande ${t.program} est introuvable). Demande d'abord son installation.`);
     else if (own && !terminalHere(env)) card.blocked = t2("This sign-in opens a Terminal window and a browser on the machine of the game, and there is none here.", "Cette connexion ouvre une fenêtre Terminal et un navigateur sur la machine du jeu, et il n'y en a pas ici.");
     return card;
   },
@@ -117,8 +117,8 @@ const make = id => ({
     const path = programPath(t.program);
     if (!path) return { ok: false, error: `Error: ${t.product} is not installed on this machine` };
     if (ctx.way === "terminal" || flow === "tool-browser") {
-      if (!terminalHere(ctx.env)) return { ok: false, error: "Error: there is no Terminal window on this machine: sign in from the page" };
-      const r = await openInTerminal({ name: t.program, path, args: t.ways["tool-browser"].argv, banner: `Alta: sign in to ${t.label.en}. Close this window when it is done.`, log: ctx.log });
+      if (!terminalHere(ctx.env)) return { ok: false, error: "Error: there is no Terminal window on this machine: the sign-in happens in the page" };
+      const r = await openInTerminal({ name: t.program, path, args: t.ways["tool-browser"].argv, banner: `Alta: sign in to ${t.label.en}. This window can be closed when it is done.`, log: ctx.log });
       return { ...r, way: "terminal" };
     }
     if (flow === "secret") return withToken(t, way, path, ctx);
@@ -129,7 +129,7 @@ const make = id => ({
 /** The `secret` flow: the token typed in the card, on the program's standard input, then zeroed. */
 async function withToken(t, way, path, ctx) {
   const tok = typeof ctx.secret === "function" ? ctx.secret("token") : null;
-  if (!tok) return { ok: false, error: "Error: type the token in the card first" };
+  if (!tok) return { ok: false, error: "Error: the token goes in the card first" };
   try {
     ctx.log?.(`${t.program} reads the token on its standard input`);
     const r = await runProgram(path, [...way.argv], { stdin: Buffer.concat([tok, Buffer.from("\n")]), timeoutMs: way.minutes * 60_000, signal: ctx.signal, lines: "both" });

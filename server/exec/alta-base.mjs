@@ -116,7 +116,7 @@ async function runFromPage(buf, { signal, log, progress }) {
     return {
       ok: false, way: "page",
       error: r.timedOut ? "the base install took too long" : r.aborted ? "cancelled"
-        : refused ? "the Mac refused this password: try again"
+        : refused ? "the Mac refused this password"
         : (r.stderrTail.filter(l => /FAIL/.test(l)).at(-1) ?? r.stderrTail.at(-1) ?? `install-alta-os.sh exited ${r.code}`),
     };
   } finally {
@@ -137,11 +137,11 @@ export const make = id => ({
     const have = [probe.brew && "Homebrew", probe.git && "git", probe.python && "Python 3.13", probe.engine && "Alta OS"].filter(Boolean);
     const already = { en: `Already here: ${have.join(", ") || "nothing yet"}.`, fr: `Déjà là : ${have.join(", ") || "rien pour l'instant"}.` };
     const card = {
-      summary: "Run the base install of Alta OS (install-alta-os.sh), your Mac password given once",
-      title: t("Prepare the ground", "Prépare le terrain"),
+      summary: "Run the base install of Alta OS (install-alta-os.sh), the Mac password given once",
+      title: t("Prepare the ground", "Préparer le terrain"),
       body: {
-        en: `It installs ${PROMISES[id].en}. Type your Mac's password here: it goes from this page to your own server, then to the Mac's sudo through a private pipe, never into a file or a log, and is erased when the install ends. ${term ? "Or let a Terminal window ask for it. " : ""}${already.en}`,
-        fr: `Elle installe ${PROMISES[id].fr}. Tape ici le mot de passe de ton Mac : il va de cette page à ton propre serveur, puis au sudo du Mac par un tuyau privé, jamais dans un fichier ni un journal, et il est effacé à la fin de l'installation. ${term ? "Ou laisse une fenêtre Terminal te le demander. " : ""}${already.fr}`,
+        en: `It installs ${PROMISES[id].en}. The Mac's password goes here: from this page to the owner's own server, then to the Mac's sudo through a private pipe, never into a file or a log, and is erased when the install ends. ${term ? "A Terminal window can ask for it instead. " : ""}${already.en}`,
+        fr: `Elle installe ${PROMISES[id].fr}. Le mot de passe du Mac se tape ici : il va de cette page au serveur du propriétaire, puis au sudo du Mac par un tuyau privé, jamais dans un fichier ni un journal, et il est effacé à la fin de l'installation. ${term ? "Une fenêtre Terminal peut aussi le demander. " : ""}${already.fr}`,
       },
       ways: term ? ["page", "terminal"] : ["page"],
       secret: { input: "password", via: "askpass" },
@@ -161,10 +161,10 @@ export const make = id => ({
     const pw = takePassword(ctx);
     try {
       if (pw) return await runFromPage(pw, ctx);
-      if (!terminalHere(env) && env) return { ok: false, error: "type your Mac's password in the card: there is no Terminal window here" };
+      if (!terminalHere(env) && env) return { ok: false, error: "the Mac's password goes in the card: there is no Terminal window here" };
       const path = basePath();
       if (!path) return { ok: false, error: "install-alta-os.sh is not here" };
-      const r = await openInTerminal({ name: "install-alta-os.sh", path, args: [], banner: "Alta: the base install. Your Mac password is asked once here. Close this window when it is done.", log });
+      const r = await openInTerminal({ name: "install-alta-os.sh", path, args: [], banner: "Alta: the base install. The Mac password is asked once here. This window can be closed when it is done.", log });
       return { ...r, way: "terminal" };
     } finally {
       pw?.fill(0);

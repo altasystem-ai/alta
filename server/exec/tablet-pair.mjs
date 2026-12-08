@@ -34,25 +34,25 @@ export default {
   async plan(a, probe) {
     if (a.device === "ipad") {
       const card = await workflow.plan({ id: "ipad" }, probe.ipad);
-      return { ...card, title: t("Link your iPad", "Relie ton iPad"), summary: "Install the iPad delivery (iCloud Drive)" };
+      return { ...card, title: t("Link the iPad", "Relier l'iPad"), summary: "Install the iPad delivery (iCloud Drive)" };
     }
     const card = {
       summary: "Pair the reMarkable with a one-time code",
-      title: t("Pair your reMarkable", "Appaire ta reMarkable"),
+      title: t("Pair the reMarkable", "Appairer la reMarkable"),
       body: {
-        en: "Get a one-time code at my.remarkable.com (Device, Desktop, Connect) and type it here, or leave it empty to type it in a Terminal window. rmapi keeps the pairing on this Mac; the game keeps nothing.",
-        fr: "Prends un code à usage unique sur my.remarkable.com (Appareil, Ordinateur, Connecter) et tape-le ici, ou laisse vide pour le taper dans une fenêtre Terminal. rmapi garde l'appairage sur ce Mac ; le jeu ne garde rien.",
+        en: "A one-time code from my.remarkable.com (Device, Desktop, Connect) goes here; left empty, it is typed in a Terminal window instead. rmapi keeps the pairing on this Mac; the game keeps nothing.",
+        fr: "Un code à usage unique de my.remarkable.com (Appareil, Ordinateur, Connecter) se tape ici ; laissé vide, il se tape dans une fenêtre Terminal. rmapi garde l'appairage sur ce Mac ; le jeu ne garde rien.",
       },
       command: "rmapi ls /",
       writes: ["rmapi's own pairing on this Mac"],
       reversible: true,
-      undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("Remove this Mac from your devices at my.remarkable.com.", "Retire ce Mac de tes appareils sur my.remarkable.com.") },
+      undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("This Mac is removed from the devices at my.remarkable.com.", "Ce Mac se retire des appareils sur my.remarkable.com.") },
       open: "https://my.remarkable.com/device/desktop/connect",
     };
     if (probe.paired) card.already = t("This Mac is already paired: nothing will change.", "Ce Mac est déjà appairé : rien ne changera.");
     if (!probe.installed) {
       card.missing = { pkg: "rmapi", text: t("rmapi is not installed yet.", "rmapi n'est pas encore installé.") };
-      card.blocked = t("Install rmapi first.", "Installe d'abord rmapi.");
+      card.blocked = t("Needs rmapi installed first.", "Demande d'abord rmapi installé.");
     }
     return card;
   },
@@ -65,7 +65,7 @@ export default {
     const code = typeof ctx.secret === "function" ? ctx.secret("code") : null;
     if (!code || !code.length) {
       // Way terminal: rmapi asks the code itself; nothing passes through the game.
-      return openInTerminal({ name: "rmapi", args: LS, banner: "Alta: pair your reMarkable. Type the one-time code from my.remarkable.com.", log });
+      return openInTerminal({ name: "rmapi", args: LS, banner: "Alta: pair the reMarkable. The one-time code from my.remarkable.com goes here.", log });
     }
     const words = code.toString("utf8").trim();
     try {

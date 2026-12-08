@@ -81,10 +81,10 @@ export default {
     const missing = probe && !probe.program ? say("whisper-cli is not installed on this machine: the machine part of Alta OS installs it.", "whisper-cli n'est pas installé sur cette machine : la partie « machine » d'Alta OS l'installe.") : null;
     return {
       summary: "Let OpenClaw transcribe voice notes on this machine (whisper-cli)",
-      title: say("Transcribe your voice on this machine", "Transcrire ta voix sur cette machine"),
+      title: say("Transcribe the voice on this machine", "Transcrire la voix sur cette machine"),
       body: say(
-        "OpenClaw transcribes your voice notes here, with whisper-cli and the voice model of this machine: nothing leaves it. An audio model or a Talk voice you set yourself is kept." + (mac() ? " Talk mode answers aloud with the Mac's own voice." : ""),
-        "OpenClaw transcrit tes messages vocaux ici, avec whisper-cli et le modèle de voix de cette machine : rien n'en sort. Un modèle audio ou une voix Talk que tu as réglés toi-même sont gardés." + (mac() ? " Le mode Talk te répond à voix haute avec la voix du Mac." : "")),
+        "OpenClaw transcribes voice notes here, with whisper-cli and the voice model of this machine: nothing leaves it. An audio model or a Talk voice set by hand is kept." + (mac() ? " Talk mode answers aloud with the Mac's own voice." : ""),
+        "OpenClaw transcrit les messages vocaux ici, avec whisper-cli et le modèle de voix de cette machine : rien n'en sort. Un modèle audio ou une voix Talk réglés à la main sont gardés." + (mac() ? " Le mode Talk répond à voix haute avec la voix du Mac." : "")),
       command: writes.length ? writes.map(([p, v]) => shown(setArgs(p, p === "tools.media.models" ? "<list + whisper-cli>" : v))).join("; ") : shown(["config", "get", "tools.media.models"]),
       writes: writes.map(([p]) => `OpenClaw's config: ${p}`),
       reversible: true,

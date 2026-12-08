@@ -70,21 +70,21 @@ export default {
   plan(a, probe) {
     const card = {
       summary: "Connect a Google account for Gmail and Calendar, read only",
-      title: t("Connect your Google account", "Branche ton compte Google"),
+      title: t("Connect a Google account", "Brancher un compte Google"),
       body: {
-        en: "Google's page opens in your browser: you sign in and allow reading your mail and your calendar there. The access stays on this Mac, in its Keychain. Nothing you type there passes through the game, and the game never sends mail.",
-        fr: "La page de Google s'ouvre dans ton navigateur : tu t'y connectes et tu autorises la lecture de ton courrier et de ton agenda. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce que tu y tapes ne passe par le jeu, et le jeu n'envoie jamais de courrier.",
+        en: "Google's page opens in the browser: the sign-in and the permission to read mail and calendar happen there. The access stays on this Mac, in its Keychain. Nothing typed there passes through the game, and the game never sends mail.",
+        fr: "La page de Google s'ouvre dans le navigateur : la connexion et l'accord pour lire le courrier et l'agenda se font là. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce qui s'y tape ne passe par le jeu, et le jeu n'envoie jamais de courrier.",
       },
-      command: "alta-google connect --email <your address> --json",
+      command: "alta-google connect --email <address> --json",
       writes: ["the Google access of this Mac, kept in the Keychain by gog"],
-      items: [{ name: t("Your Google account", "Ton compte Google"), what: t("mail and calendar, read only", "courrier et agenda, en lecture") }],
+      items: [{ name: t("The Google account", "Le compte Google"), what: t("mail and calendar, read only", "courrier et agenda, en lecture") }],
       duration: t("about 1 min", "environ 1 min"),
       reversible: true,
       undo: { how: "command", command: "alta-google disconnect", text: t("Disconnects the account on this Mac (and myaccount.google.com/permissions revokes it at Google).", "Débranche le compte sur ce Mac (et myaccount.google.com/permissions le révoque chez Google).") },
     };
     if (probe?.status?.connected) card.already = t("A Google account is already connected: connecting again replaces it.", "Un compte Google est déjà branché : le brancher à nouveau le remplace.");
     if (!probe?.installed) card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
-    if (!probe?.installed) card.blocked = t("Install the Google module first.", "Installe d'abord le module Google.");
+    if (!probe?.installed) card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
     else if (probe.client === false) card.blocked = NO_CLIENT;
     return card;
   },
