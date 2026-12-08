@@ -24,7 +24,7 @@
 // RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`,
 // `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
 
-import { installSteps } from "../charts/quests";
+import { installQuestChart, installSteps } from "../charts/quests";
 import type { Value } from "../charts/values";
 import type { Chart } from "../charts/chart";
 import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond } from "../platform/platform";
@@ -282,7 +282,9 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     if (!b.id || ids.has(b.id)) p.push(`beat id missing or repeated: ${b.id}`);
     ids.add(b.id);
     if (!["say", "quest", "tour"].includes(b.kind)) p.push(`${b.id}: unknown kind ${b.kind}`);
-    if (b.kind === "quest" && (!b.quest || !questUids.has(b.quest))) p.push(`${b.id}: unknown quest ${b.quest}`);
+    // The generated install quest of a chart the lint knows is served on ask (0.3, "A chart's install").
+    const chartInstall = v3 && opts.charts?.some(c => c.id === installQuestChart(b.quest));
+    if (b.kind === "quest" && (!b.quest || (!questUids.has(b.quest) && !chartInstall))) p.push(`${b.id}: unknown quest ${b.quest}`);
     if (b.auto && !AUTO_PROOFS.has(b.auto)) p.push(`${b.id}: unknown proof ${b.auto}`);
     if (b.kind === "tour" && !b.stops?.length) p.push(`${b.id}: a tour needs stops`);
     if (b.track && !questUids.has(b.track)) p.push(`${b.id}: unknown quest to track ${b.track}`);

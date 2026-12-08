@@ -22,6 +22,7 @@
 // opens) is `already` (the store keeps the steps its first read found proven by a check; a choice, a word or a step
 // proven by its own run never is).
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
+import { installQuestChart } from "../../../../core/charts/quests";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";
@@ -261,7 +262,8 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
  */
 export async function proveFromGame(client: AltaClient, target: Target): Promise<ProofResult> {
   if (!("quest" in target)) return "unverifiable";
-  const [game, save] = await Promise.all([client.game(true) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
+  const chart = installQuestChart(target.quest);
+  const [game, save] = await Promise.all([client.game(true, chart ? [chart] : []) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
   const sv = evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
   if (!sv) return "fail";
   if (doneStatus(sv.status)) return "pass";
@@ -317,7 +319,8 @@ export function journeyClient(base: AltaClient): AltaClient {
       // A step proven by its own run: the run that ended well marks its key, unless the executor said no.
       const r = lastRun.get(key(t));
       if (r?.state === "ok" && r.result?.ok !== false && r.result?.pass !== false) {
-        const game = (await base.game()) as GameAnswer;
+        const chart = installQuestChart(t.quest);
+        const game = (await base.game(false, chart ? [chart] : [])) as GameAnswer;
         const step = upgradeGame(game.game).branches.flatMap(b => b.quests).find(q => q.uid === t.quest)?.steps.find(s => s.id === t.step);
         const k = step?.check?.type === "seen" ? String(step.check.key) : "";
         if (k && !isSceneKey(k)) await saveAnswers(base, {}, [k]).catch(() => undefined);
@@ -330,6 +333,12 @@ export function journeyClient(base: AltaClient): AltaClient {
 }
 
 // ------------------------------------------------------------------------------------------ the store
+
+/** The charts whose install quest (`core.<chart>.install`) a beat of the guide plays: the server serves them on ask. */
+export function guideInstalls(onboarding: unknown): string[] {
+  const beats = (onboarding as { beats?: { quest?: unknown }[] } | null)?.beats ?? [];
+  return [...new Set(beats.map(b => installQuestChart(b.quest)).filter((x): x is string => !!x))];
+}
 
 export const JOURNEY_STATES = ["loading", "ready", "complete", "error"] as const;
 export type JourneyState = (typeof JOURNEY_STATES)[number];
@@ -402,7 +411,7 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
-      Promise.all([o.client.game(fx.fresh) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
+      Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
         .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
     } else if (fx.type === "bind") {
       const todo = fx.binds.filter(b => !sent.has(`${b.chart}/${b.need}`));

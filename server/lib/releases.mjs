@@ -669,6 +669,20 @@ function ownRuntime(c, have) {
 }
 
 /**
+ * The generated install quest of a chart of the catalog that has no release yet, as a fragment (alta-onboarding-0.3,
+ * "A chart's install"): its consent first, which writes revision 1 (POST /api/charts/consent), then its steps, bound for
+ * this host. Null for a chart the catalog does not have, or one already installed (chartFragments serves it then).
+ */
+export function catalogInstallFragment(id, host) {
+  if (installed()[id]) return null;
+  const folder = catalogFolders().get(id);
+  const c = folder && readJson(join(folder, "chart.json"));
+  if (!c || c.id !== id) return null;
+  const f = Q.chartToQuests(c, { change: "control", installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy });
+  return { ...f, quests: f.quests.filter(q => q.uid === `${f.branch}.${id}.install`) };
+}
+
+/**
  * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
  * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
  */

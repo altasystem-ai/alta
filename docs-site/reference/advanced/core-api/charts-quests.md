@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/quests.ts"><code>core/charts/quests.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3)
 
 ## Exports
 
@@ -190,6 +190,16 @@ interface ChangePlan { need: string; from?: string; to: string; line: T2; steps:
 
 ```ts
 function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan
+```
+
+### `installQuestChart` <Badge type="info" text="function" />
+
+The chart whose generated install quest a uid names (`core.<chart>.install`, the branch the server renders installs
+in), or undefined. A guide may play it for any chart of the server's catalog, installed or not: the client asks for it
+(GET /api/game?install=&lt;chart&gt;) and the server renders it, its consent first (alta-onboarding-0.3, "A chart's install").
+
+```ts
+function installQuestChart(uid: unknown): string | undefined
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />

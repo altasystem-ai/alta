@@ -479,6 +479,16 @@ export function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Rec
   };
 }
 
+/**
+ * The chart whose generated install quest a uid names (`core.<chart>.install`, the branch the server renders installs
+ * in), or undefined. A guide may play it for any chart of the server's catalog, installed or not: the client asks for it
+ * (GET /api/game?install=<chart>) and the server renders it, its consent first (alta-onboarding-0.3, "A chart's install").
+ */
+export function installQuestChart(uid: unknown): string | undefined {
+  const m = typeof uid === "string" ? /^core\.([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid) : null;
+  return m ? m[1] : undefined;
+}
+
 /** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */
 export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
   const { branch, c, chosen, title, steps } = installPlan(chart, o);

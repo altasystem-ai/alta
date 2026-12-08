@@ -16,7 +16,7 @@ import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
 import { sources } from "./sources.mjs";
-import { chartFragments, fromChart, installed } from "./lib/releases.mjs";
+import { catalogInstallFragment, chartFragments, fromChart, installed } from "./lib/releases.mjs";
 import { core } from "./lib/core.mjs";
 
 const F = await core("quests/from.ts");
@@ -93,7 +93,7 @@ export function freshen(written = false) {
  * charts merged in. Files only, no check: a plan of a step (routes/runs.mjs) never waits for a round of checks, each of
  * which may run the runtime's own program (slow on a busy machine).
  */
-export async function quests() {
+export async function quests({ install = [] } = {}) {
   const w = await world();
   let g, gameSource;
   try {
@@ -109,17 +109,21 @@ export async function quests() {
   const played = new Set(F.fromQuests(g).keys());
   const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
+  // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
+  // install"), served before its release, consent first; once installed, chartFragments above serves it.
+  const asked = DEMO ? [] : install.filter(id => !played.has(id)).map(id => catalogInstallFragment(id, host)).filter(Boolean);
+  if (asked.length) g = mergeFragments(g, asked);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
   // value steps it plays write the release, and the steps it serves next read it back.
   g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install }));
-  return { w, g, gameSource, frags, charts };
+  return { w, g, gameSource, frags, charts, asked };
 }
 
-export async function game() {
-  const { w, g, gameSource, frags, charts } = await quests();
+export async function game({ install = [] } = {}) {
+  const { w, g, gameSource, frags, charts, asked } = await quests({ install });
   const bridges = await readJson(BRIDGES);
-  const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid))]);
+  const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid)), asked.map(f => f.quests.map(q => q.uid))]);
   if (!checkCache.value || checkCache.key !== key || Date.now() - checkCache.at > 20000) {
     const seen = new Map();
     for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && !CORE_TYPES.has(st.check.type)) {
