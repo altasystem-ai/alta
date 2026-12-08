@@ -263,6 +263,8 @@ test("the voice quests: core.hear installs the chart local-transcription, then c
   // The system map of this machine (the map part ran): the module's proof reads it.
   const map = join(HOME, ".local/share/galaxy/system-map.json");
   if (!existsSync(map)) { mkdirSync(join(HOME, ".local/share/galaxy"), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
+  const sw = join(HOME, ".fake-alta-step.json");
+  writeFileSync(sw, JSON.stringify({ ...(existsSync(sw) ? JSON.parse(readFileSync(sw, "utf8")) : {}), map }));
   const errors = await journal(page, request, "core.hear");
   // The chart's consent first (its release is written), then its parts: the voice model, then transcription on.
   await expect(now(page, "consent")).toBeVisible({ timeout: 20_000 });
