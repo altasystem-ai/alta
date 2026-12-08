@@ -94,6 +94,8 @@ def make_install(home):
     write(os.path.join(home, ".local", "state", "alta", "steps", "machine.json"), '{"status": "ok"}\n')
     write(os.path.join(home, ".local", "share", "alta", "voice", "voice.json"))
     write(os.path.join(home, ".local", "share", "alta", "secrets", "apple", "key.p8"), "never read\n")
+    write(os.path.join(home, ".local", "share", "alta", "server.json"), '{"url": "http://127.0.0.1:1", "token": "never read"}\n')
+    write(os.path.join(home, ".local", "share", "alta", "world", "logs", "runs.jsonl"), "{}\n")
     write(os.path.join(home, ".local", "share", "galaxy", "system-map.json"))
     write(os.path.join(home, ".gbrain", "config.json"), '{"k": "never read"}\n')
     write(os.path.join(home, "alta_system", "alta-os", "README.md"))
@@ -152,7 +154,7 @@ f = j.get("found", {})
 t("plan: diff, exit 0", rc == 0 and j.get("status") == "diff", (j, err))
 t("plan: the services, with a label loaded without a file", sorted(s["label"] for s in f.get("services", [])) ==
   sorted(list(PLISTS) + ["ai.altasystem.orphan"]), f.get("services"))
-t("plan: the folders (OpenClaw's bin and Alta's secrets stay: the other entries listed one by one)",
+t("plan: the folders (OpenClaw's bin, Alta's secrets and the app server's files stay: the other entries one by one)",
   sorted(x["path"] for x in f.get("folders", [])) == sorted(["~/.openclaw/openclaw.json", "~/.openclaw/workspace",
   "~/.config/alta", "~/.local/state/alta", "~/.local/share/alta/voice", "~/.local/share/galaxy", "~/.gbrain"]), f.get("folders"))
 t("plan: the brain's database only", [d["name"] for d in f.get("databases", [])] == ["gbrain"], f.get("databases"))
@@ -203,9 +205,10 @@ order = [c["bin"] for c in calls if c["bin"] in ("launchctl", "pg_dump") and (c[
 t("apply: services stopped before the dump", order and order[-1] == "pg_dump" and "launchctl" in order, order)
 t("apply: OpenClaw's state moved, its bin stayed", sorted(os.listdir(os.path.join(h, ".openclaw"))) == ["bin"]
   and os.path.isfile(os.path.join(backup, "home", ".openclaw", "openclaw.json")))
-t("apply: the owner's secrets stay in place (~/.local/share/alta/secrets), Alta's other data moved",
+t("apply: the owner's secrets and the running app server's files stay in place, Alta's other data moved",
   os.path.isfile(os.path.join(h, ".local", "share", "alta", "secrets", "apple", "key.p8"))
-  and sorted(os.listdir(os.path.join(h, ".local", "share", "alta"))) == ["secrets"]
+  and sorted(os.listdir(os.path.join(h, ".local", "share", "alta"))) == ["secrets", "server.json", "world"]
+  and os.path.isfile(os.path.join(h, ".local", "share", "alta", "world", "logs", "runs.jsonl"))
   and os.path.isfile(os.path.join(backup, "home", ".local", "share", "alta", "voice", "voice.json"))
   and not os.path.exists(os.path.join(backup, "home", ".local", "share", "alta", "secrets")))
 gone = [".config/alta", ".local/state/alta/steps", ".local/share/alta/voice", ".local/share/galaxy", ".gbrain"]
