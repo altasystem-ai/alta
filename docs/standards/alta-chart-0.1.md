@@ -623,9 +623,12 @@ permissions: {
   them into its own units (its manifest's `tools.map`); what a runtime cannot give alone is left out, never widened.
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
-- A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair kind is a **widening**
+- A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
   (so is a new online service, below, and a new need, an `accept` that grows or a model pinned to another provider:
-  `need <id>`, `need <id>:<provider>`).
+  `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
+  never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
+  service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
+  that kind. Its `title` and `suggest` are words, not a widening; a repair removed narrows.
   A widening always needs the consent screen again and can never be applied by a repair or an update in the
   background (`widens(old, new)` in `core/charts/chart.ts`).
 

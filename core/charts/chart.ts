@@ -1199,7 +1199,7 @@ export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
 
 /**
  * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
- * a repair kind, an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
+ * a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
  */
 export function widenings(old: Chart, next: Chart): string[] {
   const out: string[] = [];
@@ -1214,7 +1214,10 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("channel", (old.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)), (next.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)));
   const signinKey = ([id, s]: [string, Signin]) => `${id}:${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
   add("sign-in", Object.entries(old.signins ?? {}).map(signinKey), Object.entries(next.signins ?? {}).map(signinKey));
-  add("repair kind", (old.repairs ?? []).map(r => r.kind), (next.repairs ?? []).map(r => r.kind));
+  // A repair is compared by its id, its kind and its target (its literal args), never by its kind alone: a second
+  // service.restart on another service is a new thing the guardian may do by itself, so the consent again.
+  const repairKey = (r: Repair) => `${r.id}:${r.kind}${Object.entries(r.args ?? {}).sort(([x], [y]) => x < y ? -1 : x > y ? 1 : 0).map(([k, v]) => ` ${k}=${String(v)}`).join("")}`;
+  add("repair", (old.repairs ?? []).map(repairKey), (next.repairs ?? []).map(repairKey));
   add("agent", (old.agents ?? []).map(a => a.id), (next.agents ?? []).map(a => a.id));
   out.push(...externalWidenings(old, next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice

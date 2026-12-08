@@ -35,7 +35,7 @@ chart file ──▶ validator ──▶ consent ──▶ executor ──▶ pr
 3. **Consent.** Before any step, the owner sees what the chart asks: capabilities, each agent's permissions,
    sign-ins, repairs, and (with locality) the online services and what leaves the machine. Nothing is installed
    before the owner agrees. A new version that asks for more (a **widening**: a capability, a tool, an exec entry, a
-   channel, a sign-in, a repair kind, a service, a data kind) needs the consent screen again, and is never applied
+   channel, a sign-in, a repair or its target, a service, a data kind) needs the consent screen again, and is never applied
    by a repair or a background update.
 4. **Executors.** Every action that changes the machine is an executor of a closed list, written in code and
    reviewed. It shows a plan card, runs only after the owner agrees to that plan, uses a constant argument list

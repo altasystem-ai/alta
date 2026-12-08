@@ -223,7 +223,7 @@ describe("order, widening and repairs", () => {
   it("parts run in the order of requires", () => {
     expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review"]);
   });
-  it("a new tool, sign-in or repair kind widens; a text change does not", () => {
+  it("a new tool, sign-in or repair widens; a text change does not", () => {
     const a = load("examples/chart-agent/morning-brief") as Chart;
     const b = structuredClone(a); (b.title as any).en = "Morning note";
     expect(widenings(a, b)).toEqual([]);
@@ -232,6 +232,19 @@ describe("order, widening and repairs", () => {
     // A new site of a browser need is a new sign-in and a new online service.
     const d = structuredClone(a); (d.needs!.browser as { sites: string[] }).sites.push("my.remarkable.com");
     expect(widenings(a, d)).toEqual(["need browser site my.remarkable.com"]);
+  });
+  it("a repair is compared by id, kind and target, never by kind alone", () => {
+    const a = { repairs: [{ id: "restart-ollama", kind: "service.restart", args: { id: "ollama" } }] } as unknown as Chart;
+    // A second service.restart on another service: the guardian could restart something new by itself.
+    const b = structuredClone(a); b.repairs!.push({ id: "restart-gateway", kind: "service.restart", args: { id: "gateway" } });
+    expect(widenings(a, b)).toEqual(["repair restart-gateway:service.restart id=gateway"]);
+    // The same repair pointed at another target.
+    const c = structuredClone(a); c.repairs![0].args = { id: "gateway" };
+    expect(widenings(a, c)).toEqual(["repair restart-ollama:service.restart id=gateway"]);
+    // A title or a suggest changes nothing; a repair removed narrows.
+    const d = structuredClone(a); d.repairs![0].title = { en: "Restart" }; d.repairs![0].suggest = true;
+    expect(widenings(a, d)).toEqual([]);
+    expect(widenings(b, a)).toEqual([]);
   });
   it("only three repairs are grantable now, each an executor marked repair auto", () => {
     expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["model.pull", "runtime.recover", "service.restart"]);
