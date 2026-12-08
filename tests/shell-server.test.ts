@@ -33,7 +33,10 @@ const base = (h: string, extra: Record<string, string> = {}) => ({
   WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
 });
 
-describe("the server started by the Mac app", () => {
+// A test here may wait for the server to start (forkServer: up to 10 s for world-ready, a fresh node process that
+// loads the whole server, slower on a busy CI runner) and then for its first probe (up to 5 s): the default 5 s test
+// timeout is smaller than those waits, so a slow start failed the test while the server was still on time.
+describe("the server started by the Mac app", { timeout: 20_000 }, () => {
   it("--port 0: the system picks a port, announced over IPC with the token; Host is checked against that port", async () => {
     const h = home();
     const s = await forkServer(["--port", "0", "--demo", "--packaged"], base(h));
