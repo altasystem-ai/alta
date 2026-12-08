@@ -125,6 +125,26 @@ first read of the server and keeps it while the step stays done. Never for a cho
 answer), a step declared on the person's word, or a step proven by the mark of its own run (`seen`). Nothing in the
 guide file changes: it is a word of the journey's state, not a field.
 
+### A chart's install
+
+A quest beat may play the generated install quest of any chart of the server's catalog, installed or not:
+`"quest": "core.<chart>.install"` (the branch the server renders installs in; alta-chart §15). Such a quest is not in
+the game file: the client asks for it with the game (`GET /api/game?install=<chart>,…`, at most 8, ids the catalog does
+not have left out), and the server serves it (`catalogInstallFragment`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs)): before the chart
+has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
+(`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`chartFragments`),
+asked or not. A chart a `from` quest renders is installed by that quest instead: the server serves no install quest for
+it. `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
+(`installQuestChart`, [`core/charts/quests.ts`](/reference/advanced/core-api/charts-quests)). An interface uses it to show "the plan" of a chart its system view
+lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
+
+```json
+{ "schema": "alta.onboarding/0.3", "beats": [{ "id": "briefing", "kind": "quest", "quest": "core.briefing.install" }] }
+```
+
+The lint accepts the uid when it knows the chart (the build's catalog, or the charts checked in the same run) and the
+file is 0.3; otherwise it stays an unknown quest, as in 0.2.
+
 ## 0.3 adds a step's own words
 
 A line of `steps` (0.2: `scene`, `chapter`, `beat`) may also give the guide's own words for that step:

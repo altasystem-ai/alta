@@ -85,7 +85,8 @@ export interface AltaClient {
   undo(id: string): Promise<RunView>;
   waiting(): Promise<{ waiting: unknown; app?: boolean }>;
   showWaiting(): Promise<{ shown: boolean }>;
-  game(fresh?: boolean): Promise<unknown>;
+  /** GET /api/game; `install`: charts of the catalog whose install quest (`core.<chart>.install`) a guide plays. */
+  game(fresh?: boolean, install?: readonly string[]): Promise<unknown>;
   save(): Promise<unknown>;
   storeSave(save: unknown): Promise<unknown>;
   world(): Promise<unknown>;
@@ -205,7 +206,10 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     undo: id => call<RunView>("POST", "/api/runs/undo", { id }),
     waiting: () => call("GET", "/api/runs/waiting"),
     showWaiting: () => call("POST", "/api/runs/waiting/show", {}),
-    game: (fresh = false) => call("GET", fresh ? "/api/game?fresh=1" : "/api/game"),
+    game: (fresh = false, install = []) => {
+      const q = [...(fresh ? ["fresh=1"] : []), ...(install.length ? [`install=${install.map(encodeURIComponent).join(",")}`] : [])];
+      return call("GET", q.length ? `/api/game?${q.join("&")}` : "/api/game");
+    },
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),

@@ -5,5 +5,10 @@ import { send } from "../http.mjs";
 import { freshen, game } from "../game.mjs";
 
 export default [
-  { method: "GET", path: "/api/game", handler: async (req, res, url) => { if (url?.searchParams?.get("fresh") === "1") freshen(); return send(res, 200, await game()); } },
+  { method: "GET", path: "/api/game", handler: async (req, res, url) => {
+    if (url?.searchParams?.get("fresh") === "1") freshen();
+    // `install=<chart>,…`: the install quests of those charts of the catalog, served before their release (at most 8).
+    const install = String(url?.searchParams?.get("install") ?? "").split(",").filter(id => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id)).slice(0, 8);
+    return send(res, 200, await game({ install }));
+  } },
 ];

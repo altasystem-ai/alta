@@ -577,7 +577,7 @@ need once the release is `Ready`.
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
 
-`/api/game` gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
+`/api/game` (`?install=<chart>,…`: the install quests of those charts of the catalog, served before their release, [alta-onboarding-0.3](alta-onboarding-0.3.md) "A chart's install") gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
 [{ id, ok }]` and `tasks { source, tasks[{ id, title, done }], problem? }`, from `server/sources.mjs`; the results of
 the `probe` and `task` checks of the generated quests are added to `checks`),
 `installed` (`{}` until S1), and the quests of `content/quests/*.json` merged into the game.
