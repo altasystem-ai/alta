@@ -760,6 +760,12 @@ A step's `inputs` in the guide names a field the quest's step does not ask, or g
 
 **Fix:** Use the id of an input of that step, with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
 
+### `beat.consent-hint` {#beat-consent-hint}
+
+The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.
+
+**Fix:** Remove `hint` from `steps.consent`; give it a `title` only.
+
 ### `beat.input-saves` {#beat-input-saves}
 
 The place an input is saved to is malformed.

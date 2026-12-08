@@ -25,9 +25,12 @@ Modes
   apply     run the steps whose diff is not empty, in order, stop at the first FAIL; snapshot the Gateway config and
             the exec approvals to ~/.local/share/archive/<date>/bootstrap/ (mode 600) before the first write
   check     plan, exit 1 on any diff (drift check; read-only, the posture probe is read from its last record)
-  selftest  plan / apply / check of the parts against a temporary HOME with fake glab and openclaw (no network, no
-            live write), ending with the fresh-HOME apply of every part --with sunrise of
-            tests/test_bootstrap_full_workflow.py and the machine-library steps against fakes (tests/test_bootstrap_machine.py)
+  selftest [--section core|services|full]   plan / apply / check of the parts against a temporary HOME with fake
+            glab and openclaw (no network, no live write; sections 1-8: core, but the S3 store and S5 galaxy cases:
+            services), then the fresh-HOME apply of every part --with sunrise of tests/test_bootstrap_full_workflow.py
+            (full, section 9); no --section runs them all. The
+            machine-library steps (tests/test_bootstrap_machine.py) and the Linux platform (tests/test_platform_linux.py)
+            are tests of their own in engine/tests/run.sh
   automation-update KEY   apply the template alta:<module>:<slug> (alta:agent-<id>:<slug> for a core agent's) to its
             live job with `automations edit` (same id, enabled state kept); owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
@@ -4822,7 +4825,7 @@ def main(argv):
         elif a in ("-h", "--help"):
             print(__doc__)
             return 0
-        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--part"):
+        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--part", "--section"):
             opts[a[2:]] = next(it, None)
         elif a == "--steps":
             opts["steps"] = [x.strip().upper() for x in (next(it, "") or "").split(",") if x.strip()]
@@ -4847,7 +4850,13 @@ def main(argv):
             print(f"unknown argument: {a}", file=sys.stderr)
             return 64
     if opts["mode"] == "selftest":
-        return selftest()
+        if opts.get("section") not in (None, *SELFTEST_SECTIONS):
+            print(f"alta-bootstrap: selftest --section takes one of {', '.join(SELFTEST_SECTIONS)}", file=sys.stderr)
+            return 64
+        return selftest(opts.get("section"))
+    if "section" in opts:
+        print("alta-bootstrap: --section is a selftest option", file=sys.stderr)
+        return 64
     why = part_usage(opts)
     if why:
         print(f"alta-bootstrap: {why}", file=sys.stderr)
@@ -6008,8 +6017,73 @@ def plist_lint(path):
         return False
 
 
-def selftest():
-    """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write."""
+# core: sections 1-8 but 6b'' and 6g (the parts against fakes), services: 6b'' (S3 native store, add-on supabase) and 6g
+# (S5 galaxy), then 7 and 8; full: section 9 (fresh-HOME apply). No section: all of them, in order.
+SELFTEST_SECTIONS = ("core", "services", "full")
+
+
+def _selftest_tally():
+    """(t, passed, failed): t(name, cond, detail) prints OK or FAIL and counts it."""
+    passed, failed = [0], []
+
+    def t(name, cond, detail=""):
+        if cond:
+            passed[0] += 1
+            print(f"OK {name}")
+        else:
+            failed.append(name)
+            print(f"FAIL {name} {detail}")
+    return t, passed, failed
+
+
+def _selftest_lap(clock, label):
+    """Print how long the section before `label` took (`  time <section>: <s> s`), then start the clock for `label`."""
+    now = time.monotonic()
+    if clock:
+        print(f"  time {clock[-1][0]}: {now - clock[-1][1]:.1f} s", flush=True)
+    clock.append((label, now))
+
+
+def _selftest_done(tmp, section, clock, passed, failed):
+    """The last lap, the temp dir removed, the summary line; the selftest's exit code."""
+    _selftest_lap(clock, "end")
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"{'OK' if not failed else 'FAIL'} alta-bootstrap selftest{' --section ' + section if section else ''}: "
+          f"{passed[0]} passed, {len(failed)} failed")
+    return 0 if not failed else 1
+
+
+def _selftest_full_workflow(tmp, t):
+    """Section 9 of the selftest (alta-bootstrap selftest --section full)."""
+    # 9. full fresh-HOME apply --with sunrise (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
+    # gate runner proves the card-level bootstrap. The real workflows checkout of the Engine seed pin is reached only
+    # through a --shared clone inside tmp, detached at the pin: no write to it, its HEAD may move on without breaking this.
+    full_test = os.path.join(ENGINE, "tests", "test_bootstrap_full_workflow.py")
+    wf_tmp, full_proof = MODULES_ROOT, os.path.join(tmp, "full-proof")
+    genv = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    genv["GIT_CEILING_DIRECTORIES"] = tmp
+    ok_wf = alta_owner.has_modules(wf_tmp)
+    t("full bootstrap: in-repo modules/ present", os.path.isfile(full_test) and ok_wf, short(wf_tmp))
+    if ok_wf and os.path.isfile(full_test):
+        try:
+            fr = subprocess.run([sys.executable, full_test, ENGINE, wf_tmp, full_proof], env=genv, cwd=tmp,
+                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900)
+            fout, frc = fr.stdout + fr.stderr, fr.returncode
+        except subprocess.TimeoutExpired as e:
+            fout, frc = f"timeout: {e}", -1
+        t("full bootstrap: fresh-HOME apply of every part --with sunrise rc=0, selection + link + agents/modules verified",
+          frc == 0 and "FULL_BOOTSTRAP_RC=0" in fout
+          and "PASS full fresh-HOME apply of every part --with sunrise" in fout, fout[-1500:])
+        t("full bootstrap: live LaunchAgents unchanged, services/API simulated",
+          frc == 0 and "PASS live LaunchAgents unchanged" in fout, fout[-300:])
+        summ = [l for l in fout.splitlines() if l.startswith("== summary")]
+        if summ:
+            print("  full bootstrap " + summ[-1])
+
+
+def selftest(section=None):
+    """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write.
+    section: None runs everything, else one part of it (see SELFTEST_SECTIONS)."""
     if tomllib is None:   # same refusal as run_main: every bs() child would fail on 3.9 and crash the asserts
         print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
         return 2
@@ -6017,17 +6091,24 @@ def selftest():
         # Every fake here is a Mac's (launchctl, LaunchAgent plists in ~/Library, brew services, the Ollama stand-in that
         # reads the fake launchd state): on any host the selftest and each run it starts go through lib/alta_platform.py's
         # macOS implementation against them, never the host's own service manager (a Linux runner has no user bus). The
-        # Linux implementation has its own fakes: tests/test_platform_linux.py (section 11) and the Linux cases of
-        # tests/test_bootstrap_machine.py (section 10), both run below on the real host platform.
+        # Linux implementation has its own fakes: tests/test_platform_linux.py and the Linux cases of
+        # tests/test_bootstrap_machine.py, both run by engine/tests/run.sh on the real host platform.
         os.environ["ALTA_PLATFORM_OS"] = "macos"
         sys.stdout.flush()
         sys.stderr.flush()
-        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "selftest"])
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "selftest"]
+                 + (["--section", section] if section else []))
     for v in list(os.environ):   # a git hook exports GIT_DIR & co.: never let them point git at the caller's repo
         if v.startswith("GIT_"):
             del os.environ[v]
     tmp = os.path.realpath(tempfile.mkdtemp(prefix="alta-bootstrap-selftest-"))
     os.environ["GIT_CEILING_DIRECTORIES"] = tmp
+    if section == "full":   # section 9 alone: none of the fakes below, it brings its own
+        t, passed, failed = _selftest_tally()
+        clock = []
+        _selftest_lap(clock, "9 full bootstrap")
+        _selftest_full_workflow(tmp, t)
+        return _selftest_done(tmp, section, clock, passed, failed)
     home = os.path.join(tmp, "home")
     bindir = os.path.join(tmp, "shims")
     gitbase = os.path.join(tmp, "git")
@@ -6127,15 +6208,8 @@ def selftest():
     env["ALTA_TELEGRAM_API"] = f"http://127.0.0.1:{srv.server_address[1]}"
     outputs = []
     me = os.path.realpath(__file__)
-    passed, failed = [0], []
-
-    def t(name, cond, detail=""):
-        if cond:
-            passed[0] += 1
-            print(f"OK {name}")
-        else:
-            failed.append(name)
-            print(f"FAIL {name} {detail}")
+    t, passed, failed = _selftest_tally()
+    clock = []
 
     def bs1(script, args, e, notty=False, timeout=300, inp=None):
         if "ALTA_OLLAMA_URL" not in e:   # never this Mac's Ollama: the stub, with this run's fake state and HOME
@@ -6224,9 +6298,848 @@ def selftest():
     def created():
         return [c for c in tg["calls"] if c[0] == "createForumTopic"]
 
+    def launchd(s=state):
+        p = s + ".launchd"
+        return json.load(open(p)) if os.path.exists(p) else {"loaded": [], "calls": []}
+
+    def loads(label, s=state):
+        """launchctl bootstrap calls for one LaunchAgent label (S3 loads the shared serve and the autopilot)."""
+        return [c for c in launchd(s)["calls"] if c[0] == "bootstrap" and os.path.basename(c[2]) == label + ".plist"]
+
     def st():
         return json.load(open(state))
 
+    nodrop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
+
+    # Sections that the services run (selftest --section services) runs alone, each case in a HOME of its own;
+    # a core run skips them, a full run runs them at their place.
+    def section_store():
+        _selftest_lap(clock, "6b''")
+        # 6b''. S3 native store (decision gbrain-store = homebrew-postgres, card a041b54c): Homebrew postgresql@18 + pgvector,
+        # database gbrain, brain on 127.0.0.1:5432/gbrain; no Docker anywhere in the default run
+        leak_marks = (FAKE_PG_PW, urllib.parse.quote(FAKE_PG_PW, safe=""), "GENKEY-PRINTED-SECRET", "GENKEY-STDERR-SECRET",
+                      "AUTHKEY-PRINTED-SECRET", "CONFIG-PRINTED-SECRET")
+        s3_outs = []
+        import pwd
+        me_user = pwd.getpwuid(os.getuid()).pw_name
+        native_url = f"postgresql://{me_user}@127.0.0.1:5432/gbrain"
+
+        def s3_home(name, docker=None, pg=None, **fg):
+            h, s = os.path.join(tmp, "home-s3-" + name), os.path.join(tmp, "state-s3-" + name + ".json")
+            os.makedirs(os.path.join(h, ".local", "bin"))
+            fake_gbrain(h, **fg)
+            json.dump({"groups": {}, "projects": {}, "git_base": gitbase, "config": {"mcp": {"servers": {}}, "agents": {"entries": {}}},
+                       "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(s, "w"))
+            if docker is not None:
+                json.dump(docker, open(s + ".docker", "w"))
+            if pg is not None:
+                json.dump(pg, open(s + ".pg", "w"))
+            return h, s
+
+        def sb_home(name, docker=None, **fg):   # add-on supabase: an installed stack unless told otherwise
+            fg.setdefault("stack", True)
+            return s3_home("sb-" + name, docker=docker, **fg)
+
+        def s3_run(mode, h, s, extra=None, addon=()):
+            rc, out = bs(mode, "--slug", "sbtest", "--yes", "--non-interactive", *addon, notty=True,
+                         extra=dict({"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, **(extra or {})), drop=nodrop + ("SUDO_ASKPASS",))
+            s3_outs.append(out)
+            return rc, out
+
+        def sb_run(mode, h, s, extra=None):
+            return s3_run(mode, h, s, extra, addon=("--with", "supabase"))
+
+        def dk(s):
+            p = s + ".docker"
+            return json.load(open(p)) if os.path.exists(p) else {"calls": [], "exec": []}
+
+        def pgs(s):
+            p = s + ".pg"
+            return json.load(open(p)) if os.path.exists(p) else {"calls": [], "brew": []}
+
+        def gb_calls(h):
+            p = os.path.join(h, ".gbrain-fake-calls.json")
+            return json.load(open(p)) if os.path.exists(p) else []
+
+        def brew_ro(b):   # the read-only brew calls plan, check and a rerun may make
+            return b["argv"][:2] in (["list", "--versions"], ["info", "--json=v2"]) or b["argv"][:3] == ["services", "list", "--json"]
+
+        def no_serve(h, s):
+            return (not os.path.exists(os.path.join(h, "Library", "LaunchAgents", GBRAIN_MCP + ".plist"))
+                    and not loads(GBRAIN_MCP, s))
+
+        # S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970): the owner chooses local Ollama or a cloud API
+        import plistlib as _pl
+
+        def oll(s):
+            p = s + ".ollama"
+            return json.load(open(p)) if os.path.exists(p) else {"models": [], "calls": []}
+
+        def gcfg(h):
+            p = os.path.join(h, ".gbrain", "fake-config.json")
+            return json.load(open(p)) if os.path.exists(p) else {}
+        h, s = s3_home("emb-default")
+        rc, out = s3_run("plan", h, s)
+        t("embeddings: plan with no choice and no key proposes local Ollama and writes nothing",
+          rc == 0 and re.search(r"^  DIFF  S3 embeddings +install ai\.altasystem\.ollama", out, re.M)
+          and re.search(r"^  DIFF  S3 embeddings +migrate the brain's embeddings \(unset\) -> ollama:qwen3-embedding:0\.6b", out, re.M)
+          and not os.path.exists(os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")) and not gcfg(h)
+          and not oll(s)["models"], out[-700:])
+        rc, out = s3_run("apply", h, s)
+        mig = [c["argv"] for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]
+        _la = os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")
+        t("embeddings: non-interactive apply with no key: Ollama installed and loaded, both models pulled, chat routes set, "
+          "brain migrated at 0 USD",
+          re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b \+ qwen3:8b, gbrain embeds with "
+                    r"ollama:qwen3-embedding:0\.6b \(default\)", out, re.M)
+          and loads(OLLAMA_JOB, s) and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
+          and all(gcfg(h).get(k) == "ollama:qwen3:8b" for k in OLLAMA_CHAT_KEYS)
+          and gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b"
+          and len(mig) == 1 and mig[0][mig[0].index("--max-cost-usd") + 1] == "0" and "--yes" in mig[0]
+          and os.path.exists(_la) and "{{" not in open(_la).read() and f"<string>{h}/" in open(_la).read(), out[-700:])
+        t("embeddings: the shared serve is restarted after the switch (it reads gbrain's config once)",
+          any(c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP) for c in launchd(s)["calls"]),
+          str(launchd(s)["calls"])[-300:])
+        n_gb, n_ol = len(gb_calls(h)), len(oll(s)["calls"])
+        rc, out = s3_run("check", h, s)
+        t("embeddings: a re-run keeps it (OK, kept): no pull, no config set, no second migration",
+          re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
+          and not any(c["argv"][:2] in (["config", "set"], ["migrate", "embeddings"]) for c in gb_calls(h)[n_gb:])
+          and not any(c[:1] == ["pull"] for c in oll(s)["calls"][n_ol:]), out[-500:])
+        # One Ollama per Mac (two fresh-VM runs: the mind step had started Homebrew's job, the memory step loaded the Alta
+        # job next to it, and the first pull failed): Homebrew's job is retired and archived, the pull waits and retries.
+        if P.NAME == "macos":
+            h, s = s3_home("emb-brew")
+            _bp = os.path.join(h, "Library", "LaunchAgents", "homebrew.mxcl.ollama.plist")
+            os.makedirs(os.path.dirname(_bp), exist_ok=True)
+            open(_bp, "w").write("<plist/>\n")
+            json.dump({"loaded": ["homebrew.mxcl.ollama"], "calls": []}, open(s + ".launchd", "w"))
+            json.dump({"models": [], "calls": [], "pull_fail": [
+                [OLLAMA_EMBED, "Error: pull model manifest: Get \"http://127.0.0.1:11434/api/pull\": dial tcp "
+                               "127.0.0.1:11434: connect: connection refused"]]}, open(s + ".ollama", "w"))
+            rc, out = s3_run("plan", h, s)
+            t("embeddings: plan says Homebrew's Ollama job is stopped and archived (one Ollama per Mac), changes nothing",
+              re.search(r"^  DIFF  S3 embeddings +stop Homebrew's Ollama service homebrew\.mxcl\.ollama", out, re.M)
+              and os.path.exists(_bp) and "homebrew.mxcl.ollama" in launchd(s)["loaded"], out[-600:])
+            rc, out = s3_run("apply", h, s)
+            _arch = glob.glob(os.path.join(h, ".local", "share", "archive", "*", "ollama", "homebrew.mxcl.ollama-*.plist"))
+            _pulls = [c for c in oll(s)["calls"] if c[:2] == ["pull", OLLAMA_EMBED]]
+            t("embeddings: apply retires Homebrew's job (booted out, plist archived mode 600, not deleted), loads the Alta "
+              "job, and a pull that lost the server is tried again",
+              re.search(r"^  OK    S3 embeddings +local Ollama: ", out, re.M)
+              and "homebrew.mxcl.ollama" not in launchd(s)["loaded"] and OLLAMA_JOB in launchd(s)["loaded"]
+              and not os.path.exists(_bp) and len(_arch) == 1 and (os.stat(_arch[0]).st_mode & 0o777) == 0o600
+              and len(_pulls) == 2 and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
+              and "lost the server" in out,
+              out[-900:])
+            rc, out = s3_run("check", h, s)
+            t("embeddings: a re-run after the retirement is OK (kept) and archives nothing more",
+              re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
+              and len(glob.glob(os.path.join(h, ".local", "share", "archive", "*", "ollama", "*.plist"))) == 1, out[-500:])
+            h, s = s3_home("emb-pull-bad")
+            json.dump({"models": [], "calls": [], "pull_fail": [[OLLAMA_EMBED, "Error: pull model manifest: file does not exist"]]},
+                      open(s + ".ollama", "w"))
+            rc, out = s3_run("apply", h, s)
+            t("embeddings: a pull that fails for another reason than the connection is not retried; FAIL says why",
+              re.search(r"^  FAIL  S3 embeddings +ollama pull qwen3-embedding:0\.6b failed \(exit 1: Error: pull model "
+                        r"manifest: file does not exist\)", out, re.M)
+              and len([c for c in oll(s)["calls"] if c[:1] == ["pull"]]) == 1, out[-600:])
+            h, s = s3_home("emb-silent")
+            rc, out = s3_run("apply", h, s, extra={"ALTA_OLLAMA_URL": "http://127.0.0.1:9/", "ALTA_OLLAMA_WAIT": "0.3"})
+            t("embeddings: a server that never answers /api/version is a bounded FAIL, no pull",
+              re.search(r"^  FAIL  S3 embeddings +Ollama does not answer on http://127\.0\.0\.1:9 after 0\.3 s", out, re.M)
+              and not [c for c in oll(s)["calls"] if c[:1] == ["pull"]], out[-600:])
+        def set_key(h, provider):   # what alta-memory-key set <provider> leaves: the key in gbrain's own config file, mode 600
+            _p = os.path.join(h, ".gbrain", "config.json")
+            _c = json.load(open(_p)) if os.path.exists(_p) else {}
+            os.makedirs(os.path.dirname(_p), exist_ok=True)
+            _c[provider + "_api_key"] = "sk-selftest-" + "k" * 30
+            json.dump(_c, open(_p, "w")); os.chmod(_p, 0o600)
+        h, s = s3_home("emb-cloud-nokey")
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: openai chosen without a key -> NEED openai_key (alta-memory-key set openai); nothing installed, pulled "
+          "or migrated",
+          re.search(r"^  NEED  openai_key +.*alta-memory-key set openai", out, re.M) and not loads(OLLAMA_JOB, s)
+          and not oll(s)["calls"] and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)), out[-500:])
+        h, s = s3_home("emb-cloud-switch")
+        json.dump({"embedding_model": "ollama:qwen3-embedding:0.6b"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
+        set_key(h, "openai")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: openai with its key set: plan says the memory is indexed again, paid, capped; writes nothing",
+          re.search(r"^  DIFF  S3 embeddings +migrate the brain's embeddings ollama:qwen3-embedding:0\.6b -> "
+                    r"openai:text-embedding-3-small \(1536d\): the memory is indexed again, paid by the openai account, at "
+                    r"most 5 USD", out, re.M)
+          and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)) and "kkkkkkkk" not in out, out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_EMBEDDINGS_MAX_COST_USD": "2.50"})
+        _mig = [c["argv"] for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]
+        t("embeddings: apply migrates the brain to openai:text-embedding-3-small (1536d, the cap given, --yes); Ollama "
+          "untouched, the key never printed",
+          _mig == [["migrate", "embeddings", "--to", "openai:text-embedding-3-small", "--dim", "1536", "--max-cost-usd",
+                    "2.50", "--yes"]]
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and not oll(s)["calls"]
+          and "kkkkkkkk" not in out
+          and re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:text-embedding-3-small, the "
+                        r"openai key is set \(given\)", out, re.M), out[-600:] + str(_mig))
+        rc, out = s3_run("check", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: a re-run on openai is OK, nothing migrated again",
+          re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
+        h, s = s3_home("emb-cloud-key")
+        json.dump({"embedding_model": "voyage:voyage-4", "_ready": ["voyage"], "models.chat": "voyage:chat-x",
+                   "facts.extraction_model": "openai:gpt-x"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
+        rc, out = s3_run("apply", h, s)
+        t("embeddings: a brain on a cloud model with its key ready stays as it is (kept; nothing asked, pulled or switched)",
+          re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with voyage:voyage-4, the voyage key is set "
+                    r"\(kept\)", out, re.M)
+          and not oll(s)["calls"] and gcfg(h).get("embedding_model") == "voyage:voyage-4", out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "ollama"})
+        t("embeddings: ALTA_EMBEDDINGS=ollama switches a keyed cloud brain to local Ollama; its working chat route is kept",
+          gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b" and loads(OLLAMA_JOB, s)
+          and gcfg(h).get("models.chat") == "voyage:chat-x" and gcfg(h).get("models.think") == "ollama:qwen3:8b"
+          and gcfg(h).get("facts.extraction_model") == "ollama:qwen3:8b"
+          and re.search(r"^  OK    S3 embeddings +local Ollama: .*\(given\)$", out, re.M), out[-400:])
+        h, s = s3_home("emb-keyless")
+        json.dump({"embedding_model": "voyage:voyage-4", "embedding_disabled": "true"},
+                  open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
+        rc, out = s3_run("plan", h, s)
+        t("embeddings: a keyless brain (embedding_disabled) plans gbrain's enable step, not a migration",
+          re.search(r"^  DIFF  S3 embeddings +turn embeddings on with ollama:qwen3-embedding:0\.6b \(the brain was set up keyless", out, re.M)
+          and not re.search(r"S3 embeddings +migrate", out), out[-500:])
+        rc, out = s3_run("apply", h, s)
+        _calls = [c["argv"] for c in gb_calls(h)]
+        _ini = [c for c in _calls if c[:2] == ["init", "--force"]]
+        _lc = [c for c in launchd(s)["calls"] if c[:1] in (["bootout"], ["bootstrap"])]
+        t("embeddings: keyless brain: init --force with the local model and 1024d, writers stopped and restarted, embed --stale, "
+          "no migration",
+          re.search(r"^  OK    S3 embeddings +local Ollama: ", out, re.M) and len(_ini) == 1
+          and _ini[0][_ini[0].index("--embedding-model") + 1] == "ollama:qwen3-embedding:0.6b"
+          and _ini[0][_ini[0].index("--embedding-dimensions") + 1] == "1024"
+          and ["embed", "--stale"] in [c[:2] for c in _calls] and not any(c[:2] == ["migrate", "embeddings"] for c in _calls)
+          and "embedding_disabled" not in gcfg(h) and gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b"
+          and any(c[0] == "bootout" and c[1].endswith("/" + GBRAIN_MCP) for c in _lc)
+          and GBRAIN_MCP in launchd(s)["loaded"], out[-600:] + str(_lc)[-300:])
+        h, s = s3_home("emb-migrate-fail")
+        os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
+        _pl.dump({"Label": GBRAIN_AUTOPILOT, "ProgramArguments": ["/usr/bin/true"]},
+                 open(os.path.join(h, "Library", "LaunchAgents", GBRAIN_AUTOPILOT + ".plist"), "wb"))
+        open(os.path.join(h, ".gbrain-fake-migrate-fail"), "w").write("1")
+        rc, out = s3_run("apply", h, s)
+        _ap = [c["argv"][:2] for c in gb_calls(h) if c["argv"][:1] == ["autopilot"] and c["argv"][1:2] in (["pause"], ["resume"])]
+        t("embeddings: a failed migration FAILs apply; the autopilot is paused before it and resumed after",
+          rc == 1 and re.search(r"^  FAIL  S3 embeddings +gbrain migrate embeddings failed", out, re.M)
+          and _ap == [["autopilot", "pause"], ["autopilot", "resume"]], out[-500:] + str(_ap))
+        for _bad in ("gpu", "cloud"):
+            rc, out = bs("plan", "--embeddings", _bad, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+            t(f"embeddings: --embeddings {_bad} is refused: it takes ollama, openai or voyage (exit 64)",
+              rc == 64 and "--embeddings takes ollama, openai, voyage" in out, out[-200:])
+        _af = os.path.join(tmp, "answers-emb-cloud.json")
+        json.dump({"embeddings": "cloud"}, open(_af, "w"))
+        rc, out = bs("plan", "--answers", _af, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+        t("embeddings: an answers file with embeddings cloud is refused (exit 64)",
+          rc == 64 and "embeddings must be one of ollama, openai, voyage" in out, out[-200:])
+
+        # formula installed, its data folder deleted by hand (the reference Mac mini 2026-12-02): brew postinstall (initdb) first
+        h, s = s3_home("pg-nodata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
+                                        "vector": False})
+        _pgd = os.path.join(h, "pgdata-gone")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
+        t("S3 postgres, data folder missing: plan shows brew postinstall (initdb), writes nothing",
+          re.search(r"^  DIFF  S3 postgres +create its data folder .*brew postinstall postgresql@18 \(initdb, empty\)", out, re.M)
+          and not os.path.exists(_pgd), out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
+        _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] in (["postinstall"], ["services"])
+               and b["argv"][1:2] != ["list"]]
+        t("S3 postgres, data folder missing: apply runs brew postinstall before brew services start",
+          re.search(r"^  OK    S3 postgres +postgresql@18 data folder created \(initdb\)", out, re.M)
+          and os.path.isfile(os.path.join(_pgd, "PG_VERSION"))
+          and _br[:2] == [["postinstall", "postgresql@18"], ["services", "start"]], out[-500:] + str(_br))
+
+        # the service still loaded in launchd with an error after it crashed (data folder gone): start exits 1, restart runs it
+        h, s = s3_home("pg-errored", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
+                                         "vector": False, "errored": True})
+        rc, out = s3_run("apply", h, s)
+        _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] == ["services"]
+               and b["argv"][1:2] != ["list"]]
+        t("S3 postgres, service errored in launchd: apply restarts it after start exits 1, then goes on",
+          _br[:2] == [["services", "start"], ["services", "restart"]]
+          and not re.search(r"^  FAIL  S3 postgres", out, re.M), out[-500:] + str(_br))
+
+        # fresh Mac: no Postgres, no brain
+        h, s = s3_home("native-fresh", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
+        rc, out = s3_run("plan", h, s)
+        t("S3 native fresh: plan proposes brew install postgresql@18 pgvector, brew services start, createdb, vector, the brain",
+          rc == 0 and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18 pgvector$", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 \(homebrew\.mxcl\.postgresql@18, "
+                        r"127\.0\.0\.1:5432, localhost only\)", out, re.M)
+          and re.search(rf"^  DIFF  S3 postgres +createdb gbrain \(owner {re.escape(me_user)}\)", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
+          and re.search(rf"^  DIFF  S3 brain +create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL="
+                        rf"{re.escape(native_url)} by environment", out, re.M), out[-1200:])
+        t("S3 native fresh: plan installs, starts and creates nothing (brew info/list/services list only, no psql write, no gbrain init, no docker)",
+          all(brew_ro(b) for b in pgs(s)["brew"])
+          and not any(c["tool"] == "createdb" for c in pgs(s).get("calls", []))
+          and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and not os.path.exists(s + ".docker")
+          and not re.search(r"docker|supabase", out, re.I), str(pgs(s))[:500])
+        rc, out = s3_run("check", h, s)
+        t("S3 native fresh: check exits 1 (drift) and writes nothing",
+          rc == 1 and all(brew_ro(b) for b in pgs(s)["brew"]), out[-400:])
+        rc, out = s3_run("apply", h, s)
+        p = pgs(s)
+        inits = [c for c in gb_calls(h) if c["argv"][:1] == ["init"]]
+        init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
+        t("S3 native fresh: apply installs both formulae once (no auto-update), starts the service, creates gbrain and vector",
+          [b["argv"] for b in p["brew"] if b["argv"][:1] == ["install"]] == [["install", "--quiet", "postgresql@18", "pgvector"]]
+          and all(b["no_update"] == "1" for b in p["brew"])
+          and [b["argv"] for b in p["brew"] if b["argv"][:1] == ["services"] and not brew_ro(b)] == [["services", "start", "postgresql@18"]]
+          and [c["argv"] for c in p["calls"] if c["tool"] == "createdb"] == [["-h", "127.0.0.1", "-p", "5432", "gbrain"]]
+          and any(c["tool"] == "psql" and "CREATE EXTENSION IF NOT EXISTS vector" in c["argv"] for c in p["calls"])
+          and all("127.0.0.1" in c["argv"] and not c["pgpassword"] for c in p["calls"] if c["tool"] == "psql")
+          and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432 \(localhost only", out, re.M),
+          out[-1200:])
+        t("S3 native fresh: brain created once by gbrain init with GBRAIN_DATABASE_URL (env, never argv) on 127.0.0.1:5432/gbrain",
+          len(inits) == 1 and inits[0]["url_env"] and "--url" not in inits[0]["argv"]
+          and not any("127.0.0.1" in x for x in inits[0]["argv"]) and init_url == native_url, str(inits) + init_url)
+        t("S3 native fresh: the brain is created empty: gbrain runs only init, engine status, doctor --alert, autopilot --install "
+          "and the S3 embeddings config calls",
+          all(c["argv"][:1] == ["init"] or c["argv"][:2] in (["engine", "status"], ["doctor", "--alert"], ["autopilot", "--install"],
+                                                             ["config", "get"], ["config", "set"], ["providers", "list"],
+                                                             ["migrate", "embeddings"])
+              for c in gb_calls(h)) and any(c["argv"][:2] == ["doctor", "--alert"] for c in gb_calls(h)), str(gb_calls(h))[:300])
+        t("S3 native fresh: gate passes (redacted URL, vector, doctor green), shared serve installed and loaded, owner phase reached",
+          re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain .*vector present", out, re.M)
+          and re.search(r"^  OK    S3 gbrain serve +\S+ installed and loaded", out, re.M) and re.search(r"^== owner", out, re.M)
+          and not os.path.exists(s + ".docker") and not re.search(r"docker|supabase", out, re.I), out[-1200:])
+        nb, nc = len(p["brew"]), len(p["calls"])
+        rc, out = s3_run("apply", h, s)
+        p = pgs(s)
+        t("S3 native rerun: Postgres, database, vector and brain kept (no install, no start, no createdb, no CREATE, no init)",
+          all(re.search(rf"^  OK    {w}", out, re.M) for w in ("S3 postgres", "S3 brain", "S3 gbrain serve"))
+          and not re.search(r"^  DIFF  S3", out, re.M)
+          and all(brew_ro(b) for b in p["brew"][nb:])
+          and not any(c["tool"] == "createdb" or any("CREATE" in x for x in c["argv"]) for c in p["calls"][nc:])
+          and len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1, out[-900:])
+        rc, out = s3_run("check", h, s)
+        t("S3 native rerun: check shows no S3 drift", not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M), out[-600:])
+        # The key of a cloud provider set before the brain exists (the sign-in comes before the part memory): a config file
+        # with only that key is no brain; gbrain init creates the brain and keeps the key; the brain then embeds with it.
+        h, s = s3_home("native-keyfirst", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
+        set_key(h, "voyage")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        t("S3 key first: a gbrain config holding only a provider key is no brain: plan proposes gbrain init",
+          re.search(r"^  DIFF  S3 brain +create the brain: gbrain init", out, re.M), out[-600:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        _gj = json.load(open(os.path.join(h, ".gbrain", "config.json")))
+        t("S3 key first: apply creates the brain once, keeps the key, migrates the brain to voyage:voyage-4; no Ollama",
+          len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1 and _gj.get("engine") == "postgres"
+          and _gj.get("voyage_api_key", "").startswith("sk-selftest-") and gcfg(h).get("embedding_model") == "voyage:voyage-4"
+          and not oll(s)["calls"] and not loads(OLLAMA_JOB, s) and "kkkkkkkk" not in out, out[-900:])
+
+        # E11 (gbrain-local) autopilot: installed by gbrain after the gate when missing, kept when present, plan/check write nothing
+        def la_path(h, label):
+            return os.path.join(h, "Library", "LaunchAgents", label + ".plist")
+
+        def autopilot_installs(h):
+            return [c for c in gb_calls(h) if c["argv"][:2] == ["autopilot", "--install"]]
+        h, s = s3_home("ap-missing")
+        for mode in ("plan", "check"):
+            rc, out = s3_run(mode, h, s)
+            t(f"E11 {mode}: autopilot proposed, nothing written, nothing loaded, gbrain autopilot not run",
+              re.search(r"^  DIFF  S3 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
+              and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and not loads(GBRAIN_AUTOPILOT, s) and not autopilot_installs(h)
+              and (mode == "plan" or rc == 1), out[-900:])
+        rc, out = s3_run("apply", h, s, {"GBRAIN_DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x",
+                                         "DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x"})
+        ai = autopilot_installs(h)
+        t("E11 apply: gbrain autopilot --install --target macos --no-inject --yes after the brain gate, without the caller's DB URL",
+          len(ai) == 1 and ai[0]["argv"] == ["autopilot", "--install", "--target", "macos", "--no-inject", "--yes"]
+          and not ai[0]["url_env"] and os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and len(loads(GBRAIN_AUTOPILOT, s)) == 1
+          and "  OK    S3 brain " in out and f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
+          and out.index("  OK    S3 brain ") < out.index(f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
+          str(ai) + out[-900:])
+        t("E11 apply: nothing of gbrain's install output (it may hold a URL) is printed",
+          "LEAKME" not in out and "CALLER-URL-SECRET" not in out, out[-600:])
+        rc, out = s3_run("apply", h, s)
+        t("E11 rerun: present and loaded -> skipped (no rewrite, no second load, no second gbrain autopilot --install)",
+          re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
+          and len(loads(GBRAIN_AUTOPILOT, s)) == 1 and len(autopilot_installs(h)) == 1, out[-900:])
+        h, s = s3_home("ap-present")
+        os.makedirs(os.path.join(h, "Library", "LaunchAgents"))
+        import plistlib
+        plistlib.dump({"Label": GBRAIN_AUTOPILOT, "ProgramArguments": ["/bin/true"]}, open(la_path(h, GBRAIN_AUTOPILOT), "wb"))
+        ap_before = open(la_path(h, GBRAIN_AUTOPILOT), "rb").read()
+        rc, out = s3_run("plan", h, s)
+        t("E11 present but not loaded: plan proposes only loading it",
+          re.search(rf"^  DIFF  S3 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
+          out[-900:])
+        rc, out = s3_run("apply", h, s)
+        t("E11 present: apply never rewrites the plist nor runs gbrain autopilot --install; the unloaded autopilot is loaded",
+          open(la_path(h, GBRAIN_AUTOPILOT), "rb").read() == ap_before and len(loads(GBRAIN_AUTOPILOT, s)) == 1
+          and not autopilot_installs(h)
+          and re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
+        h, s = s3_home("ap-norepo")
+        open(os.path.join(h, ".gbrain-fake-autopilot-norepo"), "w").write("")
+        rc, out = s3_run("apply", h, s)
+        t("E11 no brain repo: NEED gbrain_repo, no plist, the install goes on to S4",
+          re.search(r"^  NEED  gbrain_repo +gbrain autopilot --install found no brain repo", out, re.M)
+          and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and re.search(r"^  \w+ +S4 engine links", out, re.M), out[-900:])
+        t("E11: a brain that fails the gate (pglite, no engine) never gets gbrain autopilot --install",
+          not any(autopilot_installs(os.path.join(tmp, "home-engine-" + e)) for e in ("pglite", "missing")))
+
+        # an existing database without vector -> plan proposes it (SELECT only), apply creates it
+        h, s = s3_home("native-novector", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
+                                              "vector": False})
+        rc, out = s3_run("plan", h, s)
+        t("S3 native: vector missing -> plan proposes CREATE EXTENSION, runs only SELECTs, the gate waits",
+          re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
+          and not any("CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"])
+          and re.search(r"^  DIFF  S3 brain +gate \(vector, gbrain doctor\) once postgresql@18 is set up", out, re.M), out[-700:])
+        rc, out = s3_run("apply", h, s)
+        t("S3 native: vector missing -> apply creates it and the gate passes",
+          pgs(s)["vector"] and re.search(r"^  OK    S3 brain ", out, re.M), out[-700:])
+
+        # stopped service -> plan proposes the start, apply starts it once
+        h, s = s3_home("native-stopped", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": True,
+                                             "vector": True})
+        rc, out = s3_run("apply", h, s)
+        t("S3 native: a stopped service -> apply starts it with brew services (no install) and goes on",
+          [b["argv"][:2] for b in pgs(s)["brew"] if not brew_ro(b)] == [["services", "start"]]
+          and re.search(r"^  OK    S3 postgres ", out, re.M) and re.search(r"^== owner", out, re.M), out[-700:])
+        h, s = s3_home("native-nostart", pg={"installed": ["postgresql@18", "pgvector"], "running": False,
+                                             "never_starts": True})
+        rc, out = s3_run("apply", h, s)
+        t("S3 native: Postgres never answers -> bounded wait, FAIL with brew services info, no brain step, no serve",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres .*does not answer on 127\.0\.0\.1:5432 within 2s", out, re.M)
+          and not re.search(r"^  \S+ +S3 brain", out, re.M) and no_serve(h, s), out[-600:])
+
+        # brew install fails / no Homebrew -> NEED postgres, nothing after
+        h, s = s3_home("native-brewfail", pg={"installed": [], "running": False, "pg_brew_fail": True}, brain=False)
+        rc, out = s3_run("apply", h, s)
+        t("S3 native: brew install fails -> NEED postgres with the reason, no start, no brain, no serve",
+          rc != 0 and re.search(r"^  NEED  postgres .*brew install postgresql@18 pgvector failed \(exit 1: Error: Download failed", out, re.M)
+          and not any(b["argv"][:1] == ["services"] and not brew_ro(b) for b in pgs(s)["brew"])
+          and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s), out[-600:])
+        h, s = s3_home("native-nobrew", pg={"installed": [], "running": False}, brain=False)
+        rc, out = s3_run("apply", h, s, {"ALTA_BOOTSTRAP_BREW": os.path.join(h, "no-brew")})
+        t("S3 native: no Homebrew -> NEED postgres naming it", rc != 0 and re.search(r"^  NEED  postgres .*Homebrew not found", out, re.M), out[-500:])
+
+        # rc18: the Postgres major follows pgvector's Homebrew build deps (0.8.7_1: @18, @19; @17 has no vector.control)
+        def brew_argv(s, verb):
+            return [b["argv"] for b in pgs(s)["brew"] if b["argv"][:len(verb)] == verb]
+        h, s = s3_home("pg-majors", pg={"installed": [], "running": False, "db": False, "vector": False,
+                                        "pgvector_deps": ["postgresql@20", "postgresql@19"]}, brain=False)
+        rc, out = s3_run("plan", h, s)
+        t("S3 pgvector majors: the lowest build dependency of `brew info --json=v2 pgvector` is the formula (@19 of @19/@20)",
+          re.search(r"^  DIFF  S3 postgres +brew install postgresql@19 pgvector$", out, re.M)
+          and brew_argv(s, ["info"]) == [["info", "--json=v2", "pgvector"]], out[-900:])
+        h, s = s3_home("pg-infofail", pg={"installed": [], "running": False, "db": False, "vector": False, "info_fail": True},
+                       brain=False)
+        rc, out = s3_run("plan", h, s)
+        t("S3 pgvector majors: brew info fails -> fallback postgresql@18",
+          re.search(r"^  DIFF  S3 postgres +brew install postgresql@18 pgvector$", out, re.M), out[-900:])
+        h, s = s3_home("pg17-only", pg={"installed": [], "running": False, "db": False, "vector": False,
+                                        "pgvector_deps": ["postgresql@17"]})
+        rc, out = s3_run("apply", h, s)
+        t("S3 pgvector majors: the fake models the extension per major (a pgvector built for @17 only makes @17 work)",
+          re.search(r"^  OK    S3 postgres +postgresql@17 \+ pgvector set up", out, re.M), out[-900:])
+
+        # the M4 Pro state after rc17: postgresql@17 running on 5432 (brew services), empty gbrain, no vector, no brain
+        m4 = {"installed": ["pgvector", "postgresql@17"], "running": True, "service": "postgresql@17", "db": True,
+              "vector": False, "tables": 0}
+        h, s = s3_home("pg17-empty", pg=dict(m4), brain=False)
+        rc, out = s3_run("plan", h, s)
+        t("S3 empty @17 left by rc17: plan proposes stopping it, then installing and starting @18, createdb, vector",
+          re.search(r"^  DIFF  S3 postgres +stop postgresql@17 \(brew services stop postgresql@17\): pgvector has no build for "
+                    r"it and its database gbrain is empty; its data folder is kept", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18$", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 ", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
+          and all(brew_ro(b) for b in pgs(s)["brew"]) and pgs(s)["running"] and pgs(s)["service"] == "postgresql@17"
+          and not any("CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-1200:])
+        rc, out = s3_run("apply", h, s)
+        p = pgs(s)
+        order = [b["argv"] for b in p["brew"] if not brew_ro(b)]
+        t("S3 empty @17: apply stops @17, installs @18 only (pgvector kept), starts @18, then createdb and vector on @18",
+          order == [["services", "stop", "postgresql@17"], ["install", "--quiet", "postgresql@18"],
+                    ["services", "start", "postgresql@18"]]
+          and p["service"] == "postgresql@18" and p["running"] and p["db"] and p["vector"]
+          and re.search(r"^  OK    S3 postgres +postgresql@17 stopped \(empty; data folder kept", out, re.M)
+          and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432", out, re.M)
+          and re.search(r"^  OK    S3 brain ", out, re.M), str(order) + out[-1200:])
+        rc, out = s3_run("check", h, s)
+        t("S3 empty @17: after apply, check shows no S3 drift (@17 stays installed and stopped)",
+          not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M) and "postgresql@17" in pgs(s)["installed"], out[-700:])
+        h, s = s3_home("pg17-nogbrain", pg=dict(m4, db=False), brain=False)
+        rc, out = s3_run("apply", h, s)
+        t("S3 @17 without a gbrain database is empty too: stopped, @18 set up",
+          pgs(s)["service"] == "postgresql@18"
+          and re.search(r"^  OK    S3 postgres +postgresql@17 stopped", out, re.M), out[-900:])
+
+        # an @17 that holds data is never stopped, changed or replaced
+        for name, extra, why in (("pg17-data", {"tables": 12}, r"its database gbrain holds 12 tables"),
+                                 ("pg17-otherdb", {"other_dbs": ["myapp"]}, r"it holds the database myapp")):
+            h, s = s3_home(name, pg=dict(m4, **extra), brain=False)
+            for mode in ("plan", "apply"):
+                rc, out = s3_run(mode, h, s)
+                p = pgs(s)
+                t(f"S3 @17 with data ({name}) {mode}: FAIL naming it, no stop, no install, no start, no write, no brain",
+                  rc != 0 and re.search(rf"^  FAIL  S3 postgres +Homebrew postgresql@17 runs on 127\.0\.0\.1:5432 and {why}: "
+                                        r"pgvector has no build for it \(it supports postgresql@18\), and alta-bootstrap never "
+                                        r"stops or changes a Postgres that holds data", out, re.M)
+                  and all(brew_ro(b) for b in p["brew"]) and p["service"] == "postgresql@17" and p["running"]
+                  and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in p["calls"])
+                  and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)), out[-900:])
+
+        _selftest_lap(clock, "6b'' 5432 old major")
+        # 5432 held by an old major that brew services does not report (Postgres.app, a manual pg_ctl): FAIL, never vector
+        h, s = s3_home("pg17-hidden", pg=dict(m4, service_hidden=True, installed=["pgvector", "postgresql@17", "postgresql@18"]),
+                       brain=False)
+        rc, out = s3_run("apply", h, s)
+        t("S3 version guard: Postgres 17 answering on 5432 outside brew services -> FAIL, no createdb, no CREATE EXTENSION",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres +the Postgres answering on 127\.0\.0\.1:5432 is version 17, not "
+                                r"Homebrew postgresql@18", out, re.M)
+          and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-900:])
+
+        # something on 0.0.0.0:5432 (or a LAN address) -> FAIL, no brain step, no serve
+        for name, addr in (("native-exposed", "*:5432"), ("native-lan", "192.168.1.20:5432")):
+            h, s = s3_home(name, pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True, "vector": True,
+                                     "listen": ["127.0.0.1:5432", addr]})
+            rc, out = s3_run("apply", h, s)
+            shown = "0.0.0.0" if addr.startswith("*") else addr.split(":")[0]
+            t(f"S3 native: a listener on {addr} -> FAIL (nothing may listen on 0.0.0.0), no serve",
+              rc != 0 and re.search(rf"^  FAIL  S3 postgres +something listens on {re.escape(shown)}:5432: nothing may listen on 0\.0\.0\.0",
+                                    out, re.M) and no_serve(h, s) and not re.search(r"^== owner", out, re.M), out[-600:])
+
+        # doctor not green -> NEED gbrain_doctor
+        h, s = s3_home("native-doctor")
+        open(os.path.join(h, ".gbrain", "fake-doctor-rc"), "w").write("17")
+        rc, out = s3_run("apply", h, s)
+        t("S3 native: gbrain doctor --alert not green -> NEED gbrain_doctor (check names, no raw output), no serve",
+          rc != 0 and re.search(r"^  NEED  gbrain_doctor +gbrain doctor --alert exit 17 \(database\)", out, re.M) and no_serve(h, s),
+          out[-600:])
+
+        # gate: only postgres on 127.0.0.1:5432/gbrain passes; the Supabase stack's 54322, another host, another db fail
+        for name, url in (("pg54322", "postgresql://***@127.0.0.1:54322/postgres"),
+                          ("pgother", "postgresql://***@10.0.0.5:5432/gbrain"),
+                          ("pglocalhost", "postgresql://***@localhost:5432/gbrain"),
+                          ("pgotherdb", "postgresql://***@127.0.0.1:5432/postgres"), ("pgnourl", None)):
+            h, s = s3_home(name, url=url)
+            rc, out = s3_run("apply", h, s)
+            t(f"S3 gate: engine postgres at {url} -> NEED gbrain_postgres, shared serve neither installed nor loaded",
+              rc != 0 and re.search(r"^  NEED  gbrain_postgres .*not on the native Postgres 127\.0\.0\.1:5432/gbrain", out, re.M)
+              and not re.search(r"^== owner", out, re.M) and no_serve(h, s), out[-600:])
+        # add-on supabase (--with supabase): Docker installed by bootstrap, the stack in ~/alta_system/supabase, G8 prep,
+        # docker-autostart; the brain stays on the native Postgres
+        def nodocker_env(h):
+            return {"ALTA_BOOTSTRAP_DOCKER": os.path.join(h, "docker-cli"), "ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app")}
+        h, s = sb_home("nodocker", docker={"mode": "down", "up": True, "vector": True, "trigger": True})
+        rc, out = sb_run("plan", h, s, nodocker_env(h))
+        t("supabase docker missing: plan proposes brew install + start, installs and opens nothing, no NEED",
+          rc == 0 and re.search(r"^== add-on supabase", out, re.M)
+          and re.search(r"^  DIFF  supabase docker +install Docker Desktop \(brew install --cask docker-desktop", out, re.M)
+          and not re.search(r"^  NEED  docker", out, re.M) and not dk(s).get("brew") and not dk(s).get("opens")
+          and re.search(r"^  DIFF  supabase stack +start the stack", out, re.M)
+          and re.search(rf"^  DIFF  supabase autostart +install and load ~/Library/LaunchAgents/{DOCKER_AUTOSTART}\.plist once", out, re.M),
+          out[-900:])
+        rc, out = sb_run("check", h, s, nodocker_env(h))
+        t("supabase docker missing: check exits 1 and installs nothing", rc == 1 and not dk(s).get("brew"), out[-400:])
+        rc, out = sb_run("apply", h, s, nodocker_env(h))
+        d = dk(s)
+        t("supabase docker missing -> apply (no terminal) installs the cask (askpass dialog helper, deleted after, no auto-update), opens Docker, waits, goes on",
+          [x["argv"] for x in d.get("brew", [])] == [["install", "--cask", "docker-desktop"]]
+          and d["brew"][0]["askpass_exists"] and d["brew"][0]["no_update"] == "1"
+          and not os.path.exists(d["brew"][0]["askpass"])
+          and d.get("opens") == [["-a", os.path.join(h, "Docker.app")]]
+          and re.search(r"^  INFO  supabase docker +installing Docker Desktop .*admin password in the macOS popup", out, re.M)
+          and "--accept-license" not in json.dumps(d.get("brew")) + json.dumps(d.get("opens"))
+          and re.search(r"^  INFO  supabase docker +starting Docker Desktop: .*licence", out, re.M)
+          and re.search(r"^  OK    supabase docker +Docker Desktop running", out, re.M)
+          and re.search(r"^  OK    S3 gbrain serve", out, re.M) and not re.search(r"^  NEED  docker", out, re.M), out[-900:])
+        t("supabase: the add-on runs after the system phase, the brain stays on the native Postgres",
+          out.index("== add-on supabase") > out.index("S3 gbrain serve")
+          and re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain", out, re.M), out[-900:])
+        h, s = sb_home("dockerdown", docker={"mode": "down", "up": True, "vector": True, "trigger": True})
+        os.makedirs(os.path.join(h, "Docker.app"))
+        rc, out = sb_run("apply", h, s, {"ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app")})
+        t("supabase docker stopped -> apply opens Docker (no brew), waits, the stack check runs",
+          not dk(s).get("brew") and dk(s).get("opens") == [["-a", os.path.join(h, "Docker.app")]]
+          and re.search(r"^  OK    supabase stack ", out, re.M), out[-700:])
+        h, s = sb_home("brewfail", docker={"mode": "down", "brew_fail": True})
+        rc, out = sb_run("apply", h, s, nodocker_env(h))
+        t("supabase docker: brew install fails -> NEED docker with the exact reason, no open, nothing after",
+          rc != 0 and re.search(r"^  NEED  docker .*brew install --cask docker-desktop failed \(exit 1: Error: Download failed", out, re.M)
+          and not dk(s).get("opens") and not re.search(r"^  (OK|DIFF)  +supabase (stack|autostart)", out, re.M)
+          and not re.search(r"^== owner", out, re.M), out[-700:])
+        h, s = sb_home("nobrew", docker={"mode": "down"})
+        rc, out = sb_run("apply", h, s, dict(nodocker_env(h), ALTA_BOOTSTRAP_BREW=os.path.join(h, "no-brew")))
+        t("supabase: no Homebrew -> the native S3 stops first (NEED postgres naming it), the add-on is never reached",
+          rc != 0 and re.search(r"^  NEED  postgres .*Homebrew not found", out, re.M) and "== add-on supabase" not in out
+          and not dk(s).get("opens"), out[-500:])
+        h, s = sb_home("nostart", docker={"mode": "down", "up": True, "never_starts": True})
+        os.makedirs(os.path.join(h, "Docker.app"))
+        rc, out = sb_run("apply", h, s, {"ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app"), "ALTA_BOOTSTRAP_DOCKER_WAIT": "1"})
+        t("supabase docker: daemon never answers -> bounded wait, NEED docker with the reason, no autostart",
+          rc != 0 and re.search(r"^  NEED  docker .*did not answer within 1s after open: click Docker's licence/helper window, then re-run", out, re.M)
+          and len(dk(s).get("opens", [])) == 1
+          and not os.path.exists(os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")), out[-600:])
+        h, s = sb_home("dockerup", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
+        rc, out = sb_run("apply", h, s)
+        t("supabase docker already running -> rerun skips it: no brew, no open",
+          re.search(r"^  OK    supabase docker +Docker Desktop running", out, re.M) and not re.search(r"^  DIFF  supabase docker", out, re.M)
+          and not dk(s).get("brew") and not dk(s).get("opens"), out[-500:])
+        h, s = sb_home("lowmem", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True, "mem": 2 * 2**30})
+        rc, out = sb_run("plan", h, s)
+        t("supabase docker: a VM under ~4 GiB -> WARN with the Settings path (no preseed)",
+          re.search(r"^  WARN  supabase docker +the Docker VM has 2\.0 GiB.*Resources > Memory", out, re.M), out[-500:])
+
+        # fresh Mac with the add-on: Docker running, no stack
+        fresh_dk = {"mode": "healthy", "up": False, "vector": False, "trigger": False}
+        h, s = sb_home("fresh", docker=fresh_dk, stack=False)
+        sd = os.path.join(h, "alta_system", "supabase")
+        la_auto = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
+        rc, out = sb_run("plan", h, s)
+        t("supabase fresh: plan proposes stack install (pinned ref), start, G8 prep and docker-autostart",
+          rc == 0 and re.search(rf"^  DIFF  supabase stack +install .*{re.escape(SUPABASE_REF)}.*~/alta_system/supabase", out, re.M)
+          and re.search(r"^  DIFF  supabase stack +start it", out, re.M) and re.search(r"^  DIFF  supabase prep", out, re.M)
+          and re.search(rf"^  DIFF  supabase autostart +install ~/Library/LaunchAgents/{DOCKER_AUTOSTART}\.plist", out, re.M), out[-900:])
+        t("supabase fresh: plan writes nothing (no stack folder, no compose up, no SQL, no plist)",
+          not os.path.exists(sd) and not any(c[:2] in (["compose", "up"], ["compose", "pull"]) for c in dk(s)["calls"])
+          and not dk(s)["exec"] and not os.path.exists(la_auto), str(dk(s)["calls"])[:400])
+        rc, out = sb_run("check", h, s)
+        t("supabase fresh: check exits 1 (drift) and writes nothing", rc == 1 and not os.path.exists(sd), out[-400:])
+        rc, out = sb_run("apply", h, s)
+        envp = os.path.join(sd, ".env")
+        t("supabase fresh: apply installs the stack (docker/ only, version stamp, override) and gets past the add-on",
+          os.path.isfile(os.path.join(sd, "docker-compose.yml")) and not os.path.exists(os.path.join(sd, "README.md"))
+          and f"ref={SUPABASE_REF}" in open(os.path.join(sd, ".supabase-version")).read()
+          and open(os.path.join(sd, "docker-compose.override.yml")).read() == SUPABASE_OVERRIDE
+          and re.search(r"^== owner", out, re.M), out[-900:])
+        t("supabase override: no Supabase port on host 5432 (the native Postgres keeps it), supavisor on 54329",
+          '"127.0.0.1:5432:' not in SUPABASE_OVERRIDE and "${POSTGRES_PORT}" not in SUPABASE_OVERRIDE
+          and '"127.0.0.1:54329:5432"' in SUPABASE_OVERRIDE, SUPABASE_OVERRIDE)
+        t("supabase fresh: .env mode 600 (and the key scripts' .env.old), COMPOSE_FILE loads the override, keys generated",
+          os.stat(envp).st_mode & 0o777 == 0o600 and os.stat(envp + ".old").st_mode & 0o777 == 0o600
+          and f"COMPOSE_FILE={SUPABASE_COMPOSE_FILE}\n" in open(envp).read() and SUPABASE_EXAMPLE_PW not in open(envp).read(), "")
+        t("supabase fresh: compose up --wait, then every container healthy and nothing on 0.0.0.0",
+          ["compose", "up", "-d", "--wait"] in dk(s)["calls"]
+          and re.search(r"^  OK    supabase stack +\d+ containers healthy, supabase-db on 127\.0\.0\.1:54322, nothing on 0\.0\.0\.0", out, re.M), out[-900:])
+        ex = dk(s)["exec"]
+        t("supabase fresh: G8 prep: vector + function as supabase_admin, event trigger as postgres",
+          any(e["user"] == "supabase_admin" and "CREATE EXTENSION IF NOT EXISTS vector" in e["sql"] for e in ex)
+          and any(e["user"] == "postgres" and "CREATE EVENT TRIGGER" in e["sql"] for e in ex)
+          and not any(e["user"] != "postgres" and "CREATE EVENT TRIGGER" in e["sql"] for e in ex)
+          and re.search(r"^  OK    supabase prep .*created", out, re.M), str([e["user"] for e in ex]))
+        t("supabase fresh: the DB password reaches psql only as PGPASSWORD in docker's environment, never in argv",
+          ex and all(e["pgpassword"] == FAKE_PG_PW and FAKE_PG_PW not in json.dumps(e["argv"]) and "PGPASSWORD" in e["argv"] for e in ex), "")
+        t("supabase fresh: docker-autostart rendered from the template, installed and loaded",
+          os.path.exists(la_auto) and "<string>/usr/bin/open</string>" in open(la_auto).read()
+          and DOCKER_AUTOSTART in launchd(s)["loaded"]
+          and re.search(rf"^  OK    supabase autostart +{DOCKER_AUTOSTART} installed and loaded", out, re.M), out[-600:])
+        t("supabase fresh: the brain is not touched by the add-on (no gbrain init, brain on the native Postgres)",
+          not any(c["argv"][:1] == ["init"] for c in gb_calls(h))
+          and re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain", out, re.M), out[-600:])
+        calls_before, exec_before = len(dk(s)["calls"]), len(dk(s)["exec"])
+        nloads = len([c for c in launchd(s)["calls"] if c[0] == "bootstrap"])
+        rc, out = sb_run("apply", h, s)
+        after = dk(s)
+        t("supabase rerun: existing healthy stack detected, skipped (no pull, no up, no prep SQL, autostart kept)",
+          all(re.search(rf"^  OK    {w}", out, re.M) for w in ("supabase docker", "supabase stack ", "supabase prep", "supabase autostart"))
+          and not re.search(r"^  DIFF  supabase", out, re.M)
+          and not any(c[:2] in (["compose", "up"], ["compose", "pull"]) for c in after["calls"][calls_before:])
+          and all(e["sql"].lstrip().startswith("SELECT") for e in after["exec"][exec_before:])
+          and len([c for c in launchd(s)["calls"] if c[0] == "bootstrap"]) == nloads, out[-900:])
+        rc, out = sb_run("check", h, s)
+        t("supabase rerun: check shows no drift", not re.search(r"^  (DIFF|FAIL)  (S3|supabase)", out, re.M), out[-600:])
+
+        # an existing docker-autostart plist that differs is never replaced
+        h, s = sb_home("autostart-own", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
+        os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
+        own = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
+        mine = ('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>'
+                + DOCKER_AUTOSTART + '</string><key>ProgramArguments</key><array><string>/usr/bin/open</string>'
+                '<string>-a</string><string>Docker</string></array></dict></plist>\n')
+        open(own, "w").write(mine)
+        rc, out = sb_run("apply", h, s)
+        t("supabase autostart: an existing plist that differs -> WARN, kept as it is (never replaced), loaded",
+          open(own).read() == mine
+          and re.search(r"^  WARN  supabase autostart +.*differs from the rendered template: kept as it is", out, re.M), out[-600:])
+
+        # unhealthy container
+        h, s = sb_home("unhealthy", docker={"mode": "unhealthy", "up": True, "vector": True, "trigger": True})
+        rc, out = sb_run("plan", h, s)
+        t("supabase unhealthy: plan reports the unhealthy container, read-only",
+          re.search(r"^  DIFF  supabase stack +not healthy: supabase-db running/unhealthy", out, re.M)
+          and not any(c[:2] == ["compose", "up"] for c in dk(s)["calls"]), out[-600:])
+        rc, out = sb_run("apply", h, s)
+        t("supabase unhealthy: apply tries up --wait once, FAILs, no prep, no autostart, no owner phase",
+          rc != 0 and re.search(r"^  FAIL  supabase stack +docker compose up -d --wait failed", out, re.M)
+          and not re.search(r"^  \S+ +supabase (prep|autostart)", out, re.M) and not re.search(r"^== owner", out, re.M), out[-600:])
+
+        # ports on 0.0.0.0 (override ignored) -> FAIL, and the secrets of `compose config` never shown
+        h, s = sb_home("exposed", docker={"mode": "exposed", "up": True, "vector": True, "trigger": True})
+        rc, out = sb_run("apply", h, s)
+        t("supabase exposed: a port on 0.0.0.0 -> FAIL (G6), no owner phase",
+          rc != 0 and re.search(r"^  FAIL  supabase stack +compose config: .*publishes \S+ on 0\.0\.0\.0", out, re.M)
+          and not re.search(r"^== owner", out, re.M), out[-600:])
+
+        # existing stack without the G8 objects -> prep creates them
+        h, s = sb_home("noprep", docker={"mode": "healthy", "up": True, "vector": False, "trigger": False})
+        rc, out = sb_run("plan", h, s)
+        t("supabase prep: plan proposes the G8 prep, runs only the read-only SELECT",
+          re.search(r"^  DIFF  supabase prep", out, re.M) and all(e["sql"].lstrip().startswith("SELECT") for e in dk(s)["exec"]), out[-600:])
+        rc, out = sb_run("apply", h, s)
+        t("supabase prep: apply creates vector + event trigger on an existing stack",
+          re.search(r"^  OK    supabase prep .*created", out, re.M) and dk(s)["vector"] and dk(s)["trigger"], out[-600:])
+
+        # a non-empty ~/alta_system/supabase that is not a stack -> FAIL, never overwritten
+        h, s = sb_home("junk", docker={"mode": "healthy", "up": False}, stack=False)
+        os.makedirs(os.path.join(h, "alta_system", "supabase"))
+        open(os.path.join(h, "alta_system", "supabase", "notes.txt"), "w").write("mine\n")
+        rc, out = sb_run("apply", h, s)
+        t("supabase: a non-empty folder without docker-compose.yml -> FAIL, left as it is",
+          rc != 0 and re.search(r"^  FAIL  supabase stack .*never overwritten", out, re.M)
+          and os.listdir(os.path.join(h, "alta_system", "supabase")) == ["notes.txt"], out[-500:])
+        leaks = [m for m in leak_marks for o in s3_outs if m in o]
+        t("S3 and add-on: no secret in any output (DB password raw or URL-encoded, key-script output, compose config)",
+          not leaks, str(leaks[:3]))
+
+    def section_galaxy():
+        _selftest_lap(clock, '6g')
+        # 6g. S5 galaxy (card 6c896b76): fresh install, rerun skip, plan/check change nothing, build failure
+        s5_drop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
+
+        def s5_home(name, link=True, fail=False):
+            h, s, g = (os.path.join(tmp, "home-s5-" + name), os.path.join(tmp, "state-s5-" + name + ".json"),
+                       os.path.join(tmp, "git-s5-" + name))
+            os.makedirs(os.path.join(h, ".local", "bin"))
+            os.makedirs(g)
+            fake_gbrain(h)
+            shutil.copy(os.path.join(home, ".gitconfig"), os.path.join(h, ".gitconfig"))
+            json.dump({"groups": {"s5-os": {"id": 55, "visibility": "private"}}, "projects": {}, "git_base": g,
+                       "config": {"agents": {"entries": {"main": {"name": "main"}}}, "channels": {"telegram": {"groups": {}}}},
+                       "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(s, "w"))
+            if link:
+                p = os.path.join(h, ".local", "bin", "alta-map")
+                open(p, "w").write(SHIM_ALTA_MAP)
+                os.chmod(p, 0o755)
+            if fail:
+                open(os.path.join(h, ".amap-fail"), "w").write("")
+            return h, s, g
+
+        def s5_run(mode, h, s, g):
+            return bs(mode, "--slug", "s5", "--yes", "--non-interactive", "--channel", "none", notty=True,
+                      extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s, "ALTA_BOOTSTRAP_GIT_BASE": "file://" + g}, drop=s5_drop)
+
+        def s5_state(h, s):
+            calls = os.path.join(h, ".amap-calls")
+            return {"plist": os.path.join(h, "Library", "LaunchAgents", GALAXY_JOB + ".plist"),
+                    "index": os.path.join(h, ".local", "share", "galaxy", "system-map.json"),
+                    "logdir": os.path.join(h, "Library", "Logs", "alta-galaxy"),
+                    "builds": open(calls).read().split("\n")[:-1] if os.path.exists(calls) else [],
+                    "loaded": GALAXY_JOB in launchd(s)["loaded"],
+                    "boots": [c for c in launchd(s)["calls"] if c[0] == "bootstrap" and c[-1].endswith(GALAXY_JOB + ".plist")]}
+
+        def s5_untouched(x):
+            return (not os.path.exists(x["plist"]) and not os.path.exists(x["index"]) and not os.path.exists(x["logdir"])
+                    and not x["builds"] and not x["loaded"] and not x["boots"])
+        h, s, g = s5_home("fresh")
+        rc, out = s5_run("plan", h, s, g)
+        x = s5_state(h, s)
+        t("S5 plan on a fresh Mac: one DIFF (build, install, load), nothing built, written or loaded",
+          rc == 0 and re.search(r"^  DIFF  S5 galaxy +collect .*system-map\.json.*; install .*" + re.escape(GALAXY_JOB) + r"\.plist.*; load ",
+                                out, re.M) and s5_untouched(x), out[-900:])
+        rc, out = s5_run("check", h, s, g)
+        t("S5 check on a fresh Mac: drift (exit 1), nothing built, written or loaded",
+          rc == 1 and re.search(r"^  DIFF  S5 galaxy", out, re.M) and s5_untouched(s5_state(h, s)), out[-600:])
+        rc, out = s5_run("apply", h, s, g)
+        x = s5_state(h, s)
+        pl = open(x["plist"]).read() if os.path.exists(x["plist"]) else ""
+        t("S5 fresh install: alta-map build run once, index.html there, log dir created, plist rendered with the owner home, job loaded",
+          rc == 0 and x["builds"] == ["collect"] and os.path.exists(x["index"]) and os.path.isdir(x["logdir"])
+          and f"{h}/.local/bin/alta-map collect" in pl and f"<string>{h}/Library/Logs/alta-galaxy/refresh.log</string>" in pl
+          and "{{" not in pl and (template_home() in (None, h) or template_home() + "/" not in pl.replace(h, ""))
+          and x["loaded"] and len(x["boots"]) == 1
+          and re.search(r"^  OK    S5 galaxy +system map written and " + re.escape(GALAXY_JOB) + " loaded", out, re.M), out[-1200:] + pl)
+        ppl = os.path.join(h, "Library", "LaunchAgents", PULSE_JOB + ".plist")
+        ptxt = open(ppl).read() if os.path.exists(ppl) else ""
+        t("S5 fresh install: the hourly pulse plist rendered with the owner home, lifecycle dir created, job loaded",
+          f"<string>{h}/.local/bin/pulse.py</string>" in ptxt and "{{" not in ptxt
+          and os.path.isdir(os.path.join(h, ".local", "share", "lifecycle")) and PULSE_JOB in launchd(s)["loaded"]
+          and re.search(r"^  OK    S5 pulse +" + re.escape(PULSE_JOB) + " installed and loaded", out, re.M), out[-1200:] + ptxt)
+        gpl = os.path.join(h, "Library", "LaunchAgents", GUARD_JOB + ".plist")
+        gtxt = open(gpl).read() if os.path.exists(gpl) else ""
+        t("S5 fresh install: the guard job (alta-guard every 5 min) rendered with the owner home and loaded (fake launchctl only)",
+          f"<string>{h}/.local/bin/alta-guard</string>" in gtxt and "<integer>300</integer>" in gtxt and "{{" not in gtxt
+          and GUARD_JOB in launchd(s)["loaded"]
+          and re.search(r"^  OK    S5 guard +" + re.escape(GUARD_JOB) + " installed and loaded", out, re.M), out[-1200:] + gtxt)
+        mt = os.path.getmtime(x["plist"]) if os.path.exists(x["plist"]) else None
+        rc, out = s5_run("apply", h, s, g)
+        x = s5_state(h, s)
+        t("S5 rerun: the loaded pulse is skipped", re.search(r"^  OK    S5 pulse +" + re.escape(PULSE_JOB) + " already loaded", out, re.M), out[-800:])
+        t("S5 rerun: the loaded guard job is skipped", re.search(r"^  OK    S5 guard +" + re.escape(GUARD_JOB) + " already loaded", out, re.M), out[-800:])
+        t("S5 rerun: a loaded job is skipped (no second build, no second bootstrap, plist untouched)",
+          rc == 0 and x["builds"] == ["collect"] and len(x["boots"]) == 1 and mt == os.path.getmtime(x["plist"])
+          and re.search(r"^  OK    S5 galaxy +" + re.escape(GALAXY_JOB) + " already loaded .*skipped", out, re.M), out[-800:])
+        rc, out = s5_run("check", h, s, g)
+        t("S5 check after the install: green (exit 0), still one build",
+          rc == 0 and s5_state(h, s)["builds"] == ["collect"] and re.search(r"^  OK    S5 galaxy", out, re.M), out[-600:])
+        h, s, g = s5_home("buildfail", fail=True)
+        rc, out = s5_run("apply", h, s, g)
+        x = s5_state(h, s)
+        t("S5 build failure: FAIL with the one-line reason, exit 1, no plist installed, job not loaded",
+          rc == 1 and re.search(r"^  FAIL  S5 galaxy +alta-map collect failed \(exit 2: alta-map: no OS repo found\); the job is not loaded$",
+                                out, re.M) and not os.path.exists(x["plist"]) and not x["loaded"] and not x["boots"], out[-800:])
+        h, s, g = s5_home("nolink", link=False)
+        rc, out = s5_run("apply", h, s, g)
+        if os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER)):   # the staged Engine: S4 links the real alta-map
+            x = s5_state(h, s)
+            t("S5 in an Engine checkout without a prior link: S4 links alta-map, S5 builds with the real tool and loads the job",
+              rc == 0 and os.path.exists(x["index"]) and x["loaded"] and os.path.islink(os.path.join(h, ".local", "bin", "alta-map")),
+              out[-800:])
+        else:
+            t("S5 in an OS repo checkout without the alta-map link: WARN (alta-relink's job), apply still completes, nothing loaded",
+              rc == 0 and re.search(r"^  WARN  S5 galaxy +~/\.local/bin/alta-map missing: .*alta-relink", out, re.M)
+              and s5_untouched(s5_state(h, s)), out[-800:])
+
+    def section_end():   # sections 7 and 8, in every run but full
+        _selftest_lap(clock, '7')
+        # 7. the token never leaves memory: not in any output, file, argv or stub log
+        leaks = [p for p in glob.glob(os.path.join(tmp, "**", "*"), recursive=True)
+                 if os.path.isfile(p) and TG_TEST_TOKEN.encode() in open(p, "rb").read()
+                 and os.path.basename(p) != "keychain.json"]   # the login keychain stand-in: where the token is meant to be
+        t("token absent from every output", outputs and not any(TG_TEST_TOKEN in o or "AAselftest" in o for o in outputs))
+        t("token absent from every file written (config, state, argv log, archive)", not leaks, str(leaks))
+        if section != "services":   # the core run's Gateway and section 6's (a services run has neither)
+            t("token absent from openclaw argv", TG_TEST_TOKEN not in json.dumps(st().get("oc_calls")))
+            seen = st().get("token_env", []) + json.load(open(state2)).get("token_env", [])
+            seen += [l.strip() for f in (state + ".token_env", state2 + ".token_env") if os.path.exists(f) for l in open(f)]
+            t("TELEGRAM_BOT_TOKEN never in a child's environment (fake openclaw, glab, decision-cache)",
+              not seen and any(c[:2] == ["config", "set"] for c in st().get("oc_calls", [])), str(seen[:5]))
+        t("Bot API only reached with the right token", tg["bad_token"] == 0, str(tg["bad_token"]))
+        srv.shutdown()
+
+        _selftest_lap(clock, '8')
+        # 8. isolation
+        t("live Gateway config untouched", live_before == (os.path.getmtime(live_cfg) if os.path.exists(live_cfg) else None))
+        t("live LaunchAgents untouched (gbrain serve, gbrain autopilot)",
+          live_la_before == [os.path.getmtime(x) if os.path.exists(x) else None for x in live_las])
+        t("live galaxy LaunchAgent untouched", live_gx_before == (os.path.getmtime(live_gx) if os.path.exists(live_gx) else None))
+        t("nothing written outside the temp dir", all(p.startswith(tmp) for p in [home, gitbase]))
+        decoy = os.path.join(tmp, "decoy")
+        subprocess.run(["git", "init", "-q", "-b", "main", decoy], env=env, capture_output=True)
+        subprocess.run(["git", "-C", decoy, "commit", "-q", "--allow-empty", "-m", "base"], env=env, capture_output=True)
+        before = subprocess.run(["git", "-C", decoy, "for-each-ref"], env=env, capture_output=True, text=True).stdout
+        e2 = dict(env, GIT_DIR=os.path.join(decoy, ".git"), GIT_WORK_TREE=decoy, GIT_INDEX_FILE=os.path.join(decoy, ".git", "index"))
+        subprocess.run([sys.executable, me, "plan", "--non-interactive"], env=e2, capture_output=True, timeout=300)
+        after = subprocess.run(["git", "-C", decoy, "for-each-ref"], env=env, capture_output=True, text=True).stdout
+        t("plan isolated from inherited GIT_* variables", before and before == after)
+
+    if section == "services":
+        section_store()
+        section_galaxy()
+        section_end()
+        return _selftest_done(tmp, section, clock, passed, failed)
+
+    _selftest_lap(clock, '1')
     # 1. plan on an empty machine: diffs, nothing written
     rc, out = bs("plan", "--slug", "testowner", "--non-interactive")
     t("plan exit 0 on a fresh machine", rc == 0, out[-400:])
@@ -6236,13 +7149,6 @@ def selftest():
     skills_dir = RT.runtime_path("agents", "main", "agent", "workshop-skills", env={"HOME": home})
     la_dst = os.path.join(home, "Library", "LaunchAgents", GBRAIN_MCP + ".plist")
 
-    def launchd(s=state):
-        p = s + ".launchd"
-        return json.load(open(p)) if os.path.exists(p) else {"loaded": [], "calls": []}
-
-    def loads(label, s=state):
-        """launchctl bootstrap calls for one LaunchAgent label (S3 loads the shared serve and the autopilot)."""
-        return [c for c in launchd(s)["calls"] if c[0] == "bootstrap" and os.path.basename(c[2]) == label + ".plist"]
     t("plan writes nothing (no config, no link, no hosted write, no skills dir, no LaunchAgent)",
       not os.path.exists(os.path.join(home, ".config", "alta", "system.toml"))
       and not any(m != "GET" for m, _ in st()["calls"]) and not os.path.exists(skills_dir) and not os.path.exists(la_dst)
@@ -6279,6 +7185,7 @@ def selftest():
     rc, out = bs("plan", "--slug", "Bad_Slug", "--non-interactive")
     t("bad slug refused", rc == 1 and "must match" in out)
 
+    _selftest_lap(clock, '1b')
     # 1b. one apply at a time (known issues R1-R3): a held lock refuses apply; plan (read-only) still runs
     import fcntl
     lockp = os.path.join(home, ".local", "state", "alta", "bootstrap", "lock")
@@ -6298,6 +7205,7 @@ def selftest():
     fcntl.flock(lf, fcntl.LOCK_UN)
     lf.close()
 
+    _selftest_lap(clock, '2')
     # 2. apply on gitlab.com: the group cannot be created by API -> fallback link, stop (non-interactive)
     rc, out = bs("apply", "--slug", "testowner", "--yes", "--non-interactive")
     t("apply stops at O2 with the web UI link (gitlab.com API cannot create top-level groups)",
@@ -6317,6 +7225,7 @@ def selftest():
     t("G1: no Gateway gbrain entry is written (owner step, no token handled)",
       not (st()["config"].get("mcp") or {}).get("servers") and "never mints or reads a token" in out, out[:900])
 
+    _selftest_lap(clock, '3')
     # 3. owner created the group in the UI; the bot is not admin yet -> owner values recorded, O8 stops, no topic
     s = st()
     s["groups"]["testowner-os"] = {"id": 42, "visibility": "private"}
@@ -6361,6 +7270,7 @@ def selftest():
         rc, out = bs("plan", "--part", "agents", "--non-interactive", "--secrets-stdin", notty=True, inp=bad)
         t(f"--secrets-stdin refuses a bad line ({why}): exit 64, the value never echoed",
           rc == 64 and why in out and "SECRETVALUE" not in out, out[-300:])
+    _selftest_lap(clock, '4')
     # 4. bot is admin -> O8 creates the five topics; a topic id already bound elsewhere is never rebound
     tg["admin"] = True
     rc, out = bs("apply", "--yes", "--non-interactive")
@@ -6509,6 +7419,7 @@ def selftest():
     t("check: system phase OK after apply (skills dir, shared serve installed and loaded)",
       re.search(r"^  OK    S1 skills dir", out, re.M) and re.search(r"^  OK    S3 gbrain serve +\S+ installed and loaded", out, re.M)
       and len([c for c in launchd()["calls"] if c[0] == "bootstrap" and c[-1].endswith(GBRAIN_MCP + ".plist")]) == 1, out[:900])
+    _selftest_lap(clock, '4b')
     # 4b. automation templates (card 0db1d253): module pass M3, declarationKey identity, boards M2, check, automation-update
     DK, RK = "alta:task-board:dispatcher", "alta:agent-reviewer:weekly"
     s = st()
@@ -6648,6 +7559,7 @@ def selftest():
     rc, out = bs("automation-update", "alta:agent-guardian:night-plan")   # core-agent key: alta:agent-<id>:<slug>
     t("automation-update on a core agent's template (alta:agent-guardian:night-plan)", rc == 0
       and "Guardian" in (job("alta:agent-guardian:night-plan") or {}).get("payload", {}).get("message", ""), out[-400:])
+    _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten
     s = st()
     s["config"]["agents"]["entries"]["architect"]["tools"]["allow"].append("read")
@@ -6657,6 +7569,7 @@ def selftest():
     t("drift in a live entry is reported and not overwritten", rc == 1 and "live entry differs" in out
       and "read" in st()["config"]["agents"]["entries"]["architect"]["tools"]["allow"], out[-400:])
     t("approvals for an id without agent entry FAIL (old id inherited)", "oldid" in out and "no agent entry" in out)
+    _selftest_lap(clock, '5b')
     # 5b. step 1 render with owner fillers (plan 2026-11-28 core-agent overlays and hooks §4.6)
     _fl = os.path.join(_core, "agents", "operator")
     _hk = os.path.join(_fl, "hooks.json")
@@ -6757,6 +7670,7 @@ def selftest():
         t("template_ref: no commit to describe -> system.toml engine_version is the fallback",
           re.search(r"guardian 1 render +record", out), out[-300:])
     open(_cfgp, "w").write(_cfg_txt)
+    _selftest_lap(clock, '5c')
     # 5c. list_jobs (item 5) against the fake Gateway: snapshot moved mid-paging, a bad nextOffset, a short total
     state_l = os.path.join(tmp, "state-list.json")
     saved = {k: os.environ.get(k) for k in ("ALTA_BOOTSTRAP_OPENCLAW", "BOOTSTRAP_FAKE_STATE")}
@@ -6782,6 +7696,7 @@ def selftest():
     finally:
         for k, v in saved.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    _selftest_lap(clock, '6')
     # 6. Telegram skipped: topic steps SKIP, not FAIL; no token, no API call
     home2, gitbase2, state2 = os.path.join(tmp, "home2"), os.path.join(tmp, "git2"), os.path.join(tmp, "state2.json")
     for d in (os.path.join(home2, ".local", "bin"), gitbase2):
@@ -6804,6 +7719,7 @@ def selftest():
       'telegram = "skip"' in open(os.path.join(home2, ".config", "alta", "system.toml")).read() and len(tg["calls"]) == calls_before)
     rc, out = bs("check", extra=skip_env, drop=("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("skip: check exits 0 (SKIP is not drift)", rc == 0, out[-500:])
+    _selftest_lap(clock, '6a')
     # 6a. no channel (the game's agents step, --channel none) on a machine where an older install recorded a group:
     # no topic, no token asked, the group kept for the channel quest; then that quest (--channel telegram) lifts the skip
     toml2 = os.path.join(home2, ".config", "alta", "system.toml")
@@ -6821,6 +7737,7 @@ def selftest():
                  drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     t("channel quest: --channel telegram lifts the earlier skip and plans the topics (the token is asked at apply)",
       "lift the earlier skip" in out and re.search(r"^  DIFF  O8 operator", out, re.M), out[-900:])
+    _selftest_lap(clock, "6a'")
     # 6a'. the channel quest at apply: no group typed, the group and the owner found from the hello (getUpdates);
     # a missing setting is named with its fix; the token kept in the keychain, never asked again
     quest_env = dict(skip_env, ALTA_TG_FIND_WAIT="1")
@@ -6850,6 +7767,7 @@ def selftest():
       and oc2.get("groupAllowFrom") == ["42"] and oc2["groups"]["-1001112223334"]["requireMention"] is False
       and TG_TEST_TOKEN not in out,
       f"rc={rc} oc={oc2}\n" + "\n".join(l for l in out.splitlines() if re.search(r"O7|O8|5 topic|FAIL", l)) + "\n" + text2)
+    _selftest_lap(clock, '6b')
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")
     os.makedirs(os.path.join(home3, ".local", "bin"))
@@ -6865,6 +7783,7 @@ def selftest():
       and not any(c[0] == "bootstrap" for c in launchd(state3)["calls"])
       and json.load(open(state3))["config"]["mcp"]["servers"]["gbrain"] == stdio, out[-600:])
 
+    _selftest_lap(clock, "6b'")
     # 6b'. G1 tool side: a brain not on Postgres (pglite, or no effective_engine) -> apply stops at S3 with a NEED line
     for eng in ("pglite", ""):
         h = os.path.join(tmp, "home-engine-" + (eng or "missing"))
@@ -6886,518 +7805,9 @@ def selftest():
     t("G1: plan on pglite shows the NEED line and proposes no S3 install",
       re.search(r"^  NEED  gbrain_postgres", out, re.M) and not re.search(r"^  DIFF  S3 gbrain serve +install", out, re.M), out[-600:])
 
-    # 6b''. S3 native store (decision gbrain-store = homebrew-postgres, card a041b54c): Homebrew postgresql@18 + pgvector,
-    # database gbrain, brain on 127.0.0.1:5432/gbrain; no Docker anywhere in the default run
-    nodrop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
-    leak_marks = (FAKE_PG_PW, urllib.parse.quote(FAKE_PG_PW, safe=""), "GENKEY-PRINTED-SECRET", "GENKEY-STDERR-SECRET",
-                  "AUTHKEY-PRINTED-SECRET", "CONFIG-PRINTED-SECRET")
-    s3_outs = []
-    import pwd
-    me_user = pwd.getpwuid(os.getuid()).pw_name
-    native_url = f"postgresql://{me_user}@127.0.0.1:5432/gbrain"
-
-    def s3_home(name, docker=None, pg=None, **fg):
-        h, s = os.path.join(tmp, "home-s3-" + name), os.path.join(tmp, "state-s3-" + name + ".json")
-        os.makedirs(os.path.join(h, ".local", "bin"))
-        fake_gbrain(h, **fg)
-        json.dump({"groups": {}, "projects": {}, "git_base": gitbase, "config": {"mcp": {"servers": {}}, "agents": {"entries": {}}},
-                   "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(s, "w"))
-        if docker is not None:
-            json.dump(docker, open(s + ".docker", "w"))
-        if pg is not None:
-            json.dump(pg, open(s + ".pg", "w"))
-        return h, s
-
-    def sb_home(name, docker=None, **fg):   # add-on supabase: an installed stack unless told otherwise
-        fg.setdefault("stack", True)
-        return s3_home("sb-" + name, docker=docker, **fg)
-
-    def s3_run(mode, h, s, extra=None, addon=()):
-        rc, out = bs(mode, "--slug", "sbtest", "--yes", "--non-interactive", *addon, notty=True,
-                     extra=dict({"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, **(extra or {})), drop=nodrop + ("SUDO_ASKPASS",))
-        s3_outs.append(out)
-        return rc, out
-
-    def sb_run(mode, h, s, extra=None):
-        return s3_run(mode, h, s, extra, addon=("--with", "supabase"))
-
-    def dk(s):
-        p = s + ".docker"
-        return json.load(open(p)) if os.path.exists(p) else {"calls": [], "exec": []}
-
-    def pgs(s):
-        p = s + ".pg"
-        return json.load(open(p)) if os.path.exists(p) else {"calls": [], "brew": []}
-
-    def gb_calls(h):
-        p = os.path.join(h, ".gbrain-fake-calls.json")
-        return json.load(open(p)) if os.path.exists(p) else []
-
-    def brew_ro(b):   # the read-only brew calls plan, check and a rerun may make
-        return b["argv"][:2] in (["list", "--versions"], ["info", "--json=v2"]) or b["argv"][:3] == ["services", "list", "--json"]
-
-    def no_serve(h, s):
-        return (not os.path.exists(os.path.join(h, "Library", "LaunchAgents", GBRAIN_MCP + ".plist"))
-                and not loads(GBRAIN_MCP, s))
-
-    # S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970): the owner chooses local Ollama or a cloud API
-    import plistlib as _pl
-
-    def oll(s):
-        p = s + ".ollama"
-        return json.load(open(p)) if os.path.exists(p) else {"models": [], "calls": []}
-
-    def gcfg(h):
-        p = os.path.join(h, ".gbrain", "fake-config.json")
-        return json.load(open(p)) if os.path.exists(p) else {}
-    h, s = s3_home("emb-default")
-    rc, out = s3_run("plan", h, s)
-    t("embeddings: plan with no choice and no key proposes local Ollama and writes nothing",
-      rc == 0 and re.search(r"^  DIFF  S3 embeddings +install ai\.altasystem\.ollama", out, re.M)
-      and re.search(r"^  DIFF  S3 embeddings +migrate the brain's embeddings \(unset\) -> ollama:qwen3-embedding:0\.6b", out, re.M)
-      and not os.path.exists(os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")) and not gcfg(h)
-      and not oll(s)["models"], out[-700:])
-    rc, out = s3_run("apply", h, s)
-    mig = [c["argv"] for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]
-    _la = os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")
-    t("embeddings: non-interactive apply with no key: Ollama installed and loaded, both models pulled, chat routes set, "
-      "brain migrated at 0 USD",
-      re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b \+ qwen3:8b, gbrain embeds with "
-                r"ollama:qwen3-embedding:0\.6b \(default\)", out, re.M)
-      and loads(OLLAMA_JOB, s) and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
-      and all(gcfg(h).get(k) == "ollama:qwen3:8b" for k in OLLAMA_CHAT_KEYS)
-      and gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b"
-      and len(mig) == 1 and mig[0][mig[0].index("--max-cost-usd") + 1] == "0" and "--yes" in mig[0]
-      and os.path.exists(_la) and "{{" not in open(_la).read() and f"<string>{h}/" in open(_la).read(), out[-700:])
-    t("embeddings: the shared serve is restarted after the switch (it reads gbrain's config once)",
-      any(c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP) for c in launchd(s)["calls"]),
-      str(launchd(s)["calls"])[-300:])
-    n_gb, n_ol = len(gb_calls(h)), len(oll(s)["calls"])
-    rc, out = s3_run("check", h, s)
-    t("embeddings: a re-run keeps it (OK, kept): no pull, no config set, no second migration",
-      re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
-      and not any(c["argv"][:2] in (["config", "set"], ["migrate", "embeddings"]) for c in gb_calls(h)[n_gb:])
-      and not any(c[:1] == ["pull"] for c in oll(s)["calls"][n_ol:]), out[-500:])
-    # One Ollama per Mac (two fresh-VM runs: the mind step had started Homebrew's job, the memory step loaded the Alta
-    # job next to it, and the first pull failed): Homebrew's job is retired and archived, the pull waits and retries.
-    if P.NAME == "macos":
-        h, s = s3_home("emb-brew")
-        _bp = os.path.join(h, "Library", "LaunchAgents", "homebrew.mxcl.ollama.plist")
-        os.makedirs(os.path.dirname(_bp), exist_ok=True)
-        open(_bp, "w").write("<plist/>\n")
-        json.dump({"loaded": ["homebrew.mxcl.ollama"], "calls": []}, open(s + ".launchd", "w"))
-        json.dump({"models": [], "calls": [], "pull_fail": [
-            [OLLAMA_EMBED, "Error: pull model manifest: Get \"http://127.0.0.1:11434/api/pull\": dial tcp "
-                           "127.0.0.1:11434: connect: connection refused"]]}, open(s + ".ollama", "w"))
-        rc, out = s3_run("plan", h, s)
-        t("embeddings: plan says Homebrew's Ollama job is stopped and archived (one Ollama per Mac), changes nothing",
-          re.search(r"^  DIFF  S3 embeddings +stop Homebrew's Ollama service homebrew\.mxcl\.ollama", out, re.M)
-          and os.path.exists(_bp) and "homebrew.mxcl.ollama" in launchd(s)["loaded"], out[-600:])
-        rc, out = s3_run("apply", h, s)
-        _arch = glob.glob(os.path.join(h, ".local", "share", "archive", "*", "ollama", "homebrew.mxcl.ollama-*.plist"))
-        _pulls = [c for c in oll(s)["calls"] if c[:2] == ["pull", OLLAMA_EMBED]]
-        t("embeddings: apply retires Homebrew's job (booted out, plist archived mode 600, not deleted), loads the Alta "
-          "job, and a pull that lost the server is tried again",
-          re.search(r"^  OK    S3 embeddings +local Ollama: ", out, re.M)
-          and "homebrew.mxcl.ollama" not in launchd(s)["loaded"] and OLLAMA_JOB in launchd(s)["loaded"]
-          and not os.path.exists(_bp) and len(_arch) == 1 and (os.stat(_arch[0]).st_mode & 0o777) == 0o600
-          and len(_pulls) == 2 and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
-          and "lost the server" in out,
-          out[-900:])
-        rc, out = s3_run("check", h, s)
-        t("embeddings: a re-run after the retirement is OK (kept) and archives nothing more",
-          re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
-          and len(glob.glob(os.path.join(h, ".local", "share", "archive", "*", "ollama", "*.plist"))) == 1, out[-500:])
-        h, s = s3_home("emb-pull-bad")
-        json.dump({"models": [], "calls": [], "pull_fail": [[OLLAMA_EMBED, "Error: pull model manifest: file does not exist"]]},
-                  open(s + ".ollama", "w"))
-        rc, out = s3_run("apply", h, s)
-        t("embeddings: a pull that fails for another reason than the connection is not retried; FAIL says why",
-          re.search(r"^  FAIL  S3 embeddings +ollama pull qwen3-embedding:0\.6b failed \(exit 1: Error: pull model "
-                    r"manifest: file does not exist\)", out, re.M)
-          and len([c for c in oll(s)["calls"] if c[:1] == ["pull"]]) == 1, out[-600:])
-        h, s = s3_home("emb-silent")
-        rc, out = s3_run("apply", h, s, extra={"ALTA_OLLAMA_URL": "http://127.0.0.1:9/", "ALTA_OLLAMA_WAIT": "0.3"})
-        t("embeddings: a server that never answers /api/version is a bounded FAIL, no pull",
-          re.search(r"^  FAIL  S3 embeddings +Ollama does not answer on http://127\.0\.0\.1:9 after 0\.3 s", out, re.M)
-          and not [c for c in oll(s)["calls"] if c[:1] == ["pull"]], out[-600:])
-    def set_key(h, provider):   # what alta-memory-key set <provider> leaves: the key in gbrain's own config file, mode 600
-        _p = os.path.join(h, ".gbrain", "config.json")
-        _c = json.load(open(_p)) if os.path.exists(_p) else {}
-        os.makedirs(os.path.dirname(_p), exist_ok=True)
-        _c[provider + "_api_key"] = "sk-selftest-" + "k" * 30
-        json.dump(_c, open(_p, "w")); os.chmod(_p, 0o600)
-    h, s = s3_home("emb-cloud-nokey")
-    rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
-    t("embeddings: openai chosen without a key -> NEED openai_key (alta-memory-key set openai); nothing installed, pulled "
-      "or migrated",
-      re.search(r"^  NEED  openai_key +.*alta-memory-key set openai", out, re.M) and not loads(OLLAMA_JOB, s)
-      and not oll(s)["calls"] and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)), out[-500:])
-    h, s = s3_home("emb-cloud-switch")
-    json.dump({"embedding_model": "ollama:qwen3-embedding:0.6b"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
-    set_key(h, "openai")
-    rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
-    t("embeddings: openai with its key set: plan says the memory is indexed again, paid, capped; writes nothing",
-      re.search(r"^  DIFF  S3 embeddings +migrate the brain's embeddings ollama:qwen3-embedding:0\.6b -> "
-                r"openai:text-embedding-3-small \(1536d\): the memory is indexed again, paid by the openai account, at "
-                r"most 5 USD", out, re.M)
-      and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)) and "kkkkkkkk" not in out, out[-500:])
-    rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_EMBEDDINGS_MAX_COST_USD": "2.50"})
-    _mig = [c["argv"] for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]
-    t("embeddings: apply migrates the brain to openai:text-embedding-3-small (1536d, the cap given, --yes); Ollama "
-      "untouched, the key never printed",
-      _mig == [["migrate", "embeddings", "--to", "openai:text-embedding-3-small", "--dim", "1536", "--max-cost-usd",
-                "2.50", "--yes"]]
-      and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and not oll(s)["calls"]
-      and "kkkkkkkk" not in out
-      and re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:text-embedding-3-small, the "
-                    r"openai key is set \(given\)", out, re.M), out[-600:] + str(_mig))
-    rc, out = s3_run("check", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
-    t("embeddings: a re-run on openai is OK, nothing migrated again",
-      re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
-      and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
-    h, s = s3_home("emb-cloud-key")
-    json.dump({"embedding_model": "voyage:voyage-4", "_ready": ["voyage"], "models.chat": "voyage:chat-x",
-               "facts.extraction_model": "openai:gpt-x"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
-    rc, out = s3_run("apply", h, s)
-    t("embeddings: a brain on a cloud model with its key ready stays as it is (kept; nothing asked, pulled or switched)",
-      re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with voyage:voyage-4, the voyage key is set "
-                r"\(kept\)", out, re.M)
-      and not oll(s)["calls"] and gcfg(h).get("embedding_model") == "voyage:voyage-4", out[-500:])
-    rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "ollama"})
-    t("embeddings: ALTA_EMBEDDINGS=ollama switches a keyed cloud brain to local Ollama; its working chat route is kept",
-      gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b" and loads(OLLAMA_JOB, s)
-      and gcfg(h).get("models.chat") == "voyage:chat-x" and gcfg(h).get("models.think") == "ollama:qwen3:8b"
-      and gcfg(h).get("facts.extraction_model") == "ollama:qwen3:8b"
-      and re.search(r"^  OK    S3 embeddings +local Ollama: .*\(given\)$", out, re.M), out[-400:])
-    h, s = s3_home("emb-keyless")
-    json.dump({"embedding_model": "voyage:voyage-4", "embedding_disabled": "true"},
-              open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
-    rc, out = s3_run("plan", h, s)
-    t("embeddings: a keyless brain (embedding_disabled) plans gbrain's enable step, not a migration",
-      re.search(r"^  DIFF  S3 embeddings +turn embeddings on with ollama:qwen3-embedding:0\.6b \(the brain was set up keyless", out, re.M)
-      and not re.search(r"S3 embeddings +migrate", out), out[-500:])
-    rc, out = s3_run("apply", h, s)
-    _calls = [c["argv"] for c in gb_calls(h)]
-    _ini = [c for c in _calls if c[:2] == ["init", "--force"]]
-    _lc = [c for c in launchd(s)["calls"] if c[:1] in (["bootout"], ["bootstrap"])]
-    t("embeddings: keyless brain: init --force with the local model and 1024d, writers stopped and restarted, embed --stale, "
-      "no migration",
-      re.search(r"^  OK    S3 embeddings +local Ollama: ", out, re.M) and len(_ini) == 1
-      and _ini[0][_ini[0].index("--embedding-model") + 1] == "ollama:qwen3-embedding:0.6b"
-      and _ini[0][_ini[0].index("--embedding-dimensions") + 1] == "1024"
-      and ["embed", "--stale"] in [c[:2] for c in _calls] and not any(c[:2] == ["migrate", "embeddings"] for c in _calls)
-      and "embedding_disabled" not in gcfg(h) and gcfg(h).get("embedding_model") == "ollama:qwen3-embedding:0.6b"
-      and any(c[0] == "bootout" and c[1].endswith("/" + GBRAIN_MCP) for c in _lc)
-      and GBRAIN_MCP in launchd(s)["loaded"], out[-600:] + str(_lc)[-300:])
-    h, s = s3_home("emb-migrate-fail")
-    os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
-    _pl.dump({"Label": GBRAIN_AUTOPILOT, "ProgramArguments": ["/usr/bin/true"]},
-             open(os.path.join(h, "Library", "LaunchAgents", GBRAIN_AUTOPILOT + ".plist"), "wb"))
-    open(os.path.join(h, ".gbrain-fake-migrate-fail"), "w").write("1")
-    rc, out = s3_run("apply", h, s)
-    _ap = [c["argv"][:2] for c in gb_calls(h) if c["argv"][:1] == ["autopilot"] and c["argv"][1:2] in (["pause"], ["resume"])]
-    t("embeddings: a failed migration FAILs apply; the autopilot is paused before it and resumed after",
-      rc == 1 and re.search(r"^  FAIL  S3 embeddings +gbrain migrate embeddings failed", out, re.M)
-      and _ap == [["autopilot", "pause"], ["autopilot", "resume"]], out[-500:] + str(_ap))
-    for _bad in ("gpu", "cloud"):
-        rc, out = bs("plan", "--embeddings", _bad, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
-        t(f"embeddings: --embeddings {_bad} is refused: it takes ollama, openai or voyage (exit 64)",
-          rc == 64 and "--embeddings takes ollama, openai, voyage" in out, out[-200:])
-    _af = os.path.join(tmp, "answers-emb-cloud.json")
-    json.dump({"embeddings": "cloud"}, open(_af, "w"))
-    rc, out = bs("plan", "--answers", _af, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
-    t("embeddings: an answers file with embeddings cloud is refused (exit 64)",
-      rc == 64 and "embeddings must be one of ollama, openai, voyage" in out, out[-200:])
-
-    # formula installed, its data folder deleted by hand (the reference Mac mini 2026-12-02): brew postinstall (initdb) first
-    h, s = s3_home("pg-nodata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
-                                    "vector": False})
-    _pgd = os.path.join(h, "pgdata-gone")
-    rc, out = s3_run("plan", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
-    t("S3 postgres, data folder missing: plan shows brew postinstall (initdb), writes nothing",
-      re.search(r"^  DIFF  S3 postgres +create its data folder .*brew postinstall postgresql@18 \(initdb, empty\)", out, re.M)
-      and not os.path.exists(_pgd), out[-500:])
-    rc, out = s3_run("apply", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
-    _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] in (["postinstall"], ["services"])
-           and b["argv"][1:2] != ["list"]]
-    t("S3 postgres, data folder missing: apply runs brew postinstall before brew services start",
-      re.search(r"^  OK    S3 postgres +postgresql@18 data folder created \(initdb\)", out, re.M)
-      and os.path.isfile(os.path.join(_pgd, "PG_VERSION"))
-      and _br[:2] == [["postinstall", "postgresql@18"], ["services", "start"]], out[-500:] + str(_br))
-
-    # the service still loaded in launchd with an error after it crashed (data folder gone): start exits 1, restart runs it
-    h, s = s3_home("pg-errored", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
-                                     "vector": False, "errored": True})
-    rc, out = s3_run("apply", h, s)
-    _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] == ["services"]
-           and b["argv"][1:2] != ["list"]]
-    t("S3 postgres, service errored in launchd: apply restarts it after start exits 1, then goes on",
-      _br[:2] == [["services", "start"], ["services", "restart"]]
-      and not re.search(r"^  FAIL  S3 postgres", out, re.M), out[-500:] + str(_br))
-
-    # fresh Mac: no Postgres, no brain
-    h, s = s3_home("native-fresh", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
-    rc, out = s3_run("plan", h, s)
-    t("S3 native fresh: plan proposes brew install postgresql@18 pgvector, brew services start, createdb, vector, the brain",
-      rc == 0 and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18 pgvector$", out, re.M)
-      and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 \(homebrew\.mxcl\.postgresql@18, "
-                    r"127\.0\.0\.1:5432, localhost only\)", out, re.M)
-      and re.search(rf"^  DIFF  S3 postgres +createdb gbrain \(owner {re.escape(me_user)}\)", out, re.M)
-      and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
-      and re.search(rf"^  DIFF  S3 brain +create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL="
-                    rf"{re.escape(native_url)} by environment", out, re.M), out[-1200:])
-    t("S3 native fresh: plan installs, starts and creates nothing (brew info/list/services list only, no psql write, no gbrain init, no docker)",
-      all(brew_ro(b) for b in pgs(s)["brew"])
-      and not any(c["tool"] == "createdb" for c in pgs(s).get("calls", []))
-      and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and not os.path.exists(s + ".docker")
-      and not re.search(r"docker|supabase", out, re.I), str(pgs(s))[:500])
-    rc, out = s3_run("check", h, s)
-    t("S3 native fresh: check exits 1 (drift) and writes nothing",
-      rc == 1 and all(brew_ro(b) for b in pgs(s)["brew"]), out[-400:])
-    rc, out = s3_run("apply", h, s)
-    p = pgs(s)
-    inits = [c for c in gb_calls(h) if c["argv"][:1] == ["init"]]
-    init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
-    t("S3 native fresh: apply installs both formulae once (no auto-update), starts the service, creates gbrain and vector",
-      [b["argv"] for b in p["brew"] if b["argv"][:1] == ["install"]] == [["install", "--quiet", "postgresql@18", "pgvector"]]
-      and all(b["no_update"] == "1" for b in p["brew"])
-      and [b["argv"] for b in p["brew"] if b["argv"][:1] == ["services"] and not brew_ro(b)] == [["services", "start", "postgresql@18"]]
-      and [c["argv"] for c in p["calls"] if c["tool"] == "createdb"] == [["-h", "127.0.0.1", "-p", "5432", "gbrain"]]
-      and any(c["tool"] == "psql" and "CREATE EXTENSION IF NOT EXISTS vector" in c["argv"] for c in p["calls"])
-      and all("127.0.0.1" in c["argv"] and not c["pgpassword"] for c in p["calls"] if c["tool"] == "psql")
-      and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432 \(localhost only", out, re.M),
-      out[-1200:])
-    t("S3 native fresh: brain created once by gbrain init with GBRAIN_DATABASE_URL (env, never argv) on 127.0.0.1:5432/gbrain",
-      len(inits) == 1 and inits[0]["url_env"] and "--url" not in inits[0]["argv"]
-      and not any("127.0.0.1" in x for x in inits[0]["argv"]) and init_url == native_url, str(inits) + init_url)
-    t("S3 native fresh: the brain is created empty: gbrain runs only init, engine status, doctor --alert, autopilot --install "
-      "and the S3 embeddings config calls",
-      all(c["argv"][:1] == ["init"] or c["argv"][:2] in (["engine", "status"], ["doctor", "--alert"], ["autopilot", "--install"],
-                                                         ["config", "get"], ["config", "set"], ["providers", "list"],
-                                                         ["migrate", "embeddings"])
-          for c in gb_calls(h)) and any(c["argv"][:2] == ["doctor", "--alert"] for c in gb_calls(h)), str(gb_calls(h))[:300])
-    t("S3 native fresh: gate passes (redacted URL, vector, doctor green), shared serve installed and loaded, owner phase reached",
-      re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain .*vector present", out, re.M)
-      and re.search(r"^  OK    S3 gbrain serve +\S+ installed and loaded", out, re.M) and re.search(r"^== owner", out, re.M)
-      and not os.path.exists(s + ".docker") and not re.search(r"docker|supabase", out, re.I), out[-1200:])
-    nb, nc = len(p["brew"]), len(p["calls"])
-    rc, out = s3_run("apply", h, s)
-    p = pgs(s)
-    t("S3 native rerun: Postgres, database, vector and brain kept (no install, no start, no createdb, no CREATE, no init)",
-      all(re.search(rf"^  OK    {w}", out, re.M) for w in ("S3 postgres", "S3 brain", "S3 gbrain serve"))
-      and not re.search(r"^  DIFF  S3", out, re.M)
-      and all(brew_ro(b) for b in p["brew"][nb:])
-      and not any(c["tool"] == "createdb" or any("CREATE" in x for x in c["argv"]) for c in p["calls"][nc:])
-      and len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1, out[-900:])
-    rc, out = s3_run("check", h, s)
-    t("S3 native rerun: check shows no S3 drift", not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M), out[-600:])
-    # The key of a cloud provider set before the brain exists (the sign-in comes before the part memory): a config file
-    # with only that key is no brain; gbrain init creates the brain and keeps the key; the brain then embeds with it.
-    h, s = s3_home("native-keyfirst", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
-    set_key(h, "voyage")
-    rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
-    t("S3 key first: a gbrain config holding only a provider key is no brain: plan proposes gbrain init",
-      re.search(r"^  DIFF  S3 brain +create the brain: gbrain init", out, re.M), out[-600:])
-    rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
-    _gj = json.load(open(os.path.join(h, ".gbrain", "config.json")))
-    t("S3 key first: apply creates the brain once, keeps the key, migrates the brain to voyage:voyage-4; no Ollama",
-      len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1 and _gj.get("engine") == "postgres"
-      and _gj.get("voyage_api_key", "").startswith("sk-selftest-") and gcfg(h).get("embedding_model") == "voyage:voyage-4"
-      and not oll(s)["calls"] and not loads(OLLAMA_JOB, s) and "kkkkkkkk" not in out, out[-900:])
-
-    # E11 (gbrain-local) autopilot: installed by gbrain after the gate when missing, kept when present, plan/check write nothing
-    def la_path(h, label):
-        return os.path.join(h, "Library", "LaunchAgents", label + ".plist")
-
-    def autopilot_installs(h):
-        return [c for c in gb_calls(h) if c["argv"][:2] == ["autopilot", "--install"]]
-    h, s = s3_home("ap-missing")
-    for mode in ("plan", "check"):
-        rc, out = s3_run(mode, h, s)
-        t(f"E11 {mode}: autopilot proposed, nothing written, nothing loaded, gbrain autopilot not run",
-          re.search(r"^  DIFF  S3 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
-          and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and not loads(GBRAIN_AUTOPILOT, s) and not autopilot_installs(h)
-          and (mode == "plan" or rc == 1), out[-900:])
-    rc, out = s3_run("apply", h, s, {"GBRAIN_DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x",
-                                     "DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x"})
-    ai = autopilot_installs(h)
-    t("E11 apply: gbrain autopilot --install --target macos --no-inject --yes after the brain gate, without the caller's DB URL",
-      len(ai) == 1 and ai[0]["argv"] == ["autopilot", "--install", "--target", "macos", "--no-inject", "--yes"]
-      and not ai[0]["url_env"] and os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and len(loads(GBRAIN_AUTOPILOT, s)) == 1
-      and "  OK    S3 brain " in out and f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
-      and out.index("  OK    S3 brain ") < out.index(f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
-      str(ai) + out[-900:])
-    t("E11 apply: nothing of gbrain's install output (it may hold a URL) is printed",
-      "LEAKME" not in out and "CALLER-URL-SECRET" not in out, out[-600:])
-    rc, out = s3_run("apply", h, s)
-    t("E11 rerun: present and loaded -> skipped (no rewrite, no second load, no second gbrain autopilot --install)",
-      re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
-      and len(loads(GBRAIN_AUTOPILOT, s)) == 1 and len(autopilot_installs(h)) == 1, out[-900:])
-    h, s = s3_home("ap-present")
-    os.makedirs(os.path.join(h, "Library", "LaunchAgents"))
-    import plistlib
-    plistlib.dump({"Label": GBRAIN_AUTOPILOT, "ProgramArguments": ["/bin/true"]}, open(la_path(h, GBRAIN_AUTOPILOT), "wb"))
-    ap_before = open(la_path(h, GBRAIN_AUTOPILOT), "rb").read()
-    rc, out = s3_run("plan", h, s)
-    t("E11 present but not loaded: plan proposes only loading it",
-      re.search(rf"^  DIFF  S3 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
-      out[-900:])
-    rc, out = s3_run("apply", h, s)
-    t("E11 present: apply never rewrites the plist nor runs gbrain autopilot --install; the unloaded autopilot is loaded",
-      open(la_path(h, GBRAIN_AUTOPILOT), "rb").read() == ap_before and len(loads(GBRAIN_AUTOPILOT, s)) == 1
-      and not autopilot_installs(h)
-      and re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
-    h, s = s3_home("ap-norepo")
-    open(os.path.join(h, ".gbrain-fake-autopilot-norepo"), "w").write("")
-    rc, out = s3_run("apply", h, s)
-    t("E11 no brain repo: NEED gbrain_repo, no plist, the install goes on to S4",
-      re.search(r"^  NEED  gbrain_repo +gbrain autopilot --install found no brain repo", out, re.M)
-      and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and re.search(r"^  \w+ +S4 engine links", out, re.M), out[-900:])
-    t("E11: a brain that fails the gate (pglite, no engine) never gets gbrain autopilot --install",
-      not any(autopilot_installs(os.path.join(tmp, "home-engine-" + e)) for e in ("pglite", "missing")))
-
-    # an existing database without vector -> plan proposes it (SELECT only), apply creates it
-    h, s = s3_home("native-novector", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
-                                          "vector": False})
-    rc, out = s3_run("plan", h, s)
-    t("S3 native: vector missing -> plan proposes CREATE EXTENSION, runs only SELECTs, the gate waits",
-      re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
-      and not any("CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"])
-      and re.search(r"^  DIFF  S3 brain +gate \(vector, gbrain doctor\) once postgresql@18 is set up", out, re.M), out[-700:])
-    rc, out = s3_run("apply", h, s)
-    t("S3 native: vector missing -> apply creates it and the gate passes",
-      pgs(s)["vector"] and re.search(r"^  OK    S3 brain ", out, re.M), out[-700:])
-
-    # stopped service -> plan proposes the start, apply starts it once
-    h, s = s3_home("native-stopped", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": True,
-                                         "vector": True})
-    rc, out = s3_run("apply", h, s)
-    t("S3 native: a stopped service -> apply starts it with brew services (no install) and goes on",
-      [b["argv"][:2] for b in pgs(s)["brew"] if not brew_ro(b)] == [["services", "start"]]
-      and re.search(r"^  OK    S3 postgres ", out, re.M) and re.search(r"^== owner", out, re.M), out[-700:])
-    h, s = s3_home("native-nostart", pg={"installed": ["postgresql@18", "pgvector"], "running": False,
-                                         "never_starts": True})
-    rc, out = s3_run("apply", h, s)
-    t("S3 native: Postgres never answers -> bounded wait, FAIL with brew services info, no brain step, no serve",
-      rc != 0 and re.search(r"^  FAIL  S3 postgres .*does not answer on 127\.0\.0\.1:5432 within 2s", out, re.M)
-      and not re.search(r"^  \S+ +S3 brain", out, re.M) and no_serve(h, s), out[-600:])
-
-    # brew install fails / no Homebrew -> NEED postgres, nothing after
-    h, s = s3_home("native-brewfail", pg={"installed": [], "running": False, "pg_brew_fail": True}, brain=False)
-    rc, out = s3_run("apply", h, s)
-    t("S3 native: brew install fails -> NEED postgres with the reason, no start, no brain, no serve",
-      rc != 0 and re.search(r"^  NEED  postgres .*brew install postgresql@18 pgvector failed \(exit 1: Error: Download failed", out, re.M)
-      and not any(b["argv"][:1] == ["services"] and not brew_ro(b) for b in pgs(s)["brew"])
-      and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s), out[-600:])
-    h, s = s3_home("native-nobrew", pg={"installed": [], "running": False}, brain=False)
-    rc, out = s3_run("apply", h, s, {"ALTA_BOOTSTRAP_BREW": os.path.join(h, "no-brew")})
-    t("S3 native: no Homebrew -> NEED postgres naming it", rc != 0 and re.search(r"^  NEED  postgres .*Homebrew not found", out, re.M), out[-500:])
-
-    # rc18: the Postgres major follows pgvector's Homebrew build deps (0.8.7_1: @18, @19; @17 has no vector.control)
-    def brew_argv(s, verb):
-        return [b["argv"] for b in pgs(s)["brew"] if b["argv"][:len(verb)] == verb]
-    h, s = s3_home("pg-majors", pg={"installed": [], "running": False, "db": False, "vector": False,
-                                    "pgvector_deps": ["postgresql@20", "postgresql@19"]}, brain=False)
-    rc, out = s3_run("plan", h, s)
-    t("S3 pgvector majors: the lowest build dependency of `brew info --json=v2 pgvector` is the formula (@19 of @19/@20)",
-      re.search(r"^  DIFF  S3 postgres +brew install postgresql@19 pgvector$", out, re.M)
-      and brew_argv(s, ["info"]) == [["info", "--json=v2", "pgvector"]], out[-900:])
-    h, s = s3_home("pg-infofail", pg={"installed": [], "running": False, "db": False, "vector": False, "info_fail": True},
-                   brain=False)
-    rc, out = s3_run("plan", h, s)
-    t("S3 pgvector majors: brew info fails -> fallback postgresql@18",
-      re.search(r"^  DIFF  S3 postgres +brew install postgresql@18 pgvector$", out, re.M), out[-900:])
-    h, s = s3_home("pg17-only", pg={"installed": [], "running": False, "db": False, "vector": False,
-                                    "pgvector_deps": ["postgresql@17"]})
-    rc, out = s3_run("apply", h, s)
-    t("S3 pgvector majors: the fake models the extension per major (a pgvector built for @17 only makes @17 work)",
-      re.search(r"^  OK    S3 postgres +postgresql@17 \+ pgvector set up", out, re.M), out[-900:])
-
-    # the M4 Pro state after rc17: postgresql@17 running on 5432 (brew services), empty gbrain, no vector, no brain
-    m4 = {"installed": ["pgvector", "postgresql@17"], "running": True, "service": "postgresql@17", "db": True,
-          "vector": False, "tables": 0}
-    h, s = s3_home("pg17-empty", pg=dict(m4), brain=False)
-    rc, out = s3_run("plan", h, s)
-    t("S3 empty @17 left by rc17: plan proposes stopping it, then installing and starting @18, createdb, vector",
-      re.search(r"^  DIFF  S3 postgres +stop postgresql@17 \(brew services stop postgresql@17\): pgvector has no build for "
-                r"it and its database gbrain is empty; its data folder is kept", out, re.M)
-      and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18$", out, re.M)
-      and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 ", out, re.M)
-      and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
-      and all(brew_ro(b) for b in pgs(s)["brew"]) and pgs(s)["running"] and pgs(s)["service"] == "postgresql@17"
-      and not any("CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-1200:])
-    rc, out = s3_run("apply", h, s)
-    p = pgs(s)
-    order = [b["argv"] for b in p["brew"] if not brew_ro(b)]
-    t("S3 empty @17: apply stops @17, installs @18 only (pgvector kept), starts @18, then createdb and vector on @18",
-      order == [["services", "stop", "postgresql@17"], ["install", "--quiet", "postgresql@18"],
-                ["services", "start", "postgresql@18"]]
-      and p["service"] == "postgresql@18" and p["running"] and p["db"] and p["vector"]
-      and re.search(r"^  OK    S3 postgres +postgresql@17 stopped \(empty; data folder kept", out, re.M)
-      and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432", out, re.M)
-      and re.search(r"^  OK    S3 brain ", out, re.M), str(order) + out[-1200:])
-    rc, out = s3_run("check", h, s)
-    t("S3 empty @17: after apply, check shows no S3 drift (@17 stays installed and stopped)",
-      not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M) and "postgresql@17" in pgs(s)["installed"], out[-700:])
-    h, s = s3_home("pg17-nogbrain", pg=dict(m4, db=False), brain=False)
-    rc, out = s3_run("apply", h, s)
-    t("S3 @17 without a gbrain database is empty too: stopped, @18 set up",
-      pgs(s)["service"] == "postgresql@18"
-      and re.search(r"^  OK    S3 postgres +postgresql@17 stopped", out, re.M), out[-900:])
-
-    # an @17 that holds data is never stopped, changed or replaced
-    for name, extra, why in (("pg17-data", {"tables": 12}, r"its database gbrain holds 12 tables"),
-                             ("pg17-otherdb", {"other_dbs": ["myapp"]}, r"it holds the database myapp")):
-        h, s = s3_home(name, pg=dict(m4, **extra), brain=False)
-        for mode in ("plan", "apply"):
-            rc, out = s3_run(mode, h, s)
-            p = pgs(s)
-            t(f"S3 @17 with data ({name}) {mode}: FAIL naming it, no stop, no install, no start, no write, no brain",
-              rc != 0 and re.search(rf"^  FAIL  S3 postgres +Homebrew postgresql@17 runs on 127\.0\.0\.1:5432 and {why}: "
-                                    r"pgvector has no build for it \(it supports postgresql@18\), and alta-bootstrap never "
-                                    r"stops or changes a Postgres that holds data", out, re.M)
-              and all(brew_ro(b) for b in p["brew"]) and p["service"] == "postgresql@17" and p["running"]
-              and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in p["calls"])
-              and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)), out[-900:])
-
-    # 5432 held by an old major that brew services does not report (Postgres.app, a manual pg_ctl): FAIL, never vector
-    h, s = s3_home("pg17-hidden", pg=dict(m4, service_hidden=True, installed=["pgvector", "postgresql@17", "postgresql@18"]),
-                   brain=False)
-    rc, out = s3_run("apply", h, s)
-    t("S3 version guard: Postgres 17 answering on 5432 outside brew services -> FAIL, no createdb, no CREATE EXTENSION",
-      rc != 0 and re.search(r"^  FAIL  S3 postgres +the Postgres answering on 127\.0\.0\.1:5432 is version 17, not "
-                            r"Homebrew postgresql@18", out, re.M)
-      and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-900:])
-
-    # something on 0.0.0.0:5432 (or a LAN address) -> FAIL, no brain step, no serve
-    for name, addr in (("native-exposed", "*:5432"), ("native-lan", "192.168.1.20:5432")):
-        h, s = s3_home(name, pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True, "vector": True,
-                                 "listen": ["127.0.0.1:5432", addr]})
-        rc, out = s3_run("apply", h, s)
-        shown = "0.0.0.0" if addr.startswith("*") else addr.split(":")[0]
-        t(f"S3 native: a listener on {addr} -> FAIL (nothing may listen on 0.0.0.0), no serve",
-          rc != 0 and re.search(rf"^  FAIL  S3 postgres +something listens on {re.escape(shown)}:5432: nothing may listen on 0\.0\.0\.0",
-                                out, re.M) and no_serve(h, s) and not re.search(r"^== owner", out, re.M), out[-600:])
-
-    # doctor not green -> NEED gbrain_doctor
-    h, s = s3_home("native-doctor")
-    open(os.path.join(h, ".gbrain", "fake-doctor-rc"), "w").write("17")
-    rc, out = s3_run("apply", h, s)
-    t("S3 native: gbrain doctor --alert not green -> NEED gbrain_doctor (check names, no raw output), no serve",
-      rc != 0 and re.search(r"^  NEED  gbrain_doctor +gbrain doctor --alert exit 17 \(database\)", out, re.M) and no_serve(h, s),
-      out[-600:])
-
-    # gate: only postgres on 127.0.0.1:5432/gbrain passes; the Supabase stack's 54322, another host, another db fail
-    for name, url in (("pg54322", "postgresql://***@127.0.0.1:54322/postgres"),
-                      ("pgother", "postgresql://***@10.0.0.5:5432/gbrain"),
-                      ("pglocalhost", "postgresql://***@localhost:5432/gbrain"),
-                      ("pgotherdb", "postgresql://***@127.0.0.1:5432/postgres"), ("pgnourl", None)):
-        h, s = s3_home(name, url=url)
-        rc, out = s3_run("apply", h, s)
-        t(f"S3 gate: engine postgres at {url} -> NEED gbrain_postgres, shared serve neither installed nor loaded",
-          rc != 0 and re.search(r"^  NEED  gbrain_postgres .*not on the native Postgres 127\.0\.0\.1:5432/gbrain", out, re.M)
-          and not re.search(r"^== owner", out, re.M) and no_serve(h, s), out[-600:])
+    if section is None:
+        section_store()
+    _selftest_lap(clock, "6b'' plan on the first HOME")
     rc, out = bs("plan", "--slug", "x", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state}, drop=nodrop)
     t("S3 gate: engine postgres on 127.0.0.1:5432/gbrain passes",
       re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain ", out, re.M), out[-600:])
@@ -7456,181 +7866,7 @@ def selftest():
       and not [ln for ln in out.splitlines() if ln.startswith("  ") and re.search(r"docker|supabase|inngest", ln, re.I)],
       out[:400])
 
-    # add-on supabase (--with supabase): Docker installed by bootstrap, the stack in ~/alta_system/supabase, G8 prep,
-    # docker-autostart; the brain stays on the native Postgres
-    def nodocker_env(h):
-        return {"ALTA_BOOTSTRAP_DOCKER": os.path.join(h, "docker-cli"), "ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app")}
-    h, s = sb_home("nodocker", docker={"mode": "down", "up": True, "vector": True, "trigger": True})
-    rc, out = sb_run("plan", h, s, nodocker_env(h))
-    t("supabase docker missing: plan proposes brew install + start, installs and opens nothing, no NEED",
-      rc == 0 and re.search(r"^== add-on supabase", out, re.M)
-      and re.search(r"^  DIFF  supabase docker +install Docker Desktop \(brew install --cask docker-desktop", out, re.M)
-      and not re.search(r"^  NEED  docker", out, re.M) and not dk(s).get("brew") and not dk(s).get("opens")
-      and re.search(r"^  DIFF  supabase stack +start the stack", out, re.M)
-      and re.search(rf"^  DIFF  supabase autostart +install and load ~/Library/LaunchAgents/{DOCKER_AUTOSTART}\.plist once", out, re.M),
-      out[-900:])
-    rc, out = sb_run("check", h, s, nodocker_env(h))
-    t("supabase docker missing: check exits 1 and installs nothing", rc == 1 and not dk(s).get("brew"), out[-400:])
-    rc, out = sb_run("apply", h, s, nodocker_env(h))
-    d = dk(s)
-    t("supabase docker missing -> apply (no terminal) installs the cask (askpass dialog helper, deleted after, no auto-update), opens Docker, waits, goes on",
-      [x["argv"] for x in d.get("brew", [])] == [["install", "--cask", "docker-desktop"]]
-      and d["brew"][0]["askpass_exists"] and d["brew"][0]["no_update"] == "1"
-      and not os.path.exists(d["brew"][0]["askpass"])
-      and d.get("opens") == [["-a", os.path.join(h, "Docker.app")]]
-      and re.search(r"^  INFO  supabase docker +installing Docker Desktop .*admin password in the macOS popup", out, re.M)
-      and "--accept-license" not in json.dumps(d.get("brew")) + json.dumps(d.get("opens"))
-      and re.search(r"^  INFO  supabase docker +starting Docker Desktop: .*licence", out, re.M)
-      and re.search(r"^  OK    supabase docker +Docker Desktop running", out, re.M)
-      and re.search(r"^  OK    S3 gbrain serve", out, re.M) and not re.search(r"^  NEED  docker", out, re.M), out[-900:])
-    t("supabase: the add-on runs after the system phase, the brain stays on the native Postgres",
-      out.index("== add-on supabase") > out.index("S3 gbrain serve")
-      and re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain", out, re.M), out[-900:])
-    h, s = sb_home("dockerdown", docker={"mode": "down", "up": True, "vector": True, "trigger": True})
-    os.makedirs(os.path.join(h, "Docker.app"))
-    rc, out = sb_run("apply", h, s, {"ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app")})
-    t("supabase docker stopped -> apply opens Docker (no brew), waits, the stack check runs",
-      not dk(s).get("brew") and dk(s).get("opens") == [["-a", os.path.join(h, "Docker.app")]]
-      and re.search(r"^  OK    supabase stack ", out, re.M), out[-700:])
-    h, s = sb_home("brewfail", docker={"mode": "down", "brew_fail": True})
-    rc, out = sb_run("apply", h, s, nodocker_env(h))
-    t("supabase docker: brew install fails -> NEED docker with the exact reason, no open, nothing after",
-      rc != 0 and re.search(r"^  NEED  docker .*brew install --cask docker-desktop failed \(exit 1: Error: Download failed", out, re.M)
-      and not dk(s).get("opens") and not re.search(r"^  (OK|DIFF)  +supabase (stack|autostart)", out, re.M)
-      and not re.search(r"^== owner", out, re.M), out[-700:])
-    h, s = sb_home("nobrew", docker={"mode": "down"})
-    rc, out = sb_run("apply", h, s, dict(nodocker_env(h), ALTA_BOOTSTRAP_BREW=os.path.join(h, "no-brew")))
-    t("supabase: no Homebrew -> the native S3 stops first (NEED postgres naming it), the add-on is never reached",
-      rc != 0 and re.search(r"^  NEED  postgres .*Homebrew not found", out, re.M) and "== add-on supabase" not in out
-      and not dk(s).get("opens"), out[-500:])
-    h, s = sb_home("nostart", docker={"mode": "down", "up": True, "never_starts": True})
-    os.makedirs(os.path.join(h, "Docker.app"))
-    rc, out = sb_run("apply", h, s, {"ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(h, "Docker.app"), "ALTA_BOOTSTRAP_DOCKER_WAIT": "1"})
-    t("supabase docker: daemon never answers -> bounded wait, NEED docker with the reason, no autostart",
-      rc != 0 and re.search(r"^  NEED  docker .*did not answer within 1s after open: click Docker's licence/helper window, then re-run", out, re.M)
-      and len(dk(s).get("opens", [])) == 1
-      and not os.path.exists(os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")), out[-600:])
-    h, s = sb_home("dockerup", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
-    rc, out = sb_run("apply", h, s)
-    t("supabase docker already running -> rerun skips it: no brew, no open",
-      re.search(r"^  OK    supabase docker +Docker Desktop running", out, re.M) and not re.search(r"^  DIFF  supabase docker", out, re.M)
-      and not dk(s).get("brew") and not dk(s).get("opens"), out[-500:])
-    h, s = sb_home("lowmem", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True, "mem": 2 * 2**30})
-    rc, out = sb_run("plan", h, s)
-    t("supabase docker: a VM under ~4 GiB -> WARN with the Settings path (no preseed)",
-      re.search(r"^  WARN  supabase docker +the Docker VM has 2\.0 GiB.*Resources > Memory", out, re.M), out[-500:])
-
-    # fresh Mac with the add-on: Docker running, no stack
-    fresh_dk = {"mode": "healthy", "up": False, "vector": False, "trigger": False}
-    h, s = sb_home("fresh", docker=fresh_dk, stack=False)
-    sd = os.path.join(h, "alta_system", "supabase")
-    la_auto = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
-    rc, out = sb_run("plan", h, s)
-    t("supabase fresh: plan proposes stack install (pinned ref), start, G8 prep and docker-autostart",
-      rc == 0 and re.search(rf"^  DIFF  supabase stack +install .*{re.escape(SUPABASE_REF)}.*~/alta_system/supabase", out, re.M)
-      and re.search(r"^  DIFF  supabase stack +start it", out, re.M) and re.search(r"^  DIFF  supabase prep", out, re.M)
-      and re.search(rf"^  DIFF  supabase autostart +install ~/Library/LaunchAgents/{DOCKER_AUTOSTART}\.plist", out, re.M), out[-900:])
-    t("supabase fresh: plan writes nothing (no stack folder, no compose up, no SQL, no plist)",
-      not os.path.exists(sd) and not any(c[:2] in (["compose", "up"], ["compose", "pull"]) for c in dk(s)["calls"])
-      and not dk(s)["exec"] and not os.path.exists(la_auto), str(dk(s)["calls"])[:400])
-    rc, out = sb_run("check", h, s)
-    t("supabase fresh: check exits 1 (drift) and writes nothing", rc == 1 and not os.path.exists(sd), out[-400:])
-    rc, out = sb_run("apply", h, s)
-    envp = os.path.join(sd, ".env")
-    t("supabase fresh: apply installs the stack (docker/ only, version stamp, override) and gets past the add-on",
-      os.path.isfile(os.path.join(sd, "docker-compose.yml")) and not os.path.exists(os.path.join(sd, "README.md"))
-      and f"ref={SUPABASE_REF}" in open(os.path.join(sd, ".supabase-version")).read()
-      and open(os.path.join(sd, "docker-compose.override.yml")).read() == SUPABASE_OVERRIDE
-      and re.search(r"^== owner", out, re.M), out[-900:])
-    t("supabase override: no Supabase port on host 5432 (the native Postgres keeps it), supavisor on 54329",
-      '"127.0.0.1:5432:' not in SUPABASE_OVERRIDE and "${POSTGRES_PORT}" not in SUPABASE_OVERRIDE
-      and '"127.0.0.1:54329:5432"' in SUPABASE_OVERRIDE, SUPABASE_OVERRIDE)
-    t("supabase fresh: .env mode 600 (and the key scripts' .env.old), COMPOSE_FILE loads the override, keys generated",
-      os.stat(envp).st_mode & 0o777 == 0o600 and os.stat(envp + ".old").st_mode & 0o777 == 0o600
-      and f"COMPOSE_FILE={SUPABASE_COMPOSE_FILE}\n" in open(envp).read() and SUPABASE_EXAMPLE_PW not in open(envp).read(), "")
-    t("supabase fresh: compose up --wait, then every container healthy and nothing on 0.0.0.0",
-      ["compose", "up", "-d", "--wait"] in dk(s)["calls"]
-      and re.search(r"^  OK    supabase stack +\d+ containers healthy, supabase-db on 127\.0\.0\.1:54322, nothing on 0\.0\.0\.0", out, re.M), out[-900:])
-    ex = dk(s)["exec"]
-    t("supabase fresh: G8 prep: vector + function as supabase_admin, event trigger as postgres",
-      any(e["user"] == "supabase_admin" and "CREATE EXTENSION IF NOT EXISTS vector" in e["sql"] for e in ex)
-      and any(e["user"] == "postgres" and "CREATE EVENT TRIGGER" in e["sql"] for e in ex)
-      and not any(e["user"] != "postgres" and "CREATE EVENT TRIGGER" in e["sql"] for e in ex)
-      and re.search(r"^  OK    supabase prep .*created", out, re.M), str([e["user"] for e in ex]))
-    t("supabase fresh: the DB password reaches psql only as PGPASSWORD in docker's environment, never in argv",
-      ex and all(e["pgpassword"] == FAKE_PG_PW and FAKE_PG_PW not in json.dumps(e["argv"]) and "PGPASSWORD" in e["argv"] for e in ex), "")
-    t("supabase fresh: docker-autostart rendered from the template, installed and loaded",
-      os.path.exists(la_auto) and "<string>/usr/bin/open</string>" in open(la_auto).read()
-      and DOCKER_AUTOSTART in launchd(s)["loaded"]
-      and re.search(rf"^  OK    supabase autostart +{DOCKER_AUTOSTART} installed and loaded", out, re.M), out[-600:])
-    t("supabase fresh: the brain is not touched by the add-on (no gbrain init, brain on the native Postgres)",
-      not any(c["argv"][:1] == ["init"] for c in gb_calls(h))
-      and re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5432/gbrain", out, re.M), out[-600:])
-    calls_before, exec_before = len(dk(s)["calls"]), len(dk(s)["exec"])
-    nloads = len([c for c in launchd(s)["calls"] if c[0] == "bootstrap"])
-    rc, out = sb_run("apply", h, s)
-    after = dk(s)
-    t("supabase rerun: existing healthy stack detected, skipped (no pull, no up, no prep SQL, autostart kept)",
-      all(re.search(rf"^  OK    {w}", out, re.M) for w in ("supabase docker", "supabase stack ", "supabase prep", "supabase autostart"))
-      and not re.search(r"^  DIFF  supabase", out, re.M)
-      and not any(c[:2] in (["compose", "up"], ["compose", "pull"]) for c in after["calls"][calls_before:])
-      and all(e["sql"].lstrip().startswith("SELECT") for e in after["exec"][exec_before:])
-      and len([c for c in launchd(s)["calls"] if c[0] == "bootstrap"]) == nloads, out[-900:])
-    rc, out = sb_run("check", h, s)
-    t("supabase rerun: check shows no drift", not re.search(r"^  (DIFF|FAIL)  (S3|supabase)", out, re.M), out[-600:])
-
-    # an existing docker-autostart plist that differs is never replaced
-    h, s = sb_home("autostart-own", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
-    os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
-    own = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
-    mine = ('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>'
-            + DOCKER_AUTOSTART + '</string><key>ProgramArguments</key><array><string>/usr/bin/open</string>'
-            '<string>-a</string><string>Docker</string></array></dict></plist>\n')
-    open(own, "w").write(mine)
-    rc, out = sb_run("apply", h, s)
-    t("supabase autostart: an existing plist that differs -> WARN, kept as it is (never replaced), loaded",
-      open(own).read() == mine
-      and re.search(r"^  WARN  supabase autostart +.*differs from the rendered template: kept as it is", out, re.M), out[-600:])
-
-    # unhealthy container
-    h, s = sb_home("unhealthy", docker={"mode": "unhealthy", "up": True, "vector": True, "trigger": True})
-    rc, out = sb_run("plan", h, s)
-    t("supabase unhealthy: plan reports the unhealthy container, read-only",
-      re.search(r"^  DIFF  supabase stack +not healthy: supabase-db running/unhealthy", out, re.M)
-      and not any(c[:2] == ["compose", "up"] for c in dk(s)["calls"]), out[-600:])
-    rc, out = sb_run("apply", h, s)
-    t("supabase unhealthy: apply tries up --wait once, FAILs, no prep, no autostart, no owner phase",
-      rc != 0 and re.search(r"^  FAIL  supabase stack +docker compose up -d --wait failed", out, re.M)
-      and not re.search(r"^  \S+ +supabase (prep|autostart)", out, re.M) and not re.search(r"^== owner", out, re.M), out[-600:])
-
-    # ports on 0.0.0.0 (override ignored) -> FAIL, and the secrets of `compose config` never shown
-    h, s = sb_home("exposed", docker={"mode": "exposed", "up": True, "vector": True, "trigger": True})
-    rc, out = sb_run("apply", h, s)
-    t("supabase exposed: a port on 0.0.0.0 -> FAIL (G6), no owner phase",
-      rc != 0 and re.search(r"^  FAIL  supabase stack +compose config: .*publishes \S+ on 0\.0\.0\.0", out, re.M)
-      and not re.search(r"^== owner", out, re.M), out[-600:])
-
-    # existing stack without the G8 objects -> prep creates them
-    h, s = sb_home("noprep", docker={"mode": "healthy", "up": True, "vector": False, "trigger": False})
-    rc, out = sb_run("plan", h, s)
-    t("supabase prep: plan proposes the G8 prep, runs only the read-only SELECT",
-      re.search(r"^  DIFF  supabase prep", out, re.M) and all(e["sql"].lstrip().startswith("SELECT") for e in dk(s)["exec"]), out[-600:])
-    rc, out = sb_run("apply", h, s)
-    t("supabase prep: apply creates vector + event trigger on an existing stack",
-      re.search(r"^  OK    supabase prep .*created", out, re.M) and dk(s)["vector"] and dk(s)["trigger"], out[-600:])
-
-    # a non-empty ~/alta_system/supabase that is not a stack -> FAIL, never overwritten
-    h, s = sb_home("junk", docker={"mode": "healthy", "up": False}, stack=False)
-    os.makedirs(os.path.join(h, "alta_system", "supabase"))
-    open(os.path.join(h, "alta_system", "supabase", "notes.txt"), "w").write("mine\n")
-    rc, out = sb_run("apply", h, s)
-    t("supabase: a non-empty folder without docker-compose.yml -> FAIL, left as it is",
-      rc != 0 and re.search(r"^  FAIL  supabase stack .*never overwritten", out, re.M)
-      and os.listdir(os.path.join(h, "alta_system", "supabase")) == ["notes.txt"], out[-500:])
-    leaks = [m for m in leak_marks for o in s3_outs if m in o]
-    t("S3 and add-on: no secret in any output (DB password raw or URL-encoded, key-script output, compose config)",
-      not leaks, str(leaks[:3]))
-
+    _selftest_lap(clock, '6c')
     # 6c. fresh Mac: no git identity, no decision cache (the Engine ships none), owner group already created
     home4, gitbase4, state4 = os.path.join(tmp, "home4"), os.path.join(tmp, "git4"), os.path.join(tmp, "state4.json")
     nobin = os.path.join(tmp, "shims-fresh")   # PATH without the fake decision-cache.py
@@ -7666,6 +7902,7 @@ def selftest():
       and out.count("(system.toml default_model; no decision cache entry)") == len(CORE_AGENTS), out[-900:])
     rc, out = bs("check", extra=fresh_env, drop=fresh_drop)
     t("fresh Mac: check exits 0 after the one apply (re-run is a no-op)", rc == 0, out[-600:])
+    _selftest_lap(clock, '6d')
     # 6d. reserved slug: refused without confirmation, accepted for the company install (env), kind recorded
     rc, out = bs("plan", "--slug", "alta", "--group", "alta-system-os", "--non-interactive", extra=fresh_env | {"HOME": home2},
                  drop=fresh_drop)
@@ -7677,6 +7914,7 @@ def selftest():
     t("reserved slug accepted with ALTA_BOOTSTRAP_COMPANY=1", re.search(r"^  OK    O1 owner +slug alta, group alta-system-os", out, re.M),
       out[-600:])
 
+    _selftest_lap(clock, '6e')
     # 6e. chat onboarding (OpenClaw.app agent): no terminal, stdin closed, --answers, --json, --channel none
     home6, gitbase6, state6 = os.path.join(tmp, "home6"), os.path.join(tmp, "git6"), os.path.join(tmp, "state6.json")
     for d in (os.path.join(home6, ".local", "bin"), gitbase6):
@@ -7740,6 +7978,7 @@ def selftest():
     t("answers file with a secret-looking key refused (exit 64, value never echoed)",
       rc == 64 and j and j["status"] == "fail" and "secret-looking" in se and '"x"' not in so + se, (so + se)[-300:])
 
+    _selftest_lap(clock, '6b tty')
     # 6b. ask() on a real terminal: a child in its own session whose controlling tty is a pty; stdin is /dev/null,
     # so an answer can only come through /dev/tty. open('/dev/tty', 'r+') raised UnsupportedOperation there.
     def pty_ask(answer):
@@ -7782,6 +8021,7 @@ def selftest():
     so, seen, se = pty_ask("")
     t("ask() on a real tty returns the default on an empty answer", so == "'dflt'", f"stdout={so!r} {se[-300:]}")
 
+    _selftest_lap(clock, '6f')
     # 6f. clean Mac, Engine checkout (marker .alta-engine): S4 links every shared Engine command (card 77e2463c)
     eng = os.path.join(tmp, "engine")
     for d in ("lib", "scripts", "agents", "launchagents", "templates", "views"):
@@ -7843,102 +8083,10 @@ def selftest():
       and re.search(r"^  OK    S5 galaxy +system map written and " + re.escape(GALAXY_JOB) + " loaded", out_s5_7, re.M),
       out_s5_7[-1400:])
 
-    # 6g. S5 galaxy (card 6c896b76): fresh install, rerun skip, plan/check change nothing, build failure
-    s5_drop = ("ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN")
+    if section is None:
+        section_galaxy()
 
-    def s5_home(name, link=True, fail=False):
-        h, s, g = (os.path.join(tmp, "home-s5-" + name), os.path.join(tmp, "state-s5-" + name + ".json"),
-                   os.path.join(tmp, "git-s5-" + name))
-        os.makedirs(os.path.join(h, ".local", "bin"))
-        os.makedirs(g)
-        fake_gbrain(h)
-        shutil.copy(os.path.join(home, ".gitconfig"), os.path.join(h, ".gitconfig"))
-        json.dump({"groups": {"s5-os": {"id": 55, "visibility": "private"}}, "projects": {}, "git_base": g,
-                   "config": {"agents": {"entries": {"main": {"name": "main"}}}, "channels": {"telegram": {"groups": {}}}},
-                   "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(s, "w"))
-        if link:
-            p = os.path.join(h, ".local", "bin", "alta-map")
-            open(p, "w").write(SHIM_ALTA_MAP)
-            os.chmod(p, 0o755)
-        if fail:
-            open(os.path.join(h, ".amap-fail"), "w").write("")
-        return h, s, g
-
-    def s5_run(mode, h, s, g):
-        return bs(mode, "--slug", "s5", "--yes", "--non-interactive", "--channel", "none", notty=True,
-                  extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s, "ALTA_BOOTSTRAP_GIT_BASE": "file://" + g}, drop=s5_drop)
-
-    def s5_state(h, s):
-        calls = os.path.join(h, ".amap-calls")
-        return {"plist": os.path.join(h, "Library", "LaunchAgents", GALAXY_JOB + ".plist"),
-                "index": os.path.join(h, ".local", "share", "galaxy", "system-map.json"),
-                "logdir": os.path.join(h, "Library", "Logs", "alta-galaxy"),
-                "builds": open(calls).read().split("\n")[:-1] if os.path.exists(calls) else [],
-                "loaded": GALAXY_JOB in launchd(s)["loaded"],
-                "boots": [c for c in launchd(s)["calls"] if c[0] == "bootstrap" and c[-1].endswith(GALAXY_JOB + ".plist")]}
-
-    def s5_untouched(x):
-        return (not os.path.exists(x["plist"]) and not os.path.exists(x["index"]) and not os.path.exists(x["logdir"])
-                and not x["builds"] and not x["loaded"] and not x["boots"])
-    h, s, g = s5_home("fresh")
-    rc, out = s5_run("plan", h, s, g)
-    x = s5_state(h, s)
-    t("S5 plan on a fresh Mac: one DIFF (build, install, load), nothing built, written or loaded",
-      rc == 0 and re.search(r"^  DIFF  S5 galaxy +collect .*system-map\.json.*; install .*" + re.escape(GALAXY_JOB) + r"\.plist.*; load ",
-                            out, re.M) and s5_untouched(x), out[-900:])
-    rc, out = s5_run("check", h, s, g)
-    t("S5 check on a fresh Mac: drift (exit 1), nothing built, written or loaded",
-      rc == 1 and re.search(r"^  DIFF  S5 galaxy", out, re.M) and s5_untouched(s5_state(h, s)), out[-600:])
-    rc, out = s5_run("apply", h, s, g)
-    x = s5_state(h, s)
-    pl = open(x["plist"]).read() if os.path.exists(x["plist"]) else ""
-    t("S5 fresh install: alta-map build run once, index.html there, log dir created, plist rendered with the owner home, job loaded",
-      rc == 0 and x["builds"] == ["collect"] and os.path.exists(x["index"]) and os.path.isdir(x["logdir"])
-      and f"{h}/.local/bin/alta-map collect" in pl and f"<string>{h}/Library/Logs/alta-galaxy/refresh.log</string>" in pl
-      and "{{" not in pl and (template_home() in (None, h) or template_home() + "/" not in pl.replace(h, ""))
-      and x["loaded"] and len(x["boots"]) == 1
-      and re.search(r"^  OK    S5 galaxy +system map written and " + re.escape(GALAXY_JOB) + " loaded", out, re.M), out[-1200:] + pl)
-    ppl = os.path.join(h, "Library", "LaunchAgents", PULSE_JOB + ".plist")
-    ptxt = open(ppl).read() if os.path.exists(ppl) else ""
-    t("S5 fresh install: the hourly pulse plist rendered with the owner home, lifecycle dir created, job loaded",
-      f"<string>{h}/.local/bin/pulse.py</string>" in ptxt and "{{" not in ptxt
-      and os.path.isdir(os.path.join(h, ".local", "share", "lifecycle")) and PULSE_JOB in launchd(s)["loaded"]
-      and re.search(r"^  OK    S5 pulse +" + re.escape(PULSE_JOB) + " installed and loaded", out, re.M), out[-1200:] + ptxt)
-    gpl = os.path.join(h, "Library", "LaunchAgents", GUARD_JOB + ".plist")
-    gtxt = open(gpl).read() if os.path.exists(gpl) else ""
-    t("S5 fresh install: the guard job (alta-guard every 5 min) rendered with the owner home and loaded (fake launchctl only)",
-      f"<string>{h}/.local/bin/alta-guard</string>" in gtxt and "<integer>300</integer>" in gtxt and "{{" not in gtxt
-      and GUARD_JOB in launchd(s)["loaded"]
-      and re.search(r"^  OK    S5 guard +" + re.escape(GUARD_JOB) + " installed and loaded", out, re.M), out[-1200:] + gtxt)
-    mt = os.path.getmtime(x["plist"]) if os.path.exists(x["plist"]) else None
-    rc, out = s5_run("apply", h, s, g)
-    x = s5_state(h, s)
-    t("S5 rerun: the loaded pulse is skipped", re.search(r"^  OK    S5 pulse +" + re.escape(PULSE_JOB) + " already loaded", out, re.M), out[-800:])
-    t("S5 rerun: the loaded guard job is skipped", re.search(r"^  OK    S5 guard +" + re.escape(GUARD_JOB) + " already loaded", out, re.M), out[-800:])
-    t("S5 rerun: a loaded job is skipped (no second build, no second bootstrap, plist untouched)",
-      rc == 0 and x["builds"] == ["collect"] and len(x["boots"]) == 1 and mt == os.path.getmtime(x["plist"])
-      and re.search(r"^  OK    S5 galaxy +" + re.escape(GALAXY_JOB) + " already loaded .*skipped", out, re.M), out[-800:])
-    rc, out = s5_run("check", h, s, g)
-    t("S5 check after the install: green (exit 0), still one build",
-      rc == 0 and s5_state(h, s)["builds"] == ["collect"] and re.search(r"^  OK    S5 galaxy", out, re.M), out[-600:])
-    h, s, g = s5_home("buildfail", fail=True)
-    rc, out = s5_run("apply", h, s, g)
-    x = s5_state(h, s)
-    t("S5 build failure: FAIL with the one-line reason, exit 1, no plist installed, job not loaded",
-      rc == 1 and re.search(r"^  FAIL  S5 galaxy +alta-map collect failed \(exit 2: alta-map: no OS repo found\); the job is not loaded$",
-                            out, re.M) and not os.path.exists(x["plist"]) and not x["loaded"] and not x["boots"], out[-800:])
-    h, s, g = s5_home("nolink", link=False)
-    rc, out = s5_run("apply", h, s, g)
-    if os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER)):   # the staged Engine: S4 links the real alta-map
-        x = s5_state(h, s)
-        t("S5 in an Engine checkout without a prior link: S4 links alta-map, S5 builds with the real tool and loads the job",
-          rc == 0 and os.path.exists(x["index"]) and x["loaded"] and os.path.islink(os.path.join(h, ".local", "bin", "alta-map")),
-          out[-800:])
-    else:
-        t("S5 in an OS repo checkout without the alta-map link: WARN (alta-relink's job), apply still completes, nothing loaded",
-          rc == 0 and re.search(r"^  WARN  S5 galaxy +~/\.local/bin/alta-map missing: .*alta-relink", out, re.M)
-          and s5_untouched(s5_state(h, s)), out[-800:])
-
+    _selftest_lap(clock, '6g M1')
     # 6g. M1 main workspace: managed blocks in the main AGENTS.md (card 0db1d253). Three full runs (plan, apply,
     # re-run) prove the placement and the write path; the other cases call the step in-process in plan mode (no write).
     import alta_blocks
@@ -8022,94 +8170,12 @@ def selftest():
     t("M1 no AGENTS.md yet: WARN, never created by bootstrap", ok and after is None
       and any(l.startswith("WARN M1 main workspace") and "absent" in l for l in ls), str(ls))
 
-    # 7. the token never leaves memory: not in any output, file, argv or stub log
-    leaks = [p for p in glob.glob(os.path.join(tmp, "**", "*"), recursive=True)
-             if os.path.isfile(p) and TG_TEST_TOKEN.encode() in open(p, "rb").read()
-             and os.path.basename(p) != "keychain.json"]   # the login keychain stand-in: where the token is meant to be
-    t("token absent from every output", outputs and not any(TG_TEST_TOKEN in o or "AAselftest" in o for o in outputs))
-    t("token absent from every file written (config, state, argv log, archive)", not leaks, str(leaks))
-    t("token absent from openclaw argv", TG_TEST_TOKEN not in json.dumps(st().get("oc_calls")))
-    seen = st().get("token_env", []) + json.load(open(state2)).get("token_env", [])
-    seen += [l.strip() for f in (state + ".token_env", state2 + ".token_env") if os.path.exists(f) for l in open(f)]
-    t("TELEGRAM_BOT_TOKEN never in a child's environment (fake openclaw, glab, decision-cache)",
-      not seen and any(c[:2] == ["config", "set"] for c in st().get("oc_calls", [])), str(seen[:5]))
-    t("Bot API only reached with the right token", tg["bad_token"] == 0, str(tg["bad_token"]))
-    srv.shutdown()
+    section_end()
 
-    # 8. isolation
-    t("live Gateway config untouched", live_before == (os.path.getmtime(live_cfg) if os.path.exists(live_cfg) else None))
-    t("live LaunchAgents untouched (gbrain serve, gbrain autopilot)",
-      live_la_before == [os.path.getmtime(x) if os.path.exists(x) else None for x in live_las])
-    t("live galaxy LaunchAgent untouched", live_gx_before == (os.path.getmtime(live_gx) if os.path.exists(live_gx) else None))
-    t("nothing written outside the temp dir", all(p.startswith(tmp) for p in [home, gitbase]))
-    decoy = os.path.join(tmp, "decoy")
-    subprocess.run(["git", "init", "-q", "-b", "main", decoy], env=env, capture_output=True)
-    subprocess.run(["git", "-C", decoy, "commit", "-q", "--allow-empty", "-m", "base"], env=env, capture_output=True)
-    before = subprocess.run(["git", "-C", decoy, "for-each-ref"], env=env, capture_output=True, text=True).stdout
-    e2 = dict(env, GIT_DIR=os.path.join(decoy, ".git"), GIT_WORK_TREE=decoy, GIT_INDEX_FILE=os.path.join(decoy, ".git", "index"))
-    subprocess.run([sys.executable, me, "plan", "--non-interactive"], env=e2, capture_output=True, timeout=300)
-    after = subprocess.run(["git", "-C", decoy, "for-each-ref"], env=env, capture_output=True, text=True).stdout
-    t("plan isolated from inherited GIT_* variables", before and before == after)
-
-    # 9. full fresh-HOME apply --with sunrise (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
-    # gate runner proves the card-level bootstrap. The real workflows checkout of the Engine seed pin is reached only
-    # through a --shared clone inside tmp, detached at the pin: no write to it, its HEAD may move on without breaking this.
-    full_test = os.path.join(ENGINE, "tests", "test_bootstrap_full_workflow.py")
-    wf_tmp, full_proof = MODULES_ROOT, os.path.join(tmp, "full-proof")
-    genv = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    genv["GIT_CEILING_DIRECTORIES"] = tmp
-    ok_wf = alta_owner.has_modules(wf_tmp)
-    t("full bootstrap: in-repo modules/ present", os.path.isfile(full_test) and ok_wf, short(wf_tmp))
-    if ok_wf and os.path.isfile(full_test):
-        try:
-            fr = subprocess.run([sys.executable, full_test, ENGINE, wf_tmp, full_proof], env=genv, cwd=tmp,
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900)
-            fout, frc = fr.stdout + fr.stderr, fr.returncode
-        except subprocess.TimeoutExpired as e:
-            fout, frc = f"timeout: {e}", -1
-        t("full bootstrap: fresh-HOME apply of every part --with sunrise rc=0, selection + link + agents/modules verified",
-          frc == 0 and "FULL_BOOTSTRAP_RC=0" in fout
-          and "PASS full fresh-HOME apply of every part --with sunrise" in fout, fout[-1500:])
-        t("full bootstrap: live LaunchAgents unchanged, services/API simulated",
-          frc == 0 and "PASS live LaunchAgents unchanged" in fout, fout[-300:])
-        summ = [l for l in fout.splitlines() if l.startswith("== summary")]
-        if summ:
-            print("  full bootstrap " + summ[-1])
-
-    # 10. the machine-library steps of the parts (lib/alta_machine.py and lib/alta_platform.py) against fakes:
-    # tests/test_bootstrap_machine.py, each case in its own temp HOME with no controlling terminal (macOS only).
-    mach_test = os.path.join(ENGINE, "tests", "test_bootstrap_machine.py")
-    t("machine phase: tests/test_bootstrap_machine.py present", os.path.isfile(mach_test), short(mach_test))
-    if os.path.isfile(mach_test):
-        menv = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ALTA_", "TELEGRAM_"))}
-        try:
-            mr = subprocess.run([sys.executable, mach_test, ENGINE], env=menv, cwd=tmp, capture_output=True, text=True,
-                                stdin=subprocess.DEVNULL, timeout=900, start_new_session=True)
-            mout, mrc = mr.stdout + mr.stderr, mr.returncode
-        except subprocess.TimeoutExpired as e:
-            mout, mrc = f"timeout: {e}", -1
-        t("machine steps: H1-H6, R1-R11, R13, G1, Y1, Y2 of the parts against fakes",
-          mrc == 0 and "MACHINE_TESTS_RC=0" in mout,
-          "\n".join(l for l in mout.splitlines() if not l.startswith("PASS"))[-2500:])
-        summ = [l for l in mout.splitlines() if l.startswith("machine: ")]
-        if summ:
-            print("  " + summ[-1])
-    # 11. the Linux implementation of lib/alta_platform.py (ALTA_PLATFORM_OS=linux) against fakes: tests/test_platform_linux.py
-    lin_test = os.path.join(ENGINE, "tests", "test_platform_linux.py")
-    if os.path.isfile(lin_test):
-        lenv = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ALTA_", "TELEGRAM_"))}
-        try:
-            lr = subprocess.run([sys.executable, lin_test], env=lenv, cwd=tmp if os.path.isdir(tmp) else None,
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300, start_new_session=True)
-            lout, lrc = lr.stdout + lr.stderr, lr.returncode
-        except subprocess.TimeoutExpired as e:
-            lout, lrc = f"timeout: {e}", -1
-        t("platform: the Linux implementation (systemd --user units, apt/dnf, secret-tool) against fakes",
-          lrc == 0 and "platform linux:" in lout and ", 0 failed" in lout,
-          "\n".join(l for l in lout.splitlines() if not l.startswith("PASS"))[-1500:])
-    shutil.rmtree(tmp, ignore_errors=True)
-    print(f"{'OK' if not failed else 'FAIL'} alta-bootstrap selftest: {passed[0]} passed, {len(failed)} failed")
-    return 0 if not failed else 1
+    if section is None:
+        _selftest_lap(clock, "9 full bootstrap")
+        _selftest_full_workflow(tmp, t)
+    return _selftest_done(tmp, section, clock, passed, failed)
 
 
 if __name__ == "__main__":

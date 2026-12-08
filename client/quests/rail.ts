@@ -97,6 +97,9 @@ function gameClient(): AltaClient {
     // A chart's answer (RFC 0003 §7): the server writes the release, then the game reads the machine again.
     async chartConsent(id) { const r = await base.chartConsent(id); await poll(true, true); return r; },
     async chartAnswer(a) { const r = await base.chartAnswer(a); await poll(true, true); return r; },
+    // A provider changed after Ready: the plan reads only; the agreement writes the new revision, then the same read.
+    chartChangePlan: a => base.chartChangePlan(a),
+    async chartChange(a) { const r = await base.chartChange(a); await poll(true, true); return r; },
     async undo(id) { return seenRun(id, await base.undo(id)); },
     /** The engine decides: the server reads the machine again, the quest is evaluated, the step is done or not. */
     async prove(t: Target) {

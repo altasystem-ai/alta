@@ -26,6 +26,9 @@ export interface Scenario {
   input?: boolean[];
   /** The answer to a chart's consent or answer (POST /api/charts/consent, /api/charts/answer); default: written. */
   chart?: Reply;
+  /** The plan of a provider change after Ready (POST /api/charts/change/plan), and the agreement (POST /api/charts/change). */
+  changePlan?: Reply;
+  change?: Reply;
 }
 
 const L = (en: string, fr: string) => ({ en, fr });
@@ -214,6 +217,8 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
     if (path === "/api/runs/direct") return asReply(viewOf(`direct-${++runSeq}`));
     if (path === "/api/runs") return { status: 200, json: { executors: [] } };
     if (path === "/api/charts/consent" || path === "/api/charts/answer") return sc.chart ?? { status: 200, json: { ok: true, chart: body?.id, revision: 1, written: true } };
+    if (path === "/api/charts/change/plan") return sc.changePlan ?? { status: 200, json: { chart: body?.id, need: body?.need, provider: body?.provider, from: { revision: 1 }, to: { revision: 2, bindings: { [body?.need]: body?.provider } }, plan: { line: L("It changes", "Il change"), steps: [], widens: [], services: [] } } };
+    if (path === "/api/charts/change") return sc.change ?? { status: 200, json: { ok: true, chart: body?.id, revision: 2, written: true, from: body?.revision } };
     return { status: 200, json: {} };
   };
   // A cancelled run reads as cancelled from then on.

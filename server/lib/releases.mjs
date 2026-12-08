@@ -12,7 +12,8 @@
 //              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback.
 //   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
 //              §14, ReleaseRecord in core/charts/catalog.ts); rewritten only by an answer given before the release is
-//              Ready ("change", RFC 0003 §7), never after; moved to the archive with the release
+//              Ready ("change", RFC 0003 §7), never after: a provider changed after Ready is a new revision (reason
+//              `change`, changePlan then change); moved to the archive with the release
 //   consent    the generated quest's `consent` step writes revision 1 (reason install) before any part runs: the values
 //              `from` fills, the bindings answered with no question; each value step and need step then writes its
 //              answer into it (a need of a `system` chart also into the owner profile, the engine's answers file)
@@ -333,8 +334,8 @@ function record(id, before, fields) {
     ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `alta-charts/${id}/releases`);   // a record is never overwritten
-  writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values, date: now, reason: rec.reason,
-    ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
+  writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
+    ...(rec.bindings ? { bindings: rec.bindings } : {}), date: now, reason: rec.reason, ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
   writePrivate(releasePath(id), rec);
   return rec;
 }
@@ -432,22 +433,6 @@ async function isReady(id) {
   return true;
 }
 
-/**
- * The installed charts with needs whose release is Ready (isReady): their need steps are rendered with no "change"
- * (an answer is then changed by a new revision, never by POST /api/charts/answer). Read only; cached for 5 s per state
- * of the releases (the game reads it on every poll).
- */
-let readyMemo = { key: "", at: 0, ids: new Set() };
-export async function readyCharts() {
-  const ids = Object.keys(installed()).filter(id => { const r = release(id); return r && !r.removing && r.bindings && Object.keys(r.bindings).length; });
-  const key = JSON.stringify(ids.map(id => { const r = release(id); return [id, r.revision, r.bindings, r.valuesDigest]; }));
-  if (readyMemo.key === key && Date.now() - readyMemo.at < 5000) return readyMemo.ids;
-  const out = new Set();
-  for (const id of ids) if (await isReady(id)) out.add(id);
-  readyMemo = { key, at: Date.now(), ids: out };
-  return out;
-}
-
 /** Merges answers into the engine's answers file (the owner profile), mode 600, atomic. Plain words only. */
 function writeOwner(fields) {
   const file = answersPath();
@@ -457,7 +442,8 @@ function writeOwner(fields) {
 
 /**
  * The answer of a value step or a need step of a chart's install (RFC 0003 §7), or its "change": written into the
- * current revision of the release, in place, until the release is Ready; after, a change is an upgrade (a new plan).
+ * current revision of the release, in place, until the release is Ready. After, 409 `Ready`: a value changes with an
+ * upgrade, a need's provider with a new revision (changePlan, then change).
  * `{ id, value, answer }`: a value of the chart, checked by its rules. `{ id, need, provider }`: a provider this machine
  * can bind to that need; for a chart of kind `system` it becomes the player's default of the kind (the owner profile).
  */
@@ -467,7 +453,7 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
   if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
   const c = readJson(join(r.folder ?? "", "chart.json"));
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
-  if (await isReady(id)) throw err(409, `${id} is installed and works: a change now is an upgrade`, { reason: "Ready" });
+  if (await isReady(id)) throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
   const fields = {};
   if (value !== undefined) {
     const v = String(value);
@@ -487,9 +473,66 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
   // The same revision, rewritten: its history record follows (it is never rewritten once the release is Ready).
   const file = join(historyDir(id), `${rec.revision ?? 1}.json`);
   const h = readJson(file);
-  if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest });
+  if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest, ...(rec.bindings ? { bindings: rec.bindings } : {}) });
   writePrivate(releasePath(id), rec);
   return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : { need: String(need), provider: String(provider) }) };
+}
+
+/**
+ * A need bound to another provider after the release is Ready (alta-chart §14, "A provider changed after Ready"): the
+ * release, its chart, the bindings now and with the new provider, checked; `ready`: whether the release is Ready
+ * (before, the need step's answer rewrites the current revision instead: answer).
+ */
+async function changeOf({ id, need, provider }, host) {
+  if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
+  const r = release(id);
+  if (!r) throw err(404, `the chart ${id} is not installed`);
+  if (r.removing) throw err(409, `${id} is being uninstalled`);
+  const c = readJson(join(r.folder ?? "", "chart.json"));
+  if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
+  const n = String(need ?? ""), p = String(provider ?? "");
+  const b = N.bind(c, world(), host)[n];
+  if (!b) throw err(400, `${n} is not a need of ${id}`);
+  if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+  if (!(await isReady(id))) return { r, n, p, ready: false };
+  const no = K.revisionRefusal(r, r.version, "change");
+  if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
+  const now = releaseBindings(c, r, host);
+  const next = releaseBindings(c, { ...r, bindings: { ...(r.bindings ?? {}), [n]: p } }, host);
+  return { r, c, n, p, kind: b.kind, now, next, ready: true };
+}
+
+/**
+ * What binding a need to another provider does, read only: the new revision (same version, files and values, other
+ * bindings) and its plan, the steps that run again or come with the new provider, what it adds to what leaves the
+ * machine. Nothing is written. Before Ready, `inPlace`: no plan, the need step's answer rewrites the current revision
+ * (POST /api/charts/answer).
+ */
+export async function changePlan({ id, need, provider }, host) {
+  const { r, c, n, p, now, next, ready } = await changeOf({ id, need, provider }, host);
+  if (!ready) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, inPlace: true };
+  const from = r.bindings?.[n] ?? now[n]?.provider;
+  if (from === p) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, same: true };
+  const plan = Q.changePlan(c, { values: r.values, installed: installed(), bindings: now, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: sources(), host }, next, n);
+  return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1, provider: from }, to: { revision: (r.revision ?? 1) + 1, bindings: { ...(r.bindings ?? {}), [n]: p } }, plan };
+}
+
+/**
+ * The owner agrees to the plan of a provider change: a new revision (reason `change`) with the same version, digest,
+ * files and values, the new bindings; the record of the revision before is kept as it is. Its parts are then planned
+ * and agreed as quest steps, like any revision: those whose proof names the need fail by themselves and run again with
+ * the new provider's word. `revision`: the current revision the plan was made for (409 `Stale` when it moved).
+ */
+export async function change({ id, need, provider, revision }, host) {
+  const { r, c, n, p, kind, ready } = await changeOf({ id, need, provider }, host);
+  if (!ready) throw err(409, `${id} is not ready yet: its need step changes the current revision (POST /api/charts/answer)`, { reason: "NotReady" });
+  if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
+  if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
+  if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
+  if (c.kind === "system") { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
+  const { conditions, replaced, from, installedAt, revision: was, ...keep } = r;
+  const rec = record(id, r, { ...keep, bindings: { ...(r.bindings ?? {}), [n]: p }, reason: "change" });
+  return { ok: true, chart: id, version: rec.version, revision: rec.revision, written: true, from: was ?? 1, need: n, provider: p };
 }
 
 /** The revision a rollback goes back to, its kept copy checked: { r, target, folder } or an error. */
@@ -589,16 +632,15 @@ export function forget(id) {
 /**
  * A chart a quest's `from` names (RFC 0003 §4), and how to render it here: an installed chart from its release (its
  * values and bindings), else the chart of the catalog with the player's bindings. `demo`: the catalog only, nothing
- * of the player's read. `ready`: the charts whose release is Ready (readyCharts). Undefined when the server has no
- * chart of that id.
+ * of the player's read. Undefined when the server has no chart of that id.
  */
-export function fromChart(id, host, { demo = false, ready = new Set() } = {}) {
+export function fromChart(id, host, { demo = false } = {}) {
   const r = demo ? null : release(id);
   const kept = r && readJson(join(r.folder, "chart.json"));
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(ready.has(id) ? { ready: true } : {}), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
@@ -630,14 +672,14 @@ function ownRuntime(c, have) {
  * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
  * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
  */
-export function chartFragments(host, played = new Set(), ready = new Set()) {
+export function chartFragments(host, played = new Set()) {
   const have = installed(), out = [], src = sources(), repairPolicy = readPolicy().policy;
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", ...(ready.has(id) ? { ready: true } : {}), values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy });
+    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy });
     out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
   }
   return out;

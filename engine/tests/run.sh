@@ -6,8 +6,12 @@
 # As a guard, the real ~/.openclaw/openclaw.json, ~/Library/LaunchAgents and ~/.config/alta are fingerprinted before
 # and after: any change fails the run.
 #
-# usage: zsh engine/tests/run.sh [--quick] [--only WORD]
+# usage: zsh engine/tests/run.sh [--quick | --selftest PARTS] [--only WORD]
 #   --quick skips the long bootstrap selftest; --only runs the tests whose label contains WORD
+#   --selftest PARTS runs only these parts of the bootstrap selftest (comma-separated, each its own
+#   `alta-bootstrap selftest --section`), no other test: core = the parts' steps against fakes, services = its S3 store
+#   and S5 galaxy cases, full = the fresh-HOME apply. On macOS CI runs --quick, --selftest core,full and
+#   --selftest services as parallel jobs. Without either flag: every test and every part.
 #   ALTA_TESTS_LOGDIR=<dir> keeps each test's whole output there (<label>.log)
 #   ALTA_TEST_TIMEOUT=<seconds> the time limit of one test (default 300; the long bootstrap selftest
 #   gets 1200 at least): past it the test's process group is killed and it fails with its output so far
@@ -16,12 +20,15 @@ set -u
 E=${0:A:h:h}            # engine/
 ROOT=${E:h}             # the Alta OS repo
 PY=${ALTA_PYTHON:-$(command -v python3.13 || command -v python3)}
-QUICK=0 ONLY=''
+SELFTEST=all ONLY=''
+usage() { print -u2 "usage: zsh engine/tests/run.sh [--quick | --selftest core,services,full] [--only WORD]"; exit 64; }
 while (( $# )); do
   case $1 in
-    --quick) QUICK=1 ;;
+    --quick) SELFTEST=none ;;
+    --selftest) SELFTEST=,${2:-},; shift
+      for x in ${(s:,:)SELFTEST}; do [[ $x == (core|services|full) ]] || usage; done; [[ $SELFTEST != ,, ]] || usage ;;
     --only) ONLY=${2:-}; shift ;;
-    *) print -u2 "usage: zsh engine/tests/run.sh [--quick] [--only WORD]"; exit 64 ;;
+    *) usage ;;
   esac
   shift
 done
@@ -61,6 +68,7 @@ run() {   # [--timeout SECONDS] label, command...
   local limit=$TEST_TIMEOUT; [[ $1 == --timeout ]] && { limit=$2; shift 2; }
   local label=$1; shift
   [[ -z $ONLY || $label == *$ONLY* ]] || return 0
+  [[ $SELFTEST == (all|none) || $label == "alta-bootstrap selftest "* ]] || return 0   # --selftest PARTS: these alone
   # the timeout marker is the test's own: a watchdog that outlives its test can never fail the next one
   local out rc pid wd left t0=$SECONDS log=$T/test.out mark=$T/test.$(( ++ntest )).timeout
   print -r -- "...  $label"
@@ -78,6 +86,8 @@ run() {   # [--timeout SECONDS] label, command...
   [[ -f $mark ]] && (( SECONDS - t0 >= limit )) && { rc=124; out+=$'\n'"TIMEOUT after ${limit}s: the test's process group was killed"; }
   [[ -z ${ALTA_TESTS_LOGDIR:-} ]] || print -r -- "$out" > "$ALTA_TESTS_LOGDIR/${label//[^A-Za-z0-9_.-]/_}.log"
   if (( rc == 0 )); then pass+=($label); print -r -- "PASS $label ($((SECONDS - t0))s)"
+    # the bootstrap selftest's time per section, so a log says where the time goes
+    print -r -- "$out" | grep -E '^  time ' | sed 's/^/  /'
   else fail+=($label); print -r -- "FAIL $label (exit $rc, $((SECONDS - t0))s)"; { print -r -- "$out" | grep -E '^ *FAIL' | head -40; print -r -- '    ...'; print -r -- "$out" | tail -25; } | sed 's/^/    /'; fi
 }
 
@@ -117,9 +127,14 @@ run "improve selftest"                             zsh $E/tests/improve/selftest
 run "alta-map tests (views/galaxy/tests)"          $PY -I $E/views/galaxy/tests/test_alta_map.py
 run "modules: index + selftests"                   env ALTA_ENGINE=$E zsh $ROOT/modules/tests/run.sh
 run "agents: reviewer merge-gate argPattern"       node --test $ROOT/agents/reviewer/tests/merge-argpattern.test.mjs
-if (( ! QUICK )); then
-  run --timeout $(( TEST_TIMEOUT > 1200 ? TEST_TIMEOUT : 1200 )) "alta-bootstrap selftest (steps, full workflow, machine against fakes)" $PY $E/scripts/install/alta-bootstrap selftest
-fi
+# the long bootstrap selftest, in its three parts (each its own process and temp HOME)
+selftest_part() {   # part, label
+  [[ $SELFTEST == all || $SELFTEST == *,$1,* ]] || return 0
+  run --timeout $(( TEST_TIMEOUT > 1200 ? TEST_TIMEOUT : 1200 )) "alta-bootstrap selftest $1 ($2)" $PY $E/scripts/install/alta-bootstrap selftest --section $1
+}
+selftest_part core "the parts' steps against fakes"
+selftest_part services "S3 store, add-on supabase, S5 galaxy against fakes"
+selftest_part full "fresh-HOME apply --with sunrise"
 
 after=$(fingerprint)
 if [[ $before != $after ]]; then fail+=("sandbox guard"); print "FAIL sandbox guard: the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta changed"

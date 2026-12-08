@@ -203,6 +203,7 @@ const ONBOARDING_RULES: Rule[] = [
   [/^variant (\S+): a host mode/, (_, c) => ({ field: at(c, "schema"), rule: "onboarding.variant-name" })],
   [/^no beat is played/, (_, c) => ({ field: at(c, "beats"), rule: "onboarding.host-empty" })],
   [/^([^\s:.]+)\.stops\.(\d+): (unknown host|host needs)/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops", m[2], "host"), rule: "stop.host" })],
+  [/^([^\s:.]+)\.consent: the consent keeps its hint/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", "consent", "hint"), rule: "beat.consent-hint" })],
   [/^([^\s:.]+)\.([^\s:]+): not in only/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "beat.only" })],
   [/^([^\s:.]+)\.([^\s:]+): title, hint and lead need 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "onboarding.v3-field" })],
   [/^([^\s:.]+)\.([^\s:]+): (choices|inputs) needs 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), m[3]), rule: "onboarding.v3-field" })],

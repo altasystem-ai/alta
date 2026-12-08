@@ -3,7 +3,7 @@
 are the bootstrap selftest's. The machine-library steps (H, R, G, V, Y) are tests/test_bootstrap_machine.py's: here the
 machine part runs S4, S1, S2, the memory part S3 and X, the modules part W, M2, M3; the mind part has no fake here.
 Usage: python3 tests/test_bootstrap_full_workflow.py ENGINE WORKFLOWS PROOF_DIR
-Also run by `alta-bootstrap selftest` (section 9) on the in-repo workflows/ of Alta OS.
+Also run by `alta-bootstrap selftest` (section 9; `--section full` runs it alone) on the in-repo workflows/ of Alta OS.
 No real launchctl, brew services, Gateway, hosted project creation or Telegram calls.
 Not a VM/production-service proof: verifies orchestration, rendered files, owner seed,
 agents, modules and real workflow installation/check/selection. Keeps all artifacts.
