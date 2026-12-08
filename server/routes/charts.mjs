@@ -14,7 +14,17 @@
 //                                     filled by `from`, needs answered with no question); nothing when installed
 //   POST /api/charts/answer           { id, value, answer } | { id, need, provider } → { ok, chart, revision, … }
 //                                     capability install: a value step or a need step, or its "change", rewrites the
-//                                     current revision until the release is Ready (409 Ready after: an upgrade)
+//                                     current revision until the release is Ready (409 Ready after: a value changes
+//                                     with an upgrade, a need's provider with the two routes below)
+//   POST /api/charts/change/plan      { id, need, provider } → { chart, need, provider, from, to, plan } | { …, same }
+//                                     | { …, inPlace }  read only: the new revision a provider change after Ready makes
+//                                     (same version, files and values, other bindings), the steps that run again or
+//                                     come with the new provider, what leaves the machine; before Ready `inPlace` (the
+//                                     answer route rewrites the current revision then)
+//   POST /api/charts/change           { id, need, provider, revision } → { ok, chart, version, revision, written, from }
+//                                     capability install: the owner agrees to that plan; a new revision (reason
+//                                     `change`), the record of the one before kept as it is; 409 Stale when the current
+//                                     revision is no longer `revision`, NotReady, Pinned
 //   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, fragment, refused?, edited, rewrite }  read only
 //   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
 //                                     capability install
@@ -26,7 +36,7 @@
 import { readBody, send } from "../http.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
-import { admit, answer, catalog, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { admit, answer, catalog, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -62,6 +72,13 @@ export default [
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, provider: b.provider } : {}) }, describeHost());
     changed(); return r;
+  }) },
+  { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/change", cap: "install", handler: (req, res) => reply(res, async () => {
+    const b = await readBody(req);
+    const r = await change({ id: idOf(b), need: b.need, provider: b.provider, revision: revOf(b) }, describeHost());
+    if (r.written) changed();
+    return r;
   }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); changed(); return r; }) },

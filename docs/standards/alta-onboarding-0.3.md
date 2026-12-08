@@ -68,7 +68,9 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
   POST /api/charts/answer), never to the save; the step is done when its `chart` check passes. Done, a need with more
   than one provider, or a value, shows a **Change** control (the game's rail, `<alta-step-chain>`, `<alta-journey>`):
   it reopens the choice or the field and sends the new answer the same way, which rewrites revision 1 of the release
-  while it is not Ready (after: an upgrade). The words "· change" belong to the text renderers (`alta template`).
+  while it is not Ready. After, a value changes with an upgrade, and a need's provider by a new revision whose plan
+  the control shows before anything is written (POST /api/charts/change/plan, then the owner's yes, POST
+  /api/charts/change; alta-chart §14). The words "· change" belong to the text renderers (`alta template`).
 - The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
   (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
   (`installSteps`, `renderable` of `core/quests/from.ts`).

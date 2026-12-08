@@ -242,6 +242,15 @@ export const en = {
   "chain.notKept.off": "Not kept: the owner of this server turned installs off.",
   "chain.notKept.ready": "Not kept: it is ready now. This answer changes with an upgrade.",
   "chain.sending": "Sending your answer…",
+  "chain.revision.title": "A new revision ({n})",
+  "chain.revision.steps": "After the agreement, these steps run again, each with its own card first:",
+  "chain.revision.none": "After the agreement, no step runs again.",
+  "chain.revision.new": "{title} (new)",
+  "chain.revision.leaves": "What leaves the machine:",
+  "chain.revision.agree": "Agree to this revision",
+  "chain.revision.keep": "Keep {name}",
+  "chain.revision.kept": "Nothing changed.",
+  "chain.revision.stale": "Something changed in the meantime: pick again to see the plan up to date.",
 
   // journey (the steps of a guide, outside the game)
   "journey.label": "Setup steps",

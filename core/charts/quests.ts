@@ -23,10 +23,11 @@ import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { type Chart, type ChartPart, partOrder } from "./chart";
 import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
-import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
+import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type ExternalService, type Locality } from "./external";
+import { canonicalJson } from "./catalog";
 import { riskLines, riskOf } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
@@ -210,12 +211,6 @@ export interface ChartQuestsOptions {
    * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
-  /**
-   * The release is Ready (its values answered, its ready proofs passing): an answer is then changed only by a new
-   * revision (its plan, then the consent; POST /api/charts/answer answers 409), so a need step answered offers no
-   * "change": it lists the provider it is bound to only.
-   */
-  ready?: boolean;
 }
 
 /** The title of a need step, by kind. */
@@ -244,20 +239,20 @@ export const answeredBinding = (b: Binding): boolean => (b.status === "bound" ||
  * table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
-export function needStep(chartId: string, b: Binding, words = true, ready = false): Step | undefined {
+export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
   if (b.status === "unmet" || b.status === "skip" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
-  // of a step that recommends none (ui-core `releaseAnswerOf`). A Ready release: that provider only (no "change").
-  const fixed = ready && answered && !!b.provider;
-  const ids = fixed ? [b.provider!] : b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
+  // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
+  // through a new revision (changePlan), never rewritten in place.
+  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
   const choices = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
-  const more = words && !fixed && b.candidates.length > 1;
+  const more = words && b.candidates.length > 1;
   const hint = answered && chosen
     ? t(`${providerLine(chosen).en}${more ? " · change" : ""}`, `${providerLine(chosen).fr}${more ? " · changer" : ""}`)
     : why;
@@ -400,7 +395,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
-    const st = needStep(c.id, b, words, o.ready === true);
+    const st = needStep(c.id, b, words);
     if (!st) return;
     const before = owner;
     owner = `need:${n}`;
@@ -452,6 +447,36 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
 export function installSteps(chart: Chart, o: ChartQuestsOptions = {}): InstallSteps {
   const { steps, of } = installPlan(chart, o);
   return { steps, of };
+}
+
+/** A step of the plan of a provider change: `again` when the current revision has it with another run or proof. */
+export interface ChangeStep { id: string; title: T2; again: boolean }
+/**
+ * The plan of a new revision that binds a need to another provider after the release is Ready (alta-chart §14, "A
+ * provider changed after Ready"): the same version, files and values, other bindings. `line`: the consent line of the
+ * new binding. `steps`: each step that runs something (a part, a sign-in, the bind into the runtime) whose run or proof
+ * is not the same with the new bindings (`again`: its proof names the need, `part { inputs }` or `model { mind }`), or
+ * that the new provider brings (its sign-ins). `widens`: what the new binding adds to what leaves the machine (§8,
+ * "Widening"), and `services` those services. Pure: nothing is written, nothing runs.
+ */
+export interface ChangePlan { need: string; from?: string; to: string; line: T2; steps: ChangeStep[]; widens: string[]; services: ExternalService[] }
+
+export function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan {
+  const same = (st: Step) => canonicalJson({ run: st.run ?? null, check: st.check ?? null });
+  const before = new Map(installPlan(chart, o).steps.map(st => [st.id, same(st)]));
+  const after = installPlan(chart, { ...o, bindings: next });
+  const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
+    .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
+  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const services = (b: Record<string, Binding>) => servicesFor(chart, withBindings(withDefaults(chart.values as never, given), b));
+  const was = services(o.bindings), now = services(next);
+  const title = chart.title as T2, w = bindingWords(next[need]) as T2;
+  return {
+    need, ...(o.bindings[need]?.provider ? { from: o.bindings[need].provider } : {}), to: String(next[need]?.provider ?? ""),
+    line: t(`${title.en} ${w.en}`, `${title.fr} ${w.fr}`), steps,
+    widens: externalWidenings({ external: { services: was } }, { external: { services: now } }),
+    services: now.filter(x => !was.some(y => canonicalJson(y) === canonicalJson(x))),
+  };
 }
 
 /** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */

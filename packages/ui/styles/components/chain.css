@@ -66,6 +66,17 @@
   :where([data-aui="step-chain"]) :where([data-part="release-note"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
   :where([data-aui="step-chain"]) :where([data-part="release-note"]):empty { display: none; }
   :where([data-aui="step-chain"]) :where([data-part="release-note"][data-refused]) { color: var(--aui-color-bad); }
+  /* A provider changed after Ready: the plan of the new revision, then the yes or "Keep". */
+  :where([data-aui="step-chain"]) :where([data-part="revision"]) {
+    display: flex; flex-direction: column; gap: var(--aui-space-2); max-width: 64ch; padding: var(--aui-space-3);
+    border: 1px solid var(--aui-color-line); border-radius: var(--aui-radius); font-size: var(--aui-text-sm); line-height: var(--aui-leading);
+  }
+  :where([data-aui="step-chain"]) :where([data-part="revision"][hidden]) { display: none; }
+  :where([data-aui="step-chain"]) :where([data-part="revision-title"]) { margin: 0; font-weight: 600; }
+  :where([data-aui="step-chain"]) :where([data-part="revision-line"], [data-part="revision-lead"]) { margin: 0; }
+  :where([data-aui="step-chain"]) :where([data-part="revision-lead"]) { color: var(--aui-color-ink-soft); }
+  :where([data-aui="step-chain"]) :where([data-part="revision-steps"], [data-part="revision-services"]) { margin: 0; padding-inline-start: 1.2em; }
+  :where([data-aui="step-chain"]) :where([data-part="revision-actions"]) { display: flex; flex-wrap: wrap; gap: var(--aui-space-2); }
 
   :where([data-aui="step-chain"]) :where([data-part="step-body"]) {
     display: flex; flex-direction: column; gap: var(--aui-space-5); padding: var(--aui-space-3) 0 var(--aui-space-7);

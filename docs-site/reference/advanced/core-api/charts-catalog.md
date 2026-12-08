@@ -89,10 +89,10 @@ function checkLicense(l: unknown, chart?: { id: string; version: string }): stri
 
 ### `RELEASE_REASONS` <Badge type="info" text="const" />
 
-Why a revision of a release was made.
+Why a revision of a release was made: `change` binds a need to another provider after the release is Ready.
 
 ```ts
-const RELEASE_REASONS = ["install", "upgrade", "rollback"] as const
+const RELEASE_REASONS = ["install", "upgrade", "rollback", "change"] as const
 ```
 
 ### `ReleaseReason` <Badge type="info" text="type" />
@@ -107,12 +107,14 @@ One revision of a release, as `~/.local/state/alta/charts/<id>/releases/<revisio
 current revision is the one of `release.json`. `values` are the owner's choices (never a secret: a chart cannot
 declare one); `valuesDigest` lets two revisions be compared without reading them; `kept` is the copy of the chart
 folder this revision was installed from (~/.local/share/alta/charts/.versions/&lt;id&gt;/&lt;version&gt;/), what a rollback
-installs again. `migrated`: read from an older record (release.json or the archive), never written.
+installs again. `bindings`: the provider bound to each need in this revision (need id → provider id), absent for a
+chart with no need or a record written before they were kept. `migrated`: read from an older record (release.json or
+the archive), never written.
 
 ```ts
 interface ReleaseRecord {
   chart: string; revision: number; version: string; digest: string; valuesDigest: string; values?: Record<string, unknown>;
-  date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
+  bindings?: Record<string, string>; date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
 }
 ```
 
