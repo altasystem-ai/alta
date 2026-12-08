@@ -292,6 +292,14 @@
      "description": "The line under the step, in place of the quest's hint (0.3)."
     },
     {
+     "name": "steps.<id>.lead",
+     "anchor": "beat-steps-lead",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "The sentence that opens the step's card in this guide, in place of the quest step's lead (0.3)."
+    },
+    {
      "name": "steps.<id>.choices",
      "anchor": "beat-steps-choices",
      "depth": 1,

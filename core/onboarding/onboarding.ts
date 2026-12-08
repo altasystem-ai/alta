@@ -18,8 +18,9 @@
 // axis is a file variant (onboarding.<axis>.json, see onboardingFor); a host mode is never a variant name.
 // 0.3 adds `only` on a quest beat: the steps of the quest this guide shows, in quest order. The other steps are neither
 // shown nor waited for by this guide (they stay steps of the quest: the quest itself is done only when they are). And
-// `title` and `hint` on a step of a beat: what this guide calls the step, in place of the quest's own words, and
-// `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's choices and the fields it asks.
+// `title`, `hint` and `lead` on a step of a beat: what this guide calls the step and the sentence that opens its card,
+// in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's
+// choices and the fields it asks.
 // RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`,
 // `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
 
@@ -40,6 +41,8 @@ export interface OnbStep {
   title?: Text;
   /** 0.3: the line under the step, in place of the quest's hint. */
   hint?: Text;
+  /** 0.3: the sentence that opens the step's card, in place of the quest step's `lead`. */
+  lead?: Text;
   /** 0.3: what this guide calls the step's choices, by choice id, in place of the quest's label and hint. */
   choices?: Record<string, OnbWords>;
   /** 0.3: what this guide calls the fields the step asks (`inputs`), by input id, in place of the quest's label and hint. */
@@ -227,17 +230,18 @@ export function catchUpAt(list: Beat[], at: number, done: (uid: string) => boole
 }
 
 /**
- * A quest step as this guide says it (0.3): its choices and the fields it asks with the guide's `label` and `hint` in
- * place of the quest's, by id. Ids, rules and what is saved do not change; without words, the step itself.
+ * A quest step as this guide says it (0.3): its `lead`, and its choices and the fields it asks with the guide's `label`
+ * and `hint`, in place of the quest's, by id. Ids, rules and what is saved do not change; without words, the step itself.
  */
-export function inGuideWords<S extends { choices?: readonly unknown[] | null; inputs?: readonly unknown[] | null }>(step: S, own: Pick<OnbStep, "choices" | "inputs"> | null | undefined): S {
-  if (!own?.choices && !own?.inputs) return step;
+export function inGuideWords<S extends { choices?: readonly unknown[] | null; inputs?: readonly unknown[] | null; lead?: unknown }>(step: S, own: Pick<OnbStep, "choices" | "inputs" | "lead"> | null | undefined): S {
+  if (!own?.choices && !own?.inputs && !own?.lead) return step;
   const reword = (items: readonly unknown[], words: Record<string, OnbWords>) => items.map(x => {
     const w = words[(x as { id?: string })?.id ?? ""];
     return w ? { ...(x as object), ...(w.label ? { label: w.label } : {}), ...(w.hint ? { hint: w.hint } : {}) } : x;
   });
   return {
     ...step,
+    ...(own.lead ? { lead: own.lead } : {}),
     ...(step.choices && own.choices ? { choices: reword(step.choices, own.choices) } : {}),
     ...(step.inputs && own.inputs ? { inputs: reword(step.inputs, own.inputs) } : {}),
   };
@@ -311,8 +315,9 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
     }
     for (const [sid, st] of Object.entries(b.steps ?? {})) {
       if ((st.setup !== undefined || st.cutscene !== undefined) && !v2) p.push(`${b.id}.${sid}: setup and cutscene need 0.2`);
-      if ((st.title !== undefined || st.hint !== undefined) && !v3) p.push(`${b.id}.${sid}: title and hint need 0.3`);
+      if ((st.title !== undefined || st.hint !== undefined || st.lead !== undefined) && !v3) p.push(`${b.id}.${sid}: title, hint and lead need 0.3`);
       if (st.title !== undefined && !isText(st.title)) p.push(`${b.id}.${sid}: title must be a text`);
+      if (st.lead !== undefined && !isText(st.lead)) p.push(`${b.id}.${sid}: lead must be a text`);
       for (const what of ["choices", "inputs"] as const) {
         const words = st[what];
         if (words === undefined) continue;

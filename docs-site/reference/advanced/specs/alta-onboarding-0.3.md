@@ -125,8 +125,9 @@ A line of `steps` (0.2: `scene`, `chapter`, `beat`) may also give the guide's ow
 |---|---|---|
 | `title` | text (`{ "en": …, "fr": … }`, English required) | the step's title in this guide, in place of the quest's |
 | `hint` | text | the step's hint in this guide, in place of the quest's |
+| `lead` | text, English required | the sentence that opens the step's card in this guide, in place of the quest step's `lead` |
 
-The quest is not changed: its own title and hint stay for any other guide, and its checks, inputs and runs are the
+The quest is not changed: its own title, hint and lead stay for any other guide, and its checks, inputs and runs are the
 same. An interface that is not the game uses this to say a step in neutral words.
 
 ```json
@@ -156,7 +157,7 @@ words. The answer saved is the same whatever words were shown.
 
 `checkOnboarding` refuses, in addition to the rules of 0.2 (rule ids of `alta lint` in brackets):
 
-1. `only`, or a step's `title`, `hint`, `choices` or `inputs`, in a file that declares 0.1 or 0.2
+1. `only`, or a step's `title`, `hint`, `lead`, `choices` or `inputs`, in a file that declares 0.1 or 0.2
    (`onboarding.v3-field`);
 2. `only` on a beat that is not a `quest` beat, empty, with a value that is neither a step id nor a selector (an
    unknown kind such as `step:x`, an ill-formed id such as `part:Base`), or naming a step twice (`beat.only`);
@@ -167,7 +168,7 @@ words. The answer saved is the same whatever words were shown.
 5. with `opts.game`: a selector on a beat whose quest has no `from`, or naming something its `from` does not name;
    with the chart (`opts.charts`), a required value of the `from` with neither `from` nor `default` that `only` leaves
    out, and a `steps` key for a generated step the beat's selectors cannot show on any machine (`beat.only`);
-6. a step's `title` that is not a text with English (`beat.step-title`).
+6. a step's `title` or `lead` that is not a text with English (`beat.step-title`).
 7. a step's `choices` that is not an object of choice ids, a choice with neither `label` nor `hint`, a key other than
    those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
    quest; with the chart, on a need step, an id that is not a provider of the need's kind inside its `accept`

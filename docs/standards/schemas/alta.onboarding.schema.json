@@ -283,6 +283,10 @@
                 "$ref": "#/$defs/text",
                 "description": "The line under the step, in place of the quest's hint (0.3)."
               },
+              "lead": {
+                "$ref": "#/$defs/textRequired",
+                "description": "The sentence that opens the step's card in this guide, in place of the quest step's lead (0.3)."
+              },
               "choices": {
                 "$ref": "#/$defs/words",
                 "description": "What this guide calls the step's choices, by choice id, in place of the quest's words (0.3)."

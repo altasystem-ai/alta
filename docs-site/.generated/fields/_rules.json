@@ -698,7 +698,7 @@
  {
   "id": "beat.step-title",
   "standard": "onboarding",
-  "summary": "A step's `title` in the guide is empty or not a text.",
+  "summary": "A step's `title` or `lead` in the guide is empty or not a text.",
   "anchor": "beat-step-title"
  },
  {

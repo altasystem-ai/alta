@@ -247,8 +247,9 @@ describe("alta.onboarding/0.3: a guide's own words for a step (`steps.<id>.title
   const file = (st: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", steps: { "value-name": st } }] });
   it("needs 0.3, and a title is a text", () => {
     expect(checkOnboarding(file({ title: L("Name it") }), realUids, undefined, { game: real })).toEqual([]);
-    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.value-name: title and hint need 0.3");
+    expect(checkOnboarding(file({ title: L("Name it") }, "alta.onboarding/0.2"), realUids)).toContain("w.value-name: title, hint and lead need 0.3");
     expect(checkOnboarding(file({ title: { en: " " } }), realUids)).toContain("w.value-name: title must be a text");
+    expect(checkOnboarding(file({ lead: { en: " " } }), realUids)).toContain("w.value-name: lead must be a text");
   });
 });
 
@@ -305,6 +306,8 @@ describe("alta.onboarding/0.3: a guide's own words for a step's choices and fiel
     expect(out.inputs).toEqual([{ id: "x", kind: "text", label: L("X"), hint: L("letters"), pattern: "^[a-z]+$" }]);
     expect(step.choices[0].label).toEqual(L("A"));
     expect(inGuideWords(step, {})).toBe(step);
+    // The sentence that opens the step's card, in place of the quest's.
+    expect(inGuideWords({ ...step, lead: L("Back up your install.") }, { lead: L("The current install is backed up.") }).lead).toEqual(L("The current install is backed up."));
     expect(inGuideWords(step, undefined)).toBe(step);
   });
 });
