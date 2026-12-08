@@ -417,7 +417,9 @@
                       "kind": {
                         "enum": [
                           "mind",
-                          "channel"
+                          "channel",
+                          "browser",
+                          "embeddings"
                         ],
                         "description": "`mind` or `channel`."
                       },

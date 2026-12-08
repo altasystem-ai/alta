@@ -330,7 +330,7 @@ A world check names an unknown kind of entity.
 
 ### `check.signin` {#check-signin}
 
-A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, practice), or `mind` (claude or codex), not both.
+A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.
 
 **Fix:** Write `"check": { "type": "signin", "tool": "gh" }`.
 
@@ -338,7 +338,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Fix:** Use `"tool"`: claude, codex, gh or practice. A new tool is added in the game's code, never by a pack.
+**Fix:** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the game's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 
@@ -1418,19 +1418,19 @@ A value's default looks like a secret.
 
 A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
+**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world; a browser agent-chrome, vm-chromium, owner-chrome.
+**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage.
 
 ### `chart.need-feature` {#chart-need-feature}
 
 `features` names something no provider of that kind can offer.
 
-**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful.
+**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings have no feature in this version.
 
 ### `chart.need-sites` {#chart-need-sites}
 
@@ -1461,6 +1461,12 @@ No provider has everything the need asks (an error); or none fits a reference ma
 (warning) A need writes a default: `reuse: "owner"` or `optional: false`.
 
 **Fix:** Leave the default out: `{}` already means any provider, the player's own choice.
+
+### `chart.need-default-provider` {#chart-need-default-provider}
+
+A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`.
+
+**Fix:** Write a provider id of the need's kind that `accept` allows, such as `"embeddings": { "default": "ollama" }`; with a pinned `model`, leave `default` out.
 
 ### `chart.value-default` {#chart-value-default}
 

@@ -14,7 +14,7 @@ import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../c
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
-import { ALERT_PROVIDERS } from "../../../core/charts/needs";
+import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
 import { ENTITY_KINDS, AGENT_ROLES } from "../../../core/worldmodel/types";
 import { SHOT_FX } from "../../../core/cinematics/cinematics";
 import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../core/universe/pack";
@@ -354,7 +354,7 @@ const INDEX: Schema = obj({
         license: str({ minLength: 1 }), price: { enum: ["free", "paid"] },
         pricing: obj({ model: { enum: ["one-time", "subscription"] }, amount: { type: "number", exclusiveMinimum: 0 }, currency: str({ pattern: "^[A-Z]{3}$" }), interval: { enum: ["month", "year"] } }, ["model", "amount", "currency"]),
         locality: LOC(), localityRange: obj({ best: LOC(), worst: LOC() }, ["best", "worst"]), localityCheck: { enum: ["declared", "linted", "tested"] },
-        needs: arr(obj({ id: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), kind: { enum: ["mind", "channel"] }, providers: arr(str()), local: { type: "boolean" }, optional: { type: "boolean" } }, ["id", "kind", "providers", "local"])),
+        needs: arr(obj({ id: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), kind: { enum: [...NEED_KINDS] }, providers: arr(str()), local: { type: "boolean" }, optional: { type: "boolean" } }, ["id", "kind", "providers", "local"])),
         services: arr(obj({
           id: str({ minLength: 1 }), name: str({ minLength: 1 }), hosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" })),
           phase: arr({ enum: ["install", "run"] }, { minItems: 1 }), required: { type: "boolean" }, account: { enum: ["none", "free", "paid"] },

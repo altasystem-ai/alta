@@ -1,10 +1,11 @@
 // The check embeddings { provider } and the alive proof `embeddings-model` of alta-os that reads it, in a temporary
 // home with the fakes (tests/fakes/ollama keeps its models in $WORLD_HOME/.fake-ollama.json; never a download, never
-// a real Ollama). The proof reads the memory's embeddings model, not the runtime's mind: with the mind on Claude and
+// a real Ollama; the fake gbrain reads, and the fake alta-memory-key keeps a key in, $WORLD_HOME/.gbrain/config.json). The proof reads the memory's embeddings model, not the runtime's mind: with the mind on Claude and
 // the model there it passes and nothing runs; with the model missing it fails and the repair `pull-embeddings`
 // (model.pull, the real executor on the fake `ollama`) runs once, then the proof passes; with Ollama not answering it
 // is unverifiable: no failure counted, no repair.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
@@ -35,7 +36,7 @@ describe("the check embeddings { provider }", () => {
   beforeAll(async () => { check = (await import("../server/checks/index.mjs" as any)).runCheck; });
   afterEach(() => { delete process.env.FAKE_OLLAMA_FAIL; fresh(); });
 
-  it("is in the standard: one provider, its model the one alta-os and the engine pull, cheap", () => {
+  it("is in the standard: three providers, the local one's model the one alta-os and the engine pull, cheap", () => {
     expect(EMBEDDINGS_MODELS).toEqual({ ollama: MODEL });
     expect(chart.models).toContain(MODEL);
     expect(chart.repairs.find((r: any) => r.id === "pull-embeddings")).toMatchObject({ kind: "model.pull", args: { model: MODEL } });
@@ -43,7 +44,9 @@ describe("the check embeddings { provider }", () => {
     expect(chart.proofs.alive.find((p: any) => p.id === "embeddings-model")).toMatchObject({ check: { type: "embeddings", provider: "ollama" }, repair: ["pull-embeddings"], part: "memory" });
     expect(CHEAP_CHECKS).toContain("embeddings");
     expect(checkProblems("x", { type: "embeddings", provider: "ollama" })).toEqual([]);
-    expect(checkProblems("x", { type: "embeddings", provider: "openai" })).toEqual(["x: embeddings check needs provider ollama"]);
+    expect(checkProblems("x", { type: "embeddings", provider: "openai" })).toEqual([]);
+    expect(checkProblems("x", { type: "embeddings", provider: "voyage" })).toEqual([]);
+    expect(checkProblems("x", { type: "embeddings", provider: "mistral" })).toEqual(["x: embeddings check needs provider ollama, openai, voyage"]);
     expect(checkProblems("x", { type: "embeddings" })).toHaveLength(1);
   });
   it("the mind on Claude and the model there: pass, without asking the runtime", async () => {
@@ -62,8 +65,48 @@ describe("the check embeddings { provider }", () => {
     expect(await check({ type: "embeddings", provider: "ollama" }, { home: HOME })).toMatchObject({ status: "unverifiable" });
   });
   it("a provider outside the table: unverifiable, nothing run", async () => {
-    expect(await check({ type: "embeddings", provider: "voyage" }, { home: HOME })).toMatchObject({ status: "unverifiable" });
+    expect(await check({ type: "embeddings", provider: "mistral" }, { home: HOME })).toMatchObject({ status: "unverifiable" });
     expect(calls(HOME)).toEqual([]);
+  });
+});
+
+describe("the check embeddings { provider } for a cloud provider", () => {
+  let check: any;
+  const KEY = "vk-fake-" + "k".repeat(40);
+  const memory = (cfg: object) => { mkdirSync(join(HOME, ".gbrain"), { recursive: true }); writeFileSync(join(HOME, ".gbrain/config.json"), JSON.stringify(cfg)); };
+  const setKey = (provider: string, key: string) => spawnSync(join(FAKES, "bin/alta-memory-key"), ["set", provider], { input: key + "\n", env: { ...process.env, WORLD_HOME: HOME } });
+  beforeAll(async () => { check = (await import("../server/checks/index.mjs" as any)).runCheck; });
+  afterEach(() => { rmSync(join(HOME, ".gbrain"), { recursive: true, force: true }); fresh(); });
+
+  it.each(["openai", "voyage"])("%s: the model of that provider and a key set: pass; the key is never read", async id => {
+    memory({ embedding_model: `${id}:model-x` });
+    expect(setKey(id, KEY).status).toBe(0);
+    rmSync(join(HOME, "calls.jsonl"), { force: true });
+    const r = await check({ type: "embeddings", provider: id }, { home: HOME });
+    expect(r).toMatchObject({ status: "pass" });
+    expect(JSON.stringify(r)).not.toContain(KEY);
+    expect(calls(HOME).map(c => [c.bin, c.argv])).toEqual([["gbrain", ["config", "get", "embedding_model"]], ["alta-memory-key", ["status", id]]]);
+  });
+  it("no key set: fail", async () => {
+    memory({ embedding_model: "voyage:voyage-4" });
+    expect(await check({ type: "embeddings", provider: "voyage" }, { home: HOME })).toEqual({ status: "fail", detail: "no Voyage AI key is set for the memory" });
+  });
+  it("the memory indexes with another provider: fail, the key is not asked", async () => {
+    memory({ embedding_model: "ollama:qwen3-embedding:0.6b" });
+    setKey("openai", KEY);
+    rmSync(join(HOME, "calls.jsonl"), { force: true });
+    expect(await check({ type: "embeddings", provider: "openai" }, { home: HOME })).toEqual({ status: "fail", detail: "the memory indexes with ollama:qwen3-embedding:0.6b, not with OpenAI API" });
+    expect(calls(HOME).map(c => c.bin)).toEqual(["gbrain"]);
+  });
+  it("no embeddings model set: fail", async () => {
+    memory({});
+    expect(await check({ type: "embeddings", provider: "openai" }, { home: HOME })).toEqual({ status: "fail", detail: "the memory has no embeddings model set" });
+  });
+  it("the fake keeper refuses what is not a key and keeps the key mode 600", () => {
+    memory({});
+    expect(setKey("openai", "not a key").status).toBe(1);
+    expect(setKey("openai", KEY).status).toBe(0);
+    expect(statSync(join(HOME, ".gbrain/config.json")).mode & 0o777).toBe(0o600);
   });
 });
 

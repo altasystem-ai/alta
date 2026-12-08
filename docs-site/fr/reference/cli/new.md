@@ -48,7 +48,7 @@ alta new <genre> <dir> [--id <id>] [--kind <kind>] [--branch <branch>] [--templa
 | `--kind` | *string* | *Défaut: agent* | chart: its kind, one of agent, team, module, skill, quest-pack, universe. |
 | `--branch` | *string* | *Défaut: core* | The branch a quest pack adds its quests to. |
 | `--template` | *string* | *Défaut: link-code* | signin: the sign-in template, one of link-code, device-code, email-link, secret, tool-browser. |
-| `--tool` | *string* | *Défaut: the template's own* | signin: the tool, one of claude, codex, gh, practice that offers the template. |
+| `--tool` | *string* | *Défaut: the template's own* | signin: the tool, one of claude, codex, gh, openai, voyage, practice that offers the template. |
 | `--force` | *flag* |  | Overwrite files that already exist. |
 
 </div>

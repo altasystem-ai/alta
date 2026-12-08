@@ -61,13 +61,14 @@ export const CHART_DEFS: Record<string, Schema> = {
       is: d(`The providers for which it holds (${PROVIDER_IDS.join(", ")}). Absent: whenever the need is bound, to any provider.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     }, ["need"]),
   ] }),
-  need: d("Something the chart needs (a mind, a channel, a browser), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
-    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
+  need: d("Something the chart needs (a mind, a channel, a browser, embeddings), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.", { anyOf: [{ const: true }, obj({
+    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
     why: text("Why it needs it, shown on the consent screen (absent: the default sentence of its kind)"),
     accept: d(`The providers allowed (absent: all of its kind): ${PROVIDER_IDS.join(", ")}.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     model: d("An exact model, provider/model (a mind only); excludes accept.", str({ pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$" })),
     features: d(`What the provider must offer: a mind ${NEED_FEATURES.mind.join(", ")}; a channel ${NEED_FEATURES.channel.join(", ")}; a browser ${NEED_FEATURES.browser.join(", ")}.`, arr({ enum: [...new Set([...NEED_FEATURES.mind, ...NEED_FEATURES.channel, ...NEED_FEATURES.browser])] })),
     prefer: d("The recommendation order when the player must choose.", arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
+    default: d("A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\").", { enum: [...PROVIDER_IDS] }),
     reuse: d("`ask`: always ask the player. Absent: reuse the player's own choice.", { enum: ["owner", "ask"] }),
     optional: d("True: the chart works without it.", { type: "boolean" }),
     sites: d(`A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to ${MAX_SITES}, no wildcard). Each one is a sign-in step and an online service.`, arr(str({ pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_SITES, uniqueItems: true })),
@@ -209,7 +210,7 @@ export const CHART_ROOT: Schema = {
       skills: d("Quest skills of the game the player must have.", arr(str())),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
-    needs: d("What it needs (a mind, a channel, a browser), by id; the kind comes from the id (`mind`, `channel`, `browser`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the world's runtime is reused).", obj({
+    needs: d("What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the world's runtime is reused).", obj({
       accept: d("The runtimes allowed, by id (`alta runtime list`).", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
       prefer: d("The order when the world has no runtime yet, by id.", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
       why: text("Why it needs these runtimes"),

@@ -27,7 +27,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world", "agent-chrome", "vm-chromium", "owner-chrome"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);

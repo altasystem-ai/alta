@@ -313,11 +313,13 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, practice), read only by the tool's own status command.",
+     "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command.",
      "values": [
       "claude",
       "codex",
       "gh",
+      "openai",
+      "voyage",
       "practice"
      ],
      "when": "when `type` is `signin`"
@@ -510,6 +512,8 @@
      "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
      "values": [
       "ollama",
+      "openai",
+      "voyage",
       "telegram"
      ],
      "when": "when `type` is `embeddings` or `alert`"

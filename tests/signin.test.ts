@@ -42,7 +42,7 @@ describe("the standard: signin, model, seen, run.args", () => {
       step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "gemini" } } }),
     ]));
     expect(p).toEqual([
-      "pack.q/a: signin check needs tool claude, codex, gh, practice (or mind claude or codex), one of them",
+      "pack.q/a: signin check needs tool claude, codex, gh, openai, voyage, practice (or mind claude or codex), one of them",
       "pack.q/b: model check needs mind claude, codex, local",
       "pack.q/c: seen check needs a scene key",
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",

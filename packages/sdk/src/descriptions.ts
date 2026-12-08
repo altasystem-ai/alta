@@ -33,7 +33,7 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.check": "The proof: a read-only check that completes the step when it passes. Its `type` comes from the closed list of check types.",
   "step.check.type": "The check type, from the closed list (bin, permission, channel, entity, world, signin…).",
   "step.check.mind": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local).",
-  "step.check.tool": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, practice), read only by the tool's own status command.",
+  "step.check.tool": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command.",
   "step.check.key": "What was seen: a scene id, or `trailer` for the trailer of any world.",
   "step.check.name": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
   "step.check.id": "The chat channel, e.g. `telegram` or `whatsapp`.",
