@@ -280,11 +280,13 @@ def human(n):
 
 
 # Folders whose named children stay where they are: the runtime's own program folder (its manifest's `bin` when it is
-# inside the runtime's home: ~/.openclaw/bin), and the owner's secrets that are not the install's
-# (`~/.local/share/alta/secrets`: signing keys and the like, which a new install does not remake).
+# inside the runtime's home: ~/.openclaw/bin), the owner's secrets that are not the install's
+# (`~/.local/share/alta/secrets`: signing keys and the like, which a new install does not remake), and the files of
+# the app server that runs this very command (`server.json`: its address and token, which the CLI and the guard read;
+# `world/`: its runs journal), which belong to the app, not to the install.
 KEEP_INSIDE = {**({RUNTIME_REL: tuple(sorted(os.path.basename(b) for b in RUNTIME_BINS if os.path.dirname(b) == RUNTIME_HOME))}
                   if RUNTIME_REL else {}),
-               ".local/share/alta": ("secrets",)}
+               ".local/share/alta": ("secrets", "server.json", "world")}
 
 
 def entries_of(rel):
