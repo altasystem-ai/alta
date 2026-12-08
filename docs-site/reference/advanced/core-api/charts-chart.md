@@ -506,7 +506,7 @@ function chartWarnings(c: unknown, env: ChartEnv = {}): string[]
 ### `widenings` <Badge type="info" text="function" />
 
 What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
-a repair kind, an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
+a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
 
 ```ts
 function widenings(old: Chart, next: Chart): string[]
