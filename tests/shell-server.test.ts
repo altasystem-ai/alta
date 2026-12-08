@@ -130,6 +130,22 @@ describe("ensureAltaOs", () => {
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("theirs");
     expect(existsSync(join(dir, MARKER))).toBe(false);
   });
+  it("copies a link the app carries as the file it points to, over an older copy that holds a plain file there", () => {
+    // agents/automations/*.md are links in the repository (../guardian/automation/…). A copy of them as links would
+    // point into the app, and Node's cpSync cannot lay a link over the plain file an older copy holds (EEXIST).
+    const r = root(), dir = join(home(), "alta-os");
+    mkdirSync(join(r, "agents", "automation"));
+    writeFileSync(join(r, "agents", "automation", "plan.md"), "the plan");
+    mkdirSync(join(r, "agents", "automations"));
+    symlinkSync("../automation/plan.md", join(r, "agents", "automations", "guardian-plan.md"));
+    mkdirSync(join(dir, "agents", "automations"), { recursive: true });
+    writeFileSync(join(dir, "agents", "automations", "guardian-plan.md"), "an older plan");
+    writeFileSync(join(dir, MARKER), JSON.stringify({ from: "alta-world", app: "0.1.0", files: "older" }));
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    const copied = join(dir, "agents", "automations", "guardian-plan.md");
+    expect(statSync(copied).isFile()).toBe(true);
+    expect(readFileSync(copied, "utf8")).toBe("the plan");
+  });
   it("ALTA_OS_DIR (absolute) names the folder", () => {
     expect(altaOsDir({ ALTA_OS_DIR: "/x/y" }, "/h")).toBe("/x/y");
     expect(altaOsDir({ ALTA_OS_DIR: "rel" }, "/h")).toBe("/h/alta_system/alta-os");
