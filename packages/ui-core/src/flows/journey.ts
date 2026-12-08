@@ -185,7 +185,9 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       if (shown && !shown.has(s.id)) continue;
       const sv = off ? undefined : v.steps.find(x => x.step.id === s.id);
       // 0.3: the guide's own words for the step, its choices and its fields, in place of the quest's.
-      const own = b.steps?.[s.id];
+      // The chart's consent keeps its hint, what the chart asks for: a guide's words give it a title only.
+      const chartConsent = !!releaseOf(s as QuestStepLike) && s.id === "consent";
+      const own = chartConsent && b.steps?.[s.id] ? { ...b.steps[s.id], hint: undefined } : b.steps?.[s.id];
       const def = inGuideWords(stepLike(s, os), own);
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
       // A chart's step: its answer is the release's, read on the step as served (before the guide's words).

@@ -55,7 +55,10 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
 - What the selectors expand to is shown in the quest's order, which the entries of `only` follow: the quest's own
   steps first, then the generated steps in the chart's install order (a selector stands where its first step is).
 - When `only` shows a generated step of a quest that carries `consent`, `consent` is shown too, listed or not: a guide
-  never skips what the chart asks for.
+  never skips what the chart asks for. Nor does it hide it: the chart's `consent` keeps its hint, the list of what the
+  chart asks for (its sign-ins, services, risk, online services and repairs, alta-chart §8 and §15); a guide gives it
+  a title only (`steps.consent.title`). A `steps.consent.hint` next to a selector is refused, and `journey()` shows
+  the hint the server serves whatever the guide says.
 - A need step the guide does not show keeps the binding the chart's rules give with no pick (the recommended candidate
   when nothing is connected). A value step it does not show keeps its `from` or its `default`; a required value with
   neither cannot be left out.
@@ -166,4 +169,6 @@ words. The answer saved is the same whatever words were shown.
    those two, or a value that is not a text; with `opts.game`, an id that is not a choice of that step of the beat's
    quest; with the chart, on a need step, an id that is not a provider of the need's kind inside its `accept`
    (`beat.step-choice`);
-8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`).
+8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`);
+9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
+   its own, the list of what the chart asks for (`beat.consent-hint`).
