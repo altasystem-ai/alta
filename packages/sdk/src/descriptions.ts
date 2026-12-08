@@ -45,6 +45,8 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "step.check.value": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
   "step.check.need": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
   "step.check.inputs": "What a part must have been applied with (`part`): `model` or `channel`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
+  "step.check.inputs.model": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",
+  "step.check.inputs.channel": "The chat channel the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",
   "step.check.local": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
   "step.check.provider": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
   "step.check.of": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",

@@ -469,7 +469,7 @@
      "depth": 2,
      "type": "string",
      "required": false,
-     "description": "",
+     "description": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",
      "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
     },
     {
@@ -478,7 +478,7 @@
      "depth": 2,
      "type": "string",
      "required": false,
-     "description": "",
+     "description": "The chat channel the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",
      "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
     },
     {
