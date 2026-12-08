@@ -1,7 +1,8 @@
 // The fake Postgres of the tests (psql, pg_dump, pg_isready in tests/fakes/bin): a JSON file stands for the cluster,
 // $WORLD_HOME/.fake-postgres.json { "up": true, "databases": { "<name>": { "size": <bytes> } } }. No file: up, no
-// database. Only the statements the code under test sends are understood; anything else is an error (exit 1), so a
-// new query is noticed. Never a real database, never a network port.
+// database. "busy": <n> on a database: its next n renames fail as Postgres does while a session holds it (a program
+// that is stopping reconnects after pg_terminate_backend). Only the statements the code under test sends are
+// understood; anything else is an error (exit 1), so a new query is noticed. Never a real database, never a network port.
 //   FAKE_PSQL_FAIL=all, FAKE_PG_DUMP_FAIL=all     the program fails (exit 1)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,6 +35,12 @@ export function psql(argv) {
     // no session to end
   } else if ((m = /^ALTER DATABASE "([a-z0-9_]+)" RENAME TO "([a-z0-9_]+)"$/.exec(sql))) {
     if (!s.databases[m[1]]) { process.stderr.write(`ERROR:  database "${m[1]}" does not exist\n`); process.exit(1); }
+    if (s.databases[m[1]].busy > 0) {
+      s.databases[m[1]].busy -= 1;
+      writePg(s);
+      process.stderr.write(`ERROR:  database "${m[1]}" is being accessed by other users\nDETAIL:  There is 1 other session using the database.\n`);
+      process.exit(1);
+    }
     if (s.databases[m[2]]) { process.stderr.write(`ERROR:  database "${m[2]}" already exists\n`); process.exit(1); }
     s.databases[m[2]] = s.databases[m[1]];
     delete s.databases[m[1]];
