@@ -1,7 +1,7 @@
 // A window of the system that waits for the player: macOS's password dialog of an install that runs in the
 // background (setup.base). The server knows only that it is open (server/lib/sysdialog.mjs, GET /api/runs/waiting),
 // never what is typed there. While it is open, a banner on top of everything says so, wherever the player is in the
-// game: in the Mac app (which steps aside by itself once) with "Show that window", which asks the app to step
+// game: in the Mac app (which steps aside by itself once) with "Show me that window", which asks the app to step
 // aside again; in a browser, where to find the window. It goes when the dialog closes.
 //
 // Asked every 2 s, only when the server may run setup actions (S.caps.setup).
