@@ -306,3 +306,57 @@ The policy is the machine's (`state.policy`), or `ask` for a proof whose part sa
 ```ts
 function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision
 ```
+
+### `AskedWhy` <Badge type="info" text="type" />
+
+Why a repair is asked instead of running by itself: the machine's policy `ask` (every repair, unless the owner
+gave a standing grant), its class (`person`, `money`, `data`), a part that says `repair: "ask"`, or no `alive` proof names it (the guard never tries it).
+
+```ts
+type AskedWhy = Exclude<RepairClass, "safe"> | "policy" | "part" | "no-proof";
+```
+
+### `RepairPlanLine` <Badge type="info" text="interface" />
+
+One repair of a chart as the consent step and `alta template` say it.
+
+```ts
+interface RepairPlanLine {
+  id: string;
+  kind: RepairKind;
+  title: { en: string; fr: string };
+  class: RepairClass;
+  /** Runs by itself when its proof fails, then is reported (RFC 0004 section 5c). */
+  alone: boolean;
+  /** Absent when it runs by itself. */
+  asked?: AskedWhy;
+}
+```
+
+### `repairWords` <Badge type="info" text="function" />
+
+The words of a repair: its `title`, else a sentence from its kind and arguments.
+
+```ts
+function repairWords(r: Repair): { en: string; fr: string }
+```
+
+### `repairPlan` <Badge type="info" text="function" />
+
+Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
+`decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
+rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+
+```ts
+function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[]
+```
+
+### `repairLines` <Badge type="info" text="function" />
+
+The consent step's block (RFC 0004, "How it is shown"), in English and French: "Fixed without asking, and
+reported", one line per repair that runs by itself, then what is always asked with why. Under the policy `ask`, one
+heading for all. Empty for a chart with no repair.
+
+```ts
+function repairLines(plan: readonly RepairPlanLine[]): { en: string[]; fr: string[] }
+```

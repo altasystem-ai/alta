@@ -644,7 +644,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of a kind the owner may allow to run without being asked (§13: `service.restart`, `model.pull`, `runtime.recover`) |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -987,9 +987,9 @@ Rules:
 - A part whose executor writes has at least one proof (`chart.part-proof`). The run alone never proves it.
 - A part that depends on a need (its `args` or `requires` name it) and whose result depends on the provider says so in
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
-  proven by its first proof and by each proof that names a need: the game generates `all { of: [ … ] }` when that
-  makes more than one (never written in a chart, `chart.proof-check`). A new provider then reopens the step even when
-  its first proof (the engine's marker of an earlier apply) still holds.
+  proven by its first proof and by each proof that names a need: the game builds `all { of: [ … ] }` when that makes
+  more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
 - A part of a data chart may only run `item.data`.
@@ -1034,6 +1034,11 @@ Rules:
 
 - Every check is a check of the closed list (`server/checks/index.mjs`), read only, and returns no secret, e-mail,
   account or model name.
+- `{ "type": "all", "of": [ Check, … ] }` holds when each check of the list holds: 1 to 16 checks, each a proof of its
+  own (its `"need:<id>"` arguments, its kind), and none of them `all` (`check.all`). It fails with the first check that
+  fails, named `of[<i>] <type>`, with that check's reason and message; it is unverifiable when none fails but one
+  cannot be read. A check that names a need with no provider leaves the list (none left: the proof does not apply).
+  What the game builds for the step of a part (section 11) is an `all` a chart could have written.
 - `ready` is required and not empty for the kinds `agent`, `team`, `module` (`chart.proof-ready`).
 - `every` is a `Duration` (`"5m"`, `"1h"`, `"26h"`): at least `5m`, default `15m`. `grace` defaults to 2
   (`chart.alive-every`).
@@ -1053,8 +1058,9 @@ Rules:
 
 ## 13. Repairs and standing grants
 
-A chart may say how some failures can be fixed. The owner may allow some of those fixes to run without being asked
-each time. The default is always to ask.
+A chart may say how some failures can be fixed. Under the machine's policy `auto` (the default) the guard repairs by
+itself, then reports, what is of the class `safe`; everything else is asked. Under `ask` every repair is asked, except
+one the owner allowed in advance (a standing grant). The installer turns the machine switch on (below).
 
 ```
 repairs: [ {
@@ -1152,7 +1158,8 @@ Rules of the grant:
 
 - **Explicit.** Each grant is one unticked box the owner ticks, on the consent screen at install ("Repairs I allow":
   `POST /api/charts/template` lists `repairs`, `POST /api/charts/install` takes `grants: [<repair id>]`), or later
-  with `alta repairs grant`. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
+  with `alta repairs grant`. A grant is the owner's override of `ask`: under `auto` it adds nothing to the class
+  `safe` and cannot allow another class. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
   adds the words "suggested by the author". There is no "allow all".
 - **Scoped.** Chart id, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
@@ -1171,9 +1178,32 @@ Rules of the grant:
   a request); `policy` is the policy that applied (the machine's, or `ask` for a proof whose part says so). An ask is
   written once per incident. No value, no argument beyond the declared ones, no output of the program.
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
-  reads, and every repair is asked. The job below passes it only when the owner wrote `allow_repair = true` in
-  `~/.config/alta/system.toml`; the installer never writes it.
+  reads, and every repair is asked. The job below passes it only when `~/.config/alta/system.toml` says
+  `allow_repair = true` (the boolean; any other value is off). The installer writes it (RFC 0004, owner's decision
+  D11), on the owner's machine and in a hosted world alike: `alta-bootstrap` O4 adds `allow_repair = true` when the
+  key is absent and never rewrites it, so `allow_repair = false`, written by the owner, turns every automatic repair
+  off for good. `paused` (`alta repairs pause`) stops them at once without touching the file.
 - A removed chart loses its grants. A grant never moves to another machine.
+
+### What the owner agrees to at install
+
+The consent step says, in one block per chart, what the chart repairs by itself and what is always asked (`repairPlan`
+and `repairLines`, `core/charts/repairs.ts`), under the machine's policy:
+
+```
+Fixed without asking, and reported:            Réparé sans demander, et signalé :
+- Restart Ollama                               - Relancer Ollama
+Always asked:                                  Toujours demandé :
+- Run morning-brief again: it may cost money.  - Refaire tourner morning-brief : ça peut coûter de l'argent.
+```
+
+A repair runs by itself when the policy is `auto`, its class is `safe`, and one `alive` proof that names it is not
+under a part that says `repair: "ask"`. Every other repair is asked, with why: a person must act (`person`), it may
+cost money (`money`), it touches the owner's data (`data`), its part is always asked (`part`), no proof calls for it
+(`no-proof`). Under `ask` the block has one heading: "Asked before it runs (this machine asks before every repair)".
+A line is the repair's `title`, else a sentence from its kind and arguments. `POST /api/charts/template` gives the
+policy as `repairPolicy` and, on each of `repairs`, `class`, `alone` and `asked`; `alta template` prints the block
+under the policy `auto` (a chart read with no machine) and its `--json` gives `repairPolicy` and `repairs`.
 
 ### The decision (`decideRepair`, pure, `core/charts/repairs.ts`)
 
@@ -1183,7 +1213,9 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
 stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
 runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
-its `runtime { state: "alive" }` proof fails and runs `runtime.recover`.
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
+when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
+with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
 ```
 decideRepair(incident, chart, grants, history, state, now) →
@@ -1309,7 +1341,8 @@ Reasons (closed, each with English and French words in `content/copy`, rule `con
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
-of its proofs).
+of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
+section 13, "The decision").
 
 Mapping (`toCondition`, `core/charts/conditions.ts`):
 
@@ -1406,7 +1439,7 @@ the game, a dashboard, a phone):
 | In the chart | In the install plan |
 |---|---|
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
-| consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for", with the "Repairs I allow" boxes |
+| consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with the Claude subscription · change", "Morning brief will send its messages on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
@@ -1623,6 +1656,7 @@ object accepts.
 | `check.chart` | `chart { id, value }` naming no value of the chart, `chart { id, need }` naming no need, both, or either with `version` |
 | `chart.proof-ready` | `ready` missing or empty for an agent, a team or a module |
 | `chart.proof-check` | a proof that is not a check of the closed list |
+| `check.all` | an `all` whose `of` is empty or holds more than 16 checks, or holds an `all` |
 | `chart.alive-every` | a period under 5 minutes, or a bad duration |
 | `chart.alive-cost` | an `alive` check of a type that is not cheap |
 | `chart.alive-part` | an `alive` proof's `part` that names no part of the chart (with a `repair` list, no `part`, and not a need's proof: a warning, a failure has no step to offer) |
@@ -1666,6 +1700,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | plan card | `unsupported?: Text`: the step can never run as asked; it is `Unsupported`, the engine refuses its run |
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
+| condition reasons | `Unreadable` (section 13, "The decision") |
 
 ## 20. Command line
 

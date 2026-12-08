@@ -38,7 +38,9 @@ with the read-only verb `observe` (or takes its last answer, as above), and comp
 `check` (`agent { id }`, `automation { key }`, `skill { name }`); `missing` when they are not there; one that no
 proof names is `unknown` (with `NotObserved` while it was not observed): never `healthy` without a proof. A
 connection takes its health from its provider's alive proof, which its chart carries or the installed system chart
-(kind `system`) does. Each guard round also reads the `check` of every part whose install is done (its `proof`
+(kind `system`) does. An alive proof that has read `unverifiable` at every reading for 24 hours is `unknown` with
+the reason `Unreadable` and a `message` that says since when (`unreadable since <ISO date>`; alta-chart §13, "The
+decision"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
 list, read only, every 15 minutes) and keeps the reading in its state (`parts`).
 While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
@@ -106,7 +108,9 @@ State { type: "sync" | "health", status, reason?: Reason, message?: string, sinc
 ```
 
 `reason` is one word of the closed list below; `message` is one short plain line with no secret, account or model
-name; `since` is when `status` last changed, not when it was last read.
+name; `since` is when `status` last changed, not when it was last read. The `message` is a technical detail, in English, for
+the journal and for debugging: it is not text for a person. A view shows the reason's words (`condition.reason.<Reason>`
+in `conditions.json`, `system.reason.<Reason>` in `system.json`) and the date (`since`), never the `message`.
 
 | Axis | Question | Status (closed) | Meaning |
 |---|---|---|---|

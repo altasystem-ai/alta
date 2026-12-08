@@ -7,7 +7,7 @@
 //
 //   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/note-keeper/agent/keeper")
 import {
-  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, statusWord, syncReasonWords, textOf, type HealthStatus, type StringKey, type SyncStatus,
+  HEALTH_MARK, SYNC_MARK, hasKey, itemOf, statusWord, systemReasonWords, textOf, type HealthStatus, type StringKey, type SyncStatus,
   type SystemItem, type SystemReason as Reason, type SystemView, type Todo,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -48,10 +48,10 @@ export class AltaSystemDrawer extends AltaElement {
     const d = new Date(at);
     return isNaN(+d) ? at : d.toLocaleString(this.langOf, { dateStyle: "medium", timeStyle: "short" });
   }
-  /** The words of a reason (the document's closed list: every one has words, tests/ui-system.test.ts): the standard's
-   *  for a reason the document adds, the library's for a condition reason. */
+  /** The words of a reason, the standard's (every reason of its closed list has words, tests/ui-system.test.ts); ""
+   *  for one the standard adds after this library and has no words for yet (its message still says why). */
   private reasonWords(r: Reason): string {
-    return syncReasonWords(r, this.langOf) ?? (hasKey(`reason.${r}`) ? this.t(`reason.${r}` as StringKey) : "");
+    return systemReasonWords(r, this.langOf);
   }
   /** What is left to do, one row each: its title, then why and what it needs, in words. */
   private todoRows(todo: readonly Todo[] | undefined, lang: string): Row[] {
@@ -123,17 +123,17 @@ export class AltaSystemDrawer extends AltaElement {
       this.text(state, this.t("system.notInstalled"));
     }
 
-    // Why: the reason in words, what the runtime said (its own words, in grey), since when (with or without a reason).
+    // Why: the reason in words and since when (with or without a reason). Never the state's `message`: a technical
+    // detail for the journal, not text for a person (alta-system-1 §1).
     let why: HTMLElement | null = null;
-    if (i.reason || i.message || i.since) {
+    if (i.reason || i.since) {
       why = this.node("why", "div", "why");
       let words: HTMLElement | null = null;
-      if (i.reason) { words = this.node("why-words", "p", "why-words"); this.text(words, this.reasonWords(i.reason)); }
-      let said: HTMLElement | null = null;
-      if (i.message) { said = this.node("why-message", "p", "why-message"); this.text(said, i.message); }
+      const reason = i.reason ? this.reasonWords(i.reason) : "";
+      if (reason) { words = this.node("why-words", "p", "why-words"); this.text(words, reason); }
       let since: HTMLElement | null = null;
       if (i.since) { since = this.node("since", "p", "since"); this.text(since, this.t("condition.since", { time: this.when(i.since) })); }
-      this.kids(why, [words, said, since]);
+      this.kids(why, [words, since]);
     }
 
     // The action: an event for the page, never a run from here.

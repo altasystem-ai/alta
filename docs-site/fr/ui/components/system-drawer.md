@@ -44,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `why-message` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `row-note` · `link` · `row-word`
+`head` · `eyebrow` · `close` · `title` · `lead` · `axes` · `axis` · `axis-label` · `axis-value` · `axis-mark` · `axis-word` · `condition` · `why` · `why-words` · `since` · `note` · `act` · `action-note` · `section` · `section-title` · `section-rows` · `section-row` · `row-mark` · `row-label` · `row-value` · `row-note` · `link` · `row-word`
 
 ## Dessine en lui-même
 
@@ -60,7 +60,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`system.` · `condition.` · `reason.`
+`system.` · `condition.`
 
 ## Fichiers
 

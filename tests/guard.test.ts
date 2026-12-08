@@ -285,6 +285,16 @@ describe("through the server and alta repairs", () => {
     const t = await post("/api/charts/template", { id: "alta-os", values });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
+    // The machine says ask (above): nothing runs by itself, the boxes are the owner's override.
+    expect(t.body.repairPolicy).toBe("ask");
+    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["restart-ollama", "safe", false, "policy"], ["pull-embeddings", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"]]);
+    // Under auto (the default): the safe repairs run by itself and are reported; the consent step says so.
+    systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
+    const a0 = await post("/api/charts/template", { id: "alta-os", values });
+    expect(a0.body.repairPolicy).toBe("auto");
+    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["pull-embeddings", true, null], ["need-claude-again", false, "person"]]);
+    expect(a0.body.fragment.quests[0].steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
+    systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
     const a = await post("/api/charts/install", { id: "alta-os", values, grants: ["restart-ollama"] });
     expect(a.status, JSON.stringify(a.body)).toBe(200);

@@ -56,7 +56,9 @@ test("the tabs, the groups, when it was read, a row that opens the drawer, its t
   await expect(drawer(page).locator('[data-part="title"]')).toHaveText("The briefs reach the tablet");
   await expect(drawer(page).locator('[data-part="axis-word"]')).toHaveText(["Broken"]);
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its check does not pass any more.");
-  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("no tablet linked");
+  // The state's `message` is a technical detail: never shown (alta-system-1 §1).
+  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveCount(0);
+  await expect(drawer(page)).not.toContainText("no tablet linked");
   await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
   // Its todo: what to do, why, and what it needs.
   await expect(drawer(page).locator('[data-section="todo"] [data-part="row-value"]')).toHaveText(["Link the tablet"]);
@@ -185,6 +187,40 @@ test("without a server: the error and its retry; a bare machine: only what is av
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveCount(0);
 });
 
+test("the alert channel: a line above the list when there is none or it cannot be used, nothing when ready, no button", async ({ page }) => {
+  await open(page);
+  const alert = page.locator('alta-system-list [data-part="alert"]');
+  await expect(alert).toHaveAttribute("data-status", "none");
+  await expect(alert).toHaveAttribute("role", "note");
+  await expect(alert).toHaveText(/^No alert channel: /);
+  await expect(alert.locator("button")).toHaveCount(0);
+  const set = (a: unknown) => page.evaluate(a => {
+    const el = document.querySelector("alta-system-list") as HTMLElement & { view: object };
+    el.view = { ...structuredClone(el.view), alert: a };
+  }, a);
+  await set({ status: "unusable" });
+  await expect(alert).toHaveAttribute("data-status", "unusable");
+  await expect(alert).toHaveText(/^The alert channel cannot be used: /);
+  await set({ status: "ready", provider: "telegram" });
+  await expect(alert).toHaveCount(0);
+  await open(page, "&lang=fr");
+  await expect(alert).toHaveText(/^Pas de canal d'alerte : /);
+});
+
+test("Unreadable: its words and since when, never the runtime's message; a reason newer than the library: never raw", async ({ page }) => {
+  await open(page, "&tab=automation");
+  const plan = K("core-agents", "automation", "guardian-night-plan");
+  await change(page, plan, { health: "unknown", reason: "Unreadable", message: "state file unreadable", since: "2026-12-08T09:00:00Z" });
+  await row(page, plan).click();
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Its check has not been readable for more than a day.");
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText("state file unreadable");
+  await change(page, plan, { reason: "SomethingNew" });
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveCount(0);
+  await expect(drawer(page).locator('[data-part="why"]')).not.toContainText(/SomethingNew|reason\./);
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
+});
+
 // The document the server writes once the runtime is observed (tests/fixtures/system/observed.json, checked against the
 // server by tests/ui-system-observed.test.ts): each state of the sync axis, said in the standard's words.
 const observed = async (page: Page, q: string, open: string) => {
@@ -204,7 +240,9 @@ test("the server's sync states: modified, missing, extra, wanted and seen; outsi
   await observed(page, "&tab=agent", M("agent", "brief"));
   await expect(row(page, M("agent", "brief")).locator('[data-part="row-word"]')).toHaveText("Not as wanted · Unknown");
   await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("It was changed outside of its chart.");
-  await expect(drawer(page).locator('[data-part="why-message"]')).toHaveText("written for revision 2, not 3");
+  // The document's message (written for revision 2, not 3) is not shown: the reason's words and the date are.
+  await expect(drawer(page)).not.toContainText("written for revision 2, not 3");
+  await expect(drawer(page).locator('[data-part="since"]')).toHaveCount(1);
   // The mark is seen, the words are read: never both.
   await expect(row(page, M("agent", "brief")).locator('alta-condition[data-part="mark"]')).toHaveAttribute("aria-hidden", "true");
   await expect(row(page, "outside/agent/mine")).toHaveCount(1);

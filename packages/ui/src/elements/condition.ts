@@ -1,6 +1,7 @@
 // <alta-condition>: the one state word of a part, a sign-in, a proof or a release, with its reason
-// (alta.chart/0.1 §14; docs/ui/COMPONENTS.md §11). Always a word, never only a colour.
-import { conditionWord, CONDITION_WORDS, REASONS, type ConditionWord, type StringKey } from "../../../ui-core/src/index";
+// (alta.chart/0.1 §14; docs/ui/COMPONENTS.md §11). Always a word, never only a colour: the standard's words
+// (content/copy/<lang>/conditions.json).
+import { conditionWord, CONDITION_STATES, CONDITION_WORDS, REASONS, type ConditionWord, type StringKey } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
 export const CONDITION_SIZES = ["dot", "tag", "line"] as const;
@@ -29,7 +30,7 @@ export class AltaCondition extends AltaElement {
     const mark = this.node("mark", "span", "mark", { "aria-hidden": "true" });
     const word = this.node("word", "span");
     const subject = this.getAttribute("subject");
-    const said = this.t(`condition.${w}` as StringKey);
+    const said = this.t(`condition.state.${CONDITION_STATES[CONDITION_WORDS.indexOf(w)]}` as StringKey);
     this.text(word, said);
     // A dot shows no word: the word is its accessible name, with the subject.
     this.data("sr", size === "dot" ? true : null, word);
@@ -39,7 +40,7 @@ export class AltaCondition extends AltaElement {
     let reasonNode: HTMLElement | null = null, since: HTMLElement | null = null, action: HTMLButtonElement | null = null;
     if (size === "line" && (known || this.getAttribute("detail"))) {
       reasonNode = this.node("reason", "span");
-      this.text(reasonNode, known ? this.t(`reason.${known}` as StringKey) : this.getAttribute("detail")!);
+      this.text(reasonNode, known ? this.t(`condition.reason.${known}` as StringKey) : this.getAttribute("detail")!);
     }
     const at = this.getAttribute("since");
     if (size === "line" && at) {

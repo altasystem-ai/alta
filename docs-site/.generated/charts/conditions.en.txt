@@ -40,3 +40,4 @@
 | `RuntimeMissing` | No runtime that can run it is installed or available here. |
 | `RuntimeLacks` | The runtime of this world cannot do something it needs. |
 | `RuntimeDegraded` | Installed without a part the runtime cannot carry. |
+| `Unreadable` | Its check has not been readable for more than a day. |

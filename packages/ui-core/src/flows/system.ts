@@ -7,13 +7,13 @@
 // The document's shapes are the core's (core/system/document.ts), re-exported here, never copied.
 //
 // Two axes: `sync` (does what is seen match what is wanted?) and `health` (does it work?). An object carries both,
-// with the reason, message and since when of the axis that is not fine. The view never computes a state: it shows the
+// with the reason and since when of the axis that is not fine (never its `message`, a technical detail). The view never computes a state: it shows the
 // document's. `unknown` is a state of its own (the runtime's `observe` may answer it), never a guess. Repairs are
 // `auto` by default: an object's last repair is shown, what the guard could not do is in `todo`. The view never picks
 // a repair or guesses which object a todo is for: a todo goes to the object its step names exactly, else to its chart.
 import {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
-  type Compared, type HealthStatus, type ObjectKind, type OutsideObject, type Reason, type RepairPolicy, type RepairResult,
+  type Alert, type Compared, type HealthStatus, type ObjectKind, type OutsideObject, type Reason, type RepairPolicy, type RepairResult,
   type SyncStatus, type SystemDocument, type SystemObject, type SystemRelease, type Todo,
 } from "../../../../core/system/document";
 import type { Text } from "../model";
@@ -23,7 +23,7 @@ export {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
 };
 export type {
-  Compared, HealthStatus, ObjectKind, OutsideObject, Reason as SystemReason, RepairPolicy, RepairResult, SyncStatus, SystemDocument,
+  Alert as SystemAlert, Compared, HealthStatus, ObjectKind, OutsideObject, Reason as SystemReason, RepairPolicy, RepairResult, SyncStatus, SystemDocument,
   SystemObject, SystemRelease, Todo,
 };
 
@@ -88,7 +88,7 @@ export interface SystemItem {
   group: SystemGroup;
   /** The two axes; absent for a chart only available and for what is outside any chart (it has no state). */
   sync?: SyncStatus; health?: HealthStatus;
-  reason?: Reason; message?: string; since?: string;
+  reason?: Reason; since?: string;
   /** "available" for a chart only available. */
   available?: true;
   action?: SystemAction;
@@ -104,6 +104,8 @@ export interface SystemItem {
 export interface SystemView {
   /** When the document was computed (shown, with "out of date" past SYSTEM_STALE_MINUTES). */
   at?: string; target?: string; repair: RepairPolicy; items: SystemItem[];
+  /** Where the guard tells the owner outside the game (the document's `alert`): said only when it is not `ready`. */
+  alert?: Alert;
   /** The server has no document for this machine yet: only what is available is shown, and it says so. */
   unread?: true;
   /** The document is the demo's, not this machine's: shown as such. */
@@ -152,7 +154,7 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
         // Its own `summary`, else its chart's agent summary from the catalog, else nothing.
         role: o.summary || (o.kind === "agent" && c?.agents?.find(a => a.id === localId(o.id))?.summary) || "", chartName: name,
         group: own.length ? "todo" : "installed", ...(o.sync ? { sync: o.sync } : {}), health: o.health,
-        ...(o.reason ? { reason: o.reason } : {}), ...(o.message ? { message: o.message } : {}), since: o.since,
+        ...(o.reason ? { reason: o.reason } : {}), since: o.since,
         ...(own[0] ? { action: stepAction(r.chart, own[0]), todo: own } : {}), object: o,
       });
     }
@@ -170,7 +172,7 @@ export function systemView(doc: SystemDocument | undefined, catalog: readonly Ca
   for (const o of doc?.outside ?? []) {
     items.push({ key: `outside/${o.kind}/${o.id}`, kind: o.kind, id: o.id, chart: "", name: o.name ?? o.id, role: "", chartName: "", group: "outside" });
   }
-  return { ...(doc ? { at: doc.at, target: doc.target } : {}), repair: policy, items };
+  return { ...(doc ? { at: doc.at, target: doc.target, alert: doc.alert } : {}), repair: policy, items };
 }
 
 /** The items of one tab (`outside`: with what runs outside any chart, which a game leaves out). */

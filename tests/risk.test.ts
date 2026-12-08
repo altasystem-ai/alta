@@ -19,6 +19,17 @@ const agentWith = (perm: Record<string, unknown>, extra: Record<string, unknown>
 const rules = (c: never) => riskOf(c).reasons.map(r => r.rule);
 
 describe("riskOf: one rule at a time", () => {
+  it("risk.repair-grant says what is repaired without asking and what stays asked, in words, en and fr", () => {
+    const r = riskOf(base({ capabilities: ["setup"], repairs: [
+      { id: "restart", kind: "service.restart", args: { id: "ollama" } },
+      { id: "rerun", kind: "automation.rerun", args: { key: "daily" } },
+    ] })).reasons.find(x => x.rule === "risk.repair-grant")!;
+    expect(r.en).toBe("Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again).");
+    expect(r.fr).toBe("Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily).");
+    expect(r.en).not.toMatch(/if you allow|you/i);
+    const only = riskOf(base({ capabilities: ["setup"], repairs: [{ id: "restart", kind: "service.restart", args: { id: "ollama" } }] })).reasons.find(x => x.rule === "risk.repair-grant")!;
+    expect(only.en).toBe("Some repairs run without asking, then are reported (Restart Ollama).");
+  });
   it("nothing asked: low, no reason", () => {
     expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
   });

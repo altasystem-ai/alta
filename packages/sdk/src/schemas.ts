@@ -100,8 +100,8 @@ const QUEST_DEFS: Record<string, Schema> = {
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
-          // all { of }: the step of a chart's part whose proofs name a need (generated, never declared).
-          when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 2, maxItems: 16, items: { type: "object", required: ["type"] } } } }),
+          // all { of }: every check of one list passes (never nested: `check.all`).
+          when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 1, maxItems: 16, items: { type: "object", required: ["type"], not: { properties: { type: { const: "all" } }, required: ["type"] } } } } }),
         ],
       })),
       choices: nullable(arr(obj({

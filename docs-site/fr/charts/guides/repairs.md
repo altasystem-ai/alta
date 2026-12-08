@@ -1,53 +1,83 @@
 ---
-title: Laisser le propriétaire autoriser une réparation
+title: Dire comment ton chart se répare
 type: guide
-description: "Ajoute une preuve alive et une réparation à un chart ; le propriétaire l'autorise une fois, voit chaque usage dans le journal, et la retire en une commande."
+description: "Ajoute une preuve alive et une réparation à un chart : ce qui est sûr est réparé sans demander et signalé, le reste est toujours demandé, et le propriétaire voit les deux à l'installation."
 ---
 
-# Laisser le propriétaire autoriser une réparation
+# Dire comment ton chart se répare
 
-Un chart peut dire comment savoir qu'il marche encore, et quoi essayer quand ce n'est plus le cas. Le propriétaire décide, réparation par réparation, lesquelles peuvent tourner sans demander.
+Un chart peut dire comment savoir qu'il marche encore, et quoi essayer quand ce n'est plus le cas. Sur la machine du propriétaire, la garde répare toute seule ce qui est sûr, puis dit ce qu'elle a fait ; tout le reste est demandé. Le propriétaire lit les deux à l'installation, avant de dire oui.
 
 ## 1. Dis comment savoir qu'il marche encore
 
-Une preuve `alive` est lue à intervalles. Celle-ci vérifie toutes les heures que le brief du matin a tourné dans les 26 dernières heures, et nomme la réparation à essayer.
+Une preuve `alive` est lue à intervalles. Celle-ci, tirée du chart d'Alta, vérifie toutes les 5 minutes que le service Ollama tourne, nomme la réparation à essayer, et nomme la partie qu'elle surveille.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs/alive/0 -->
-```json [chart.json: proofs.alive]
-(drawn from the example)
+<!-- example: docs-site/.generated/charts/alta-os.json#/proofs/alive/0 -->
+```json [chart.json d'alta-os : proofs.alive]
+(drawn from the CLI)
 ```
+
+`part` dit quelle partie du chart la preuve surveille : une panne que la garde ne sait pas réparer propose de refaire l'étape de cette partie.
 
 ## 2. Déclare la réparation
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/repairs/0 -->
-```json [chart.json: repairs]
-(drawn from the example)
+<!-- example: docs-site/.generated/charts/alta-os.json#/repairs/0 -->
+```json [chart.json d'alta-os : repairs]
+(drawn from the CLI)
 ```
 
-La sorte vient d'une [liste fermée](/fr/charts/concepts/repairs#les-sortes) ; ses arguments ne nomment que ce que le chart déclare, jamais une valeur ni un secret. `alta lint` vérifie les deux.
+La sorte vient d'une [liste fermée](/fr/charts/concepts/repairs#les-sortes) ; ses arguments ne nomment que ce que le chart déclare, jamais une valeur ni un secret. `alta lint` vérifie les deux. Donne-lui un `title` en anglais et en français quand les mots de la sorte ne suffisent pas.
 
-Cette sorte, `automation.rerun`, est toujours demandée : un lancement peut coûter un appel à un modèle. Redémarrer un service que le chart possède (`service.restart`), télécharger un modèle (`model.pull`) et rétablir le runtime (`runtime.recover`, fait par l'adaptateur du [runtime](/fr/runtimes/) sur lequel tourne le chart) peuvent être autorisés d'avance.
+Chaque sorte a une classe, dans le code ; un chart ne peut pas la changer :
 
-## 3. Ce que voit le propriétaire
+| Classe | Quoi | Tourne toute seule |
+|---|---|---|
+| `safe` | remet en place ce que le chart possède, rien à taper, rien à payer, rien d'effacé : relancer un service qu'il possède (`service.restart`), retélécharger son modèle (`model.pull`), remettre le runtime en marche (`runtime.recover`) | oui, puis signalée |
+| `person` | quelqu'un doit taper, choisir ou regarder : se reconnecter, appairer un appareil, appliquer une partie de nouveau | jamais : demandée |
+| `money` | peut coûter de l'argent ou un appel à un modèle : refaire tourner un automatisme (`automation.rerun`) | jamais : demandée |
+| `data` | efface ou écrase les données du propriétaire | jamais : demandée |
 
-À l'installation, le plan liste les réparations du chart, chacune avec une case décochée quand elle peut être autorisée. Plus tard, depuis un terminal :
+## 3. Garde une partie demandée
+
+Une partie réglée à la main peut être plus prudente que la machine, jamais moins. Avec `"repair": "ask"` sur la partie, chaque réparation d'une preuve qui la nomme est demandée, même une réparation sûre :
+
+```json [chart.json : parts]
+{ "id": "schedule", "do": "automation.enable", "args": { "key": "morning-brief" }, "requires": ["agent"], "repair": "ask" }
+```
+
+## 4. Ce que voit le propriétaire à l'installation
+
+L'étape d'accord le dit en un bloc, dans la langue du propriétaire :
+
+```text [étape d'accord]
+Réparé sans demander, et signalé :
+- Relancer Ollama
+Toujours demandé :
+- Refaire tourner morning-brief : ça peut coûter de l'argent.
+```
+
+`alta template` affiche le même bloc (en anglais), et `alta template --json` donne chaque réparation avec sa `class`, `alone` (elle tourne toute seule) et `asked` (pourquoi non) :
 
 ```sh [Terminal]
-alta repairs list
-alta repairs grant alta-os restart-ollama
-alta repairs log
-alta repairs revoke alta-os restart-ollama
-alta repairs pause
-alta repairs resume
+alta template ./mon-chart
 ```
 
-Chaque commande passe par le serveur de la machine, avec son jeton dans `WORLD_TOKEN`. Une autorisation tient jusqu'à ce qu'elle soit retirée ; une nouvelle version du chart qui change la réparation l'annule.
+## 5. Ce qui se passe sur la machine
 
-## 4. Ce qui se passe sur la machine
+L'installeur allume la réparation automatique : il écrit `allow_repair = true` dans `~/.config/alta/system.toml`, sur un Mac comme dans un monde hébergé. Toutes les 5 minutes, la garde lit les preuves. Quand l'une échoue, elle lance la première réparation sûre de la liste de la preuve et relit la preuve : trois essais par réparation, puis la suivante, puis elle abandonne et demande. Seule la preuve qui passe de nouveau compte comme réparé. Chaque réparation, chaque question et chaque arrêt est une ligne du journal.
 
-La boucle de garde lit les preuves toutes les 5 minutes. Quand l'une échoue, elle lance une réparation autorisée seulement si le serveur a été lancé avec `--allow-repair`, puis relit la preuve. Tout le reste est demandé. Chaque décision est une ligne du journal.
+Le propriétaire garde le dernier mot :
+
+```sh [Terminal]
+alta repairs list            # les réparations de chaque chart installé
+alta repairs pause           # arrêter tout de suite chaque réparation automatique
+alta repairs resume
+alta repairs log             # ce qui a été réparé, demandé ou abandonné
+```
+
+`repair = "ask"` dans `system.toml` demande avant chaque réparation ; `alta repairs grant <chart> <réparation>` laisse alors une réparation sûre tourner sans question. `allow_repair = false` éteint la réparation automatique ; l'installeur n'écrit jamais par-dessus.
 
 <NextSteps :items="[
-  { title: 'Réparations et autorisations', text: 'Attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },
+  { title: 'Réparations et autorisations', text: 'Classes, attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },
   { title: 'alta repairs', text: 'Chaque sous-commande et option.', link: '/fr/reference/cli/repairs', kind: 'reference' },
 ]" />

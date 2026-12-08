@@ -7,8 +7,9 @@ its guard mode, which reads the alive proofs of the installed charts and runs on
     <node> <world>/server/server.mjs --guard-once [--allow-repair]
 
   world          system.toml `world`: the folder of the game (its server/server.mjs). None: SKIP, exit 0.
-  --allow-repair only when system.toml says `allow_repair = true` (the machine switch; alta-bootstrap never writes it,
-                 the owner does). Without it the round only reads and every repair is asked.
+  --allow-repair only when system.toml says `allow_repair = true` (the machine switch; alta-bootstrap writes it when
+                 absent, on a Mac and in a hosted world, RFC 0004 D11; the owner's `allow_repair = false` turns it off).
+                 Without it the round only reads and every repair is asked.
   node           the first `node` of /opt/homebrew/bin, /usr/local/bin, then PATH.
 
 No model, no Gateway, no network beyond 127.0.0.1 checks of the server itself. Argv only, never a shell. --dry-run prints

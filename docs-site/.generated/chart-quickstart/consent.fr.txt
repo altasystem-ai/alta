@@ -10,3 +10,6 @@ Risque : moyen. Les raisons sont ci-dessous.
 
 A besoin de services en ligne pour marcher.
 - Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.
+
+Toujours demandé :
+- Se reconnecter à Claude : quelqu'un doit agir.

@@ -106,6 +106,7 @@ run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-
 run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E
 run "test_target.py (the server names the machine)"     $PY -I $E/tests/test_target.py $E
+run "test_allow_repair.py (automatic repair on at install)"    $PY -I $E/tests/test_allow_repair.py $E
 run "test_bootstrap_runtime_home.py (the runtime's home)"    $PY -I $E/tests/test_bootstrap_runtime_home.py $E
 run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh

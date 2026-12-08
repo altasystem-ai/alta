@@ -82,6 +82,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-actions", '& [data-part="actions"]');
   addVariant("aui-part-again", '& [data-part="again"]');
   addVariant("aui-part-agreement", '& [data-part="agreement"]');
+  addVariant("aui-part-alert", '& [data-part="alert"]');
   addVariant("aui-part-all-steps", '& [data-part="all-steps"]');
   addVariant("aui-part-already", '& [data-part="already"]');
   addVariant("aui-part-alternative", '& [data-part="alternative"]');
@@ -316,7 +317,6 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-waiting", '& [data-part="waiting"]');
   addVariant("aui-part-waiting-you", '& [data-part="waiting-you"]');
   addVariant("aui-part-why", '& [data-part="why"]');
-  addVariant("aui-part-why-message", '& [data-part="why-message"]');
   addVariant("aui-part-why-words", '& [data-part="why-words"]');
   addVariant("aui-part-word", '& [data-part="word"]');
   addVariant("aui-part-writes", '& [data-part="writes"]');

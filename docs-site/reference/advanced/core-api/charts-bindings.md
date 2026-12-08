@@ -85,11 +85,21 @@ Does a binding still need its provider connected (a sign-in step)?
 function connects(b: Binding): boolean
 ```
 
+### `allOf` <Badge type="info" text="function" />
+
+One check that holds when each of `list` holds: none is undefined, one is that check, more is `all { of }` (an
+`all` among them gives its own checks: a list is never nested). What a chart could have written itself.
+
+```ts
+function allOf(list: Check[]): Check | undefined
+```
+
 ### `boundProof` <Badge type="info" text="function" />
 
 A proof of the chart with its needs bound: `need { id }` becomes the provider's own proof; a `"need:<id>"` argument
 becomes the id of the provider the need is bound to (`model { mind: "need:mind" }` → `model { mind: "local" }`).
-Undefined when a need it names has no provider (the proof does not apply).
+Undefined when a need it names has no provider (the proof does not apply). An `all` binds each of its checks and
+keeps those that apply (none: undefined; one: that check).
 
 ```ts
 function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined

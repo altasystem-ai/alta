@@ -98,7 +98,8 @@ export const CHECK_TYPE_IDS = [
   "transcription",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   "alert",
-  // Every check of a list passes: the step of a chart's part, its first proof and those that name a need (generated).
+  // Every check of a list passes (one list, never nested): declared by an author, and what the game builds for the step
+  // of a chart's part (its first proof and those that name a need).
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
@@ -840,10 +841,11 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "service" && c.id !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id))) p.push(`${at}: service check needs a service id`);
   if (c.type === "all") {
     const of = (c as { of?: unknown }).of;
-    if (!Array.isArray(of) || of.length < 2 || of.length > 16) p.push(`${at}: all check needs of: 2 to 16 checks`);
+    if (!Array.isArray(of) || of.length < 1 || of.length > 16) p.push(`${at}: all check needs of: 1 to 16 checks`);
     else of.forEach((k, i) => {
       const t = (k as Check | null)?.type;
-      if (t === "all" || CORE_CHECKS.has(String(t))) p.push(`${at}.of[${i}]: a check the server reads, not ${String(t)}`);
+      if (t === "all") p.push(`${at}: all check holds no all in of (of[${i}]): list its checks in the one list`);
+      else if (CORE_CHECKS.has(String(t))) p.push(`${at}: all check holds checks the server reads, not ${String(t)} (of[${i}])`);
       else p.push(...checkProblems(`${at}.of[${i}]`, k as Check));
     });
   }

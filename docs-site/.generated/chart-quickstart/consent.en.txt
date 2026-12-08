@@ -10,3 +10,6 @@ Risk: medium. The reasons are below.
 
 Needs online services to work.
 - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+
+Always asked:
+- Sign in to Claude again: a person must act.
