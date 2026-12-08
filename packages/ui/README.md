@@ -38,7 +38,7 @@ console.log(customElements.get("alta-plan-card") !== undefined); // true
 ```
 
 `<alta-journey play>` shows the steps of a guide and plays the current one (`el.onboarding = guide`), for an interface
-that is not the game. Words: `configure({ register: "formal", words: "neutral" })`, or the `register` and `words`
+that is not the game. Words: `configure({ register: "impersonal", words: "neutral" })`, or the `register` and `words`
 attributes of `<alta-provider>`; French "tu" is the default.
 
 An element never runs anything by itself: a plan card shows the plan the owner's server computed, and the run starts

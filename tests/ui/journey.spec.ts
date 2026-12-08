@@ -1,7 +1,7 @@
 // <alta-journey> in a browser: the example guide without the game (examples/journey/onboarding.json) over the real
 // quests rendered from the chart alta-os, with the harness's fake server (GET /api/game, /api/save and the release in
 // memory). The list and its states, the chart's consent, a step played in the chain under it, a need's answer kept in
-// the release that brings its provider's steps in, Change on a done need, and the words outside the game ("vous",
+// the release that brings its provider's steps in, Change on a done need, and the words outside the game (impersonal,
 // neutral words).
 import { expect, test, type Page } from "@playwright/test";
 
@@ -71,11 +71,11 @@ test("a hosted world: the same chart without the Mac's own part, and a value typ
   await expect(row(page, "part-memory")).toHaveCount(1);
 });
 
-test("French with vous and neutral words: register and words on the provider", async ({ page }) => {
-  await open(page, "&lang=fr&register=formal&words=neutral&fail");
+test("French that addresses nobody and neutral words: register and words on the provider", async ({ page }) => {
+  await open(page, "&lang=fr&register=impersonal&words=neutral&fail");
   const j = page.locator("alta-journey");
   await expect(j).toHaveAttribute("data-state", "error");
-  await expect(j.locator('[data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Réessayez dans un instant.");
+  await expect(j.locator('[data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Nouvel essai possible dans un instant.");
   await expect(j.locator('[data-part="retry"]')).toHaveText("Réessayer");
 });
 

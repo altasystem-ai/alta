@@ -1,6 +1,6 @@
 // ?page=system: the System view of an interface that is not the game (the approved board "lines"), over the demo
 // source of ui-core (the demo world's alta.system/1, content/demo/system.demo.json as it is: Maya's Mac, a proof
-// repaired last night, a todo, an agent made by hand outside any chart, two charts available). Nothing talks to a server. "vous" and neutral words unless the address says otherwise.
+// repaired last night, a todo, an agent made by hand outside any chart, two charts available). Nothing talks to a server. Words that address nobody and neutral words unless the address says otherwise.
 //   &tab=<chart|agent|skill|automation|connection|proof>   the tab shown
 //   &open=<item key>    the drawer open on an item (e.g. maya-mac/briefing/proof/ready/1)
 //   &game               leave out what runs outside any chart, as a game does (a company's console shows it)
@@ -11,7 +11,7 @@ import type { Params } from "./fixtures";
 import { h } from "./dom";
 
 export function systemPage(provider: HTMLElement, p: Params) {
-  provider.setAttribute("register", p.q.get("register") ?? "formal");
+  provider.setAttribute("register", p.q.get("register") ?? "impersonal");
   provider.setAttribute("words", p.q.get("words") ?? "neutral");
   const fr = p.lang === "fr";
   const list = h("alta-system-list", {

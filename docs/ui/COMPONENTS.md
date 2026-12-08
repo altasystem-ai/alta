@@ -546,8 +546,8 @@ are an `Agreement` plus one box of this component.
 Gives its descendants a `client`, a `lang`, the `host` (the machine: OS, hosted, `machine` measures), `strings`,
 `classes`, and sets `data-aui-theme` / `data-aui-scheme` / `data-motion`. No look, no state, `display: contents`.
 The game puts one around the rail; the docs put one, with a fake client, around every live example.
-Two attributes set how the shipped words speak to everything inside it: `register="formal"` (French says "vous";
-default `informal`, "tu", the game's) and `words="neutral"` (no quest, world or game in the library's words; default
+Two attributes set how the shipped words speak to everything inside it: `register="impersonal"` (addresses nobody,
+no "you", "tu" or "vous"; default `informal`, "tu", the game's) and `words="neutral"` (no quest, world or game in the library's words; default
 `game`). `configure({ register, words })` sets the same for the whole page.
 
 ## 17. Journey `alta-journey`

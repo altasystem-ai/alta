@@ -3,7 +3,7 @@
 // agent outside any chart). The tabs and their counts, the groups ("outside any chart" on a company's page, not in a
 // game), when it was read and that it is the demo, a row's two states in words, the one drawer with its two axes, why,
 // since, its todo with why and what it needs, its last repair in words, its links, its action as an event, Escape that
-// closes it and gives the focus back, what is not read yet, the words with "vous", and the states without a server.
+// closes it and gives the focus back, what is not read yet, the words that address nobody, and the states without a server.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -144,12 +144,12 @@ test("an automation turned off in the runtime: what was wanted and seen, in word
   await expect(drawer(page).locator('[data-section="details"] [data-part="row-value"]')).toHaveText(["on", "off", /went well/]);
 });
 
-test("in French with vous: the words, an available chart and its plan", async ({ page }) => {
+test("in French, addressing nobody: the words, an available chart and its plan", async ({ page }) => {
   await open(page, "&lang=fr&theme=alta&scheme=light&open=chart:local-voice");
   await expect(titles(page).first()).toHaveText("À faire · 1");
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveText(/^Lu le .* · démo$/);
   await expect(drawer(page).locator('[data-part="condition"]')).toHaveText("Pas installé.");
-  await expect(drawer(page).locator('[data-part="action-note"]')).toHaveText("Rien ne démarre sans votre accord.");
+  await expect(drawer(page).locator('[data-part="action-note"]')).toHaveText("Rien ne démarre sans accord.");
   await drawer(page).locator('[data-part="action"]').click();
   await expect(page.locator('[data-test="said"]')).toHaveText(JSON.stringify({ chart: "local-voice", do: "install" }));
   await drawer(page).locator('[data-part="close"]').click();
@@ -177,7 +177,7 @@ test("a document from the server that is out of date says so", async ({ page }) 
 test("without a server: the error and its retry; a bare machine: only what is available; a machine not read yet", async ({ page }) => {
   await open(page, "&fail&lang=fr");
   await expect(list(page)).toHaveAttribute("data-state", "error");
-  await expect(page.locator('alta-system-list [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Réessayez dans un instant.");
+  await expect(page.locator('alta-system-list [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Nouvel essai possible dans un instant.");
   await open(page, "&empty");
   await expect(titles(page)).toHaveText(["Available · 2"]);
   await page.getByRole("tab", { name: /Agents/ }).click();
