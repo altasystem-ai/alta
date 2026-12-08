@@ -127,8 +127,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run docs:build
 
+  # On macOS the long bootstrap selftest runs beside the other tests, in parallel jobs (engine/tests/run.sh --selftest
+  # PARTS, alta-bootstrap selftest --section): no macOS job runs it all. Linux runs everything in one job.
   engine:
-    name: engine (${{ matrix.os }})
+    name: engine (${{ matrix.os }}, ${{ matrix.suite }})
     needs: preflight
     if: ${{ needs.preflight.outputs.engine == 'true' }}
     runs-on: ${{ matrix.os }}
@@ -136,7 +138,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        include:
+          - os: macos-latest
+            suite: tests
+          - os: macos-latest
+            suite: selftest-core
+          - os: macos-latest
+            suite: selftest-services
+          - os: ubuntu-latest
+            suite: all
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -144,7 +154,17 @@ jobs:
       - name: Install zsh
         if: ${{ runner.os == 'Linux' }}
         run: sudo apt-get update && sudo apt-get install -y zsh
-      - run: zsh engine/tests/run.sh
+      - name: engine/tests/run.sh (${{ matrix.suite }})
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            all) zsh engine/tests/run.sh ;;
+            tests) zsh engine/tests/run.sh --quick ;;
+            selftest-core) zsh engine/tests/run.sh --selftest core,full ;;
+            selftest-services) zsh engine/tests/run.sh --selftest services ;;
+            *) echo "unknown suite: $SUITE"; exit 64 ;;
+          esac
 
   e2e:
     # Four runners, a quarter of the spec files each (Playwright --shard). Each runner starts its own demo and write
