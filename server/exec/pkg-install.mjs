@@ -22,11 +22,15 @@
 //   codex        cask  codex                → codex         (no formula of that name)
 //   ollama       formula ollama             → ollama
 //   whisper-cpp  formula whisper.cpp        → whisper-cli   (`whisper-cpp` is only its old name)
-//   gogcli       formula openclaw/tap/gogcli → gog          (the tap OpenClaw's Google module uses)
+//   gogcli       formula gogcli             → gog           (homebrew/core, the same gogcli sources as the tap; the
+//                                                            tap openclaw/tap needs `brew trust` since Homebrew 7)
 //   ffmpeg       formula ffmpeg             → ffmpeg
 //   restic       formula restic             → restic        (the backup module's engine; 0.20.0)
-//   wacli        formula openclaw/tap/wacli → wacli         (WhatsApp CLI for people-digest; 0.26.1, same tap as gog;
-//                                                            people-digest finds it with WACLI_BIN or ~/.local/bin)
+//   wacli        formula openclaw/tap/wacli → wacli         (WhatsApp CLI for people-digest; 0.26.1; only in that tap,
+//                                                            which Homebrew 7 loads once trusted: the run says
+//                                                            `brew trust --formula openclaw/tap/wacli` first, and the
+//                                                            card shows it; people-digest finds it with WACLI_BIN or
+//                                                            ~/.local/bin)
 //   rmapi        no Homebrew package (the ddvk/rmapi client installs itself in ~/.local/bin): the card is blocked
 //                and says how, the run refuses.
 // A cask exists on macOS only: on another system (a hosted world runs Linux) the plan answers 409 before the card.
@@ -54,10 +58,10 @@ export const PACKAGES = {
   codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "cask", token: "codex", bin: "codex", os: MAC },
   ollama: { what: { en: "runs models on this machine", fr: "fait tourner des modèles ici" }, label: "Ollama", kind: "formula", token: "ollama", bin: "ollama", os: MAC_LINUX },
   "whisper-cpp": { what: { en: "turns speech into text", fr: "transforme la voix en texte" }, label: "whisper.cpp", kind: "formula", token: "whisper.cpp", bin: "whisper-cli", os: MAC_LINUX },
-  gogcli: { what: { en: "reaches a Google account", fr: "accède à un compte Google" }, label: "gog (Google command line)", kind: "formula", token: "openclaw/tap/gogcli", bin: "gog", os: MAC },
+  gogcli: { what: { en: "reaches a Google account", fr: "accède à un compte Google" }, label: "gog (Google command line)", kind: "formula", token: "gogcli", bin: "gog", os: MAC },
   ffmpeg: { what: { en: "converts sound and video", fr: "convertit le son et la vidéo" }, label: "FFmpeg", kind: "formula", token: "ffmpeg", bin: "ffmpeg", os: MAC_LINUX },
   restic: { what: { en: "makes the backups", fr: "fait les sauvegardes" }, label: "restic (backups)", kind: "formula", token: "restic", bin: "restic", os: MAC_LINUX },
-  wacli: { what: { en: "reads WhatsApp", fr: "lit WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", bin: "wacli", os: MAC },
+  wacli: { what: { en: "reads WhatsApp", fr: "lit WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", trust: true, bin: "wacli", os: MAC },
   rmapi: { what: { en: "reaches a reMarkable", fr: "accède à une reMarkable" }, label: "rmapi (reMarkable cloud)", kind: null, token: null, bin: "rmapi", os: MAC_LINUX,
     how: { en: "rmapi has no Homebrew package: it installs from its own page (github.com/ddvk/rmapi).",
       fr: "rmapi n'a pas de paquet Homebrew : il s'installe depuis sa propre page (github.com/ddvk/rmapi)." } },
@@ -69,6 +73,8 @@ export const argv = {
   install: p => ["install", ...kindFlag(p), p.token],
   uninstall: p => ["uninstall", ...kindFlag(p), p.token],
   info: p => ["info", "--json=v2", ...kindFlag(p), p.token],
+  // A formula of a tap Homebrew 7 does not load until it is trusted (only that formula, never the whole tap).
+  trust: p => ["trust", ...kindFlag(p), p.token],
   // A maker's installer: curl writes it to `file` (a private temporary path made by the server), bash runs that file.
   download: (p, file) => ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", file, p.script.url],
   script: (_p, file) => [file],
@@ -216,7 +222,7 @@ export default {
       return { summary: `${p.label} cannot be installed by the game`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
         body: p.how, writes: [], reversible: false, blocked: p.how };
     }
-    const command = shown(argv.install(p)), undo = shown(argv.uninstall(p));
+    const command = [...(p.trust ? [shown(argv.trust(p))] : []), shown(argv.install(p))].join(" && "), undo = shown(argv.uninstall(p));
     const v = probe?.version ? ` ${probe.version}` : "";
     return {
       summary: `Run ${command}`,
@@ -247,6 +253,12 @@ export default {
     if (!viaBrew(p)) return { ok: false, error: `${p.label} has no Homebrew package` };
     const brew = programPath("brew");
     if (!brew) return { ok: false, error: "Homebrew is not installed on this machine" };
+    if (p.trust) {
+      // Homebrew before 7 has no `trust` command and loads any tap: its refusal is not an error here, the install says.
+      log(`running ${shown(argv.trust(p))}`);
+      await spawnLines(brew, argv.trust(p), { env: childEnv({ NONINTERACTIVE: "1", HOMEBREW_NO_COLOR: "1", HOMEBREW_NO_ENV_HINTS: "1" }), signal, timeoutMs: 60_000, line: l => log(l) });
+      if (signal?.aborted) return { ok: false, error: "cancelled" };
+    }
     log(`running ${shown(argv.install(p))}`);
     progress("download");
     let at = 0, tail = "";

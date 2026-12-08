@@ -23,7 +23,7 @@ alta-google disconnect             # gog forgets the account (revoke at myaccoun
 - **Scopes**: `openid email gmail.readonly calendar.readonly` by default. `status` reports what was granted.
 - **Nothing leaves without a yes**: no send tool, and gog refuses any write while `--readonly`.
 
-`scripts/install.sh` installs gog (`brew install openclaw/tap/gogcli`) when missing, links the command into
+`scripts/install.sh` installs gog (`brew install gogcli`) when missing, links the command into
 `~/.local/bin` and registers `alta-google mcp` with OpenClaw (`mcp.servers.alta-google`), Claude Code (user scope) and
 Codex (`~/.codex/config.toml`) when present.
 

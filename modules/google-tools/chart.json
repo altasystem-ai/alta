@@ -129,7 +129,7 @@
           },
           {
             "name": "gog",
-            "how": "brew install openclaw/tap/gogcli (install.sh does it)"
+            "how": "brew install gogcli (install.sh does it)"
           }
         ],
         "accounts": [

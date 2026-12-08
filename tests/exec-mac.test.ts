@@ -43,9 +43,12 @@ describe("the closed tables", () => {
     expect(pkg.argv.script(pkg.PACKAGES.claude, "/tmp/x/install.sh")).toEqual(["/tmp/x/install.sh"]);
     expect(pkg.argv.install(pkg.PACKAGES.codex)).toEqual(["install", "--cask", "codex"]);
     expect(pkg.argv.install(pkg.PACKAGES["whisper-cpp"])).toEqual(["install", "--formula", "whisper.cpp"]);
-    expect(pkg.argv.install(pkg.PACKAGES.gogcli)).toEqual(["install", "--formula", "openclaw/tap/gogcli"]);
+    expect(pkg.argv.install(pkg.PACKAGES.gogcli)).toEqual(["install", "--formula", "gogcli"]);
     expect(pkg.argv.install(pkg.PACKAGES.restic)).toEqual(["install", "--formula", "restic"]);
     expect(pkg.argv.install(pkg.PACKAGES.wacli)).toEqual(["install", "--formula", "openclaw/tap/wacli"]);
+    // Only in its tap: trusted first (that formula only), since Homebrew 7 loads no untrusted tap.
+    expect(pkg.argv.trust(pkg.PACKAGES.wacli)).toEqual(["trust", "--formula", "openclaw/tap/wacli"]);
+    expect(Object.entries<any>(pkg.PACKAGES).filter(([, p]) => p.trust).map(([k]) => k)).toEqual(["wacli"]);
     expect(pkg.argv.uninstall(pkg.PACKAGES.ollama)).toEqual(["uninstall", "--formula", "ollama"]);
     for (const p of Object.values<any>(pkg.PACKAGES)) if (p.token) expect(p.token).toMatch(/^[a-z0-9][a-z0-9./+-]*$/);
     for (const p of Object.values<any>(pkg.PACKAGES)) if (p.script) expect(p.script.url).toMatch(/^https:\/\/[a-z0-9.-]+\/[A-Za-z0-9._\/-]+$/);
