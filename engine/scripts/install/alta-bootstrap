@@ -5428,7 +5428,7 @@ def run_part(opts):
             if not go(ok):
                 return False
     ok = machine_steps(opts, ["Y1", "Y2"]) and ok
-    if apply and ok and want("W"):
+    if apply and ok and want("W") and opts.get("workflows"):   # modules chosen with --with: the map shows them now
         refresh_map()
     return ok
 
