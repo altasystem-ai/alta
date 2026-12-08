@@ -27,6 +27,13 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
   });
   afterAll(() => srv?.stop());
 
+  it("the core agents' chart is admitted: its links to files of its own folder are those files", async () => {
+    // agents/automations/*.md and *.trigger.js link to ../<agent>/automation/… inside the same folder.
+    const c = await post("/api/charts/consent", { id: "core-agents" });
+    expect(c.status, JSON.stringify(c.body)).toBe(200);
+    expect(rel("core-agents")).toMatchObject({ chart: "core-agents", revision: 1 });
+  });
+
   it("an answer before the consent is refused; an unknown chart too", async () => {
     expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/x" })).status).toBe(409);
     expect((await post("/api/charts/consent", { id: "nope-chart" })).status).toBe(404);
