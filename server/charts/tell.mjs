@@ -80,6 +80,7 @@ const TODO_WORDS = {
   "nothing-declared": t("no automatic repair exists for it: it is to be done by hand", "aucune réparation automatique n'existe : elle est à faire à la main"),
   "switch-off": t("automatic repair is off on this machine", "la réparation automatique est coupée sur cette machine"),
   "daily-cap": t("the day's limit of repairs is reached", "la limite de réparations du jour est atteinte"),
+  tried: t("it was put back once and is missing again: it waits for a yes", "il a été remis une fois et manque de nouveau : il attend un oui"),
   todo: t("a step is to be done", "une étape est à faire"),
 };
 
@@ -119,7 +120,7 @@ const localHour = (now, zone) => Number(new Intl.DateTimeFormat("en-GB", { hour:
 /** A stop of the guard (RFC 0004 §5e) told at once: giving up, flapping, the circuit breaker's pause. */
 const isStop = l => l.result === "gave-up" || l.result === "paused" || (l.result === "asked" && l.reason === "flapping");
 /** A todo that opens (a person must act): a `todo` line, or a request the guard cannot answer by itself. */
-const isTodo = l => l.result === "todo" || (l.result === "asked" && !!l.chart && ["not-safe", "not-granted", "nothing-declared", "switch-off", "daily-cap"].includes(l.reason));
+const isTodo = l => l.result === "todo" || (l.result === "asked" && !!l.chart && ["not-safe", "not-granted", "nothing-declared", "switch-off", "daily-cap", "tried"].includes(l.reason));
 
 /**
  * What a journal line is for the inbox: "repair" (a run and its outcome), "todo", "stop", or null (not told: a told
@@ -184,7 +185,7 @@ export function inbox(lines, { max = 50, words = chartWords, zone = ownerZone() 
 export function lastRepairs(lines) {
   const out = new Map();
   for (const l of lines ?? []) {
-    if (!l || typeof l.object !== "string" || !/^[a-z][a-z0-9-]{0,40}$/.test(String(l.repair)) || !R.repairKind(l.kind) || Number.isNaN(Date.parse(l.at))) continue;
+    if (!l || typeof l.object !== "string" || typeof l.repair !== "string" || !/^[a-z][a-z0-9-]{0,40}$/.test(l.repair) || !R.repairKind(l.kind) || Number.isNaN(Date.parse(l.at))) continue;
     if (!["ran", "failed", "fixed", "asked", "gave-up", "paused", "todo"].includes(l.result)) continue;
     out.set(l.object, { at: l.at, repair: l.repair, kind: l.kind, result: l.result });
   }

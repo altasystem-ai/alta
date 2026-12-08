@@ -83,8 +83,9 @@ interface RepairKindInfo {
 The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
 be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
 automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
-and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` (a changed object
-or a drifted part is always asked; a missing object put back by itself comes with the sync repair).
+and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
+for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
+missing object (`ObjectMissing`) whose part's executor is marked `repair: "auto"` and that spends nothing.
 
 ```ts
 const REPAIR_KINDS: readonly RepairKindInfo[]
@@ -359,4 +360,70 @@ heading for all. Empty for a chart with no repair.
 
 ```ts
 function repairLines(plan: readonly RepairPlanLine[]): { en: string[]; fr: string[] }
+```
+
+### `SyncReason` <Badge type="info" text="type" />
+
+The differences of the sync axis a part can be applied again for (RFC 0004 section 2).
+
+```ts
+type SyncReason = "ObjectMissing" | "ObjectModified" | "PartDrift";
+```
+
+### `reapplyClass` <Badge type="info" text="function" />
+
+The class of `part.reapply` for one difference (RFC 0004 section 5b): `safe` only for `ObjectMissing`, when the
+part's executor is marked `repair: "auto"` (no secret, no pay, never archives: `executorTableProblems`) and the part
+spends nothing (`spendsModel`: it turns on an automation with `spends: "model"`, then `money`). A changed object
+(`ObjectModified`) or a drifted part (`PartDrift`) may be a change the owner made on purpose: always `person`.
+
+```ts
+function reapplyClass(reason: unknown, executor: { repair?: "auto" } | undefined, spendsModel = false): Exclude<RepairClass, "data">
+```
+
+### `ReapplyState` <Badge type="info" text="interface" />
+
+What the guard knows when it decides a sync repair (the machine, not the object).
+
+```ts
+interface ReapplyState {
+  /** The machine switch `--allow-repair`. */
+  capOn: boolean;
+  /** The owner paused every automatic repair. */
+  paused: boolean;
+  /** The machine's policy; a part that says `repair: "ask"` makes it `ask` for what it created. */
+  policy: RepairPolicy;
+  /** Automatic runs on the machine in the last 24 h (the circuit breaker, `REPAIR_RULES.circuit`). */
+  recentRuns: number;
+  /** Why the machine is busy, or null (as `RepairState.busy`). */
+  busy?: null | "apply" | "job" | "owner-run";
+}
+```
+
+### `ReapplyDecision` <Badge type="info" text="type" />
+
+```ts
+type ReapplyDecision =
+  | { do: "run"; class: "safe" }
+  | { do: "wait"; reason: "busy" }
+  | { do: "ask"; reason: "not-safe" | "policy" | "switch-off" | "paused" | "circuit-breaker" | "tried"; needs: Exclude<RepairClass, "safe"> };
+```
+
+### `decideReapply` <Badge type="info" text="function" />
+
+The guard's decision for one object `out-of-sync` (RFC 0004 lot 4e). Pure. It puts back by itself only a missing
+object of class `safe` (`reapplyClass`), under `auto` for its part, with the switch on, not paused, under the
+circuit breaker, and **once**: `tried` (a sync repair of this object already ran in the last 24 h) makes it a
+request, so a missing object is put back once, then reported to the owner as a todo. Everything else is asked.
+
+```ts
+function decideReapply(o: { reason: unknown; class: Exclude<RepairClass, "data">; partAsks?: boolean; tried?: boolean }, state: ReapplyState): ReapplyDecision
+```
+
+### `reapplyId` <Badge type="info" text="const" />
+
+The repair id of the sync repair of one part, as the journal names it: `reapply-<part id>`, cut to a repair id.
+
+```ts
+const reapplyId = (part: string) => …
 ```

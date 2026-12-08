@@ -18,7 +18,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/needs.ts`](./charts-needs) | 48 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/quests.ts`](./charts-quests) | 20 |  |
-| [`core/charts/repairs.ts`](./charts-repairs) | 35 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
+| [`core/charts/repairs.ts`](./charts-repairs) | 41 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |

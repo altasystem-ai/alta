@@ -13,7 +13,9 @@
 //      of the need bound to a provider with no sign-in. A proof with neither has no step: no todo (rule
 //      `chart.alive-part`). While the guard runs or waits for a repair, there is no todo.
 //   2. a difference (sync): an object `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` gives the step
-//      of the part that creates it; a connection with no provider gives its need step (`NeedUnmet`).
+//      of the part that creates it; a connection with no provider gives its need step (`NeedUnmet`). A missing object
+//      the guard puts back by itself (`decideReapply`, RFC 0004 lot 4e: class `safe`, policy `auto`, not tried yet) has
+//      no todo: it becomes one only when the guard asks (it already tried once, the switch is off, the owner paused).
 //   3. the install is not finished: a part whose condition in the release record (alta-chart §14, `part-<id>`, written
 //      by the run engine) waits for the owner (`NeedsInput`, `Blocked` but not `Busy`, `Planned`) or failed (`Failed`,
 //      `Drifted`), and a required value with no answer (`value-<id>`, `ValueMissing`). A need, a value or a sign-in
@@ -24,7 +26,8 @@ import type { Chart, ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
 import { needsOf, provider, PROVIDERS } from "../charts/needs";
 import { NEED_TITLE, partTitle } from "../charts/quests";
-import { repairClass, type StopReason } from "../charts/repairs";
+import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopReason } from "../charts/repairs";
+import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
 import { resolveRefs, withDefaults, type Value } from "../charts/values";
 import { isTodoStep, parseObjectId, SYSTEM_REASONS, type Reason, type SystemObject, type Text, type Todo, type TodoNeed } from "./document";
@@ -51,6 +54,11 @@ export interface TodoRelease {
   objects: readonly Pick<SystemObject, "kind" | "id" | "sync" | "health" | "reason">[];
   /** The guard's open incidents, per alive proof id. */
   incidents?: Readonly<Record<string, TodoIncident | null | undefined>>;
+  /**
+   * What the guard's sync repair goes by (RFC 0004 lot 4e): the machine's state and the object ids it already put back
+   * once in the last 24 h. Absent: the guard puts nothing back by itself, every difference is a todo.
+   */
+  reapply?: { state: ReapplyState; tried: readonly string[] };
 }
 
 const STOPS: readonly string[] = ["RepairGaveUp", "RepairFlapping", "RepairsPaused"] satisfies StopReason[];
@@ -90,6 +98,13 @@ export function proofStep(r: Pick<TodoRelease, "chart" | "record">, proofId: str
 function partNeeds(chart: Chart, p: ChartPart | undefined): TodoNeed {
   const key = p?.do === "automation.enable" ? p.args?.key : undefined;
   return (chart.automations ?? []).some(a => a.key === key && a.spends === "model") ? "money" : "person";
+}
+
+/** Does the guard put this missing object back by itself (`decideReapply` runs or waits)? Then it is no todo. */
+function guardPutsBack(r: TodoRelease, p: ChartPart, objectId: string): boolean {
+  if (!r.reapply) return false;
+  const cls = reapplyClass("ObjectMissing", EXECUTORS.find(e => e.id === p.do), partNeeds(r.chart, p) === "money");
+  return decideReapply({ reason: "ObjectMissing", class: cls, partAsks: p.repair === "ask", tried: r.reapply.tried.includes(objectId) }, r.reapply.state).do !== "ask";
 }
 
 /**
@@ -176,6 +191,7 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     if (o.sync !== "out-of-sync" || !SYNC_TODO.includes(String(o.reason))) continue;
     if (at!.kind === "connection" && o.reason === "ObjectMissing" && r.record.bindings?.[at!.local] === undefined) { add(`need-${at!.local}`, "NeedUnmet", "person"); continue; }
     const p = partOf.get(`${at!.kind}/${at!.local}`);
+    if (p && o.reason === "ObjectMissing" && guardPutsBack(r, p, o.id)) continue;
     if (p) add(`part-${p.id}`, o.reason, o.reason === "ObjectMissing" ? partNeeds(chart, p) : "person");
   }
 

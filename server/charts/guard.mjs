@@ -39,6 +39,13 @@
 // not a failure: no incident, no repair, no journal line, nothing sent.
 // A stop (the attempts used up, flapping, the circuit breaker or the pause) sets the proof's object to `degraded` with
 // `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (RFC 0004 §5e) until the incident closes or repair resumes.
+// The sync repair (RFC 0004 lot 4e): an object the last document showed missing (`ObjectMissing`) is put back by
+// applying again the part that creates it (`part.reapply`, through the part's own executor, actor "guard"), only when
+// `decideReapply` allows it: class `safe` (`reapplyClass`: the executor is marked `repair: "auto"`, nothing spent),
+// policy `auto` for that part, switch on, not paused, under the circuit breaker, and once per object in 24 h
+// (`sync.tried`). Still missing after that one run, it is asked: a todo of the document, one `asked` journal line. A
+// changed object (`ObjectModified`) or a drifted part is never put back here. `sync.state` keeps what the round decided
+// by, so that the document's todo leaves out what the guard puts back by itself.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
@@ -60,6 +67,7 @@ const C = await core("charts/chart.ts");
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
 const B = await core("charts/bindings.ts");
+const T = await core("system/todo.ts");
 
 const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
 export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
@@ -109,12 +117,16 @@ function busy(now) {
   return null;
 }
 
-/** Runs one repair through its executor (constant argv inside it); { ok, error? }. Tests pass their own. */
+/**
+ * Runs one repair through its executor (constant argv inside it); { ok, error? }. A sync repair (`part.reapply`) names
+ * its part's executor in `executor`. Tests pass their own.
+ */
 async function runRepair(repair) {
   const kind = R.repairKind(repair.kind);
-  const info = executorInfo(kind?.executor);
+  const info = executorInfo(repair.kind === "part.reapply" ? repair.executor : kind?.executor);
   if (!info || !existsSync(join(EXEC, info.file))) return { ok: false, error: `${repair.kind} is not in this version` };
-  const ex = (await import(pathToFileURL(join(EXEC, info.file)).href)).default;
+  const mod = (await import(pathToFileURL(join(EXEC, info.file)).href)).default;
+  const ex = mod?.ids?.includes(info.id) ? (mod.byId?.[info.id] ?? mod) : mod;
   const args = repair.args ?? {};
   const problems = ex.validate?.(args) ?? ["no validate"];
   if (problems.length) return { ok: false, error: problems[0] };
@@ -152,6 +164,54 @@ async function readParts(st, now, read) {
     }
   }
   st.parts = kept;
+}
+
+const VALUE_REF = /^\$[a-z][a-z0-9_]*$/;
+
+/**
+ * The sync repair of one round (RFC 0004 lot 4e). Reads `st.objects` (the last document's states), writes `st.sync`:
+ * `tried` (object id → when its one run was, kept 24 h), `asked` (object id → the reason last journaled) and `state`
+ * (what `decideReapply` went by, read by the document's todo).
+ */
+async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about }) {
+  const day = now - R.REPAIR_RULES.dayMs;
+  const sync = st.sync && typeof st.sync === "object" ? st.sync : {};
+  const tried = Object.fromEntries(Object.entries(sync.tried ?? {}).filter(([, at]) => Number.isFinite(at) && at > day));
+  const asked = {};
+  const state = { capOn: !!caps.repair, paused, policy, recentRuns: runs.filter(r => r.at > day).length, busy: busy(now) };
+  for (const { record, chart, chosen } of installedReleases()) {
+    if (!chart) continue;
+    const partOf = new Map();
+    for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p)) if (!partOf.has(k)) partOf.set(k, p);
+    for (const [oid, o] of Object.entries(st.objects ?? {})) {
+      const at = S.parseObjectId(oid);
+      if (!at || at.chart !== record.chart || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
+      const p = partOf.get(`${at.kind}/${at.local}`);
+      if (!p) continue;
+      const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
+      const cls = R.reapplyClass(o.reason, executorInfo(p.do), spends);
+      const d = R.decideReapply({ reason: o.reason, class: cls, partAsks: p.repair === "ask", tried: oid in tried }, state);
+      const repair = R.reapplyId(String(p.id));
+      const tags = about({ object: oid, policy: p.repair === "ask" ? "ask" : policy });
+      if (d.do === "run") {
+        const args = { ...V.resolveRefs(p.args ?? {}, chosen) };
+        if (Object.values(args).some(v => typeof v === "string" && (VALUE_REF.test(v) || v.startsWith("need:")))) continue;
+        if (executorInfo(p.do)?.args?.chart && args.chart === undefined) args.chart = record.chart;
+        const t0 = Date.now();
+        const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args });
+        tried[oid] = now;
+        runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply" });
+        state.recentRuns += 1;
+        ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, class: d.class, ...tags }, now);
+      } else if (d.do === "ask") {
+        asked[oid] = d.reason;
+        // Only what the guard could have put back is journaled; a changed object or a part that asks is a todo only.
+        if (cls === "safe" && sync.asked?.[oid] !== d.reason)
+          ledger({ marker: "ASK", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), result: "asked", reason: d.reason, class: d.needs, ...tags }, now);
+      }
+    }
+  }
+  st.sync = { tried, asked, state };
 }
 
 /**
@@ -233,6 +293,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       out.push(row);
     }
   }
+  // The sync repair (RFC 0004 lot 4e): what the last document showed missing, put back once when it is `safe`.
+  try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch {}
   // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
   try { await readParts(st, now, (c, chart) => (check ? check(c) : runCheck(c, { ...env, chart }))); } catch {}
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
