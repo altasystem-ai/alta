@@ -48,10 +48,21 @@ describe("the check transcription { local: true }", () => {
     expect(await check()).toBe("fail");
     writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
     expect(await check()).toBe("pass");
-    process.env.FAKE_INFER_PROVIDERS = JSON.stringify([{ id: "openai", configured: true, selected: false, capabilities: ["audio"] }, { id: "local/whisper-cli", configured: true, capabilities: ["audio"] }]);
+    process.env.FAKE_INFER_PROVIDERS = JSON.stringify([{ id: "openai", configured: true, selected: true, capabilities: ["audio"] }, { id: "local/whisper-cli", configured: true, capabilities: ["audio"] }]);
     const r = await runCheck({ type: "transcription", local: true }, checkEnv);
     expect(r.status).toBe("fail");
     expect(r.detail).not.toMatch(/openai/);   // no provider, account or model name in a result
+  });
+  it("OpenClaw's own audio entries come first (2026.12.4): all programs of this machine pass, even with an online provider configured", async () => {
+    // Read on OpenClaw 2026.12.4: OpenAI is listed configured as soon as any plugin has settings, while the runner
+    // uses the audio entries of tools.media.models and picks a provider itself only without them.
+    const openaiConfigured = JSON.stringify([{ id: "openai", configured: true, selected: false, capabilities: ["image", "audio"] }, { id: "local/whisper-cli", configured: false, capabilities: ["audio"] }]);
+    process.env.FAKE_INFER_PROVIDERS = openaiConfigured;
+    expect(await check()).toBe("fail");   // no entry of its own: OpenClaw would pick OpenAI
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
+    expect(await check()).toBe("pass");
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ provider: "openai", model: "gpt-transcribe", capabilities: ["audio"] }, { type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
+    expect(await check()).toBe("fail");   // an online entry of its own goes first
   });
 });
 
