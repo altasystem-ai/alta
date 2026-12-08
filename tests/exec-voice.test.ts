@@ -116,7 +116,8 @@ describe("voice.hear", () => {
     const e = engine();
     const n = calls(home).length;
     const p = await e.plan("voice.hear", {});
-    expect(since(n).map(c => c.argv)).toEqual([["infer", "audio", "providers", "--json"]]);
+    // Read only: OpenClaw's own audio entries, then its providers (runtimes/openclaw/lib/transcribe.mjs).
+    expect(since(n).map(c => c.argv)).toEqual([["infer", "audio", "providers", "--json"], ["config", "get", "tools.media.models", "--json"]]);
     expect(p.card).toMatchObject({ capture: { kind: "audio", required: true, maxSeconds: 30, maxBytes: 2 * 1024 * 1024 }, writes: [], command: "openclaw infer audio transcribe --file <recording> --json" });
     expect(p.card.blocked).toBeUndefined();
     expect(p.card.body.fr).toMatch(/jamais gardé/);

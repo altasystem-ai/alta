@@ -1,4 +1,4 @@
-// Fake `openclaw infer …` (the shapes read on OpenClaw 2026.12.2, December 2026). Nothing is transcribed: the fake
+// Fake `openclaw infer …` (the shapes read on OpenClaw 2026.12.2 and 2026.12.4, December 2026). Nothing is transcribed: the fake
 // checks that the file is there and answers fixed words.
 //   infer audio transcribe --file <path> --json   { ok, capability, transport, provider, model, attempts, outputs:
 //                                                  [{ path, text, kind: "audio.transcription" }] }; the text is
