@@ -71,7 +71,7 @@ describe("the need alert of alta-os", () => {
     expect(b.channel).toMatchObject({ status: "connect", provider: "telegram", rule: 0 });
     expect(b.alert).toMatchObject({ status: "connect", provider: "telegram", rule: 3 });
     // The bindings keep the chart's order.
-    expect(Object.keys(b)).toEqual(["mind", "channel", "alert"]);
+    expect(Object.keys(b)).toEqual(["mind", "channel", "embeddings", "alert"]);
   });
   it("is left out when the owner has only the game's inbox: no alert channel, never a new connection", () => {
     const b = bind(OS, { owner: { mind: "local", channel: "world" } }, mac);
