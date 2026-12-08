@@ -1002,7 +1002,13 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const repairs = Array.isArray(c.repairs) ? c.repairs : [];
   repairs.forEach(r => { const k = repairKind(r?.kind); if (k && k.executor !== "part" && k.executor !== "signin") addCap(k.executor); });
   // A need whose provider is connected by a sign-in may say setup: the generated sign-in step runs with it.
+  // And the executors of its providers' repairs (an embeddings provider's model.pull): the guard runs them with it.
   const mayCap = new Set(Object.values(needs).some(n => candidates(n).some(p => p.signins.length)) ? ["setup"] : []);
+  for (const n of Object.values(needs)) for (const p of candidates(n)) for (const r of p.repairs ?? []) {
+    const k = repairKind(r.kind);
+    const cap = k && k.executor !== "part" && k.executor !== "signin" ? exInfo(k.executor)?.cap : null;
+    if (cap) mayCap.add(cap);
+  }
   const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay");
   if (missingCaps.length || extra.length) say("chart.capabilities", "capabilities", `the executors this chart names need [${[...need].sort().join(", ")}]${missingCaps.length ? `; missing ${missingCaps.join(", ")}` : ""}${extra.length ? `; not needed ${extra.join(", ")}` : ""}`);
 

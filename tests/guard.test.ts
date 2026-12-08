@@ -32,7 +32,7 @@ const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecy
 
 // The repairs alta-os carries for the providers its needs may take (generated from core/charts/needs.ts): always asked.
 // Its channel prefers the game's own inbox (no repair); the mind recommends Claude.
-const NEED_REPAIRS = [["need-claude-again", false, false]];
+const NEED_REPAIRS = [["need-claude-again", false, false], ["need-ollama-pull", true, false], ["need-ollama-restart", true, false]];
 
 describe("the guard loop, under ask", () => {
   const T = Date.parse("2026-12-06T03:00:00Z");
@@ -93,7 +93,7 @@ describe("the guard loop, under ask", () => {
     G.setPaused(false);
     G.revokeRepair("alta-os", "restart-ollama");
     expect(G.readGrants().grants).toEqual([]);
-    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
+    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["restart-ollama", true, false], ...NEED_REPAIRS]);
   });
   it("a grant whose repair changed in a new version is void", () => {
     G.grantRepair("alta-os", "restart-ollama");
@@ -333,15 +333,15 @@ describe("through the server and alta repairs", () => {
     const values = { name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" };
     const t = await post("/api/charts/template", { id: "alta-os", values });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
-    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["pull-embeddings", true, false], ...NEED_REPAIRS]);
+    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ...NEED_REPAIRS]);
     // The machine says ask (above): nothing runs by itself, the boxes are the owner's override.
     expect(t.body.repairPolicy).toBe("ask");
-    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["restart-ollama", "safe", false, "policy"], ["pull-embeddings", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"]]);
+    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["restart-ollama", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"], ["need-ollama-pull", "safe", false, "policy"], ["need-ollama-restart", "safe", false, "policy"]]);
     // Under auto (the default): the safe repairs run by itself and are reported; the consent step says so.
     systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
     const a0 = await post("/api/charts/template", { id: "alta-os", values });
     expect(a0.body.repairPolicy).toBe("auto");
-    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["pull-embeddings", true, null], ["need-claude-again", false, "person"]]);
+    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["need-claude-again", false, "person"], ["need-ollama-pull", true, null], ["need-ollama-restart", true, null]]);
     expect(a0.body.fragment.quests[0].steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
     systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
@@ -354,12 +354,12 @@ describe("through the server and alta repairs", () => {
     expect(r.code, r.err).toBe(0);
     expect(r.out).toMatch(/automatic repairs on this machine: off/);
     expect(r.out).toMatch(/alta-os +restart-ollama +service\.restart +safe +ask +allowed since/);
-    expect(r.out).toMatch(/pull-embeddings +model\.pull +safe +ask +asked \(you may allow it\)/);
-    r = await cli("repairs", "grant", "alta-os", "pull-embeddings");
+    expect(r.out).toMatch(/need-ollama-pull +model\.pull +safe +ask +asked \(you may allow it\)/);
+    r = await cli("repairs", "grant", "alta-os", "need-ollama-pull");
     expect(r.code, r.err).toBe(0);
     expect(r.out).toMatch(/automatic repairs are off on this machine: allow_repair = true/);
     expect((await cli("repairs", "grant", "alta-os", "nope")).code).toBe(1);
-    expect((await cli("repairs", "revoke", "alta-os", "pull-embeddings")).code).toBe(0);
+    expect((await cli("repairs", "revoke", "alta-os", "need-ollama-pull")).code).toBe(0);
     expect((await cli("repairs", "pause")).out).toMatch(/paused/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).paused).toBe(true);
     expect((await cli("repairs", "resume")).code).toBe(0);
@@ -387,7 +387,7 @@ describe("through the server and alta repairs", () => {
     r = await cli("repairs", "list");
     expect(r.out).toMatch(/^repair policy on this machine: ask/m);
     expect(r.out).toMatch(/CHART +REPAIR +KIND +CLASS +POLICY +STATE/);
-    expect(r.out).toMatch(/alta-os +pull-embeddings +model\.pull +safe +ask +asked \(you may allow it\)/);
+    expect(r.out).toMatch(/alta-os +need-ollama-pull +model\.pull +safe +ask +asked \(you may allow it\)/);
     expect(r.out).toMatch(/alta-os +need-claude-again +signin\.again +person +ask +always asked/);
     expect(JSON.parse((await cli("repairs", "list", "--json")).out).charts[0].repairs[0]).toMatchObject({ class: "safe", policy: "ask" });
 
@@ -398,7 +398,7 @@ describe("through the server and alta repairs", () => {
     expect(statSync(f).mode & 0o777).toBe(0o600);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).policy).toEqual({ value: "auto" });
     r = await cli("repairs", "list");
-    expect(r.out).toMatch(/alta-os +pull-embeddings +model\.pull +safe +auto +repaired by itself/);
+    expect(r.out).toMatch(/alta-os +need-ollama-pull +model\.pull +safe +auto +repaired by itself/);
     expect(r.out).toMatch(/alta-os +need-claude-again +signin\.again +person +auto +always asked/);
 
     r = await cli("repairs", "policy", "ask", "--json");
@@ -430,11 +430,11 @@ describe("through the server and alta repairs", () => {
     expect(r.out).toMatch(/^automatic repairs on this machine: on$/m);
     r = await cli("repairs", "list");
     expect(r.out).toMatch(/^automatic repairs on this machine: on$/m);
-    expect(r.out).toMatch(/alta-os +pull-embeddings +model\.pull +safe +auto +repaired by itself, then reported/);
+    expect(r.out).toMatch(/alta-os +need-ollama-pull +model\.pull +safe +auto +repaired by itself, then reported/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).allowRepair).toEqual({ value: true });
     expect((await cli("repairs", "pause")).code).toBe(0);
     expect((await cli("repairs", "policy")).out).toMatch(/^automatic repairs on this machine: paused/m);
-    expect((await cli("repairs", "list")).out).toMatch(/pull-embeddings +model\.pull +safe +auto +repaired by itself once automatic repairs are on/);
+    expect((await cli("repairs", "list")).out).toMatch(/need-ollama-pull +model\.pull +safe +auto +repaired by itself once automatic repairs are on/);
     expect((await cli("repairs", "resume")).code).toBe(0);
     // The policy is written; the switch stays the owner's and the installer's: never written by alta repairs policy.
     r = await cli("repairs", "policy", "ask");

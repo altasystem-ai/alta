@@ -112,6 +112,7 @@ run "test_platform_linux.py"                       $PY -I $E/tests/test_platform
 run "test-alta-git-host.sh"                        zsh $E/tests/test-alta-git-host.sh
 run "test-alta-package-ready.sh"                   zsh $E/tests/test-alta-package-ready.sh
 run "test-gbrain-engine-guard.sh"                  zsh $E/tests/test-gbrain-engine-guard.sh
+run "test-alta-memory-key.sh"                      zsh $E/tests/test-alta-memory-key.sh
 run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-path-at-merge.sh
 run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E

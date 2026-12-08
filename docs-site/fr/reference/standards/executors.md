@@ -247,7 +247,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
-| `embeddings` | choice | `ollama`, `cloud` | non |
+| `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
@@ -274,7 +274,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
-| `embeddings` | choice | `ollama`, `cloud` | non |
+| `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
@@ -285,13 +285,11 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `telegram` | text | `^(-100[0-9]{5,20}\|skip)$` | non |
 | `default_model` | text | `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$` | non |
 | `telegram_token` | secret |  | non |
-| `embeddings_key` | secret |  | non |
-| `embeddings_provider` | choice | `openai`, `voyage` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** page · **Progression** oui
 
 ```json
-"run":  { "do": "setup.alta-apply", "args": { "part": "machine", "telegram_token": { "input": "telegram_token" }, "embeddings_key": { "input": "embeddings_key" }} }
+"run":  { "do": "setup.alta-apply", "args": { "part": "machine", "telegram_token": { "input": "telegram_token" }} }
 ```
 
 ## `setup.alta-check` {#setup-alta-check}
@@ -304,7 +302,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
-| `embeddings` | choice | `ollama`, `cloud` | non |
+| `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |

@@ -610,7 +610,7 @@ function candidates(n, enabled = []) {
 /**
 * The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
 * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-* and `channel` (telegram or none).
+* `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
 */
 function ownerFromAnswers(a) {
 	const out = {};
@@ -622,6 +622,8 @@ function ownerFromAnswers(a) {
 	else if (ch === "none") out.channel = "world";
 	const br = a?.browser;
 	if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
+	const em = providersOf("embeddings").find((p) => p.word === a?.embeddings);
+	if (em) out.embeddings = em.id;
 	return out;
 }
 /**
@@ -633,6 +635,7 @@ function ownerAnswer(kind, providerId) {
 	if (!p || p.kind !== kind) return void 0;
 	if (kind === "mind") return { model: p.word };
 	if (kind === "channel") return { channel: p.word };
+	if (kind === "embeddings") return { embeddings: p.word };
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */

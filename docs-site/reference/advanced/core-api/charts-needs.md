@@ -366,7 +366,7 @@ interface Binding {
 
 The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
 `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-and `channel` (telegram or none).
+`channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
 
 ```ts
 function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>>

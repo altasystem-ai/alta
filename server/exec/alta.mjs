@@ -216,9 +216,9 @@ export const NEEDS = {
     hint: t("Used once to create the agents' topics, then forgotten. Without it, no Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets des agents, puis oublié. Sans lui, pas de sujets Telegram (canal : aucun).") } },
   gitlab_login: { human: "external", text: t("Hosting the system online needs a GitLab sign-in: this install keeps everything on this machine for now.", "Héberger le système en ligne demande une connexion GitLab : cette installation garde tout sur cette machine pour l'instant.") },
   group_created: { human: "external", text: t("Needs the group created on GitLab in the browser first.", "Demande d'abord le groupe créé sur GitLab dans le navigateur.") },
-  embeddings_key: { arg: "embeddings_key", secret: true, input: { id: "embeddings-key", kind: "secret",
-    label: t("OpenAI (or Voyage) key for the cloud embeddings", "Clé OpenAI (ou Voyage) pour les embeddings dans le cloud"),
-    hint: t("Kept in the brain's own key file on this machine (readable by the owner only). With local embeddings (Ollama) instead, nothing leaves this machine.", "Gardée dans le fichier de clés du cerveau sur cette machine (lisible par le propriétaire seul). Avec les embeddings locaux (Ollama), rien ne quitte cette machine.") } },
+  // The key of a cloud embeddings provider: its sign-in (the provider's row, flow `secret`), the key typed in its card.
+  openai_key: { then: { do: "signin.cli", args: { tool: "openai", flow: "secret" } }, text: t("Needs the OpenAI API key first.", "Demande d'abord la clé de l'API OpenAI.") },
+  voyage_key: { then: { do: "signin.cli", args: { tool: "voyage", flow: "secret" } }, text: t("Needs the Voyage AI key first.", "Demande d'abord la clé de Voyage AI.") },
   docker: { human: "approve", text: t("Docker Desktop must be installed and running (only for the optional data add-on).", "Docker Desktop doit être installé et lancé (seulement pour le module de données optionnel).") },
   postgres: { retry: true, text: t("Postgres could not be installed yet: retrying in a moment.", "Postgres n'a pas encore pu être installé : nouvel essai dans un instant.") },
   gbrain_postgres: { retry: true, text: t("The brain is not on Postgres yet: retrying once the memory part is done.", "Le cerveau n'est pas encore sur Postgres : nouvel essai une fois la partie mémoire faite.") },

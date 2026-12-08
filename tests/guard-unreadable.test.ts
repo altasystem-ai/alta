@@ -3,7 +3,7 @@
 // agents), in a temporary home with the fakes and WORLD_SANDBOX=1. Every repair is a fake `run`; nothing runs here.
 //   - OpenClaw installed but its Gateway not answering: runtime-alive fails and runtime.recover runs; the agent, skill,
 //     channel and model proofs answer unverifiable and launch nothing.
-//   - Ollama stopped: ollama-up fails and restart-ollama runs; embeddings-model stays unverifiable, no pull.
+//   - Ollama stopped: ollama-up fails and restart-ollama runs; need-ollama stays unverifiable, no pull.
 import { createServer, type Server } from "node:http";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -68,14 +68,14 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
   it("the charts carry the proofs this test reads", async () => {
     const C = await import("../server/lib/charts.mjs" as any);
     const alive = (id: string) => C.installedChart(id).chart.proofs.alive.map((p: any) => [p.id, p.check.type]);
-    expect(alive("alta-os")).toEqual(expect.arrayContaining([["ollama-up", "service"], ["embeddings-model", "embeddings"], ["need-local", "model"], ["need-telegram", "channel"]]));
+    expect(alive("alta-os")).toEqual(expect.arrayContaining([["ollama-up", "service"], ["need-ollama", "embeddings"], ["need-local", "model"], ["need-telegram", "channel"]]));
     expect(alive("runtime-openclaw")).toEqual([["runtime-alive", "runtime"]]);
     expect(alive("core-agents")).toEqual(expect.arrayContaining([["guardian-present", "agent"]]));
   });
 
   it("all up: every proof here passes, nothing runs", async () => {
     const [r] = await rounds(1);
-    for (const p of ["ollama-up", "embeddings-model", "runtime-alive"]) expect(row(r, p)?.status, p).toBe("pass");
+    for (const p of ["ollama-up", "need-ollama", "runtime-alive"]) expect(row(r, p)?.status, p).toBe("pass");
     expect(ran).toEqual([]);
   });
 
@@ -93,7 +93,7 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     expect(k.status).toBe("unverifiable");
   });
 
-  it("Ollama stopped: ollama-up fails and restart-ollama runs; embeddings-model stays unverifiable, no pull", async () => {
+  it("Ollama stopped: ollama-up fails and restart-ollama runs; need-ollama stays unverifiable, no pull", async () => {
     const dead = createServer();
     await new Promise<void>(r => dead.listen(0, "127.0.0.1", () => r()));
     const closed = (dead.address() as any).port;
@@ -103,8 +103,8 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     const rs = await rounds(2);
     expect(row(rs[0], "ollama-up")).toMatchObject({ status: "fail", decision: "wait" });
     expect(row(rs[1], "ollama-up")).toMatchObject({ status: "fail", decision: "run", result: "ran" });
-    expect(row(rs[0], "embeddings-model")).toEqual({ chart: "alta-os", proof: "embeddings-model", status: "unverifiable" });
+    expect(row(rs[0], "need-ollama")).toEqual({ chart: "alta-os", proof: "need-ollama", status: "unverifiable" });
     expect(ran).toEqual(["restart-ollama"]);
-    expect(ran).not.toContain("pull-embeddings");
+    expect(ran).not.toContain("need-ollama-pull");
   });
 });

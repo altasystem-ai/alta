@@ -8,9 +8,12 @@ import {
 } from "../core/charts/repairs";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import alta from "../engine/chart.json";
+import { bind } from "../core/charts/needs";
+import { expandChart } from "../core/charts/bindings";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const chart = alta as never as Parameters<typeof grantSubject>[0];
+// alta-os with its embeddings bound by the need's default (ollama): the provider's row carries need-ollama-pull.
+const chart = expandChart(alta as never, { embeddings: bind(alta as never, {}).embeddings }) as never as Parameters<typeof grantSubject>[0];
 const T0 = Date.parse("2026-12-06T03:00:00Z");
 const digests = Object.fromEntries((chart.repairs ?? []).map(r => [r.id, sha(grantSubject(chart, r.id)!)]));
 const grant = (repair: string, kind = "service.restart", digest = digests[repair]) =>
@@ -37,10 +40,10 @@ describe("decideRepair: every row of the table", () => {
     expect(decideRepair(incident(), c, G, none, state(), T0)).toMatchObject({ do: "ask", repairs: [], reason: "nothing-declared" });
   });
   it("order: the proof's list in order; a repair not granted is skipped for the next granted one", () => {
-    const c = { ...chart, proofs: { alive: [{ id: "ollama-up", repair: ["pull-embeddings", "restart-ollama"] }] } };
+    const c = { ...chart, proofs: { alive: [{ id: "ollama-up", repair: ["need-ollama-pull", "restart-ollama"] }] } };
     expect(decideRepair(incident(), c, G, none, state(), T0)).toMatchObject({ do: "run", repair: { id: "restart-ollama" } });
-    const both = granted(grant("restart-ollama"), grant("pull-embeddings", "model.pull"));
-    expect(decideRepair(incident(), c, both, none, state(), T0)).toMatchObject({ do: "run", repair: { id: "pull-embeddings" } });
+    const both = granted(grant("restart-ollama"), grant("need-ollama-pull", "model.pull"));
+    expect(decideRepair(incident(), c, both, none, state(), T0)).toMatchObject({ do: "run", repair: { id: "need-ollama-pull" } });
   });
   it("settle: after a run, wait the kind's settle time before reading on", () => {
     const i = incident({ attempts: { "restart-ollama": { count: 1, last: T0 } }, lastRun: { repair: "restart-ollama", kind: "service.restart", at: T0 } });
@@ -55,11 +58,11 @@ describe("decideRepair: every row of the table", () => {
     expect(decideRepair(two, chart, G, none, state(), T0 + 300_000)).toMatchObject({ do: "run", attempt: 3 });
   });
   it("attempts: 3 per repair and incident, then the next repair, then give up (Drifted, RepairGaveUp)", () => {
-    const c = { ...chart, proofs: { alive: [{ id: "ollama-up", repair: ["restart-ollama", "pull-embeddings"] }] } };
-    const both = granted(grant("restart-ollama"), grant("pull-embeddings", "model.pull"));
+    const c = { ...chart, proofs: { alive: [{ id: "ollama-up", repair: ["restart-ollama", "need-ollama-pull"] }] } };
+    const both = granted(grant("restart-ollama"), grant("need-ollama-pull", "model.pull"));
     const used = incident({ attempts: { "restart-ollama": { count: 3, last: T0 } } });
-    expect(decideRepair(used, c, both, none, state(), T0 + 600_000)).toMatchObject({ do: "run", repair: { id: "pull-embeddings" }, attempt: 1 });
-    const all = incident({ attempts: { "restart-ollama": { count: 3, last: T0 }, "pull-embeddings": { count: 3, last: T0 } } });
+    expect(decideRepair(used, c, both, none, state(), T0 + 600_000)).toMatchObject({ do: "run", repair: { id: "need-ollama-pull" }, attempt: 1 });
+    const all = incident({ attempts: { "restart-ollama": { count: 3, last: T0 }, "need-ollama-pull": { count: 3, last: T0 } } });
     expect(decideRepair(all, c, both, none, state(), T0 + 600_000)).toEqual({ do: "give-up", reason: "RepairGaveUp", condition: "Drifted" });
   });
   it("daily cap: 6 runs of one repair in 24 h, then it is asked", () => {
@@ -257,7 +260,7 @@ describe("grants", () => {
   });
   it("a grant cannot come from the chart: suggest is only words, the empty file has nothing ticked", () => {
     expect(emptyGrants()).toEqual({ schema: "alta.grants/0.1", paused: false, grants: [] });
-    expect(chart.repairs!.every(r => r.suggest === true)).toBe(true);
+    expect((alta as never as typeof chart).repairs!.every(r => r.suggest === true)).toBe(true);
     expect(decideRepair(incident(), chart, emptyGrants(), none, state(), T0)).toMatchObject({ do: "ask" });
   });
 });
@@ -325,8 +328,8 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
       for (const x of [...l.en, ...l.fr, ...repairLines(repairPlan(brief, policy)).en, ...repairLines(repairPlan(brief, policy)).fr]) expect(addressWords({ en: x, fr: x }), x).toEqual({ en: [], fr: [] });
     }
   });
-  it("alta-os: its two repairs run by itself under auto", () => {
-    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["pull-embeddings", true]]);
+  it("alta-os: its repairs, and those of its embeddings provider, run by themselves under auto", () => {
+    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
   });
 });
 

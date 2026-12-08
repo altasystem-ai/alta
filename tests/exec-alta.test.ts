@@ -146,28 +146,34 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(JSON.stringify(calls(home)) + logs.join("\n") + JSON.stringify(r)).not.toContain("AAgame-test-");
   });
 
-  it("memory with cloud embeddings: the key is a password field, given to the engine on stdin, under its provider's name", async () => {
-    const p = await engine.plan("setup.alta-apply", { part: "memory", embeddings: "cloud" });
-    expect(p.card.needs.map((x: any) => x.key)).toEqual(["embeddings_key"]);
-    expect(p.card.secret).toEqual({ input: "embeddings_key", inputs: ["embeddings_key"], via: "stdin" });
-    const key = Buffer.from("pa-voyage-test-" + "k".repeat(20));
-    const r = await setupAlta.byId["setup.alta-apply"].run({ part: "memory", embeddings: "cloud", embeddings_provider: "voyage" },
-      { secret: (id: string) => (id === "embeddings_key" ? key : null) });
+  it("memory with a cloud embeddings provider: no secret on its card; without the key, the need is the provider's sign-in", async () => {
+    const p = await engine.plan("setup.alta-apply", { part: "memory", embeddings: "voyage" });
+    expect(p.card.needs).toEqual([expect.objectContaining({ key: "voyage_key", then: { do: "signin.cli", args: { tool: "voyage", flow: "secret" } } })]);
+    expect(p.card.secret).toBeUndefined();
+    // the card says the memory is indexed again, and with a cloud provider that it costs money
+    expect(p.card.body.en).toMatch(/the whole memory is indexed again\. With Voyage AI, the text of its pages goes to Voyage AI and the indexing costs money/);
+    expect(p.card.body.fr).toMatch(/toute la mémoire est indexée à nouveau\. Avec Voyage AI, .* coûte de l'argent/);
+    expect(altaCalls().at(-1).argv).toEqual(expect.arrayContaining(["--embeddings", "voyage"]));
+    // the key set by the sign-in tool (the fake alta-memory-key's file): the part runs, and its marker keeps the provider
+    mkdirSync(join(home, ".gbrain"), { recursive: true });
+    writeFileSync(join(home, ".gbrain", "config.json"), JSON.stringify({ voyage_api_key: "pa-voyage-test-" + "k".repeat(20) }), { mode: 0o600 });
+    const r = await setupAlta.byId["setup.alta-apply"].run({ part: "memory", embeddings: "voyage" }, {});
     expect(r).toMatchObject({ ok: true, status: "ok" });
-    expect(key.every(b => b === 0)).toBe(true);
-    expect(altaCalls().at(-1).secrets).toMatchObject({ names: ["VOYAGE_API_KEY"], leak: false });
+    expect(altaCalls().at(-1).argv).not.toContain("--secrets-stdin");
+    expect((await check({ type: "part", id: "memory", inputs: { embeddings: "voyage" } } as any)).status).toBe("pass");
+    // local: the card says it is indexed again, nothing about money
+    const local = await engine.plan("setup.alta-apply", { part: "memory", embeddings: "ollama" });
+    expect(local.card.body.en).toMatch(/indexed again\.$/);
     // a token meant for another part is zeroed, never sent
     const stray = Buffer.from("123456789:AAstray-" + "s".repeat(24));
     const r2 = await setupAlta.byId["setup.alta-apply"].run({ part: "memory", embeddings: "ollama" }, { secret: (id: string) => (id === "telegram_token" ? stray : null) });
     expect(r2.ok).toBe(true);
     expect(stray.every(b => b === 0)).toBe(true);
     expect(altaCalls().at(-1).argv).not.toContain("--secrets-stdin");
-    // a value with a quote or a space inside is refused in words, before anything runs
-    const n = altaCalls().length;
-    const bad = await setupAlta.byId["setup.alta-apply"].run({ part: "memory", embeddings: "cloud" }, { secret: () => Buffer.from('sk-"x y"-zzzzzzzz') });
-    expect(bad).toMatchObject({ ok: false, error: expect.stringMatching(/^embeddings_key: this does not look like a key/) });
-    expect(altaCalls().length).toBe(n);
-    expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "agents", embeddings_provider: "openai" })).toEqual(["embeddings_provider belongs to the memory part"]);
+    // the old words are gone: the executor takes ollama, openai or voyage; no key argument
+    expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "memory", embeddings: "cloud" })).not.toEqual([]);
+    expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "memory", embeddings_key: "x" })).not.toEqual([]);
+    expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "agents", embeddings: "openai" })).toEqual(["embeddings belongs to the memory part"]);
   });
 
   it("map, then modules: every module of the index, and the list says every part is applied", async () => {

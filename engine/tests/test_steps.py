@@ -227,6 +227,10 @@ t("--untested-platform: a Linux host runs the part anyway", rc == 0 and j["statu
 rc, j, so, se = step(["list", "--json"], hm, script=FSTEP)
 t("list: applied parts carry their marker", {p["id"]: bool(p["applied"]) for p in j["parts"]}
   == {"machine": True, "mind": True, "memory": False, "agents": False, "map": False, "modules": False}, so[-400:])
+rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("memory apply: --embeddings reaches the engine as given, and the marker keeps it (the provider's word)",
+  rc == 0 and calls()[-1]["argv"][-2:] == ["--embeddings", "openai"]
+  and json.load(open(mk("memory"))).get("inputs") == {"embeddings": "openai"}, so + se)
 
 # 5b. live report: the first line reaches the caller while the part still runs
 go = os.path.join(hm, "go")
@@ -242,18 +246,19 @@ os.unlink(go)
 
 # 5c. secrets on standard input
 SECRET = "123456789:AAstepstest-" + "z" * 24
-lines = json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": SECRET}) + "\n" + json.dumps({"name": "OPENAI_API_KEY", "value": "sk-" + "y" * 30}) + "\n"
+lines = json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": SECRET}) + "\n"
 p5 = subprocess.run([sys.executable, FSTEP, "agents", "plan", "--secrets-stdin"], input=lines, capture_output=True, text=True,
                     env=env(hm, ALTA_PLATFORM_OS="macos"), timeout=60)
 sec = [json.loads(l) for l in open(os.path.join(hm, "boot.secrets"))] if os.path.exists(os.path.join(hm, "boot.secrets")) else []
 t("--secrets-stdin: the engine gets them on its standard input (names, lengths), never in argv or env; none printed",
-  p5.returncode in (0, 3) and sec and sec[-1]["names"] == ["TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY"]
-  and sec[-1]["lengths"] == [len(SECRET), 33] and not sec[-1]["in_env"] and not sec[-1]["in_argv"]
+  p5.returncode in (0, 3) and sec and sec[-1]["names"] == ["TELEGRAM_BOT_TOKEN"]
+  and sec[-1]["lengths"] == [len(SECRET)] and not sec[-1]["in_env"] and not sec[-1]["in_argv"]
   and "--secrets-stdin" in calls()[-1]["argv"] and SECRET not in p5.stdout + p5.stderr
   and SECRET not in open(os.path.join(hm, "boot.calls")).read(), p5.stdout + p5.stderr)
 n = len(calls())
 for bad, why in (("nope\n", "not JSON"), (json.dumps({"name": "GITLAB_TOKEN", "value": "glpat-VALUE"}) + "\n", "GITLAB_TOKEN"),
-                 (json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": " "}) + "\n", "empty")):
+                 (json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": " "}) + "\n", "empty"),
+                 (json.dumps({"name": "OPENAI_API_KEY", "value": "sk-" + "y" * 30}) + "\n", "OPENAI_API_KEY")):
     p6 = subprocess.run([sys.executable, FSTEP, "agents", "plan", "--secrets-stdin"], input=bad, capture_output=True, text=True,
                         env=env(hm, ALTA_PLATFORM_OS="macos"), timeout=60)
     t(f"--secrets-stdin refuses a bad line ({why}): usage, exit 64, the engine not run, no value echoed",

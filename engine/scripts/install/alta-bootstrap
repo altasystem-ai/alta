@@ -68,20 +68,21 @@ Options
   --plan --apply --check --self-test   same as the modes above
   --answers FILE     owner answers as JSON (or TOML when FILE ends in .toml), asked in chat by the onboarding agent:
                      slug, group, company, display_name, language, timezone, default_model, telegram (-100... or
-                     "skip"), channel ("telegram" or "none"), embeddings ("ollama" or "cloud"). No secret ever: a key naming a token or password is refused
+                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"). No secret ever: a key naming a token or password is refused
   --channel C        telegram (default) or none: none records telegram = "skip" (O7), so O8 and every step 5 SKIP
-  --embeddings E     ollama or cloud: the brain's embedding provider (S3 embeddings; {{OWNER_NAME}} 2026-11-28). ollama =
-                     local Ollama on loopback (LaunchAgent ai.altasystem.ollama, the Mac's one Ollama: Homebrew's own
-                     `brew services` job is stopped and its plist archived; qwen3-embedding:0.6b + qwen3:8b pulled
-                     once /api/version answers, a lost connection retried; gbrain migrated to them, nothing leaves the
-                     Mac); cloud = keep the cloud provider, whose key the
-                     owner sets himself (`gbrain config set ...`, never through alta-bootstrap). Also ALTA_EMBEDDINGS or
-                     answers embeddings. Unset: a brain already on ollama:* or on a cloud model with its key stays as it
-                     is; otherwise apply asks on the terminal (default cloud only when an OpenAI/Voyage key is ready,
-                     else ollama) and a non-interactive run takes that default
+  --embeddings E     ollama, openai or voyage: the brain's embedding provider (S3 embeddings; the need embeddings of the
+                     chart alta-os). ollama = local Ollama on loopback (LaunchAgent ai.altasystem.ollama, the Mac's one
+                     Ollama: Homebrew's own `brew services` job is stopped and its plist archived; qwen3-embedding:0.6b
+                     + qwen3:8b pulled once /api/version answers, a lost connection retried; gbrain migrated to them,
+                     nothing leaves the Mac). openai or voyage = that cloud API (openai:text-embedding-3-small, 1536d;
+                     voyage:voyage-4, 1024d): its key must be set first (`alta-memory-key set openai|voyage`, the key
+                     on its standard input; alta-bootstrap never reads or writes a key), then gbrain is migrated to it,
+                     paid by the key's account, capped by ALTA_EMBEDDINGS_MAX_COST_USD (default 5). Also
+                     ALTA_EMBEDDINGS or answers embeddings. Unset: a brain already on ollama:* or on a cloud model with
+                     its key stays as it is; otherwise apply asks on the terminal (default ollama) and a
+                     non-interactive run takes that default
   --secrets-stdin    standard input holds JSON lines {"name": N, "value": V} (what alta-step --secrets-stdin hands
-                     over): TELEGRAM_BOT_TOKEN (O8 topics), OPENAI_API_KEY or VOYAGE_API_KEY (S3 cloud embeddings: stored
-                     in gbrain's own config file, ~/.gbrain/config.json, mode 600, when no key is ready). Read once, then
+                     over): TELEGRAM_BOT_TOKEN (O8 topics). Read once, then
                      standard input is closed; memory only, never printed, logged, in an argv or a child's environment
   --json             human lines go to stderr; stdout holds one JSON object: status (ok, need, fail, drift), steps,
                      ask (owner values with their defaults, plan), need (the first stop that needs the owner or the
@@ -241,7 +242,9 @@ GUARD_JOB = "ai.altasystem.guard"                          # S5: alta-guard ever
 GBRAIN_MCP_URL = "http://127.0.0.1:3131/mcp"
 OLLAMA_JOB = "ai.altasystem.ollama"                         # S3 embeddings (gbrain-local): ollama serve on loopback
 OLLAMA_EMBED, OLLAMA_CHAT = "qwen3-embedding:0.6b", "qwen3:8b"   # gbrain-local module page (1024d, same width as voyage-4)
-EMBED_CHOICES = ("ollama", "cloud")
+EMBED_CHOICES = ("ollama", "openai", "voyage")   # the words of the need embeddings' providers (core/charts/needs.ts)
+# S3 embeddings with a cloud API: the model gbrain is migrated to, and its width (gbrain's recipes)
+CLOUD_EMBED = {"openai": ("text-embedding-3-small", 1536), "voyage": ("voyage-4", 1024)}
 # gbrain chat routes set to the local model (gbrain-local "Switch" step 1; models.tier.subagent stays unset)
 OLLAMA_CHAT_KEYS = ("chat_model", "expansion_model", "models.default", "models.tier.utility", "models.tier.reasoning",
                     "models.tier.deep", "facts.extraction_model", "models.chat", "models.expansion", "models.think",
@@ -357,6 +360,8 @@ def load_answers(path):
         out[k] = v if isinstance(v, bool) else str(v).strip()
     if out.get("channel") not in (None,) + CHANNELS:
         return f"answers file {path}: channel must be one of {', '.join(CHANNELS)}"
+    if out.get("embeddings") not in (None,) + EMBED_CHOICES:
+        return f"answers file {path}: embeddings must be one of {', '.join(EMBED_CHOICES)}"
     return out
 
 
@@ -921,8 +926,8 @@ MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/\S+$")   # provider/model, a
 TG_GROUP_RE = re.compile(r"^-100[0-9]{5,}$")   # forum topics exist only in supergroups (-100...)
 TG_KEYCHAIN = ("ai.altasystem.telegram-bot", "default")   # (service, account) of the bot token, given once
 _TG = {}
-SECRET_NAMES = ("TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "VOYAGE_API_KEY")
-SECRETS = {}   # --secrets-stdin: memory only (never printed, logged, written but to gbrain's own key store, in an argv or env)
+SECRET_NAMES = ("TELEGRAM_BOT_TOKEN",)
+SECRETS = {}   # --secrets-stdin: memory only (never printed, logged, written, in an argv or env)
 
 
 def read_secrets_stdin():
@@ -3980,6 +3985,16 @@ def brain_gate(status):
     return True, url
 
 
+def brain_configured(prog):
+    """True when gbrain's config file holds a brain: the file exists and `gbrain engine status` names an engine or a
+    database in it. A file with only the key of a cloud embeddings provider (set with alta-memory-key before the brain
+    exists) is no brain yet: gbrain init keeps every key of the file it completes. The file itself is never read here."""
+    if not os.path.exists(os.path.join(HOME, ".gbrain", "config.json")):
+        return False
+    st = gbrain_status(prog)
+    return bool(st.get("config_file_engine") or st.get("database_url"))
+
+
 def s3_brain(opts, ctx):
     """The brain on the native Postgres: created EMPTY when there is none (a restore of an owner's brain is a later,
     separate step with the owner's go, never S3) by gbrain init --non-interactive with GBRAIN_DATABASE_URL (the env
@@ -3996,7 +4011,7 @@ def s3_brain(opts, ctx):
                "wait for it")
         S3["brain"] = "nogbrain"
         return "ok"
-    if not os.path.exists(os.path.join(HOME, ".gbrain", "config.json")):
+    if not brain_configured(prog):
         R.line("DIFF", w, f"create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL={pg_target()} by "
                "environment")
         if not apply or S3.get("pg") != "ok":
@@ -4129,9 +4144,9 @@ def providers_ready(prog):
     return {ln.split()[0] for ln in (out or "").splitlines() if ln.strip() and "\u2713" in ln}
 
 
-def cloud_key_ready(prog):
-    """True when gbrain lists the OpenAI or Voyage provider as ready."""
-    return bool(providers_ready(prog) & {"openai", "voyage"})
+def key_ready(prog, provider):
+    """True when gbrain lists that cloud provider as ready: a key for it is set (the key itself is never read here)."""
+    return provider in providers_ready(prog)
 
 
 def chat_routes_to_set(prog):
@@ -4149,77 +4164,124 @@ def chat_routes_to_set(prog):
     return out
 
 
-EMBED_KEYS = (("openai", "OPENAI_API_KEY", "openai_api_key"), ("voyage", "VOYAGE_API_KEY", "voyage_api_key"))
-
-
-def given_embed_key():
-    """(provider, config key, value) of the cloud embeddings key given with --secrets-stdin, or None."""
-    for prov, name, ckey in EMBED_KEYS:
-        if SECRETS.get(name):
-            return prov, ckey, SECRETS[name]
-    return None
-
-
-def gbrain_store_key(ckey, value):
-    """Add one provider key to gbrain's own key store, its config file (~/.gbrain/config.json, or $GBRAIN_HOME/.gbrain):
-    the place `gbrain config set <key> <value>` writes, without the value in an argv. Every other key is kept; the
-    file is replaced atomically, mode 600. Never prints the value. True when written."""
-    base = os.environ.get("GBRAIN_HOME", "").strip() or HOME
-    path = os.path.join(base, ".gbrain", "config.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            cfg = json.load(f)
-    except (OSError, ValueError):
-        return False   # no brain config yet (the brain step makes it): never create gbrain's file ourselves
-    if not isinstance(cfg, dict):
-        return False
-    cfg[ckey] = value
-    tmp = f"{path}.tmp-{os.getpid()}"
-    try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(json.dumps(cfg, indent=2) + "\n")
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        return False
-    finally:
-        cfg.clear()
-    return True
-
-
 def embeddings_choice(opts, prog, cur):
     """(choice, how) for S3 embeddings: given (--embeddings, ALTA_EMBEDDINGS, answers), kept (the live model already
-    decides), asked (apply, terminal), or default (cloud only with a ready key, else ollama)."""
+    decides: ollama, or a cloud provider whose key is set), asked (apply, terminal), or default (ollama)."""
     v = opts.get("embeddings") or os.environ.get("ALTA_EMBEDDINGS") or ANSWERS.get("embeddings")
     if v:
         return v, "given"
-    if cur.startswith("ollama:"):
+    live = cur.split(":", 1)[0] if cur else ""
+    if live == "ollama":
         return "ollama", "kept"
-    keyed = cloud_key_ready(prog)
-    if cur and keyed:
-        return "cloud", "kept"
-    default = "cloud" if keyed else "ollama"
+    if live in CLOUD_EMBED and key_ready(prog, live):
+        return live, "kept"
     if opts["mode"] == "apply":
-        a = (ask(f"Brain embeddings: ollama (local, nothing leaves {P.HERE}) or cloud (your OpenAI/Voyage key)",
-                 default=default, opts=opts) or "").strip().lower()
+        a = (ask(f"Brain embeddings: ollama (local, nothing leaves {P.HERE}), openai or voyage (a paid API: its key "
+                 "set first with alta-memory-key)", default="ollama", opts=opts) or "").strip().lower()
         if a:
             return a, "asked"
-    return default, "default"
+    return "ollama", "default"
+
+
+def cloud_max_usd():
+    """The spending cap of a migration to a cloud embeddings API (gbrain migrate embeddings --max-cost-usd)."""
+    v = os.environ.get("ALTA_EMBEDDINGS_MAX_COST_USD", "").strip()
+    return v if re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,2})?", v) else "5"
+
+
+def switch_embeddings(prog, w, target, dim, max_usd, why):
+    """Point the brain at the embedding model `target` ("provider:model", `dim` wide). A keyless brain
+    (embedding_disabled) goes through gbrain's own enable step, then `embed --stale`; another one through `gbrain
+    migrate embeddings` (autopilot paused around it, capped at `max_usd`), then the shared serve is restarted (it reads
+    gbrain's config once). True when gbrain embeds with `target` after it; else a FAIL line is printed."""
+    if gbrain_get(prog, "embedding_disabled") == "true":
+        # A brain created with no key has embedding_disabled = true (gbrain init --no-embedding mode) and gbrain refuses
+        # `migrate embeddings` on it ("Embedding is disabled or its policy is invalid"; M4 Pro rc22 run). gbrain's own
+        # enable step (readiness embeddingEnablement, host Postgres brain): `init --force --embedding-model M
+        # --embedding-dimensions N` (keeps the database URL, pages and facts), with the brain's other writers stopped
+        # (requires_exclusive), then `embed --stale` fills the vectors.
+        stopped = []
+        for job in (autopilot_label(), GBRAIN_MCP):
+            tgt = f"gui/{os.getuid()}/{job}"
+            if svc_loaded(tgt):
+                svc_unload(tgt)
+                stopped.append(job)
+        try:
+            rc, out, err = run([prog, "init", "--force", "--non-interactive", "--embedding-model", target,
+                                "--embedding-dimensions", str(dim)], env=gbrain_env(prog), cwd=HOME, timeout=600)
+        finally:
+            for job in stopped:
+                autopilot_start() if job == autopilot_label() else P.service_bootstrap(os.path.join(LA_DIR, job + ".plist"))
+        if gbrain_get(prog, "embedding_model") != target or gbrain_get(prog, "embedding_disabled") == "true":
+            R.line("FAIL", w, f"gbrain init --force --embedding-model {target} did not turn embeddings on "
+                   f"(exit {rc}): {redact((err or out).strip()[-200:])}")
+            return False
+        rc, out, err = run([prog, "embed", "--stale"], env=gbrain_env(prog), cwd=HOME, timeout=3600)
+        if rc != 0:
+            R.line("WARN", w, f"gbrain embed --stale exit {rc}: the autopilot's next cycle fills the vectors "
+                   "(gbrain migrate embeddings --status)")
+    if gbrain_get(prog, "embedding_model") != target:
+        ap = os.path.exists(autopilot_file())
+        if ap:
+            run([prog, "autopilot", "pause", "--reason", f"alta-bootstrap: embeddings to {why}"],
+                env=gbrain_env(prog), cwd=HOME, timeout=120)
+        try:
+            rc, out, err = run([prog, "migrate", "embeddings", "--to", target, "--dim", str(dim),
+                                "--max-cost-usd", max_usd, "--yes"], env=gbrain_env(prog), cwd=HOME, timeout=3600)
+        finally:
+            if ap:
+                run([prog, "autopilot", "resume"], env=gbrain_env(prog), cwd=HOME, timeout=120)
+        if gbrain_get(prog, "embedding_model") != target:
+            R.line("FAIL", w, f"gbrain migrate embeddings failed (exit {rc}): {redact((err or out).strip()[-200:])}; "
+                   "`gbrain migrate embeddings --status` shows where it stopped (it resumes)")
+            return False
+        mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+        if svc_loaded(mcp):
+            svc_restart(mcp)   # the shared serve reads gbrain's config once at start
+    return True
+
+
+def s3_cloud_embeddings(opts, prog, cur, choice, how):
+    """S3 embeddings with a cloud API (openai, voyage): its key set first (`alta-memory-key set <provider>`, the
+    sign-in of the provider's row; never read or written here), then the brain migrated to the provider's model, paid by
+    the key's account and capped (cloud_max_usd). Ollama is left as it is (a local mind may use it)."""
+    w = "S3 embeddings"
+    apply = opts["mode"] == "apply"
+    model, dim = CLOUD_EMBED[choice]
+    target = f"{choice}:{model}"
+    if not key_ready(prog, choice):
+        need(f"{choice}_key", f"embeddings with {choice} chosen but no {choice} key is set for the memory: "
+             f"alta-memory-key set {choice} (the key on its standard input), or choose local: --embeddings ollama",
+             answer=f"alta-memory-key set {choice}, or embeddings = ollama")
+        return "ok"
+    if cur == target or (cur.split(":", 1)[0] == choice and gbrain_get(prog, "embedding_disabled") != "true"):
+        R.line("OK", w, f"cloud embeddings: gbrain embeds with {cur}, the {choice} key is set ({how})")
+        return "ok"
+    if gbrain_get(prog, "embedding_disabled") == "true":
+        R.line("DIFF", w, f"turn embeddings on with {target} (the brain was set up keyless: gbrain's own enable step, "
+               f"pages and facts kept), then gbrain embed --stale: the memory is indexed again, paid by the {choice} "
+               f"account")
+    else:
+        R.line("DIFF", w, f"migrate the brain's embeddings {cur or '(unset)'} -> {target} ({dim}d): the memory is "
+               f"indexed again, paid by the {choice} account, at most {cloud_max_usd()} USD, autopilot paused around it")
+    if not apply:
+        return "diff"
+    if S3.get("brain") != "ok":
+        R.line("FAIL", w, "no gated brain: embeddings not switched")
+        return "fail"
+    if not switch_embeddings(prog, w, target, dim, cloud_max_usd(), choice):
+        return "fail"
+    R.line("OK", w, f"cloud embeddings: gbrain embeds with {target}, the {choice} key is set ({how})")
+    return "ok"
 
 
 def s3_embeddings(opts, ctx):
-    """S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970): the owner chooses the brain's embedding provider. ollama: the
-    gbrain-local module on loopback: LaunchAgent ai.altasystem.ollama from the Engine template (written only when
-    missing, then loaded), qwen3-embedding:0.6b and qwen3:8b pulled, gbrain's unset or keyless chat routes set to
-    ollama:qwen3:8b (a working cloud chat route is kept),
-    the brain migrated to ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve
-    restarted (it reads the config once). cloud: the live provider stays; without its key a NEED line (the owner sets
-    keys himself, alta-bootstrap never reads or writes one). Runs only after the brain gate."""
+    """S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970; the need embeddings of the chart alta-os): the brain's
+    embedding provider. ollama: the gbrain-local module on loopback: LaunchAgent ai.altasystem.ollama from the Engine
+    template (written only when missing, then loaded), qwen3-embedding:0.6b and qwen3:8b pulled, gbrain's unset or
+    keyless chat routes set to ollama:qwen3:8b (a working cloud chat route is kept), the brain migrated to
+    ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve restarted (it reads
+    the config once). openai, voyage: s3_cloud_embeddings. Runs only after the brain gate."""
     w = "S3 embeddings"
     apply = opts["mode"] == "apply"
     if S3.get("brain") == "blocked":
@@ -4230,28 +4292,10 @@ def s3_embeddings(opts, ctx):
     cur = gbrain_get(prog, "embedding_model")
     choice, how = embeddings_choice(opts, prog, cur)
     if choice not in EMBED_CHOICES:
-        R.line("FAIL", w, f"{choice!r} is not a choice: ollama or cloud")
+        R.line("FAIL", w, f"{choice!r} is not a choice: {', '.join(EMBED_CHOICES)}")
         return "fail"
-    if choice == "cloud":
-        given = given_embed_key()
-        if cloud_key_ready(prog):
-            R.line("OK", w, f"cloud embeddings ({cur or 'gbrain default'}), provider key ready ({how})")
-        elif given and not apply:
-            R.line("DIFF", w, f"store the {given[0]} key given on standard input in gbrain's own config (mode 600)")
-            return "diff"
-        elif given:
-            if not gbrain_store_key(given[1], given[2]) or not cloud_key_ready(prog):
-                R.line("FAIL", w, f"the {given[0]} key could not be stored in gbrain's config, or gbrain does not list "
-                                  f"{given[0]} as ready with it")
-                return "fail"
-            R.line("OK", w, f"cloud embeddings ({cur or 'gbrain default'}): the {given[0]} key stored in gbrain's own "
-                            f"config (mode 600), provider ready ({how})")
-        else:
-            need("embeddings_key", "cloud embeddings chosen but no OpenAI/Voyage key is set for gbrain: give it on "
-                 "standard input (--secrets-stdin OPENAI_API_KEY or VOYAGE_API_KEY), set it yourself (gbrain config set "
-                 "...), or choose local: --embeddings ollama",
-                 answer="the key on standard input, a key set by the owner, or embeddings = ollama")
-        return "ok"
+    if choice in CLOUD_EMBED:
+        return s3_cloud_embeddings(opts, prog, cur, choice, how)
     ob = ollama_bin()
     if not ob or not os.access(ob, os.X_OK):
         need("ollama", f"ollama is not installed (install.sh installs it: {P.pkg_hint('ollama')}), then re-run",
@@ -4301,7 +4345,7 @@ def s3_embeddings(opts, ctx):
                    "--max-cost-usd 0, autopilot paused around it)")
     if not apply:
         if how == "default":
-            ASKS.append({"key": "embeddings", "question": "Brain embeddings: ollama (local) or cloud (your key)",
+            ASKS.append({"key": "embeddings", "question": "Brain embeddings: ollama (local), openai or voyage (a paid API)",
                          "default": choice})
         return "diff"
     if S3.get("brain") != "ok":
@@ -4352,50 +4396,8 @@ def s3_embeddings(opts, ctx):
     if left:
         R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
         return "fail"
-    if gbrain_get(prog, "embedding_disabled") == "true":
-        # A brain created with no key has embedding_disabled = true (gbrain init --no-embedding mode) and gbrain refuses
-        # `migrate embeddings` on it ("Embedding is disabled or its policy is invalid"; M4 Pro rc22 run). gbrain's own
-        # enable step (readiness embeddingEnablement, host Postgres brain): `init --force --embedding-model M
-        # --embedding-dimensions N` (keeps the database URL, pages and facts), with the brain's other writers stopped
-        # (requires_exclusive), then `embed --stale` fills the vectors.
-        stopped = []
-        for job in (autopilot_label(), GBRAIN_MCP):
-            tgt = f"gui/{os.getuid()}/{job}"
-            if svc_loaded(tgt):
-                svc_unload(tgt)
-                stopped.append(job)
-        try:
-            rc, out, err = run([prog, "init", "--force", "--non-interactive", "--embedding-model", f"ollama:{OLLAMA_EMBED}",
-                                "--embedding-dimensions", "1024"], env=gbrain_env(prog), cwd=HOME, timeout=600)
-        finally:
-            for job in stopped:
-                autopilot_start() if job == autopilot_label() else P.service_bootstrap(os.path.join(LA_DIR, job + ".plist"))
-        if gbrain_get(prog, "embedding_model") != f"ollama:{OLLAMA_EMBED}" or gbrain_get(prog, "embedding_disabled") == "true":
-            R.line("FAIL", w, f"gbrain init --force --embedding-model ollama:{OLLAMA_EMBED} did not turn embeddings on "
-                   f"(exit {rc}): {redact((err or out).strip()[-200:])}")
-            return "fail"
-        rc, out, err = run([prog, "embed", "--stale"], env=gbrain_env(prog), cwd=HOME, timeout=3600)
-        if rc != 0:
-            R.line("WARN", w, f"gbrain embed --stale exit {rc}: the autopilot's next cycle fills the vectors "
-                   "(gbrain migrate embeddings --status)")
-    if gbrain_get(prog, "embedding_model") != f"ollama:{OLLAMA_EMBED}":
-        ap = os.path.exists(autopilot_file())
-        if ap:
-            run([prog, "autopilot", "pause", "--reason", "alta-bootstrap: embeddings to local Ollama"],
-                env=gbrain_env(prog), cwd=HOME, timeout=120)
-        try:
-            rc, out, err = run([prog, "migrate", "embeddings", "--to", f"ollama:{OLLAMA_EMBED}", "--dim", "1024",
-                                "--max-cost-usd", "0", "--yes"], env=gbrain_env(prog), cwd=HOME, timeout=3600)
-        finally:
-            if ap:
-                run([prog, "autopilot", "resume"], env=gbrain_env(prog), cwd=HOME, timeout=120)
-        if gbrain_get(prog, "embedding_model") != f"ollama:{OLLAMA_EMBED}":
-            R.line("FAIL", w, f"gbrain migrate embeddings failed (exit {rc}): {redact((err or out).strip()[-200:])}; "
-                   "`gbrain migrate embeddings --status` shows where it stopped (it resumes)")
-            return "fail"
-        mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
-        if svc_loaded(mcp):
-            svc_restart(mcp)   # the shared serve reads gbrain's config once at start
+    if not switch_embeddings(prog, w, f"ollama:{OLLAMA_EMBED}", 1024, "0", "local Ollama"):
+        return "fail"
     R.line("OK", w, f"local Ollama: {OLLAMA_EMBED} + {OLLAMA_CHAT}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
     return "ok"
 
@@ -5304,7 +5306,7 @@ def run_main(opts):
         print(f"unknown core agent {opts['agent']} ({', '.join(CORE_AGENTS)})", file=sys.stderr)
         return 64
     if opts.get("embeddings") is not None and opts["embeddings"] not in EMBED_CHOICES:
-        print(f"--embeddings takes {' or '.join(EMBED_CHOICES)}, not {opts['embeddings']!r}", file=sys.stderr)
+        print(f"--embeddings takes {', '.join(EMBED_CHOICES)}, not {opts['embeddings']!r}", file=sys.stderr)
         return 64
     if opts.get("channel") is not None and opts["channel"] not in CHANNELS:
         print(f"--channel must be one of {', '.join(CHANNELS)}", file=sys.stderr)
@@ -5681,7 +5683,9 @@ if a[:1] == ["init"]:
         print("--non-interactive requires --url <connection_string> or GBRAIN_DATABASE_URL env var", file=sys.stderr); sys.exit(1)
     os.makedirs(G, exist_ok=True)
     open(os.path.join(H, ".gbrain-fake-init-url"), "w").write(url)   # outside ~/.gbrain, for the test only
-    json.dump({"engine": "postgres"}, open(os.path.join(G, "config.json"), "w"))
+    CJ = os.path.join(G, "config.json")   # like gbrain: the keys of a file already there are kept
+    c1 = json.load(open(CJ)) if os.path.exists(CJ) else {}
+    c1["engine"] = "postgres"; json.dump(c1, open(CJ, "w"))
     json.dump({"schema_version": 1, "brain_id": "host", "effective_engine": "postgres", "config_file_engine": "postgres",
                "db_url_source": "config-file", "database_url": re.sub(r"//[^@/]*@", "//***@", url)}, open(SP, "w"))
     print(json.dumps({"status": "success", "hint": "connected to " + url})); sys.exit(0)
@@ -6446,34 +6450,48 @@ def selftest(section=None):
             t("embeddings: a server that never answers /api/version is a bounded FAIL, no pull",
               re.search(r"^  FAIL  S3 embeddings +Ollama does not answer on http://127\.0\.0\.1:9 after 0\.3 s", out, re.M)
               and not [c for c in oll(s)["calls"] if c[:1] == ["pull"]], out[-600:])
+        def set_key(h, provider):   # what alta-memory-key set <provider> leaves: the key in gbrain's own config file, mode 600
+            _p = os.path.join(h, ".gbrain", "config.json")
+            _c = json.load(open(_p)) if os.path.exists(_p) else {}
+            os.makedirs(os.path.dirname(_p), exist_ok=True)
+            _c[provider + "_api_key"] = "sk-selftest-" + "k" * 30
+            json.dump(_c, open(_p, "w")); os.chmod(_p, 0o600)
         h, s = s3_home("emb-cloud-nokey")
-        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "cloud"})
-        t("embeddings: cloud chosen without a key -> NEED embeddings_key; nothing installed, pulled or migrated",
-          re.search(r"^  NEED  embeddings_key", out, re.M) and not loads(OLLAMA_JOB, s) and not oll(s)["calls"]
-          and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)), out[-500:])
-        h, s = s3_home("emb-cloud-stdin")
-        key_line = json.dumps({"name": "OPENAI_API_KEY", "value": "sk-selftest-" + "k" * 30}) + "\n"
-        rc, out = bs("plan", "--slug", "sbtest", "--non-interactive", "--secrets-stdin", notty=True, inp=key_line,
-                     extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s, "ALTA_EMBEDDINGS": "cloud"}, drop=nodrop + ("SUDO_ASKPASS",))
-        _gcf = os.path.join(h, ".gbrain", "config.json")
-        json.dump({"engine": "postgres"}, open(_gcf, "w"))   # a key of gbrain's own, to be kept
-        t("embeddings: cloud with the key on standard input -> plan says it will store it, writes nothing",
-          re.search(r"^  (DIFF  S3 embeddings +store the openai key given on standard input|NEED  embeddings_key)", out, re.M)
-          and not (os.path.exists(_gcf) and "openai_api_key" in open(_gcf).read()) and "kkkkkkkk" not in out, out[-500:])
-        rc, out = bs("apply", "--slug", "sbtest", "--yes", "--non-interactive", "--secrets-stdin", notty=True, inp=key_line,
-                     extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s, "ALTA_EMBEDDINGS": "cloud"}, drop=nodrop + ("SUDO_ASKPASS",))
-        _gj = json.load(open(_gcf)) if os.path.exists(_gcf) else {}
-        t("embeddings: apply stores the key in gbrain's own config (mode 600, other keys kept); never printed, no NEED",
-          _gj.get("openai_api_key", "").startswith("sk-selftest-") and _gj.get("engine") == "postgres"
-          and (os.stat(_gcf).st_mode & 0o777) == 0o600 and "kkkkkkkk" not in out and not re.search(r"^  NEED  embeddings_key", out, re.M)
-          and re.search(r"^  OK    S3 embeddings .*openai key stored in gbrain's own config", out, re.M)
-          and not oll(s)["calls"], out[-700:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: openai chosen without a key -> NEED openai_key (alta-memory-key set openai); nothing installed, pulled "
+          "or migrated",
+          re.search(r"^  NEED  openai_key +.*alta-memory-key set openai", out, re.M) and not loads(OLLAMA_JOB, s)
+          and not oll(s)["calls"] and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)), out[-500:])
+        h, s = s3_home("emb-cloud-switch")
+        json.dump({"embedding_model": "ollama:qwen3-embedding:0.6b"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
+        set_key(h, "openai")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: openai with its key set: plan says the memory is indexed again, paid, capped; writes nothing",
+          re.search(r"^  DIFF  S3 embeddings +migrate the brain's embeddings ollama:qwen3-embedding:0\.6b -> "
+                    r"openai:text-embedding-3-small \(1536d\): the memory is indexed again, paid by the openai account, at "
+                    r"most 5 USD", out, re.M)
+          and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h)) and "kkkkkkkk" not in out, out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_EMBEDDINGS_MAX_COST_USD": "2.50"})
+        _mig = [c["argv"] for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]
+        t("embeddings: apply migrates the brain to openai:text-embedding-3-small (1536d, the cap given, --yes); Ollama "
+          "untouched, the key never printed",
+          _mig == [["migrate", "embeddings", "--to", "openai:text-embedding-3-small", "--dim", "1536", "--max-cost-usd",
+                    "2.50", "--yes"]]
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and not oll(s)["calls"]
+          and "kkkkkkkk" not in out
+          and re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:text-embedding-3-small, the "
+                        r"openai key is set \(given\)", out, re.M), out[-600:] + str(_mig))
+        rc, out = s3_run("check", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("embeddings: a re-run on openai is OK, nothing migrated again",
+          re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
         h, s = s3_home("emb-cloud-key")
         json.dump({"embedding_model": "voyage:voyage-4", "_ready": ["voyage"], "models.chat": "voyage:chat-x",
                    "facts.extraction_model": "openai:gpt-x"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
         rc, out = s3_run("apply", h, s)
         t("embeddings: a brain on a cloud model with its key ready stays as it is (kept; nothing asked, pulled or switched)",
-          re.search(r"^  OK    S3 embeddings +cloud embeddings \(voyage:voyage-4\), provider key ready \(kept\)", out, re.M)
+          re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with voyage:voyage-4, the voyage key is set "
+                    r"\(kept\)", out, re.M)
           and not oll(s)["calls"] and gcfg(h).get("embedding_model") == "voyage:voyage-4", out[-500:])
         rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "ollama"})
         t("embeddings: ALTA_EMBEDDINGS=ollama switches a keyed cloud brain to local Ollama; its working chat route is kept",
@@ -6511,9 +6529,15 @@ def selftest(section=None):
         t("embeddings: a failed migration FAILs apply; the autopilot is paused before it and resumed after",
           rc == 1 and re.search(r"^  FAIL  S3 embeddings +gbrain migrate embeddings failed", out, re.M)
           and _ap == [["autopilot", "pause"], ["autopilot", "resume"]], out[-500:] + str(_ap))
-        rc, out = bs("plan", "--embeddings", "gpu", extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
-        t("embeddings: --embeddings takes ollama or cloud (exit 64)", rc == 64 and "--embeddings takes ollama or cloud" in out,
-          out[-200:])
+        for _bad in ("gpu", "cloud"):
+            rc, out = bs("plan", "--embeddings", _bad, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+            t(f"embeddings: --embeddings {_bad} is refused: it takes ollama, openai or voyage (exit 64)",
+              rc == 64 and "--embeddings takes ollama, openai, voyage" in out, out[-200:])
+        _af = os.path.join(tmp, "answers-emb-cloud.json")
+        json.dump({"embeddings": "cloud"}, open(_af, "w"))
+        rc, out = bs("plan", "--answers", _af, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+        t("embeddings: an answers file with embeddings cloud is refused (exit 64)",
+          rc == 64 and "embeddings must be one of ollama, openai, voyage" in out, out[-200:])
 
         # formula installed, its data folder deleted by hand (the reference Mac mini 2026-12-02): brew postinstall (initdb) first
         h, s = s3_home("pg-nodata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
@@ -6597,6 +6621,19 @@ def selftest(section=None):
           and len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1, out[-900:])
         rc, out = s3_run("check", h, s)
         t("S3 native rerun: check shows no S3 drift", not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M), out[-600:])
+        # The key of a cloud provider set before the brain exists (the sign-in comes before the part memory): a config file
+        # with only that key is no brain; gbrain init creates the brain and keeps the key; the brain then embeds with it.
+        h, s = s3_home("native-keyfirst", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
+        set_key(h, "voyage")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        t("S3 key first: a gbrain config holding only a provider key is no brain: plan proposes gbrain init",
+          re.search(r"^  DIFF  S3 brain +create the brain: gbrain init", out, re.M), out[-600:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        _gj = json.load(open(os.path.join(h, ".gbrain", "config.json")))
+        t("S3 key first: apply creates the brain once, keeps the key, migrates the brain to voyage:voyage-4; no Ollama",
+          len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1 and _gj.get("engine") == "postgres"
+          and _gj.get("voyage_api_key", "").startswith("sk-selftest-") and gcfg(h).get("embedding_model") == "voyage:voyage-4"
+          and not oll(s)["calls"] and not loads(OLLAMA_JOB, s) and "kkkkkkkk" not in out, out[-900:])
 
         # E11 (gbrain-local) autopilot: installed by gbrain after the gate when missing, kept when present, plan/check write nothing
         def la_path(h, label):
@@ -7230,7 +7267,7 @@ def selftest(section=None):
     t("no token at all (no stdin, no env, no terminal): NEED telegram_bot_token, the stdin way named",
       rc == 1 and "NEED  telegram_bot_token" in out and "--secrets-stdin" in out and not created(), out[-500:])
     for bad, why in (("not json\n", "not JSON"), (json.dumps({"name": "GITLAB_TOKEN", "value": "glpat-SECRETVALUE"}) + "\n", "GITLAB_TOKEN"),
-                     (json.dumps({"name": "OPENAI_API_KEY", "value": "a\nb"}) + "\n", "not one line")):
+                     (json.dumps({"name": "TELEGRAM_BOT_TOKEN", "value": "a\nb"}) + "\n", "not one line")):
         rc, out = bs("plan", "--part", "agents", "--non-interactive", "--secrets-stdin", notty=True, inp=bad)
         t(f"--secrets-stdin refuses a bad line ({why}): exit 64, the value never echoed",
           rc == 64 and why in out and "SECRETVALUE" not in out, out[-300:])

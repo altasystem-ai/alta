@@ -200,8 +200,8 @@ Rules:
 - The kinds are those of `INPUT_KINDS` ([`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs)) without `secret`. A value is never a secret, and a
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
-  `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind` and `owner.channel` (the
-  player's default provider of each kind, section 4a) (`chart.value-from`).
+  `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind`, `owner.channel` and
+  `owner.embeddings` (the player's default provider of each kind, section 4a) (`chart.value-from`).
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules of [alta-game-0.3](alta-game-0.3): at most one `recommended` per host, at
@@ -297,6 +297,12 @@ the page to the owner's server, then on standard input to the program of its sig
 the memory reads it; its status command says a key is set by its exit code only, and the key is never read back. A
 chart never writes the key. The consent line: "Alta OS will index its memory on this machine · change" / « Alta OS
 indexera sa mémoire sur cette machine · changer ».
+
+`alta-os` declares it with `default: "ollama"`; its part `memory` is applied with `"embeddings": "need:embeddings"`
+(the engine's word of the bound provider: `ollama`, `openai` or `voyage`) and names it in its proof's `inputs`, so a
+new provider applies the part again: the memory is then indexed again, and with a cloud provider that costs money
+(the part's plan card says both). The provider's row carries the proof (`need-ollama`, ...) and its repairs; the need
+step of a `system` chart writes the engine's answers key `embeddings` (`owner.embeddings`).
 
 ### A browser and its sites
 
@@ -642,7 +648,8 @@ Two different things, both shown on the consent screen before any step.
 **`capabilities`**: what the **server** must be allowed to do, from `CAP_NAMES` (`ask`, `setup`, `install`; `forge`
 and `pay` are refused in a chart). The list must equal the set of capabilities of the executors the chart names in
 `parts`, `signins` and `repairs`: nothing missing, nothing extra (`chart.capabilities`). The sign-ins a need may
-generate do not count: `setup` may be listed for them, it is not required. A machine started without
+generate do not count: `setup` may be listed for them, it is not required; nor do the repairs of a need's providers
+(an embeddings provider's `model.pull`): their capability may be listed, it is not required. A machine started without
 one of them shows the chart as `Blocked`, reason `CapabilityOff`.
 
 **`permissions`**: what each **agent** may do, on its entry in `agents`:
@@ -1291,7 +1298,7 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 `unverifiable` is neither: it counts no failure, opens or closes nothing and runs no repair (the proof's object is
 `unknown`); a check answers it when what it reads cannot be told, as `embeddings` while Ollama does not answer.
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
-stopped makes `embeddings-model` unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
+stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
 runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
 its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
@@ -2065,13 +2072,11 @@ that already thinks with a local model and has Telegram paired, there is no sign
   "proofs": {
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
-      { "id": "embeddings-model", "check": { "type": "embeddings", "provider": "ollama" }, "every": "1h", "repair": ["pull-embeddings"], "part": "memory" },
+      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" }
     ]
   },
   "repairs": [
-    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true },
-    { "id": "pull-embeddings", "kind": "model.pull", "args": { "model": "qwen3-embedding:0.6b" }, "suggest": true }
+    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true }
   ]
 }
 ```

@@ -72,7 +72,7 @@ export const EXECUTORS = [
       steps: { kind: "text", pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
       model: { kind: "choice", values: ["local", "claude", "codex"], required: false },
       channel: { kind: "choice", values: ["telegram", "none"], required: false },
-      embeddings: { kind: "choice", values: ["ollama", "cloud"], required: false },
+      embeddings: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text", pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
@@ -86,8 +86,6 @@ export const EXECUTORS = [
       // apply only: the secrets a part may need, handed to the engine on its standard input (alta-step --secrets-stdin).
       ...(id === "setup.alta-apply" ? {
         telegram_token: { kind: "secret", required: false },
-        embeddings_key: { kind: "secret", required: false },
-        embeddings_provider: { kind: "choice", values: ["openai", "voyage"], required: false },
       } : {}),
     },
   })),

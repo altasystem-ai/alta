@@ -1,0 +1,96 @@
+#!/bin/bash
+# alta-memory-key: the key of a cloud embeddings provider, kept where the memory (gbrain) reads it.
+#
+#   alta-memory-key set <openai|voyage>      reads the key on standard input (one line, 20 to 200 characters, no space)
+#                                            and stores it as <provider>_api_key in gbrain's own config file,
+#                                            ${GBRAIN_HOME:-$HOME}/.gbrain/config.json, mode 600 (folder 700); every
+#                                            other key of the file is kept, the file replaced atomically. A file not
+#                                            there yet is created with that key only: gbrain init keeps it when it
+#                                            creates the brain (alta-bootstrap S3 brain)
+#   alta-memory-key status <openai|voyage>   exit 0 when a key for that provider is set, 1 when not; prints nothing
+#
+# The sign-in tools `openai` and `voyage` of the game run it (core/runs/signin.ts, flow `secret`: the key typed in the
+# page reaches this program's standard input only). The key is never an argument, never in the environment of a
+# child, never printed, logged or read back: `status` only says whether one is there.
+# Exit: 0 done, 1 refused (not a key, or no key set), 2 usage, 3 the config file cannot be read or written.
+set -u
+umask 077
+
+usage() { echo "usage: alta-memory-key set|status openai|voyage" >&2; exit 2; }
+[ $# -eq 2 ] || usage
+cmd=$1 provider=$2
+case $cmd in set|status) ;; *) usage ;; esac
+case $provider in openai|voyage) ;; *) usage ;; esac
+
+base=${GBRAIN_HOME:-}
+base=${base//[[:space:]]/}
+[ -n "$base" ] || base=$HOME
+dir="$base/.gbrain"
+file="$dir/config.json"
+field="${provider}_api_key"
+PY=$(command -v python3.13 || command -v python3 || true)
+[ -n "$PY" ] || { echo "alta-memory-key: python3 is needed to read the memory's config file" >&2; exit 3; }
+
+# Python reads the file and writes it; the key comes on its standard input, never in its argv or environment.
+if [ "$cmd" = status ]; then
+  [ -f "$file" ] || exit 1
+  "$PY" -I -c '
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        v = json.load(f).get(sys.argv[2])
+except (OSError, ValueError, AttributeError):
+    sys.exit(1)
+sys.exit(0 if isinstance(v, str) and v.strip() else 1)
+' "$file" "$field" </dev/null
+  exit $?
+fi
+
+# set: one line on standard input
+key=
+IFS= read -r key || [ -n "$key" ] || { echo "Error: no key on standard input" >&2; exit 1; }
+key=${key%$'\r'}
+rest=$(cat)
+rest=${rest//[[:space:]]/}
+[ -z "$rest" ] || { key=; rest=; echo "Error: this does not look like a key (one line only)" >&2; exit 1; }
+if ! [[ $key =~ ^[!-~]{20,200}$ ]]; then
+  key=
+  echo "Error: this does not look like a key (20 to 200 letters, digits and signs, no space)" >&2
+  exit 1
+fi
+[ -d "$dir" ] || mkdir -m 700 -p "$dir" || { key=; echo "alta-memory-key: cannot create $dir" >&2; exit 3; }
+printf '%s' "$key" | "$PY" -I -c '
+import json, os, sys
+path, field = sys.argv[1], sys.argv[2]
+value = sys.stdin.read()
+try:
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+except FileNotFoundError:
+    cfg = {}
+except (OSError, ValueError):
+    print("alta-memory-key: the memory config file cannot be read: left as it is", file=sys.stderr)
+    sys.exit(3)
+if not isinstance(cfg, dict):
+    print("alta-memory-key: the memory config file is not a JSON object: left as it is", file=sys.stderr)
+    sys.exit(3)
+cfg[field] = value
+tmp = f"{path}.tmp-{os.getpid()}"
+try:
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(json.dumps(cfg, indent=2) + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+except OSError:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    print("alta-memory-key: the memory config file cannot be written", file=sys.stderr)
+    sys.exit(3)
+' "$file" "$field"
+rc=$?
+key=
+[ $rc -eq 0 ] || exit $rc
+echo "The $provider key is kept by the memory."

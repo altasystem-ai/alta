@@ -8,6 +8,8 @@ import { chartProblems, checkChart, widenings, widens } from "../core/charts/cha
 import { hostCovers, hostProblems, localityFloor, localityOf, localityRange, LOCALITY_WORDS, netUses } from "../core/charts/external";
 import { netTools } from "../core/runtimes/tools";
 import { chartToQuests } from "../core/charts/quests";
+import { bind } from "../core/charts/needs";
+import { expandChart } from "../core/charts/bindings";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { RULES } from "../packages/sdk/src/rules";
@@ -221,8 +223,10 @@ describe("the floor, row by row", () => {
   it("a skill package is downloaded at install; a repair that downloads counts at install", () => {
     const u = netUses({ package: { type: "skill" } } as any, {});
     expect(u).toMatchObject([{ phase: "install", covered: true }]);
+    // alta-os: the model.pull of its embeddings provider (ollama, the need's default), carried by the provider's row.
     const os = load("engine");
-    expect(netUses(os, {}).filter(x => x.field.startsWith("repairs")).map(x => x.phase)).toEqual(["install"]);
+    const x = expandChart(os, { embeddings: bind(os, {}).embeddings });
+    expect(netUses(x, {}).filter(u => u.field.startsWith("repairs")).map(u => u.phase)).toEqual(["install"]);
   });
   it("the executor table is coherent: hosts only with net, host names only", () => {
     expect(executorTableProblems()).toEqual([]);
