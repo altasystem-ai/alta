@@ -161,8 +161,9 @@ interface ValueSources { answers?: Record<string, unknown>; owner?: Record<strin
 
 ### `prefilled` <Badge type="info" text="function" />
 
-The values a chart's `from` fills on this machine: each value whose `from` names an answer that is there and passes
-the value's rules (RFC 0003 §2: written at the consent, shown with "change"). Never a secret (a value never is one).
+The values answered without a question on this machine: each value whose `from` names an answer that is there and
+passes the value's rules, else its `default` (RFC 0003 §2, alta-chart §4: written at the consent, shown with
+"change"). Never a secret (a value never is one).
 
 ```ts
 function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}): Record<string, unknown>

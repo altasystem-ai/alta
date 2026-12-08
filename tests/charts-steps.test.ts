@@ -140,6 +140,19 @@ describe("alta-os: the generated install of RFC 0003", () => {
     // A detected answer that breaks the value's rules is not used: the step asks.
     expect(prefilled(c.values, { answers: { slug: "Ana Lima" } })).toEqual({});
   });
+  it("a value with a default is answered at the consent, an optional empty one too; only one with neither is asked", () => {
+    const values: any = {
+      hour: { kind: "text", label: { en: "Hour", fr: "Heure" }, pattern: "^[0-2][0-9]:[0-5][0-9]$", default: "07:30" },
+      bad: { kind: "text", label: { en: "Bad", fr: "Mauvais" }, pattern: "^[a-z]+$", default: "NO" },
+      note: { kind: "text", label: { en: "Note", fr: "Note" }, required: false, default: "" },
+      must: { kind: "text", label: { en: "Must", fr: "Requis" }, default: "" },
+      name: { kind: "text", label: { en: "Name", fr: "Nom" } },
+      lang: { kind: "text", label: { en: "Language", fr: "Langue" }, from: "answers.language", default: "English" },
+    };
+    expect(prefilled(values, {})).toEqual({ hour: "07:30", note: "", lang: "English" });
+    // What the machine says wins over the default.
+    expect(prefilled(values, { answers: { language: "French" } })).toMatchObject({ lang: "French" });
+  });
 });
 
 describe("the need step, one rule of bind at a time", () => {
