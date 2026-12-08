@@ -641,11 +641,13 @@
                         "properties": {
                           "model": {
                             "type": "string",
-                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$"
+                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
+                            "description": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to)."
                           },
                           "channel": {
                             "type": "string",
-                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$"
+                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
+                            "description": "The chat channel the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to)."
                           }
                         },
                         "additionalProperties": false,
