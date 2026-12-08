@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "remarkable",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "module",
   "title": {
     "en": "reMarkable",
@@ -64,8 +64,25 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
+  "signins": {
+    "remarkable": {
+      "use": "tablet.pair",
+      "args": {
+        "device": "remarkable"
+      },
+      "proof": {
+        "type": "file",
+        "path": "~/Library/Application Support/rmapi/rmapi.conf"
+      },
+      "why": {
+        "en": "Documents go to the reMarkable through the reMarkable cloud: the tablet is paired once with a one-time code from my.remarkable.com.",
+        "fr": "Les documents arrivent sur la reMarkable par le cloud reMarkable : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
+      }
+    }
+  },
   "skills": [
     {
       "slug": "remarkable",
@@ -142,6 +159,9 @@
           "type": "module",
           "id": "remarkable"
         }
+      ],
+      "requires": [
+        "signin:remarkable"
       ]
     }
   ],

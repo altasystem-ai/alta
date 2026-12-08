@@ -5,7 +5,8 @@
 #   link    ~/.local/bin/remarkable-night-writes.sh -> this workflow's copy (KEEP | RELINK | ARCHIVE a regular file | LINK)
 #   config  ~/.config/remarkable/config.json missing and ~/.config/alta/remarkable.json (package 0.1) present: copied
 #           over with "data_dir" = ${ALTA_DATA_COLLECTION:-~/alta_system/data_collection}/remarkable added, mode 600.
-#           The old file is kept. An existing new config is never touched.
+#           The old file is kept. Neither there: a first config is written (folder "home" = the tablet's top folder,
+#           rmapi's path when found), mode 600. An existing new config is never touched.
 #   skills  skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 #   package NOTE when ~/.local/bin/rm-deliver is not linked into the module remarkable-tools.
@@ -64,7 +65,24 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
     json.dump(c, f, indent=2, ensure_ascii=False); f.write("\n")' $old $new $data ) || { print "FAIL config move"; rc=1; }
     [[ -f $new ]] && chmod 600 $new
   fi
-else print "NOTE no reMarkable config yet: see the remarkable package's config/config.json.example (rm-send.py is off until then)"; fi
+else
+  # A fresh machine: the smallest config that works, so a paired tablet receives documents with no file to write.
+  # The tablet's top folder always exists (rm-send.py never creates one); the owner adds folders later.
+  data=${ALTA_DATA_COLLECTION:-$HOME/alta_system/data_collection}/remarkable
+  rm_bin=$(command -v rmapi 2>/dev/null || true); [[ -z $rm_bin && -x /opt/homebrew/bin/rmapi ]] && rm_bin=/opt/homebrew/bin/rmapi
+  print "WRITE config $new (folder home = the tablet's top folder; data_dir $data)"
+  if (( ! DRY )); then
+    mkdir -p ${new:h}; chmod 700 ${new:h}
+    ( umask 077; /usr/bin/python3 -I -c 'import json, os, sys
+d, h, rm = sys.argv[2], os.path.expanduser("~"), sys.argv[3]
+c = {"folders": {"home": "/"}, "default": "home", "max_bytes": 104857600,
+     "data_dir": "~" + d[len(h):] if d.startswith(h + "/") else d}
+if rm: c["rmapi"] = rm
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    json.dump(c, f, indent=2); f.write("\n")' $new $data "$rm_bin" ) || { print "FAIL config write"; rc=1; }
+    [[ -f $new ]] && chmod 600 $new
+  fi
+fi
 
 if (( NOSKILLS )); then
   print "SKIP skills (--no-skills): ${SKILLS[*]}"

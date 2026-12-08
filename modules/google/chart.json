@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "google",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "module",
   "title": {
     "en": "Google mail and calendar",
@@ -81,8 +81,35 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
+  "values": {
+    "email": {
+      "kind": "email",
+      "label": {
+        "en": "The Google address",
+        "fr": "L'adresse Google"
+      }
+    }
+  },
+  "signins": {
+    "google": {
+      "use": "connector.connect",
+      "args": {
+        "id": "google",
+        "email": "$email"
+      },
+      "proof": {
+        "type": "account",
+        "service": "google"
+      },
+      "why": {
+        "en": "The agents read the owner's Gmail and Calendar: Google asks for consent in the browser, the key stays in the keychain.",
+        "fr": "Les agents lisent le Gmail et l'agenda du propriétaire : Google demande l'accord dans le navigateur, la clé reste dans le trousseau."
+      }
+    }
+  },
   "package": {
     "type": "alta-module",
     "scripts": {
@@ -140,6 +167,16 @@
       {
         "type": "module",
         "id": "google"
+      },
+      {
+        "type": "account",
+        "service": "google",
+        "scope": "gmail"
+      },
+      {
+        "type": "account",
+        "service": "google",
+        "scope": "calendar"
       }
     ]
   }
