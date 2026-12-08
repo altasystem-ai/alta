@@ -628,7 +628,7 @@ the core when it knows the host.
 
 | Check | Passes when (read only) | Fails with |
 |---|---|---|
-| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
+| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read); `wacli --read-only --json auth status` says `data.authenticated: true` (only that field) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
 | `signin { mind }` | the same as `tool` (`claude` or `codex`), for packs written before `tool`; a check names exactly one | as above |
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |

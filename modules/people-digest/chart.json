@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "people-digest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "module",
   "title": {
     "en": "People digest",
@@ -15,7 +15,33 @@
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
-  "locality": "local",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp",
+        "purpose": {
+          "en": "Links this Mac as a WhatsApp device and syncs the history, read only; nothing is ever sent.",
+          "fr": "Relie ce Mac comme appareil WhatsApp et synchronise l'historique, en lecture seule ; rien n'est jamais envoyé."
+        },
+        "homepage": "https://faq.whatsapp.com/1317564962315842",
+        "hosts": [
+          "web.whatsapp.com",
+          "*.whatsapp.net"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "identifiers"
+        ],
+        "signin": "whatsapp"
+      }
+    ]
+  },
   "support": {
     "platforms": [
       {
@@ -41,8 +67,26 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
+  "signins": {
+    "whatsapp": {
+      "use": "signin.cli",
+      "args": {
+        "tool": "wacli",
+        "flow": "tool-browser"
+      },
+      "proof": {
+        "type": "signin",
+        "tool": "wacli"
+      },
+      "why": {
+        "en": "The digest reads the WhatsApp history, read only: the phone links this Mac once by scanning a QR code (Linked devices).",
+        "fr": "Le résumé lit l'historique WhatsApp, en lecture seule : le téléphone relie ce Mac une fois en scannant un code QR (Appareils connectés)."
+      }
+    }
+  },
   "package": {
     "type": "alta-module",
     "scripts": {

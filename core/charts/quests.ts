@@ -11,7 +11,7 @@
  *
  * The owner's values are given at admission (the install dialog, `alta install --values`, POST /api/charts/install) or
  * by the value steps (`value-<id>`), and kept in the release record; references `"$<id>"` are resolved here into
- * literal arguments, so a plan card always shows what will run. A sign-in's secret or one-time arguments (a token, a pairing code) become inputs of its step,
+ * literal arguments, so a plan card always shows what will run. A sign-in's secret or one-time arguments (a token, a pairing code) and the account's address become inputs of its step,
  * never a value. No I/O.
  */
 
@@ -88,6 +88,19 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   }
 }
 
+/** A step title for a chart's own sign-in, from what its executor connects; its `why` goes under it. */
+export function signinTitle(use: string, args: Record<string, unknown>, id: string): T2 {
+  const name = (x: unknown) => { const w = String(x ?? id); return w === "remarkable" ? "reMarkable" : w === "ipad" ? "iPad" : w.charAt(0).toUpperCase() + w.slice(1); };
+  switch (use) {
+    case "connector.connect": return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
+    case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
+    case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
+    case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
+    case "signin.cli": return t(`Sign in to ${name(args.tool)}`, `Se connecter à ${name(args.tool)}`);
+    default: return t(`Sign in: ${id}`, `Connexion : ${id}`);
+  }
+}
+
 /**
  * The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its
  * arguments name: the agent an `agent.create` makes (its model, channel, permissions, and the automations of that
@@ -125,6 +138,9 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     const optional = (s as { required?: boolean }).required === false;
     if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to this machine only, never kept)", "À coller ici (envoyé à cette machine seulement, jamais gardé)") } as Input);
     else if (optional) continue;
+    // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
+    // nothing. Never a value of the chart.
+    else if (kind === "email") inputs.push({ id: k, kind: "email", label: t("The account's address", "L'adresse du compte") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
       inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
@@ -386,7 +402,9 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
       owner = n !== undefined ? `need:${n}` : `signin:${id}`;
     }
     push({
-      id: `signin-${id}`, kind: "action", title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`),
+      // A chart's own sign-in says what it connects, its `why` under it; a provider's sign-in keeps its row's words.
+      id: `signin-${id}`, kind: "action",
+      ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
       run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
     } as Step);

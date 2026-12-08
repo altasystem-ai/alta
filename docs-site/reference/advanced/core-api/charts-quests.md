@@ -44,6 +44,14 @@ A step title for a part, from its own title or from what its executor does.
 function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2
 ```
 
+### `signinTitle` <Badge type="info" text="function" />
+
+A step title for a chart's own sign-in, from what its executor connects; its `why` goes under it.
+
+```ts
+function signinTitle(use: string, args: Record<string, unknown>, id: string): T2
+```
+
 ### `partRefs` <Badge type="info" text="function" />
 
 The needs and values a part waits for (RFC 0003 §3): those its `requires` and its `args` name, and those of what its

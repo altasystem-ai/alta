@@ -14,6 +14,8 @@ module adds:
 `scripts/install.sh` also moves a package 0.1 config (`~/.config/alta/remarkable.json`) to the package 0.2 path
 `~/.config/remarkable/config.json` (adds `data_dir` = `$ALTA_DATA_COLLECTION/remarkable`, default
 `~/alta_system/data_collection/remarkable`, so backups and redraws stay where they were). The old file is left in place.
+With no config at all (a new Mac), it writes a first one: the folder `home` is the tablet's top folder, with
+rmapi's path when found, mode 600. The install quest pairs the tablet first (`tablet.pair`), so a new owner writes no file.
 
     scripts/install.sh [--dry-run] [--link-dir DIR] [--no-skills] [--skills-dir DIR]
     scripts/check.sh [--link-dir DIR]

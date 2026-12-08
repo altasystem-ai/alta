@@ -50,6 +50,9 @@
       "macos": {
         "install": "scripts/install.sh",
         "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
         "selftest": "tests/selftest.sh"
       }
     },

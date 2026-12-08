@@ -566,7 +566,7 @@ With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/s
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice`) |
 | `flow` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the three link flows: a comma list of hosts, each one a host of the tool's own row |
 
@@ -582,7 +582,10 @@ Rules:
 
 - The sign-in rules apply unchanged: `signin.tool`, `signin.flow`, `signin.hosts`, `signin.token`, `signin.proof`.
 - A chart never gives a secret argument (`token`, `key`, `code`, `password`): the generated step adds the secret input
-  itself (`chart.signin-secret`).
+  itself (`chart.signin-secret`). The account's address (`connector.connect` `email`) is asked at the sign-in step too,
+  never as a value: an account already connected asks nothing.
+- The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
+  it.
 - The proof of a `signin.cli` sign-in is `{ "type": "signin", "tool": "<same tool>" }` (`signin.proof`).
 - A chart whose `support.hosted` is `ok` must be installable there: every required sign-in has a flow or an executor
   that is hosted and needs no `terminal` or `gui` (`chart.signin-hosted`).

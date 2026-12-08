@@ -360,6 +360,7 @@
                               "gh",
                               "openai",
                               "voyage",
+                              "wacli",
                               "practice"
                             ],
                             "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command."

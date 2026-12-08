@@ -15,7 +15,7 @@ if [[ -L $link && ${link:A} == ${src:A} ]]; then ok "$link -> $src"
 elif [[ -e $link ]]; then warn "$link points elsewhere (run scripts/install.sh)"
 else fail "$link missing (run scripts/install.sh)"; fi
 gog=$(command -v gog || true); for g in /opt/homebrew/bin/gog /usr/local/bin/gog; do [[ -z $gog && -x $g ]] && gog=$g; done
-[[ -n $gog ]] && ok "gog at $gog" || fail "gog missing (brew install openclaw/tap/gogcli)"
+[[ -n $gog ]] && ok "gog at $gog" || fail "gog missing (brew install gogcli)"
 oc=$(command -v openclaw || true); [[ -z $oc && -x $HOME/.openclaw/bin/openclaw ]] && oc=$HOME/.openclaw/bin/openclaw
 if [[ -n $oc ]]; then
   [[ $($oc config get mcp.servers.alta-google 2>/dev/null) == *alta-google* ]] && ok "OpenClaw mcp.servers.alta-google" \

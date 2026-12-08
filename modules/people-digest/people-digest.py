@@ -40,6 +40,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import shutil
 import re
 import subprocess
 import sys
@@ -76,7 +77,9 @@ STATE = OUT_ROOT / ".state/last-contact.json"
 SOCIAL_ROOT = OUT_ROOT / "social"
 NETWORKS = ("instagram", "x", "facebook")
 NET_LABEL = {"instagram": "Instagram", "x": "X", "facebook": "Facebook"}
-WACLI = os.environ.get("WACLI_BIN") or str(HOME / ".local/bin/wacli")
+# WACLI_BIN, else ~/.local/bin/wacli, else the one Homebrew installs (pkg.install wacli), else PATH.
+WACLI = os.environ.get("WACLI_BIN") or next((p for p in (str(HOME / ".local/bin/wacli"), "/opt/homebrew/bin/wacli", "/usr/local/bin/wacli")
+                                             if os.access(p, os.X_OK)), None) or shutil.which("wacli") or str(HOME / ".local/bin/wacli")
 
 AUTO_TOP = 12          # auto watch list size when the file has no rows
 MIN_WATCH = 5          # below this many listed people, auto contacts top the list up
