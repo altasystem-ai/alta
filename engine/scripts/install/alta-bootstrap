@@ -5427,7 +5427,27 @@ def run_part(opts):
             ok = modules_phase(opts, ctx) and ok
             if not go(ok):
                 return False
-    return machine_steps(opts, ["Y1", "Y2"]) and ok
+    ok = machine_steps(opts, ["Y1", "Y2"]) and ok
+    if apply and ok and want("W") and opts.get("workflows"):   # modules chosen with --with: the map shows them now
+        refresh_map()
+    return ok
+
+
+def refresh_map():
+    """After the modules part applied: one `alta-map collect`, so the system map (what the game and the module proof
+    read) shows the modules it just installed. Without it the map waited for its job's next round, up to 15 min, and
+    the game's step stayed "checking" or failed its proof (reference Mac mini, 2026-12-08). Never a failure of the
+    part: the job refreshes it anyway."""
+    amap, index = galaxy_paths()[:2]
+    if not os.path.exists(amap):
+        R.line("SKIP", "modules map", f"{short(amap)} missing: the map part links it")
+        return
+    rc, out, err = run([sys.executable, amap, "collect"], timeout=180)
+    if rc:
+        R.line("WARN", "modules map", f"alta-map collect exited {rc}: {(err or out).strip()[-200:]}; its job refreshes "
+               "the map within 15 min")
+    else:
+        R.line("OK", "modules map", f"{short(index)} refreshed")
 
 
 # ------------------------------------------------------------------ selftest
