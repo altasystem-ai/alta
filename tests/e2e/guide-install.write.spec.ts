@@ -260,6 +260,9 @@ test("the voice quests: core.hear installs the chart local-transcription, then c
   const model = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
   rmSync(model, { force: true });
   writeFileSync(join(HOME, ".fake-openclaw-permissions.json"), JSON.stringify([])); // the microphone not allowed yet
+  // The system map of this machine (the map part ran): the module's proof reads it.
+  const map = join(HOME, ".local/share/galaxy/system-map.json");
+  if (!existsSync(map)) { mkdirSync(join(HOME, ".local/share/galaxy"), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
   const errors = await journal(page, request, "core.hear");
   // The chart's consent first (its release is written), then its parts: the voice model, then transcription on.
   await expect(now(page, "consent")).toBeVisible({ timeout: 20_000 });

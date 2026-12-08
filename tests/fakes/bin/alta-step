@@ -297,12 +297,14 @@ async function part(pid, rest) {
   // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.WORLD_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }
-  if (map && pid === "modules" && o.with) {
-    const m = read(map, null);
+  // The modules part adds its modules to the map the server reads too ($WORLD_HOME's), when there is one.
+  const seen = map ?? join(HOME, ".local", "share", "galaxy", "system-map.json");
+  if (pid === "modules" && o.with) {
+    const m = read(seen, null);
     if (m) {
       m.installs = m.installs ?? [];
       for (const w of o.with.split(",")) { const i = m.installs.find(x => x.module === w); if (i) i.state = "running"; else m.installs.push({ module: w, state: "running" }); }
-      writeFileSync(map, JSON.stringify(m, null, 1) + "\n");
+      writeFileSync(seen, JSON.stringify(m, null, 1) + "\n");
     }
   }
   out.status = "ok";
