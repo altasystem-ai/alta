@@ -207,7 +207,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       steps: { kind: "text" as const, pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
       model: { kind: "choice" as const, values: ["local", "claude", "codex"], required: false },
       channel: { kind: "choice" as const, values: ["telegram", "none"], required: false },
-      embeddings: { kind: "choice" as const, values: ["ollama", "cloud"], required: false },
+      embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text" as const, pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text" as const, pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
@@ -221,8 +221,6 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       // apply only: the secrets a part may need, handed to the engine on its standard input (alta-step --secrets-stdin).
       ...(id === "setup.alta-apply" ? {
         telegram_token: { kind: "secret" as const, required: false },
-        embeddings_key: { kind: "secret" as const, required: false },
-        embeddings_provider: { kind: "choice" as const, values: ["openai", "voyage"], required: false },
       } : {}),
     },
   })),

@@ -484,6 +484,15 @@
      "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
     },
     {
+     "name": "check.inputs.embeddings",
+     "anchor": "step-check-inputs-embeddings",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "",
+     "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
      "name": "check.value",
      "anchor": "step-check-value",
      "depth": 1,

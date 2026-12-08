@@ -70,7 +70,7 @@ describe("every value has words", () => {
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 8, agent: 5, skill: 9, automation: 7, connection: 6, proof: 25 });
+    expect(tabCounts(v)).toEqual({ chart: 8, agent: 5, skill: 9, automation: 7, connection: 7, proof: 25 });
     expect(tabCounts(v, { outside: true }).agent).toBe(6);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
@@ -139,7 +139,7 @@ describe("systemView(): charts and objects, grouped", () => {
   it("the chart it comes from, the contents of a chart, a local id", () => {
     expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Points du jour" } });
     expect(localId(K("alta-os", "proof", "alive/ollama-up"))).toBe("alive/ollama-up");
-    expect(itemOf(view(), "chart:alta-os")!.contents).toHaveLength(8);
+    expect(itemOf(view(), "chart:alta-os")!.contents).toHaveLength(9);
   });
   it("without a document: only the catalog, all available", () => {
     const v = systemView(undefined, DEMO_CATALOG);

@@ -18,12 +18,11 @@
 //   part, not at its end.
 //
 // Secrets (apply only, way `page`): the agents part needs the Telegram bot token to create the agents' topics (engine
-// need `telegram_bot_token`), the memory part an OpenAI or Voyage key for cloud embeddings (`embeddings_key`). Each
-// need becomes a `secret` field of the card; the value comes with the agreement as the run's one-time Buffer
-// (`ctx.secret("telegram_token" | "embeddings_key")`) and goes to `alta-step --secrets-stdin` as one JSON line on its
+// need `telegram_bot_token`). The need becomes a `secret` field of the card; the value comes with the agreement as the
+// run's one-time Buffer (`ctx.secret("telegram_token")`) and goes to `alta-step --secrets-stdin` as one JSON line on its
 // standard input, built byte by byte (no string copy), zeroed after. Never in argv, the environment, the answers
-// file, the journal or the result. The engine keeps the token in memory for O8 and stores the key in gbrain's own
-// key file (mode 600).
+// file, the journal or the result. The engine keeps the token in memory for O8. The key of a cloud embeddings provider
+// is not one of them: it is a sign-in of the provider's row (`signin.cli`, tools openai and voyage), before the part.
 
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -84,7 +83,6 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
 /** Secret argument → the engine's name for it, and the part that takes it. */
 export const SECRET_ARGS = {
   telegram_token: { part: "agents", name: () => "TELEGRAM_BOT_TOKEN" },
-  embeddings_key: { part: "memory", name: a => (a.embeddings_provider === "voyage" ? "VOYAGE_API_KEY" : "OPENAI_API_KEY") },
 };
 const plain = b => b >= 0x21 && b <= 0x7e && b !== 0x22 && b !== 0x5c;   // no space, quote or backslash: JSON as is
 const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
@@ -137,7 +135,7 @@ export async function withAnswers(a, fn) {
 function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
-  if (a.embeddings_provider && a.part !== "memory") p.push("embeddings_provider belongs to the memory part");
+  if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
   if (a.with) {
     const ids = a.with.split(",");
     if (a.part === "modules") for (const w of ids) { if (!WORKFLOWS.includes(w)) p.push(`with: ${w} is not a module of the index`); }
@@ -153,6 +151,20 @@ function validate(id, a) {
 
 const shown = (mode, a) => ["alta-step", ...stepArgs(mode, a)].join(" ");
 
+const t2 = (en, fr) => ({ en, fr });
+
+/**
+ * What the card of the part memory adds about its embeddings (RFC 0005, "Compatibility"): another provider indexes the
+ * whole memory again, and a cloud one is paid by the account of its key. Null for another part.
+ */
+export function embeddingsWords(a) {
+  if (a?.part !== "memory") return null;
+  const p = N.providersOf("embeddings").find(x => x.word === a.embeddings);
+  const again = t2("When the way the memory is indexed changes, the whole memory is indexed again.", "Quand la façon d'indexer la mémoire change, toute la mémoire est indexée à nouveau.");
+  if (!p || p.local || !p.service) return again;
+  return t2(`${again.en} With ${p.service.name}, the text of its pages goes to ${p.service.name} and the indexing costs money, paid by the account of the key.`,
+    `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.`);
+}
 /** Runs alta-step once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
 async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   const s = altaStep();
@@ -205,8 +217,10 @@ const make = id => {
         items: partItems(a.part),
         ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
       };
+      const emb = mode === "check" ? null : embeddingsWords(a);
+      const plus = x => (emb ? { en: `${x.en} ${emb.en}`, fr: `${x.fr} ${emb.fr}` } : x);
       if (!probe?.found) {
-        return { ...card, body: { en: `It installs ${w.what.en}.`, fr: `Elle installe ${w.what.fr}.` },
+        return { ...card, body: plus({ en: `It installs ${w.what.en}.`, fr: `Elle installe ${w.what.fr}.` }),
           blocked: { en: "The Alta install engine is not on this machine yet: the machine has to be prepared first.", fr: "Le moteur d'installation d'Alta n'est pas encore sur cette machine : la machine doit d'abord être préparée." } };
       }
       if (mode === "check") {
@@ -214,10 +228,10 @@ const make = id => {
       }
       // The part's own plan: read only by the engine's contract (no write, no paid call).
       const v = view(await step("plan", a, { timeoutMs: PLAN_TIMEOUT_MS }), a);
-      const body = {
+      const body = plus({
         en: `${v.words.en} It installs ${w.what.en}. ${v.counts.todo} thing(s) to do, ${v.counts.done} already in place.`,
         fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
-      };
+      });
       const out = { ...card, body, items: partItems(a.part, v.steps), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.

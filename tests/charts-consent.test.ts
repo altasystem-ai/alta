@@ -74,7 +74,12 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect((await post("/api/charts/answer", { id: "alta-os", need: "channel", provider: "world" })).status).toBe(200);
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none" });
     expect(statSync(answers()).mode & 0o777).toBe(0o600);
-    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world" });
+    // embeddings: bound at the consent by the need's default (rule 4b), with no question and nothing written as the owner's
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world", embeddings: "ollama" });
+    // its change ("change" before Ready) is the owner's default too: the engine's word in the answers file
+    expect((await post("/api/charts/answer", { id: "alta-os", need: "embeddings", provider: "voyage" })).status).toBe(200);
+    expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none", embeddings: "voyage" });
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "world", embeddings: "voyage" });
     expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
   });
 

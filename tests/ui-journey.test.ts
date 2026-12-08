@@ -62,7 +62,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory" }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "world" } }),
+      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama" } }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "world" } }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
     const release = { picked: { mind: "claude" }, values: { name: "Nova", slug: "ada" } };

@@ -39,7 +39,7 @@ and `engine-pin.sh` (fakes only).
 |---|---|---|---|
 | `machine` | - | H1 H2 H3 H4 H5 H6 R5 R6 S4 S1 S2 | machine name (only with `ALTA_COMPUTER_NAME`), power (never sleep on AC), CLI packages (H3), apps (H4), PATH directories, folders, OpenClaw app and CLI; the Engine commands in `~/.local/bin` (S4), workshop skills (S1), LaunchAgent templates lint (S2) |
 | `mind` | machine | R2 R3 R4 R7 R8 R9 R10 R11 R13 | the Daemon's model (`--model local\|claude\|codex`), Claude Code and its sign-in, OpenClaw model provider (a `--model` given moves OpenClaw's default model to that mind even when another provider still answers: local by `openclaw models set ollama/<model>`, Claude or Codex by OpenClaw's sign-in, which needs a terminal, else a `openclaw_onboard` need), main agent, Gateway service, one live inference turn (R10, apply only: the one paid call), Telegram, 1Password (only on a saved yes). Local transcription is not a sub-step: it is the module chart `local-transcription` (its model, then `transcription.connect` through the runtime) |
-| `memory` | machine, mind | R1, S3, X, G1 | Bun and gbrain (R1); native Postgres + pgvector, the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|cloud`), autopilot (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
+| `memory` | machine, mind | R1, S3, X, G1 | Bun and gbrain (R1); native Postgres + pgvector, the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|openai\|voyage`, the word of the need `embeddings` of the chart `alta-os`: local Ollama, or a cloud API whose key `alta-memory-key` keeps; another provider migrates the brain, so the memory is indexed again, paid by the key's account for a cloud one), autopilot (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
 | `agents` | mind, memory | O1-O4, O6-O8, M1, agent steps 1-8 (not filterable) | owner and `~/.config/alta/system.toml` (a file the game server wrote with only the machine's name `target` counts as none, and the name is kept; `allow_repair = true`, automatic repair on, written when absent and never rewritten: `false` turns it off; repos stay on this machine unless the owner turns hosting on), the owner core repo, the main workspace, then operator, reviewer, guardian, architect (workspace, links, Gateway entry, exec approvals, topic, automations created disabled, probe, decisions). `--agent ID` and `--step N` narrow it |
 | `map` | agents | S5 | the system map: `alta-map collect` writes `~/.local/share/galaxy/system-map.json` (what the game reads) and its 15-min job; the vital signs (pulse) job |
 | `modules` | agents | W M2 M3 Y1 Y2 | packages and workflows chosen with `--with ID,...` (W, from the charts `modules/<id>/chart.json`), task boards (M2), module automations (M3), "Daemon · rhythm" turned on once (Y1), every automation turned on once then the install marker (Y2) |
@@ -51,7 +51,7 @@ whole. A part's sub-steps run in the order above; in apply the part stops at its
 
 ```
 alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
-                                  [--company] [--channel telegram|none] [--embeddings ollama|cloud]
+                                  [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
                                   [--model local|claude|codex] [--untested-platform] [--secrets-stdin]
 ```
 
@@ -69,12 +69,16 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
   agent), before its own report lines: a caller knows what is going while it works (the game's phases). That line is
   never in the JSON report.
 - `--secrets-stdin`: the only way a secret reaches a part from a program (the game). Standard input holds JSON lines
-  `{"name": N, "value": V}`, N one of `TELEGRAM_BOT_TOKEN` (agents, O8 topics), `OPENAI_API_KEY` or `VOYAGE_API_KEY`
-  (memory, cloud embeddings). alta-step reads them once and hands them to alta-bootstrap on its own standard input;
-  never in an argv, the environment, the answers file, a log or the report. The token stays in memory for O8; the
-  key is written into gbrain's own key file (`~/.gbrain/config.json`, mode 600, the place `gbrain config set` writes)
-  only when no key is ready. Another name, a line that is not JSON, or an empty or multi-line value: `usage` (64), the
-  value never echoed.
+  `{"name": N, "value": V}`, N being `TELEGRAM_BOT_TOKEN` (agents, O8 topics). alta-step reads them once and hands
+  them to alta-bootstrap on its own standard input; never in an argv, the environment, the answers file, a log or the
+  report. The token stays in memory for O8. Another name, a line that is not JSON, or an empty or multi-line value:
+  `usage` (64), the value never echoed.
+- The key of a cloud embeddings provider is not a secret of a part: `alta-memory-key set openai|voyage` (an Engine
+  command, linked in `~/.local/bin` by S4) reads it on its standard input and stores it as `<provider>_api_key` in
+  gbrain's own config file (`~/.gbrain/config.json`, or under `$GBRAIN_HOME`, mode 600, every other key kept; created
+  with that key only when the brain does not exist yet: `gbrain init` keeps it); `alta-memory-key status
+  openai|voyage` exits 0 when a key is set and prints nothing. The game's sign-in tools `openai` and `voyage` run it.
+  The memory part with `--embeddings openai|voyage` and no key set stops with the need `openai_key` or `voyage_key`.
 - `--untested-platform` runs a part on a system it is not listed for (section 5): the future Linux image's tests.
 - `alta-step list [--json]` reads only: parts (requires, sub-steps, applied or not), modules and agents with their
   platforms (from their charts) and whether this host can take them.
@@ -117,7 +121,7 @@ human report, `--json` for its own object). Without `--part` it refuses (exit 64
 Exit codes: `0` ok or diff, `1` drift or fail, `2` engine, `3` need, `4` blocked, `5` unsupported, `64` usage,
 `75` busy. A successful apply writes `~/.local/state/alta/steps/<part>.json` (`{part, status: "ok", at, engine,
 summary, inputs}`): what `blocked` and `list` read. `inputs` keeps what the part was applied with: the value of
-`--model` and `--channel` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
+`--model`, `--channel` and `--embeddings` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
 caller compares it with what it would pass now (the server's `part { id, inputs }` check), and a part applied with
 another value is to apply again. Nothing else is recorded between parts.
 

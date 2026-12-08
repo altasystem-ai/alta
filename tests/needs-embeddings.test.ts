@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
-import { bind, bindingLines, NEED_DATA, NEED_FEATURES, NEED_KINDS, NEED_WHY, needService, needsOf, provider, providersOf, PROVIDER_IDS } from "../core/charts/needs";
+import { bind, bindingLines, ownerAnswer, ownerFromAnswers, NEED_DATA, NEED_FEATURES, NEED_KINDS, NEED_WHY, needService, needsOf, provider, providersOf, PROVIDER_IDS } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { answeredBinding } from "../core/charts/quests";
 import { signinArgsProblems, signinTool } from "../core/runs/signin";
@@ -127,5 +127,20 @@ describe("what a binding of embeddings adds", () => {
     const out = expandChart(c(), bind(c(), { picked: { embeddings: "voyage" } }, roomy)) as any;
     expect(out.signins["need-voyage"]).toMatchObject({ use: "signin.cli", args: { tool: "voyage", flow: "secret" } });
     expect(out.models).toBeUndefined();
+  });
+});
+
+describe("the owner's default embeddings: the engine's answers key embeddings", () => {
+  it("is read and written in the engine's words, like the mind and the channel", () => {
+    for (const id of ["ollama", "openai", "voyage"]) {
+      expect(ownerAnswer("embeddings", id)).toEqual({ embeddings: id });
+      expect(ownerFromAnswers(ownerAnswer("embeddings", id))).toEqual({ embeddings: id });
+    }
+    expect(ownerFromAnswers({ embeddings: "cloud" })).toEqual({});
+    expect(ownerAnswer("embeddings", "claude")).toBeUndefined();
+    // The owner's default binds an alta-os install with no question (rule 4), before the chart's default (4b).
+    const os = JSON.parse(readFileSync(join(import.meta.dirname, "..", "engine/chart.json"), "utf8"));
+    expect(bind(os, { owner: ownerFromAnswers({ embeddings: "voyage" }) }).embeddings).toMatchObject({ status: "bound", provider: "voyage", rule: 4 });
+    expect(bind(os, {}).embeddings).toMatchObject({ status: "bound", provider: "ollama", rule: "4b" });
   });
 });
