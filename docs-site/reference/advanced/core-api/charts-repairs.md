@@ -356,10 +356,11 @@ function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[]
 
 The consent step's block (RFC 0004, "How it is shown"), in English and French: "Fixed without asking, and
 reported", one line per repair that runs by itself, then what is always asked with why. Under the policy `ask`, one
-heading for all. Empty for a chart with no repair.
+heading for all. Empty for a chart with no repair. Two repairs that read the same (the chart's own `restart-ollama`
+and the Ollama row's `need-ollama-restart`) are one line: the block says what happens, not how many ids do it.
 
 ```ts
-function repairLines(plan: readonly RepairPlanLine[]): { en: string[]; fr: string[] }
+function repairLines(all: readonly RepairPlanLine[]): { en: string[]; fr: string[] }
 ```
 
 ### `SyncReason` <Badge type="info" text="type" />

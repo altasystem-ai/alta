@@ -315,6 +315,13 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
       "- Se reconnecter à Claude : quelqu'un doit agir.",
     ]);
   });
+  it("two repairs that read the same are one line of the block", () => {
+    const twice = { ...brief, repairs: [...brief.repairs, { id: "need-ollama-restart", kind: "service.restart", args: { id: "ollama" } }],
+      proofs: { alive: [...brief.proofs.alive, { id: "ollama-up-2", repair: ["need-ollama-restart"], part: "memory" }] } };
+    const l = repairLines(repairPlan(twice as never, "auto"));
+    expect(l.en.filter(x => x === "- Restart Ollama")).toHaveLength(1);
+    expect(l.fr.filter(x => x === "- Relancer Ollama")).toHaveLength(1);
+  });
   it("under ask the block says the machine asks before every repair; no repair, no block", () => {
     expect(repairLines(repairPlan(brief, "ask")).en[0]).toBe("Asked before it runs (this machine asks before every repair):");
     expect(repairLines(repairPlan(brief, "ask")).fr[0]).toBe("Demandé avant de tourner (cette machine demande avant chaque réparation) :");
