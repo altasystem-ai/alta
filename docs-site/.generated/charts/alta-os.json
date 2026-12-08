@@ -460,6 +460,12 @@
     "alive": [
       {
         "id": "ollama-up",
+        "when": {
+          "need": "embeddings",
+          "is": [
+            "ollama"
+          ]
+        },
         "check": {
           "type": "service",
           "id": "ollama"
@@ -469,6 +475,24 @@
           "restart-ollama"
         ],
         "part": "memory"
+      },
+      {
+        "id": "ollama-up-mind",
+        "when": {
+          "need": "mind",
+          "is": [
+            "local"
+          ]
+        },
+        "check": {
+          "type": "service",
+          "id": "ollama"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-ollama"
+        ],
+        "part": "mind"
       }
     ]
   },
