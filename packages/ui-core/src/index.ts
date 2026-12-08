@@ -19,7 +19,7 @@ export {
 export type { AgreementState, PlanCardState, ProgressState, ProofResult, ProofState, RunE, RunInput, RunPhase, RunS, RunStoreOptions, RunX } from "./flows/run";
 export { FIELD_STATES, VALUES_STATES, fieldProblem, fieldState, fieldsOf, formProblems, formState, planValues, sayProblem, shownField, startValues } from "./flows/values";
 export type { FieldSpec, FieldState, Problem, Value, Values, ValuesState } from "./flows/values";
-export { CHOICE_GROUP_STATES, CHOICE_STATES, GATE_STATES, OFF_REASONS, choiceRows, gate, groupState, pickable } from "./flows/choice";
+export { CHOICE_GROUP_STATES, CHOICE_STATES, GATE_STATES, OFF_REASONS, choiceRows, gate, groupState, manyRows, pickable, toggleMany } from "./flows/choice";
 export type { ChoiceGroupState, ChoiceRow, ChoiceState, GateState, OffReason } from "./flows/choice";
 export { SIGNIN_BLOCKS, SIGNIN_FLOWS, SIGNIN_STATES, SIGNIN_WAITS, createSigninStore, derive as signinDerive, hostCan, kindsOf, minutesLeft, minutesOf, shownLink, signinMachine, spell } from "./flows/signin";
 export type { SigninBlock, SigninE, SigninFlow, SigninInput, SigninS, SigninState, SigninStoreOptions, SigninStores, SigninWait, SigninX } from "./flows/signin";

@@ -427,7 +427,8 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (!isObj(t)) { say("system.format", at, "an object"); return; }
     keys(t, KEYS.todo, at);
     if (typeof t.chart !== "string" || !CHART_ID.test(t.chart)) say("system.format", `${at}.chart`, "a chart id");
-    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install quest: need-, value-, part-, signin-<id> or ready-<n>");
+    if (t.step === "options") say("system.todo-step", `${at}.step`, "the step options is never a todo: a chart not chosen is nothing left to do");
+    else if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install quest: need-, value-, part-, signin-<id> or ready-<n>");
     else {
       const key = `${String(t.chart)}/${t.step}`;
       if (steps.has(key)) say("system.todo-step", `${at}.step`, `${key} is listed twice: one todo per chart and step`);

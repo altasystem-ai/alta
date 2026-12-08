@@ -55,6 +55,24 @@ export function choiceRows(choices: Choice[], host: Host | undefined, value: str
   return [...first, ...rows.filter(r => !first.includes(r))];
 }
 
+/**
+ * The boxes of a choice of many answers (a step with `many`, such as the step `options`): any number ticked, none
+ * included. Each box keeps its state on this host (`off` greyed with its reason, never ticked); a ticked one is
+ * `picked`, the others stay `available` (never dimmed: ticking one does not set the others aside). File order.
+ */
+export function manyRows(choices: Choice[], host: Host | undefined, picked: readonly string[]): ChoiceRow[] {
+  return choiceRows(choices, host, undefined).map((r): ChoiceRow => (r.state === "off" ? r : { ...r, state: picked.includes(r.choice.id) ? "picked" : "available" }))
+    .sort((a, b) => choices.indexOf(a.choice) - choices.indexOf(b.choice));
+}
+
+/** A box toggled: the ids ticked after it, in the choices' order; an `off` box or an unknown id changes nothing. */
+export function toggleMany(rows: ChoiceRow[], picked: readonly string[], id: string): string[] {
+  const r = rows.find(x => x.choice.id === id);
+  if (!r || r.state === "off") return [...picked];
+  const next = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id];
+  return rows.map(x => x.choice.id).filter(x => next.includes(x));
+}
+
 /** The group's state word. */
 export function groupState(value: string | undefined, o: { locked?: boolean; picking?: boolean }): ChoiceGroupState {
   if (o.locked) return "locked";

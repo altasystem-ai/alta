@@ -44,7 +44,7 @@ const isType = (t: string): Schema => ({ properties: { type: { const: t } }, req
 
 // The ids `from` names, and the step ids a chart generates (core/quests/standard.ts isGeneratedStepId).
 const FROM_ID = "^[a-z][a-z0-9-]{0,31}$";
-const GENERATED_STEP_ID = "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$";
+const GENERATED_STEP_ID = "^(consent|options|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$";
 
 // ---------------------------------------------------------------- shared definitions
 
@@ -94,9 +94,10 @@ const QUEST_DEFS: Record<string, Schema> = {
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),
-          // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
-          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
-            not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
+          // chart { id, version? } | { id, value } | { id, need } | { id, options: true }: one of value, need and options,
+          // never with version.
+          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), options: { const: true } },
+            not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "options"] }, { required: ["need", "options"] }, { required: ["value", "version"] }, { required: ["need", "version"] }, { required: ["options", "version"] }] } }),
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
@@ -110,7 +111,7 @@ const QUEST_DEFS: Record<string, Schema> = {
         resources: ref("resources"),
       }, ["id"]))),
       saves: nullable(str()),
-      selector: nullable(str({ pattern: "^(consent|ready|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$" })),
+      selector: nullable(str({ pattern: "^(consent|ready|options|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$" })),
       cmd: nullable(perOS(str())),
       open: nullable(perOS(str({ pattern: "^https://" }))),
       when: nullable(obj({ answer: str(), equals: str() }, ["answer", "equals"])),
@@ -125,6 +126,8 @@ const QUEST_DEFS: Record<string, Schema> = {
     allOf: [
       when({ properties: { kind: { const: "mission" } }, required: ["kind"] }, { required: ["mission"], properties: { mission: { type: "object" } } },
         { properties: { mission: { type: "null" } } }),
+      // `many` is set by the game on a step it generates from a chart (the step options), never in a file.
+      { not: { required: ["many"] } },
     ],
   },
   stepWords: obj({
@@ -174,6 +177,7 @@ const QUEST_DEFS: Record<string, Schema> = {
         needs: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
         values: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
         ready: { const: true },
+        options: { const: true },
       }, ["chart"], { additionalProperties: false }),
     }, ["uid", "steps", "reward"]),
     allOf: [

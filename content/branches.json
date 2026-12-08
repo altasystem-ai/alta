@@ -2437,7 +2437,8 @@
        "language",
        "timezone"
       ],
-      "ready": true
+      "ready": true,
+      "options": true
      },
      "steps": [
       {
@@ -2534,6 +2535,13 @@
        "title": {
         "en": "Its team is in place",
         "fr": "Son équipe est en place"
+       }
+      },
+      {
+       "id": "options",
+       "title": {
+        "en": "Add more now?",
+        "fr": "En ajouter maintenant ?"
        }
       }
      ],

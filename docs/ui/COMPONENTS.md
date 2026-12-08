@@ -370,8 +370,14 @@ never refused).
 **Events.** `alta-pick` *(c)* `{ id }` (at the click), `alta-picked` `{ id }` (after the pick pause),
 `alta-choice-off` `{ id, reason }` (the person tried a greyed one: the reason is read out).
 
+**Many.** With the `many` attr (a step with `many`, such as the step `options` of alta-chart §15): boxes, any number
+ticked, none included, and one button under them, "Not now" while none is ticked, "Add" after. The button sends
+`alta-pick` *(c)* `{ ids }`, then `alta-picked` `{ ids }`. The group is a `group` of `checkbox` cards, each a tab
+stop; a greyed box is never ticked. `data-many="true"`; the cards' state is `available | picked | off` (never
+`dimmed`). The `picked` prop holds the ids ticked.
+
 **Props.** `choices` prop, `value` attr, `host` prop, `label` attr, `columns` attr (`auto` | 1 | 2 | 3), `locked`
-attr. `ResourceGate`: `resources` prop, `machine` prop, `as` attr (`sentence` | `chips`).
+attr, `many` attr, `picked` prop. `ResourceGate`: `resources` prop, `machine` prop, `as` attr (`sentence` | `chips`).
 
 **Parts.** `group`, `choice`, `medallion`, `choice-label`, `choice-hint`, `choice-why` (the greyed reason), `tag`
 (recommended), `tick`; gate: `root`, `sentence`, `chip` (`data-key`, `data-short`).

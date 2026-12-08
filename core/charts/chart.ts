@@ -207,6 +207,11 @@ export function isSpdx(license: unknown): boolean {
   return !expectId;
 }
 
+/** One entry of a system chart's `suggests`: a chart id and what it adds, in one sentence. */
+export interface Suggestion { chart: string; why: Text }
+/** The most entries `suggests` takes. */
+export const MAX_SUGGESTS = 8;
+
 export interface Chart {
   schema: typeof CHART_SCHEMA;
   id: string; version: string; kind: ChartKind; status?: "ready" | "draft";
@@ -250,6 +255,11 @@ export interface Chart {
   runtime?: string;
   /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
   main?: MainAgent;
+  /**
+   * Kind `system` only: optional charts that go well with this one, offered once it is Ready by the generated step
+   * `options` (§15): each a chart id and one sentence of what it adds. 1 to 8 entries.
+   */
+  suggests?: Suggestion[];
   spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
   branch?: QuestFragment | Branch;
   universe?: unknown;
@@ -284,7 +294,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(((?:chart|repair|service|support|resources|signin|choice|check|catalog|license|grants|condition|external)\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "spawn", "branch", "universe", "scene", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "suggests", "spawn", "branch", "universe", "scene", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
@@ -813,6 +823,30 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
         else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
       } else if (n !== undefined && !(isObj(n) && typeof n.en === "string" && !!n.en.trim())) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name with English ({ \"en\": … })");
+    }
+  }
+
+  // ---- suggests (kind system only): charts offered by the step `options`, never installed through it
+  if (c.suggests !== undefined) {
+    const sg = c.suggests as unknown;
+    if (kindOk && c.kind !== "system") say("chart.suggests", "suggests", `only a system chart suggests other charts; a ${c.kind} chart lists what it needs first in requires.charts`);
+    else if (!Array.isArray(sg) || !sg.length || sg.length > MAX_SUGGESTS) say("chart.suggests", "suggests", `a list of 1 to ${MAX_SUGGESTS} entries { "chart": "<id>", "why": { "en": …, "fr": … } }`);
+    else {
+      const required = new Set((Array.isArray(c.requires?.charts) ? c.requires!.charts : []).map(r => r?.id));
+      const seen = new Set<string>();
+      sg.forEach((e: unknown, i: number) => {
+        const at = `suggests[${i}]`;
+        if (!isObj(e)) { say("chart.suggests", at, "an object { \"chart\": \"<id>\", \"why\": { \"en\": …, \"fr\": … } }"); return; }
+        for (const k of Object.keys(e)) if (k !== "chart" && k !== "why") say("chart.suggests", `${at}.${k}`, `unknown key ${k}; an entry takes chart and why`);
+        const id = e.chart;
+        if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(id)) say("chart.suggests", `${at}.chart`, "a chart id");
+        else if (id === c.id) say("chart.suggests", `${at}.chart`, "a chart does not suggest itself");
+        else if (required.has(id)) say("chart.suggests", `${at}.chart`, `${id} is in requires.charts: it is installed first, never offered`);
+        else if (seen.has(id)) say("chart.suggests", `${at}.chart`, `${id} is suggested twice`);
+        else if (env.others && !env.others.some(o => o?.id === id)) warn("chart.suggests", `${at}.chart`, `${id} is not a chart of the catalogue: the step options does not offer it until it is`);
+        if (typeof id === "string") seen.add(id);
+        if (!bothLangs(e.why)) say("chart.suggests", `${at}.why`, "one sentence of what the chart adds, in English and French ({ \"en\": …, \"fr\": … })");
+      });
     }
   }
 

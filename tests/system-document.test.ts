@@ -189,9 +189,11 @@ describe("checkSystem", () => {
     expect(rules(edit(d => { d.releases[0].objects[1].id = d.releases[0].objects[0].id; d.releases[0].objects[1].kind = "agent"; delete d.releases[0].objects[1].lastRun; delete d.releases[0].objects[1].wanted; delete d.releases[0].objects[1].seen; }))).toEqual(["system.id"]);
     expect(rules(edit(d => { d.releases.push(structuredClone(d.releases[0])); }))).toEqual(expect.arrayContaining(["system.id"]));
   });
-  it("system.todo-step: a step that is not a generated step id, or twice", () => {
+  it("system.todo-step: a step that is not a generated step id, the step options, or twice", () => {
     expect(rules(edit(d => { d.todo[0].step = "run-anything"; }))).toEqual(["system.todo-step"]);
     expect(rules(edit(d => { d.todo.push(structuredClone(d.todo[0])); }))).toEqual(["system.todo-step"]);
+    // The step options (the charts a system chart suggests) is never a todo.
+    expect(checkSystem(edit(d => { d.todo[0].step = "options"; }))).toEqual(["todo[0].step: the step options is never a todo: a chart not chosen is nothing left to do (system.todo-step)"]);
   });
   it("system.diff: wanted and seen differ on a synced object", () => {
     expect(rules(edit(d => { d.releases[0].objects[1].seen = "off"; }))).toEqual(["system.diff"]);

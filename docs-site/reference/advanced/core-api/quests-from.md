@@ -59,7 +59,8 @@ function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<string, {
 Problems of the `from` quests of a game that need their charts (empty = fine). `charts`: the charts the game knows
 (the build's catalog, the charts of the same pack). Rules: `quest.from` (an unknown chart or id), `quest.from-step`
 (words for a step this quest does not render, a choice or an input the step does not have), `quest.from-cover` and
-`quest.from-order` (with the whole game).
+`quest.from-order` (with the whole game), and `check.chart` (`chart { id, options: true }` on a chart with no
+`suggests`, in any quest).
 
 ```ts
 function fromProblems(game: Game, charts: (id: string) => Chart | undefined): string[]

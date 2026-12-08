@@ -58,7 +58,8 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
     },
     async chartAnswer(a) {
       await base.chartAnswer(a);
-      if ("need" in a) { state.release.picked = { ...state.release.picked, [a.need]: a.provider }; passCheck({ type: "chart", id: a.id, need: a.need } as Check); }
+      if ("options" in a) passCheck({ type: "chart", id: a.id, options: true } as Check);
+      else if ("need" in a) { state.release.picked = { ...state.release.picked, [a.need]: a.provider }; passCheck({ type: "chart", id: a.id, need: a.need } as Check); }
       else { state.release.values = { ...state.release.values, [a.value]: String(a.answer) }; passCheck({ type: "chart", id: a.id, value: a.value } as Check); }
       return { ok: true, chart: a.id, revision: 1 };
     },

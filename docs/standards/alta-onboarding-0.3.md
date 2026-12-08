@@ -38,7 +38,8 @@ A quest with `from` (alta-game-0.3) gets its action steps from a chart's install
 `need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-0.1 §15). Which of them exist depends on
 the machine and on the provider each need is bound to. Each generated step, as the game serves it, carries the
 selector it comes with (`selector`, computed from the chart and its bindings: `"need:mind"` on `need-mind`,
-`signin-need-claude` and `part-bind-need-mind`, `"value:name"` on `part-main`, `"ready"` on every `ready-<n>`). An entry
+`signin-need-claude` and `part-bind-need-mind`, `"value:name"` on `part-main`, `"ready"` on every `ready-<n>`,
+`"options"` on the step `options`). An entry
 of `only` may name that selector instead of the ids; it shows the steps of the quest whose `selector` it is:
 
 | Entry of `only` | Shows |
@@ -49,9 +50,10 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
 | `"value:<id>"` | `value-<id>`, and `part-main` when the main agent's name references that value (`main.name: "$<id>"`) |
 | `"signin:<id>"` | `signin-<id>` (a sign-in of the chart's own `signins`) |
 | `"ready"` | every `ready-<n>` |
+| `"options"` | the step `options`: the charts a system chart suggests, after the ready proofs (alta-chart-0.1 §15, [The step `options`](alta-chart-0.1.md#the-step-options)); nothing when the catalogue has none of them |
 
-- A selector is allowed only on a beat whose quest has `from`, and only for something its `from` names. `ready` is
-  always the selector, never a step id.
+- A selector is allowed only on a beat whose quest has `from`, and only for something its `from` names (`options`:
+  `from.options`). `ready` and `options` are always the selector, never a step id.
 - What the selectors expand to is shown in the quest's order, which the entries of `only` follow: the quest's own
   steps first, then the generated steps in the chart's install order (a selector stands where its first step is).
 - When `only` shows a generated step of a quest that carries `consent`, `consent` is shown too, listed or not: a guide
@@ -132,6 +134,15 @@ same. An interface that is not the game uses this to say a step in neutral words
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake", "only": ["base", "name"],
   "steps": { "name": { "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" } } } }
+```
+
+For the step `options`, a guide rewords a suggested chart by its id, `steps.options.choices.<chart id>`, and the step
+itself by `steps.options.title`:
+
+```json
+{ "id": "settle", "kind": "quest", "quest": "core.settle",
+  "only": ["need:channel", "value:slug", "ready", "options"],
+  "steps": { "options": { "title": { "en": "Add more now?", "fr": "En ajouter maintenant ?" } } } }
 ```
 
 The same line may reword what the step offers and asks:

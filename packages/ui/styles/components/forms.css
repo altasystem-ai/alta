@@ -53,6 +53,9 @@
     border-right: 2px solid var(--aui-color-accent); border-bottom: 2px solid var(--aui-color-accent); transform: rotate(45deg);
   }
   :where([data-aui="choice-group"]) :where([data-part="note"]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  /* Many: boxes (square marks, each ticked or not) and one button under them. */
+  :where([data-aui="choice-group"][data-many]) :where([data-part="choice"]:not([data-state="off"])) :where([data-part="medallion"]) { border-radius: var(--aui-radius-sm); }
+  :where([data-aui="choice-group"][data-many]) :where([data-part="continue"]) { align-self: flex-start; }
 
   /* ------------------------------------------------------------------ resource gate */
   :where([data-aui="resource-gate"]) { display: flex; flex-wrap: wrap; gap: var(--aui-space-2); font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }

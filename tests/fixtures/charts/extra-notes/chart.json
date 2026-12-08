@@ -1,0 +1,30 @@
+{
+  "$comment": "A module of the test catalogue that a system chart suggests (the step options); never installed by a test.",
+  "schema": "alta.chart/0.1",
+  "id": "extra-notes",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": { "en": "Extra notes", "fr": "Notes en plus" },
+  "summary": { "en": "A local model that summarises notes.", "fr": "Un modèle local qui résume les notes." },
+  "author": "someone",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "ollama", "name": "Ollama", "hosts": ["ollama.com", "registry.ollama.ai"], "phase": ["install"],
+        "purpose": { "en": "Downloads the local model.", "fr": "Télécharge le modèle local." }
+      }
+    ]
+  },
+  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] },
+  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0" }] },
+  "capabilities": ["install"],
+  "models": ["qwen3:0.6b"],
+  "parts": [
+    { "id": "model", "do": "model.pull", "args": { "model": "qwen3:0.6b" }, "undo": "none", "proof": [{ "type": "model", "mind": "local" }] }
+  ],
+  "proofs": { "ready": [{ "type": "model", "mind": "local" }] }
+}

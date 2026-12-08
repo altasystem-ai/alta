@@ -22,7 +22,7 @@
 // in place of the quest's own words, and `choices.<id>` and `inputs.<id>` (`label`, `hint`): what it calls the step's
 // choices and the fields it asks.
 // RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`,
-// `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
+// `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`), matched against the `selector` each generated step carries (`beatShown`).
 
 import { installSteps } from "../charts/quests";
 import type { Value } from "../charts/values";
@@ -109,28 +109,30 @@ export function resumeAt(o: Onboarding, at: string | undefined, host: Host | und
 
 // ------------------------------------------------------------------ selectors (RFC 0003 §6)
 
-/** The kinds of selector that take an id; `ready` takes none. */
+/** The kinds of selector that take an id; `ready` and `options` take none. */
 export const SELECTOR_KINDS = ["part", "need", "value", "signin"] as const;
-export type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" };
+export type Selector = { kind: (typeof SELECTOR_KINDS)[number]; id: string } | { kind: "ready" } | { kind: "options" };
 /** An id of a part, need, value or sign-in of a chart. */
 const SELECTOR_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** A quest step id (alta.game). */
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 /**
- * What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), a step id
- * (undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` is always the selector.
+ * What an entry of `only` is: a selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`, `options`), a
+ * step id (undefined), or null when it is neither (an unknown kind, an ill-formed id). `ready` and `options` are always
+ * the selector (the step `options` comes with the selector `options`).
  */
 export function selectorOf(x: unknown): Selector | null | undefined {
   if (typeof x !== "string") return null;
   if (x === "ready") return { kind: "ready" };
+  if (x === "options") return { kind: "options" };
   const i = x.indexOf(":");
   if (i < 0) return STEP_ID.test(x) ? undefined : null;
   const kind = x.slice(0, i), id = x.slice(i + 1);
   return (SELECTOR_KINDS as readonly string[]).includes(kind) && SELECTOR_ID.test(id) ? { kind: kind as (typeof SELECTOR_KINDS)[number], id } : null;
 }
 /** A selector as written, and as a generated step's `selector` says it: "need:mind", "ready". */
-export const selectorText = (s: Selector): string => (s.kind === "ready" ? "ready" : `${s.kind}:${s.id}`);
+export const selectorText = (s: Selector): string => ("id" in s ? `${s.kind}:${s.id}` : s.kind);
 
 /** The quest's `from`, when it has one. */
 export const fromOf = (q: unknown): QuestFrom | undefined => {
@@ -142,6 +144,7 @@ const listOf = (f: QuestFrom, kind: (typeof SELECTOR_KINDS)[number]): unknown =>
 /** Does a `from` name what the selector names? */
 export function fromNames(f: QuestFrom, s: Selector): boolean {
   if (s.kind === "ready") return f.ready === true;
+  if (s.kind === "options") return f.options === true;
   const list = listOf(f, s.kind);
   return Array.isArray(list) && list.includes(s.id);
 }
@@ -152,6 +155,7 @@ function onlyAsFrom(only: readonly unknown[], chart: string): QuestFrom {
     const s = selectorOf(x);
     if (!s) continue;
     if (s.kind === "ready") f.ready = true;
+    else if (s.kind === "options") f.options = true;
     else (listOf(f, s.kind) as string[]).push(s.id);
   }
   return f;
@@ -163,7 +167,7 @@ type StepOfQuest = { id: string; selector?: string | null };
  * The steps of a quest a selector shows, in the quest's order: those whose `selector` (set by the game on each step it
  * generates from a chart, RFC 0003 §4) is that selector. `need:mind` shows `need-mind`, its provider's sign-ins and
  * sites and `part-bind-need-mind`; `value:name` shows `value-name`, and `part-main` when the main agent's name
- * references it; `ready` every `ready-<n>`.
+ * references it; `ready` every `ready-<n>`; `options` the step `options`.
  */
 export function selectorSteps(s: Selector, steps: readonly StepOfQuest[]): string[] {
   const k = selectorText(s);
@@ -297,7 +301,7 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
       if (!v3) p.push(`${b.id}: only needs 0.3`);
       else if (b.kind !== "quest") p.push(`${b.id}: only is for a quest beat`);
       else if (!Array.isArray(b.only) || !b.only.length || b.only.some(x => typeof x !== "string" || !x)) p.push(`${b.id}: only must list step ids or selectors`);
-      else if (b.only.some(x => selectorOf(x) === null)) for (const x of b.only.filter(x => selectorOf(x) === null)) p.push(`${b.id}: only names ${x}: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready)`);
+      else if (b.only.some(x => selectorOf(x) === null)) for (const x of b.only.filter(x => selectorOf(x) === null)) p.push(`${b.id}: only names ${x}: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready, options)`);
       else if (new Set(b.only).size !== b.only.length) p.push(`${b.id}: only names a step twice`);
       else {
         // A line of `steps` is for a step the guide shows: named in `only`, or a generated step one of its selectors
@@ -398,6 +402,8 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
         const s = selectorOf(x);
         if (s === undefined && !(from && isGeneratedStepId(x))) return q.steps.findIndex((st: Step) => st.id === x);
         if (!plain || s === null) return -1;
+        // The step options comes last (after the ready proofs), whatever the catalogue offers.
+        if (s?.kind === "options") return q.steps.length + plain.steps.length;
         const i = plain.steps.findIndex(st => (s ? plain.of.get(st.id) === selectorText(s) : st.id === x));
         return i < 0 ? -1 : q.steps.length + i;
       };

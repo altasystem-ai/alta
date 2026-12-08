@@ -87,6 +87,9 @@ export function expandFrom(game: Game, resolve: ChartResolver): Game {
 
 // ---------------------------------------------------------------- lint
 
+/** The chart ids a system chart suggests (`suggests`), in order. */
+const suggested = (chart: Chart): string[] => (chart.kind === "system" && Array.isArray(chart.suggests) ? chart.suggests.map(s => s?.chart).filter((x): x is string => typeof x === "string") : []);
+
 /** What a chart declares that `from` may name, by list. */
 function declared(chart: Chart): Record<"parts" | "signins" | "needs" | "values", Set<string>> {
   return {
@@ -135,6 +138,8 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
   if (consent && main?.name !== undefined && mainRef === undefined) out.set("part-main", null);
   for (const s of list(f, "signins")) out.set(`signin-${s}`, fromPlain(`signin-${s}`));
   if (f.ready === true) for (let i = 1; i <= Math.max(1, chart.proofs?.ready?.length ?? 0); i++) out.set(`ready-${i}`, null);
+  // The step options offers the suggested charts the catalogue has: its choice ids are those of `suggests`.
+  if (f.options === true && chart.kind === "system") out.set("options", { choices: new Set(suggested(chart)), inputs: new Set() });
   return out;
 }
 
@@ -142,7 +147,8 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
  * Problems of the `from` quests of a game that need their charts (empty = fine). `charts`: the charts the game knows
  * (the build's catalog, the charts of the same pack). Rules: `quest.from` (an unknown chart or id), `quest.from-step`
  * (words for a step this quest does not render, a choice or an input the step does not have), `quest.from-cover` and
- * `quest.from-order` (with the whole game).
+ * `quest.from-order` (with the whole game), and `check.chart` (`chart { id, options: true }` on a chart with no
+ * `suggests`, in any quest).
  */
 export function fromProblems(game: Game, charts: (id: string) => Chart | undefined): string[] {
   const p: string[] = [];
@@ -158,6 +164,8 @@ export function fromProblems(game: Game, charts: (id: string) => Chart | undefin
     // The ids each quest names, and what it gives words to.
     for (const q of quests) {
       const f = q.from as QuestFrom;
+      // A system chart may name options before it suggests anything (alta-os at the release): the step then never shows.
+      if (f.options === true && chart.kind !== "system") p.push(`${q.uid}: from: options: ${id} is a ${String(chart.kind)} chart; only a system chart suggests charts (options renders the charts of its suggests)`);
       for (const k of ["parts", "signins", "needs", "values"] as const)
         for (const x of list(f, k)) if (!has[k].has(x)) p.push(`${q.uid}: from: ${k}: ${x} is not a ${SINGULAR[k]} of ${id} (${[...has[k]].join(", ") || "none"})`);
       const can = renderable(chart, f, carriers.get(id) === q.uid);
@@ -185,6 +193,11 @@ export function fromProblems(game: Game, charts: (id: string) => Chart | undefin
     const ready = quests.filter(q => (q.from as QuestFrom).ready === true);
     if (!ready.length) p.push(`${first}: from: ${id}: ready is named by no quest (one quest ends with the chart's ready proofs)`);
     for (const q of ready.slice(1)) p.push(`${q.uid}: from: ${id}: ready is named by ${ready[0].uid} too (one quest ends with the chart's ready proofs)`);
+    if (suggested(chart).length) {
+      const opts = quests.filter(q => (q.from as QuestFrom).options === true);
+      if (!opts.length) p.push(`${first}: from: ${id}: options is named by no quest (one quest offers the charts ${id} suggests)`);
+      for (const q of opts.slice(1)) p.push(`${q.uid}: from: ${id}: options is named by ${opts[0].uid} too (one quest offers the charts ${id} suggests)`);
+    }
     // Order: one quest carries the consent; a quest whose steps come after another's in the chart's order requires it.
     const top = roots(quests, req);
     for (const q of top.slice(1)) p.push(`${q.uid}: from: ${id}: ${top[0].uid} and this quest require no other quest of the chart; one carries the consent (add the other to requires)`);
@@ -192,7 +205,9 @@ export function fromProblems(game: Game, charts: (id: string) => Chart | undefin
     const index = (q: QuestDef) => {
       const want = new Set<FromSelector>([...list(q.from as QuestFrom, "parts").map(x => `part:${x}` as const), ...list(q.from as QuestFrom, "needs").map(x => `need:${x}` as const),
         ...list(q.from as QuestFrom, "values").map(x => `value:${x}` as const), ...list(q.from as QuestFrom, "signins").map(x => `signin:${x}` as const), ...((q.from as QuestFrom).ready === true ? ["ready" as const] : [])]);
-      return plain.steps.map((s, i) => [s.id, i] as const).filter(([sid]) => want.has(plain.of.get(sid)!));
+      const steps = plain.steps.map((s, i) => [s.id, i] as const).filter(([sid]) => want.has(plain.of.get(sid)!));
+      // The step options comes after every other step (the catalogue is not known here: it stands last).
+      return (q.from as QuestFrom).options === true && chart.kind === "system" ? [...steps, ["options", plain.steps.length] as const] : steps;
     };
     const at = new Map(quests.map(q => [q.uid, index(q)]));
     for (const a of quests) for (const b of quests) {
@@ -203,6 +218,13 @@ export function fromProblems(game: Game, charts: (id: string) => Chart | undefin
       const before = theirs.find(([, i]) => i < last);
       if (before) p.push(`${a.uid}: from: ${id}: its steps wait for ${before[0]} of ${b.uid}, which it does not require (add ${b.uid} to requires, or move the id)`);
     }
+  }
+  // chart { id, options: true }: the answer of the step options, on a chart that suggests charts.
+  for (const { q } of allQuests(game)) for (const s of q.steps ?? []) {
+    const k = s?.check as { type?: unknown; id?: unknown; options?: unknown } | null | undefined;
+    if (k?.type !== "chart" || k.options === undefined || typeof k.id !== "string") continue;
+    const chart = charts(k.id);
+    if (chart && !suggested(chart).length) p.push(`${q.uid}/${s.id}: chart check: options: ${k.id} suggests no chart`);
   }
   return p;
 }

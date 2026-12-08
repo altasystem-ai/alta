@@ -102,7 +102,7 @@ export const MANIFEST: ComponentEntry[] = [
   {
     name: "choice-group", tag: "alta-choice-group", mvp: true,
     states: ["idle", "picking", "picked", "locked"],
-    data: { columns: ["1", "2", "3"], density: ["brief"], "choice:state": ["available", "recommended", "picked", "dimmed", "off"], "choice:off": ["resources", "host", "os", "hosted"], "choice:short": [] },
+    data: { columns: ["1", "2", "3"], density: ["brief"], many: ["true"], "choice:state": ["available", "recommended", "picked", "dimmed", "off"], "choice:off": ["resources", "host", "os", "hosted"], "choice:short": [] },
     events: ["alta-pick", "alta-picked", "alta-choice-off"],
     parts: ["group", "choice", "medallion", "choice-text", "choice-label", "choice-hint", "choice-why", "tag", "tick", "note", "continue"],
     slots: ["choice:<id>"],

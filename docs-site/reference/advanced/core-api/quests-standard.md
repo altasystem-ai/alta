@@ -297,6 +297,11 @@ interface Step {
    * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
    */
   selector?: string | null;
+  /**
+   * 0.3, set by the game on a generated choice step only (today the step `options` of a chart with `suggests`): the
+   * answer is a list of choice ids, any number of them, zero included. A file never writes it (rule `step.many`).
+   */
+  many?: true | null;
 }
 ```
 
@@ -338,22 +343,23 @@ interface QuestDef {
 ### `QuestFrom` <Badge type="info" text="interface" />
 
 What a quest renders of a chart (RFC 0003 §4): the chart's id, and the parts, sign-ins (the chart's own `signins`),
-needs and values it names, and `ready: true` for the chart's ready proofs. Each comes with its generated steps.
+needs and values it names, `ready: true` for the chart's ready proofs, and `options: true` for the step `options` of
+a chart with `suggests`. Each comes with its generated steps.
 
 ```ts
-interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true }
+interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs?: string[]; values?: string[]; ready?: true; options?: true }
 ```
 
 ### `FROM_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const
+const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready", "options"] as const
 ```
 
 ### `isGeneratedStepId` <Badge type="info" text="const" />
 
 Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
-`signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
+`signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`, `options`? In a
 quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
 
 ```ts

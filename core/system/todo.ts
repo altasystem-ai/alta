@@ -20,7 +20,8 @@
 //      by the run engine) waits for the owner (`NeedsInput`, `Blocked` but not `Busy`, `Planned`) or failed (`Failed`,
 //      `Drifted`), and a required value with no answer (`value-<id>`, `ValueMissing`). A need, a value or a sign-in
 //      step has no stored condition: what it waits for is read from the release and the objects.
-// A step the chart's install quest does not have is never a todo.
+// A step the chart's install quest does not have is never a todo; nor is the step `options` (the charts a system chart
+// suggests): a chart not chosen is nothing left to do.
 
 import type { Chart, ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
@@ -145,12 +146,15 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
   return t(step, step);
 }
 
+/** The step of the charts a system chart suggests: never a todo. */
+const OPTIONS_STEP = "options";
+
 /** A sign-in of the provider table (`signin-need-telegram`): a step of every chart bound to that provider. */
 const providerSignin = (id: string) => PROVIDERS.flatMap(p => p.signins).find(s => s.id === id);
 
 /** Does the chart's install quest have this step? */
 function hasStep(r: Pick<TodoRelease, "chart" | "raw">, step: string): boolean {
-  if (!isTodoStep(step)) return false;
+  if (step === OPTIONS_STEP || !isTodoStep(step)) return false;
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   const { chart } = r;
   if (kind === "part") return withMainPart(chart).some(p => p.id === id);

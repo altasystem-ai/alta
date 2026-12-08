@@ -2323,6 +2323,41 @@
      "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
     },
     {
+     "name": "suggests",
+     "anchor": "chart-suggests",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "A system chart only: optional charts that go well with it, offered once it works by the step `options`; each is installed on its own, with its own consent.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "suggests.$comment",
+     "anchor": "chart-suggests-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "suggests.chart",
+     "anchor": "chart-suggests-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The id of the chart suggested: not this chart, not one it requires, each once.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "suggests.why",
+     "anchor": "chart-suggests-why",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What the chart adds, in one sentence that addresses nobody, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
      "name": "parts",
      "anchor": "chart-parts",
      "depth": 0,

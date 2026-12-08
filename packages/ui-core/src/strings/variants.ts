@@ -82,6 +82,7 @@ export const frImpersonal: Table = {
   "values.problem.choice": "Une des réponses est attendue.",
   "values.select": "Choisir…",
   "choice.locked": "La réponse est gardée. Rouvrir l'étape permet de la changer.",
+  "choice.many.label": "Autant de choix que voulu, ou aucun",
   "signin.starting": "Ouverture de la connexion…",
   "signin.link.lead": "Ouvrir cette page, se connecter, puis coller ici le code qu'elle donne.",
   "signin.link.qr": "Ou le scanner avec un téléphone",

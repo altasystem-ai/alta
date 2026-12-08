@@ -105,6 +105,13 @@ interface ChartQuestsOptions {
    * "change": it lists the provider it is bound to only.
    */
   ready?: boolean;
+  /**
+   * The charts of the catalogue a system chart's `suggests` names, by id (the others are not needed): the step
+   * `options` offers those not installed yet. Absent or empty: the catalogue has none of them, no step `options`.
+   */
+  catalog?: Readonly<Record<string, Chart>>;
+  /** The answer of the step `options`, as the release record keeps it (`options`: the chart ids chosen, maybe none). */
+  options?: readonly string[];
 }
 ```
 
@@ -149,10 +156,10 @@ function valueStep(chartId: string, id: string, v: Value, given?: unknown, words
 What a generated install step comes with (RFC 0003 §4): the selector of `from` that renders it. `consent` (the
 consent and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its
 bind into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it),
-`signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`).
+`signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`), `options` (the step `options`).
 
 ```ts
-type FromSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+type FromSelector = "consent" | "ready" | "options" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 ```
 
 ### `InstallSteps` <Badge type="info" text="interface" />
@@ -161,6 +168,19 @@ The install steps of a chart in the order of RFC 0003 §3, and for each step id 
 
 ```ts
 interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
+```
+
+### `optionsStep` <Badge type="info" text="function" />
+
+The step `options` of a system chart that suggests charts (`suggests`; RFC "Onboarding options" §2): a choice of
+many answers, one choice per suggested chart the catalogue has and this machine has not installed, in the order of
+`suggests` (its words: the chart's title, the entry's `why`). A chart that cannot be installed here is shown greyed
+with its reason (`off` on this host), never picked. No step when no choice can be picked: nothing to skip. Once
+answered (`o.options`), the charts chosen stay listed. Nothing runs through it: the answer is kept in the release
+(`chart { id, options: true }`), and each chart chosen is installed by its own install quest, its consent first.
+
+```ts
+function optionsStep(chart: Chart, o: Pick<ChartQuestsOptions, "catalog" | "installed" | "options" | "host" | "world"> = {}): Step | undefined
 ```
 
 ### `installSteps` <Badge type="info" text="function" />

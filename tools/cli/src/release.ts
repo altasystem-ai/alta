@@ -90,6 +90,9 @@ export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: 
   // asked. A chart is read here with no machine: under the policy auto, the default on every machine.
   const fix = repairLines(repairPlan(expandChart(c, bindings), "auto")).en;
   if (fix.length) lines.push("repairs (policy auto, the default):", ...fix.map(x => `  ${x}`));
+  // The step options (a system chart's suggests): the charts offered once it is Ready, each installed on its own.
+  const opt = steps.find(s => s.id === "options");
+  if (opt) lines.push("options (each installed on its own, none needed):", ...((opt.choices ?? []) as Json[]).map(x => `  ${String(x.id).padEnd(20)} ${(x.label as Json)?.en ?? ""}${x.off ? `   not here: ${(x.off.why as Json)?.en ?? ""}` : ""}`));
   return lines;
 }
 
@@ -141,7 +144,11 @@ export function template(dir: string, o: { host?: string; values?: string; rende
     if (!bindings[need].candidates.includes(p)) { io.err(`--bind ${need}=${p}: ${need} may be ${bindings[need].candidates.join(", ") || "nothing here"}`); return 2; }
   }
   const can = installability(chart, REF_HOSTS[host], world);
-  const fragment = chartToQuests(chart, { values, removing: true, bindings });
+  // The charts of this machine's catalogue the chart suggests: what its step options offers.
+  const catalog: Record<string, Chart> = {};
+  const wanted = new Set(chart.kind === "system" && Array.isArray(chart.suggests) ? chart.suggests.map(x => x?.chart) : []);
+  if (wanted.size) for (const r of repoFolders()) for (const x of chartsIn(r.path)) if (wanted.has(x.chart.id) && !catalog[x.chart.id]) catalog[x.chart.id] = x.chart;
+  const fragment = chartToQuests(chart, { values, removing: true, bindings, catalog });
   // The runtime it installs on (alta-runtime §5): the one picked with --runtime, else the one the rules choose. The
   // runtime chart itself installs its own runtime: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "quest-pack" || chart.kind === "universe" ? undefined

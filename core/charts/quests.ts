@@ -5,7 +5,8 @@
  * alta.quests/0.3 fragment.
  *
  *   <branch>.<chart>.install   consent, charts required first, then the parts in install order, each preceded by the
- *                              need, sign-in and value steps it waits for (RFC 0003 §3), then the ready proofs
+ *                              need, sign-in and value steps it waits for (RFC 0003 §3), then the ready proofs,
+ *                              then the step `options` of a system chart that suggests charts the catalogue has
  *   <branch>.<chart>.remove    each part's undo in reverse order, when its executor has one
  *   <branch>.<chart>.rollback  after `alta rollback`: the parts and proofs of the revision gone back to
  *
@@ -20,7 +21,7 @@ import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check, Choice, Input, QuestDef, QuestFragment, QuestFrom, Step } from "../quests/standard";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
-import { type Chart, type ChartPart, partOrder } from "./chart";
+import { type Chart, type ChartPart, partOrder, type Suggestion } from "./chart";
 import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type Locality } from "./external";
@@ -44,6 +45,7 @@ export const GAME_RENDERING = [
   { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
   { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
   { chart: "value", game: "quest step", how: "`value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
+  { chart: "suggests", game: "one choice step of many answers, after the proofs", how: "`options`: one box per suggested chart the catalogue has and this machine has not installed (its title, the entry's why; greyed with its reason when it cannot be installed here), and \"Not now\"; no step when there is none; each chart chosen is installed by its own install quest, its consent first" },
   { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with the Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to the Claude subscription\", the runtime named by its manifest title)" },
 ] as const;
 
@@ -216,6 +218,13 @@ export interface ChartQuestsOptions {
    * "change": it lists the provider it is bound to only.
    */
   ready?: boolean;
+  /**
+   * The charts of the catalogue a system chart's `suggests` names, by id (the others are not needed): the step
+   * `options` offers those not installed yet. Absent or empty: the catalogue has none of them, no step `options`.
+   */
+  catalog?: Readonly<Record<string, Chart>>;
+  /** The answer of the step `options`, as the release record keeps it (`options`: the chart ids chosen, maybe none). */
+  options?: readonly string[];
 }
 
 /** The title of a need step, by kind. */
@@ -293,9 +302,9 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
  * What a generated install step comes with (RFC 0003 §4): the selector of `from` that renders it. `consent` (the
  * consent and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its
  * bind into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it),
- * `signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`).
+ * `signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`), `options` (the step `options`).
  */
-export type FromSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+export type FromSelector = "consent" | "ready" | "options" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 
 /** The install steps of a chart in the order of RFC 0003 §3, and for each step id the selector it comes with. */
 export interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
@@ -445,7 +454,49 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   owner = "ready";
   (ready.length ? ready : [{ type: "chart", id: c.id }]).forEach((k, i) =>
     push({ id: `ready-${i + 1}`, kind: "check", title: t(`${title.en} works`, `${title.fr} marche`), check: k } as Step));
+
+  // 6. Options: the charts a system chart suggests, once it is Ready (the step comes after the ready proofs).
+  const opt = optionsStep(chart, o);
+  if (opt) { owner = "options"; push(opt); }
   return { branch, c, chosen, title, steps, of };
+}
+
+/** Why a chart of the catalogue cannot be installed here, in words (alta-chart §14: `condition.reason.<Reason>`). */
+const UNINSTALLABLE: Partial<Record<ConditionReason, T2>> = {
+  OsNotListed: t("This system is not listed by its author.", "Ce système n'est pas prévu par son auteur."),
+  ArchNotListed: t("This processor is not listed by its author.", "Ce processeur n'est pas prévu par son auteur."),
+  HostedNo: t("It does not run in a hosted world.", "Il ne tourne pas dans un monde hébergé."),
+  NeedsMissing: t("This machine lacks something it needs (a screen, a terminal…).", "Il manque à cette machine quelque chose dont il a besoin (un écran, un terminal…)."),
+  ResourcesShort: t("This machine is too small for it.", "Cette machine est trop petite pour lui."),
+  NeedUnmet: t("No usable mind or channel fits what it asks.", "Aucun esprit ni canal utilisable ne convient à ce qu'il demande."),
+};
+
+/**
+ * The step `options` of a system chart that suggests charts (`suggests`; RFC "Onboarding options" §2): a choice of
+ * many answers, one choice per suggested chart the catalogue has and this machine has not installed, in the order of
+ * `suggests` (its words: the chart's title, the entry's `why`). A chart that cannot be installed here is shown greyed
+ * with its reason (`off` on this host), never picked. No step when no choice can be picked: nothing to skip. Once
+ * answered (`o.options`), the charts chosen stay listed. Nothing runs through it: the answer is kept in the release
+ * (`chart { id, options: true }`), and each chart chosen is installed by its own install quest, its consent first.
+ */
+export function optionsStep(chart: Chart, o: Pick<ChartQuestsOptions, "catalog" | "installed" | "options" | "host" | "world"> = {}): Step | undefined {
+  if (chart.kind !== "system" || !Array.isArray(chart.suggests) || !o.catalog) return undefined;
+  const installed = o.installed ?? {}, chosen = new Set(o.options ?? []);
+  const choices: Choice[] = [];
+  for (const s of chart.suggests as Suggestion[]) {
+    const c = o.catalog[s?.chart];
+    if (!c || c.id !== s.chart || (installed[c.id] && !chosen.has(c.id))) continue;
+    const here = o.host && !installed[c.id] ? installability(c, o.host, o.world) : { ok: true as const };
+    const why = !here.ok ? UNINSTALLABLE[here.reason] ?? t(here.detail, here.detail) : undefined;
+    choices.push({ id: c.id, label: c.title as T2, hint: s.why as T2, ...(why ? { off: { host: o.host?.mode ?? "local", why } } : {}) } as Choice);
+  }
+  if (!choices.some(x => !x.off) && !(chosen.size && choices.length)) return undefined;
+  return {
+    id: "options", kind: "choice", many: true,
+    title: t("Optional additions", "Ajouts facultatifs"),
+    hint: t("Each one is installed on its own, with its own consent. None is needed.", "Chacun s'installe à part, avec son propre accord. Aucun n'est nécessaire."),
+    choices, check: { type: "chart", id: chart.id, options: true },
+  } as Step;
 }
 
 /** The install steps of a chart and the `from` selector each one comes with (RFC 0003 §3, §4). */
@@ -485,7 +536,7 @@ export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFr
       hint: t(`${title.en} goes back from ${o.rollback.from} to ${c.version}. Each change shows its own card before it runs.`,
         `${title.fr} revient de ${o.rollback.from} à ${c.version}. Chaque changement montre sa propre carte avant de tourner.`),
       choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
-    } as Step, ...steps.filter(s => s.id !== "consent")],
+    } as Step, ...steps.filter(s => s.id !== "consent" && s.id !== "options")],
   } as QuestDef);
   if (o.removing && undo.length) quests.push({
     id: `${c.id}-remove`, uid: uid("remove"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
@@ -506,6 +557,7 @@ export function fromSelectors(f: QuestFrom, consent: boolean): Set<FromSelector>
   for (const id of f.values ?? []) out.add(`value:${id}`);
   for (const id of f.signins ?? []) out.add(`signin:${id}`);
   if (f.ready === true) out.add("ready");
+  if (f.options === true) out.add("options");
   return out;
 }
 

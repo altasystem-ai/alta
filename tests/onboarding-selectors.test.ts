@@ -132,8 +132,8 @@ describe("alta lint on selectors (beat.only, beat.step-choice, beat.step-input)"
   });
   it("an ill-formed selector, with or without a game", () => {
     expect(checkOnboarding(file({ only: ["step:mind", "part:Base"] }), uids)).toEqual([
-      "w: only names step:mind: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready)",
-      "w: only names part:Base: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready)",
+      "w: only names step:mind: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready, options)",
+      "w: only names part:Base: neither a step id nor a selector (part:<id>, need:<id>, value:<id>, signin:<id>, ready, options)",
     ]);
   });
   it("a selector on a quest without from, or naming what its from does not name", () => {

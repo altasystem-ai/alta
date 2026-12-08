@@ -563,6 +563,35 @@
       "additionalProperties": false,
       "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it."
     },
+    "suggests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note for people; ignored and never shown."
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The id of the chart suggested: not this chart, not one it requires, each once."
+          },
+          "why": {
+            "$ref": "#/$defs/text2",
+            "description": "What the chart adds, in one sentence that addresses nobody, in English and French: { \"en\": …, \"fr\": … }."
+          }
+        },
+        "required": [
+          "chart",
+          "why"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "A system chart only: optional charts that go well with it, offered once it works by the step `options`; each is installed on its own, with its own consent."
+    },
     "parts": {
       "type": "array",
       "items": {
@@ -693,6 +722,20 @@
       "if": {
         "required": [
           "main"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "system"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "suggests"
         ]
       },
       "then": {
