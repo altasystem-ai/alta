@@ -402,7 +402,9 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
       owner = n !== undefined ? `need:${n}` : `signin:${id}`;
     }
     push({
-      id: `signin-${id}`, kind: "action", title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}),
+      // A chart's own sign-in says what it connects, its `why` under it; a provider's sign-in keeps its row's words.
+      id: `signin-${id}`, kind: "action",
+      ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
       run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
     } as Step);

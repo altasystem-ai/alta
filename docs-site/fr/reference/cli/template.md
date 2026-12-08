@@ -159,7 +159,7 @@ core.my-agent.install  Install My Agent
   consent                  choice  What this asks for  [achievement: chart my-agent]
   requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
   need-mind                choice  The mind it thinks with  [achievement: chart my-agent]
-  signin-need-claude       action  Sign in to Claude  [runs signin.cli]  [achievement: signin]
+  signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
   part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
   part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
   ready-1                  check   My Agent works  [achievement: agent helper]
