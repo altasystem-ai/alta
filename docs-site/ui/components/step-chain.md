@@ -53,7 +53,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `revision` · `revision-title` · `revision-line` · `revision-lead` · `revision-steps` · `revision-step` · `revision-services` · `revision-service` · `revision-actions` · `revision-agree` · `revision-keep` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Slots
 

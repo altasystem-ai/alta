@@ -11,7 +11,7 @@ export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, 
 export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
 export { AltaError, SECRETS_COMING, TURNED_OFF, clientOver, createAltaClient } from "./client";
-export type { AltaClient, ChartAnswered, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
+export type { AltaClient, ChartAnswered, ChartChangePlan, ChartChangeStep, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
   createRunStore, failLines, planCardState, planProblems, progressState, proofState, runEffects, runMachine, runNow,

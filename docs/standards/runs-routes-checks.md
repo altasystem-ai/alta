@@ -560,6 +560,19 @@ yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-
 main agent (`id: "main"`, no summary), whose name is the fixed words "Main agent" / "Agent principal" when the chart
 names it with a value; never an agent's files, prompt or model.
 
+A need's provider changed after its release is `Ready` ([alta-chart-0.1](alta-chart-0.1.md) §14, "A provider changed
+after Ready") goes through two routes of `server/routes/charts.mjs`. `POST /api/charts/change/plan { id, need,
+provider }`, read only, no capability: `200 { chart, need, provider, from: { revision, provider }, to: { revision,
+bindings }, plan: { need, from, to, line, steps: [{ id, title, again }], widens, services } }`, `{ …, same: true }`
+when the need is already bound to it, or `{ …, inPlace: true }` while the release is not `Ready` (the need step's
+answer then rewrites the current revision, `POST /api/charts/answer`); nothing is written. `POST /api/charts/change { id, need, provider, revision }`,
+capability `install`: `200 { ok, chart, version, revision, written, from, need, provider }`, the new revision (reason
+`change`) written, the history record of the one before untouched. Both answer `400` for a provider that is not a
+candidate of the need here, `404` for a chart not installed, `409 { reason }` with `Pinned`, and, for the agreement,
+`NotReady` (the need step's answer rewrites the current revision then) and `Stale` when the current revision is no
+longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` for a value or a
+need once the release is `Ready`.
+
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
 

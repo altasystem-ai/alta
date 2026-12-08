@@ -297,7 +297,8 @@ generated step ids.
   `values` and `bindings`, with no copy in the game's save. The record is written at the `consent` step (revision 1,
   reason `install`), before any part runs; each value step and need step writes its answer into it; its condition is
   the worst of its parts and proofs (so `NeedsInput`, then `Planned` and `Running`, then `Ready`). Until the release is
-  `Ready`, "change" rewrites revision 1; after, a change is an upgrade (a new revision and a new plan, §4 and §14).
+  `Ready`, "change" rewrites revision 1; after, a value changes with an upgrade and a need's provider with a new
+  revision of reason `change`, by plan then agreement (alta-chart §14, "A provider changed after Ready").
   Either way, a part is applied with inputs and is up to date only while they hold: its `part` proof lists the needs
   it is applied with (`inputs`, alta-chart §11), the engine's marker keeps what it was applied with, and a part whose
   inputs differ from the release's bindings fails its proof. So the plan of a change (before Ready, and the replan of

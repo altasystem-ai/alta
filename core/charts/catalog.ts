@@ -90,8 +90,8 @@ export function checkLicense(l: unknown, chart?: { id: string; version: string }
 
 // ---------------------------------------------------------------- release history (docs/standards/alta-chart-0.1.md §14)
 
-/** Why a revision of a release was made. */
-export const RELEASE_REASONS = ["install", "upgrade", "rollback"] as const;
+/** Why a revision of a release was made: `change` binds a need to another provider after the release is Ready. */
+export const RELEASE_REASONS = ["install", "upgrade", "rollback", "change"] as const;
 export type ReleaseReason = (typeof RELEASE_REASONS)[number];
 
 /**
@@ -99,11 +99,13 @@ export type ReleaseReason = (typeof RELEASE_REASONS)[number];
  * current revision is the one of `release.json`. `values` are the owner's choices (never a secret: a chart cannot
  * declare one); `valuesDigest` lets two revisions be compared without reading them; `kept` is the copy of the chart
  * folder this revision was installed from (~/.local/share/alta/charts/.versions/<id>/<version>/), what a rollback
- * installs again. `migrated`: read from an older record (release.json or the archive), never written.
+ * installs again. `bindings`: the provider bound to each need in this revision (need id → provider id), absent for a
+ * chart with no need or a record written before they were kept. `migrated`: read from an older record (release.json or
+ * the archive), never written.
  */
 export interface ReleaseRecord {
   chart: string; revision: number; version: string; digest: string; valuesDigest: string; values?: Record<string, unknown>;
-  date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
+  bindings?: Record<string, string>; date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
 }
 
 /** JSON with sorted keys: one text per value, whatever the order it was written in. */
@@ -123,6 +125,7 @@ function asRecord(x: unknown, migrated: boolean): ReleaseRecord | null {
     chart: o.chart, revision, version: String(o.version), digest: typeof o.digest === "string" ? o.digest : "",
     valuesDigest: typeof o.valuesDigest === "string" ? o.valuesDigest : "",
     ...(o.values && typeof o.values === "object" && !Array.isArray(o.values) ? { values: o.values as Record<string, unknown> } : {}),
+    ...(o.bindings && typeof o.bindings === "object" && !Array.isArray(o.bindings) ? { bindings: Object.fromEntries(Object.entries(o.bindings).filter(([, v]) => typeof v === "string")) as Record<string, string> } : {}),
     date: String(o.date ?? o.installedAt ?? ""), reason,
     ...(Number.isInteger(o.from) ? { from: o.from as number } : {}), ...(typeof o.kept === "string" ? { kept: o.kept } : {}),
     ...(migrated ? { migrated: true as const } : {}),
