@@ -4,8 +4,9 @@
 // may rename it; a name that is there, valid or not, is never rewritten (an invalid one is reported by readTarget).
 // Never a serial number or a user name. The word `local` stays "this machine" in a verb's context (ctx.target), so it
 // is never a machine's name. A system.toml that holds nothing but the name is no install (onlyTarget): the fresh
-// start and the installer read it as no system.toml. `repair`, the machine's repair policy, is read by
-// server/charts/grants.mjs with parseTopString. The server writes nothing else in system.toml.
+// start and the installer read it as no system.toml. `repair`, the machine's repair policy, and `allow_repair`, its
+// switch, are read by server/charts/grants.mjs with parseTopString and parseTopBool. The server writes one other line
+// of system.toml: `repair`, when the owner sets the policy (grants.mjs `setPolicy`).
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomInt } from "node:crypto";
@@ -27,13 +28,28 @@ export function targetProblem(name) {
 /** A top-level key of a system.toml text: its string, null when it is not a double-quoted string, undefined when
  *  absent. Keys under a [table] are not top-level. The machine's repair policy (`repair`) is read with it too. */
 export function parseTopString(text, key) {
+  const raw = topValue(text, key);
+  if (raw === undefined) return undefined;
+  const v = /^"([^"\\]*)"\s*(#.*)?$/.exec(raw);
+  return v ? v[1] : null;
+}
+
+/** A top-level boolean of a system.toml text (the machine switch `allow_repair`): true or false, null when it is
+ *  neither, undefined when absent. */
+export function parseTopBool(text, key) {
+  const raw = topValue(text, key);
+  if (raw === undefined) return undefined;
+  const v = /^(true|false)\s*(#.*)?$/.exec(raw);
+  return v ? v[1] === "true" : null;
+}
+
+/** What follows `key =` on the first top-level line that sets it, undefined when no top-level line does. */
+function topValue(text, key) {
   const re = new RegExp(`^\\s*${key}\\s*=\\s*(.*)$`);
   for (const line of String(text).split(/\r?\n/)) {
     if (/^\s*\[/.test(line)) return undefined;
     const m = re.exec(line);
-    if (!m) continue;
-    const v = /^"([^"\\]*)"\s*(#.*)?$/.exec(m[1]);
-    return v ? v[1] : null;
+    if (m) return m[1];
   }
   return undefined;
 }

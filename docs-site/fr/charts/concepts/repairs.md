@@ -6,7 +6,7 @@ description: "Les corrections qu'un chart peut proposer dans une liste fermée, 
 
 # Réparations et autorisations permanentes
 
-Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une liste fermée. Avec la politique `auto` de la machine (par défaut), la garde répare toute seule, puis signale, une réparation de la classe `safe` ; toute autre réparation est demandée. Avec `ask`, chaque réparation est demandée, tant que le propriétaire ne l'a pas autorisée d'avance. Ce oui permanent est une **autorisation**.
+Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une liste fermée. Avec la politique `auto` de la machine (par défaut, `alta repairs policy`), la garde répare toute seule, puis signale, une réparation de la classe `safe` ; toute autre réparation est demandée. Avec `ask`, chaque réparation est demandée, tant que le propriétaire ne l'a pas autorisée d'avance. Ce oui permanent est une **autorisation**.
 
 <!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
 ```json [chart.json d'alta-os : repairs]
@@ -25,7 +25,7 @@ Se reconnecter, appairer un appareil, rappliquer une partie ou tout ce qui deman
 - **Limitée.** Une réparation d'un chart. Si une nouvelle version change cette réparation ou sa cible, l'autorisation tombe et le propriétaire est prévenu.
 - **N'expire jamais** tant que le propriétaire ne la retire pas : `alta repairs revoke <chart> <repair>`. `alta repairs pause` arrête toutes les réparations automatiques d'un coup ; `alta repairs resume` les relance.
 - **Journalisée.** Chaque usage et chaque refus est une ligne du journal du Gardien (`alta repairs log`) : aucune valeur, aucune sortie du programme.
-- **Interrupteur de la machine.** La garde ne lance une réparation que si `~/.config/alta/system.toml` dit `allow_repair = true`. L'installeur l'écrit, sur un Mac comme dans un monde hébergé ; `allow_repair = false` éteint chaque réparation automatique et n'est jamais écrasé. Sans lui, chaque réparation est demandée.
+- **Interrupteur de la machine.** La garde ne lance une réparation que si `~/.config/alta/system.toml` dit `allow_repair = true`. L'installeur l'écrit, sur un Mac comme dans un monde hébergé ; `allow_repair = false` éteint chaque réparation automatique et n'est jamais écrasé. `alta repairs policy` le montre, lu dans ce fichier. Sans lui, chaque réparation est demandée.
 
 ## Un incident
 

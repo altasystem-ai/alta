@@ -16,7 +16,7 @@
 //   alta pull <id>[@<v>]       downloads a chart from a repository, checks its digest, keeps it for `alta install`
 //   alta verify <dir|archive>  checks who signed these exact files (offline), and shows the chart's risk level
 //   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
-//   alta repairs list|grant…   the repairs you allow in advance (through the machine's server)
+//   alta repairs policy|list…  the machine's repair policy and the repairs you allow in advance (through its server)
 //   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
 //
@@ -305,15 +305,18 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "Sign what you publish", command: "alta attest my-agent --key ~/.config/alta/keys/publisher.key", network: true }],
     docs: `${DOCS_URL}/reference/cli/attest` },
-  { verb: "repairs", usage: "alta repairs list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log [--json] [--server <url>]",
-    summary: "the repairs you allow to run without asking when a release's proof fails; every one is asked until you allow it",
+  { verb: "repairs", usage: "alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log [--json] [--server <url>]",
+    summary: "what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask",
     args: [
-      { name: "list|grant|revoke|pause|resume|log", required: true, description: "list: each repair of the installed releases and its state. grant: allow one repair of one release until you revoke it (only a service restart, a model download or a gateway recovery). revoke: take it back. pause and resume: stop every automatic repair at once, or let them run again. log: what was repaired, asked or given up." },
+      { name: "policy|list|grant|revoke|pause|resume|log", required: true, description: "policy: the machine's repair policy, auto (the default) or ask, and what is wrong with the value in ~/.config/alta/system.toml if it is neither (then every repair is asked, exit 1); with auto or ask, set it (only that line of system.toml changes). It also shows the machine switch, allow_repair = true in system.toml, without which every repair is asked. list: each repair of the installed releases, its class (safe, person, money, data), the policy that applies to it (ask under a part that says so) and its state. grant: under ask, allow one repair of one release until you revoke it (only a safe one: a service restart, a model download or a gateway recovery). revoke: take it back. pause and resume: stop every automatic repair at once, or let them run again. log: what was repaired, asked or given up." },
+      { name: "auto|ask", required: false, description: "policy: the policy to set." },
       { name: "chart", required: false, description: "list: one release only. grant, revoke: the release." },
       { name: "repair", required: false, description: "grant, revoke: the repair's id (from alta repairs list)." },
     ],
     options: [JSON_OPT("the answer"), SERVER_OPTS[0]],
     examples: [
+      { title: "The machine's repair policy", command: "alta repairs policy", server: true },
+      { title: "Ask before every repair", command: "alta repairs policy ask", server: true },
       { title: "What may be repaired here", command: "alta repairs list", server: true },
       { title: "Allow Ollama to be restarted when it stops", command: "alta repairs grant alta-os restart-ollama", server: true },
       { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
