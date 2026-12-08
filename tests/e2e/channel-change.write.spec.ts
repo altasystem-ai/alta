@@ -15,12 +15,18 @@ const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/
 const agentsInputs = () => { try { return JSON.parse(readFileSync(join(STEPS, "agents.json"), "utf8")).inputs ?? null; } catch { return null; } };
 const agentsApplies = () => readCalls().filter(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply");
 
-/** A Mac after "Wake your Daemon" and the part agents applied with the game's own inbox (the engine's `none`). */
-function homeBuilt() {
+const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+  ".fake-alta-step.json", ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"];
+/** The write server is shared by the specs that follow: nothing of this home stays (Telegram connected, the markers). */
+function clean() {
   rmSync(STEPS, { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
-    ".fake-alta-step.json", ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"]) rmSync(join(HOME, f), { force: true });
+  for (const f of FAKES) rmSync(join(HOME, f), { force: true });
+}
+
+/** A Mac after "Wake your Daemon" and the part agents applied with the game's own inbox (the engine's `none`). */
+function homeBuilt() {
+  clean();
   mkdirSync(STEPS, { recursive: true });
   const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["memory", {}], ["agents", { channel: "none" }]];
   for (const [p, inputs] of marks) writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
@@ -54,6 +60,8 @@ async function change(page: Page, to: "telegram" | "world") {
   expect(calls[0].argv.join(" ")).toContain(`--channel ${word}`);
   expect(agentsInputs()).toEqual({ channel: word });
 }
+
+test.afterEach(() => clean());
 
 test("the game's inbox → Telegram → the game's inbox: the part agents runs again each time, with the new channel", async ({ page, request }) => {
   test.setTimeout(180_000);
