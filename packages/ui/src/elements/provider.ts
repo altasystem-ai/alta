@@ -1,5 +1,5 @@
 // <alta-provider>: gives its descendants a client, a language, the machine (`host`), word overrides and classes, the
-// style of the words (`register="formal"`: French says "vous"; `words="neutral"`: no quest, world or game), and sets
+// style of the words (`register="impersonal"`: addresses nobody; `words="neutral"`: no quest, world or game), and sets
 // the theme, the scheme and motion for everything inside it. No look, no state: `display: contents`.
 import type { AltaClient } from "../../../ui-core/src/client";
 import type { StringTables } from "../../../ui-core/src/index";

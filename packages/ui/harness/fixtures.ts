@@ -52,7 +52,7 @@ export const FIXTURES: Record<string, Mount> = {
   quest(provider, p) {
     stage(provider).append(wholeQuest(p));
   },
-  /** A guide's journey outside the game, played live: ?c=journey-live (&register=formal&words=neutral; &fail: no server; &line=plain; &already: its first steps proven before it opens). */
+  /** A guide's journey outside the game, played live: ?c=journey-live (&register=impersonal&words=neutral; &fail: no server; &line=plain; &already: its first steps proven before it opens). */
   "journey-live"(provider, p) {
     if (p.q.get("register")) provider.setAttribute("register", p.q.get("register")!);
     if (p.q.get("words")) provider.setAttribute("words", p.q.get("words")!);

@@ -54,7 +54,7 @@ function companyPanel(provider: HTMLElement, p: Params) {
   const el = journeyEl(p, { play: true });
   el.setAttribute("panel", "");
   if (p.q.has("seal")) el.setAttribute("seal", p.q.get("seal")!);
-  provider.setAttribute("register", "formal");
+  provider.setAttribute("register", "impersonal");
   provider.setAttribute("words", "neutral");
   provider.append(h("div", { class: "hStage hCompany" }, h("div", { class: "hOne" }, el)));
 }

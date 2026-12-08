@@ -50,6 +50,6 @@ The fonts are named, never bundled or fetched: the theme must look right with th
 
 ## What the library does not take from it
 
-- The voice rules ("vous", no exclamation mark) are Alta's product voice. The library's built-in French says "tu",
-  as the game does (`AGENTS.md` §5); a product that wants "vous" overrides the strings (`configure({ strings })`).
+- The voice rules (no exclamation mark) are Alta's product voice. The library's built-in French says "tu", as the
+  game does (`AGENTS.md` §5); an interface that is not the game addresses nobody (`register: "impersonal"`).
 - The Point (Alta's animated square presence) is not a component of this library.

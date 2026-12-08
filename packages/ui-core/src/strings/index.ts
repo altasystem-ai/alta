@@ -1,14 +1,14 @@
 // Words by key, in a language, with the overrides of a page or of one element (docs/ui/DESIGN.md §6.2).
 // Order: the element's overrides, the page's overrides (`configureStrings`), the game's own T() when plugged in
 // (`configureStrings({ t })`), the shipped language, then English. A key missing in every table is said once in the
-// console and shown as the key itself, so nothing is ever blank. A style picks the register ("vous" in French) and the
+// console and shown as the key itself, so nothing is ever blank. A style picks the register (impersonal: addresses nobody) and the
 // word set (neutral words outside the game) of the shipped words (./variants.ts).
 import { en, type StringKey } from "./en";
 import { fr } from "./fr";
 import { variantChain, type WordStyle } from "./variants";
 
 export { en, fr, type StringKey };
-export { REGISTERS, VARIANTS, WORD_SETS, enNeutral, frFormal, frFormalNeutral, frNeutral, variantChain } from "./variants";
+export { REGISTERS, VARIANTS, WORD_SETS, enImpersonal, enNeutral, frImpersonal, frImpersonalNeutral, frNeutral, variantChain } from "./variants";
 export type { Register, WordSet, WordStyle } from "./variants";
 export type Strings = Partial<Record<string, string>>;
 export type StringTables = Partial<Record<string, Strings>>;
@@ -24,7 +24,7 @@ const reported = new Set<string>();
 
 /**
  * Page-wide overrides, by language, the host app's translator, and the style of the shipped words (`register`:
- * "formal" says "vous" in French; `words`: "neutral" never names a quest, a world or the game). Called again, it
+ * "impersonal" addresses nobody, no "you", "tu" or "vous"; `words`: "neutral" never names a quest, a world or the game). Called again, it
  * replaces what it was given.
  */
 export function configureStrings(o: { strings?: StringTables; t?: HostT | null; style?: WordStyle }) {
