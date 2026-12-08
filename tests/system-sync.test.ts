@@ -86,10 +86,13 @@ describe("the server's document against the fake runtimes", () => {
   const release = (chart: string) => doc().releases.find((r: any) => r.chart === chart);
   const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${chart}/${local}`);
   const round = async (check = pass) => { now += 3600_000; await guard.guardOnce({ caps: {}, now, check, run }); expect(checkSystem(doc())).toEqual([]); return doc(); };
+  // Installed: each part's step ran and its proof passed (its condition `Ready`): the guard reads only those.
+  const ready = (c: string) => Object.fromEntries([...JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8")).parts.map((p: any) => p.id), "bind-need-mind"]
+    .map(id => [`part-${id}`, { state: "Ready", since: "2026-12-07T00:00:00Z" }]));
   const install = (c: string, revision: number, runtime: string) => {
     mkdirSync(join(state, "charts", c), { recursive: true });
     writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
-      installedAt: "2026-12-07T00:00:00Z", conditions: {}, bindings: { mind: "claude" }, folder: join(ROOT, "runtimes/conformance", c), runtime: { id: runtime, adapter: "0.1.0", target: "local" } }));
+      installedAt: "2026-12-07T00:00:00Z", conditions: ready(c), bindings: { mind: "claude" }, folder: join(ROOT, "runtimes/conformance", c), runtime: { id: runtime, adapter: "0.1.0", target: "local" } }));
   };
   /** The fake OpenClaw's job clock-daily turned on or off, as a person would in OpenClaw. */
   const cron = (on: boolean) => {
@@ -156,6 +159,17 @@ describe("the server's document against the fake runtimes", () => {
     install("clock", 2, "openclaw");
     await round();
     expect(release("clock").observedRevision).toBeUndefined();
+  });
+
+  it("a part never applied (no condition: a guide left it out, or the install has not reached it) is not read: no drift", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    const { "part-daily": _, ...rest } = rec.conditions;
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
+    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
   });
 
   it("an agent removed by hand in the runtime: out of sync and missing; its part is a todo", async () => {
