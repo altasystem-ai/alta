@@ -634,6 +634,24 @@
                           "modules"
                         ],
                         "description": "The chat channel, e.g. `telegram` or `whatsapp`."
+                      },
+                      "inputs": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
+                            "description": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to)."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
+                            "description": "The chat channel the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to)."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "What a part must have been applied with (`part`): `model` or `channel`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails."
                       }
                     }
                   }

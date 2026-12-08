@@ -24,7 +24,7 @@ const answer = (checks = {}, host: Host = local, release: FakeRelease = {}): Gam
 const ids = (v: ReturnType<typeof journey>, state: string) => v.steps.filter(s => s.state === state).map(s => s.step);
 const OS = "alta-os";
 // The part mind is proven by its marker and by the runtime thinking with the bound mind: one check of both (`all`).
-const MIND = (mind: string) => pass({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind }] });
+const MIND = (mind: string) => pass({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: mind } }, { type: "model", mind }] });
 const CONSENT = pass({ type: "chart", id: OS });
 const WAKE_DONE = {
   ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, need: "mind" }),
@@ -62,7 +62,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory" }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents" }),
+      ...WAKE_DONE, ...pass({ type: "part", id: "memory" }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "world" } }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
     const release = { picked: { mind: "claude" }, values: { name: "Nova", slug: "ada" } };

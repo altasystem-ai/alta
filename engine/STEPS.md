@@ -116,7 +116,10 @@ human report, `--json` for its own object). Without `--part` it refuses (exit 64
 
 Exit codes: `0` ok or diff, `1` drift or fail, `2` engine, `3` need, `4` blocked, `5` unsupported, `64` usage,
 `75` busy. A successful apply writes `~/.local/state/alta/steps/<part>.json` (`{part, status: "ok", at, engine,
-summary}`): what `blocked` and `list` read. Nothing else is recorded between parts.
+summary, inputs}`): what `blocked` and `list` read. `inputs` keeps what the part was applied with: the value of
+`--model` and `--channel` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
+caller compares it with what it would pass now (the server's `part { id, inputs }` check), and a part applied with
+another value is to apply again. Nothing else is recorded between parts.
 
 `alta-step list --json`, schema `alta.steps/1`: `{schema, host, engine, parts: [{id, title, requires, steps, what,
 platforms, supported, applied: {at, engine} | null}], modules: [{id, kind, path, summary, platforms, supported, why}],

@@ -461,7 +461,61 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
     const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
-    expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "claude" }] });
-    expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind" }, { type: "model", mind: "local" }] });
+    expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude" }] });
+    expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
+  });
+});
+
+describe("part { id, inputs }: a part applied with the needs its arguments name", () => {
+  const chart = (args: Record<string, unknown>, proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
+    schema: "alta.chart/0.1", id: "teamer", version: "0.1.0", kind: "module", title: { en: "Teamer", fr: "Equipe" },
+    summary: { en: "Builds a team.", fr: "Monte une equipe." }, needs,
+    parts: [{ id: "agents", do: "setup.alta-apply", args: { part: "agents", ...args }, proof }],
+    proofs: { ready: [{ type: "part", id: "agents" }] },
+  }) as unknown as Chart;
+  const ours = ["chart.part-inputs", "chart.part-inputs-missing", "chart.part-inputs-unused", "chart.ref-unknown", "check.part"];
+  const rules = (c: Chart) => chartProblems(c).filter(p => p.level !== "warning" && ours.includes(p.rule)).map(p => p.rule);
+
+  it("refs and binding: the inputs name their needs, bound to the provider like any \"need:<id>\" argument", () => {
+    expect(checkNeedRefs({ type: "part", id: "agents", inputs: { channel: "need:channel" } })).toEqual([{ field: "inputs.channel", need: "channel" }]);
+    expect(resolveCheckNeeds({ type: "part", id: "agents", inputs: { channel: "need:channel" } }, () => "world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    const c = chart({ channel: "need:channel" }, [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }]);
+    const step = (channel: string) => (chartToQuests(c, { bindings: bind(c, { picked: { channel } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-agents").check;
+    expect(step("world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    expect(step("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
+  });
+
+  it("the standard: inputs are model or channel, a word or need:<id>", () => {
+    expect(checkProblems("c", { type: "part", id: "agents", inputs: { channel: "none" } })).toEqual([]);
+    expect(checkProblems("c", { type: "part", id: "agents", inputs: { channel: "need:channel" } })).toEqual([]);
+    expect(checkProblems("c", { type: "part", id: "agents", inputs: { slug: "x" } }).join()).toMatch(/part check takes inputs/);
+    expect(checkProblems("c", { type: "part", id: "agents", inputs: {} }).join()).toMatch(/part check takes inputs/);
+    expect(checkProblems("c", { type: "part", id: "agents", inputs: { channel: 3 } }).join()).toMatch(/part check takes inputs/);
+  });
+
+  it("lint, both ways: every need the part is applied with is an input, every input a need it is applied with", () => {
+    expect(rules(chart({ channel: "need:channel" }, [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }]))).toEqual([]);
+    // A need the part is applied with, missing from inputs (the old form included).
+    expect(rules(chart({ channel: "need:channel" }, [{ type: "part", id: "agents" }]))).toEqual(["chart.part-inputs-missing"]);
+    expect(rules(chart({ channel: "need:channel", model: "need:mind" }, [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }]))).toEqual(["chart.part-inputs-missing"]);
+    // An input whose need no argument passes.
+    expect(rules(chart({}, [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }]))).toEqual(["chart.part-inputs-unused"]);
+    // Under another name than the argument that passes it; a literal word in a chart's inputs.
+    expect(rules(chart({ channel: "need:channel" }, [{ type: "part", id: "agents", inputs: { model: "need:channel" } }]))).toContain("chart.part-inputs");
+    expect(rules(chart({ channel: "need:channel" }, [{ type: "part", id: "agents", inputs: { channel: "none" } }]))).toContain("chart.part-inputs");
+    // An unknown need; an input that is not one of the part's (check.part).
+    expect(rules(chart({ channel: "need:brain" }, [{ type: "part", id: "agents", inputs: { channel: "need:brain" } }]))).toContain("chart.ref-unknown");
+    expect(rules(chart({ slug: "need:channel" }, [{ type: "part", id: "agents", inputs: { slug: "need:channel" } }]))).toContain("check.part");
+    // Inside an all, the same; outside a part's own proof, never.
+    expect(rules(chart({ channel: "need:channel" }, [{ type: "all", of: [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }, { type: "bin", name: "git" }] }]))).toEqual([]);
+    const ready = { ...chart({}, [{ type: "part", id: "agents" }]), proofs: { ready: [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }] } } as unknown as Chart;
+    expect(rules(ready)).toContain("chart.part-inputs");
+  });
+
+  it("alta-os: the agents and mind parts name what they are applied with", () => {
+    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
+    expect(agents("world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });
 });

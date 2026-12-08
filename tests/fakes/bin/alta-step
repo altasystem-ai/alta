@@ -291,7 +291,9 @@ async function part(pid, rest) {
   }
   saveFake(s);
   mkdirSync(STATE, { recursive: true });
-  writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {} }) + "\n");
+  writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {},
+    // The inputs it was applied with (engine/STEPS.md §4): --model and --channel, as given.
+    inputs: Object.fromEntries(["model", "channel"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
   // The system map (only the one a test names with WORLD_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.WORLD_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }

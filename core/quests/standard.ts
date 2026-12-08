@@ -71,6 +71,11 @@ export const CHANNEL_STATES = ["configured", "paired"] as const;
 export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 /** The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS). */
 export const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
+/**
+ * The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
+ * --model` and `--channel`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+ */
+export const PART_INPUTS = ["model", "channel"] as const;
 const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
 /** The minds a Daemon can think with, as checks and executors name them. */
@@ -826,6 +831,12 @@ export function checkProblems(at: string, c: Check): string[] {
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);
   if (c.type === "host" && c.mode !== "local" && c.mode !== "hosted") p.push(`${at}: host check needs mode local or hosted`);
   if (c.type === "part" && !(INSTALL_PARTS as readonly unknown[]).includes(c.id)) p.push(`${at}: part check needs id ${INSTALL_PARTS.join(", ")}`);
+  if (c.type === "part" && c.inputs !== undefined) {
+    const ins = c.inputs as unknown;
+    const ok = !!ins && typeof ins === "object" && !Array.isArray(ins) && Object.keys(ins).length > 0
+      && Object.entries(ins as Record<string, unknown>).every(([k, v]) => (PART_INPUTS as readonly string[]).includes(k) && typeof v === "string" && /^(need:)?[a-z][a-z0-9-]{0,31}$/.test(v));
+    if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
+  }
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
   // chart { id, value } or chart { id, need }: an answer of the install is in the release record (RFC 0003 §7).

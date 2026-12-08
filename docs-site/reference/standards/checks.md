@@ -42,7 +42,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | the player's server, by reading the machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | the player's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
-| [`part`](#part) | the install engine says that part is done (`alta-step <part> check`). | the player's server, by reading the machine | 0.3 |
+| [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the player's server, by reading the machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the player's server, by reading the machine | 0.3 |
 | [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need. | the player's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
@@ -448,11 +448,12 @@ Passes when: a backup younger than `maxAgeHours` exists (and its restore test pa
 
 ## `part` {#part}
 
-Passes when: the install engine says that part is done (`alta-step <part> check`).
+Passes when: the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | yes |
+| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model` or `channel` | no |
 
 **Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
 
