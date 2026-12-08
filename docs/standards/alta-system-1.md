@@ -44,7 +44,8 @@ decision"); a `pass` or a `fail` clears it. Each guard round also reads the `che
 list, read only, every 15 minutes) and keeps the reading in its state (`parts`). Done means the part's step ran: its
 condition is there and no longer under way. A part with no condition was never applied (a guide that leaves it out, or
 a part the install has not reached yet): it is not read, has nothing to drift from, and is listed `unknown`
-(`NotObserved`).
+(`NotObserved`). A part applied well whose proof failed when its run ended (`Failed` / `ProofFails`: a program still
+starting) is read at every round; once its proof passes, the guard writes its condition `Ready`.
 While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
 `Ready` is listed as a `part/<id>` proof (its sync `unknown`, or `out-of-sync` with `PartDrift` when its condition is

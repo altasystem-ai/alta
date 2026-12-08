@@ -54,7 +54,7 @@ import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
-import { installed } from "../lib/releases.mjs";
+import { installed, setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
@@ -143,7 +143,8 @@ const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds, has a `proof` list
  * and whose install is done (its condition, written when its step ran, is no longer under way: a part never applied
- * has none and is not read), on the default period. Writes `st.parts`; a part no longer there is forgotten.
+ * has none and is not read), on the default period; a part whose proof failed right after a good apply (`ProofFails`) is
+ * read at every round until it passes, then made `Ready`. Writes `st.parts`; a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
@@ -154,8 +155,21 @@ async function readParts(st, now, read) {
       // Only a part whose install step ran and is done: one never applied (a guide that leaves it out, or a part not
       // reached yet while the install goes on) has no condition and nothing to drift from.
       const cond = record.conditions?.[`part-${p.id}`]?.state;
-      if (!cond || UNDER_WAY.includes(cond)) continue;
       const key = `${record.chart}/${p.id}`;
+      // A part applied well whose proof failed when its run ended (`Failed` / `ProofFails`: a program still starting,
+      // a map not refreshed yet) is read again at each round: once its proof passes, its condition is `Ready`.
+      if (cond === "Failed" && record.conditions[`part-${p.id}`].reason === "ProofFails") {
+        const checks = [];
+        for (const c of p.proof) {
+          let r;
+          try { r = await read(c, record.chart); } catch { r = { status: "unverifiable" }; }
+          checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+        }
+        if (checks.every(x => x === "pass") && setPartCondition(record.chart, `part-${p.id}`, { state: "Ready" }, { revision: record.revision ?? 1, now: new Date(now).toISOString() }))
+          kept[key] = { status: "ok", lastAt: now, checks };
+        continue;
+      }
+      if (!cond || UNDER_WAY.includes(cond)) continue;
       const old = st.parts?.[key];
       if (old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = [];

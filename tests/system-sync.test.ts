@@ -172,6 +172,19 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("a part whose proof failed when its run ended (ProofFails) is read again: once it passes, it is Ready, no todo", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Failed", reason: "ProofFails", since: "2026-12-07T00:00:00Z" } } }));
+    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Failed");
+    await round();
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject({ state: "Ready" });
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
   it("an agent removed by hand in the runtime: out of sync and missing; its part is a todo", async () => {
     const f = join(home, ".fake-openclaw-agents.json"), saved = readFileSync(f, "utf8"), n = JSON.parse(saved);
     delete n.__added.clock; writeFileSync(f, JSON.stringify(n));
