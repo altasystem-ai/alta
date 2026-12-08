@@ -148,8 +148,10 @@ interface ExecutorInfo {
    */
   job?: boolean;
   /**
-   * "auto": it may run under the owner's standing grant, without a plan card each time (a repair of a chart). Never
-   * with a secret, a `sudo` need, or the capabilities `pay` and `forge`; never one that undoes by archiving.
+   * "auto": it may run under the owner's standing grant, without a plan card each time (a repair of a chart), and, as
+   * the part of a missing object, be applied again by the guard (`part.reapply`, `reapplyClass` in
+   * core/charts/repairs.ts). Never with a secret, a `sudo` need, or the capabilities `pay` and `forge`; never one that
+   * undoes by archiving.
    */
   repair?: "auto";
   /**

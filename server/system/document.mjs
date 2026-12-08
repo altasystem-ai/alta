@@ -330,7 +330,9 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const inc = entries[`${record.chart}/${p.id}`]?.incident;
       if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
     }
-    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents };
+    // The guard's sync repair (RFC 0004 lot 4e): what it puts back by itself is no todo.
+    const sync = guard?.sync?.state && typeof guard.sync.state === "object" ? { reapply: { state: guard.sync.state, tried: Object.keys(guard.sync.tried ?? {}) } } : {};
+    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents, ...sync };
   }));
 
   // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.

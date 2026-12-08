@@ -1086,7 +1086,7 @@ come from the provider's row (section 4a) and are carried once per world by the 
 | `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
 | `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
-| `part.reapply` | applies one part again when its check says drift | the part's executor | `person` | **never**: always a plan card |
+| `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
 | `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | `person` | **never** |
 | `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | `person` | **never** |
 
@@ -1121,6 +1121,22 @@ What can never run under a grant, whatever a chart says (`executorTableProblems`
 - anything that pays (`pay`) or sends the owner's data somewhere new;
 - installing, updating or downgrading a chart, or changing a value;
 - touching a service, an automation or a model another chart owns.
+
+**The sync repair** (`reapplyClass`, `decideReapply` in `core/charts/repairs.ts`; RFC 0004 lot 4e). When the
+machine's document shows an object `out-of-sync` (alta.system/1), the guard may apply again the part that creates it
+(`part.reapply`, through the part's own executor, actor `guard`). Its class depends on the difference:
+
+- `ObjectMissing` (wanted, not seen), when the part's executor is marked `repair: "auto"` (today `skill.install` and
+  `automation.enable`) and the part spends nothing (not an automation with `spends: "model"`, which is `money`):
+  `safe`. Under `auto`, with the machine switch on, not paused and under the circuit breaker, the guard puts it back
+  **once** in 24 h and writes a `ran` (or `failed`) line with `kind: "part.reapply"`, `repair: "reapply-<part id>"`,
+  `part` and `object`. Still missing after that run, it is asked: one `asked` line (`reason: "tried"`) and a todo.
+  While the guard will put it back, the object has no todo.
+- `ObjectMissing` of any other part (an agent: `agent.create` archives on undo), `ObjectModified` (a change the owner
+  may have made on purpose) and `PartDrift`: `person`, never put back by itself, always a todo.
+
+A part that says `"repair": "ask"`, or the machine's policy `ask`, makes the sync repair of what it created asked too.
+A grant never applies to it.
 
 A part may say `"repair": "ask"` (section 11): the repairs of an `alive` proof whose `part` is that part are under
 `ask`, whatever the machine's repair policy: asked, unless the owner gave a standing grant. A part can make the policy

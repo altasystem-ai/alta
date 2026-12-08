@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  checkGrants, decideRepair, emptyGrants, grantFor, grantSubject, nextIncident, proofPolicy, repairClass, repairLines, repairPlan, stopReason, REPAIR_CLASSES, REPAIR_KINDS,
+  checkGrants, decideReapply, decideRepair, emptyGrants, reapplyClass, grantFor, grantSubject, nextIncident, proofPolicy, repairClass, repairLines, repairPlan, stopReason, REPAIR_CLASSES, REPAIR_KINDS,
   REPAIR_POLICIES, REPAIR_RULES, type GrantsFile, type Incident, type RepairHistory, type RepairKind, type RepairState,
 } from "../core/charts/repairs";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
@@ -327,5 +327,42 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
   });
   it("alta-os: its two repairs run by itself under auto", () => {
     expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["pull-embeddings", true]]);
+  });
+});
+
+describe("the sync repair (RFC 0004 lot 4e): part.reapply is safe only for a missing object", () => {
+  const ex = (id: string) => EXECUTORS.find(e => e.id === id);
+  it("reapplyClass: safe only for ObjectMissing with an executor marked repair auto that spends nothing", () => {
+    expect(reapplyClass("ObjectMissing", ex("skill.install"))).toBe("safe");
+    expect(reapplyClass("ObjectMissing", ex("automation.enable"))).toBe("safe");
+    expect(reapplyClass("ObjectMissing", ex("automation.enable"), true)).toBe("money");
+    expect(reapplyClass("ObjectMissing", ex("agent.create"))).toBe("person");
+    expect(reapplyClass("ObjectMissing", undefined)).toBe("person");
+    for (const reason of ["ObjectModified", "PartDrift", "ObjectExtra"]) expect(reapplyClass(reason, ex("skill.install"))).toBe("person");
+    // The kind itself stays `person` for a proof's repair list: a proof never puts a part back by itself.
+    expect(repairClass("part.reapply")).toBe("person");
+  });
+  it("decideReapply: once, under auto, switch on, not paused, under the circuit breaker", () => {
+    const on = { capOn: true, paused: false, policy: "auto" as const, recentRuns: 0, busy: null };
+    const safe = { reason: "ObjectMissing", class: "safe" as const };
+    expect(decideReapply(safe, on)).toEqual({ do: "run", class: "safe" });
+    expect(decideReapply({ ...safe, tried: true }, on)).toMatchObject({ do: "ask", reason: "tried", needs: "person" });
+    expect(decideReapply(safe, { ...on, busy: "job" })).toEqual({ do: "wait", reason: "busy" });
+    expect(decideReapply(safe, { ...on, capOn: false })).toMatchObject({ do: "ask", reason: "switch-off" });
+    expect(decideReapply(safe, { ...on, paused: true })).toMatchObject({ do: "ask", reason: "paused" });
+    expect(decideReapply(safe, { ...on, recentRuns: REPAIR_RULES.circuit })).toMatchObject({ do: "ask", reason: "circuit-breaker" });
+    expect(decideReapply(safe, { ...on, policy: "ask" })).toMatchObject({ do: "ask", reason: "policy" });
+    expect(decideReapply({ ...safe, partAsks: true }, on)).toMatchObject({ do: "ask", reason: "policy" });
+  });
+  it("decideReapply: a changed object or a drifted part is never run, whatever its executor", () => {
+    expect(decideReapply({ reason: "ObjectModified", class: "safe" }, { capOn: true, paused: false, policy: "auto", recentRuns: 0 })).toMatchObject({ do: "ask", reason: "not-safe" });
+    expect(decideReapply({ reason: "PartDrift", class: "person" }, { capOn: true, paused: false, policy: "auto", recentRuns: 0 })).toMatchObject({ do: "ask", reason: "not-safe", needs: "person" });
+    expect(decideReapply({ reason: "ObjectMissing", class: "money" }, { capOn: true, paused: false, policy: "auto", recentRuns: 0 })).toMatchObject({ do: "ask", needs: "money" });
+  });
+  it("the executors marked repair auto still pass the table's rule", () => {
+    expect(ex("skill.install")?.repair).toBe("auto");
+    expect(ex("automation.enable")?.repair).toBe("auto");
+    expect(ex("agent.create")?.repair).toBeUndefined();
+    expect(executorTableProblems()).toEqual([]);
   });
 });

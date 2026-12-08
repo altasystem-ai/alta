@@ -136,3 +136,30 @@ describe("one todo per chart and step, with the step's words", () => {
     expect(checkSystem(ex)).toEqual([]);
   });
 });
+
+describe("a missing object the guard puts back by itself (RFC 0004 lot 4e)", () => {
+  const missing = (local: string, reason = "ObjectMissing") => ({ kind: local.split("/")[0] as any, id: oid(local), sync: "out-of-sync" as const, health: "missing" as const, reason: reason as any });
+  const on = { capOn: true, paused: false, policy: "auto" as const, recentRuns: 0, busy: null };
+  it("safe (an automation that spends nothing), under auto, not tried yet: no todo, the guard puts it back", () => {
+    expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state: on, tried: [] } }))).toEqual([]);
+    // Busy: the guard waits, still no todo.
+    expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state: { ...on, busy: "apply" }, tried: [] } }))).toEqual([]);
+  });
+  it("tried once already: a todo, a person says yes", () => {
+    expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state: on, tried: [oid("automation/tidy")] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
+  });
+  it("the switch off, paused, the policy ask, the circuit breaker: a todo", () => {
+    for (const state of [{ ...on, capOn: false }, { ...on, paused: true }, { ...on, policy: "ask" as const }, { ...on, recentRuns: 10 }])
+      expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state, tried: [] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
+  });
+  it("not safe: an automation that spends model calls (money), an agent (its executor is not a repair): a todo", () => {
+    expect(steps(rel({ objects: [missing("automation/daily")], reapply: { state: on, tried: [] } }))).toEqual([["part-schedule", "ObjectMissing", "money"]]);
+    expect(steps(rel({ objects: [missing("agent/brief")], reapply: { state: on, tried: [] } }))).toEqual([["part-agent", "ObjectMissing", "person"]]);
+  });
+  it("a changed object is always a todo, never put back by itself", () => {
+    expect(steps(rel({ objects: [missing("automation/tidy", "ObjectModified")], reapply: { state: on, tried: [] } }))).toEqual([["part-tidy", "ObjectModified", "person"]]);
+  });
+  it("without the guard's state: every difference is a todo", () => {
+    expect(steps(rel({ objects: [missing("automation/tidy")] }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
+  });
+});
