@@ -320,6 +320,7 @@
       "gh",
       "openai",
       "voyage",
+      "wacli",
       "practice"
      ],
      "when": "when `type` is `signin`"

@@ -86,8 +86,8 @@ describe("the standard: signin.cli and check signin { tool }", () => {
       "pack.q/c: signin.cli hosts are required for the link-code flow: the hosts its link may point at (claude.ai, claude.com, platform.claude.com, console.anthropic.com)",
       "pack.q/d: signin.cli proof: the step needs \"check\": { \"type\": \"signin\", \"tool\": \"gh\" }",
       "pack.q/e: signin.cli token: the secret flow needs \"token\": { \"input\": \"<id> of a secret input\" }",
-      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, practice (or mind claude or codex), one of them",
-      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, practice",
+      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, wacli, practice (or mind claude or codex), one of them",
+      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, wacli, practice",
     ]);
     expect(signinArgsProblems({ tool: "claude", flow: "secret", hosts: "claude.ai" })[0]).toMatch(/^flow secret is not offered/);
   });

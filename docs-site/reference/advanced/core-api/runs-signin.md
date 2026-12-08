@@ -81,7 +81,7 @@ interface SigninTool {
   /** The flows it offers. */
   ways: Partial<Record<SigninFlow, SigninWay>>;
   /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. */
-  status: { argv: readonly string[]; read: "json-loggedIn" | "exit-0" };
+  status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" };
   /** The package of `pkg.install` that installs it (the card's "Install it first"). */
   pkg?: string;
   /**
@@ -110,6 +110,10 @@ The closed table. Each row was read from the tool itself:
   openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
+  wacli   wacli 0.26 (its docs/auth.md and cmd/wacli/auth.go): `wacli auth` pairs a WhatsApp linked device
+          by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
+          `wacli --read-only --json auth status` reads the local store only and prints
+          {"success": true, "data": {"authenticated": &lt;bool&gt;, …}}, exit 0 either way (only `authenticated` is read).
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

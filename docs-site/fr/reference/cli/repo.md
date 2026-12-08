@@ -121,7 +121,7 @@ alta repo search brief
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
-people-digest            0.1.0      module      local           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
+people-digest            0.2.0      module      cloud           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
 sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
 ```
 

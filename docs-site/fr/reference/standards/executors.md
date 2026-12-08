@@ -339,7 +339,7 @@ Signs the player in with a tool's own command line (claude, codex, gh…), from 
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice` | oui |
 | `flow` | choice | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -361,6 +361,7 @@ Une liste fermée, ajoutée dans le code du jeu. Le premier parcours est celui p
 | `gh` | `gh` | `device-code`, `secret`, `tool-browser` | `github.com` | `gh auth status --hostname github.com` |
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
+| `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `practice` | `alta-signin-practice` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
 
 ## `pkg.install` {#pkg-install}
@@ -706,7 +707,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

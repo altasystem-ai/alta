@@ -564,7 +564,7 @@ With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/s
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice`) |
 | `flow` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the three link flows: a comma list of hosts, each one a host of the tool's own row |
 

@@ -63,7 +63,7 @@ export interface SigninTool {
   /** The flows it offers. */
   ways: Partial<Record<SigninFlow, SigninWay>>;
   /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. */
-  status: { argv: readonly string[]; read: "json-loggedIn" | "exit-0" };
+  status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" };
   /** The package of `pkg.install` that installs it (the card's "Install it first"). */
   pkg?: string;
   /**
@@ -92,6 +92,10 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
  *           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
  *           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
+ *   wacli   wacli 0.26 (its docs/auth.md and cmd/wacli/auth.go): `wacli auth` pairs a WhatsApp linked device
+ *           by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
+ *           `wacli --read-only --json auth status` reads the local store only and prints
+ *           {"success": true, "data": {"authenticated": <bool>, …}}, exit 0 either way (only `authenticated` is read).
  *   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
  */
 export const SIGNIN_TOOLS: readonly SigninTool[] = [
@@ -139,6 +143,11 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta",
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
+  },
+  {
+    id: "wacli", program: "wacli", label: { en: "WhatsApp", fr: "WhatsApp" }, product: "wacli", pkg: "wacli",
+    ways: { "tool-browser": { argv: ["auth"], minutes: 15 } },
+    status: { argv: ["--read-only", "--json", "auth", "status"], read: "json-authenticated" },
   },
   {
     id: "practice", program: "alta-signin-practice", label: { en: "Alta Practice", fr: "Alta Practice" }, product: "Alta Practice", practice: true,
