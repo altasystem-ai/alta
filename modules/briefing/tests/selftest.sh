@@ -6,7 +6,7 @@
 #   3. brief-compose.py contract on every block; podcast-episode.py --help
 set -u
 ROOT=${0:A:h:h}; f=0
-E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}; export ALTA_ENGINE=${~E:A}   # the checkout holding the Engine (alta-hook); resolved before HOME is swapped
+E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}; export ALTA_ENGINE=${${E/#\~/$HOME}:A}   # the checkout holding the Engine (alta-hook); resolved before HOME is swapped
 export ALTA_WORKFLOWS=${ALTA_WORKFLOWS:-${ROOT:h}}   # alta-hook finds briefing/chart.json in this checkout
 say() { print -r -- "$1 $2"; [[ $1 == FAIL ]] && f=$((f+1)); return 0; }
 out=$(zsh $ROOT/briefing-selftest.sh 2>&1); rc=$?
