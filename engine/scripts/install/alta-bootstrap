@@ -567,9 +567,10 @@ def load_config():
 
 
 def no_install(cfg):
-    """No install config yet: no system.toml, or one that sets only `target`, the machine's name the game server writes
-    (RFC 0004 §8, server/lib/target.mjs). O4 then writes the whole config around the name, which it keeps."""
-    return cfg is None or set(cfg) <= {"target"}
+    """No install config yet: no system.toml, or one that sets only the game server's own keys, `target` (the machine's
+    name, RFC 0004 §8) and `world` (the folder of the game the guard runs) (server/lib/target.mjs). O4 then writes the
+    whole config around them, which it keeps."""
+    return cfg is None or set(cfg) <= {"target", "world"}
 
 
 def wanted_config(slug, group, host, kind, os_repo=None):
