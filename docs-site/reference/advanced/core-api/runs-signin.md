@@ -107,6 +107,9 @@ The closed table. Each row was read from the tool itself:
   gh      GitHub CLI 2.106: `gh auth login --web` without a terminal prints "First copy your one-time code: XXXX-XXXX"
           and "Open this URL to continue in your web browser:" and the device page of github.com; `--with-token`
           reads a token on standard input. It opens a browser with $GH_BROWSER, else $BROWSER.
+  openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
+          kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
+          stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

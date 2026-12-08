@@ -223,19 +223,21 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   mind: t("The mind it thinks with", "L'esprit avec lequel il pense"),
   channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
+  embeddings: t("How it indexes its memory", "Comment il indexe sa mémoire"),
 };
 
 /** One provider in a need step's words: "Thinks with the Claude subscription". */
 function providerLine(p: Provider): T2 {
   const ph = p.phrase as T2;
   const base = p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
-    : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
+    : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
+    : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
   const c = p.consent as T2 | undefined;
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }
 
-/** Is a binding answered with no question (rules 0, 3, 4 of `bind`)? Rules 5 and 6 ask, preselected. */
-export const answeredBinding = (b: Binding): boolean => (b.status === "bound" || b.status === "connect") && (b.rule === 0 || b.rule === 3 || b.rule === 4);
+/** Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected. */
+export const answeredBinding = (b: Binding): boolean => (b.status === "bound" || b.status === "connect") && (b.rule === 0 || b.rule === 3 || b.rule === 4 || b.rule === "4b");
 
 /**
  * The need step `need-<id>` (RFC 0003 §2): a choice whose ids are provider ids, words and resources from the provider

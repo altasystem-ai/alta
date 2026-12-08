@@ -81,10 +81,11 @@ const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** The minds a Daemon can think with, as checks and executors name them. */
 export const MINDS = ["claude", "codex", "local"] as const;
 export type Mind = (typeof MINDS)[number];
-/** The providers an `embeddings` check names (only the local one today), and the embeddings model of each: the model
- *  the memory part pulls and indexes with (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal). */
-export const EMBEDDINGS_PROVIDERS = ["ollama"] as const;
-export const EMBEDDINGS_MODELS: Readonly<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>> = { ollama: "qwen3-embedding:0.6b" };
+/** The providers an `embeddings` check names: the providers of the need kind `embeddings` (core/charts/needs.ts,
+ *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
+ *  (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal); a cloud provider's model is the memory's own. */
+export const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const;
+export const EMBEDDINGS_MODELS: Readonly<Partial<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>>> = { ollama: "qwen3-embedding:0.6b" };
 /** Minds signed in through their own command line tool (`signin` check, `llm.signin` executor). */
 export const SIGNIN_MINDS: readonly Mind[] = ["claude", "codex"];
 /**

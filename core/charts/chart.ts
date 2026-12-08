@@ -624,6 +624,12 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (o.reuse === "owner") warn("chart.need-default", `${at}.reuse`, "owner is the default: leave it out");
     if (o.optional === false) warn("chart.need-default", `${at}.optional`, "false is the default: leave it out");
     const n = needs[id];
+    // A need's `default` (RFC 0005 §1): one of its candidates, bound with no question by rule 4b; never with a pin.
+    if (o.default !== undefined) {
+      const ids = n ? candidates(n).map(p => p.id) : [];
+      if (o.model !== undefined) say("chart.need-default-provider", `${at}.default`, "a pinned model already decides the provider: leave default out");
+      else if (typeof o.default !== "string" || !ids.includes(o.default)) say("chart.need-default-provider", `${at}.default`, `${String(o.default)} is not a candidate of this ${kind}${ids.length ? ` (${ids.join(", ")})` : ""}`);
+    }
     if (n && !candidates(n).length) say("chart.need-unreachable", at, `no provider of a ${kind} has all of this (${[o.accept ? `accept ${(o.accept as string[]).join(", ")}` : "", o.model ? `model ${o.model}` : "", o.features ? `features ${(o.features as string[]).join(", ")}` : ""].filter(Boolean).join("; ")})`);
     else if (n && c.support && !REF_HOST_IDS.some(h => supports(c.support, REF_HOSTS[h]).ok && fitting(n, REF_HOSTS[h], false, candidates(n).filter(p => p.optIn).map(p => p.id)).length)) warn("chart.need-unreachable", at, `no reference machine the chart supports can carry a provider of this ${kind}`);
   }
@@ -653,7 +659,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const ids = v?.kind === "choice" && Array.isArray(v.choices) ? v.choices.map(x => x?.id) : [];
     for (const k of NEED_KINDS) {
       const words = providersOf(k).flatMap(p => [p.id, p.word]);
-      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : k === "channel" ? "answers.channel" : "answers.browser")) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
+      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : `answers.${k}`)) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
     }
   }
   const needOf = (field: string, ref: unknown, kind?: NeedKind): NeedOf | undefined => {

@@ -118,7 +118,7 @@ const NEED_TITLE: Readonly<Record<NeedKind, T2>>
 
 ### `answeredBinding` <Badge type="info" text="const" />
 
-Is a binding answered with no question (rules 0, 3, 4 of `bind`)? Rules 5 and 6 ask, preselected.
+Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected.
 
 ```ts
 const answeredBinding = (b: Binding): boolean => …

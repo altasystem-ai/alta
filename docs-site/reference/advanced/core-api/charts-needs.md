@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -17,7 +17,7 @@ Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart say
 ### `NEED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KINDS = ["mind", "channel", "browser"] as const
+const NEED_KINDS = ["mind", "channel", "browser", "embeddings"] as const
 ```
 
 ### `NeedKind` <Badge type="info" text="type" />
@@ -43,7 +43,7 @@ const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/
 ### `NEED_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional", "sites"] as const
+const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const
 ```
 
 ### `MAX_SITES` <Badge type="info" text="const" />
@@ -66,6 +66,8 @@ interface Need {
   model?: string;
   features?: string[];
   prefer?: string[];
+  /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
+  default?: string;
   reuse?: "owner" | "ask";
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
@@ -100,7 +102,7 @@ const NEED_WHY: Readonly<Record<NeedKind, Text>>
 What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites.
 
 ```ts
-const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing">>
+const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">>
 ```
 
 ### `ProviderSignin` <Badge type="info" text="interface" />
@@ -121,7 +123,10 @@ interface Provider {
   local: boolean;
   /** The engine's word for it (`alta-step --model` / `--channel`, the answers `default_model` and `channel`). */
   word: string;
-  /** Mind: the providers of a "provider/model" id it serves (a pinned `model`). */
+  /**
+   * Mind: the providers of a "provider/model" id it serves (a pinned `model`). Embeddings: the local models it pulls
+   * (the targets of its `model.pull` repair), added to the chart's `models` when its row is carried.
+   */
   models?: readonly string[];
   /** Not local: the online service, generated in `external.services` when it is bound. */
   service?: { name: string; hosts: readonly string[]; account: "none" | "free" | "paid"; homepage?: string };
@@ -150,7 +155,7 @@ interface Provider {
   consent?: Text;
   /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>". */
+  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>", "will index its memory <this>". */
   phrase: Text;
   /**
    * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
@@ -348,7 +353,7 @@ interface Binding {
   /** Every provider the player may pick, recommended first. */
   candidates: string[];
   /** The rule of `bind` that decided (0: the player's own pick). */
-  rule: 0 | 2 | 3 | 4 | 5 | 6;
+  rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
   /** Why no provider fits (rule 2). */
   reason?: Text;
@@ -398,7 +403,8 @@ Binds every need of a chart (pure). The first rule that applies:
 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
-a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
+a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
+rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another

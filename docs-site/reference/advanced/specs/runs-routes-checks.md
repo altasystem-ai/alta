@@ -251,7 +251,7 @@ host.
 | `link-code` | prints a link, then waits for a code on stdin (Claude Code: "Paste code here if prompted >") | the link as a button (new tab, `rel="noopener noreferrer"`) and a password field | the code, through `POST /api/runs/input` |
 | `device-code` | prints a link and a short code, then polls by itself (`codex login --device-auth`, `gh auth login --web`) | the link and the code (with Copy) | nothing |
 | `email-link` | sends an e-mail and waits; may print a page to open | the words, and the page as a button when there is one | nothing |
-| `secret` | reads a token on stdin (`codex login --with-api-key`, `gh auth login --with-token`) | a secret input of the step, in the plan card | the token, with the agreement (see Secrets) |
+| `secret` | reads a token on stdin (`codex login --with-api-key`, `gh auth login --with-token`, `alta-memory-key set openai`) | a secret input of the step, in the plan card | the token, with the agreement (see Secrets) |
 | `tool-browser` | the tool's own login, in a Terminal window of the player's Mac | the Terminal path below | nothing |
 
 `run.args`: `tool` (required), `flow` (default: the tool's first), `hosts` (comma-separated, required for a flow
@@ -292,7 +292,7 @@ The agreement may carry `way: "terminal"` (`POST /api/runs/run {planId, agree, w
 tool's default flow.
 
 The program's output reaches the journal only scrubbed; a run journals "code handed to the program" (or "the code
-was not handed over"), never the code. The fakes ([`tests/fakes/bin/claude`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/claude), `codex`, `gh`, `alta-signin-practice`)
+was not handed over"), never the code. The fakes ([`tests/fakes/bin/claude`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/claude), `codex`, `gh`, `alta-memory-key`, `alta-signin-practice`)
 play every flow; nothing in the tests signs in to a real account.
 
 ### Sign-in executors in a Terminal window
@@ -608,6 +608,7 @@ the core when it knows the host.
 | `chart { id, need }` | the release record holds a binding for that need; for a chart of kind `system`, the owner's default of the need's kind counts too | the release record, and the engine's answers file for a `system` chart |
 | `service { id }` | the service is in the registry, and answers on 127.0.0.1 at its port when the registry names one | `~/.local/state/alta/services/<id>.json`, then an HTTP request |
 | `embeddings { provider: "ollama" }` | the embeddings model the memory indexes with through that provider (`EMBEDDINGS_MODELS` in [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard): `qwen3-embedding:0.6b`, the model the part `memory` pulls) is in `ollama list`. Not the runtime's mind: `model { mind }` reads that. `fail` when Ollama is not installed or does not list the model (the repair `model.pull` brings both); `unverifiable` when Ollama is installed but does not answer (the service's own proof, `service { id }`, fails then, and its repair restarts it). Cheap | `ollama list` only, 5 s timeout; nothing downloaded, no model called |
+| `embeddings { provider: "openai" }`, `embeddings { provider: "voyage" }` | the memory's configured embeddings model (`gbrain config get embedding_model`, `<provider>:<model>`) belongs to that provider, and a key for it is set: the status command of the provider's sign-in tool (`alta-memory-key status <provider>`, `SIGNIN_TOOLS`) exits 0. `fail` when the memory is not installed, has no embeddings model set, has one of another provider, or no key is set (the provider's repair `signin.again` asks for the key again). Cheap | one `gbrain config get` (10 s) and one status command (5 s), its exit code only: the key is never read, printed or returned; no network, no model called |
 | `automation { key, enabled?, ranWithinHours? }` | an automation of the bound runtime whose `key` is the key, else contains it (case ignored; of several, those whose owner label names the step's chart first); with `enabled`, its `state` is `on` (true) or `off` (false); with `ranWithinHours`, its `lastRun.at` is that recent (no `lastRun`: it has not run). Not in the list: `fail`. `unverifiable` when the runtime cannot tell: its `automations` are `"unknown"`, or (with `enabled`) the state is `"unknown"` | the verb `observe` of the chart's bound runtime, through the dispatcher ([alta-runtime §3.2](alta-runtime-0.1)) |
 `task { id }` (Q2) reads the owner's task file: a Markdown file of checkboxes under `~/` chosen with
 `--tasks ~/path.md` or `WORLD_TASKS` (the demo reads [`content/demo/tasks.demo.md`](https://github.com/altasystem-ai/alta/blob/main/content/demo/tasks.demo.md)), read only, never written;
@@ -620,7 +621,7 @@ the core when it knows the host.
 
 | Check | Passes when (read only) | Fails with |
 |---|---|---|
-| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-signin-practice status` exit 0 (their output is not read) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
+| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
 | `signin { mind }` | the same as `tool` (`claude` or `codex`), for packs written before `tool`; a check names exactly one | as above |
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |

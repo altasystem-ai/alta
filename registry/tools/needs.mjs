@@ -73,7 +73,8 @@ function roundGB(bytes, k) {
 var NEED_KINDS = [
 	"mind",
 	"channel",
-	"browser"
+	"browser",
+	"embeddings"
 ];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 var NEED_FEATURES = {
@@ -94,7 +95,8 @@ var NEED_FEATURES = {
 		"downloads",
 		"uploads",
 		"headful"
-	]
+	],
+	embeddings: []
 };
 var NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
 var NEED_KEYS = [
@@ -105,6 +107,7 @@ var NEED_KEYS = [
 	"model",
 	"features",
 	"prefer",
+	"default",
 	"reuse",
 	"optional",
 	"sites"
@@ -124,13 +127,18 @@ var NEED_WHY = {
 	browser: {
 		en: "It needs a browser signed in to the sites it uses.",
 		fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise."
+	},
+	embeddings: {
+		en: "It needs a way to index its memory for search.",
+		fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche."
 	}
 };
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
 var NEED_DATA = {
 	mind: "prompts",
 	channel: "messages",
-	browser: "browsing"
+	browser: "browsing",
+	embeddings: "files"
 };
 var t = (en, fr) => ({
 	en,
@@ -374,6 +382,105 @@ var PROVIDERS = [
 		phrase: t("the owner's own Chrome", "le Chrome du propriétaire"),
 		consent: t("It drives the owner's own Chrome: it can see and use every site signed in there, and the history.", "Il pilote le Chrome du propriétaire : il peut voir et utiliser chaque site connecté, et l'historique."),
 		signinWhere: t("in the owner's own Chrome", "dans le Chrome du propriétaire")
+	},
+	{
+		id: "ollama",
+		kind: "embeddings",
+		label: t("Ollama, on this machine", "Ollama, sur cette machine"),
+		features: [],
+		local: true,
+		word: "ollama",
+		models: ["qwen3-embedding:0.6b"],
+		signins: [],
+		proof: {
+			type: "embeddings",
+			provider: "ollama"
+		},
+		repairs: [{
+			id: "need-ollama-pull",
+			kind: "model.pull",
+			args: { model: "qwen3-embedding:0.6b" }
+		}, {
+			id: "need-ollama-restart",
+			kind: "service.restart",
+			args: { id: "ollama" }
+		}],
+		resources: { disk: "1Gi" },
+		phrase: t("on this machine", "sur cette machine")
+	},
+	{
+		id: "openai",
+		kind: "embeddings",
+		label: t("OpenAI API", "API OpenAI"),
+		features: [],
+		local: false,
+		word: "openai",
+		service: {
+			name: "OpenAI API",
+			hosts: ["api.openai.com"],
+			account: "paid",
+			homepage: "https://platform.openai.com"
+		},
+		signins: [{
+			id: "need-openai",
+			use: "signin.cli",
+			args: {
+				tool: "openai",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "openai"
+			},
+			why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.")
+		}],
+		proof: {
+			type: "embeddings",
+			provider: "openai"
+		},
+		repairs: [{
+			id: "need-openai-again",
+			kind: "signin.again",
+			args: { signin: "need-openai" }
+		}],
+		phrase: t("with the OpenAI API", "avec l'API OpenAI")
+	},
+	{
+		id: "voyage",
+		kind: "embeddings",
+		label: t("Voyage AI", "Voyage AI"),
+		features: [],
+		local: false,
+		word: "voyage",
+		service: {
+			name: "Voyage AI",
+			hosts: ["api.voyageai.com"],
+			account: "paid",
+			homepage: "https://www.voyageai.com"
+		},
+		signins: [{
+			id: "need-voyage",
+			use: "signin.cli",
+			args: {
+				tool: "voyage",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "voyage"
+			},
+			why: t("Connect the Voyage AI API key.", "Connecter la clé de l'API Voyage AI.")
+		}],
+		proof: {
+			type: "embeddings",
+			provider: "voyage"
+		},
+		repairs: [{
+			id: "need-voyage-again",
+			kind: "signin.again",
+			args: { signin: "need-voyage" }
+		}],
+		phrase: t("with Voyage AI", "avec Voyage AI")
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
@@ -529,8 +636,15 @@ function ownerAnswer(kind, providerId) {
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */
+/** A need's kind in a sentence ("Asks for a mind …"). */
+var NEED_WHAT = {
+	mind: t("a mind", "un esprit"),
+	channel: t("a channel", "un canal"),
+	browser: t("a browser", "un navigateur"),
+	embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire")
+};
 function unmetReason(n, host, localOnly) {
-	const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
+	const what = NEED_WHAT[n.kind];
 	const base = candidates(n);
 	if (base.length && base.every((p) => p.optIn)) return t(`Asks for ${what.en} that drives the owner's own Chrome; it is not turned on.`, `Demande ${what.fr} qui pilote le Chrome du propriétaire ; il n'est pas activé.`);
 	if (!base.length) {
@@ -545,7 +659,7 @@ function unmetReason(n, host, localOnly) {
 }
 /** Why an optional need is left out when none of its candidates is connected: it never asks for a connection itself. */
 function notConnectedReason(n) {
-	const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
+	const what = NEED_WHAT[n.kind];
 	const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
 	return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
@@ -570,7 +684,8 @@ function hostCarries(p, host) {
 * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
 *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
 * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
-* a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
+* a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
+* rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 * The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
@@ -643,6 +758,11 @@ function bind(chart, world = {}, machine) {
 			out[n.id] = decided(own, 4);
 			continue;
 		}
+		const def = n.default !== void 0 ? cands.find((p) => p.id === n.default) : void 0;
+		if (def) {
+			out[n.id] = decided(def, "4b");
+			continue;
+		}
 		const other = cands.find((p) => connected.has(p.id));
 		out[n.id] = other ? {
 			...base,
@@ -671,6 +791,7 @@ function bindingWords(b) {
 		const sites = b.sites ?? [];
 		return sites.length ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
 	}
+	if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
 	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
 }
 /**
@@ -740,7 +861,7 @@ function siteSignins(b) {
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */
 function needService(needId, p, optional = false) {
 	if (p.local || !p.service) return void 0;
-	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
+	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : p.kind === "embeddings" ? t(`It indexes its memory ${p.phrase.en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${p.phrase.fr} : le texte de ses pages part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
 	return {
 		id: `need-${needId}`,
 		name: p.service.name,

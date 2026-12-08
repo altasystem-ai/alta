@@ -358,9 +358,11 @@
                               "claude",
                               "codex",
                               "gh",
+                              "openai",
+                              "voyage",
                               "practice"
                             ],
-                            "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, practice), read only by the tool's own status command."
+                            "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command."
                           }
                         }
                       },
@@ -730,7 +732,9 @@
                     "properties": {
                       "provider": {
                         "enum": [
-                          "ollama"
+                          "ollama",
+                          "openai",
+                          "voyage"
                         ],
                         "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
                       }

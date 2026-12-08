@@ -737,7 +737,9 @@
      "description": "`mind` or `channel`.",
      "values": [
       "mind",
-      "channel"
+      "channel",
+      "browser",
+      "embeddings"
      ]
     },
     {

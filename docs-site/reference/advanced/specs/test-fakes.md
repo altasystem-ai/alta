@@ -46,6 +46,10 @@ The sign-in fakes (state in `$WORLD_HOME/.fake-<program>-login`, never a real ac
 - `alta-signin-practice` (the `practice` tool, the docs' example pack): every flow (`login --link|--device|--email|--token|--browser`,
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.
+- `alta-memory-key` (the `openai` and `voyage` tools, the keys of the cloud embeddings providers): `set <provider>`
+  reads one line on stdin (a key of 20 to 200 characters with no space is stored, anything else is refused) into
+  `$WORLD_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
+  The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
 
 The fresh start's fakes (`engine/scripts/install/alta-fresh-start`, engine/STEPS.md §7): `launchctl` (`list`,
 `bootout`, `bootstrap`, `kickstart`; the loaded labels in `$WORLD_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),

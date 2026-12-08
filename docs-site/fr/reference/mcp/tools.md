@@ -164,7 +164,7 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 | `branch` | string | non | Branch a quest pack, mission or item joins (default core). |
 | `axis` | string | non | Onboarding only: the axis of the variant (play, agent, fleet, open, store, cockpit, or your own). |
 | `template` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non | signin only: the sign-in template (default link-code). |
-| `tool` | `claude`, `codex`, `gh`, `practice` | non | signin only: the tool (default: the template's own); it must offer the template. |
+| `tool` | `claude`, `codex`, `gh`, `openai`, `voyage`, `practice` | non | signin only: the tool (default: the template's own); it must offer the template. |
 | `overwrite` | boolean | non | Replace files that are already there (default false). |
 
 ### Exemple

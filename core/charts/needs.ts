@@ -1,5 +1,5 @@
-// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel" or
-// "a browser" instead of naming Claude, Telegram or Chrome. The player binds each kind once to a provider (their onboarding choices) and
+// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
+// "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The player binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
@@ -8,16 +8,17 @@ import type { Check, Text } from "../quests/standard";
 import type { Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
-export const NEED_KINDS = ["mind", "channel", "browser"] as const;
+export const NEED_KINDS = ["mind", "channel", "browser", "embeddings"] as const;
 export type NeedKind = (typeof NEED_KINDS)[number];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   mind: ["tools", "vision", "long-context", "json"],
   channel: ["push", "reply", "files", "voice", "buttons"],
   browser: ["downloads", "uploads", "headful"],
+  embeddings: [],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
-export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "reuse", "optional", "sites"] as const;
+export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
 /** A browser need lists at most this many sites (one sign-in step each). */
 export const MAX_SITES = 8;
 
@@ -29,6 +30,8 @@ export interface Need {
   model?: string;
   features?: string[];
   prefer?: string[];
+  /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
+  default?: string;
   reuse?: "owner" | "ask";
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
@@ -43,10 +46,11 @@ export const NEED_WHY: Readonly<Record<NeedKind, Text>> = {
   mind: { en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." },
   channel: { en: "It needs a channel for its messages.", fr: "Il a besoin d'un canal pour ses messages." },
   browser: { en: "It needs a browser signed in to the sites it uses.", fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise." },
+  embeddings: { en: "It needs a way to index its memory for search.", fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche." },
 };
 
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
-export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing">> = { mind: "prompts", channel: "messages", browser: "browsing" };
+export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files" };
 
 export interface ProviderSignin { id: string; use: "signin.cli" | "channel.connect" | "channel.pair-approve"; args: Record<string, string>; proof: Check; why: Text; requires?: string[] }
 export interface Provider {
@@ -58,7 +62,10 @@ export interface Provider {
   local: boolean;
   /** The engine's word for it (`alta-step --model` / `--channel`, the answers `default_model` and `channel`). */
   word: string;
-  /** Mind: the providers of a "provider/model" id it serves (a pinned `model`). */
+  /**
+   * Mind: the providers of a "provider/model" id it serves (a pinned `model`). Embeddings: the local models it pulls
+   * (the targets of its `model.pull` repair), added to the chart's `models` when its row is carried.
+   */
   models?: readonly string[];
   /** Not local: the online service, generated in `external.services` when it is bound. */
   service?: { name: string; hosts: readonly string[]; account: "none" | "free" | "paid"; homepage?: string };
@@ -87,7 +94,7 @@ export interface Provider {
   consent?: Text;
   /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>". */
+  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>", "will index its memory <this>". */
   phrase: Text;
   /**
    * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
@@ -164,6 +171,35 @@ export const PROVIDERS: readonly Provider[] = [
     phrase: t("the owner's own Chrome", "le Chrome du propriétaire"),
     consent: t("It drives the owner's own Chrome: it can see and use every site signed in there, and the history.", "Il pilote le Chrome du propriétaire : il peut voir et utiliser chaque site connecté, et l'historique."),
     signinWhere: t("in the owner's own Chrome", "dans le Chrome du propriétaire"),
+  },
+  // Embeddings (RFC 0005 §1): how the memory indexes its pages for search. A cloud provider's key is a sign-in of its
+  // row, flow `secret`: the key goes on standard input to the program of its tool (SIGNIN_TOOLS), never into a chart.
+  {
+    id: "ollama", kind: "embeddings", label: t("Ollama, on this machine", "Ollama, sur cette machine"), features: [], local: true, word: "ollama",
+    models: ["qwen3-embedding:0.6b"], signins: [], proof: { type: "embeddings", provider: "ollama" } as Check,
+    repairs: [
+      { id: "need-ollama-pull", kind: "model.pull", args: { model: "qwen3-embedding:0.6b" } },
+      { id: "need-ollama-restart", kind: "service.restart", args: { id: "ollama" } },
+    ],
+    resources: { disk: "1Gi" }, phrase: t("on this machine", "sur cette machine"),
+  },
+  {
+    id: "openai", kind: "embeddings", label: t("OpenAI API", "API OpenAI"), features: [], local: false, word: "openai",
+    service: { name: "OpenAI API", hosts: ["api.openai.com"], account: "paid", homepage: "https://platform.openai.com" },
+    signins: [{ id: "need-openai", use: "signin.cli", args: { tool: "openai", flow: "secret" }, proof: { type: "signin", tool: "openai" } as Check,
+      why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.") }],
+    proof: { type: "embeddings", provider: "openai" } as Check,
+    repairs: [{ id: "need-openai-again", kind: "signin.again", args: { signin: "need-openai" } }],
+    phrase: t("with the OpenAI API", "avec l'API OpenAI"),
+  },
+  {
+    id: "voyage", kind: "embeddings", label: t("Voyage AI", "Voyage AI"), features: [], local: false, word: "voyage",
+    service: { name: "Voyage AI", hosts: ["api.voyageai.com"], account: "paid", homepage: "https://www.voyageai.com" },
+    signins: [{ id: "need-voyage", use: "signin.cli", args: { tool: "voyage", flow: "secret" }, proof: { type: "signin", tool: "voyage" } as Check,
+      why: t("Connect the Voyage AI API key.", "Connecter la clé de l'API Voyage AI.") }],
+    proof: { type: "embeddings", provider: "voyage" } as Check,
+    repairs: [{ id: "need-voyage-again", kind: "signin.again", args: { signin: "need-voyage" } }],
+    phrase: t("with Voyage AI", "avec Voyage AI"),
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
@@ -302,7 +338,7 @@ export interface Binding {
   /** Every provider the player may pick, recommended first. */
   candidates: string[];
   /** The rule of `bind` that decided (0: the player's own pick). */
-  rule: 0 | 2 | 3 | 4 | 5 | 6;
+  rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
   /** Why no provider fits (rule 2). */
   reason?: Text;
@@ -344,8 +380,14 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
 const listOf = (xs: string[], lang: "en" | "fr", and = false) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? (lang === "en" ? "and" : "et") : (lang === "en" ? "or" : "ou")} ${xs[xs.length - 1]}`);
 
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */
+/** A need's kind in a sentence ("Asks for a mind …"). */
+const NEED_WHAT: Readonly<Record<NeedKind, T2>> = {
+  mind: t("a mind", "un esprit"), channel: t("a channel", "un canal"), browser: t("a browser", "un navigateur"),
+  embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
+};
+
 function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Text {
-  const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
+  const what = NEED_WHAT[n.kind];
   const base = candidates(n);
   if (base.length && base.every(p => p.optIn)) return t(`Asks for ${what.en} that drives the owner's own Chrome; it is not turned on.`, `Demande ${what.fr} qui pilote le Chrome du propriétaire ; il n'est pas activé.`);
   if (!base.length) {
@@ -361,7 +403,7 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
 
 /** Why an optional need is left out when none of its candidates is connected: it never asks for a connection itself. */
 function notConnectedReason(n: NeedOf): Text {
-  const what = n.kind === "mind" ? t("a mind", "un esprit") : n.kind === "channel" ? t("a channel", "un canal") : t("a browser", "un navigateur");
+  const what = NEED_WHAT[n.kind];
   const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
   return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
@@ -392,7 +434,8 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
  *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
  * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
- * a candidate: bound, no question; 5. another candidate already connected: proposed, preselected, one question;
+ * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
+ * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
  * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
  * The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
  * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
@@ -425,6 +468,9 @@ export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Ho
     if (cands.length === 1) { out[n.id] = decided(cands[0], 3); continue; }
     const own = n.reuse === "owner" ? cands.find(p => p.id === mine) : undefined;
     if (own) { out[n.id] = decided(own, 4); continue; }
+    // Rule 4b: the chart's own default, a candidate on this machine (else rule 5 or 6 asks).
+    const def = n.default !== undefined ? cands.find(p => p.id === n.default) : undefined;
+    if (def) { out[n.id] = decided(def, "4b"); continue; }
     const other = cands.find(p => connected.has(p.id));
     out[n.id] = other ? { ...base, status: "choose", provider: other.id, rule: 5 } : { ...base, status: "choose", provider: cands[0].id, rule: 6 };
   }
@@ -448,6 +494,7 @@ export function bindingWords(b: Binding): Text {
       ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`)
       : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
   }
+  if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
   return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
 }
 
@@ -514,7 +561,9 @@ export function needService(needId: string, p: Provider, optional = false) {
   if (p.local || !p.service) return undefined;
   const purpose = p.kind === "mind"
     ? t(`It thinks with ${(p.phrase as { en: string }).en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${(p.phrase as { fr: string }).fr} : ce qu'on lui demande part chez ${p.service.name}.`)
-    : t(`It sends its messages ${(p.phrase as { en: string }).en}.`, `Il envoie ses messages ${(p.phrase as { fr: string }).fr}.`);
+    : p.kind === "embeddings"
+      ? t(`It indexes its memory ${(p.phrase as { en: string }).en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${(p.phrase as { fr: string }).fr} : le texte de ses pages part chez ${p.service.name}.`)
+      : t(`It sends its messages ${(p.phrase as { en: string }).en}.`, `Il envoie ses messages ${(p.phrase as { fr: string }).fr}.`);
   return {
     id: `need-${needId}`, name: p.service.name, purpose, ...(p.service.homepage ? { homepage: p.service.homepage } : {}),
     hosts: [...p.service.hosts], phase: ["run" as const], ...(optional ? { required: false } : {}), account: p.service.account,

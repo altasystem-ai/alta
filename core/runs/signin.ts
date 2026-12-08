@@ -89,6 +89,9 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   gh      GitHub CLI 2.106: `gh auth login --web` without a terminal prints "First copy your one-time code: XXXX-XXXX"
  *           and "Open this URL to continue in your web browser:" and the device page of github.com; `--with-token`
  *           reads a token on standard input. It opens a browser with $GH_BROWSER, else $BROWSER.
+ *   openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
+ *           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
+ *           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
  *   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
  */
 export const SIGNIN_TOOLS: readonly SigninTool[] = [
@@ -126,6 +129,16 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], minutes: 15 },
     },
     status: { argv: ["auth", "status", "--hostname", "github.com"], read: "exit-0" },
+  },
+  {
+    id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta",
+    ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
+    status: { argv: ["status", "openai"], read: "exit-0" },
+  },
+  {
+    id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta",
+    ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
+    status: { argv: ["status", "voyage"], read: "exit-0" },
   },
   {
     id: "practice", program: "alta-signin-practice", label: { en: "Alta Practice", fr: "Alta Practice" }, product: "Alta Practice", practice: true,

@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// A fake `alta-memory-key` (the program of the sign-in tools `openai` and `voyage`, core/runs/signin.ts) for the
+// tests: it keeps the key of a cloud embeddings provider where the memory reads it, in the test home's
+// $WORLD_HOME/.gbrain/config.json (`<provider>_api_key`, mode 600), never a real account.
+//   set <openai|voyage>      reads one line on stdin: a key of 20 to 200 characters with no space is stored (exit 0),
+//                            anything else is refused (exit 1); the key is never printed
+//   status <openai|voyage>   exit 0 when a key is set, else 1; prints nothing
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall, readStdin } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("alta-memory-key", argv);
+const [cmd, provider] = argv;
+if (!["set", "status"].includes(cmd) || !["openai", "voyage"].includes(provider) || argv.length !== 2) {
+  process.stderr.write("usage: alta-memory-key set|status openai|voyage\n"); process.exit(2);
+}
+const dir = join(process.env.WORLD_HOME ?? "/nonexistent", ".gbrain");
+const file = join(dir, "config.json");
+const read = () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } };
+const key = `${provider}_api_key`;
+if (cmd === "status") process.exit(typeof read()[key] === "string" && read()[key] ? 0 : 1);
+const lines = (await readStdin()).split("\n").filter(l => l !== "");
+const v = lines[0] ?? "";
+if (lines.length !== 1 || !/^\S{20,200}$/.test(v)) { process.stderr.write("Error: this does not look like a key\n"); process.exit(1); }
+mkdirSync(dir, { recursive: true });
+writeFileSync(file, JSON.stringify({ ...read(), [key]: v }, null, 2) + "\n", { mode: 0o600 });
+chmodSync(file, 0o600);
+process.stdout.write(`The ${provider} key is kept by the memory.\n`);

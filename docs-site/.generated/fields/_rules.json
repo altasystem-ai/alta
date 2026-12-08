@@ -296,7 +296,7 @@
  {
   "id": "check.signin",
   "standard": "quests",
-  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, practice), or `mind` (claude or codex), not both.",
+  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.",
   "anchor": "check-signin"
  },
  {
@@ -1402,6 +1402,12 @@
   "standard": "chart",
   "summary": "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`.",
   "anchor": "chart-need-default"
+ },
+ {
+  "id": "chart.need-default-provider",
+  "standard": "chart",
+  "summary": "A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`.",
+  "anchor": "chart-need-default-provider"
  },
  {
   "id": "chart.value-default",

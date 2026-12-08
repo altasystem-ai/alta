@@ -230,7 +230,8 @@ never a condition written in the chart.
 
 ## 4a. Needs
 
-A chart says what it **needs** ("a mind", "a channel", "a browser") instead of naming Claude, Telegram or Chrome. The player binds each kind
+A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings") instead of naming Claude, Telegram,
+Chrome or Ollama. The player binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: `core/charts/needs.ts` (the table
 and `bind`, pure) and `core/charts/bindings.ts` (what a binding adds to the chart, pure).
@@ -238,33 +239,55 @@ and `bind`, pure) and `core/charts/bindings.ts` (what a binding adds to the char
 ```
 needs: { <id>: Need | true }        id: ^[a-z][a-z0-9-]{0,31}$, the same shape as a value id
 Need {
-  kind?: "mind" | "channel" | "browser"   only for a free id: the kind comes from the id
+  kind?: "mind" | "channel" | "browser" | "embeddings"   only for a free id: the kind comes from the id
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
   features?: string[]               what the provider must offer, closed list per kind
   prefer?: string[]                 the recommendation order when the player must choose
+  default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
   reuse?: "ask"                     ask each time, even when the player has a default ("owner" is the default)
   optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
 
-**The kind comes from the id.** `mind`, `channel` and `browser` are their own kind; `mind-deep` or `channel-alerts`
+**`prefer` recommends (asked, preselected); `default` decides (bound, shown with "change").** A need's `default` is
+one of its candidates (its kind, inside `accept`; never with `model`: `chart.need-default-provider`), bound by rule 4b
+below when the owner has no default of the kind; on a machine that cannot carry it, rule 5 or 6 asks.
+
+**The kind comes from the id.** `mind`, `channel`, `browser` and `embeddings` are their own kind; `mind-deep` or `channel-alerts`
 (`<kind>-<anything>`) take the kind of their prefix. `kind` is written only for a free id (`"notify": { "kind":
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
 
 **Three levels.** Broad: `{}` or `true`, any provider of the kind, and the player's own choice is reused. Constrained:
 `accept`, `features` (`{ "features": ["push"] }`: a channel that can write first). Pinned: `model` (a mind on one
-model, such as `"anthropic/claude-sonnet-4-6"`). Defaults stay out of the chart: never `"reuse": "owner"`, never
-`"optional": false` (`chart.need-default`, a warning).
+model, such as `"anthropic/claude-sonnet-4-6"`). The standard's own defaults stay out of the chart: never
+`"reuse": "owner"`, never `"optional": false` (`chart.need-default`, a warning). A need's `default` is not one of them:
+it is the chart's choice of a provider, bound with no question.
 
 Features (closed, `NEED_FEATURES`): a mind `tools`, `vision`, `long-context`, `json`; a channel `push`, `reply`,
-`files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen). Default
+`files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen); embeddings
+none in this version. Default
 `why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a channel
 for its messages." / « Il a besoin d'un canal pour ses messages. »; a browser "It needs a browser signed in to the
-sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »
+sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »; embeddings "It needs a way to
+index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »
+
+### Embeddings
+
+```json
+"needs": { "embeddings": { "default": "ollama" } }
+```
+
+How the memory indexes its pages for search: on this machine (`ollama`) or through a cloud API (`openai`,
+`voyage`). What leaves the machine through a cloud provider is `files` (the text of the memory's pages). A cloud
+provider's key is a sign-in of its row (`need-openai`, `need-voyage`: `signin.cli`, flow `secret`): the key goes from
+the page to the owner's server, then on standard input to the program of its sign-in tool (§5), which keeps it where
+the memory reads it; its status command says a key is set by its exit code only, and the key is never read back. A
+chart never writes the key. The consent line: "Alta OS will index its memory on this machine · change" / « Alta OS
+indexera sa mémoire sur cette machine · changer ».
 
 ### A browser and its sites
 
@@ -334,6 +357,9 @@ from a chart.
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
 | `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
+| `ollama` | embeddings | yes; about 1 GB of disk for `qwen3-embedding:0.6b` (its `models`) | none | none | none | `embeddings { provider: ollama }` | `model.pull { model: qwen3-embedding:0.6b }`, `service.restart { id: ollama }` |
+| `openai` | embeddings | no | none | OpenAI API (`api.openai.com`), paid, files | `signin.cli` openai, flow `secret` (a key) | `embeddings { provider: openai }` | `signin.again` |
+| `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
 
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
   once per site in that profile. The default on a Mac.
@@ -347,6 +373,9 @@ from a chart.
   owner's own Chrome: it can see and use every site signed in there, and the history." / « Il pilote le Chrome du
   propriétaire : il peut voir et utiliser chaque site connecté, et l'historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
+
+A provider's id is unique across kinds: `openai` is the embeddings API with a key, `codex` the mind through a ChatGPT
+sign-in.
 
 A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
 (`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`world` is the game's own inbox).
@@ -379,6 +408,9 @@ first rule that applies:
    owner's default is asked instead (`choose`).
 4. **The player's choice**: the player's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
    bound, no question.
+   4b. **The chart's default**: the need's `default` is a candidate (so the machine can carry it) and none of the rules
+   before applies: bound, no question; the step shows the binding line and "change". A first install binds it
+   silently; an owner whose default of the kind is another candidate is bound to theirs by rule 4.
 5. **Another candidate already connected**: proposed, preselected, one question.
 6. **Nothing connected**: a choice, recommended first by `prefer` then by the table's order, then the connection.
 
@@ -417,7 +449,7 @@ before the install plan is drawn. The chart on disk never holds it.
   to. When the answer changes, they fail by themselves: the steps go back to "to do", none stays proven by the
   provider before, and the bind and the parts run again for the new one. No step id changes.
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
-  kind (`prompts` for a mind, `messages` for a channel), phase `run`, `required: false` when the need is optional. A
+  kind (`prompts` for a mind, `messages` for a channel, `files` for embeddings), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`world`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
@@ -522,7 +554,7 @@ With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/s
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `practice`) |
 | `flow` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the three link flows: a comma list of hosts, each one a host of the tool's own row |
 
@@ -1650,6 +1682,7 @@ object accepts.
 | `chart.need-unreachable` | no provider has all the need asks for; (warning) no reference machine the chart supports can carry one |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
+| `chart.need-default-provider` | a need's `default` that is not one of its candidates (its kind, inside `accept`), or `default` with `model` |
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
@@ -1727,7 +1760,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `world`, `agent-chrome`, `vm-chromium`, `owner-chrome`), in `core/charts/needs.ts` (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `world`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`), in `core/charts/needs.ts` (section 4a) |
 | checks | `need { id, chart? }`: the proof of the provider bound to a need |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1.md)) |
