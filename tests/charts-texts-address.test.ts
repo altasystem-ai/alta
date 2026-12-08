@@ -3,7 +3,8 @@
 // shows the chart. Every chart of this repository, and every chart of the standard's examples, passes. So do the words
 // the library writes around a chart, which every piece (World, Company, the CLI) reads as they are: the steps
 // chartToQuests generates, the provider, risk, locality and data words, and the copy of states and reasons. And so do
-// the words the server writes on its own: the plan cards of its executors (server/exec/, the runtimes' exec/, the
+// the words the server writes on its own: the plan cards of its executors (server/exec/, the runtimes' exec/, the run
+// engine's own words in server/runs/, the
 // install words of server/exec/alta.mjs). What World alone shows addresses the player, in French with "tu": the
 // journey (content/branches.json, the narrator's voice) and the copy of runs (content/copy/*/runs.json).
 import { execFileSync } from "node:child_process";
@@ -209,7 +210,7 @@ const literals = (file: string): [number, string][] => {
 const KEPT = new Set<string>([]);
 
 describe("the words the server writes on its own address nobody", () => {
-  const files = execFileSync("git", ["ls-files", "server/exec/*.mjs", "runtimes/*/exec/*.mjs"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+  const files = execFileSync("git", ["ls-files", "server/exec/*.mjs", "server/runs/*.mjs", "runtimes/*/exec/*.mjs"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   it("there are executors, the Alta install words among them", () => {
     expect(files.length).toBeGreaterThan(40);
     expect(files).toEqual(expect.arrayContaining(["server/exec/alta.mjs", "server/exec/alert-connect.mjs", "runtimes/openclaw/exec/main-name.mjs"]));
