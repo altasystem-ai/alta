@@ -1109,6 +1109,10 @@ Rules:
 - An `alive` check costs nothing: no model call, no network beyond `127.0.0.1` and the tools' own status commands
   (`chart.alive-cost`; the check table marks each type `cheap`).
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
+- `when` on an `alive` proof that names a need (`{ "need": "mind", "is": ["local"] }`): the proof is read only
+  while the release binds that need to a provider it lists (to any provider, without `is`). Otherwise the guard does not
+  read it, runs none of its repairs, and the machine's document does not show it. Two `alive` proofs left with the same
+  check and the same repairs are read once (the first), so one failure never runs a repair twice in a round.
 - `title` says what an `alive` proof proves, in words ("Telegram answers"). Without it, an interface shows the
   standard sentence of its check type. When written, it is a Text in English and French (`chart.texts`).
 - `part` names the part of this chart the `alive` proof watches (the generated part `main` included): its `repair`
@@ -1298,8 +1302,8 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 `unverifiable` is neither: it counts no failure, opens or closes nothing and runs no repair (the proof's object is
 `unknown`); a check answers it when what it reads cannot be told, as `embeddings` while Ollama does not answer.
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
-stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`) is the proof that fails and
-runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
+stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`, `when` the embeddings need is bound to `ollama`; `ollama-up-mind` the
+same for a local mind) is the proof that fails and runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
 its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.

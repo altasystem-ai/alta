@@ -160,9 +160,16 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     proof: proofs(p.proof),
   }))];
   const alive: AliveProof[] = [];
+  // An alive proof whose `when` names a need is read only while that need is bound to a provider it lists (or to any
+  // provider, without `is`): an `ollama` service proof is not read on a machine that thinks with Claude.
+  const bound = bindingValues(bindings);
+  const needHolds = (w: AliveProof["when"]) => !w || !("need" in w) || (w.is ? w.is.some(x => String(x) === String(bound[`need:${w.need}`])) : bound[`need:${w.need}`] !== undefined);
   for (const a of c.proofs?.alive ?? []) {
+    if (!needHolds(a.when)) continue;
     const k = proofOf(a.check);
-    if (k) alive.push({ ...a, check: k });
+    // Two proofs left with the same check and repairs (ollama-up and ollama-up-mind when Ollama serves both needs) are
+    // read once: the first one, so one failure never runs the same repair twice in a round.
+    if (k && !alive.some(x => JSON.stringify([x.check, x.repair ?? []]) === JSON.stringify([k, a.repair ?? []]))) alive.push({ ...a, check: k });
   }
   const repairs: Repair[] = [...(c.repairs ?? [])];
   const carried = new Set<string>();
@@ -195,6 +202,7 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     ...(repairs.length ? { repairs } : {}),
     ...(models.length ? { models } : {}),
   } as Chart;
+  if (!alive.length) delete (out.proofs as { alive?: unknown }).alive;   // every alive proof left out: none, not the chart's own
   if (!Object.keys(signins).length) delete (out as { signins?: unknown }).signins;
   if (!c.agents) delete (out as { agents?: unknown }).agents;
   return out;
