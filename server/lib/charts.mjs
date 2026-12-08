@@ -56,8 +56,28 @@ export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
  */
 export function sources() {
   const answers = readJson(answersPath()) ?? {};
-  const pick = k => (typeof answers[k] === "string" ? { [k]: answers[k] } : {});
-  return { answers, owner: { ...pick("slug"), ...pick("display_name"), ...pick("language"), ...pick("timezone"), ...N.ownerFromAnswers(answers) } };
+  // The owner profile: the answers file first, then the system chart's own values (its release: slug, display-name,
+  // language, timezone), then the machine's system.toml, where the installer writes the same keys.
+  const sys = systemRelease()?.values ?? {};
+  const toml = machineKeys();
+  const one = (k, sysKey = k) => {
+    const x = [answers[k], sys[sysKey], toml[k]].find(v => typeof v === "string" && v !== "");
+    return x === undefined ? {} : { [k]: x };
+  };
+  return { answers, owner: { ...one("slug"), ...one("display_name", "display-name"), ...one("language"), ...one("timezone"), ...N.ownerFromAnswers(answers) } };
+}
+
+/** The top-level string keys of ~/.config/alta/system.toml (before any [table]); {} when it cannot be read. */
+function machineKeys() {
+  let text = "";
+  try { text = readFileSync(join(HOME, ".config/alta/system.toml"), "utf8"); } catch { return {}; }
+  const out = {};
+  for (const line of text.split("\n")) {
+    if (/^\s*\[/.test(line)) break;
+    const m = /^\s*([a-z_]+)\s*=\s*"([^"\\]*)"\s*$/.exec(line);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
 }
 
 /**

@@ -204,7 +204,9 @@ Rules:
 - A value whose `from` names an answer that is there and passes the value's rules is written into the release at the
   consent (`prefilled()`, `core/charts/values.ts`): its step is answered with no question, shows the answer, and
   offers "change". This is how what the engine detected from the machine (a name, a language, a time zone) is
-  confirmed, never asked again.
+  confirmed, never asked again. A value with a `default` and nothing to read is answered the same way with its default
+  (an optional value's `""` included): its step shows the default and offers "change". Only a value with neither is
+  asked. A chart keeps the questions an owner must answer to the values with no default.
 
 ### References
 
