@@ -8,7 +8,7 @@ pageClass: "alta-errors"
 
 # Errors
 
-Every problem `alta lint` can report on the files of the protocol: charts, catalogs, licences, indexes, flows, steps and checks. Each line of its output ends with the rule id in brackets, `[chart.kind]`, and a link to its section here. The rules of an app's own files are on the errors page of its docs: [Alta World](/world/reference/errors).
+Every problem `alta lint` can report on the files of the protocol: charts, catalogs, licences, indexes, flows, steps and checks. Each line of its output ends with the rule id in brackets, `[chart.kind]`, and a link to its section here. The rules of an app's own files are on the errors page of its docs: [World](/world/reference/errors).
 
 ## How to read a problem
 

@@ -8,7 +8,7 @@ pageClass: "alta-errors"
 
 # Erreurs
 
-Chaque problème que `alta lint` peut signaler sur les fichiers du protocole : charts, catalogues, licences, index, flows, étapes et vérifications. Chaque ligne de sa sortie finit par l'identifiant de la règle entre crochets, `[chart.kind]`, et un lien vers sa section ici. Les règles des fichiers propres à une app sont sur la page des erreurs de sa doc : [Alta World](/world/fr/reference/errors).
+Chaque problème que `alta lint` peut signaler sur les fichiers du protocole : charts, catalogues, licences, index, flows, étapes et vérifications. Chaque ligne de sa sortie finit par l'identifiant de la règle entre crochets, `[chart.kind]`, et un lien vers sa section ici. Les règles des fichiers propres à une app sont sur la page des erreurs de sa doc : [World](/world/fr/reference/errors).
 
 <p class="alta-lang-note">Les descriptions des règles sont en anglais, comme les messages de la CLI.</p>
 

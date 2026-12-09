@@ -30,7 +30,7 @@ type: "index"
 | [`alta schemas`](/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |
 | [`alta telemetry`](/reference/cli/telemetry) | turns the anonymous usage counts on or off, or says whether they are sent; off until you answer, DO_NOT_TRACK=1 wins |
 | `alta mcp` | The author MCP server: [MCP setup](/reference/mcp/setup). |
-| `alta world …` | An app's commands: [`alta world`](/world/reference/cli/), in its own docs. |
+| `alta world …` | An app's commands, [in its own docs](/world/reference/cli/). |
 
 **Exit codes:** `0` ok · `1` problems found · `2` bad usage · `3` not in this version
 
