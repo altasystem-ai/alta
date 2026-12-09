@@ -52,6 +52,7 @@ docs:
           - docs/**
           - docs-site/**
           - docs-world/**
+          - docs-company/**
           - rfcs/**
           - "*.md"
 

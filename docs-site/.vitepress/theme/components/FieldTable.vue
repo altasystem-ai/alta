@@ -5,7 +5,7 @@
 // phone never scrolls sideways. Descriptions are in English in both languages.
 import { computed } from "vue";
 import { useData } from "vitepress";
-import { hrefOn, WORLD_STANDARD_PAGES, type AltaSite } from "../site.ts";
+import { hrefOn, spaceOfBase, WORLD_STANDARD_PAGES } from "../site.ts";
 
 interface Field {
   name: string; anchor: string; depth: number; type: string; ref?: string; nullable?: boolean; perOs?: boolean;
@@ -15,7 +15,7 @@ interface Doc { schema: string; objects: { object: string; anchor: string; descr
 
 const files = import.meta.glob<Doc>("../../../.generated/fields/*.json", { eager: true, import: "default" });
 const props = defineProps<{ schema: string; object: string; only?: string }>();
-const { lang, theme } = useData();
+const { lang, site } = useData();
 const fr = computed(() => lang.value === "fr");
 
 /** The page that holds the table of each object a type can name. */
@@ -41,7 +41,7 @@ const md = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const when = (s: string) => md(fr.value ? s.replace(/^when /, "si ").replace(/ is /, " vaut ").replace(/ or /g, " ou ") : s);
 const refHref = (ref: string) => {
   const page = PAGE[ref] ?? "quests";
-  return hrefOn((theme.value as { altaSite?: AltaSite }).altaSite, WORLD_STANDARD_PAGES.includes(page) ? "world" : "docs", `${fr.value ? "/fr" : ""}/reference/standards/${page}#${ref.toLowerCase()}`);
+  return hrefOn(spaceOfBase(site.value.base), WORLD_STANDARD_PAGES.includes(page) ? "world" : "docs", `${fr.value ? "/fr" : ""}/reference/standards/${page}#${ref.toLowerCase()}`);
 };
 const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 </script>

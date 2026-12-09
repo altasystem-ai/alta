@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, front, writeOrCheck, WORLD_SITE } from "./lib.mjs";
-import { DOCS_URL, WORLD_COMPONENTS, WORLD_URL } from "./sites.mjs";
+import { DOCS_URL, WORLD_COMPONENTS, WORLD_PATH } from "./sites.mjs";
 
 const { MANIFEST } = await import(pathToFileURL(join(ROOT, "packages/ui/src/manifest.ts")).href);
 const TOKENS = readFileSync(join(ROOT, "packages/ui/styles/tokens.css"), "utf8");
@@ -79,7 +79,8 @@ const isWorld = name => WORLD_COMPONENTS.includes(name);
 const compHref = (name, lang, from) => {
   const path = `${prefix(lang)}/ui/components/${name}`;
   const on = isWorld(name) ? "world" : "docs";
-  return on === from ? path : `${on === "world" ? WORLD_URL : DOCS_URL}${path}`;
+  // To the World space: its path on the site; to the global space, from the World space: its address (sites.mjs).
+  return on === from ? path : `${on === "world" ? WORLD_PATH : DOCS_URL}${path}`;
 };
 
 for (const lang of ["en", "fr"]) {

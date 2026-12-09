@@ -91,10 +91,10 @@ alta dev my-pack
 | Lui demander de lancer `alta lint` jusqu'à ce que ça passe | Faire confiance à un pack jamais vérifié |
 | Le laisser lire les exemples avec `docs` | Des champs inventés de mémoire |
 
-Les outils d'auteur ne touchent jamais au monde d'un joueur. Un agent qui travaille dans un monde ne peut que proposer des actions ; le joueur accepte dans le jeu. Voir [La carte de plan et l'accord du joueur](https://world.altasystem.ai/docs/fr/concepts/consent).
+Les outils d'auteur ne touchent jamais au monde d'un joueur. Un agent qui travaille dans un monde ne peut que proposer des actions ; le joueur accepte dans le jeu. Voir [La carte de plan et l'accord du joueur](/world/fr/concepts/consent).
 
 <NextSteps :items="[
-  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: 'https://world.altasystem.ai/docs/fr/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: '/world/fr/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'Les outils pour auteurs, et la suite.', link: '/fr/reference/mcp/', kind: 'reference' },
-  { title: 'Faire une étape qui le fait', text: 'Des champs, un exécuteur et une preuve.', link: 'https://world.altasystem.ai/docs/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Des champs, un exécuteur et une preuve.', link: '/world/fr/guides/quests/do-it-step', kind: 'guide' },
 ]" />

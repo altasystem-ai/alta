@@ -39,4 +39,4 @@ Clients that read a configuration file take the same command. Put the full path 
 
 Twelve tools: to learn (`genres`, `docs`, `schema`, `executors`, `checks`), to write (`scaffold`, `list`, `read`, `write`) and to check (`step`, `check`, `pack`). Each is on [Tools of the author MCP](/reference/mcp/tools), with its arguments and an example. The server never runs a command and never opens the network.
 
-The guide [Connect the author MCP](https://world.altasystem.ai/docs/guides/tools/connect-mcp) walks through a first session.
+The guide [Connect the author MCP](/world/guides/tools/connect-mcp) walks through a first session.

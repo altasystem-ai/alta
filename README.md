@@ -52,7 +52,8 @@ The `alta` command creates, checks (`alta lint`), previews (`alta dev`), package
 is on npm, install it from this repository: `npm install --global ./tools/cli` (see
 [Install the CLI](docs-site/start/install.md)). The developer docs live in [`docs-site/`](docs-site/index.md)
 (`npm run docs:dev` to read them locally); the quest and world guides in [`docs-world/`](docs-world/index.md)
-(`npm run docs:world:dev`).
+(`npm run docs:world:dev`). `npm run docs:build` then `npm run docs:preview` serves them as one site, as
+docs.altasystem.ai will.
 
 ## Repository layout
 
@@ -71,6 +72,7 @@ tools/            the alta CLI, the author MCP server, the world forge
 shell/            the desktop app (Electron)
 docs-site/        the developer docs (VitePress)
 docs-world/       the docs for quest and world authors (VitePress, reusing docs-site/)
+docs-company/     the docs of the team workspace (VitePress, reusing docs-site/)
 examples/         valid examples of every format; examples/_wanted: forms the formats cannot say yet
 tests/            vitest, Playwright (tests/e2e) and the fake programs the tests run against (tests/fakes)
 rfcs/             proposals to change a format

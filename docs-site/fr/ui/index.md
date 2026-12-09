@@ -42,5 +42,5 @@ Les deux sont privés pour l'instant : ils sont dans le dépôt, sous `packages/
 - [Démarrage](/fr/ui/quickstart) : une carte de plan sur une page en cinq minutes.
 - [Thèmes](/fr/ui/theming) : jetons, parties et états, classes, Tailwind.
 - [Secrets](/fr/ui/secrets) : les garanties du champ secret, et leurs limites.
-- [Le panneau de quête](https://world.altasystem.ai/docs/fr/ui/rail) : `<alta-quest-rail>`, comme le jeu s'en sert.
+- [Le panneau de quête](/world/fr/ui/rail) : `<alta-quest-rail>`, comme le jeu s'en sert.
 - [Tous les composants](/fr/ui/components/) et [tous les jetons](/fr/ui/tokens).

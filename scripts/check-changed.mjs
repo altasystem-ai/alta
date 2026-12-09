@@ -13,8 +13,8 @@
 // (scripts/ci/changed-lanes.mjs), so what CI would run is what this narrows:
 //   code      tsc --noEmit, then `vitest related` on the changed sources plus the changed test files
 //   content   npm run check:content when a game file changed
-//   docs      npm run docs:build when the docs lane is on (a page of either docs site, a standard, a generated
-//             reference, README.md), then tests/docs-no-game.test.ts (no game word in the Alta OS docs)
+//   docs      npm run docs:build when the docs lane is on (a page of any space of the docs, a standard, a generated
+//             reference, README.md), then tests/docs-no-game.test.ts (no game word in the global and Company spaces)
 //   workflows node scripts/ci/check-workflows.mjs and tests/ci-workflows.test.ts
 //   e2e       npm run build, then the e2e specs that name a changed file (its base name or its folder), on their own
 //             ports (WORLD_E2E_PORTS, random unless set), so a second checkout can run its tests at the same time

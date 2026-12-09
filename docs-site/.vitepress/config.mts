@@ -1,13 +1,14 @@
-// Alta OS developer docs: VitePress with the Alta theme (theme/), English at /, French at /fr/.
-// Navigation in nav.ts (one entry per top-level section). Hosting: docs.altasystem.ai (see wrangler.toml; not deployed from here).
-// The quest and world pages are a second site, docs-world/, which reuses this theme and shared.ts.
+// The global space of the documentation (Agent Charts and Alta OS): VitePress with the Alta theme (theme/), English at
+// /, French at /fr/. Navigation in nav.ts (one entry per top-level section). The product spaces (docs-world/,
+// docs-company/) reuse this theme and shared.ts; the spaces and their addresses are listed in ../scripts/sites.mjs.
+// Hosting: docs.altasystem.ai, the spaces assembled into one site (see wrangler.toml; not deployed from here).
 import { defineConfig } from "vitepress";
 import { nav, sidebar } from "./nav.ts";
-import { REPO, frThemeWords, head, markdown, searchFr, transformPageData, vue } from "./shared.ts";
+import { REPO, crossSpaceLink, frThemeWords, head, markdown, searchFr, siteTitle, spaceLinks, transformPageData, vue } from "./shared.ts";
 // @ts-ignore: a plain ESM script of the site
 import { writeLlms } from "../scripts/llms.mjs";
 // @ts-ignore: a plain ESM script of the site
-import { DOCS_URL, WORLD_URL } from "../scripts/sites.mjs";
+import { DOCS_URL } from "../scripts/sites.mjs";
 
 export default defineConfig({
   title: "Alta OS",
@@ -18,19 +19,19 @@ export default defineConfig({
   appearance: true,
   srcExclude: ["scripts/**", "README.md", "GLOSSARY.md"],
   sitemap: { hostname: DOCS_URL },
+  // A link to another space is checked against that space's pages (shared.ts).
+  ignoreDeadLinks: [crossSpaceLink],
   // Every page as Markdown next to its HTML, and /llms.txt, /llms-full.txt for agents.
   buildEnd(site) { writeLlms(site.outDir, site.pages, "docs"); },
   transformPageData,
   head: head("/", "Alta OS docs"),
   vue,
-  markdown: markdown(),
+  markdown: markdown(spaceLinks("docs")),
   themeConfig: {
     logo: { src: "/logo.svg", alt: "" },
-    siteTitle: "Alta OS",
+    siteTitle: siteTitle("docs"),
     socialLinks: [{ icon: "github", link: REPO }],
     outline: { level: [2, 3] },
-    // The components that link to the other site (the errors page, a standard's fields) read where each one is.
-    altaSite: { self: "docs", docs: DOCS_URL, world: WORLD_URL },
     // Search: titles first (a rule id such as step.kind, a field, an executor is a heading), the generated core API last.
     search: {
       provider: "local",

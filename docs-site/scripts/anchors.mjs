@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Published anchors that must never disappear (DOCS-V2 §6.3), for each docs site. The Alta OS docs: the rules of the
-// errors page (alta lint prints them), the executors, the check types, the fields of the standards it holds, and the
-// fields a page of it shows from a game format (<FieldTable>). The World docs: the fields of the game's formats
-// (WORLD_SCHEMAS). Each site's anchors.lock.json holds them; the test fails when one of them is gone.
-// `node docs-site/scripts/anchors.mjs` adds the new ones to both locks (it never removes one: removing an anchor is a
+// Published anchors that must never disappear (DOCS-V2 §6.3), for each space of the documentation (sites.mjs). The
+// global space: the rules of the errors page (alta lint prints them), the executors, the check types, the fields of
+// the standards it holds, and the fields a page of it shows from a game format (<FieldTable>). The World space: the
+// fields of the game's formats (WORLD_SCHEMAS). A space that publishes none yet has an empty lock. Each space's
+// anchors.lock.json holds them; the test fails when one of them is gone.
+// `node docs-site/scripts/anchors.mjs` adds the new ones to every lock (it never removes one: removing an anchor is a
 // decision, made by editing a lock by hand).
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, walk, WORLD_SITE } from "./lib.mjs";
-import { WORLD_SCHEMAS } from "./sites.mjs";
+import { ROOT, SITE, walk } from "./lib.mjs";
+import { SPACES, WORLD_SCHEMAS } from "./sites.mjs";
 
-const SITES = { docs: SITE, world: WORLD_SITE };
+const SITES = Object.fromEntries(SPACES.map(s => [s.id, join(ROOT, s.dir)]));
 export const lockOf = (site = "docs") => join(SITES[site], "anchors.lock.json");
 export const LOCK = lockOf("docs");
 const ids = file => [...readFileSync(join(SITE, file), "utf8").matchAll(/\{#([\w-]+)\}/g)].map(m => m[1]);
@@ -32,7 +33,7 @@ export function currentAnchors(site = "docs") {
   for (const f of readdirSync(fields).filter(f => f.endsWith(".json") && !f.startsWith("_"))) {
     const doc = JSON.parse(readFileSync(join(fields, f), "utf8"));
     const world = WORLD_SCHEMAS.includes(doc.schema);
-    const objects = site === "world" ? (world ? doc.objects : []) : world ? doc.objects.filter(o => shown.includes(`${doc.schema}#${o.object}`)) : doc.objects;
+    const objects = site === "world" ? (world ? doc.objects : []) : site !== "docs" ? [] : world ? doc.objects.filter(o => shown.includes(`${doc.schema}#${o.object}`)) : doc.objects;
     if (objects.length) out[`fields/${doc.schema}`] = objects.flatMap(o => [o.anchor, ...o.fields.map(x => x.anchor)]).filter(Boolean);
   }
   for (const k of Object.keys(out)) out[k] = [...new Set(out[k])].sort();

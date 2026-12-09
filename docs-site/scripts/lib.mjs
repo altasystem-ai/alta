@@ -4,10 +4,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOCS_URL, repointMoved, specHref } from "./sites.mjs";
+import { DOCS_URL, linkTarget, repointMoved, spaceOfPath, specHref } from "./sites.mjs";
 
 /** Writes generated files (relative to `site`, docs-site/ by default), or with `check` compares them and exits 1 on a
- *  difference. A page of the Alta OS docs that links to a page now in the World docs links to its World address. */
+ *  difference. A page of the global space that links to a page now in the World space links to its path there. */
 export function writeOrCheck(given, check, name, site = SITE) {
   const files = site === SITE ? Object.fromEntries(Object.entries(given).map(([f, s]) => [f, f.endsWith(".md") ? repointMoved(s) : s])) : given;
   const stale = Object.entries(files).filter(([f, s]) => !existsSync(join(site, f)) || readFileSync(join(site, f), "utf8") !== s).map(([f]) => f);
@@ -22,8 +22,18 @@ export function writeOrCheck(given, check, name, site = SITE) {
 
 export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ROOT = join(SITE, "..");
-/** The Alta World docs (quests, worlds, the game's formats): a second site that reuses this one's theme and scripts. */
+/** The World space (quests, worlds, the game's formats): a site that reuses this one's theme and scripts. */
 export const WORLD_SITE = join(ROOT, "docs-world");
+
+/** The source page of a path of the documentation (`/world/guides/`, `/fr/charts/quickstart`, `/company/`): its space
+ *  and its file relative to the space's folder, or undefined when no page is there. */
+export function sourceOf(path) {
+  const space = spaceOfPath(path);
+  const p = decodeURI(path.split(/[?#]/)[0]).slice(space.base.length).replace(/\.(html|md)$/, "");
+  for (const rel of p === "" || p.endsWith("/") ? [`${p}index.md`] : [`${p}.md`, `${p}/index.md`])
+    if (existsSync(join(ROOT, space.dir, rel))) return { space: space.id, file: rel };
+  return undefined;
+}
 export const REPO = "https://github.com/altasystem-ai/alta";
 export const LOCALES = [
   { prefix: "", lang: "en" },
@@ -147,14 +157,15 @@ export function linkPaths(md, { prefix = "", root = ROOT, site = "docs" } = {}) 
   }).join("");
 }
 
-/** Relative links between pages of one repo folder: `x.md` -> `x` (or its address on the other site, see specHref),
+/** Relative links between pages of one repo folder: `x.md` -> `x` (or its path or address in another space, see specHref),
  *  `README.md` -> the specifications' index (on the Alta OS docs). */
 export function relinkMd(md, { site = "docs" } = {}) {
   const page = (f, h) => {
     if (f === "README") return site === "world" ? `${DOCS_URL}/reference/advanced/specs/${h}` : `./${h}`;
     if (!SPEC(f)) return `${REPO}/blob/main/docs/standards/${f}.md${h}`;
     const href = specHref(f, site, h);
-    return href.startsWith("/") ? href.replace(/^.*\//, "") : href;
+    // A page of this folder in the same space: relative; a page of another space: its path or address as it is.
+    return href.startsWith("/") && linkTarget(site, href)?.space === site ? href.replace(/^.*\//, "") : href;
   };
   return segments(md).map(s => ("prose" in s)
     ? s.prose.replace(/\]\((?!https?:|\/|#)([\w.-]+)\.md(#[\w-]*)?\)/g, (_, f, h = "") => `](${page(f, h)})`)

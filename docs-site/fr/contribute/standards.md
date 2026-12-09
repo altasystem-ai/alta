@@ -69,6 +69,6 @@ Le processus complet : [rfcs/README.md](https://github.com/altasystem-ai/alta/bl
 
 <NextSteps :items="[
   { title: 'Quel fichier pour quoi', text: 'Chaque standard, avec sa chaîne de schéma.', link: '/fr/reference/standards/', kind: 'reference' },
-  { title: 'Standards et versions', text: 'Ce que promet une version d’un standard.', link: 'https://world.altasystem.ai/docs/fr/concepts/standards-and-versions', kind: 'concept' },
+  { title: 'Standards et versions', text: 'Ce que promet une version d’un standard.', link: '/world/fr/concepts/standards-and-versions', kind: 'concept' },
   { title: 'Comment les décisions se prennent', text: 'Consensus tacite, et qui tranche.', link: '/fr/contribute/governance', kind: 'concept' },
 ]" />

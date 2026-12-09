@@ -76,7 +76,7 @@ alta dev <dir> [--port <n>] [--prepare-only] [--keep]
 alta dev my-pack
 ```
 
-<p class="alta-api-caption is-note">Démarre le serveur du jeu et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](https://world.altasystem.ai/docs/fr/quickstart) le montre.</p>
+<p class="alta-api-caption is-note">Démarre le serveur du jeu et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/world/fr/quickstart) le montre.</p>
 
 <p class="alta-api-caption">Stage the game only (for a test)</p>
 
@@ -97,5 +97,5 @@ staged in <temporary folder>
 
 ## Voir aussi
 
-- [Démarrage rapide](https://world.altasystem.ai/docs/fr/quickstart)
+- [Démarrage rapide](/world/fr/quickstart)
 - [alta lint](/fr/reference/cli/lint)

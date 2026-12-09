@@ -28,7 +28,7 @@ Quand une étape fait quelque chose (`inputs`, `run`, `check`, `human`), trois l
 (tiré du guide)
 ```
 
-Le guide [Faire une étape qui le fait](https://world.altasystem.ai/docs/fr/guides/quests/do-it-step) casse son exemple exprès pour le montrer.
+Le guide [Faire une étape qui le fait](/world/fr/guides/quests/do-it-step) casse son exemple exprès pour le montrer.
 
 ## Fichiers {#standard-file}
 
@@ -94,7 +94,7 @@ A problem the rule table does not know yet: the validator's message is printed a
 
 ## Quêtes {#standard-quests}
 
-Standard : [Quêtes](https://world.altasystem.ai/docs/fr/reference/standards/quests)
+Standard : [Quêtes](/world/fr/reference/standards/quests)
 
 ### `game.schema` {#game-schema}
 
@@ -596,7 +596,7 @@ The step gives its executor an argument it does not take, or a value outside its
 
 ## Missions {#standard-mission}
 
-Standard : [Missions](https://world.altasystem.ai/docs/fr/reference/standards/mission)
+Standard : [Missions](/world/fr/reference/standards/mission)
 
 ### `mission.agent` {#mission-agent}
 
@@ -646,7 +646,7 @@ A note is given for a system that is not supported.
 
 ## Onboarding {#standard-onboarding}
 
-Standard : [Onboarding](https://world.altasystem.ai/docs/fr/reference/standards/onboarding)
+Standard : [Onboarding](/world/fr/reference/standards/onboarding)
 
 ### `onboarding.schema` {#onboarding-schema}
 
@@ -782,7 +782,7 @@ The place an input is saved to is malformed.
 
 ## Cinématiques {#standard-cinematics}
 
-Standard : [Cinématiques](https://world.altasystem.ai/docs/fr/reference/standards/cinematics)
+Standard : [Cinématiques](/world/fr/reference/standards/cinematics)
 
 ### `cinematics.schema` {#cinematics-schema}
 
@@ -924,7 +924,7 @@ A shot is malformed.
 
 ## Univers {#standard-universe}
 
-Standard : [Univers](https://world.altasystem.ai/docs/fr/reference/standards/universe)
+Standard : [Univers](/world/fr/reference/standards/universe)
 
 ### `universe.schema` {#universe-schema}
 

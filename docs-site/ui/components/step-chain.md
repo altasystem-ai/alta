@@ -63,7 +63,7 @@ Children with `slot="…"` replace or add to these places.
 
 ## Draws inside itself
 
-[`<alta-narrator-line>`](https://world.altasystem.ai/docs/ui/components/narrator-line) · [`<alta-plan-card>`](/ui/components/plan-card) · [`<alta-agreement>`](/ui/components/agreement) · [`<alta-run-progress>`](/ui/components/run-progress) · [`<alta-proof-badge>`](/ui/components/proof-badge) · [`<alta-signin>`](/ui/components/signin) · [`<alta-choice-group>`](/ui/components/choice-group) · [`<alta-values-form>`](/ui/components/values-form) · [`<alta-secret-field>`](/ui/components/secret-field)
+[`<alta-narrator-line>`](/world/ui/components/narrator-line) · [`<alta-plan-card>`](/ui/components/plan-card) · [`<alta-agreement>`](/ui/components/agreement) · [`<alta-run-progress>`](/ui/components/run-progress) · [`<alta-proof-badge>`](/ui/components/proof-badge) · [`<alta-signin>`](/ui/components/signin) · [`<alta-choice-group>`](/ui/components/choice-group) · [`<alta-values-form>`](/ui/components/values-form) · [`<alta-secret-field>`](/ui/components/secret-field)
 
 ## Style it
 

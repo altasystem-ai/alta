@@ -88,5 +88,5 @@ Les parcours par lien s'ouvrent dans le navigateur du propriétaire et marchent 
 
 <NextSteps :items="[
   { title: 'Parties', text: 'Les changements qui attendent les connexions.', link: '/fr/charts/concepts/parts', kind: 'concept' },
-  { title: 'Ajouter une connexion à une quête', text: 'Les mêmes parcours, dans un pack de quêtes.', link: 'https://world.altasystem.ai/docs/fr/guides/quests/sign-in-step', kind: 'guide' },
+  { title: 'Ajouter une connexion à une quête', text: 'Les mêmes parcours, dans un pack de quêtes.', link: '/world/fr/guides/quests/sign-in-step', kind: 'guide' },
 ]" />

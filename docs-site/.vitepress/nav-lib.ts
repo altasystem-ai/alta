@@ -1,7 +1,8 @@
-// How a navigation is declared and rendered, shared by the two docs sites (docs-site/.vitepress/nav.ts and
-// docs-world/.vitepress/nav.ts). A site is a list of SECTIONS: each one is a tab of the top bar and a sidebar for its
+// How a navigation is declared and rendered, shared by the spaces of the docs (docs-site/.vitepress/nav.ts,
+// docs-world/.vitepress/nav.ts, docs-company/.vitepress/nav.ts). A site is a list of SECTIONS: each one is a tab of the top bar and a sidebar for its
 // pages. Paths are written without the language prefix; the French site puts /fr/ in front of each, except the pages
-// a site generates in English only. An absolute address (https://…) is a link to the other site and is left as is.
+// a site generates in English only. An absolute address (https://…) is left as is: it leads to another space or
+// another host (docs-site/scripts/sites.mjs says how a link between spaces is written).
 import type { DefaultTheme } from "vitepress";
 
 export type Lang = "en" | "fr";

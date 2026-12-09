@@ -42,5 +42,5 @@ Both are private for now: they live in the repository under `packages/ui-core` a
 - [Quickstart](/ui/quickstart): a plan card on a page in five minutes.
 - [Theming](/ui/theming): tokens, parts and states, classes, Tailwind.
 - [Secrets](/ui/secrets): the guarantees of the secret field, and their limits.
-- [The quest panel](https://world.altasystem.ai/docs/ui/rail): `<alta-quest-rail>`, as the game uses it.
+- [The quest panel](/world/ui/rail): `<alta-quest-rail>`, as the game uses it.
 - [Every component](/ui/components/) and [every token](/ui/tokens).

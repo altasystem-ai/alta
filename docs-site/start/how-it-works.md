@@ -47,12 +47,12 @@ Your coding agent can do the same loop through the author MCP: it scaffolds, wri
 
 ## What it means for you
 
-- Start with the [Quickstart](https://world.altasystem.ai/docs/quickstart): one quest in your game in five minutes.
-- Read [A quest is done when the machine proves it](https://world.altasystem.ai/docs/concepts/quests-and-proof) before your first real quest.
+- Start with the [Quickstart](/world/quickstart): one quest in your game in five minutes.
+- Read [A quest is done when the machine proves it](/world/concepts/quests-and-proof) before your first real quest.
 - Keep `alta lint` green: what it accepts, the game plays.
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'One quest in your game in five minutes.', link: 'https://world.altasystem.ai/docs/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'One quest in your game in five minutes.', link: '/world/quickstart', kind: 'tutorial' },
   { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
   { title: 'Use with your agent', text: 'Give your coding agent the docs and the tools.', link: '/start/agents', kind: 'guide' },
 ]" />

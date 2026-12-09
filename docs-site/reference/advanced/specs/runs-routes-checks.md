@@ -19,7 +19,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 
 | Field | Values | Meaning |
 |---|---|---|
-| `args` | `{ name: ParamSpec }` | what a step may give in `run.args`: a closed list of values, or `{ kind, values?, max?, min?, pattern?, required? }` (the kinds of [inputs](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3)) |
+| `args` | `{ name: ParamSpec }` | what a step may give in `run.args`: a closed list of values, or `{ kind, values?, max?, min?, pattern?, required? }` (the kinds of [inputs](/world/reference/specs/alta-game-0.3)) |
 | `card` | `plan` (default), `none` | `none`: one click, no plan card, **only for an executor that writes nothing** (`writes: false`, tested); the game says what it opened |
 | `undo` | `auto`, `command`, `none` | undone by the game, by a command the card shows, or not at all |
 | `secret` | `{ via: ("tool" or "page" or "terminal")[], last4? }` | how a secret reaches the program, in the card's order of preference; `page` exactly when an argument has `kind: "secret"` |
@@ -161,7 +161,7 @@ sound (409) before it reads the body.
    provider to a local program, and its `--model` cannot name a local one). Otherwise its card is blocked and says
    why. What it heard is returned once (`once: { heard, greeting }`, 120 characters at most), with `pass` (something
    was heard). The page marks `seen { key: "heard:<step>" }` when `pass` is true, and the step's own `seen` key when
-   it is not a scene (`heard:<uid>.<step>` in the built-in quests, [`docs/standards/alta-game-0.3.md`](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3)).
+   it is not a scene (`heard:<uid>.<step>` in the built-in quests, [`docs/standards/alta-game-0.3.md`](/world/reference/specs/alta-game-0.3)).
 5. `voice.make` runs `local-voice preset <name>`, `design <words>` or `clone <recording>` with `--lang` (the
    `local-voice` workflow); the voice before is copied to `~/.local/share/archive/<date>/voice/` first, and the undo
    archives the new voice and puts that copy back. Nothing is deleted. Proof: `file ~/.local/share/alta/voice/voice.json`.
@@ -585,7 +585,7 @@ need once the release is `Ready`.
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
 
-`/api/game` (`?install=<chart>,…`: the install quests of those charts of the catalog, served before their release, [alta-onboarding-0.3](https://world.altasystem.ai/docs/reference/specs/alta-onboarding-0.3) "A chart's install") gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
+`/api/game` (`?install=<chart>,…`: the install quests of those charts of the catalog, served before their release, [alta-onboarding-0.3](/world/reference/specs/alta-onboarding-0.3) "A chart's install") gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
 [{ id, ok }]` and `tasks { source, tasks[{ id, title, done }], problem? }`, from [`server/sources.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sources.mjs); the results of
 the `probe` and `task` checks of the generated quests are added to `checks`),
 `installed` (`{}` until S1), and the quests of `content/quests/*.json` merged into the game.
@@ -602,12 +602,12 @@ code 2 (`uiDirProblem`, [`server/lib/paths.mjs`](https://github.com/altasystem-a
 ## Checks
 
 [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs), `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model,
-and from [alta.game/0.3](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3) `permission` and `channel`; to come: `task` Q2, `item` S1, `bin`, `account`,
+and from [alta.game/0.3](/world/reference/specs/alta-game-0.3) `permission` and `channel`; to come: `task` Q2, `item` S1, `bin`, `account`,
 `backup`, `host`). An absent file gives `unverifiable` "not in this version". `host` is answered by the
 core when it knows the host.
 
 [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs), `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model; to come:
-`task` Q2, `item` S1, `bin`, and the checks of [alta.game/0.3](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3): `permission`, `channel`,
+`task` Q2, `item` S1, `bin`, and the checks of [alta.game/0.3](/world/reference/specs/alta-game-0.3): `permission`, `channel`,
 `account`, `backup`, `host`, `part`). An absent file gives `unverifiable` "not in this version". `host` is answered by
 the core when it knows the host.
 

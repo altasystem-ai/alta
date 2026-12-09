@@ -1,5 +1,5 @@
-// The navigation of the Alta World docs, declared once for both languages, with the helpers of the Alta OS docs
-// (docs-site/.vitepress/nav-lib.ts). Every public page is listed here: tests/docs-world.test.ts reads the built site,
+// The navigation of the Alta World space, declared once for both languages, with the helpers of the global space
+// (docs-site/.vitepress/nav-lib.ts). Every public page is listed here: tests/docs-spaces.test.ts reads the built site,
 // and a page that is not in a sidebar is not reachable. A page belongs to the section of its address (the sidebar is
 // chosen by the longest prefix). Paths are written without the language prefix and without the site's base (/docs).
 import { readdirSync } from "node:fs";

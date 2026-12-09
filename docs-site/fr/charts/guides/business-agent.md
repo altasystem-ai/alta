@@ -12,7 +12,7 @@ Tu suis un chart payant complet, le monteur vidéo : le joueur dépose des rushe
 
 <Prereqs time="25 minutes">
 
-- [Empaqueter un pack de quêtes](https://world.altasystem.ai/docs/fr/guides/quest-pack) : la fiche, `support` et `branch` marchent pareil.
+- [Empaqueter un pack de quêtes](/world/fr/guides/quest-pack) : la fiche, `support` et `branch` marchent pareil.
 - Le dépôt cloné (voir [Installer la CLI](/fr/start/install)) : l'exemple est dans `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -148,7 +148,7 @@ Limites connues, dites simplement : un agent ajouté par un chart ne peut pas en
 - [Erreurs](/fr/reference/errors#standard-chart) : chaque règle de `alta lint` pour un chart.
 
 <NextSteps :items="[
-  { title: 'Envoyer un agent en mission', text: 'Comment marche l’étape du teaser.', link: 'https://world.altasystem.ai/docs/fr/guides/missions/send-agent', kind: 'guide' },
+  { title: 'Envoyer un agent en mission', text: 'Comment marche l’étape du teaser.', link: '/world/fr/guides/missions/send-agent', kind: 'guide' },
   { title: 'Publier un chart', text: 'Partage un chart depuis ton propre dépôt.', link: '/fr/marketplace/publish', kind: 'guide' },
   { title: 'Exécuteurs', text: 'Ce qu’une étape et un chart peuvent lancer.', link: '/fr/reference/standards/executors', kind: 'reference' },
 ]" />
