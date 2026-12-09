@@ -51,7 +51,7 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
   const STEPS = join(HOME, ".local/state/alta/steps");
   const DIR = join(HOME, ".local/state/alta/charts/alta-os");
   let srv: Running | undefined, off: Running | undefined;
-  const H = (base: string) => ({ "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" });
+  const H = (base: string) => ({ "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" });
   const post = async (s: Running, path: string, body: unknown) => { const r = await fetch(s.base + path, { method: "POST", headers: H(s.base), body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const raw = (f: string) => readFileSync(join(DIR, f), "utf8");
   const rel = () => JSON.parse(raw("release.json"));

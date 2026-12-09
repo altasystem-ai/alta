@@ -19,7 +19,7 @@ async function server(args: string[] = ["--allow-ask"], env: Record<string, stri
   servers.push(s);
   return s;
 }
-const H = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
 async function api(s: Running, method: "GET" | "POST", path: string, body?: unknown) {
   const r = await fetch(s.base + path, { method, headers: H(s), ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
   return { status: r.status, body: await r.json().catch(() => null) as any };

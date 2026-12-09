@@ -12,11 +12,11 @@ One switch: `--hosted` or `ALTA_MODE=hosted`. No other "cloud" branch outside `s
 | | Local | Hosted |
 |---|---|---|
 | Listen | 127.0.0.1 | `ALTA_BIND` (the VM's private address) |
-| Auth | `X-World-Token` (random, once by the URL) | `X-World-Auth` signed by the gateway, no token in the browser |
+| Auth | `X-Alta-Token` (random, once by the URL) | `X-Alta-Auth` signed by the gateway, no token in the browser |
 | Origin | the local origin | `ALTA_PUBLIC_ORIGIN` (https), and `Host` must be its host |
 | `Host` (`describeHost()`) | `{ os, arch, mode: "local", has: [gui, audio, keychain, terminal, …], machine }` | `{ os: "linux", mode: "hosted", has: [], machine }` (overrides: `ALTA_HOST_HAS`, `ALTA_HOST_MACHINE`; `machine`: [resources](resources.md)) |
 
-Signature: `X-World-Auth: v1.<unix seconds>.<hex HMAC-SHA256(ALTA_HOST_SECRET, "<s>\n<METHOD>\n<path+query>")>`,
+Signature: `X-Alta-Auth: v1.<unix seconds>.<hex HMAC-SHA256(ALTA_HOST_SECRET, "<s>\n<METHOD>\n<path+query>")>`,
 valid ±60 s, on every request. `ALTA_HOST_SECRET` is at least 32 characters. `modeProblems()` lists what is
 missing; the server exits 2 if anything is. Helpers: `sign`, `signedOk`, `hostOk`, `originOk`, `describeHost`.
 

@@ -2,7 +2,7 @@
 // only and removed from the address bar. Without a server (vite dev, a static copy) the game falls back to the demo
 // state and keeps its save in this browser.
 
-const KEY = "world.token";
+const KEY = "alta.token";
 const query = new URLSearchParams(location.search);
 const fromUrl = query.get("t");
 if (fromUrl) {
@@ -13,7 +13,7 @@ if (fromUrl) {
 export const token = () => sessionStorage.getItem(KEY) ?? "";
 
 export async function call(path: string, init: RequestInit = {}): Promise<any> {
-  const r = await fetch(path, { ...init, headers: { "X-World-Token": token(), "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  const r = await fetch(path, { ...init, headers: { "X-Alta-Token": token(), "Content-Type": "application/json", ...(init.headers ?? {}) } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(body.error ?? `${path}: ${r.status}`), { status: r.status, body });
   return body;

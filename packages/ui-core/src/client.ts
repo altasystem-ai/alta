@@ -1,5 +1,5 @@
 // AltaClient: the client of the owner's server, over the routes that exist (docs/ui/DESIGN.md §8). The token goes in
-// the `X-World-Token` header as client/app/api.ts does; `fetch` is a constructor argument (the test seam), never a
+// the `X-Alta-Token` header as client/app/api.ts does; `fetch` is a constructor argument (the test seam), never a
 // global. The library adds no route: anything it shows is something the server already answers.
 //
 // Secrets: `agree()` and `sendInput()` take secret *fields* (handles), never strings. The value is taken from the
@@ -156,7 +156,7 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   const headers = () => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
     const tk = o.token?.();
-    if (tk) h["X-World-Token"] = tk;
+    if (tk) h["X-Alta-Token"] = tk;
     return h;
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {

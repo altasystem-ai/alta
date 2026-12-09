@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 // quest's intro plays the first time its detail opens; the replay menu plays every scene again. Scenes play four
 // times faster here (?cinespeed=4). Screenshots at several moments land in test-results/cinematics-*.png.
 
-const H = (base = "http://127.0.0.1:8799") => ({ "X-World-Token": "e2e-token", Origin: new URL(base).origin, "Content-Type": "application/json" });
+const H = (base = "http://127.0.0.1:8799") => ({ "X-Alta-Token": "e2e-token", Origin: new URL(base).origin, "Content-Type": "application/json" });
 const W = (page: Page, fn: string) => page.evaluate(`(() => { const w = window.__world; return ${fn}; })()`) as Promise<any>;
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/cinematics-${name}.png` });
 const cut = (page: Page) => page.locator("#cut");

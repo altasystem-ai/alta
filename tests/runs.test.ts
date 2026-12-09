@@ -237,7 +237,7 @@ describe("a plan on a busy machine", () => {
   beforeAll(async () => { s = await startServer(["--allow-setup"], { FAKE_OPENCLAW_DELAY_MS: "3000" }); });
   afterAll(() => s?.stop());
   it("a step's plan answers without waiting for a round of checks", async () => {
-    const H = { "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" };
+    const H = { "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" };
     const t0 = Date.now();
     const r = await fetch(`${s.base}/api/runs/plan`, { method: "POST", headers: H, body: JSON.stringify({ quest: "core.wake", step: "signin-need-claude", values: {} }) });
     expect(r.status).toBe(200);
@@ -254,7 +254,7 @@ describe("route table", () => {
 
 describe("the runs routes", () => {
   let s: Running;
-  const H = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+  const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
   const post = async (path: string, body: unknown) => { const r = await fetch(`${s.base}${path}`, { method: "POST", headers: H(s), body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   beforeAll(async () => { s = await startServer(["--allow-ask", "--allow-setup"]); });
   afterAll(() => s?.stop());
@@ -290,7 +290,7 @@ describe("the runs routes", () => {
 
 describe("the server, local mode", () => {
   let s: Running;
-  const H = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+  const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
   beforeAll(async () => { s = await startServer(["--allow-ask"]); });
   afterAll(() => s?.stop());
   it("/api/game says what the server may do and where it runs", async () => {
@@ -345,7 +345,7 @@ describe("the server, hosted mode", () => {
   const secret = "s".repeat(40), origin = "https://w-test.worlds.example";
   beforeAll(async () => { s = await startServer(["--hosted"], { ALTA_PUBLIC_ORIGIN: origin, ALTA_HOST_SECRET: secret, ALTA_BIND: "127.0.0.1", ALTA_TIER: "free", ALTA_AXIS: "play" }); });
   afterAll(() => s?.stop());
-  const signed = (method: string, path: string, at = Math.floor(Date.now() / 1000)) => ({ Host: "w-test.worlds.example", "X-World-Auth": sign(secret, String(at), method, path) });
+  const signed = (method: string, path: string, at = Math.floor(Date.now() / 1000)) => ({ Host: "w-test.worlds.example", "X-Alta-Auth": sign(secret, String(at), method, path) });
   // fetch() does not let a test set Host: requests go through node:http.
   const req = (method: string, path: string, headers: Record<string, string>, body?: string) => new Promise<{ status: number; body: any }>(async resolve => {
     const http = await import("node:http");

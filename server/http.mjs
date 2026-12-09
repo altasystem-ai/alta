@@ -28,7 +28,7 @@ export function send(res, code, body = "", type = "application/json") {
 }
 
 function tokenOk(req) {
-  const got = Buffer.from(String(req.headers["x-world-token"] ?? ""));
+  const got = Buffer.from(String(req.headers["x-alta-token"] ?? ""));
   const want = Buffer.from(TOKEN);
   return got.length === want.length && timingSafeEqual(got, want);
 }

@@ -23,7 +23,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     writeFileSync(answers(), JSON.stringify({ language: "French" }));
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     base = srv.base;
-    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => srv?.stop());
 

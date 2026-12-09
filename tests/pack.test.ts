@@ -307,7 +307,7 @@ describe("the store of forged worlds", () => {
 describe("server: /api/forge and /api/universes", () => {
   const KEY = "sk-ant-test-SENTINEL-server-987654321";
   let off: Running, on: Running;
-  const h = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+  const h = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
   const get = (s: Running, p: string) => fetch(s.base + p, { headers: h(s) });
   const post = (s: Running, p: string, b: unknown) => fetch(s.base + p, { method: "POST", headers: h(s), body: JSON.stringify(b) });
   beforeAll(async () => {

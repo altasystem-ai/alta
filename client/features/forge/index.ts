@@ -59,7 +59,7 @@ export const feature: Feature = {
         try {
           // Plain fetch (same headers as app.api.call): a refused world comes back with the check's problems.
           const r = await fetch("/api/forge", {
-            method: "POST", headers: { "X-World-Token": sessionStorage.getItem("world.token") ?? "", "Content-Type": "application/json" },
+            method: "POST", headers: { "X-Alta-Token": sessionStorage.getItem("alta.token") ?? "", "Content-Type": "application/json" },
             body: JSON.stringify({ description: F.description, axes: [...F.axes], consent: true }),
           });
           const p = await r.json().catch(() => ({}));

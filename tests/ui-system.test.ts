@@ -174,7 +174,7 @@ describe("the sources", () => {
   const server = (routes: Record<string, { status: number; json: unknown }>) => {
     const seen: { path: string; token?: string }[] = [];
     const transport = async (path: string, init: { headers: Record<string, string> }) => {
-      seen.push({ path, token: init.headers["X-World-Token"] });
+      seen.push({ path, token: init.headers["X-Alta-Token"] });
       return routes[path] ?? { status: 404, json: { error: "not found" } };
     };
     return { seen, transport };

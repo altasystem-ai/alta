@@ -26,7 +26,7 @@ finds it through one file, so that a person who opened the app never types a por
 |---|---|
 | `schema` | exactly `alta.server/0.1` |
 | `url` | `http://127.0.0.1:<port>` and nothing else (no other host, no path): a reader refuses any other form |
-| `token` | the server's token, as the page's `?t=` and the `X-World-Token` header expect it |
+| `token` | the server's token, as the page's `?t=` and the `X-Alta-Token` header expect it |
 | `pid` | the server's process; a reader checks it is alive (`kill -0`), and treats a dead one as no server |
 
 - Mode `0600`, its folder `0700`, written to a temporary file then renamed (never read half written).

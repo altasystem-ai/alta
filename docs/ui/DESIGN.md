@@ -30,8 +30,8 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
   `executors.ts`, `core/platform/resources.ts`, `core/quests/standard.ts`.
 - Server routes (`server/routes/index.mjs`, `runs.mjs`): `GET /api/runs`, `POST /api/runs/plan|run|direct|input|
   cancel|undo`, `GET /api/runs/waiting`, `POST /api/runs/waiting/show`, `GET /api/runs/:id`, `GET /api/game`,
-  `GET|POST /api/save`, `GET /api/world`. Token in the header `X-World-Token` (`client/app/api.ts`, kept in
-  `sessionStorage["world.token"]`), exact Host and Origin (`server/http.mjs`). Run states: `running | ok | failed |
+  `GET|POST /api/save`, `GET /api/world`. Token in the header `X-Alta-Token` (`client/app/api.ts`, kept in
+  `sessionStorage["alta.token"]`), exact Host and Origin (`server/http.mjs`). Run states: `running | ok | failed |
   cancelled`. Secrets travel only in the body of `/api/runs/run` (`secrets`) and `/api/runs/input` (`code`).
 - CSP of the server: `script-src 'self'; style-src 'self' 'unsafe-inline'`. No remote script, no `eval`: the library
   ships plain ES modules and CSS files, no CSS-in-JS runtime, no constructed code.
@@ -468,7 +468,7 @@ interface AltaClient {
 }
 ```
 
-- The header is `X-World-Token`, `Content-Type: application/json`, as `client/app/api.ts` does. In a hosted world
+- The header is `X-Alta-Token`, `Content-Type: application/json`, as `client/app/api.ts` does. In a hosted world
   the gateway signs the session and no token is needed: `token` is optional.
 - Errors are one class, `AltaError { status, code, problems? }`, where `code` is the server's `error` word. The
   machines map known codes to states (`409` busy → `blocked`, `404 not in this version` → `unavailable`,

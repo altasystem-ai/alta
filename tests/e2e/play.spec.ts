@@ -13,7 +13,7 @@ const open = async (page: Page) => {
 // Each test starts from an empty save (the guide spec plays before and leaves its own progress), and `nointro`
 // skips the guide: the HUD is tested here, the guide in guide.spec.ts.
 test.beforeEach(async ({ request }) => {
-  const r = await request.post("/api/save", { headers: { "X-World-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" }, data: {} });
+  const r = await request.post("/api/save", { headers: { "X-Alta-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" }, data: {} });
   expect(r.status()).toBe(200);
 });
 const W = (page: Page, fn: string) => page.evaluate(`(() => { const w = window.__world; return ${fn}; })()`) as Promise<any>;
@@ -104,7 +104,7 @@ test("sending to an agent is off until the owner says go", async ({ page }) => {
 });
 
 test("the API refuses a call without the token, from another origin, and any write or ask", async ({ request }) => {
-  const ok = { "X-World-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" };
+  const ok = { "X-Alta-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" };
   expect((await request.get("/api/world")).status()).toBe(403);
   expect((await request.get("/api/game", { headers: ok })).status()).toBe(200);
   expect((await request.post("/api/save", { headers: { ...ok, Origin: "http://evil.example" }, data: {} })).status()).toBe(403);

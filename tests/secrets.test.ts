@@ -193,7 +193,7 @@ describe("every executor that waits on ctx.secret, through the engine", () => {
 
 describe("the agreement over HTTP", () => {
   let s: Running;
-  const H = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+  const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
   const post = async (path: string, body: unknown, headers = H(s)) => { const r = await fetch(`${s.base}${path}`, { method: "POST", headers, body: JSON.stringify(body) }); return { status: r.status, text: await r.text() }; };
   beforeAll(async () => { s = await startServer(["--allow-setup"]); });
   afterAll(() => s?.stop());
@@ -201,7 +201,7 @@ describe("the agreement over HTTP", () => {
   it("never in GET /api/runs/:id, the runs journal, the server's output, the save or any file of the home", async () => {
     const p = JSON.parse((await post("/api/runs/plan", { executor: "channel.connect", args: { channel: "telegram" } })).text);
     // Without the token or with another Origin: refused before the body is read.
-    expect((await post("/api/runs/run", { planId: p.planId, agree: true, secrets: { token: TOKEN } }, { ...H(s), "X-World-Token": "nope" })).status).toBe(403);
+    expect((await post("/api/runs/run", { planId: p.planId, agree: true, secrets: { token: TOKEN } }, { ...H(s), "X-Alta-Token": "nope" })).status).toBe(403);
     expect((await post("/api/runs/run", { planId: p.planId, agree: true, secrets: { token: TOKEN } }, { ...H(s), Origin: "http://evil.example" })).status).toBe(403);
     const r = await post("/api/runs/run", { planId: p.planId, agree: true, secrets: { token: TOKEN } });
     expect(r.status).toBe(200);

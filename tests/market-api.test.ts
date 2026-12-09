@@ -9,7 +9,7 @@ import { startServer, ROOT, type Running } from "./helpers/server";
 const FIXTURE = join(ROOT, "examples", "charts-repo");
 let srv: Running;
 let home = "";
-const H = { "X-World-Token": "test-token" };
+const H = { "X-Alta-Token": "test-token" };
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "alta-market-test-"));

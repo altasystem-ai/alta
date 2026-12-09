@@ -62,7 +62,7 @@ function release() {
 /** A served video under /api/ needs the token: it is read once and played from memory. */
 async function media(src: string): Promise<string> {
   if (!src.startsWith("/api/")) return src;
-  const r = await fetch(src, { headers: { "X-World-Token": sessionStorage.getItem("world.token") ?? "" } });
+  const r = await fetch(src, { headers: { "X-Alta-Token": sessionStorage.getItem("alta.token") ?? "" } });
   if (!r.ok) throw new Error(`${src}: ${r.status}`);
   return URL.createObjectURL(await r.blob());
 }

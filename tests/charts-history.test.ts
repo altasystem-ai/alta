@@ -89,7 +89,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = home; process.env.ALTA_CHARTS = charts; delete process.env.ALTA_HOME;
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     base = srv.base;
-    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => {
     srv?.stop();

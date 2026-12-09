@@ -23,7 +23,7 @@ The full rules of both modes are in [hosted-mode](hosted-mode.md).
 
 The host's gateway signs every request it forwards:
 
-`X-World-Auth: v1.<unix seconds>.<hex HMAC-SHA256(ALTA_HOST_SECRET, "<seconds>\n<METHOD>\n<path with query>")>`
+`X-Alta-Auth: v1.<unix seconds>.<hex HMAC-SHA256(ALTA_HOST_SECRET, "<seconds>\n<METHOD>\n<path with query>")>`
 
 valid ±60 s. `sign()` in `server/lib/mode.mjs` is the reference implementation; `signedOk()` is the check. No token
 reaches the browser in hosted mode.

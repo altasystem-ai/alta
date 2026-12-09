@@ -114,7 +114,7 @@ describe("market window: texts", () => {
 
 describe("market window: the server calls it makes", () => {
   let srv: Running, off: Running;
-  const H = { "X-World-Token": "test-token", "Content-Type": "application/json" };
+  const H = { "X-Alta-Token": "test-token", "Content-Type": "application/json" };
   const seed = () => {
     const home = mkdtempSync(join(tmpdir(), "alta-market-window-"));
     mkdirSync(join(home, ".config/alta"), { recursive: true });

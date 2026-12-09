@@ -47,10 +47,10 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     expect(token.length).toBeGreaterThan(20);
     // the link with its token is never printed when the app listens
     expect(s.out()).not.toContain(token);
-    const ok = await fetch(`http://127.0.0.1:${s.port}/api/game`, { headers: { "X-World-Token": token } });
+    const ok = await fetch(`http://127.0.0.1:${s.port}/api/game`, { headers: { "X-Alta-Token": token } });
     expect(ok.status).toBe(200);
     // fetch cannot set Host: a plain request does
-    const bad = await new Promise<number>(r => request({ host: "127.0.0.1", port: s.port, path: "/api/game", headers: { "X-World-Token": token, Host: "127.0.0.1:8790" } },
+    const bad = await new Promise<number>(r => request({ host: "127.0.0.1", port: s.port, path: "/api/game", headers: { "X-Alta-Token": token, Host: "127.0.0.1:8790" } },
       res => { res.resume(); r(res.statusCode!); }).end());
     expect(bad).toBe(403);
   });

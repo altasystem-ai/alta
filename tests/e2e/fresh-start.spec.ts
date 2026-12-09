@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 
-const H = { "X-World-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" };
+const H = { "X-Alta-Token": "e2e-token", Origin: SERVERS.demo.base, "Content-Type": "application/json" };
 const HOME = process.env.ALTA_E2E_DEMO_HOME!;
 const W = (page: Page, fn: string) => page.evaluate(`(() => { const w = window.__world; return ${fn}; })()`) as Promise<any>;
 /** The check `fresh` as the server answers it, read again (`?fresh=1` runs the checks again at most every 2 s). */

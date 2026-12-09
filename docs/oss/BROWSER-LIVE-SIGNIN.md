@@ -38,7 +38,7 @@ owner's browser ── wss://w-<id>.<players' domain>/api/browser/live ──> g
 ```
 
 - **The game server** (`server/`, on the VM) owns the session: route `GET /api/browser/live?step=<quest uid>.<step id>`
-  upgraded to a WebSocket. Auth is the hosted mode's: `X-World-Auth` signed by the gateway, exact `Host` and
+  upgraded to a WebSocket. Auth is the hosted mode's: `X-Alta-Auth` signed by the gateway, exact `Host` and
   `Origin` (`docs/standards/hosted-mode.md`). It needs the capability `setup` (it is a sign-in), and the step must be
   a site step of an installed or installing chart whose browser need is bound to `vm-chromium`: the site comes from
   the chart, never from the request.

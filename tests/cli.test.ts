@@ -291,7 +291,7 @@ describe("alta world dev", () => {
     const srv = await launchServer(["--demo"], { env, script: join(stage.dir, "server", "server.mjs"), cwd: stage.dir, timeoutMs: 10000 });
     const port = srv.port;
     try {
-      const g = await (await fetch(`http://127.0.0.1:${port}/api/game`, { headers: { "x-world-token": "test-token" } })).json();
+      const g = await (await fetch(`http://127.0.0.1:${port}/api/game`, { headers: { "x-alta-token": "test-token" } })).json();
       const uids = g.game.branches.flatMap((b: any) => b.quests.map((q: any) => q.uid));
       expect(uids).toEqual(expect.arrayContaining(["core.night-owls.welcome", "core.night-owls.round"]));
       expect((await fetch(`http://127.0.0.1:${port}/index.html`)).status).toBe(200);

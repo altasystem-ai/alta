@@ -91,7 +91,7 @@ export function server(url: string | undefined): Server | string {
   try { base = new URL(url ?? `http://127.0.0.1:${process.env.ALTA_PORT ?? 8790}`); } catch { return `--server: ${url} is not an address`; }
   if (base.protocol !== "http:" && base.protocol !== "https:") return "--server: an http or https address";
   const origin = base.origin;
-  const H = { "X-World-Token": token, Origin: origin, "Content-Type": "application/json" };
+  const H = { "X-Alta-Token": token, Origin: origin, "Content-Type": "application/json" };
   const call = async (method: string, p: string, b?: unknown) => {
     const r = await fetch(origin + p, { method, headers: H, ...(b === undefined ? {} : { body: JSON.stringify(b) }) });
     let body: Json = {};
