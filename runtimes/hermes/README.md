@@ -192,7 +192,7 @@ Driven through the dispatcher (`server/runtimes/index.mjs` `call("hermes", …)`
 | `repair runtime.recover`, gateway running (2026-12-08) | plan `blocked`; apply `{ ok: false, error: "refused: Hermes' gateway is alive…" }` in 1 ms, nothing run, same pid |
 | … after `hermes gateway stop` (state `stopped`, pid gone; alive fails) | plan not blocked; apply `hermes gateway restart` (no `--yes`), `{ ok: true }` in 6.8 s; alive passes, the gateway supervised by launchd again |
 
-Then `WORLD_HOME=$HOME node tools/cli/bin/alta.mjs runtime test hermes --live`: **conformant, 0 failed, 34 checked**
+Then `ALTA_USER_HOME=$HOME node tools/cli/bin/alta.mjs runtime test hermes --live`: **conformant, 0 failed, 34 checked**
 (hello and clock rendered, checked, located, clock's automation on and off, removed to the archive, checked gone;
 drill skipped: blocked, multi-agent). The same command with the sandbox and the fakes on the Mac: 0 failed, 36 checked.
 

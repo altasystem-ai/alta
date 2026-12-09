@@ -96,9 +96,9 @@ interface Host {
   tier?: "free" | "paid";
   /** The marketing axis this world was opened from (a closed list, checked by core/axes once it exists). */
   axis?: string;
-  /** Hosted: the experiment arm drawn by the control plane (WORLD_ARM), "control" by default. */
+  /** Hosted: the experiment arm drawn by the control plane (ALTA_ARM), "control" by default. */
   arm?: string;
-  /** Hosted: the store item of a store landing (WORLD_ITEM): the world opens on that item. */
+  /** Hosted: the store item of a store landing (ALTA_ITEM): the world opens on that item. */
   item?: string;
   /** What the server measured of the machine (core/platform/resources.ts): cores, memory, free disk, GPU. Absent: unknown. */
   machine?: Measured;

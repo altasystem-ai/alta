@@ -20,11 +20,11 @@ keeps the size of a value, never the value; `FAKE_OPENCLAW_SECRETS_ECHO` prints 
 `disable`, `run`; `FAKE_OPENCLAW_CRON`), `nodes.mjs` (`status`; `FAKE_OPENCLAW_PERMISSIONS`, `FAKE_OPENCLAW_NODES`),
 `pairing.mjs` (`list`, `approve`; `FAKE_OPENCLAW_PAIRING`), `agents.mjs` (`list`, `set-identity`;
 `FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
-with several agents; `FAKE_OPENCLAW_MEMORY`). A fake that changes state keeps it in `$WORLD_HOME/.fake-openclaw-*.json`,
+with several agents; `FAKE_OPENCLAW_MEMORY`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
 in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds `claude`, `brew`, `git`, `python3.13` and a link to the fake
 `openclaw`, all through `fake-bin.mjs`.
 
-The sign-in fakes (state in `$WORLD_HOME/.fake-<program>-login`, never a real account):
+The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a real account):
 
 - `claude auth login`: with `$BROWSER` set (the page flow of `signin.cli`) it plays Claude Code 2.1: "Opening browser
   to sign in…", an OSC 8 link to `https://claude.ai/oauth/authorize?…`, then "Paste code here if prompted > ".
@@ -48,18 +48,18 @@ The sign-in fakes (state in `$WORLD_HOME/.fake-<program>-login`, never a real ac
   flows wait.
 - `alta-memory-key` (the `openai` and `voyage` tools, the keys of the cloud embeddings providers): `set <provider>`
   reads one line on stdin (a key of 20 to 200 characters with no space is stored, anything else is refused) into
-  `$WORLD_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
+  `$ALTA_USER_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
 
 The fresh start's fakes (`engine/scripts/install/alta-fresh-start`, engine/STEPS.md §7): `launchctl` (`list`,
-`bootout`, `bootstrap`, `kickstart`; the loaded labels in `$WORLD_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),
-`psql`, `pg_dump` and `pg_isready` ([`tests/fakes/lib/postgres.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/lib/postgres.mjs): the cluster is `$WORLD_HOME/.fake-postgres.json`
+`bootout`, `bootstrap`, `kickstart`; the loaded labels in `$ALTA_USER_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),
+`psql`, `pg_dump` and `pg_isready` ([`tests/fakes/lib/postgres.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/lib/postgres.mjs): the cluster is `$ALTA_USER_HOME/.fake-postgres.json`
 `{ up, databases: { <name>: { size } } }`, only the statements the code sends are understood; `FAKE_PG_DUMP_FAIL`,
 `FAKE_PSQL_FAIL`), `openclaw gateway stop` (unloads `ai.openclaw.gateway`), `osascript -e 'tell application id "<id>"
 to quit'` (unloads the app's label). [`tests/fakes/bin/alta-fresh-start`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/alta-fresh-start) runs the real engine script with every
-program named to these fakes, `ALTA_FRESH_SANDBOX=1` and `HOME=$WORLD_HOME`.
+program named to these fakes, `ALTA_FRESH_SANDBOX=1` and `HOME=$ALTA_USER_HOME`.
 
-Every call is appended to `FAKE_LOG` (default `$WORLD_HOME/calls.jsonl`) as `{ bin, argv, stdinBytes }`: never
+Every call is appended to `FAKE_LOG` (default `$ALTA_USER_HOME/calls.jsonl`) as `{ bin, argv, stdinBytes }`: never
 the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<COMMAND>_DELAY_MS`,
 `FAKE_<BIN>_FAIL` (BIN in capitals, `-` and `.` as `_`).
 
@@ -67,7 +67,7 @@ the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<C
 
 [`tests/helpers/server.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/helpers/server.ts) (vitest): `sandboxEnv(home)`, `startServer(args, env)` on a free port, `calls(home)`.
 
-`playwright.config.ts`: two servers, each with its own temporary home and `WORLD_SANDBOX=1`, one worker:
+`playwright.config.ts`: two servers, each with its own temporary home and `ALTA_SANDBOX=1`, one worker:
 
 | Project | Port | Flags | Specs |
 |---|---|---|---|
@@ -75,7 +75,7 @@ the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<C
 | write | 8798 | `--demo --allow-ask --allow-install --allow-setup --allow-forge`, fake programs | `*.write.spec.ts` |
 
 The write server serves the content of the app it is built with, with the fixtures of [`tests/fixtures/`](https://github.com/altasystem-ai/alta/tree/main/tests/fixtures) and
-[`examples/signin/practice.fragment.json`](https://github.com/altasystem-ai/alta/blob/main/examples/signin/practice.fragment.json) added (`WORLD_BRANCHES`).
+[`examples/signin/practice.fragment.json`](https://github.com/altasystem-ai/alta/blob/main/examples/signin/practice.fragment.json) added (`ALTA_BRANCHES`).
 
 [`tests/e2e/fixtures.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/e2e/fixtures.ts): `SERVERS`, `headers(s)`, `api(request, s, method, path, data?)`, `readCalls()` (the write
 server's journal), `stepState(page, id)`, and the helpers of the app's own pages, which the app documents with its

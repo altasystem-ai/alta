@@ -192,4 +192,4 @@ Un adaptateur est livré comme un chart de sorte `runtime`, `runtime-<id>`, d'or
 | [`alta lint <dir>`](/fr/reference/cli/lint) | affiche aussi « runs on: … » pour chaque chart |
 | [`alta runtime new <id>`](/fr/reference/cli/runtime) | un squelette d'adaptateur |
 | [`alta runtime test <id>`](/fr/reference/cli/runtime) | les charts de conformité contre un adaptateur |
-| [`alta runtime test <id> --live`](/fr/reference/cli/runtime) | puis pilote les verbes sur le runtime lui-même, dans le dossier que nomme `WORLD_HOME` : lance-le dans une machine de test, ou avec le bac à sable actif |
+| [`alta runtime test <id> --live`](/fr/reference/cli/runtime) | puis pilote les verbes sur le runtime lui-même, dans le dossier que nomme `ALTA_USER_HOME` : lance-le dans une machine de test, ou avec le bac à sable actif |

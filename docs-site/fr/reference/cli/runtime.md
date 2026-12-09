@@ -33,7 +33,7 @@ alta runtime list [--json] | new <id> | test <id> [--live] [--json]
 
 | Nom | | Description |
 |---|---|---|
-| `list|new|test` | **requis** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in runtimes/`<id>`/ of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with WORLD_SANDBOX=1, a temporary WORLD_HOME and the fakes, its code too. |
+| `list|new|test` | **requis** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in runtimes/`<id>`/ of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with ALTA_SANDBOX=1, a temporary ALTA_USER_HOME and the fakes, its code too. |
 | `id` | *facultatif* | new, test: the adapter's id, 2 to 32 lower-case letters, digits and dashes. |
 
 </div>
@@ -45,7 +45,7 @@ alta runtime list [--json] | new <id> | test <id> [--live] [--json]
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
 | `--json` | *flag* |  | Print the result (alta.runtimes/1, alta.runtime-test/1) as JSON. |
-| `--live` | *flag* |  | test: also drive the verbs on the runtime itself, through the server's dispatcher, in the home WORLD_HOME names (required): each conformance chart's agents rendered, checked, located, their automations turned on and off, then removed. It writes to that runtime: a test machine, or the sandbox with the fakes. |
+| `--live` | *flag* |  | test: also drive the verbs on the runtime itself, through the server's dispatcher, in the home ALTA_USER_HOME names (required): each conformance chart's agents rendered, checked, located, their automations turned on and off, then removed. It writes to that runtime: a test machine, or the sandbox with the fakes. |
 
 </div>
 
@@ -119,7 +119,7 @@ ok   drill  on openclaw              ok
 ok   drill  case on openclaw         ok
 ok   drill  case without schedule    blocked (Needs schedules; OpenClaw cannot run them.)
 ok   drill  case without multi-agent blocked (Needs agents that talk to each other; OpenClaw cannot connect them.)
-ok   -      adapter                  skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)
+ok   -      adapter                  skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)
 conformant: 0 failed, 19 checked
 ```
 
@@ -157,7 +157,7 @@ ok   drill  capabilities             agent.persistent, agent.files, schedule, ch
 ok   drill  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without schedule    blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without multi-agent blocked (Needs agents; My Runtime cannot keep an agent.)
-ok   -      adapter                  skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)
+ok   -      adapter                  skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)
 conformant: 0 failed, 16 checked
 ```
 

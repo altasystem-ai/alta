@@ -44,7 +44,7 @@ alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [
 |---|---|---|---|
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
 
 </div>
@@ -76,7 +76,7 @@ alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [
 alta rollback morning-brief
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
 
 <p class="alta-api-caption">Go back to revision 1</p>
 
@@ -84,7 +84,7 @@ alta rollback morning-brief
 alta rollback morning-brief 1 --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
 
 </template>
 </ToolTabs>

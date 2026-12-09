@@ -101,9 +101,9 @@ Le `adapter.mjs` du squelette répond à `describe` et `detect` ; tous les autre
 - `runtime.install` et `runtime.update` tournent comme des jobs. Si ton installation prend plus de quelques secondes, réponds à `apply` par `{ ok: true, job }`.
 - `automation.set` nomme l'agent et la clé de l'automatisation : garde ta propre table de ces deux-là vers la tâche du runtime.
 
-Avec le bac à sable actif, `alta runtime test` charge aussi ton code : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Lance-le avec `WORLD_SANDBOX=1`, un `WORLD_HOME` temporaire et les programmes factices du dépôt dans `WORLD_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
+Avec le bac à sable actif, `alta runtime test` charge aussi ton code : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Lance-le avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
 
-Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il écrit dans le runtime du dossier que nomme `WORLD_HOME` : lance-le dans une machine de test (une machine virtuelle), ou avec le bac à sable actif et les programmes factices.
+Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il écrit dans le runtime du dossier que nomme `ALTA_USER_HOME` : lance-le dans une machine de test (une machine virtuelle), ou avec le bac à sable actif et les programmes factices.
 
 </Step>
 

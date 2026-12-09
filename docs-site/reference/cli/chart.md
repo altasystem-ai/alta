@@ -55,7 +55,7 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 | `--local-only` | *flag* |  | plan: only providers that keep everything on the machine. |
 | `--host` | *string* | *Default: local* | plan: the machine, one of local, hosted-free, hosted-paid. |
 | `--json` | *flag* |  | Print the result (alta.inspect/1; plan: alta.template/1) as JSON. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 
 </div>
 
@@ -207,7 +207,7 @@ repairs (policy auto, the default):
 alta chart pin morning-brief --reason "waiting for my review of 1.2"
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
 
 </template>
 <template #sdk>

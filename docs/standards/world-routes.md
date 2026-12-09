@@ -72,4 +72,4 @@ says). A quest step's own `cta` and `lead` come before the card's.
 ## Before this version
 
 The server read a second game file, `~/.openclaw/workspace/prototypes/quests/branches.json`, when it existed. It is
-now read only when asked for with `--branches <file>` or `WORLD_BRANCHES`.
+now read only when asked for with `--branches <file>` or `ALTA_BRANCHES`.

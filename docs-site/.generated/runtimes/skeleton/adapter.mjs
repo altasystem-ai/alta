@@ -11,7 +11,7 @@ const manifest = JSON.parse(readFileSync(new URL("./runtime.json", import.meta.u
 // the manifest has a profile block, selects a named second install.
 const home = (ctx = {}) => {
   const p = ctx.profile && manifest.profile ? manifest.profile.home.split("{profile}").join(ctx.profile) : manifest.home;
-  return p.startsWith("~/") ? join(process.env.WORLD_HOME ?? homedir(), p.slice(2)) : p;
+  return p.startsWith("~/") ? join(process.env.ALTA_USER_HOME ?? homedir(), p.slice(2)) : p;
 };
 const notYet = async () => ({ ok: false, error: "not yet" });
 const writing = () => ({ plan: notYet, apply: notYet, check: notYet });

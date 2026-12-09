@@ -56,7 +56,7 @@ chart file ──▶ validator ──▶ consent ──▶ executor ──▶ pr
   secret store), never in an argument list. They are held as one-time buffers, scrubbed from every log line,
   result and error, zeroed when the run ends, and never written to the save, the run journal, a URL or any file.
 - Proofs (checks) are read-only and never read, log or return a secret.
-- Test sandbox: with `WORLD_SANDBOX=1` the server refuses to start on the real home folder and refuses to run any
+- Test sandbox: with `ALTA_SANDBOX=1` the server refuses to start on the real home folder and refuses to run any
   program that is not one of the fakes of `tests/fakes/`.
 
 ## Catalogues (designed, not built yet)
