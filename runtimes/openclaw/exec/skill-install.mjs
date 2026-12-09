@@ -1,7 +1,7 @@
 // Executor skill.install: installs one ClawHub skill into OpenClaw. Command seen in `openclaw skills install --help` of
 // OpenClaw 2026.12.2:
 //
-//   probe   openclaw skills list --json        is it there already?
+//   probe   openclaw skills list --agent main --json        is it there already?
 //   run     openclaw skills install <ref>      ref: @owner/slug only (never git:, skills-sh:, a URL or a folder)
 //
 // No flag that skips OpenClaw's own install policy is passed: a policy warning stops the install, and the card says
@@ -15,7 +15,7 @@ export const REF = /^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/;
 const slug = ref => ref.split("/")[1];
 
 async function installed(name, signal) {
-  const r = await ocJson(["skills", "list", "--json"], { signal, timeout: 20000 });
+  const r = await ocJson(["skills", "list", "--agent", "main", "--json"], { signal, timeout: 20000 });
   const arr = Array.isArray(r.json) ? r.json : r.json?.skills;
   return r.ok && Array.isArray(arr) ? arr.some(s => (s?.name ?? s?.id) === name) : null;
 }

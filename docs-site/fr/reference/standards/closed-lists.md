@@ -15,7 +15,7 @@ Les [exécuteurs](/fr/reference/standards/executors) et les [types de vérificat
 
 ## Sortes d'étape {#step-kinds}
 
-`kind` d'une étape.
+`kind` d'une étape. Une app peut ajouter ses propres sortes d'étape à ses propres fichiers ; elles sont listées dans son espace.
 
 | Sorte | Sens |
 |---|---|
@@ -25,7 +25,6 @@ Les [exécuteurs](/fr/reference/standards/executors) et les [types de vérificat
 | `manual` | Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help. |
 | `command` | A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`. |
 | `link` | Opens an https page (`open`), for reading or for an action on another site. |
-| `mission` | Sends an agent away with written instructions (`mission`); done when it comes back with an answer. |
 
 ## Sortes de champ {#input-kinds}
 
@@ -57,7 +56,3 @@ Obligatoire sur une étape `manual` depuis la version 0.3 du format des étapes.
 ## Sortes d'entité {#entity-kinds}
 
 `core` · `agent` · `module` · `proposed` · `automation` · `automation-orphan` · `device` · `account` · `interface` · `market` · `peer`
-
-## Agents d'une mission {#mission-agents}
-
-`daemon` · `architect` · `operator` · `reviewer` · `guardian`

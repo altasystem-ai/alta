@@ -353,7 +353,7 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 | `channel.connect { channel: whatsapp }`, way `tool` | same | a Terminal window runs `channels login --channel whatsapp` (a QR code for the phone) | `channels remove --channel whatsapp --delete` | `channel { id: "whatsapp" }` |
 | `transcription.connect { provider: local }` (the server adds `program`, `model`, `locale`) | `config get <path> --json` of `tools.media.models`, `tools.media.audio.enabled`, `talk.provider`, `talk.speechLocale`; whisper-cli and the model are there | `config set tools.media.models <the list + one cli entry: whisper-cli -m <model> … {{AttachmentPath}}> --strict-json` when no audio model is named; `tools.media.audio.enabled true` when unset; on macOS `talk.providers.system {}` and `talk.provider system` when unset, `talk.speechLocale <locale>` when unset. An audio model or a Talk voice already set is kept | auto: each value before set back, or `config unset <path>` | `transcription { local: true }` |
 | `channel.pair-approve { channel, code }` | `pairing list <channel> --json` (a count only) | `pairing approve <channel> <code>` | none | `channel { id, state: "paired" }` |
-| `skill.install { ref }` | `skills list --json` | `skills install <ref>` (ClawHub `@owner/slug` only) | none | `skill { name }` |
+| `skill.install { ref }` | `skills list --agent main --json` | `skills install <ref>` (ClawHub `@owner/slug` only) | none | `skill { name }` |
 | `automation.enable`, `automation.disable { key }` | `cron list --all --json` (the one job whose id or declaration key is `key`, else whose name contains it) | `cron enable <id>` / `cron disable <id>` | auto: the other one, when the run changed the state | `automation { key, enabled }` |
 | `automation.run { key }` | same | `cron run <id> --wait --wait-timeout 10m` | none | the step's check |
 | `openclaw.read { what }` (card `none`) | | `update status --json`, or `memory search --agent main --json --max-results 3 <fixed query>` | | `seen` |
@@ -594,7 +594,7 @@ the core when it knows the host.
 
 | Check | Passes when (read only) | Reads |
 |---|---|---|
-| `account { service: "google", scope? }` | `connected` is true, and with a scope `services.<scope>` is true | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write } }`; the address is never returned |
+| `account { service: "google", scope?, live? }` | `connected` is true, and with a scope `services.<scope>` is true. `live: true` adds `--live`: Google checks the token and each allowed service answers one read-only call (Gmail labels, the calendar list), else it is false; Google out of reach (`offline`) is unverifiable | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write } }`; the address is never returned |
 | `backup { maxAgeHours?, restoreTested? }` | a target's last snapshot is at most that old (default 26 h); a target's last restore test passed | `alta-backup status --all --max-age-hours <h>`: one row, or `{ connector: "--all", details: { results: [row] } }`; a row is `{ ok, connector, details: { last_snapshot_age_h, last_restore_test: [ended, ok], last_verify: [ended, ok], warn? } }`; no ready target: exit 3 without a row |
 | `part { id, inputs? }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply); with `inputs` (`model`, `channel`, `embeddings`: a chart's `"need:<id>"` bound to its provider, or a word), the marker's `inputs` hold each one in the engine's words (`providerWord`, the words the run passes to `alta-step`: `world` is `none`). Fails with "applied with channel none, now telegram", or when the marker keeps no such input | that file only; no program runs |
 | `fresh {}` | only a marker in `~/.local/state/alta/fresh-start.json` (`status: "done"`): the fresh start's, after it set an install aside (its backup holds `manifest.json`), or the clean-start note (`clean: true`, no backup) the first part of the install writes before anything else on a machine with no previous install (the base; `machine` in a hosted world; `alta-fresh-start mark`). It stays passed once a new install recreates `~/.openclaw`. Without a marker: `fail` when an install is active (an `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, anything but `bin` in `~/.openclaw`, `~/.config/alta/system.toml` unless it sets only `target` (the machine's name the server writes), a part marker in `~/.local/state/alta/steps`), so the fresh start is the step to do first; `unverifiable` on a clean machine not noted yet (engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker and `system.toml` is opened; the detail names what is active, never a path of the backup |
@@ -633,6 +633,29 @@ app id that is not dotted is refused (an exception, at start). A check whose typ
 when the SDK knows which entry carries it (`APP_CHECK_ENTRIES`), the message and the hint name that entry. A chart's
 proof never uses an app's type (`chart.proof-check`): a proof reads the machine. World's own types (`entity`,
 `world`, `mission`, `seen`, `item`) are listed with World's standards.
+
+### Step kinds of an app {#app-step-kinds}
+
+The protocol's step kinds are `manual`, `choice`, `check`, `action`, `command` and `link` (`STEP_KINDS`,
+`core/steps/step.ts`). An app adds its own the same way as its check types: in code, at its composition points, with
+`registerStepKind` (RFC 0009 (`rfcs/0009-app-step-kinds.md`)); nothing from a file adds one, and a chart's install plan
+never builds one.
+
+| Field of `AppStepKind` | Type | Meaning |
+|---|---|---|
+| `kind` | string | the step kind, `/^[a-z][a-z0-9-]{1,31}$/`, not one of the protocol's |
+| `app` | string | the app id, dotted like an extension's (`acme.notes`) |
+| `entry` | string | what a script imports to register it (`@acme/notes`), named when the kind is met unregistered |
+| `field` | string, optional | the field of a step that belongs to this kind: refused on a step of another kind (`<field> only on a <kind> step`); not a field of the protocol's steps, nor another kind's |
+| `problems(at, step)` | function, optional | the rules of a step of this kind (its field), run by `checkStep` |
+| `proof` | check, optional | what proves a step of this kind that has no `check` of its own (a check of the same app); a `provenBy` may name such a step (`stepProof`) |
+
+A second registration of the same kind by the same app replaces it; a protocol kind, a kind another app holds, or an
+app id that is not dotted is refused (an exception, at start). `checkStep` checks only the format of a kind it does not
+know (a renderer may draw a kind of its own); `alta lint` refuses a kind that neither the protocol nor a registered app
+knows (`step.kind`), and when the SDK knows which entry carries it (`APP_STEP_KIND_ENTRIES`), the message and the hint
+name that entry. The SDK describes an app's kind with `registerStepKind(def, info)`, in its own space of the docs.
+World's own kind (`mission`) is listed with World's standards.
 
 ### Sign-in and model checks
 

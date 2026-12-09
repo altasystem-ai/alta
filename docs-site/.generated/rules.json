@@ -42,7 +42,7 @@
  {
   "id": "step.kind",
   "space": "protocol",
-  "summary": "The step's `kind` is missing or misspelled."
+  "summary": "The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here."
  },
  {
   "id": "step.per-os",
@@ -68,16 +68,6 @@
   "id": "step.run-os",
   "space": "protocol",
   "summary": "The executor does not run on one of the systems of the step."
- },
- {
-  "id": "step.mission-brief",
-  "space": "protocol",
-  "summary": "A mission step needs written instructions."
- },
- {
-  "id": "step.mission-kind",
-  "space": "protocol",
-  "summary": "`mission` only belongs on a step of kind `mission`."
  },
  {
   "id": "check.type",
@@ -1568,6 +1558,16 @@
   "id": "check.seen",
   "space": "world",
   "summary": "A `seen` check must name a scene key."
+ },
+ {
+  "id": "step.mission-brief",
+  "space": "world",
+  "summary": "A mission step needs written instructions."
+ },
+ {
+  "id": "step.mission-kind",
+  "space": "world",
+  "summary": "`mission` only belongs on a step of kind `mission`."
  },
  {
   "id": "mission.agent",

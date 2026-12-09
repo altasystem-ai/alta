@@ -9,6 +9,8 @@ description: "Missions: a quest step that sends one of the player's agents away 
 
 A mission sends one of the player's agents away with written instructions, and the step is done when the agent comes back with an answer. A mission is a step of a quest (`kind: "mission"`), so it lives in a quest pack and follows the [quest standard](/reference/standards/quests).
 
+`mission` is a step kind of the game, not of the protocol: the game registers it in its own code, with its field, its rules and its proof (the check `mission`), and `alta lint` knows it because `alta` ships the World commands; a script imports `@altasystem/sdk/world`. A chart's install plan never builds one. The list of the [game's step kinds](/reference/standards/checks#step-kinds) has it.
+
 | | |
 |---|---|
 | **Standard** | a step of `alta.quests/0.3` |
@@ -34,7 +36,7 @@ The `mission` field of a step. It is required on a `mission` step and refused on
 
 <FieldTable schema="alta.quests" object="step" only="mission" />
 
-The agents are the five of the [closed list](https://docs.altasystem.ai/reference/standards/closed-lists#mission-agents). The instructions are sent to the agent as they are written (after the player edits them, when `editable` is true), and its answer comes back in the game. The other fields of the step (`id`, `kind`, `title`…) are those of a [step](/reference/standards/quests#step).
+The agents are the five of the [list of the game's step kinds](/reference/standards/checks#mission-agents). The instructions are sent to the agent as they are written (after the player edits them, when `editable` is true), and its answer comes back in the game. The other fields of the step (`id`, `kind`, `title`…) are those of a [step](/reference/standards/quests#step).
 
 ## Rules and errors
 

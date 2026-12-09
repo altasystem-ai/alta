@@ -100,7 +100,8 @@ and checks a step with it. Tests: `tests/app-checks.test.ts`.
 
 ## Open questions
 
-- The step kind `mission` and its agents (`MISSION_AGENTS`) still sit in the protocol's step kinds.
+- The step kind `mission` and its agents (`MISSION_AGENTS`) still sit in the protocol's step kinds. Closed by
+  [RFC 0009](0009-app-step-kinds.md): an app registers its step kinds the same way, and World registers `mission`.
 
 ## Changes during comment
 

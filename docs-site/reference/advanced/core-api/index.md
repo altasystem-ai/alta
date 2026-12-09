@@ -45,8 +45,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
-| [`core/steps/checks.ts`](./steps-checks) | 27 | Checks, the proofs of a step or a chart, and the closed list of their types. |
-| [`core/steps/step.ts`](./steps-step) | 16 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
+| [`core/steps/checks.ts`](./steps-checks) | 29 | Checks, the proofs of a step or a chart, and the closed list of their types. |
+| [`core/steps/step.ts`](./steps-step) | 25 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/document.ts`](./system-document) | 63 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 8 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |

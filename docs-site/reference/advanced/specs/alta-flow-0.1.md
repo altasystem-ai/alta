@@ -12,8 +12,8 @@ only rules that move it), [`server/flows/`](https://github.com/altasystem-ai/alt
 `runners/inngest/` (the same rules on Inngest), [`server/routes/flows.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/flows.mjs) and [`server/flows/views.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/views.mjs) (the API, §12),
 [`docs/standards/schemas/alta.flow.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.flow.schema.json). Tests: [`tests/flows.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows.test.ts), [`tests/flows-inngest.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-inngest.test.ts),
 [`tests/flows-api.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-api.test.ts). Examples: [`examples/flow/translate-review`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/translate-review), [`examples/flow/course-localization`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/course-localization). Demo:
-[`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json), built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs). Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0009
-(`rfcs/0009-flows-console.md`: the flows on the machine, `title`, `to`, the API).
+[`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json), built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs). Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
+(`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.

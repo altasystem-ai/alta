@@ -16,7 +16,6 @@ import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
 import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
-import { MISSION_AGENTS } from "../../../core/missions/missions";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
@@ -70,18 +69,24 @@ const COMMON: Record<string, Schema> = {
 };
 
 const STEP_ID = "^[a-z0-9][a-z0-9-]{0,79}$";
-/** Check types an app adds to the steps of its own files (RFC 0008): their names, and the conditions on their fields. */
-export interface AppChecksSchema { types: readonly string[]; when: Schema[] }
-/** The steps of core/steps/step.ts: in an install plan, in any file that holds steps; with an app's check types for
- *  the files of that app (its schemas call it with them). */
-export const stepDefs = (app: AppChecksSchema = { types: [], when: [] }): Record<string, Schema> => ({
+/**
+ * What an app adds to the steps of its own files: its check types (RFC 0008: their names, and the conditions on their
+ * fields) and its step kinds (RFC 0009: their names, the fields of a step they bring, and the conditions on them).
+ */
+export interface AppStepsSchema {
+  types?: readonly string[]; when?: Schema[];
+  kinds?: readonly string[]; fields?: Record<string, Schema>; kindWhen?: Schema[];
+}
+/** The steps of core/steps/step.ts: in an install plan, in any file that holds steps; with an app's check types and
+ *  step kinds for the files of that app (its schemas call it with them). */
+export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
   step: {
     ...obj({
       id: str({ pattern: STEP_ID }),
-      kind: { enum: [...STEP_KINDS] },
+      kind: { enum: [...STEP_KINDS, ...(app.kinds ?? [])] },
       title: ref("text"), hint: ref("text"), ask: ref("text"), cta: ref("text"), lead: ref("text"),
       os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), optional: { type: "boolean" },
-      check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS, ...app.types] } }, ["type"], {
+      check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS, ...(app.types ?? [])] } }, ["type"], {
         allOf: [
           // `tool` (a sign-in tool of core/runs/signin.ts), or `mind` (its first name, claude or codex): one of them.
           when(isType("signin"), { anyOf: [
@@ -104,7 +109,7 @@ export const stepDefs = (app: AppChecksSchema = { types: [], when: [] }): Record
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
           // all { of }: every check of one list passes (never nested: `check.all`).
           when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 1, maxItems: 16, items: { type: "object", required: ["type"], not: { properties: { type: { const: "all" } }, required: ["type"] } } } } }),
-          ...app.when,
+          ...(app.when ?? []),
         ],
       })),
       choices: nullable(arr(obj({
@@ -118,17 +123,14 @@ export const stepDefs = (app: AppChecksSchema = { types: [], when: [] }): Record
       open: nullable(perOS(str({ pattern: "^https://" }))),
       when: nullable(obj({ answer: str(), equals: str() }, ["answer", "equals"])),
       agent: nullable(str()),
-      mission: nullable(obj({ agent: { enum: [...MISSION_AGENTS] }, brief: ref("text"), editable: { type: "boolean" }, target: str() }, ["brief"])),
       run: nullable(perOS(obj({ do: { enum: [...EXECUTOR_IDS] }, args: { type: "object", additionalProperties: ref("argValue") } }, ["do"]))),
       inputs: nullable(arr(ref("input"))),
       resources: nullable(ref("resources")),
       human: nullable({ enum: [...HUMAN_REASONS] }),
       provenBy: nullable(str({ pattern: STEP_ID })),
+      ...(app.fields ?? {}),
     }, ["id", "kind"]),
-    allOf: [
-      when({ properties: { kind: { const: "mission" } }, required: ["kind"] }, { required: ["mission"], properties: { mission: { type: "object" } } },
-        { properties: { mission: { type: "null" } } }),
-    ],
+    ...(app.kindWhen?.length ? { allOf: app.kindWhen } : {}),
   },
   stepWords: obj({
     id: str({ pattern: GENERATED_STEP_ID }), title: ref("text"), hint: ref("text"), ask: ref("text"),
@@ -159,7 +161,7 @@ export const stepDefs = (app: AppChecksSchema = { types: [], when: [] }): Record
     ],
   },
 });
-/** The steps with the protocol's check types only. */
+/** The steps with the protocol's check types and step kinds only. */
 export const STEP_DEFS: Record<string, Schema> = stepDefs();
 
 

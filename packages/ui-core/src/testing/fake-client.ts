@@ -5,6 +5,7 @@
 import type { PlanCard, SigninLive } from "../../../../core/runs/card";
 import { SIGNIN_TOOLS } from "../../../../core/runs/signin";
 import { BASE_MAC_PHASES, PKG_PHASES } from "../../../../core/runs/phases";
+import { checkFix } from "../../../../core/steps/checks";
 import { clientOver, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
 import type { ProofResult } from "../flows/run";
 
@@ -17,6 +18,8 @@ export interface Scenario {
   /** The views a run goes through, one per read; the last one repeats. */
   views?: RunView[] | ((n: number, runId: string, c: { codes: number; sinceCode: number }) => RunView | Reply);
   /** The proof read after the run, one per read; the last one repeats. */
+  /** What `proofOf` answers: the step's check as the server read it (its `fix`). */
+  proofOf?: { status: ProofResult; fix?: { en: string; fr: string } };
   proofs?: ProofResult[];
   /** Whether a system dialog waits, one per read. */
   waiting?: boolean[];
@@ -168,6 +171,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   busy: { agree: { status: 409, json: { error: "an action is already going" } } },
   expired: { agree: n => (n === 1 ? { status: 410, json: { error: "plan expired" } } : { status: 200, json: going("run-2", 0, "Starting") }), views: (n, id) => (n < 1 ? going(id, 50, "Working") : view(id, "ok", { result: { ok: true } })), proofs: ["pass"] },
   "proof-late": { views: (_n, id) => view(id, "ok", { result: { ok: true } }), proofs: ["fail"] },
+  /** A check step that does not pass, and says what to do (core/steps/checks.ts checkFix). */
+  "proof-fix": { proofs: ["fail"], proofOf: { status: "fail", fix: checkFix({ type: "skill", name: "mail-calendar" }, { status: "fail", detail: "skill mail-calendar not installed" }) } },
 };
 
 export interface FakeClient extends AltaClient {
@@ -238,6 +243,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
   return Object.assign(client, {
     requests,
     async prove() { const list = sc.proofs ?? ["pass"]; return list[Math.min(proofs++, list.length - 1)]; },
+    async proofOf() { return sc.proofOf; },
   });
 }
 

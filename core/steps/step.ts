@@ -2,9 +2,16 @@
 // where it exists (os, arch, host), what proves it (`check`), what it asks (`choices`, `inputs`), what it runs (an
 // executor of the closed list, `run`) and what it needs of the machine (`resources`). `checkStep` holds the rules of a
 // step, said under the id of what holds it (the uid of the list of steps).
+//
+// The protocol's step kinds are STEP_KINDS. An app adds the kinds only it can play (a step its renderer draws, with a
+// field of its own and the proof that comes with it) with `registerStepKind`, in code, at its composition points
+// (RFC 0009), as it adds its check types (RFC 0008): never from a file. `alta lint` refuses a kind that neither the
+// protocol nor a registered app knows (rule `step.kind`); when an entry announced that an app of its package adds it
+// (`announceStepKinds`), the message names that entry.
 
 import type { Text } from "./text";
 import { checkProblems, type Check } from "./checks";
+import { EXTENSION_ID } from "../charts/extensions";
 import { checkSupport, isHostCond, isPerOSTable, onHost, pick, OSES, REF_HOSTS, REF_HOST_IDS, type Arch, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, mergeResources, missing as missingResources, shortText, SMALLEST_MACHINE, type Resources } from "../platform/resources";
 import { EXECUTOR_IDS, executorAccepts, executorInfo, paramKind, paramValues, type ParamSpec } from "../runs/executors";
@@ -14,13 +21,6 @@ import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP, isAnswerRef, isIn
 export type { ArgValue, Input, InputKind } from "../runs/inputs";
 export type { OS } from "../platform/platform";
 
-/** Sending an agent: who goes, with which instructions, towards what on the map. */
-export interface MissionSpec {
-  agent?: string;            // default: the giver; "daemon" becomes "main" on the server
-  brief: Text;               // prefilled instructions
-  editable?: boolean;        // default true
-  target?: string;           // entity id the orb goes to; default QuestDef.target, else the edge of the world
-}
 /** An executor of the closed list and its arguments: literals, or (0.3) `{ input }` and `{ answer }` references. */
 export interface RunSpec { do: string; args?: Record<string, ArgValue> }
 
@@ -48,8 +48,8 @@ export interface Choice {
 
 export interface Step {
   id: string;
-  /** The kinds of the standard, or a kind drawn by a client feature (registerStepKind); unknown, it renders as "action". */
-  kind: "manual" | "choice" | "check" | "action" | "command" | "link" | "mission" | (string & {});
+  /** The kinds of the standard, or a kind an app registers (`registerStepKind`) or its renderer draws. */
+  kind: "manual" | "choice" | "check" | "action" | "command" | "link" | (string & {});
   title: Text;
   hint?: Text;
   /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
@@ -69,7 +69,6 @@ export interface Step {
   ask?: Text;
   when?: { answer: string; equals: string } | null;
   agent?: string | null;
-  mission?: MissionSpec | null;
   /** An action of the closed list of executors; never run without a plan card (unless it changes nothing). */
   run?: PerOS<RunSpec> | null;
   /** 0.3: what the step asks the owner before its `run` (a form in the plan card). */
@@ -106,10 +105,85 @@ export function stepResources(s: Step, os: OS): Resources | undefined {
 }
 
 /**
- * The step kinds of the standard. A file an author writes uses one of these (`alta lint`, rule `step.kind`); a renderer
- * may also draw a kind of its own that it registers, so a validator only checks the format.
+ * The step kinds of the protocol. A file an author writes uses one of these or a kind a registered app adds (`alta
+ * lint`, rule `step.kind`); a renderer may also draw a kind of its own, so `checkStep` only checks the format of an
+ * unknown kind.
  */
-export const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link", "mission"] as const;
+export const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link"] as const;
+
+/**
+ * A step kind an app adds (RFC 0009): a step only that app plays, such as one its renderer draws. Registered in code by
+ * the app's composition points (`registerStepKind`), never by a file. A chart's install plan never builds one.
+ */
+export interface AppStepKind {
+  kind: string;
+  /** The app's id, dotted lower-case words (an extension id, core/charts/extensions.ts): `acme.notes`. */
+  app: string;
+  /** The module that registers it, named when a step of this kind is met where it is not registered. */
+  entry: string;
+  /** The field of a step that belongs to this kind (`acme.notes`'s `note`): refused on a step of another kind. */
+  field?: string;
+  /** The problems of one step of this kind (its field rules), each written `<at>: …`. */
+  problems?(at: string, s: Step): string[];
+  /** What proves a step of this kind that has no `check` of its own: a check of the same app (RFC 0008). */
+  proof?: Check;
+}
+
+const APP_KINDS = new Map<string, AppStepKind>();
+const ANNOUNCED_KINDS = new Map<string, { app: string; entry: string }>();
+const KIND_ID = /^[a-z][a-z0-9-]{1,31}$/;
+const isProtocolKind = (k: string) => (STEP_KINDS as readonly string[]).includes(k);
+
+/** Registers an app's step kind (its composition points do: the server, the client, the SDK). A second registration of
+ *  the same kind by the same app replaces it; a protocol kind, or one another app registered, is refused. */
+export function registerStepKind(def: AppStepKind): void {
+  if (!KIND_ID.test(def.kind)) throw new Error(`${def.kind} is not a step kind id (${KIND_ID})`);
+  if (isProtocolKind(def.kind)) throw new Error(`${def.kind} is a step kind of the protocol`);
+  if (!EXTENSION_ID.test(def.app)) throw new Error(`${def.app} is not an app id (${EXTENSION_ID})`);
+  const had = APP_KINDS.get(def.kind);
+  if (had && had.app !== def.app) throw new Error(`${def.kind} is registered by ${had.app}`);
+  if (def.field !== undefined) {
+    const other = [...APP_KINDS.values()].find(k => k.field === def.field && k.kind !== def.kind);
+    if (other || def.field in STEP_FIELDS) throw new Error(`${def.field} is a field of ${other ? `the step kind ${other.kind}` : "the protocol's steps"}`);
+  }
+  APP_KINDS.set(def.kind, def);
+}
+/** Removes a registered step kind (tests). */
+export function unregisterStepKind(kind: string): void { APP_KINDS.delete(kind); }
+/** The step kinds the apps registered here. */
+export const registeredStepKinds = (): readonly AppStepKind[] => [...APP_KINDS.values()];
+/** The registered app step kind of that name, or undefined (a protocol kind, or unknown here). */
+export const appStepKind = (kind: string): AppStepKind | undefined => APP_KINDS.get(kind);
+/** Every step kind known here: the protocol's, then the registered apps'. */
+export const stepKindIds = (): string[] => [...STEP_KINDS, ...APP_KINDS.keys()];
+/** Whether a step kind is known here (the protocol's, or a registered app's). */
+export const isStepKind = (kind: string): boolean => isProtocolKind(kind) || APP_KINDS.has(kind);
+
+/**
+ * Says which entry registers an app's step kinds, before (or without) importing it: a package that ships the app
+ * announces them, so that a step of such a kind met where the app is not registered is refused with the entry to
+ * import. Announcing changes nothing else: the kind stays unknown until the app registers it.
+ */
+export function announceStepKinds(app: string, entry: string, kinds: readonly string[]): void {
+  for (const k of kinds) if (!isProtocolKind(k)) ANNOUNCED_KINDS.set(k, { app, entry });
+}
+
+/** Why a step kind is refused (rule `step.kind`): unknown, or an app's that is not registered (and the entry that
+ *  registers it). Empty for a kind known here. */
+export function stepKindProblem(kind: string): string {
+  if (isStepKind(kind)) return "";
+  const a = ANNOUNCED_KINDS.get(kind);
+  return a ? `kind unknown ${kind}: a step kind of the app ${a.app}, not registered here (import ${a.entry} to register it)` : `kind unknown ${kind} (${stepKindIds().join(", ")})`;
+}
+
+/** What proves a step: its own `check`, else the proof its app's kind comes with, else nothing. */
+export const stepProof = (s: Pick<Step, "kind" | "check">): Check | null => s.check ?? (typeof s.kind === "string" ? APP_KINDS.get(s.kind)?.proof : undefined) ?? null;
+
+/** The fields of the protocol's steps (an app's kind cannot claim one of them as its own). */
+const STEP_FIELDS: Readonly<Record<string, true>> = Object.fromEntries([
+  "id", "kind", "title", "hint", "cta", "lead", "os", "arch", "host", "optional", "check", "choices", "saves", "cmd", "open", "ask", "when",
+  "agent", "run", "inputs", "resources", "human", "provenBy", "selector",
+].map(k => [k, true]));
 
 /**
  * What holds a step being checked (a list of steps): the id its problems are said under, the steps a `provenBy` may name, and
@@ -126,8 +200,10 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
   const at = `${q.uid}/${s.id}`;
   if (!s.id || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(s.id)) p.push(`${at}: step id malformed`);
   if (typeof s.kind !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(s.kind)) p.push(`${at}: kind malformed ${String(s.kind)}`);
-  if (s.kind === "mission" && !s.mission?.brief) p.push(`${at}: a mission step needs mission.brief`);
-  if (s.mission && s.kind !== "mission") p.push(`${at}: mission only on a mission step`);
+  // An app's kind: its own field rules; its field on a step of another kind is refused.
+  const app = typeof s.kind === "string" ? APP_KINDS.get(s.kind) : undefined;
+  if (app?.problems) p.push(...app.problems(at, s));
+  for (const k of APP_KINDS.values()) if (k.field && k.kind !== s.kind && (s as unknown as Record<string, unknown>)[k.field] != null) p.push(`${at}: ${k.field} only on a ${k.kind} step`);
   if (s.os && s.os.some(o => !OSES.includes(o))) p.push(`${at}: unknown os`);
   if (s.host != null && !isHostCond(s.host)) p.push(`${at}: unknown host ${String(s.host)}`);
   // `saves: "values.<id>"` writes a value of a chart's release: only a step generated from a chart has it (RFC 0003).
@@ -254,7 +330,7 @@ function checkV3(q: StepOwner, s: Step, v: number, p: string[], generated = fals
       if (!t) { problem = `provenBy ${id} is not a step of this list`; break; }
       if (seen.has(id)) { problem = `provenBy ${s.provenBy} makes a loop`; break; }
       seen.add(id);
-      if (t.check || t.kind === "mission") break;
+      if (stepProof(t)) break;
       if (t.provenBy == null) { problem = `provenBy ${id} has no proof of its own`; break; }
       id = t.provenBy;
     }

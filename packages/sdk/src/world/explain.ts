@@ -71,6 +71,9 @@ const QUEST_RULES: Rule[] = [
   [/^quest uid missing or repeated: (.*)$/, (m, c) => ({ field: join(questPath(c, m[1]) ?? at(c, "quests"), "uid"), rule: "quest.uid" })],
   [/^(\S+): ids starting with _ are reserved/, (m, c) => ({ field: join(subjectPath(c, m[1]), "id"), rule: "branch.reserved-id" })],
   [/^(\S+): daily quests give at most/, (m, c) => ({ field: join(subjectPath(c, m[1]), "quests"), rule: "branch.daily-xp-cap" })],
+  // The game's step kind `mission` (core/world/steps.ts, RFC 0009).
+  [/^([^\s/:]+)\/([^\s:]+): a mission step needs mission\.brief/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.brief"), rule: "step.mission-brief", guide: GUIDES.missions })],
+  [/^([^\s/:]+)\/([^\s:]+): mission only on a mission step/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission"), rule: "step.mission-kind", guide: GUIDES.missions })],
   [/^([^\s/:]+)\/([^\s:]+): mission\.agent/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.agent"), rule: "mission.agent", guide: GUIDES.missions })],
   [/^([^\s/:]+)\/([^\s:]+): mission\.brief/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.brief"), rule: "mission.text", guide: GUIDES.missions })],
   [/^([^\s/:]+)\/([^\s:]+): host needs alta\.game\/0\.2/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "host"), rule: "game.v2-field" })],
@@ -190,7 +193,7 @@ const nested: Locate = (kind, message, c, locate) => {
   return undefined;
 };
 
-/** The SDK's own rules on the quests of a chart's World extension (step kinds, mission briefs). */
+/** The SDK's own rules on the quests of a chart's World extension (step kinds and their rules). */
 const afterChart: Locate = (kind, message, c) => {
   if (kind !== "chart") return undefined;
   for (const [re, f] of QUEST_RULES) {

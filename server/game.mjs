@@ -11,7 +11,7 @@ import { ALLOW_ASK, CAPS } from "./lib/caps.mjs";
 import { describeHost, MODE } from "./lib/mode.mjs";
 import { helpers } from "./runtimes/index.mjs";
 import { BRANCHES_LIVE, BRANCHES_SNAPSHOT, BRIDGES, DEMO_MAP, HOME, MAP, QUESTS_DIR } from "./lib/paths.mjs";
-import { identityName, lastModel, provenQuests, runCheck, skillLister } from "./checks/index.mjs";
+import { identityName, lastModel, provenQuests, runCheck, skillLister, withFix } from "./checks/index.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
@@ -144,7 +144,7 @@ export async function game({ install = [] } = {}) {
     }
     const env = { home: HOME, map: w.map, bridges, skills };
     const gen = checkGen;
-    const entries = await Promise.all([...seen].map(async ([k, c]) => [k, await runCheck(c, env)]));
+    const entries = await Promise.all([...seen].map(async ([k, c]) => [k, await withFix(c, await runCheck(c, env), env)]));
     checkCache = { at: gen === checkGen ? Date.now() : 0, key, value: Object.fromEntries(entries) };
   }
   const host = describeHost();

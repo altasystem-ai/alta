@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "google",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "kind": "module",
   "title": {
     "en": "Google mail and calendar",
@@ -145,19 +145,21 @@
       },
       "undo": "command",
       "proof": [
-        {
-          "type": "module",
-          "id": "google"
-        }
+        { "type": "all", "of": [
+          { "type": "module", "id": "google" },
+          { "type": "skill", "name": "mail-calendar" }
+        ] }
       ]
     }
   ],
   "proofs": {
     "ready": [
-      {
-        "type": "module",
-        "id": "google"
-      }
+      { "type": "all", "of": [
+        { "type": "module", "id": "google" },
+        { "type": "skill", "name": "mail-calendar" },
+        { "type": "account", "service": "google", "scope": "gmail", "live": true },
+        { "type": "account", "service": "google", "scope": "calendar", "live": true }
+      ] }
     ]
   }
 }

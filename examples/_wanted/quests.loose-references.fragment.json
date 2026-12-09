@@ -13,7 +13,7 @@
       "steps": [
         { "id": "pick", "kind": "choice", "title": { "en": "A choice with no choices" } },
         { "id": "only-if", "kind": "manual", "title": { "en": "Shown on an answer nobody saves" }, "when": { "answer": "answers.nowhere", "equals": "yes" } },
-        { "id": "send", "kind": "mission", "title": { "en": "Send an agent that does not exist" }, "mission": { "agent": "boss", "brief": { "en": "Go." }, "target": "../etc" } }
+        { "id": "send", "kind": "mission", "title": { "en": "Send an agent towards no entity (an unknown agent is refused since RFC 0009)" }, "mission": { "agent": "operator", "brief": { "en": "Go." }, "target": "../etc" } }
       ]
     }
   ]

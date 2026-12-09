@@ -21,10 +21,11 @@ Every exported type, constant and function of Alta World's files of `core/` (que
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |
 | [`core/quests/sources/repair.ts`](./quests-sources-repair) | 9 | Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): |
 | [`core/quests/sources/system.ts`](./quests-sources-system) | 6 | System quests generated from the server's probes (lot Q2): |
-| [`core/quests/standard.ts`](./quests-standard) | 58 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
+| [`core/quests/standard.ts`](./quests-standard) | 59 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
 | [`core/universe/contract.ts`](./universe-contract) | 12 | The universe contract: |
 | [`core/universe/pack.ts`](./universe-pack) | 15 | The universe pack (alta.universe/0.1, PLAN-V2 §2.4): |
 | [`core/world/checks.ts`](./world-checks) | 6 | Alta World's check types (RFC 0008): |
 | [`core/world/extension.ts`](./world-extension) | 9 | Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): |
+| [`core/world/steps.ts`](./world-steps) | 4 | Alta World's step kinds (RFC 0009): |
 | [`core/worldmodel/normalize.ts`](./worldmodel-normalize) | 2 | Reads a system map (schema alta.map/1, written by alta-map) into the neutral WorldState. |
 | [`core/worldmodel/types.ts`](./worldmodel-types) | 8 | The neutral world model: |

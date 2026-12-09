@@ -23,6 +23,7 @@
 // proven by its own run never is).
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { installQuestChart } from "../../../../core/quests/from-chart";
+import { checkFix } from "../../../../core/steps/checks";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";
@@ -260,11 +261,24 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
  * Whether a quest step's proof passes now, from the server: GET /api/game?fresh=1 (every check run again) and the save,
  * evaluated by the quest standard. An executor target is "unverifiable" (no step names its proof).
  */
-export async function proveFromGame(client: AltaClient, target: Target): Promise<ProofResult> {
-  if (!("quest" in target)) return "unverifiable";
+/** The step's view, read fresh from the server (the game evaluated with the save). */
+async function stepViewOf(client: AltaClient, target: Target) {
+  if (!("quest" in target)) return undefined;
   const chart = installQuestChart(target.quest);
   const [game, save] = await Promise.all([client.game(true, chart ? [chart] : []) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
-  const sv = evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
+  return evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
+}
+/** The step's check as the server read it, with what to do when it does not pass (core/steps/checks.ts checkFix). */
+export async function proofOfGame(client: AltaClient, target: Target) {
+  const sv = await stepViewOf(client, target);
+  if (!sv?.check) return undefined;
+  const c = sv.check;
+  const fix = c.fix ?? (sv.step.check ? checkFix(sv.step.check, c) : undefined);
+  return { status: c.status, ...(fix ? { fix } : {}) };
+}
+export async function proveFromGame(client: AltaClient, target: Target): Promise<ProofResult> {
+  if (!("quest" in target)) return "unverifiable";
+  const sv = await stepViewOf(client, target);
   if (!sv) return "fail";
   if (doneStatus(sv.status)) return "pass";
   return sv.check?.status === "unverifiable" ? "unverifiable" : "fail";
@@ -327,6 +341,7 @@ export function journeyClient(base: AltaClient): AltaClient {
       }
       return proveFromGame(base, t);
     },
+    async proofOf(t) { return proofOfGame(base, t); },
   };
   (c as unknown as Record<symbol, unknown>)[WRAPPED] = true;
   return c;

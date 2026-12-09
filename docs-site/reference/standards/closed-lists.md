@@ -14,7 +14,7 @@ The [executors](/reference/standards/executors) and the [check types](/reference
 
 ## Step kinds {#step-kinds}
 
-`kind` of a step.
+`kind` of a step. An app may add step kinds of its own to its own files; they are listed in its space.
 
 | Kind | Means |
 |---|---|
@@ -24,7 +24,6 @@ The [executors](/reference/standards/executors) and the [check types](/reference
 | `manual` | Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help. |
 | `command` | A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`. |
 | `link` | Opens an https page (`open`), for reading or for an action on another site. |
-| `mission` | Sends an agent away with written instructions (`mission`); done when it comes back with an answer. |
 
 ## Input kinds {#input-kinds}
 
@@ -56,7 +55,3 @@ Required on a `manual` step since version 0.3 of the steps format.
 ## Entity kinds {#entity-kinds}
 
 `core` · `agent` · `module` · `proposed` · `automation` · `automation-orphan` · `device` · `account` · `interface` · `market` · `peer`
-
-## Agents of a mission {#mission-agents}
-
-`daemon` · `architect` · `operator` · `reviewer` · `guardian`

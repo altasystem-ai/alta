@@ -15,7 +15,7 @@ import { EXTENSION_ID } from "../charts/extensions";
 export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
 // 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind}.
-// 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
+// 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
@@ -79,6 +79,67 @@ export interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
   /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
+  /**
+   * What to do when it does not pass, in the owner's words (en, fr): the server fills it with `checkFix` when the check
+   * itself says nothing more precise. A screen shows it in place of a bare "not yet", so the screen alone is enough.
+   */
+  fix?: FixText;
+}
+/** A sentence in both languages of the app, never addressed to "you" (the screens' impersonal register). */
+export interface FixText { en: string; fr: string }
+
+const AGAIN = { en: "then check again.", fr: "puis vérifier à nouveau." };
+const fx = (en: string, fr: string): FixText => ({ en: `${en} ${AGAIN.en}`, fr: `${fr} ${AGAIN.fr}` });
+const word = (x: unknown) => String(x ?? "").replace(/[^A-Za-z0-9._ -]/g, "").slice(0, 40);
+
+/**
+ * What to do when a check does not pass, from its type, its fields and its result (never a value read from the
+ * machine). One sentence per type the charts use, then a sentence for any other type. Unverifiable: nothing is proven
+ * either way, so the sentence says to check again later. Pass: nothing to do.
+ */
+export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "reason">): FixText | undefined {
+  if (r.status === "pass") return undefined;
+  if (r.status === "unverifiable") return {
+    en: "This could not be checked right now: something it reads did not answer. Check again in a moment.",
+    fr: "Impossible de le vérifier pour l'instant : ce qu'il lit n'a pas répondu. Vérifier à nouveau dans un moment.",
+  };
+  // A list: what the entry that failed says (its index is the start of the detail, server/checks/all.mjs).
+  if (c.type === "all" && Array.isArray(c.of)) {
+    const m = /^of\[(\d+)\] [^:]*: ([\s\S]*)$/.exec(r.detail ?? "");
+    const sub = m ? (c.of as Check[])[Number(m[1])] : undefined;
+    if (sub && sub.type !== "all") return checkFix(sub, { ...r, detail: m![2] });
+  }
+  const name = word(c.name ?? c.id ?? c.tool);
+  if (r.reason === "not-installed") return fx(`${name || "The program"} is not installed on this machine. Run the install step above again,`, `${name || "Le programme"} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
+  switch (c.type) {
+    case "bin": return fx(`${name} is not installed on this machine. Run the install step above again,`, `${name} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
+    case "module": return fx(`The ${name} module is not running. Run its install step above again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation au-dessus,`);
+    case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
+    case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
+    case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
+    case "account": {
+      const scope = c.scope === "gmail" ? { en: "Gmail", fr: "Gmail" } : c.scope === "calendar" ? { en: "Calendar", fr: "l'agenda" } : null;
+      if (scope && /connected/.test(r.detail) && !/no .*account/.test(r.detail))
+        return fx(`The account is connected, but ${scope.en} did not answer. Do the account's connection step again and allow ${scope.en},`, `Le compte est branché, mais ${scope.fr} n'a pas répondu. Refaire l'étape de connexion du compte en autorisant ${scope.fr},`);
+      return fx("No account is connected yet. Do the account's connection step above again,", "Aucun compte n'est encore branché. Refaire l'étape de connexion du compte au-dessus,");
+    }
+    case "signin": return fx("Not signed in yet. Do the sign-in step above again,", "Pas encore connecté. Refaire l'étape de connexion au-dessus,");
+    case "model": return fx("The assistant does not think with the chosen AI yet. Do the step that connects it again,", "L'assistant ne pense pas encore avec l'IA choisie. Refaire l'étape qui la branche,");
+    case "service": return { en: "The service does not answer. It may still be starting: check again in a minute. If it stays so, run the install step above again.", fr: "Le service ne répond pas. Il démarre peut-être encore : vérifier à nouveau dans une minute. Si ça dure, relancer l'étape d'installation au-dessus." };
+    case "automation": return { en: "The automation is off, or has not run yet. Turn it on with its step above; its first run can wait until its next scheduled time.", fr: "L'automatisation est éteinte, ou n'a pas encore tourné. L'allumer avec son étape au-dessus ; son premier passage peut attendre son prochain horaire." };
+    case "file": return fx("A file the install writes is missing. Run the install step above again,", "Un fichier que l'installation écrit manque. Relancer l'étape d'installation au-dessus,");
+    case "chart":
+      // A value or a need of an installed chart: answered in its own step, not by installing anything.
+      if (c.value !== undefined) return fx("This answer is not given yet. Give it in its step above,", "Cette réponse n'est pas encore donnée. La donner dans son étape au-dessus,");
+      if (c.need !== undefined) return fx("This choice is not made yet. Make it in its step above,", "Ce choix n'est pas encore fait. Le faire dans son étape au-dessus,");
+      return fx(`${name || "A chart"} is not installed yet. Install it first,`, `${name || "Un chart"} n'est pas encore installé. L'installer d'abord,`);
+    case "backup":
+      if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
+      return fx("No recent backup yet. Run a backup with its step above,", "Pas de sauvegarde récente. En lancer une avec son étape au-dessus,");
+    case "channel": return fx("The channel is not connected yet. Do its connection step above again,", "Le canal n'est pas encore branché. Refaire son étape de connexion au-dessus,");
+    case "permission": return fx("The permission is not given yet. Allow it in System Settings, Privacy & Security,", "L'autorisation n'est pas encore donnée. L'accorder dans Réglages Système, Confidentialité et sécurité,");
+    default: return fx("Not in place yet. Do the step above again,", "Pas encore en place. Refaire l'étape au-dessus,");
+  }
 }
 
 /**
@@ -195,6 +256,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
+    // live: the service answers a real read now (one read-only call per scope), not only a saved connection.
+    if ((c as { live?: unknown }).live !== undefined && (c as { live?: unknown }).live !== true) p.push(`${at}: account check takes live: true or nothing`);
   }
   if (c.type === "backup" && ((c.maxAgeHours !== undefined && !(typeof c.maxAgeHours === "number" && c.maxAgeHours > 0 && c.maxAgeHours <= 24 * 366))
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);

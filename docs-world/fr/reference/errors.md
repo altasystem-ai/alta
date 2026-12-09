@@ -242,6 +242,18 @@ A `seen` check must name a scene key.
 
 Standard : [Missions](/fr/reference/standards/mission)
 
+### `step.mission-brief` {#step-mission-brief}
+
+A mission step needs written instructions.
+
+**Réparer :** Add `"mission": { "agent": "operator", "brief": { "en": "…" } }`.
+
+### `step.mission-kind` {#step-mission-kind}
+
+`mission` only belongs on a step of kind `mission`.
+
+**Réparer :** Set `"kind": "mission"`, or remove `mission`.
+
 ### `mission.agent` {#mission-agent}
 
 The mission is sent to an agent that does not exist.

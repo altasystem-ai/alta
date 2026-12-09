@@ -1,4 +1,4 @@
-// The flows of this machine and their runs (docs/standards/alta-flow-0.1.md §12; RFC 0009): what a page shows of
+// The flows of this machine and their runs (docs/standards/alta-flow-0.1.md §12; RFC 0010): what a page shows of
 // them, and the four things a person does there. Reading needs no capability; starting, answering, cancelling,
 // approving and sending a file need `flows` (--allow-flows). Behind the server's token and exact Host and Origin
 // checks like every route (http.mjs).

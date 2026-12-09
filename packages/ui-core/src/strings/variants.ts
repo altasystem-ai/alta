@@ -117,7 +117,7 @@ export const frImpersonal: Table = {
   "signin.phone.lead": "Le scanner, se connecter sur le téléphone, puis taper ici le code qu'il affiche.",
   "signin.phone.leadAuto": "Le scanner et se connecter sur le téléphone : ça avance tout seul.",
   "chain.word": "Confirmé à la main",
-  "chain.notYet": "Pas encore vu. Le faire, puis vérifier à nouveau.",
+  "chain.notYet": "Pas encore en place. Refaire l'étape au-dessus, puis vérifier à nouveau.",
   "chain.require": "Installer d'abord {name}",
   "chain.sending": "Envoi de la réponse…",
   "journey.error": "Le serveur n'a pas répondu. Nouvel essai possible dans un instant.",

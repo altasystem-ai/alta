@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/steps/step.ts"><code>core/steps/step.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. A step is a kind, its words, where it exists (os, arch, host), what proves it (`check`), what it asks (`choices`, `inputs`), what it runs (an executor of the closed list, `run`) and what it needs of the machine (`resources`). `checkStep` holds the rules of a step, said under the id of what holds it (the uid of the list of steps).
+Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. A step is a kind, its words, where it exists (os, arch, host), what proves it (`check`), what it asks (`choices`, `inputs`), what it runs (an executor of the closed list, `run`) and what it needs of the machine (`resources`). `checkStep` holds the rules of a step, said under the id of what holds it (the uid of the list of steps). The protocol's step kinds are STEP_KINDS. An app adds the kinds only it can play (a step its renderer draws, with a field of its own and the proof that comes with it) with `registerStepKind`, in code, at its composition points (RFC 0009), as it adds its check types (RFC 0008): never from a file. `alta lint` refuses a kind that neither the protocol nor a registered app knows (rule `step.kind`); when an entry announced that an app of its package adds it (`announceStepKinds`), the message names that entry.
 
 **Standards that cite this file**: [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -24,19 +24,6 @@ export type { ArgValue, Input, InputKind } from "../runs/inputs";
 
 ```ts
 export type { OS } from "../platform/platform";
-```
-
-### `MissionSpec` <Badge type="info" text="interface" />
-
-Sending an agent: who goes, with which instructions, towards what on the map.
-
-```ts
-interface MissionSpec {
-  agent?: string;            // default: the giver; "daemon" becomes "main" on the server
-  brief: Text;               // prefilled instructions
-  editable?: boolean;        // default true
-  target?: string;           // entity id the orb goes to; default QuestDef.target, else the edge of the world
-}
 ```
 
 ### `RunSpec` <Badge type="info" text="interface" />
@@ -89,8 +76,8 @@ interface Choice {
 ```ts
 interface Step {
   id: string;
-  /** The kinds of the standard, or a kind drawn by a client feature (registerStepKind); unknown, it renders as "action". */
-  kind: "manual" | "choice" | "check" | "action" | "command" | "link" | "mission" | (string & {});
+  /** The kinds of the standard, or a kind an app registers (`registerStepKind`) or its renderer draws. */
+  kind: "manual" | "choice" | "check" | "action" | "command" | "link" | (string & {});
   title: Text;
   hint?: Text;
   /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
@@ -110,7 +97,6 @@ interface Step {
   ask?: Text;
   when?: { answer: string; equals: string } | null;
   agent?: string | null;
-  mission?: MissionSpec | null;
   /** An action of the closed list of executors; never run without a plan card (unless it changes nothing). */
   run?: PerOS<RunSpec> | null;
   /** 0.3: what the step asks the owner before its `run` (a form in the plan card). */
@@ -150,11 +136,109 @@ function stepResources(s: Step, os: OS): Resources | undefined
 
 ### `STEP_KINDS` <Badge type="info" text="const" />
 
-The step kinds of the standard. A file an author writes uses one of these (`alta lint`, rule `step.kind`); a renderer
-may also draw a kind of its own that it registers, so a validator only checks the format.
+The step kinds of the protocol. A file an author writes uses one of these or a kind a registered app adds (`alta
+lint`, rule `step.kind`); a renderer may also draw a kind of its own, so `checkStep` only checks the format of an
+unknown kind.
 
 ```ts
-const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link", "mission"] as const
+const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link"] as const
+```
+
+### `AppStepKind` <Badge type="info" text="interface" />
+
+A step kind an app adds (RFC 0009): a step only that app plays, such as one its renderer draws. Registered in code by
+the app's composition points (`registerStepKind`), never by a file. A chart's install plan never builds one.
+
+```ts
+interface AppStepKind {
+  kind: string;
+  /** The app's id, dotted lower-case words (an extension id, core/charts/extensions.ts): `acme.notes`. */
+  app: string;
+  /** The module that registers it, named when a step of this kind is met where it is not registered. */
+  entry: string;
+  /** The field of a step that belongs to this kind (`acme.notes`'s `note`): refused on a step of another kind. */
+  field?: string;
+  /** The problems of one step of this kind (its field rules), each written `<at>: …`. */
+  problems?(at: string, s: Step): string[];
+  /** What proves a step of this kind that has no `check` of its own: a check of the same app (RFC 0008). */
+  proof?: Check;
+}
+```
+
+### `registerStepKind` <Badge type="info" text="function" />
+
+Registers an app's step kind (its composition points do: the server, the client, the SDK). A second registration of
+ the same kind by the same app replaces it; a protocol kind, or one another app registered, is refused.
+
+```ts
+function registerStepKind(def: AppStepKind): void
+```
+
+### `unregisterStepKind` <Badge type="info" text="function" />
+
+Removes a registered step kind (tests).
+
+```ts
+function unregisterStepKind(kind: string): void
+```
+
+### `registeredStepKinds` <Badge type="info" text="const" />
+
+The step kinds the apps registered here.
+
+```ts
+const registeredStepKinds = (): readonly AppStepKind[] => …
+```
+
+### `appStepKind` <Badge type="info" text="const" />
+
+The registered app step kind of that name, or undefined (a protocol kind, or unknown here).
+
+```ts
+const appStepKind = (kind: string): AppStepKind | undefined => …
+```
+
+### `stepKindIds` <Badge type="info" text="const" />
+
+Every step kind known here: the protocol's, then the registered apps'.
+
+```ts
+const stepKindIds = (): string[] => …
+```
+
+### `isStepKind` <Badge type="info" text="const" />
+
+Whether a step kind is known here (the protocol's, or a registered app's).
+
+```ts
+const isStepKind = (kind: string): boolean => …
+```
+
+### `announceStepKinds` <Badge type="info" text="function" />
+
+Says which entry registers an app's step kinds, before (or without) importing it: a package that ships the app
+announces them, so that a step of such a kind met where the app is not registered is refused with the entry to
+import. Announcing changes nothing else: the kind stays unknown until the app registers it.
+
+```ts
+function announceStepKinds(app: string, entry: string, kinds: readonly string[]): void
+```
+
+### `stepKindProblem` <Badge type="info" text="function" />
+
+Why a step kind is refused (rule `step.kind`): unknown, or an app's that is not registered (and the entry that
+ registers it). Empty for a kind known here.
+
+```ts
+function stepKindProblem(kind: string): string
+```
+
+### `stepProof` <Badge type="info" text="const" />
+
+What proves a step: its own `check`, else the proof its app's kind comes with, else nothing.
+
+```ts
+const stepProof = (s: Pick<Step, "kind" | "check">): Check | null => …
 ```
 
 ### `StepOwner` <Badge type="info" text="interface" />
