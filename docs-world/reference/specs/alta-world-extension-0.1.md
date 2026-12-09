@@ -1,9 +1,9 @@
 ---
-title: "The Alta World extension of a chart, 0.1: `extensions[\"alta.world\"]`"
+title: "The extension `alta.world` of a chart, 0.1: `extensions[\"alta.world\"]`"
 type: "reference"
 ---
 
-# The Alta World extension of a chart, 0.1: `extensions["alta.world"]`
+# The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-world-extension-0.1.md"><code>docs/standards/alta-world-extension-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 

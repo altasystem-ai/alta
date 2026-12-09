@@ -1,4 +1,4 @@
-# The Alta World extension of a chart, 0.1: `extensions["alta.world"]`
+# The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`
 
 Code: `core/world/extension.ts` (the fields, the validator, `worldOf`), `core/quests/from-chart.ts` (how the game renders
 a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON Schema,

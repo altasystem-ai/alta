@@ -205,7 +205,7 @@ Every rule is `chart.extension` (an error), but one:
 - An app's extension follows the versioning of this standard: a field it adds is optional, or the app says on its page
   how an older reader treats it.
 
-The extensions known in this repository: `alta.world`, what Alta World shows of a chart
+The extensions known in this repository, each specified on its app's page: `alta.world`
 ([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)).
 
 ## 4. Values
@@ -1656,8 +1656,8 @@ A renderer is any app that shows the plan; neither a chart nor its plan knows an
 chart's id, version and words, then its sections `install`, `remove` and, after `alta rollback`, `rollback`, each a
 title, a summary and ordered steps; `planProblems` checks each step with the step rules (`checkStep`). `POST
 /api/charts/template` and `POST /api/charts/rollback/plan` return it as `plan`, `alta install` prints it, and an app
-shows it in its own words (Alta World as quests: [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1), "How the
-game renders a chart").
+shows it in its own words (the app of the extension `alta.world`, for one: [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1),
+section 3).
 
 The consent step says the level in one line: `local` "Runs on this machine only." / « Tourne seulement sur cette
 machine. »; `local-first` "Works with the network off. Some extras use online services." / « Marche sans réseau.
@@ -1699,7 +1699,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 
 | Standard | Why it is not a chart |
 |---|---|
-| an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app; Alta World's are listed in [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1). |
+| an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app (for `alta.world`: [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)). |
 | missions | a message sent to an agent, not something installed. |
 | `platform`, `resources`, the sign-in table, executors, checks | the closed lists a chart is written with. |
 | `alta.step/1` | the answer of an engine command; mapped to conditions in section 14. |
@@ -1857,20 +1857,20 @@ Added in code with the standard, each documented on its own page, with a fake in
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
 | condition reasons | `Unreadable` (section 13, "The decision") |
-| kinds | `content` in place of `quest-pack`, `universe` and `cosmetic` (section 3, RFC 0007) |
-| fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); `spawn`, `branch`, `universe`, `scene` and `requires.skills` left the chart for Alta World's extension |
+| kinds | `content` in place of the three data-only kinds of before (section 3, RFC 0007) |
+| fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); five fields that only one app read left the chart for that app's extension, `alta.world` (alta-world-extension-0.1) |
 
 ## 20. Command line
 
 The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository.
 
 ```
-alta chart new <dir> [--kind agent|team|module|skill|content|quest-pack|universe]   (content, quest-pack, universe: a content chart)
+alta chart new <dir> [--kind agent|team|module|skill|content]   (the older data-only kind names write a content chart)
 alta lint [path…]                         the same rules as the server (alias: check)
 alta package <dir> [--public]             the archive, and the tree digest for `source` and the catalog (alias: pack);
                                           --public: for a public repository, refused for a personal chart
 alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--renderer game] [--runtime ID]
-                                          --renderer game: the plan as Alta World shows it (alta-world-extension-0.1)
+                                          --renderer game: the plan as the app of `alta.world` shows it (alta-world-extension-0.1)
 alta chart plan <dir> […the options of template]   the same plan, by its other name
 alta runtime list | new <id> | test <id>   the runtimes (alta-runtime §10)
 alta chart inspect <id|dir> [--files] [--file PATH] [--versions] [--json]   read a chart without installing it
