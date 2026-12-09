@@ -32,7 +32,6 @@ description: Write quests the game can prove, then worlds around them. Quest pac
 <a class="alta-guide" href="/recipes/"><span class="alta-guide-title">Recipes</span><span class="alta-guide-text">Generated, translated and daily quests, one step per system.</span></a>
 <a class="alta-guide" href="/reference/"><span class="alta-guide-title">Reference</span><span class="alta-guide-text">Every field of the quest, onboarding, cinematics, universe and mission formats.</span></a>
 </div>
-<p class="alta-ref-links"><span>Packaging an agent or a module?</span> <a href="https://docs.altasystem.ai/charts/">Agent Charts, in the Alta OS docs</a></p>
 </section>
 
 </div>

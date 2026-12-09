@@ -28,6 +28,7 @@ import "./reading.css";
 import "./code.css";
 import "./home.css";
 import "./components.css";
+import "./spaces.css";
 // @ts-ignore: a plain ESM script of the docs
 import { spaceOfPath } from "../../scripts/sites.mjs";
 

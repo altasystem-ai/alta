@@ -32,7 +32,6 @@ description: Écris des quêtes que le jeu sait prouver, puis des mondes autour.
 <a class="alta-guide" href="/fr/recipes/"><span class="alta-guide-title">Recettes</span><span class="alta-guide-text">Quêtes générées, traduites et quotidiennes, une étape par système.</span></a>
 <a class="alta-guide" href="/fr/reference/"><span class="alta-guide-title">Référence</span><span class="alta-guide-text">Chaque champ des formats de quêtes, d'onboarding, de cinématiques, d'univers et de mission.</span></a>
 </div>
-<p class="alta-ref-links"><span>Tu empaquettes un agent ou un module ?</span> <a href="https://docs.altasystem.ai/fr/charts/">Les Agent Charts, dans la doc d'Alta OS</a></p>
 </section>
 
 </div>

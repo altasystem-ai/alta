@@ -41,17 +41,16 @@ description: Empaquette un agent une fois ; chacun l'installe, avec un oui. Agen
 <a class="alta-path5-step" href="/fr/charts/quickstart#verifie-le"><span class="alta-path5-num">2</span><span class="alta-path5-title">Vérifie-le</span><span class="alta-path5-text"><code>alta lint</code> lui passe les règles du jeu. Un chart qui passe est un chart que le jeu accepte.</span></a>
 <a class="alta-path5-step" href="/fr/charts/quickstart#installe-le"><span class="alta-path5-num">3</span><span class="alta-path5-title">Installe-le</span><span class="alta-path5-text"><code>alta install</code> affiche le plan. Rien ne change tant que la personne n'a pas dit oui.</span></a>
 </div>
-<p class="alta-ref-links"><span>Tu crées pour Alta World ?</span> <a href="https://world.altasystem.ai/docs/fr/">La doc d'Alta World</a></p>
 </section>
 
 <section class="alta-section" aria-labelledby="guides-title">
-<div class="alta-section-head"><h2 id="guides-title">Aussi dans la doc</h2><a class="alta-more" href="https://world.altasystem.ai/docs/fr/guides/">Tous les guides →</a></div>
+<div class="alta-section-head"><h2 id="guides-title">Aussi dans la doc</h2><a class="alta-more" href="/world/fr/guides/">Tous les guides →</a></div>
 <div class="alta-guides">
-<a class="alta-guide" href="https://world.altasystem.ai/docs/fr/guides/quests/create-pack"><span class="alta-guide-title">Écrire des quêtes</span><span class="alta-guide-text">Un pack de quêtes que le joueur suit, avec des étapes que le jeu peut prouver.</span></a>
-<a class="alta-guide" href="https://world.altasystem.ai/docs/fr/guides/quests/do-it-step"><span class="alta-guide-title">Faire une étape qui le fait</span><span class="alta-guide-text">Demander, agir après le oui du joueur, puis le prouver par une vérification.</span></a>
-<a class="alta-guide" href="https://world.altasystem.ai/docs/fr/guides/universes/create"><span class="alta-guide-title">Créer un univers</span><span class="alta-guide-text">Renommer et repeindre tout le jeu : mots, couleurs, images.</span></a>
+<a class="alta-guide" href="/world/fr/guides/quests/create-pack"><span class="alta-guide-title">Écrire des quêtes</span><span class="alta-guide-text">Un pack de quêtes que le joueur suit, avec des étapes que le jeu peut prouver.</span></a>
+<a class="alta-guide" href="/world/fr/guides/quests/do-it-step"><span class="alta-guide-title">Faire une étape qui le fait</span><span class="alta-guide-text">Demander, agir après le oui du joueur, puis le prouver par une vérification.</span></a>
+<a class="alta-guide" href="/world/fr/guides/universes/create"><span class="alta-guide-title">Créer un univers</span><span class="alta-guide-text">Renommer et repeindre tout le jeu : mots, couleurs, images.</span></a>
 <a class="alta-guide" href="/fr/ui/"><span class="alta-guide-title">Composants UI</span><span class="alta-guide-text">La carte de plan, l'accord, le badge de preuve : les mêmes pièces que le jeu.</span></a>
-<a class="alta-guide" href="https://world.altasystem.ai/docs/fr/guides/tools/connect-mcp"><span class="alta-guide-title">Brancher ton agent (MCP)</span><span class="alta-guide-text">Claude Code ou Cursor écrit et vérifie les packs avec toi.</span></a>
+<a class="alta-guide" href="/world/fr/guides/tools/connect-mcp"><span class="alta-guide-title">Brancher ton agent (MCP)</span><span class="alta-guide-text">Claude Code ou Cursor écrit et vérifie les packs avec toi.</span></a>
 <a class="alta-guide" href="/fr/reference/"><span class="alta-guide-title">Référence</span><span class="alta-guide-text">Chaque champ de chaque standard, chaque règle de <code>alta lint</code>, le SDK.</span></a>
 </div>
 </section>
@@ -64,7 +63,7 @@ description: Empaquette un agent une fois ; chacun l'installe, avec un oui. Agen
 <a class="alta-tool" href="/fr/reference/sdk/"><code>@altasystem/sdk</code><span class="alta-tool-title">SDK TypeScript</span><span class="alta-tool-text">Les mêmes vérifications en bibliothèque : ni disque, ni réseau.</span></a>
 <a class="alta-tool" href="/fr/reference/mcp/"><code>alta mcp --author</code><span class="alta-tool-title">Serveur MCP</span><span class="alta-tool-text">Neuf outils pour un agent qui écrit des packs avec toi.</span></a>
 </div>
-<p class="alta-ref-links"><span>Référence :</span> <a href="/fr/reference/standards/">Standards</a> · <a href="/fr/reference/errors">Erreurs</a> · <a href="https://world.altasystem.ai/docs/fr/concepts/">Concepts</a> · <a href="/fr/recipes/">Recettes</a> · <a href="/fr/marketplace/">Registre</a> · <a href="/fr/ui/">Composants UI</a> · <a href="/fr/contribute/">Contribuer</a> · <a href="/fr/changelog">Journal des changements</a></p>
+<p class="alta-ref-links"><span>Référence :</span> <a href="/fr/reference/standards/">Standards</a> · <a href="/fr/reference/errors">Erreurs</a> · <a href="/world/fr/concepts/">Concepts</a> · <a href="/fr/recipes/">Recettes</a> · <a href="/fr/marketplace/">Registre</a> · <a href="/fr/ui/">Composants UI</a> · <a href="/fr/contribute/">Contribuer</a> · <a href="/fr/changelog">Journal des changements</a></p>
 </section>
 
 </div>
