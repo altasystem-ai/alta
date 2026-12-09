@@ -1,4 +1,4 @@
-// The five sign-in templates of the SDK (`alta new signin --template …`), played from the example pack
+// The five sign-in templates of the SDK (`alta world new signin --template …`), played from the example pack
 // (examples/signin/practice.fragment.json, added to the write server's game) with the practice program
 // (tests/fakes/bin/alta-signin-practice): what a player sees for each one, and the proof. The screenshots are the ones
 // of the docs page "Add a sign-in to your quest" (test-results/, and $WORLD_E2E_SHOTS when set).
