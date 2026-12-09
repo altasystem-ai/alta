@@ -5,10 +5,10 @@ type: reference
 
 # Vues
 
-Les vues MCP Apps du profil monde.
+Les vues MCP Apps du profil machine.
 
 <Callout type="soon">
 
-Cette page est en cours d'écriture. Le profil monde n'est pas encore livré.
+Cette page est en cours d'écriture. Le profil machine n'est pas encore livré.
 
 </Callout>

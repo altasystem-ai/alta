@@ -22,7 +22,7 @@ Si tu connais Kubernetes, tu connais déjà la forme d'Alta OS : un paquet décr
 | un opérateur qui répare | les [réparations](/fr/charts/concepts/repairs) que la personne a autorisées à l'avance, tentées par la boucle de garde |
 | Artifact Hub | le [registre](/fr/marketplace/) : des dépôts de charts avec un index, dont le catalogue d'Alta à `registry.altasystem.ai` (alpha) |
 | `kubectl` et `helm` | la [CLI `alta`](/fr/reference/cli/) |
-| un nœud | une machine : l'ordinateur de la personne, ou un monde hébergé sur un serveur Linux (alpha) |
+| un nœud | une machine : l'ordinateur de la personne, ou une machine hébergée sur un serveur Linux (alpha) |
 | un cluster | plusieurs machines pour une équipe : une option prévue pour Alta Company, **pas construite**. Aujourd'hui une release tourne sur une seule machine. |
 
 Commande par commande, Helm face à `alta` : [Si tu viens de Helm](/fr/charts/guides/from-helm).

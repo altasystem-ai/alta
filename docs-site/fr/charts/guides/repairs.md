@@ -64,7 +64,7 @@ alta template ./mon-chart
 
 ## 5. Ce qui se passe sur la machine
 
-L'installeur allume la réparation automatique : il écrit `allow_repair = true` dans `~/.config/alta/system.toml`, sur un Mac comme dans un monde hébergé. Toutes les 5 minutes, la garde lit les preuves. Quand l'une échoue, elle lance la première réparation sûre de la liste de la preuve et relit la preuve : trois essais par réparation, puis la suivante, puis elle abandonne et demande. Seule la preuve qui passe de nouveau compte comme réparé. Chaque réparation, chaque question et chaque arrêt est une ligne du journal.
+L'installeur allume la réparation automatique : il écrit `allow_repair = true` dans `~/.config/alta/system.toml`, sur un Mac comme sur une machine hébergée. Toutes les 5 minutes, la garde lit les preuves. Quand l'une échoue, elle lance la première réparation sûre de la liste de la preuve et relit la preuve : trois essais par réparation, puis la suivante, puis elle abandonne et demande. Seule la preuve qui passe de nouveau compte comme réparé. Chaque réparation, chaque question et chaque arrêt est une ligne du journal.
 
 Le propriétaire garde le dernier mot :
 

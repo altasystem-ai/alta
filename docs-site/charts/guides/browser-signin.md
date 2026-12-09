@@ -109,8 +109,8 @@ The owner types their password into the real site. The engine cannot see the ses
 
 - Each site is an online service on the consent step, with what leaves the machine: what the agent does on the site, as the owner. A new version that adds a site asks the owner again.
 - `"optional": true` when the chart works without the browser: the morning brief example reads the inbox only if the owner signs it in. A machine with no browser for the agent (a Linux server) then installs the chart without it.
-- Features: `downloads`, `uploads`, `headful` (a window on the owner's screen; not in a hosted world).
-- An owner may turn on, for their whole world, the extension that drives their own Chrome. It is never the default, it reaches every site they are signed in to, and the consent step says so each time. Your chart never asks for it unless you write `"accept": ["owner-chrome"]`, which raises its risk to high.
+- Features: `downloads`, `uploads`, `headful` (a window on the owner's screen; not on a hosted machine).
+- An owner may turn on, for their whole machine, the extension that drives their own Chrome. It is never the default, it reaches every site they are signed in to, and the consent step says so each time. Your chart never asks for it unless you write `"accept": ["owner-chrome"]`, which raises its risk to high.
 
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel, a browser: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },

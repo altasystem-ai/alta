@@ -65,7 +65,7 @@ repairs (policy auto, the default):
 
 ## 5. What happens on the machine
 
-The installer turns automatic repair on: it writes `allow_repair = true` in `~/.config/alta/system.toml`, on a Mac and in a hosted world alike. Every 5 minutes the guard reads the proofs. When one fails, it runs the first safe repair of the proof's list and reads the proof again: three tries per repair, then the next one, then it gives up and asks. Only the proof passing again counts as fixed. Each repair, each question and each stop is one line of the journal.
+The installer turns automatic repair on: it writes `allow_repair = true` in `~/.config/alta/system.toml`, on a Mac and on a hosted machine alike. Every 5 minutes the guard reads the proofs. When one fails, it runs the first safe repair of the proof's list and reads the proof again: three tries per repair, then the next one, then it gives up and asks. Only the proof passing again counts as fixed. Each repair, each question and each stop is one line of the journal.
 
 The owner keeps the last word:
 

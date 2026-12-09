@@ -25,7 +25,7 @@ Se reconnecter, appairer un appareil, rappliquer une partie ou tout ce qui deman
 - **Limitée.** Une réparation d'un chart. Si une nouvelle version change cette réparation ou sa cible, l'autorisation tombe et le propriétaire est prévenu.
 - **N'expire jamais** tant que le propriétaire ne la retire pas : `alta repairs revoke <chart> <repair>`. `alta repairs pause` arrête toutes les réparations automatiques d'un coup ; `alta repairs resume` les relance.
 - **Journalisée.** Chaque usage et chaque refus est une ligne du journal du Gardien (`alta repairs log`) : aucune valeur, aucune sortie du programme.
-- **Interrupteur de la machine.** La garde ne lance une réparation que si `~/.config/alta/system.toml` dit `allow_repair = true`. L'installeur l'écrit, sur un Mac comme dans un monde hébergé ; `allow_repair = false` éteint chaque réparation automatique et n'est jamais écrasé. `alta repairs policy` le montre, lu dans ce fichier. Sans lui, chaque réparation est demandée.
+- **Interrupteur de la machine.** La garde ne lance une réparation que si `~/.config/alta/system.toml` dit `allow_repair = true`. L'installeur l'écrit, sur un Mac comme sur une machine hébergée ; `allow_repair = false` éteint chaque réparation automatique et n'est jamais écrasé. `alta repairs policy` le montre, lu dans ce fichier. Sans lui, chaque réparation est demandée.
 
 ## Un incident
 

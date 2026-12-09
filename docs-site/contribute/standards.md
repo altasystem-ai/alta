@@ -69,6 +69,6 @@ The process in full: [rfcs/README.md](https://github.com/altasystem-ai/alta/blob
 
 <NextSteps :items="[
   { title: 'Which file for what', text: 'Every standard, with its schema string.', link: '/reference/standards/', kind: 'reference' },
-  { title: 'Standards and versions', text: 'What a version of a standard promises.', link: '/world/concepts/standards-and-versions', kind: 'concept' },
+  { title: 'Which file for what', text: 'Each standard, its file and the command that creates it.', link: '/reference/standards/', kind: 'reference' },
   { title: 'How decisions are made', text: 'Lazy consensus and who breaks ties.', link: '/contribute/governance', kind: 'concept' },
 ]" />

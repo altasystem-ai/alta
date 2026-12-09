@@ -22,7 +22,7 @@ If you know Kubernetes, you already know the shape of Alta OS: a package describ
 | an operator that repairs | [repairs](/charts/concepts/repairs) the owner allowed in advance, tried by the guard loop |
 | Artifact Hub | the [registry](/marketplace/): charts repositories with an index, Alta's own catalogue at `registry.altasystem.ai` (alpha) |
 | `kubectl` and `helm` | the [`alta` CLI](/reference/cli/) |
-| a node | a machine: the person's own computer, or a hosted world on a Linux server (alpha) |
+| a node | a machine: the person's own computer, or a hosted machine on a Linux server (alpha) |
 | a cluster | several machines for a team: an option planned for Alta Company, **not built**. Today a release runs on one machine. |
 
 Command by command, Helm against `alta`: [Coming from Helm](/charts/guides/from-helm).

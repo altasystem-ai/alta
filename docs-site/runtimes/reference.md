@@ -171,7 +171,7 @@ Every adapter: is **idempotent** (`apply` twice is `apply` once), **deletes noth
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
-The bound runtime is the one of the chart's release (`runtime: { id, version, adapter }` in its record); outside a chart, the world's: the one recorded for the world, else the first of the registry that is installed, else the first of the registry. No runtime is written in the code as a default. A check the bound adapter does not answer is `unverifiable`, never `pass`.
+The bound runtime is the one of the chart's release (`runtime: { id, version, adapter }` in its record); outside a chart, the machine's: the one recorded for the machine, else the first of the registry that is installed, else the first of the registry. No runtime is written in the code as a default. A check the bound adapter does not answer is `unverifiable`, never `pass`.
 
 ## The runtime chart {#runtime-chart}
 

@@ -109,8 +109,8 @@ Le propriétaire tape son mot de passe dans le vrai site. Le moteur ne voit pas 
 
 - Chaque site est un service en ligne sur l'étape de consentement, avec ce qui sort de la machine : ce que l'agent fait sur le site, au nom du propriétaire. Une nouvelle version qui ajoute un site redemande son accord.
 - `"optional": true` quand le chart marche sans le navigateur : l'exemple du point du matin lit la boîte mail seulement si le propriétaire l'y connecte. Une machine sans navigateur pour l'agent (un serveur Linux) installe alors le chart sans lui.
-- Fonctions : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire ; pas dans un monde hébergé).
-- Un propriétaire peut activer, pour tout son monde, l'extension qui pilote son propre Chrome. Ce n'est jamais le choix par défaut, elle touche chaque site où il est connecté, et l'étape de consentement le dit à chaque fois. Ton chart ne la demande jamais, sauf si tu écris `"accept": ["owner-chrome"]`, ce qui fait monter son risque à élevé.
+- Fonctions : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire ; pas sur une machine hébergée).
+- Un propriétaire peut activer, pour toute sa machine, l'extension qui pilote son propre Chrome. Ce n'est jamais le choix par défaut, elle touche chaque site où il est connecté, et l'étape de consentement le dit à chaque fois. Ton chart ne la demande jamais, sauf si tu écris `"accept": ["owner-chrome"]`, ce qui fait monter son risque à élevé.
 
 <NextSteps :items="[
   { title: 'Besoins', text: 'Un esprit, un canal, un navigateur : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },

@@ -25,7 +25,7 @@ Signing in again, pairing a device, applying a part again or anything that asks 
 - **Scoped.** One repair of one chart. If a new version changes that repair or its target, the grant is void and the owner is told.
 - **Never expires** until the owner revokes it: `alta repairs revoke <chart> <repair>`. `alta repairs pause` stops every automatic repair at once; `alta repairs resume` starts them again.
 - **Logged.** Each use and each refusal is one line of the Guardian's journal (`alta repairs log`): no value, no output of the program.
-- **Machine switch.** The guard runs a repair only when `~/.config/alta/system.toml` says `allow_repair = true`. The installer writes it, on a Mac and in a hosted world; `allow_repair = false` turns every automatic repair off and is never written over. `alta repairs policy` shows it, read from that file. Without it, every repair is asked.
+- **Machine switch.** The guard runs a repair only when `~/.config/alta/system.toml` says `allow_repair = true`. The installer writes it, on a Mac and on a hosted machine; `allow_repair = false` turns every automatic repair off and is never written over. `alta repairs policy` shows it, read from that file. Without it, every repair is asked.
 
 ## One incident
 
