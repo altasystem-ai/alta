@@ -5,7 +5,7 @@ type: reference
 
 # Jetons, capacités et accord
 
-Ce qu'un agent peut lire et proposer dans un monde, et où le joueur dit oui.
+Ce qu'un agent peut lire et proposer sur une machine, et où le propriétaire dit oui.
 
 <Callout type="soon">
 

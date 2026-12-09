@@ -31,7 +31,7 @@ Command by command, Helm against `alta`: [Coming from Helm](/charts/guides/from-
 
 - **One machine by default.** Each person has one machine, and every release is installed on it. The runtime contract already names the machine a verb acts on (a target, `local` today), so that one release can later span several machines without changing any chart. Running on several machines is not built: today any target other than `local` is refused.
 - **What you install is an agent, not a container.** It needs a mind to think with, a channel to write to its owner, and sign-ins to accounts. A chart says so as needs; the owner binds each one once.
-- **The owner does not write code.** They choose values and say yes to each plan, in the game's page or with `alta install`. Nothing changes before that yes.
+- **The owner does not write code.** They choose values and say yes to each plan, in an app's page or with `alta install`. Nothing changes before that yes.
 - **A repair runs on its own only if a person allowed it before.** Without that standing yes, a failed proof asks the owner.
 
 ## What works today

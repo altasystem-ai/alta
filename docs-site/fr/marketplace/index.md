@@ -25,7 +25,7 @@ Un chart qui n'est pas sur ta machine vient d'un **dépôt** : un endroit qui pu
   <rect class="box" x="20" y="242" width="440" height="60" rx="10"/>
   <text x="40" y="268">4. Ta machine</text><text class="dim" x="40" y="288">alta repo update, alta search (hors ligne), alta pull (vérifié)</text>
   <path class="line" d="M240 302V316" marker-end="url(#mk-arrow-fr)"/>
-  <rect class="box player" x="20" y="320" width="440" height="60" rx="10"/>
+  <rect class="box owner" x="20" y="320" width="440" height="60" rx="10"/>
   <text x="40" y="346">5. alta install</text><text class="dim" x="40" y="366">le plan, puis ton oui : rien ne tourne avant</text>
 </svg>
 

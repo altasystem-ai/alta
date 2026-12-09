@@ -12,7 +12,7 @@ You follow a complete paid chart, the video editor: a person drops rushes in a f
 
 <Prereqs time="25 minutes">
 
-- [Package a quest pack](/world/guides/quest-pack): the card, `support` and `extensions` work the same way.
+- [Your first chart in 5 minutes](/charts/quickstart): `alta chart new`, `alta lint` and `alta template`.
 - The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -21,7 +21,7 @@ You follow a complete paid chart, the video editor: a person drops rushes in a f
 
 <Step title="Say where it works" id="support">
 
-This agent works on recent Macs with Apple chips and on Linux. In a hosted world it is `limited`: the note says what changes, in words the player reads before agreeing.
+This agent works on recent Macs with Apple chips and on Linux. On a hosted machine it is `limited`: the note says what changes, in words the owner reads before agreeing.
 
 <template #code>
 
@@ -54,7 +54,7 @@ This agent works on recent Macs with Apple chips and on Linux. In a hosted world
 
 <Step title="Parts, undo, proof" id="parts">
 
-`parts` lists the steps of the plan, each an executor from the closed list, run after the player agrees: create the agent, then turn on the automation. Each part says how it is undone (`archive` keeps the agent's folder; nothing is deleted) and the read-only checks that prove it holds. `proofs` says when the chart is installed, ready and still alive.
+`parts` lists the steps of the plan, each an executor from the closed list, run after the owner agrees: create the agent, then turn on the automation. Each part says how it is undone (`archive` keeps the agent's folder; nothing is deleted) and the read-only checks that prove it holds. `proofs` says when the chart is installed, ready and still alive.
 
 <template #code>
 
@@ -73,7 +73,7 @@ This agent works on recent Macs with Apple chips and on Linux. In a hosted world
 
 <Step title="Carry data for an app" id="extensions">
 
-`extensions` holds data for the apps that read it, under each app's id: here, what an app shows of the editor once the chart is installed, and the steps that lead a person to a first teaser. The protocol checks only its envelope; the app that reads it says what it holds and checks it ([an example of such a page](/world/reference/specs/alta-world-extension-0.1)). It is data: nothing in it is run, and it never changes what the chart does on the machine.
+`extensions` holds data for the apps that read it, under each app's id: here, what an app shows of the editor once the chart is installed, and the steps that lead a person to a first teaser. The protocol checks only its envelope; the app that reads it says what it holds and checks it. It is data: nothing in it is run, and it never changes what the chart does on the machine.
 
 <template #code>
 
@@ -97,6 +97,7 @@ alta lint examples/chart-agent/video-editor
 
 ```text [Output]
 ok   examples/chart-agent/video-editor (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -105,9 +106,9 @@ ok   examples/chart-agent/video-editor (chart)
 
 </Steps>
 
-<TryIt cmd="alta world dev examples/chart-agent/video-editor">
+<TryIt cmd="alta template examples/chart-agent/video-editor">
 
-Open the address it prints, then the quest **Your first cut** in the journal. In the demo, nothing is installed on your machine.
+It prints the plan an owner agrees to: the runtime, the values, the sign-in, the three parts with their undo, and the proofs. Nothing is installed on your machine.
 
 </TryIt>
 
@@ -115,21 +116,19 @@ Open the address it prints, then the quest **Your first cut** in the journal. In
 
 | Do | Avoid |
 |---|---|
-| A first quest that ends on a result the machine sees | A first quest that ends on "I did it" |
-| One step per system when a path differs | A proof that only holds on one system, offered on both |
+| A proof that reads a result the machine shows | A proof that trusts what the agent says it did |
+| `support` that says `limited`, with a note, where a path differs | A chart that claims every system and fails on one |
 | A proof for every part that writes | A part without proof: refused |
 | The price as `free` or `paid` | An amount in the chart: the catalog holds it |
-
-Known limits, said plainly: an agent added by a chart cannot take a mission itself yet; the mission goes to one of the game's agents (here, the operator). A check cannot be written per system yet, hence the two steps.
 
 ## Go further
 
 - [Agent Chart](/reference/standards/chart): every field, the parts and the proofs.
-- [Badges](/marketplace/badges): where a chart comes from, and what the player is shown.
+- [Badges](/marketplace/badges): where a chart comes from, and what the owner is shown.
 - [Errors](/reference/errors#standard-chart): each rule of `alta lint` for a chart.
 
 <NextSteps :items="[
-  { title: 'Send an agent on a mission', text: 'How the teaser step works.', link: '/world/guides/missions/send-agent', kind: 'guide' },
+  { title: 'Say how your chart repairs itself', text: 'An alive proof, and what may be fixed without asking.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Publish a chart', text: 'Share a chart from your own repository.', link: '/marketplace/publish', kind: 'guide' },
   { title: 'Executors', text: 'What a step and a chart can run.', link: '/reference/standards/executors', kind: 'reference' },
 ]" />

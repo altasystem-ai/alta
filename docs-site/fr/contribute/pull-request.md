@@ -36,9 +36,9 @@ git checkout -b fix-the-thing
 
 Garde un seul sujet. Trois règles évitent la plupart des retours sur une première pull request :
 
-- **Le standard d'abord.** Si ton changement touche ce qu'un chart, une quête ou un univers peut dire, lis sa page dans [Référence › Standards](/fr/reference/standards/). Un nouveau champ ou une nouvelle règle est un [changement de standard](/fr/contribute/standards).
+- **Le standard d'abord.** Si ton changement touche ce qu'un chart, un index ou un adaptateur de runtime peut dire, lis sa page dans [Référence › Standards](/fr/reference/standards/). Un nouveau champ ou une nouvelle règle est un [changement de standard](/fr/contribute/standards).
 - **Les tests utilisent des faux.** Les tests tournent avec un dossier personnel temporaire, les faux programmes du dépôt et `WORLD_SANDBOX=1`. N'écris jamais dans un vrai `~/.openclaw` ou `~/.config/alta`, et n'affaiblis jamais un faux pour faire passer un test.
-- **Deux langues.** Un texte qu'un joueur ou un auteur lit existe en anglais et en français (« tu »).
+- **Deux langues.** Un texte qu'un propriétaire ou un auteur lit existe en anglais et en français (« tu »).
 
 Les fichiers générés (les pages de référence de cette doc, les schémas JSON) se régénèrent, ils ne s'éditent jamais à la main : `npm run docs:gen`. Ne modifie pas `CHANGELOG.md` : il s'écrit au moment d'une version.
 

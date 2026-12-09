@@ -21,7 +21,7 @@ A chart refers to a value by name: the whole string is `"$hour"`. It is never pa
 
 ## Giving values
 
-- In the game, each value is a question of the install.
+- In an app, each value is a question of the install.
 - From a terminal, `alta install <chart> --values values.json`. `alta upgrade` keeps the values of the release unless `--values` changes them.
 - `alta template <chart> --values values.json` shows the result without installing.
 

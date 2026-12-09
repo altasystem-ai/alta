@@ -8,7 +8,7 @@ description: "Give your coding agent the docs and Alta's tools: llms.txt, Markdo
 
 # Use the docs with your agent
 
-Your coding agent (Claude Code, Codex or any other) can write Alta content as well as you can, if it reads the same docs and uses the same checks. This page gives it both.
+Your coding agent (Claude Code, Codex or any other) can write a chart as well as you can, if it reads the same docs and uses the same checks. This page gives it both.
 
 <Prereqs time="5 minutes">
 
@@ -29,9 +29,9 @@ Give your agent the address of `llms.txt` and let it pick the pages it needs.
 
 ```text [Prompt]
 Read https://docs.altasystem.ai/llms.txt,
-then the pages you need. Write Alta content
-in ./my-pack. Run `alta lint my-pack` after
-every change, and fix every problem it
+then the pages you need. Write an Agent Chart
+in ./morning-brief. Run `alta lint morning-brief`
+after every change, and fix every problem it
 reports before you stop.
 ```
 
@@ -61,7 +61,7 @@ Without MCP, the agent runs `alta` like you do. Two outputs are made for it: `al
 
 ```sh [Terminal]
 alta help --json
-alta lint my-pack --json
+alta lint morning-brief --json
 ```
 
 </template>
@@ -69,13 +69,13 @@ alta lint my-pack --json
 
 <Step title="Check its work" id="verify">
 
-Whatever the agent wrote, `alta lint` is the judge: what it accepts, the game plays. Then look at it yourself in the game.
+Whatever the agent wrote, `alta lint` is the judge: what it accepts, the engine installs. Then read the install plan yourself: `alta template` prints every part, sign-in and proof, and writes nothing.
 
 <template #code>
 
 ```sh [Terminal]
-alta lint my-pack
-alta world dev my-pack
+alta lint morning-brief
+alta template morning-brief
 ```
 
 </template>
@@ -88,13 +88,13 @@ alta world dev my-pack
 | Do | Avoid |
 |---|---|
 | Give the agent one folder as its root | A root that holds other projects or secrets |
-| Ask it to run `alta lint` until it passes | Trusting a pack that was never checked |
+| Ask it to run `alta lint` until it passes | Trusting a chart that was never checked |
 | Let it read the examples through `docs` | Fields invented from memory |
 
-The author tools never touch a player's world. An agent working in a world can only propose actions; the player agrees in the game. See [The plan card and the player's consent](/world/concepts/consent).
+The author tools never touch the machine outside their root folder. An agent working on an owner's machine can only propose actions; the owner agrees to each plan. See [Tokens, capabilities and consent](/reference/mcp/consent).
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'A quest in your game in five minutes.', link: '/world/quickstart', kind: 'tutorial' },
+  { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'The author tools, and what comes next.', link: '/reference/mcp/', kind: 'reference' },
-  { title: 'Make a step that does it', text: 'Inputs, an executor and a proof.', link: '/world/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Package an agent', text: 'A real agent, with a sign-in, a schedule and a repair.', link: '/charts/guides/agent', kind: 'guide' },
 ]" />

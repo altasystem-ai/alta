@@ -7,7 +7,7 @@ description: "Trouve ton symptôme ou ton message d'erreur, et comment réparer 
 
 # Dépannage
 
-Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers d'Alta World (packs de quêtes, univers) est sur [sa propre page](/world/fr/troubleshooting).
+Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.
 
 ## Par symptôme
 

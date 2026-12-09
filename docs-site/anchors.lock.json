@@ -499,16 +499,6 @@
   "support-platforms-min",
   "support-platforms-os"
  ],
- "fields/alta.quests": [
-  "support",
-  "support-hosted",
-  "support-needs",
-  "support-notes",
-  "support-platforms",
-  "support-platforms-arch",
-  "support-platforms-min",
-  "support-platforms-os"
- ],
  "fields/alta.repos": [
   "repos",
   "repos-repos",

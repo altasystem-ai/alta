@@ -52,7 +52,7 @@ Six choses à remarquer :
 
 <Step title="Vérifie-le" id="verifie-le">
 
-`alta lint` applique les mêmes règles que le jeu. Un chart qui passe ici est un chart que le jeu accepte. L'avertissement est normal : la `source` se remplit quand tu [publies depuis git](/fr/marketplace/publish).
+`alta lint` applique les mêmes règles que le moteur. Un chart qui passe ici est un chart que le moteur accepte. L'avertissement est normal : la `source` se remplit quand tu [publies depuis git](/fr/marketplace/publish).
 
 ```sh [Terminal]
 alta lint morning-brief
@@ -117,7 +117,7 @@ alta install morning-brief
 (drawn from the CLI)
 ```
 
-Dans le jeu, ce même plan est une quête. Sa première étape est le oui de la personne : un niveau de risque calculé d'après ce que le chart demande, avec chaque raison, puis à quel fournisseur chaque besoin est lié, avec « changer », et ce dont le chart a besoin en ligne :
+Dans une app construite sur Alta OS, ce même plan s'affiche en étapes. La première est le oui de la personne : un niveau de risque calculé d'après ce que le chart demande, avec chaque raison, puis à quel fournisseur chaque besoin est lié, avec « changer », et ce dont le chart a besoin en ligne :
 
 <!-- example: docs-site/.generated/chart-quickstart/consent.fr.txt -->
 ```text [L'étape d'accord]

@@ -28,7 +28,7 @@ A badge says who stands behind a chart and who checked it. There are few of them
   <rect class="box" x="20" y="320" width="440" height="60" rx="10"/>
   <text x="40" y="346">5. The badge</text><text class="dim" x="40" y="366">official, verified or community</text>
   <path class="line" d="M240 380V394" marker-end="url(#st-arrow-en)"/>
-  <rect class="box player" x="20" y="398" width="440" height="50" rx="10"/>
+  <rect class="box owner" x="20" y="398" width="440" height="50" rx="10"/>
   <text x="40" y="428">6. The owner's yes, on the plan</text>
 </svg>
 

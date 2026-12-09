@@ -175,7 +175,7 @@ html:not(.dark) .alta-tooltabs { border-color: #0c0e12; box-shadow: var(--alta-s
 .alta-diagram text { fill: var(--alta-ink); font-family: var(--vp-font-family-base); font-size: 14px; }
 .alta-diagram text.dim { fill: var(--alta-soft); font-size: 12.5px; }
 .alta-diagram .box { fill: var(--alta-panel); stroke: var(--alta-hair2); stroke-width: 1.2; }
-.alta-diagram .box.player { stroke: var(--alta-step); stroke-width: 1.6; }
+.alta-diagram .box.player, .alta-diagram .box.owner { stroke: var(--alta-step); stroke-width: 1.6; }
 .alta-diagram .line { stroke: var(--alta-soft); stroke-width: 1.4; fill: none; }
 .alta-diagram .arrow { fill: var(--alta-soft); }
 .alta-diagram .accent { fill: var(--alta-step); }

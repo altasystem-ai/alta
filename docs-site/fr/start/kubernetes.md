@@ -31,7 +31,7 @@ Commande par commande, Helm face à `alta` : [Si tu viens de Helm](/fr/charts/gu
 
 - **Une seule machine par défaut.** Chaque personne a une machine, et chaque release y est installée. Le contrat des runtimes nomme déjà la machine sur laquelle un verbe agit (une cible, `local` aujourd'hui), pour qu'une release puisse plus tard s'étendre sur plusieurs machines sans changer aucun chart. Tourner sur plusieurs machines n'est pas construit : aujourd'hui toute cible autre que `local` est refusée.
 - **Ce qu'on installe est un agent, pas un conteneur.** Il a besoin d'un esprit pour penser, d'un canal pour écrire à la personne, et de connexions à des comptes. Un chart le dit sous forme de besoins ; la personne lie chacun une fois.
-- **La personne ne code pas.** Elle choisit les valeurs et dit oui à chaque plan, dans la page du jeu ou avec `alta install`. Rien ne change avant ce oui.
+- **La personne ne code pas.** Elle choisit les valeurs et dit oui à chaque plan, dans la page d'une app ou avec `alta install`. Rien ne change avant ce oui.
 - **Une réparation ne se lance seule que si une personne l'a autorisée avant.** Sans cet accord permanent, une preuve qui échoue demande à la personne.
 
 ## Ce qui marche aujourd'hui

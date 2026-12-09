@@ -26,7 +26,7 @@ alta chart new morning-brief --kind agent
 
 ## 2. Ce dont il a besoin
 
-Un esprit pour penser, et un canal qui peut écrire en premier (`push`). Tu ne nommes ni Claude ni Telegram : les choix du propriétaire sont repris, et le jeu ajoute les comptes à connecter. Vois [Besoins](/fr/charts/concepts/needs).
+Un esprit pour penser, et un canal qui peut écrire en premier (`push`). Tu ne nommes ni Claude ni Telegram : les choix du propriétaire sont repris, et le moteur ajoute les comptes à connecter. Vois [Besoins](/fr/charts/concepts/needs).
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json: needs]

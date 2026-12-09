@@ -6,7 +6,7 @@ description: "Déclare la localité de ton chart, ses besoins et chaque service 
 
 # Dire ce que ton chart utilise en ligne
 
-Tu dis à ceux qui installent ton chart à quel point il a besoin du réseau, et à quoi il parle. Un esprit ou un canal est un **besoin** : le joueur choisit le fournisseur, et tu n'écris rien à son sujet. Un service que ton chart utilise toujours se déclare dans `external`. `alta lint` voit chaque usage du réseau que ton chart nomme et te dit ce qui manque ; le propriétaire lit le résultat à la première étape de l'installation.
+Tu dis à ceux qui installent ton chart à quel point il a besoin du réseau, et à quoi il parle. Un esprit ou un canal est un **besoin** : le propriétaire choisit le fournisseur, et tu n'écris rien à son sujet. Un service que ton chart utilise toujours se déclare dans `external`. `alta lint` voit chaque usage du réseau que ton chart nomme et te dit ce qui manque ; le propriétaire lit le résultat à la première étape de l'installation.
 
 <Prereqs time="10 minutes">
 
@@ -26,7 +26,7 @@ Tu dis à ceux qui installent ton chart à quel point il a besoin du réseau, et
 (drawn from the CLI)
 ```
 
-L'agent pense avec `"model": "need:mind"`. À côté, `"locality": "local-first"` : l'esprit peut être un modèle sur la machine, et l'agent peut utiliser l'outil `message`, qui va sur le réseau où il veut. Il n'y a pas de service Claude à écrire : si le joueur lie Claude, le jeu l'ajoute.
+L'agent pense avec `"model": "need:mind"`. À côté, `"locality": "local-first"` : l'esprit peut être un modèle sur la machine, et l'agent peut utiliser l'outil `message`, qui va sur le réseau où il veut. Il n'y a pas de service Claude à écrire : si le propriétaire lie Claude, le moteur l'ajoute.
 
 </Step>
 
@@ -91,7 +91,7 @@ L'avertissement qui reste concerne la source provisoire, remplie quand tu [publi
 
 </Step>
 
-<Step title="Ou laisse le joueur choisir" id="need">
+<Step title="Ou laisse le propriétaire choisir" id="need">
 
 Un canal est un besoin, comme un esprit. Retire le service, remets `"locality"` à `"local-first"`, ajoute un besoin de canal, et fais-y pointer l'agent :
 
@@ -109,31 +109,31 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Rien à déclarer : le canal du joueur est Telegram ou la boîte de réception locale, et le service, les connexions et les réparations viennent avec.
+Rien à déclarer : le canal du propriétaire est Telegram ou la boîte de réception locale, et le service, les connexions et les réparations viennent avec.
 
 </Step>
 
 <Step title="Lis ce que voit le propriétaire" id="consent">
 
-La première étape de l'installation est le oui du propriétaire. Elle dit à quel fournisseur chaque besoin est lié, puis les services. `alta world template --json` affiche l'installation telle que le jeu la montre ; l'étape d'accord est la première étape de la première quête :
+La première étape de l'installation est le oui du propriétaire. Elle dit à quel fournisseur chaque besoin est lié, puis le risque et les services. `alta template` affiche le même plan, sans rien installer :
 
 ```sh [Terminal]
-alta world template morning-brief --json
+alta template morning-brief
 ```
 
-<!-- example: docs-site/.generated/services/consent.fr.txt -->
-```text [L'étape d'accord]
+<!-- example: docs-site/.generated/services/template.txt -->
+```text [Sortie]
 (drawn from the CLI)
 ```
 
-Sans choix encore, le jeu propose le premier fournisseur de chaque sorte, avec « changer ». Un propriétaire qui a choisi « 100 % local » :
+Sans choix encore, le moteur propose le premier fournisseur de chaque sorte, avec « change ». Un propriétaire qui a choisi « 100 % local » :
 
 ```sh [Terminal]
-alta world template morning-brief --json --local-only
+alta template morning-brief --local-only
 ```
 
-<!-- example: docs-site/.generated/services/consent-local.fr.txt -->
-```text [L'étape d'accord]
+<!-- example: docs-site/.generated/services/template-local.txt -->
+```text [Sortie]
 (drawn from the CLI)
 ```
 
@@ -162,7 +162,7 @@ La boutique liste un chart avec des besoins au pire cas de ses fournisseurs, et 
 | Un compte dans `account`, et l'identifiant dans une connexion | Une clé, un jeton ou un mot de passe n'importe où dans le chart |
 
 <NextSteps :items="[
-  { title: 'Besoins', text: 'Un esprit, un canal : ce que le joueur lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
+  { title: 'Besoins', text: 'Un esprit, un canal : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
   { title: 'Localité et services en ligne', text: 'Les niveaux, le plancher, et ce qui n’est pas vérifié.', link: '/fr/charts/concepts/locality', kind: 'concept' },
   { title: 'Erreurs de alta lint', text: 'external.undeclared, chart.locality-floor et les autres.', link: '/fr/reference/errors#external-undeclared', kind: 'reference' },
 ]" />

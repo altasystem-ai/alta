@@ -4,9 +4,10 @@
 //   1. say `local` while the agent may reach the network: `alta lint` refuses it and lists why;
 //   2. give the agent a Telegram channel by name: `alta lint` asks for a service with the host it reaches;
 //   3. declare that service: `alta lint` passes;
-//   4. or let the player choose: a channel need in place of the name and the service, `alta lint` passes;
-//   5. what the owner reads at the consent step, with their own choices and with "100% local"
-//      (`alta world template --json [--local-only]`, the consent step's text).
+//   4. or let the owner choose: a channel need in place of the name and the service, `alta lint` passes;
+//   5. what the owner reads before installing, with their own choices and with "100% local"
+//      (`alta template [--local-only]`), and the same as the text of the consent step an app shows
+//      (`alta world template --json [--local-only]`, read here, not printed by the guide).
 // Output: docs-site/.generated/services/. Nothing on the machine is changed.
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,8 +22,8 @@ export const COMMANDS = [
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
-  `alta world template ${CHART} --json`,
-  `alta world template ${CHART} --json --local-only`,
+  `alta template ${CHART}`,
+  `alta template ${CHART} --local-only`,
 ];
 /** The edits of the guide: what the reader changes in chart.json at each step. */
 export const CHANNEL = { kind: "telegram" };
@@ -65,15 +66,17 @@ export function generate() {
     out[".generated/services/telegram.json"] = json(TELEGRAM);
     out[".generated/services/external.json"] = json({ locality: declared.locality, external: declared.external });
 
-    // 4. A channel need in place of the name and the service: the player's own channel.
+    // 4. A channel need in place of the name and the service: the owner's own channel.
     const needed = { ...base, needs: NEEDS, agents: base.agents.map((a, i) => (i === 0 ? { ...a, channel: NEED_CHANNEL } : a)) };
     write(needed);
     out[".generated/services/lint-need.txt"] = ok(alta(args(3), dir), "lint (need)");
     out[".generated/services/needs.json"] = json({ needs: NEEDS, channel: NEED_CHANNEL });
 
-    // 5. The consent step, with the player's own choices, then with "100% local".
-    const def = consent(ok(alta(args(4), dir), "template"));
-    const loc = consent(ok(alta(args(5), dir), "template --local-only"));
+    // 5. The install plan, with the owner's own choices, then with "100% local"; and the consent step's text.
+    out[".generated/services/template.txt"] = ok(alta(args(4), dir), "template");
+    out[".generated/services/template-local.txt"] = ok(alta(args(5), dir), "template --local-only");
+    const def = consent(ok(alta(["world", "template", CHART, "--json"], dir), "world template"));
+    const loc = consent(ok(alta(["world", "template", CHART, "--json", "--local-only"], dir), "world template --local-only"));
     for (const lang of ["en", "fr"]) {
       out[`.generated/services/consent.${lang}.txt`] = def[lang] + "\n";
       out[`.generated/services/consent-local.${lang}.txt`] = loc[lang] + "\n";

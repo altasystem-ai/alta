@@ -6,7 +6,7 @@ description: "Declare your chart's locality, its needs and each online service i
 
 # Say what your chart needs online
 
-You tell the people who install your chart how much it needs the network, and what it talks to. A mind or a channel is a **need**: the player picks the provider, and you write nothing about it. A service your chart always uses is declared in `external`. `alta lint` sees every network use your chart names and tells you what is missing; the owner reads the result on the first step of the install.
+You tell the people who install your chart how much it needs the network, and what it talks to. A mind or a channel is a **need**: the owner picks the provider, and you write nothing about it. A service your chart always uses is declared in `external`. `alta lint` sees every network use your chart names and tells you what is missing; the owner reads the result on the first step of the install.
 
 <Prereqs time="10 minutes">
 
@@ -26,7 +26,7 @@ You tell the people who install your chart how much it needs the network, and wh
 (drawn from the CLI)
 ```
 
-The agent thinks with `"model": "need:mind"`. Next to it, `"locality": "local-first"`: the mind may be a model on the machine, and the agent may use the `message` tool, which reaches the network where it chooses. There is no Claude service to write: if the player binds Claude, the game adds it.
+The agent thinks with `"model": "need:mind"`. Next to it, `"locality": "local-first"`: the mind may be a model on the machine, and the agent may use the `message` tool, which reaches the network where it chooses. There is no Claude service to write: if the owner binds Claude, the engine adds it.
 
 </Step>
 
@@ -91,7 +91,7 @@ The remaining warning is the placeholder source, filled when you [publish](/mark
 
 </Step>
 
-<Step title="Or let the player choose" id="need">
+<Step title="Or let the owner choose" id="need">
 
 A channel is a need like a mind. Remove the service, put `"locality"` back to `"local-first"`, add a channel need, and point the agent at it:
 
@@ -109,31 +109,31 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Nothing to declare: the player's channel is Telegram or the local inbox, and the service, the sign-ins and the repairs come with it.
+Nothing to declare: the owner's channel is Telegram or the local inbox, and the service, the sign-ins and the repairs come with it.
 
 </Step>
 
 <Step title="Read what the owner sees" id="consent">
 
-The first step of the install is the owner's yes. It says which provider each need is bound to, then the services. `alta world template --json` prints the install as the game shows it; the consent step is the first step of the first quest:
+The first step of the install is the owner's yes. It says which provider each need is bound to, then the risk and the services. `alta template` prints the same plan, with nothing installed:
 
 ```sh [Terminal]
-alta world template morning-brief --json
+alta template morning-brief
 ```
 
-<!-- example: docs-site/.generated/services/consent.en.txt -->
-```text [The consent step]
+<!-- example: docs-site/.generated/services/template.txt -->
+```text [Output]
 (drawn from the CLI)
 ```
 
-With nothing chosen yet, the game proposes the first provider of each kind, with "change". An owner who chose "100% local":
+With nothing chosen yet, the engine proposes the first provider of each kind, with "change". An owner who chose "100% local":
 
 ```sh [Terminal]
-alta world template morning-brief --json --local-only
+alta template morning-brief --local-only
 ```
 
-<!-- example: docs-site/.generated/services/consent-local.en.txt -->
-```text [The consent step]
+<!-- example: docs-site/.generated/services/template-local.txt -->
+```text [Output]
 (drawn from the CLI)
 ```
 
@@ -162,7 +162,7 @@ The store lists a chart with needs at the worst case of its providers, and says 
 | An account in `account`, and the credential in a sign-in | A key, a token or a password anywhere in the chart |
 
 <NextSteps :items="[
-  { title: 'Needs', text: 'A mind, a channel: what the player binds.', link: '/charts/concepts/needs', kind: 'concept' },
+  { title: 'Needs', text: 'A mind, a channel: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
   { title: 'Locality and online services', text: 'The levels, the floor, and what is not checked.', link: '/charts/concepts/locality', kind: 'concept' },
   { title: 'Errors of alta lint', text: 'external.undeclared, chart.locality-floor and the others.', link: '/reference/errors#external-undeclared', kind: 'reference' },
 ]" />

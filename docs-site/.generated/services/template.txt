@@ -1,0 +1,35 @@
+morning-brief 0.1.0 (agent) on local: installable
+runtime: Morning Brief will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, channel, permissions.tools
+  result: ok
+needs:
+  Morning Brief will think with the Claude subscription · change
+  Morning Brief will send its messages on Telegram · change
+risk:
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude, Telegram).
+  - An agent writes on a messaging channel (Telegram).
+  - An agent may reach the network where it chooses (channel.send).
+  - It talks to online services while it runs (Claude, Telegram).
+network:
+  Needs online services to work.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+  - Telegram: It sends its messages on Telegram. An account is needed. What leaves this machine: messages.
+requires:
+  alta-os
+sign-ins:
+  need-claude          signin.cli
+  need-telegram        channel.connect  (asks: token)
+  need-telegram-pair   channel.pair-approve  (asks: code)
+parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
+  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+proofs:
+  model
+  agent helper
+repairs (policy auto, the default):
+  Always asked:
+  - Sign in to Claude again: a person must act.
+  - Reconnect Telegram: a person must act.
+  - Pair Telegram again: a person must act.

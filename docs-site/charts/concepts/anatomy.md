@@ -6,7 +6,7 @@ description: "A chart is a folder: chart.json and the files it names. What each 
 
 # Anatomy of a chart
 
-A chart is a folder named after its `id`: `chart.json` and the files it names (an agent's `SOUL.md`, an automation's message, a module's scripts). It never holds code the game runs. This is a full agent chart, a morning brief that writes to its owner on Telegram:
+A chart is a folder named after its `id`: `chart.json` and the files it names (an agent's `SOUL.md`, an automation's message, a module's scripts). It never holds code the engine runs. This is a full agent chart, a morning brief that writes to its owner on Telegram:
 
 <!-- example: examples/chart-agent/morning-brief/chart.json -->
 ```json [morning-brief/chart.json]

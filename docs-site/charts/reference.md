@@ -20,7 +20,7 @@ Everything about charts that is exact rather than explained: the format, the com
 | Command | What it does |
 |---|---|
 | [`alta chart new`](/reference/cli/chart) | writes a chart skeleton |
-| [`alta lint`](/reference/cli/lint) | checks a chart with the same rules as the game |
+| [`alta lint`](/reference/cli/lint) | checks a chart with the same rules as the engine |
 | [`alta template`](/reference/cli/template) | shows what a chart would do with given values |
 | [`alta package`](/reference/cli/package) | prints the chart's digest and contents; `--public` refuses a personal chart ([Share an agent](/charts/guides/share)) |
 | [`alta publish`](/reference/cli/publish) | prints the source block of a committed chart |

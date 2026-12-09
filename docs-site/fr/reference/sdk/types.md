@@ -18,6 +18,6 @@ type: reference
 import type { Chart, Step } from "@altasystem/sdk";
 ```
 
-Les types des formats d'Alta World (fichiers de quêtes, guides, scènes, packs d'univers) viennent de [`@altasystem/sdk/world`](/world/fr/reference/sdk/).
+Une app construite sur Alta OS exporte les types de ses propres formats depuis un point d'entrée du SDK à elle.
 
 Chaque type, avec ses champs et ses commentaires, est dans l'[API du cœur](/reference/advanced/core-api/) (avancé, généré depuis le code, en anglais). Les tables de champs de chaque [standard](/fr/reference/standards/) disent la même chose avec les mots d'un auteur.

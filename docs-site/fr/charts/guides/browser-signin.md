@@ -6,7 +6,7 @@ description: "Donne à ton agent un navigateur connecté aux sites où il travai
 
 # Connecter ton agent à un site
 
-Certains travaux se font sur un site sans API : un webmail, le cloud d'une tablette, le portail d'un fournisseur. Ton agent peut les faire dans un navigateur connecté à ce site. Tu ne choisis pas le navigateur et tu ne vois jamais de mot de passe : tu nommes les sites, le jeu donne à l'agent un navigateur qui va avec la machine du propriétaire, et le propriétaire se connecte lui-même à chaque site, une fois.
+Certains travaux se font sur un site sans API : un webmail, le cloud d'une tablette, le portail d'un fournisseur. Ton agent peut les faire dans un navigateur connecté à ce site. Tu ne choisis pas le navigateur et tu ne vois jamais de mot de passe : tu nommes les sites, le moteur donne à l'agent un navigateur qui va avec la machine du propriétaire, et le propriétaire se connecte lui-même à chaque site, une fois.
 
 <Prereqs time="5 minutes">
 
@@ -88,7 +88,7 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-Dans un monde hébergé, le navigateur de l'agent est celui du serveur du propriétaire. Le propriétaire s'y connecte par une vue en direct, dans une fenêtre du jeu :
+Sur une machine hébergée, le navigateur de l'agent est celui du serveur du propriétaire. Le propriétaire s'y connecte par une vue en direct, dans une fenêtre de l'app :
 
 ```sh [Terminal]
 alta template morning-brief --host hosted-paid
@@ -99,7 +99,7 @@ alta template morning-brief --host hosted-paid
 (drawn from the CLI)
 ```
 
-Le propriétaire tape son mot de passe dans le vrai site. Le jeu ne voit pas la session : l'étape d'un site est faite quand le propriétaire le dit.
+Le propriétaire tape son mot de passe dans le vrai site. Le moteur ne voit pas la session : l'étape d'un site est faite quand le propriétaire le dit.
 
 </Step>
 
@@ -113,7 +113,7 @@ Le propriétaire tape son mot de passe dans le vrai site. Le jeu ne voit pas la 
 - Un propriétaire peut activer, pour tout son monde, l'extension qui pilote son propre Chrome. Ce n'est jamais le choix par défaut, elle touche chaque site où il est connecté, et l'étape de consentement le dit à chaque fois. Ton chart ne la demande jamais, sauf si tu écris `"accept": ["owner-chrome"]`, ce qui fait monter son risque à élevé.
 
 <NextSteps :items="[
-  { title: 'Besoins', text: 'Un esprit, un canal, un navigateur : ce que le joueur lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
+  { title: 'Besoins', text: 'Un esprit, un canal, un navigateur : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
   { title: 'Dire ce que ton chart utilise en ligne', text: 'La localité et les services que tu déclares.', link: '/fr/charts/guides/declare-services', kind: 'guide' },
   { title: 'Erreurs de alta lint', text: 'chart.need-sites et les autres.', link: '/fr/reference/errors#chart-need-sites', kind: 'reference' },
 ]" />

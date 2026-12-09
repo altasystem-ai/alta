@@ -26,7 +26,7 @@ alta chart new morning-brief --kind agent
 
 ## 2. What it needs
 
-A mind to think with, and a channel that can write first (`push`). You do not name Claude or Telegram: the owner's own choices are reused, and the game adds the accounts to connect. See [Needs](/charts/concepts/needs).
+A mind to think with, and a channel that can write first (`push`). You do not name Claude or Telegram: the owner's own choices are reused, and the engine adds the accounts to connect. See [Needs](/charts/concepts/needs).
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json: needs]

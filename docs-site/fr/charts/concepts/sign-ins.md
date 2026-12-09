@@ -8,7 +8,7 @@ description: "Les comptes qu'un chart connecte : chacun est une action d'une lis
 
 Une connexion est un compte que le chart relie. Chacune nomme l'action qui la connecte et la vérification qui la prouve.
 
-Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent pas dans un chart : ils viennent avec le fournisseur que le propriétaire lie à un [besoin](/fr/charts/concepts/needs), et le jeu n'ajoute leurs étapes que si ce fournisseur n'est pas encore connecté. `signins` sert aux comptes propres à ton chart. Ici, un chart qui nomme lui-même ses fournisseurs (la forme épinglée) :
+Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent pas dans un chart : ils viennent avec le fournisseur que le propriétaire lie à un [besoin](/fr/charts/concepts/needs), et le moteur n'ajoute leurs étapes que si ce fournisseur n'est pas encore connecté. `signins` sert aux comptes propres à ton chart. Ici, un chart qui nomme lui-même ses fournisseurs (la forme épinglée) :
 
 ```json [chart.json: signins]
 {
@@ -88,5 +88,4 @@ Les parcours par lien s'ouvrent dans le navigateur du propriétaire et marchent 
 
 <NextSteps :items="[
   { title: 'Parties', text: 'Les changements qui attendent les connexions.', link: '/fr/charts/concepts/parts', kind: 'concept' },
-  { title: 'Ajouter une connexion à une quête', text: 'Les mêmes parcours, dans un pack de quêtes.', link: '/world/fr/guides/quests/sign-in-step', kind: 'guide' },
 ]" />

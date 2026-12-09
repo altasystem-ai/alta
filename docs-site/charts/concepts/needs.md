@@ -6,7 +6,7 @@ description: "A chart says it needs a mind, a channel or a browser instead of na
 
 # Needs
 
-A chart says what it **needs**, a mind to think with, a channel to write to its owner, a browser signed in to some sites, instead of naming Claude, Telegram or Chrome. The owner binds each kind once, when they set up their world, and every chart they install reuses that choice. The agent never names its provider: it thinks with `"need:mind"`, and the game binds it.
+A chart says what it **needs**, a mind to think with, a channel to write to its owner, a browser signed in to some sites, instead of naming Claude, Telegram or Chrome. The owner binds each kind once, when they set up their machine, and every chart they install reuses that choice. The agent never names its provider: it thinks with `"need:mind"`, and the engine binds it.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json: needs]
@@ -33,7 +33,7 @@ With needs:
 "parts": [{ "id": "agent", "requires": ["need:mind", "need:channel"], … }]
 ```
 
-About fifty lines fewer, and an owner whose world thinks with a model on the machine installs it with no sign-in at all.
+About fifty lines fewer, and an owner whose machine thinks with a model on the machine installs it with no sign-in at all.
 
 ## Writing a need
 
@@ -42,7 +42,7 @@ About fifty lines fewer, and an owner whose world thinks with a model on the mac
 - **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen).
 - **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in. Each one is a sign-in step the owner does and an online service on the consent step ([Sign in to a site for your agent](/charts/guides/browser-signin)).
 - **Pinned**: `model` puts a mind on one model, such as `"anthropic/claude-sonnet-4-6"`.
-- `why` is optional: the game has a sentence for each kind. `prefer` orders the providers when the owner must choose. `optional: true` when the chart works without it. `reuse: "ask"` asks each time, even when the owner has a default.
+- `why` is optional: the engine has a sentence for each kind. `prefer` orders the providers when the owner must choose. `optional: true` when the chart works without it. `reuse: "ask"` asks each time, even when the owner has a default.
 
 Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them.
 
@@ -70,14 +70,14 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
 | `inbox` | channel | yes: the local inbox, shown on the machine; none of it leaves it | none |
 | `agent-chrome` | browser | yes, on a Mac: a Chrome profile of the agent's own, apart from the owner's | one per site, the owner's own |
-| `vm-chromium` | browser | yes, in a hosted world: the server's browser, signed in through a live view | one per site, the owner's own |
+| `vm-chromium` | browser | yes, on a hosted machine: the server's browser, signed in through a live view | one per site, the owner's own |
 | `owner-chrome` | browser | yes, on a Mac: the owner's own Chrome, through an extension | one per site, the owner's own |
 
-The game picks the browser for the machine. `owner-chrome` reaches every site the owner is signed in to: it is only there if the owner turned it on for their world, it is never used without a question unless it is their default, and the consent step says what it reaches every time. A browser's sites are online whichever browser runs them, so a chart with a browser need is never local.
+The engine picks the browser for the machine. `owner-chrome` reaches every site the owner is signed in to: it is only there if the owner turned it on for their machine, it is never used without a question unless it is their default, and the consent step says what it reaches every time. A browser's sites are online whichever browser runs them, so a chart with a browser need is never local.
 
-Each provider brings its sign-ins, its online service and its proof. Its repairs (sign in again, reconnect) are carried once for the whole world by Alta OS: your chart repeats none of them.
+Each provider brings its sign-ins, its online service and its proof. Its repairs (sign in again, reconnect) are carried once for the whole machine by Alta OS: your chart repeats none of them.
 
-## How the game binds
+## How the engine binds
 
 For each need, the first rule that applies:
 
@@ -99,7 +99,7 @@ Reuse is never silent. The first step of every install says it, one line per nee
 
 ## The runtime
 
-The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the player's runtime is reused like their mind, and the consent step says it in one line ("My Agent will run on OpenClaw"). Written, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
+The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the owner's runtime is reused like their mind, and the consent step says it in one line ("My Agent will run on OpenClaw"). Written, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
 
 ## Locality and risk
 

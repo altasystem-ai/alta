@@ -116,7 +116,7 @@ Le squelette a écrit le chart de runtime, `runtime-my-runtime`, le chart de sor
 (drawn from the CLI)
 ```
 
-Ajoute ses réparations, ses services en ligne et ses notes de support. Quand `alta runtime test my-runtime` passe, lance `npm run runtimes:gen`. Il réécrit le registre depuis chaque `runtimes/*/runtime.json`, donc tu ne modifies jamais le cœur à la main ; un test échoue tant que le registre n'est pas à jour. Dès lors `alta runtime list` le montre, `alta lint` dit quels charts tournent dessus, et le jeu peut y lier un monde.
+Ajoute ses réparations, ses services en ligne et ses notes de support. Quand `alta runtime test my-runtime` passe, lance `npm run runtimes:gen`. Il réécrit le registre depuis chaque `runtimes/*/runtime.json`, donc tu ne modifies jamais le cœur à la main ; un test échoue tant que le registre n'est pas à jour. Dès lors `alta runtime list` le montre, `alta lint` dit quels charts tournent dessus, et le moteur peut y lier une machine.
 
 </Step>
 

@@ -6,25 +6,26 @@ description: "Obtenir le sha256 qui prouve que le store installe exactement les 
 
 # Calculer l'empreinte d'un chart
 
-Ton chart a besoin de `source.sha256`, l'empreinte de son dossier, et tu veux la valeur exacte que le store calculera.
+Ton chart a besoin de `source.sha256`, l'empreinte de son dossier, et tu veux la valeur exacte que calculera un dépôt de charts.
 
 ## Solution
 
-Lance `alta package` sur le dossier du chart. Pour le [chart de données d'exemple](/world/fr/guides/quest-pack) enregistré sous `my-chart/` :
+Lance `alta package` sur le dossier du chart. Pour un chart de contenu créé avec `alta chart new` :
 
 ```sh [Terminal]
+alta chart new my-chart --kind content
 alta package my-chart
 ```
 
 ```text [Sortie]
-packaged 2 files into …/my-chart.alta.tar (4608 bytes)
-  archive sha256: cdb3bb4f53667b894e8f3003ad27a6831b62398a1c118f1113bf8697f2feb52e
-  tree digest (the source.sha256 of a chart): e8e0077522bddce6c1a76fb68fecf15c8a7654fd669c2627855ff7f0a73771a3
+packaged 2 files into …/my-chart.alta.tar (4096 bytes)
+  archive sha256: a30045b31da71b388cfc50eb0129337b5af1479a928b7c71e12493fed100a2cc
+  tree digest (the source.sha256 of a chart): fe92aa8392d86267af415a95022e3d8d59066c4fe0cc435e51efe5c40f27cc82
   source block (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "e8e0077522bddce6c1a76fb68fecf15c8a7654fd669c2627855ff7f0a73771a3"
+      "sha256": "fe92aa8392d86267af415a95022e3d8d59066c4fe0cc435e51efe5c40f27cc82"
     }
 ```
 

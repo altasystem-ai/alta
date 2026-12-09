@@ -1,12 +1,12 @@
 ---
 title: Runtimes
 type: concept
-description: "Le runtime est le programme qui garde les agents en vie sur la machine. Un chart ne le nomme jamais : il dit ce dont il a besoin, et l'adaptateur du runtime du joueur le traduit en commandes du runtime."
+description: "Le runtime est le programme qui garde les agents en vie sur la machine. Un chart ne le nomme jamais : il dit ce dont il a besoin, et l'adaptateur du runtime du propriétaire le traduit en commandes du runtime."
 ---
 
 # Runtimes
 
-Un **runtime** est le programme qui garde les agents en vie sur la machine : il tient leurs espaces de travail, lance leurs horaires, parle sur leurs messageries et applique leurs outils. Un Agent Chart n'en nomme jamais aucun. Il dit ce dont il a besoin (des agents, des automatisations, une messagerie, un navigateur), et l'**adaptateur** du runtime choisi par le joueur le traduit en commandes propres à ce runtime. Aujourd'hui le registre a deux adaptateurs, `openclaw` et `hermes`. Tout autre adaptateur se branche de la même façon, sans changer aucun chart.
+Un **runtime** est le programme qui garde les agents en vie sur la machine : il tient leurs espaces de travail, lance leurs horaires, parle sur leurs messageries et applique leurs outils. Un Agent Chart n'en nomme jamais aucun. Il dit ce dont il a besoin (des agents, des automatisations, une messagerie, un navigateur), et l'**adaptateur** du runtime choisi par le propriétaire le traduit en commandes propres à ce runtime. Aujourd'hui le registre a deux adaptateurs, `openclaw` et `hermes`. Tout autre adaptateur se branche de la même façon, sans changer aucun chart.
 
 ```sh [Terminal]
 alta runtime list
@@ -75,11 +75,11 @@ alta chart plan my-agent --runtime openclaw
 
 ## Comment le runtime est choisi {#how-the-runtime-is-chosen}
 
-Il y a **un runtime par monde**, réutilisé comme l'esprit du joueur. Pour chaque chart, la première règle qui s'applique :
+Il y a **un runtime par machine**, réutilisé comme l'esprit du propriétaire. Pour chaque chart, la première règle qui s'applique :
 
 1. **Candidats** : les runtimes du registre que le chart accepte (`needs.runtime.accept`, tous quand il ne dit rien), qui tournent sur cette machine, dans la plage de versions de `requires.runtime`, et que la dégradation ne bloque pas.
 2. **Aucun** : le chart est bloqué, `RuntimeLacks` (un runtime existe mais il lui manque une capacité) ou `RuntimeMissing`.
-3. **Le runtime du monde**, celui déjà installé, est candidat : il est lié, sans question. S'il n'est pas candidat, le chart est bloqué avec sa raison : un chart n'apporte jamais un second runtime.
+3. **Le runtime de la machine**, celui déjà installé, est candidat : il est lié, sans question. S'il n'est pas candidat, le chart est bloqué avec sa raison : un chart n'apporte jamais un second runtime.
 4. **Sinon** le premier selon `needs.runtime.prefer` du chart, puis selon l'ordre du registre ; son chart de runtime est installé d'abord.
 
 L'étape d'accord dit le résultat en une ligne : « Point du matin tournera sur OpenClaw ». Changer de runtime n'est jamais une réparation ni une mise à jour : c'est une nouvelle installation de chaque chart, avec son étape d'accord.

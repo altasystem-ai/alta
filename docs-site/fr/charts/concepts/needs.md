@@ -6,7 +6,7 @@ description: "Un chart dit qu'il a besoin d'un esprit, d'un canal ou d'un naviga
 
 # Besoins
 
-Un chart dit ce dont il a **besoin**, un esprit pour penser, un canal pour écrire à son propriétaire, un navigateur connecté à quelques sites, au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, quand il prépare son monde, et chaque chart qu'il installe reprend ce choix. L'agent ne nomme jamais son fournisseur : il pense avec `"need:mind"`, et le jeu fait le lien.
+Un chart dit ce dont il a **besoin**, un esprit pour penser, un canal pour écrire à son propriétaire, un navigateur connecté à quelques sites, au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, quand il prépare sa machine, et chaque chart qu'il installe reprend ce choix. L'agent ne nomme jamais son fournisseur : il pense avec `"need:mind"`, et le moteur fait le lien.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json : needs]
@@ -33,7 +33,7 @@ Avec des besoins :
 "parts": [{ "id": "agent", "requires": ["need:mind", "need:channel"], … }]
 ```
 
-Une cinquantaine de lignes en moins, et un propriétaire dont le monde pense avec un modèle sur sa machine l'installe sans aucune connexion.
+Une cinquantaine de lignes en moins, et un propriétaire dont la machine pense avec un modèle sur sa machine l'installe sans aucune connexion.
 
 ## Écrire un besoin
 
@@ -42,7 +42,7 @@ Une cinquantaine de lignes en moins, et un propriétaire dont le monde pense ave
 - **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire).
 - **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté. Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter ton agent à un site](/fr/charts/guides/browser-signin)).
 - **Épinglé** : `model` met un esprit sur un seul modèle, comme `"anthropic/claude-sonnet-4-6"`.
-- `why` est facultatif : le jeu a une phrase pour chaque sorte. `prefer` ordonne les fournisseurs quand le propriétaire doit choisir. `optional: true` quand le chart marche sans. `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
+- `why` est facultatif : le moteur a une phrase pour chaque sorte. `prefer` ordonne les fournisseurs quand le propriétaire doit choisir. `optional: true` quand le chart marche sans. `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
 
 Laisse les valeurs par défaut de côté : pas de `"reuse": "owner"`, pas de `"optional": false`. Lint t'en avertit.
 
@@ -70,14 +70,14 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
 | `inbox` | canal | oui : la boîte de réception locale, montrée sur la machine ; rien n'en sort | aucun |
 | `agent-chrome` | navigateur | oui, sur un Mac : un profil Chrome à l'agent, à part de celui du propriétaire | un par site, celui du propriétaire |
-| `vm-chromium` | navigateur | oui, dans un monde hébergé : le navigateur du serveur, où l'on se connecte par une vue en direct | un par site, celui du propriétaire |
+| `vm-chromium` | navigateur | oui, sur une machine hébergée : le navigateur du serveur, où l'on se connecte par une vue en direct | un par site, celui du propriétaire |
 | `owner-chrome` | navigateur | oui, sur un Mac : le propre Chrome du propriétaire, par une extension | un par site, celui du propriétaire |
 
-Le jeu choisit le navigateur selon la machine. `owner-chrome` touche chaque site où le propriétaire est connecté : il n'existe que si le propriétaire l'a activé pour son monde, il n'est jamais pris sans question sauf s'il est son choix par défaut, et l'étape d'accord dit à chaque fois ce qu'il touche. Les sites d'un navigateur sont en ligne quel que soit le navigateur qui les ouvre : un chart avec un besoin de navigateur n'est jamais local.
+Le moteur choisit le navigateur selon la machine. `owner-chrome` touche chaque site où le propriétaire est connecté : il n'existe que si le propriétaire l'a activé pour sa machine, il n'est jamais pris sans question sauf s'il est son choix par défaut, et l'étape d'accord dit à chaque fois ce qu'il touche. Les sites d'un navigateur sont en ligne quel que soit le navigateur qui les ouvre : un chart avec un besoin de navigateur n'est jamais local.
 
-Chaque fournisseur apporte ses connexions, son service en ligne et sa preuve. Ses réparations (se reconnecter, rebrancher) sont portées une fois pour tout le monde par Alta OS : ton chart n'en répète aucune.
+Chaque fournisseur apporte ses connexions, son service en ligne et sa preuve. Ses réparations (se reconnecter, rebrancher) sont portées une fois pour toute la machine par Alta OS : ton chart n'en répète aucune.
 
-## Comment le jeu lie
+## Comment le moteur lie
 
 Pour chaque besoin, la première règle qui s'applique :
 
@@ -99,7 +99,7 @@ La reprise n'est jamais silencieuse. La première étape de chaque installation 
 
 ## Le runtime
 
-Les sortes `agent` et `team` ont aussi besoin d'un **runtime**, le programme qui garde leurs agents en vie. Tu ne le nommes jamais : le runtime du joueur est réutilisé comme son esprit, et l'étape d'accord le dit en une ligne (« My Agent tournera sur OpenClaw »). Écrit, `needs.runtime` ne fait que restreindre le choix : `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. Ce que ton chart demande au runtime est calculé depuis ce qu'il nomme : voir [Runtimes](/fr/runtimes/).
+Les sortes `agent` et `team` ont aussi besoin d'un **runtime**, le programme qui garde leurs agents en vie. Tu ne le nommes jamais : le runtime du propriétaire est réutilisé comme son esprit, et l'étape d'accord le dit en une ligne (« My Agent tournera sur OpenClaw »). Écrit, `needs.runtime` ne fait que restreindre le choix : `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. Ce que ton chart demande au runtime est calculé depuis ce qu'il nomme : voir [Runtimes](/fr/runtimes/).
 
 ## Localité et risque
 

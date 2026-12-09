@@ -7,7 +7,7 @@ description: "Find your symptom or your error message, and how to fix it: the mo
 
 # Troubleshooting
 
-Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with Alta World's files (quest packs, universes) is on [its own page](/world/troubleshooting).
+Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with an app's own files is on that app's troubleshooting page.
 
 ## By symptom
 

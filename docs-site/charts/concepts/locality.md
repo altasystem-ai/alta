@@ -18,7 +18,7 @@ A chart says how much it needs the network once installed, in one word, `localit
 
 The levels describe **run time**. Installing may still download something: that is a service with `"phase": ["install"]`, and it does not make a chart `cloud`.
 
-A chart that does not say is "not declared": it is shown that way, and it never matches a locality filter. Quest packs, universes and cosmetics hold data only: they are local by construction and say neither key.
+A chart that does not say is "not declared": it is shown that way, and it never matches a locality filter. A content chart holds data only: it is local by construction and says neither key.
 
 ## A service
 

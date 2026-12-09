@@ -49,7 +49,7 @@ const GLOBAL = {
   en: {
     front: '---\ntitle: "Troubleshooting"\ntype: reference\noutline: [2, 2]\ndescription: "Find your symptom or your error message, and how to fix it: the most common mistakes in a chart, before and after."\n---\n',
     title: "Troubleshooting",
-    lead: "Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with Alta World's files (quest packs, universes) is on [its own page](/world/troubleshooting).",
+    lead: "Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with an app's own files is on that app's troubleshooting page.",
     sym: "By symptom", msg: "By message: the most common",
     msgLead: "Each case starts from the chart of `alta chart new my-agent`, breaks one thing, and shows what `alta lint my-agent` prints. Fix the **before** into the **after** and the check passes (the warning on `source` stays until you publish).",
     out: "Output", rule: "Rule", file: "chart.json",
@@ -89,7 +89,7 @@ Put the folder in a git repository with an https remote, commit, push, and run i
   fr: {
     front: '---\ntitle: "Dépannage"\ntype: reference\noutline: [2, 2]\ndescription: "Trouve ton symptôme ou ton message d\'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."\n---\n',
     title: "Dépannage",
-    lead: "Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers d'Alta World (packs de quêtes, univers) est sur [sa propre page](/world/fr/troubleshooting).",
+    lead: "Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.",
     sym: "Par symptôme", msg: "Par message : les plus courants",
     msgLead: "Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passe de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).",
     out: "Sortie", rule: "Règle", file: "chart.json",
