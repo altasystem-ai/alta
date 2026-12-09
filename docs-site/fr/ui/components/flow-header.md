@@ -1,13 +1,13 @@
 ---
 title: "alta-flow-header"
 type: "reference"
-description: "L'en-tête de la page d'un flow : le chemin de retour, son titre et sa version, son résumé, le bouton pour le lancer, ses problèmes et scripts à approuver."
+description: "L'en-tête de la page d'un flow : le chemin de retour, son titre et sa version, son résumé, le bouton pour le lancer, ses problèmes et fichiers à approuver."
 ---
 
 
 # `<alta-flow-header>`
 
-L'en-tête de la page d'un flow : le chemin de retour, son titre et sa version, son résumé, le bouton pour le lancer, ses problèmes et scripts à approuver.
+L'en-tête de la page d'un flow : le chemin de retour, son titre et sa version, son résumé, le bouton pour le lancer, ses problèmes et fichiers à approuver.
 
 [Tous les composants](/fr/ui/components/)
 

@@ -1,13 +1,13 @@
 ---
 title: "alta-flow-header"
 type: "reference"
-description: "The head of a flow's page: the way back, its title and version, its summary, the start button, its problems and scripts to approve."
+description: "The head of a flow's page: the way back, its title and version, its summary, the start button, its problems and files to approve."
 ---
 
 
 # `<alta-flow-header>`
 
-The head of a flow's page: the way back, its title and version, its summary, the start button, its problems and scripts to approve.
+The head of a flow's page: the way back, its title and version, its summary, the start button, its problems and files to approve.
 
 [All components](/ui/components/)
 

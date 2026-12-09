@@ -1,13 +1,13 @@
 ---
 title: "alta-flow-start"
 type: "reference"
-description: "The form that starts a run from the flow's inputs, with the scripts to read and approve first."
+description: "The form that starts a run from the flow's inputs, with the files to read and approve first."
 ---
 
 
 # `<alta-flow-start>`
 
-The form that starts a run from the flow's inputs, with the scripts to read and approve first.
+The form that starts a run from the flow's inputs, with the files to read and approve first.
 
 [All components](/ui/components/)
 

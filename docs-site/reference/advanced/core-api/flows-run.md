@@ -200,7 +200,8 @@ function descendants(flow: Flow, id: string): Set<string>
 The outcome of an instance. A failure is tried again while the step's `retry` allows, then fails the run. A no from a
 step with a verdict sends the work back: the step `back` (same item) runs again, one round more, with the comment;
 it and everything after it go back to waiting. After `max` rounds without a yes, the run fails. An outcome for an
-instance that is no longer running or asking (it was sent back meanwhile) is ignored.
+instance that is no longer running or asking (it was sent back meanwhile), or for a run that ended (a step stopped
+by a cancel ends in an error: the run stays cancelled), is ignored.
 
 ```ts
 function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now: string): Run

@@ -1,13 +1,13 @@
 ---
 title: "alta-flow-start"
 type: "reference"
-description: "Le formulaire qui lance un run à partir des entrées du flow, avec les scripts à lire et approuver d'abord."
+description: "Le formulaire qui lance un run à partir des entrées du flow, avec les fichiers à lire et approuver d'abord."
 ---
 
 
 # `<alta-flow-start>`
 
-Le formulaire qui lance un run à partir des entrées du flow, avec les scripts à lire et approuver d'abord.
+Le formulaire qui lance un run à partir des entrées du flow, avec les fichiers à lire et approuver d'abord.
 
 [Tous les composants](/fr/ui/components/)
 
