@@ -96,7 +96,7 @@ export async function generate() {
 /** The core's chart modules (repairs, conditions, how the game renders a chart), bundled for Node. */
 async function loadCore() {
   const entry = join(mkdtempSync(join(tmpdir(), "alta-chart-tables-")), "entry.ts");
-  writeFileSync(entry, ["repairs", "conditions", "quests"].map(m => `export * from ${JSON.stringify(join(ROOT, "core/charts", m))};`).join("\n"));
+  writeFileSync(entry, ["charts/repairs", "charts/conditions", "quests/from-chart"].map(m => `export * from ${JSON.stringify(join(ROOT, "core", m))};`).join("\n"));
   const b = await bundle(entry, "charts");
   try { return await import(`file://${b.file}`); } finally { b.done(); rmSync(dirname(entry), { recursive: true, force: true }); }
 }

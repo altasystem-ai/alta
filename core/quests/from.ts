@@ -1,6 +1,6 @@
 /**
  * A quest whose steps come from a chart (RFC 0003 §4, alta.game/0.3 `from`): the game renders them with the chart's
- * generated install steps (core/charts/quests.ts `renderFrom`), and `alta lint` checks what needs the chart: the ids
+ * install plan (core/charts/plan.ts; rendered by `renderFrom`, core/quests/from-chart.ts), and `alta lint` checks what needs the chart: the ids
  * `from` names, the steps a quest gives words to, and, with the whole game, that the quests of a chart install all of
  * it once (`quest.from-cover`) in an order their `requires` allows (`quest.from-order`). The shape of `from` is checked
  * by `checkGame` (core/quests/standard.ts), which needs no chart. Pure: the charts come from the caller.
@@ -8,12 +8,14 @@
 
 import type { Chart } from "../charts/chart";
 import { needsOf, PROVIDERS, candidates } from "../charts/needs";
-import { installSteps, renderFrom, type ChartQuestsOptions, type FromSelector } from "../charts/quests";
+import { installPlan, type PlanOptions, type PlanSelector } from "../charts/plan";
+import { isGeneratedStepId } from "../charts/plan-ids";
 import { refOf, type Value } from "../charts/values";
-import { allQuests, isGeneratedStepId, type Game, type QuestDef, type QuestFrom } from "./standard";
+import { renderFrom } from "./from-chart";
+import { allQuests, type Game, type QuestDef, type QuestFrom } from "./standard";
 
 /** A chart the game knows, by id, and how to render it on this machine (its release, the player's bindings, the host). */
-export type ChartResolver = (id: string) => { chart: Chart; options?: ChartQuestsOptions } | undefined;
+export type ChartResolver = (id: string) => { chart: Chart; options?: PlanOptions } | undefined;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const fromOf = (q: QuestDef): QuestFrom | undefined => (isObj(q.from) && typeof q.from.chart === "string" ? q.from : undefined);
@@ -106,7 +108,7 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
   const main = chart.kind === "system" ? chart.main : undefined;
   const mainRef = refOf(main?.name);
   // The steps of this machine-free rendering give the choices and inputs of the other generated steps.
-  const plain = installSteps(chart, {});
+  const plain = installPlan(chart, {}).install;
   const fromPlain = (id: string) => {
     const s = plain.steps.find(x => x.id === id);
     return s ? { choices: new Set((s.choices ?? []).map(c => c.id)), inputs: new Set((s.inputs ?? []).map(i => i.id)) } : null;
@@ -188,11 +190,11 @@ export function fromProblems(game: Game, charts: (id: string) => Chart | undefin
     // Order: one quest carries the consent; a quest whose steps come after another's in the chart's order requires it.
     const top = roots(quests, req);
     for (const q of top.slice(1)) p.push(`${q.uid}: from: ${id}: ${top[0].uid} and this quest require no other quest of the chart; one carries the consent (add the other to requires)`);
-    const plain = installSteps(chart, {});
+    const plain = installPlan(chart, {}).install;
     const index = (q: QuestDef) => {
-      const want = new Set<FromSelector>([...list(q.from as QuestFrom, "parts").map(x => `part:${x}` as const), ...list(q.from as QuestFrom, "needs").map(x => `need:${x}` as const),
+      const want = new Set<PlanSelector>([...list(q.from as QuestFrom, "parts").map(x => `part:${x}` as const), ...list(q.from as QuestFrom, "needs").map(x => `need:${x}` as const),
         ...list(q.from as QuestFrom, "values").map(x => `value:${x}` as const), ...list(q.from as QuestFrom, "signins").map(x => `signin:${x}` as const), ...((q.from as QuestFrom).ready === true ? ["ready" as const] : [])]);
-      return plain.steps.map((s, i) => [s.id, i] as const).filter(([sid]) => want.has(plain.of.get(sid)!));
+      return plain.steps.map((s, i) => [s.id, i] as const).filter(([sid]) => want.has(plain.steps.find(s => s.id === sid)!.selector as PlanSelector));
     };
     const at = new Map(quests.map(q => [q.uid, index(q)]));
     for (const a of quests) for (const b of quests) {

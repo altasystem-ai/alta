@@ -24,11 +24,13 @@
 // RFC 0003 §6: an entry of `only` may be a selector of what a `from` quest renders of a chart (`part:<id>`,
 // `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), matched against the `selector` each generated step carries (`beatShown`).
 
-import { installQuestChart, installSteps } from "../charts/quests";
+import { installPlan } from "../charts/plan";
+import { isGeneratedStepId } from "../charts/plan-ids";
+import { installQuestChart } from "../quests/from-chart";
 import type { Value } from "../charts/values";
 import type { Chart } from "../charts/chart";
 import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond } from "../platform/platform";
-import { allQuests, isGeneratedStepId, unavailableOn, type Game, type QuestFrom, type Step, type Text } from "../quests/standard";
+import { allQuests, unavailableOn, type Game, type QuestFrom, type Step, type Text } from "../quests/standard";
 import { consentCarriers, renderable } from "../quests/from";
 
 export interface OnbStep {
@@ -393,14 +395,14 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
         } else if (!isStep(x)) p.push(`${b.id}: only names ${x}, not a step of ${q.uid}`);
       }
       // The quest's order: its own steps first, in their order, then the generated steps in the chart's install order
-      // (RFC 0003 §3, §4; `installSteps` and the selector each step comes with); a selector stands at its first step.
+      // (RFC 0003 §3, §4; `installPlan` and the selector each step carries); a selector stands at its first step.
       // Without the chart, the generated steps keep no order here.
-      const plain = chart ? installSteps(chart, {}) : undefined;
+      const plain = chart ? installPlan(chart, {}).install : undefined;
       const rank = (x: string): number => {
         const s = selectorOf(x);
         if (s === undefined && !(from && isGeneratedStepId(x))) return q.steps.findIndex((st: Step) => st.id === x);
         if (!plain || s === null) return -1;
-        const i = plain.steps.findIndex(st => (s ? plain.of.get(st.id) === selectorText(s) : st.id === x));
+        const i = plain.steps.findIndex(st => (s ? st.selector === selectorText(s) : st.id === x));
         return i < 0 ? -1 : q.steps.length + i;
       };
       const order = only.map(rank).filter(i => i >= 0);

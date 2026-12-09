@@ -10,7 +10,7 @@ import { runArgsProblems } from "../core/runs/executors";
 import { explain } from "../packages/sdk/src/explain";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import branches from "../content/branches.json";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { calls, FAKES, startServer, type Running } from "./helpers/server";
 

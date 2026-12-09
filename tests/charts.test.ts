@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
 import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
-import { chartToQuests, installability } from "../core/charts/quests";
+import { installability } from "../core/charts/plan";
+import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { grantable, REPAIR_KINDS } from "../core/charts/repairs";
 import { EXECUTORS, WORKFLOWS } from "../core/runs/executors";
@@ -172,7 +173,7 @@ describe("the main agent (kind system only)", () => {
   });
   it("generates the part `main`: agent.render-main with the value, after the part mind, proven by identity", async () => {
     const { expandChart } = await import("../core/charts/bindings");
-    const { chartToQuests } = await import("../core/charts/quests");
+    const { chartToQuests } = await import("../core/quests/from-chart");
     const parts = expandChart(os(), {}).parts;
     const ids = parts.map(p => p.id);
     expect(ids.indexOf("main")).toBe(ids.indexOf("mind") + 1);

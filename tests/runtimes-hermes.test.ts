@@ -9,7 +9,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 import { checkRuntime } from "../core/runtimes/runtime";
 import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 import { observeConformance } from "../core/runtimes/observe";
 
 const ROOT = join(import.meta.dirname, "..");

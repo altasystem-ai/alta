@@ -7,8 +7,8 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-chart-0.1.md"><code>docs/standards/alta-chart-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/charts/`](https://github.com/altasystem-ai/alta/tree/main/core/charts) (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `quests.ts` (how the game renders a chart),
-`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services)), [`core/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/core/runtimes) (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1)), `engine/lib/alta_chart.py` (the engine's reader), [`server/charts/`](https://github.com/altasystem-ai/alta/tree/main/server/charts)
+Code: [`core/charts/`](https://github.com/altasystem-ai/alta/tree/main/core/charts) (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `plan.ts` (the install plan),
+`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services)), [`core/quests/from-chart.ts`](/reference/advanced/core-api/quests-from-chart) (how the game renders the plan), [`core/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/core/runtimes) (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1)), `engine/lib/alta_chart.py` (the engine's reader), [`server/charts/`](https://github.com/altasystem-ai/alta/tree/main/server/charts)
 (admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
 
 An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
@@ -132,7 +132,7 @@ In English it says neither you nor your (you, your, yours, yourself) when an imp
   its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
   right in both.
 - The words the library writes around a chart follow the same rule, because every piece that shows a chart reads
-  them as they are: the steps `chartToQuests` generates (consent, needs, values, sign-ins, parts, ready, remove,
+  them as they are: the steps of the install plan (`installPlan`; consent, needs, values, sign-ins, parts, ready, remove,
   rollback: titles, hints, choices, inputs), the provider table's words, the risk, locality and data words, and the
   words of states and reasons (`content/copy/<lang>/conditions.json`, `content/copy/<lang>/system.json`). The same
   `addressWords` checks them ([`tests/charts-texts-address.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/charts-texts-address.test.ts)).
@@ -1470,7 +1470,7 @@ revision; `revision` starts at 1 and grows with each upgrade, rollback or provid
 the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
-revision, keyed by the id of the part's step in the chart's install quest (section 15): `part-<part id>`,
+revision, keyed by the id of the part's step in the chart's install plan (section 15): `part-<part id>`,
 `part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
 since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
 
@@ -1528,7 +1528,7 @@ with every value and binding given.
 embeddings, any kind) is a new revision, made by plan then agreement, and the only way to change it after `Ready`:
 
 1. The owner picks another provider in the need step ("change"). The plan of the new revision is computed, read only
-   (`POST /api/charts/change/plan { id, need, provider }`, `changePlan` in [`core/charts/quests.ts`](/reference/advanced/core-api/charts-quests)): revision `n + 1`,
+   (`POST /api/charts/change/plan { id, need, provider }`, `changePlan` in [`core/charts/plan.ts`](/reference/advanced/core-api/charts-plan)): revision `n + 1`,
    the same version, digest, kept files and values (so the same `valuesDigest`), the bindings with that one need bound
    to the new provider. It lists the binding's consent line ("Alta OS will think with a model on this machine"), each
    step of the install that runs something (a part, a sign-in, a bind into the runtime) and whose run or proof is not
@@ -1583,7 +1583,7 @@ the game, a dashboard, a phone):
 | `proofs.ready` | the last steps |
 | `proofs.alive` | read by the guard loop; when the release is `Drifted`: what is wrong, the repairs to try (each a plan card), and the boxes to allow them next time |
 
-**The order of the steps** (`chartToQuests`, RFC 0003 §3), the same on every renderer:
+**The order of the steps** (`installPlan`, RFC 0003 §3), the same on every renderer:
 
 1. `consent`, then the `requires-<chart>` steps;
 2. the parts in install order (`requires` first, then the order of `parts`; a part not on this host is left out);
@@ -1599,7 +1599,7 @@ written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signi
 `part-mind`, `part-memory`, `need-channel`, `part-agents`, `part-map`, `part-modules`, `ready-1`, `ready-2`, `ready-3`.
 
 **What each step comes with.** Every generated step carries `selector`: the one selector it comes with, computed with
-the order from the chart and its bindings (`installSteps`): `consent` (the consent and the `requires-<chart>` steps),
+the order from the chart and its bindings (`installPlan`): `consent` (the consent and the `requires-<chart>` steps),
 `part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
 `value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
 sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
@@ -1615,9 +1615,13 @@ apply to an upgrade and a rollback alike.
 
 ### How the game renders a chart
 
-The game is one renderer among others; a chart knows nothing of it. [`core/charts/quests.ts`](/reference/advanced/core-api/charts-quests) (`chartToQuests`, a pure
-function of the chart, the machine and the release) returns an `alta.quests/0.3` fragment that the game plays like any
-other, and `GAME_RENDERING` lists the words:
+The game is one renderer among others; neither a chart nor its plan knows anything of it. `installPlan`
+([`core/charts/plan.ts`](/reference/advanced/core-api/charts-plan), a pure function of the chart, the machine and the release) returns the install plan: the
+chart's id, version and words, then its sections `install`, `remove` and, after `alta rollback`, `rollback`, each a
+title, a summary and ordered steps; `planProblems` checks each step with the step rules (`checkStep`). `POST
+/api/charts/template` and `POST /api/charts/rollback/plan` return it as `plan`, and `alta install` prints it. The game
+wraps the plan as an `alta.quests/0.3` fragment that it plays like any other (`chartToQuests` and `planToQuests`,
+[`core/quests/from-chart.ts`](/reference/advanced/core-api/quests-from-chart)), and `GAME_RENDERING` lists the words:
 
 | Chart | Game |
 |---|---|
@@ -1678,7 +1682,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 
 | Standard | Why it is not a chart |
 |---|---|
-| `alta.game`, `alta.quests` | what the player does in the game. A `quest-pack` chart carries a fragment; `chartToQuests` produces one. |
+| `alta.game`, `alta.quests` | what the player does in the game. A `quest-pack` chart carries a fragment; the game renders an install plan as one (`chartToQuests`). |
 | `alta.onboarding`, `alta.cinematics` | the first session and its scenes: content of the game or of a universe. |
 | `alta.universe`, `alta.art` | how the world looks and what things are called. A `universe` chart carries a pack. |
 | missions | a message sent to an agent, not something installed. |

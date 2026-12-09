@@ -17,7 +17,7 @@ outline: [2,3]
 A chart the game knows, by id, and how to render it on this machine (its release, the player's bindings, the host).
 
 ```ts
-type ChartResolver = (id: string) => { chart: Chart; options?: ChartQuestsOptions } | undefined;
+type ChartResolver = (id: string) => { chart: Chart; options?: PlanOptions } | undefined;
 ```
 
 ### `fromQuests` <Badge type="info" text="function" />

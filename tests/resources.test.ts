@@ -7,7 +7,7 @@ import { checkGame, checkKey, choicesFor, evaluate, stepResources, type Game } f
 import { EXECUTORS, executorInfo } from "../core/runs/executors";
 import { machineParam, shownHost } from "../client/app/host";
 import { machineOf } from "../server/lib/mode.mjs";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 
 const GiB = 2 ** 30;
 const L = (en: string) => ({ en, fr: en });

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { riskOf, RISK_RULES, RISK_WORDS, type RiskRuleId } from "../core/charts/risk";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
 
 const ROOT = join(__dirname, "..");

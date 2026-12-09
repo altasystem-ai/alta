@@ -40,17 +40,18 @@ const LAYERS: Record<Layer, string[]> = {
 const DEBT: Record<string, string> = {
   // A world check names an entity kind of the world model (`ENTITY_KINDS`): checkProblems validates `world { kind }`.
   "core/steps/checks.ts -> core/worldmodel/types.ts": "the world check's kinds live in the world model",
-  // A chart is validated by rendering it as the game's quests (`chartToQuests`, then `checkGame`/`checkFragment`), and
-  // it carries its own scenes (`Cutscene`, `checkScene`) and the world model's agent roles and entity kinds.
+  // A chart carries pieces of the game: its own quests (`branch`, checked with `checkGame`/`checkFragment`), its scene
+  // (`Cutscene`, `checkScene`), and the world model's agent roles and entity kinds (`spawn`).
   "core/charts/chart.ts -> core/quests/standard.ts": "checkFragment, checkGame, QuestFragment, Branch, Game",
   "core/charts/chart.ts -> core/cinematics/cinematics.ts": "Cutscene, checkScene",
   "core/charts/chart.ts -> core/worldmodel/types.ts": "AgentRole, EntityKind, AGENT_ROLES, ENTITY_KINDS",
-  // A chart rendered as the game's quests (`chartToQuests`, `renderFrom`): quest types and the ids of generated steps.
-  "core/charts/quests.ts -> core/quests/standard.ts": "QuestDef, QuestFragment, QuestFrom, isGeneratedStepId",
-  // The server serves the game: it renders the quests that name a chart (`fromQuests`, `expandFrom`).
+  // The server serves the game: it renders each chart's install plan as quests (`chartToQuests`) and the quests that
+  // name a chart (`fromQuests`, `expandFrom`).
   "server/game.mjs -> core/quests/from.ts": "fromQuests, expandFrom",
-  // `alta release` prints a chart's plan as the game's quests, with the words of the game's copy.
-  "tools/cli/src/release.ts -> core/quests/standard.ts": "QuestFragment",
+  "server/game.mjs -> core/quests/from-chart.ts": "chartToQuests",
+  // `alta template --renderer game` prints the install plan as the game renders it, with the game's renderer.
+  "tools/cli/src/template-game.ts -> core/quests/from-chart.ts": "planToQuests",
+  // `alta release` prints with the words of the game's copy.
   "tools/cli/src/release.ts -> content/copy/en/system.json": "the words of the machine's document",
   "tools/cli/src/release.ts -> content/copy/en/conditions.json": "the words of a condition's reason",
 };

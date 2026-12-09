@@ -86,7 +86,7 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
   /api/charts/change; alta-chart §14). The words "· change" belong to the text renderers (`alta template`).
 - The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
   (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
-  (`installSteps`, `renderable` of [`core/quests/from.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from)).
+  (`installPlan` of [`core/charts/plan.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-plan), `renderable` of [`core/quests/from.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from)).
 
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake",
@@ -130,12 +130,12 @@ guide file changes: it is a word of the journey's state, not a field.
 A quest beat may play the generated install quest of any chart of the server's catalog, installed or not:
 `"quest": "core.<chart>.install"` (the branch the server renders installs in; alta-chart §15). Such a quest is not in
 the game file: the client asks for it with the game (`GET /api/game?install=<chart>,…`, at most 8, ids the catalog does
-not have left out), and the server serves it (`catalogInstallFragment`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs)): before the chart
+not have left out), and the server serves it (`catalogInstall`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs), rendered by [`server/game.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/game.mjs)): before the chart
 has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
-(`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`chartFragments`),
+(`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
 asked or not. A chart a `from` quest renders is installed by that quest instead: the server serves no install quest for
 it. `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
-(`installQuestChart`, [`core/charts/quests.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-quests)). An interface uses it to show "the plan" of a chart its system view
+(`installQuestChart`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart)). An interface uses it to show "the plan" of a chart its system view
 lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
 
 ```json

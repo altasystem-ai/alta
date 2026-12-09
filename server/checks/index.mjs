@@ -42,7 +42,7 @@ export const TABLE = {
   transcription: "transcription.mjs",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   alert: "alert.mjs",
-  // Every check of a list (declared, or the step the game builds for a chart's part, core/charts/quests.ts).
+  // Every check of a list (declared, or the step the install plan builds for a chart's part, core/charts/plan.ts).
   all: "all.mjs",
   // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
   embeddings: "embeddings.mjs",

@@ -143,7 +143,7 @@ from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], 
 
 The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`, `requires`,
 `reward`, `support` and `type` (a quest of any type may have `from`), and a `steps` list, which may be empty. The
-generated-id prefixes are reserved in a `from` quest: an own step cannot use them. Its steps, in this order (`renderFrom`, [`core/charts/quests.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-quests); the game: `expandFrom`,
+generated-id prefixes are reserved in a `from` quest: an own step cannot use them. Its steps, in this order (`renderFrom`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart), from the chart's install plan; the game: `expandFrom`,
 [`core/quests/from.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from)):
 
 1. its **own steps**: the entries of `steps` whose id is not a generated id (`isGeneratedStepId`: `consent`,

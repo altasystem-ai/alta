@@ -1,16 +1,17 @@
 // Agent Charts (docs/standards/alta-chart-0.1.md §15): what this machine can install, and the owner's requests.
 // Installing only writes the release record and the services registry (server/lib/releases.mjs): each change on the
-// machine is then a step of the install quest, with its own plan card and the owner's yes.
+// machine is then a step of the install plan (the game shows it as a quest), with its own plan card and the owner's yes.
 //
 //   GET  /api/charts                  { charts: [{ id, version, kind, title, summary, installable, installed?, values }] }
 //   GET  /api/charts/history?id=<id>  { chart, current, releases: [ReleaseRecord] }      read only: its revisions
-//   POST /api/charts/template         { id, values? } → { chart, installable, fragment, release?, refused?, edited?,
-//                                     rewrite? }  read only: what installing or upgrading does
+//   POST /api/charts/template         { id, values? } → { chart, installable, plan, release?, refused?, edited?,
+//                                     rewrite? }  read only: what installing or upgrading does (`plan`: the install
+//                                     plan, core/charts/plan.ts InstallPlan)
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
 //                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited
 //   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
-//                                     `consent` step of the generated quest writes revision 1 of the release (values
+//                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
 //   POST /api/charts/answer           { id, value, answer } | { id, need, provider } → { ok, chart, revision, … }
 //                                     capability install: a value step or a need step, or its "change", rewrites the
@@ -25,7 +26,8 @@
 //                                     capability install: the owner agrees to that plan; a new revision (reason
 //                                     `change`), the record of the one before kept as it is; 409 Stale when the current
 //                                     revision is no longer `revision`, NotReady, Pinned
-//   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, fragment, refused?, edited, rewrite }  read only
+//   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, plan, refused?, edited, rewrite }  read only
+//                                     (`plan.rollback`: its steps)
 //   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
 //                                     capability install
 //   POST /api/charts/pin              { id, reason } → { ok, chart, version, pinned }     capability install

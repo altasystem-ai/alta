@@ -16,10 +16,19 @@ import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
 import { sources } from "./sources.mjs";
-import { catalogInstallFragment, chartFragments, fromChart, installed } from "./lib/releases.mjs";
+import { catalogInstall, fromChart, installed, installedCharts } from "./lib/releases.mjs";
 import { core } from "./lib/core.mjs";
 
 const F = await core("quests/from.ts");
+// The game renders each chart's install plan (core/charts/plan.ts) as its quests.
+const FC = await core("quests/from-chart.ts");
+
+/** The quests of a chart's plan, as a fragment; `install: false` leaves the install quest out, `only` keeps it alone. */
+function chartFragment({ chart, options, removing = false }, { install = true, only = false } = {}) {
+  const f = FC.chartToQuests(chart, { ...options, removing });
+  const own = q => q.uid === `${f.branch}.${chart.id}.install`;
+  return only ? { ...f, quests: f.quests.filter(own) } : install ? f : { ...f, quests: f.quests.filter(q => !own(q)) };
+}
 
 // The runtime's own Control UI (served by the runtime on the loopback; its adapter says where). The game only links to
 // it: the UI refuses to be framed (X-Frame-Options: DENY), and its sign-in stays its own; no token passes through the game.
@@ -103,15 +112,16 @@ export async function quests({ install = [] } = {}) {
   if (!GAME_SCHEMAS.has(g?.schema)) { g = await readJson(BRANCHES_SNAPSHOT); gameSource = "content/branches.json (snapshot)"; }
   const frags = await fragments();
   if (frags.list.length) g = mergeFragments(g, frags.list);
-  // The installed Agent Charts: each becomes its install (and, when asked, remove) quest (docs/standards/alta-chart-0.1.md §15).
+  // The installed Agent Charts: the install plan of each becomes its install (and, when asked, remove) quest
+  // (docs/standards/alta-chart-0.1.md §15).
   // A chart a quest's `from` renders is installed by those quests, not by its generated install quest.
   const host = describeHost();
   const played = new Set(F.fromQuests(g).keys());
-  const charts = DEMO ? { list: [], have: {} } : { list: chartFragments(host, played), have: installed() };
+  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: !played.has(x.chart.id) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
-  // install"), served before its release, consent first; once installed, chartFragments above serves it.
-  const asked = DEMO ? [] : install.filter(id => !played.has(id)).map(id => catalogInstallFragment(id, host)).filter(Boolean);
+  // install"), served before its release, consent first; once installed, installedCharts above serves it.
+  const asked = DEMO ? [] : install.filter(id => !played.has(id)).map(id => catalogInstall(id, host)).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and

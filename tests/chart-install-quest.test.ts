@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { installQuestChart } from "../core/charts/quests";
+import { installQuestChart } from "../core/quests/from-chart";
 import { checkOnboarding } from "../core/onboarding/onboarding";
 import { guideInstalls } from "../packages/ui-core/src/index";
 

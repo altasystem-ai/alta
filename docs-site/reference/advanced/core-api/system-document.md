@@ -456,7 +456,7 @@ const hasSync = (kind: ObjectKind, role?: ProofRole) => …
 
 ### `TODO_STEP` <Badge type="info" text="const" />
 
-A step id of `chartToQuests` a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
+A step id of the install plan (`installPlan`, core/charts/plan.ts) a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
 `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` and `ready-<n>`.
 
 ```ts

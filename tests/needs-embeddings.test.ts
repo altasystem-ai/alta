@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { bind, bindingLines, ownerAnswer, ownerFromAnswers, NEED_DATA, NEED_FEATURES, NEED_KINDS, NEED_WHY, needService, needsOf, provider, providersOf, PROVIDER_IDS } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
-import { answeredBinding } from "../core/charts/quests";
+import { answeredBinding } from "../core/charts/plan";
 import { signinArgsProblems, signinTool } from "../core/runs/signin";
 import { EMBEDDINGS_PROVIDERS, checkProblems } from "../core/steps/checks";
 import { REF_HOSTS, type Host } from "../core/platform/platform";

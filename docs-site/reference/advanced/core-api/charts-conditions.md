@@ -118,7 +118,7 @@ const conditionKey = (c: Pick<Condition, "state" | "reason">) => …
 ### `PART_CONDITION_KEY` <Badge type="info" text="const" />
 
 The keys of a release record's `conditions`: one per part, `part-<part id>`, the id of the part's step in the chart's
-install quest (`chartToQuests`: `part-bind-need-<need>` and `part-main` included). Written by the run engine only.
+install plan (`installPlan`: `part-bind-need-<need>` and `part-main` included). Written by the run engine only.
 Never a key for a need, a value or a sign-in step: those come from the release (its values and bindings) and the
 checks; nor for the release itself, whose condition is computed (the worst of its parts, and what is still asked).
 

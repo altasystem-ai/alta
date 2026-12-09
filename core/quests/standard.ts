@@ -19,6 +19,7 @@ import { missing as missingResources, shortText } from "../platform/resources";
 import type { Lang, Text } from "../steps/text";
 import { CORE_CHECKS, checkKey, type Check, type CheckResult } from "../steps/checks";
 import { checkStep, stepResources, type Step } from "../steps/step";
+import { isGeneratedStepId } from "../charts/plan-ids";
 
 export type { ArgValue, Input, InputKind } from "../runs/inputs";
 export type { OS } from "../platform/platform";
@@ -75,7 +76,11 @@ export interface QuestDef {
   target?: string;           // linked entity id
   expires?: string;          // ISO
   support?: Support;
-  /** 0.3: its action steps come from a chart's generated install steps (RFC 0003 §4, core/charts/quests.ts renderFrom). */
+  /**
+   * 0.3: its action steps come from a chart's install plan (RFC 0003 §4, core/charts/plan.ts; rendered by `renderFrom`,
+   * core/quests/from-chart.ts). An entry of `steps` whose id is a generated id (`isGeneratedStepId`,
+   * core/charts/plan-ids.ts) gives words to the generated step; any other entry is an own step.
+   */
   from?: QuestFrom;
   /**
    * Set by the renderer (core/quests/from.ts expandFrom), never in a file: the chart of `from` cannot be installed
@@ -92,12 +97,6 @@ export interface QuestFrom { chart: string; parts?: string[]; signins?: string[]
 export const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const;
 const FROM_LISTS = ["parts", "signins", "needs", "values"] as const;
 
-/**
- * Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
- * `signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
- * quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
- */
-export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$/.test(id);
 /** The fields a quest's entry for a generated step may give (words only), and those of one of its choices or inputs. */
 export const FROM_WORDS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
 export const FROM_ITEM_WORDS = ["id", "label", "hint"] as const;
