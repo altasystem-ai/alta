@@ -7,7 +7,7 @@ type: index
 
 `@altasystem/sdk` contient les types et validateurs du protocole Agent Charts (charts, catalogues, licences, index, flows, étapes et vérifications), leurs schémas JSON, les squelettes de `alta chart new` et l'empaquetage déterministe de `alta package`. Il est pur : ni disque, ni réseau (`@altasystem/sdk/node` lit un dossier).
 
-Une app ajoute ses propres formats par sa propre entrée : ceux d'Alta World sont dans [`@altasystem/sdk/world`](/world/fr/reference/sdk/). L'importer les enregistre, et `validate` les lit alors aussi.
+Une app ajoute ses propres formats par sa propre entrée : ceux de l'app World sont dans [`@altasystem/sdk/world`](/world/fr/reference/sdk/). L'importer les enregistre, et `validate` les lit alors aussi.
 
 | Je veux… | |
 |---|---|

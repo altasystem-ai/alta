@@ -66,14 +66,14 @@
   "id": "step.per-os",
   "standard": "steps",
   "space": "protocol",
-  "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.",
+  "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the steps support.",
   "anchor": "step-per-os"
  },
  {
   "id": "step.os",
   "standard": "steps",
   "space": "protocol",
-  "summary": "The step names a system the game does not know.",
+  "summary": "The step names a system the engine does not know.",
   "anchor": "step-os"
  },
  {
@@ -115,7 +115,7 @@
   "id": "check.type",
   "standard": "steps",
   "space": "protocol",
-  "summary": "The check names a type the game does not know, so the step could never be proven.",
+  "summary": "The check names a type the engine does not know, so the step could never be proven.",
   "anchor": "check-type"
  },
  {
@@ -192,7 +192,7 @@
   "id": "step.manual-reason",
   "standard": "steps",
   "space": "protocol",
-  "summary": "In 0.3 a manual step says why only the player can do it, so \"I did it\" never stays on a step the machine could do.",
+  "summary": "In 0.3 a manual step says why only the owner can do it, so \"I did it\" never stays on a step the machine could do.",
   "anchor": "step-manual-reason"
  },
  {
@@ -206,7 +206,7 @@
   "id": "step.proven-by",
   "standard": "steps",
   "space": "protocol",
-  "summary": "`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.",
+  "summary": "`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.",
   "anchor": "step-proven-by"
  },
  {
@@ -262,7 +262,7 @@
   "id": "step.input-secret",
   "standard": "steps",
   "space": "protocol",
-  "summary": "A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.",
+  "summary": "A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.",
   "anchor": "step-input-secret"
  },
  {
@@ -353,14 +353,14 @@
   "id": "step.saves",
   "standard": "steps",
   "space": "protocol",
-  "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it.",
+  "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the engine generates from a chart has it.",
   "anchor": "step-saves"
  },
  {
   "id": "step.selector",
   "standard": "steps",
   "space": "protocol",
-  "summary": "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.",
+  "summary": "`selector` says which selector a step generated from a chart comes with: the engine sets it, a file never does.",
   "anchor": "step-selector"
  },
  {
@@ -374,7 +374,7 @@
   "id": "choice.host",
   "standard": "steps",
   "space": "protocol",
-  "summary": "A choice names a host the game does not know.",
+  "summary": "A choice names a host the engine does not know.",
   "anchor": "choice-host"
  },
  {
@@ -430,7 +430,7 @@
   "id": "choice.none-on-host",
   "standard": "steps",
   "space": "protocol",
-  "summary": "On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.",
+  "summary": "On a host, or on the smallest machine, every choice of the step is greyed: the owner could not go on.",
   "anchor": "choice-none-on-host"
  },
  {
@@ -822,7 +822,7 @@
   "id": "chart.need-kind",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.",
+  "summary": "A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.",
   "anchor": "chart-need-kind"
  },
  {
@@ -1165,7 +1165,7 @@
   "id": "chart.proof-check",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine.",
+  "summary": "A proof is not a check of the closed list, or a check that reads an app instead of the machine.",
   "anchor": "chart-proof-check"
  },
  {
@@ -1970,7 +1970,7 @@
   "id": "system.todo-step",
   "standard": "system",
   "space": "protocol",
-  "summary": "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.",
+  "summary": "A todo's `step` is not a step id of the chart's install plan, or one chart and step is listed twice.",
   "anchor": "system-todo-step"
  },
  {

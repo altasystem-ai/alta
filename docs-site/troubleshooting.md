@@ -406,7 +406,7 @@ Rule <ErrorRef id="chart.proof-check" />. Without a known check type, the chart 
 ```text [Output]
 FAIL my-agent (chart)
      runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     error: proofs.ready[0]: A proof is not a check of the closed list, or a check that reads the game instead of the machine. [chart.proof-check]
+     error: proofs.ready[0]: A proof is not a check of the closed list, or a check that reads an app instead of the machine. [chart.proof-check]
        detail: proofs.ready[0]: unknown check type process (chart.proof-check)
        fix: Use a read-only check type, e.g. { "type": "bin", "name": "ffmpeg" }; several that must all hold go in all { of }.
        docs: https://docs.altasystem.ai/reference/errors#chart-proof-check

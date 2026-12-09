@@ -53,7 +53,7 @@ The document is not a JSON object.
 
 The `schema` field is missing or names an unknown standard.
 
-**Réparer :** Write the schema of the file, e.g. `"schema": "alta.quests/0.2"`.
+**Réparer :** Write the schema of the file, e.g. `"schema": "alta.chart/0.1"`.
 
 ### `env.chart-folder` {#env-chart-folder}
 
@@ -75,7 +75,7 @@ Standard : [Étapes et vérifications](/fr/reference/standards/checks)
 
 A step `id` is missing or malformed.
 
-**Réparer :** Give the step a short lower-case id, unique in its quest, e.g. `"id": "read"`.
+**Réparer :** Give the step a short lower-case id, unique in its list of steps, e.g. `"id": "read"`.
 
 ### `step.kind` {#step-kind}
 
@@ -85,13 +85,13 @@ The step's `kind` is missing or misspelled.
 
 ### `step.per-os` {#step-per-os}
 
-A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.
+A per-system table (`cmd`, `open`, `run`) misses a system the steps support.
 
 **Réparer :** Give a value for every system listed in `support.platforms`.
 
 ### `step.os` {#step-os}
 
-The step names a system the game does not know.
+The step names a system the engine does not know.
 
 **Réparer :** Use macos, linux or windows in `os`.
 
@@ -127,7 +127,7 @@ A mission step needs written instructions.
 
 ### `check.type` {#check-type}
 
-The check names a type the game does not know, so the step could never be proven.
+The check names a type the engine does not know, so the step could never be proven.
 
 **Réparer :** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`.
 
@@ -153,7 +153,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the game's code, never by a pack.
+**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 
@@ -193,7 +193,7 @@ A `seen` check must name a scene key.
 
 ### `step.manual-reason` {#step-manual-reason}
 
-In 0.3 a manual step says why only the player can do it, so "I did it" never stays on a step the machine could do.
+In 0.3 a manual step says why only the owner can do it, so "I did it" never stays on a step the machine could do.
 
 **Réparer :** Add `"human"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`.
 
@@ -205,9 +205,9 @@ In 0.3 a manual step says why only the player can do it, so "I did it" never sta
 
 ### `step.proven-by` {#step-proven-by}
 
-`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
+`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
 
-**Réparer :** Name a step of the same quest that has a `check` (or a `mission`), and remove the step's own `check`.
+**Réparer :** Name a step of the same list that has a `check` (or a `mission`), and remove the step's own `check`.
 
 ### `step.words` {#step-words}
 
@@ -253,7 +253,7 @@ A reference in `run.args` names an input the step does not have, an answer is no
 
 ### `step.input-secret` {#step-input-secret}
 
-A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.
+A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.
 
 **Réparer :** Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file.
 
@@ -331,13 +331,13 @@ A `chart` check takes `value` or `need` (an id of that chart), one of them and w
 
 ### `step.saves` {#step-saves}
 
-`saves: "values.<id>"` writes a value of a chart's release: only a step the game generates from a chart has it.
+`saves: "values.<id>"` writes a value of a chart's release: only a step the engine generates from a chart has it.
 
-**Réparer :** Keep a game answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
+**Réparer :** Keep an app's answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
 
 ### `step.selector` {#step-selector}
 
-`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.
+`selector` says which selector a step generated from a chart comes with: the engine sets it, a file never does.
 
 **Réparer :** Remove `selector`; a guide names the step by its id or by a selector in `only`.
 
@@ -349,7 +349,7 @@ A choice step shows "Recommended" on more than one of its choices on a host, or 
 
 ### `choice.host` {#choice-host}
 
-A choice names a host the game does not know.
+A choice names a host the engine does not know.
 
 **Réparer :** Use local, hosted, hosted-free or hosted-paid in the choice's `host`.
 
@@ -381,7 +381,7 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 `resources.disk` is not a quantity of free disk.
 
-**Réparer :** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the player's home.
+**Réparer :** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the owner's home.
 
 ### `resources.gpu` {#resources-gpu}
 
@@ -397,7 +397,7 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 ### `choice.none-on-host` {#choice-none-on-host}
 
-On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.
+On a host, or on the smallest machine, every choice of the step is greyed: the owner could not go on.
 
 **Réparer :** Leave at least one choice without `off` or `resources` there, such as a sign-in to a subscription.
 
@@ -741,7 +741,7 @@ A value's default looks like a secret.
 
 ### `chart.need-kind` {#chart-need-kind}
 
-A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
+A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
 **Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
@@ -785,7 +785,7 @@ No provider has everything the need asks (an error); or none fits a reference ma
 
 (warning) A need writes a default: `reuse: "owner"` or `optional: false`.
 
-**Réparer :** Leave the default out: `{}` already means any provider, the player's own choice.
+**Réparer :** Leave the default out: `{}` already means any provider, the owner's own choice.
 
 ### `chart.need-default-provider` {#chart-need-default-provider}
 
@@ -1035,7 +1035,7 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 ### `chart.proof-check` {#chart-proof-check}
 
-A proof is not a check of the closed list, or a check that reads the game instead of the machine.
+A proof is not a check of the closed list, or a check that reads an app instead of the machine.
 
 **Réparer :** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; several that must all hold go in `all { of }`.
 
@@ -1525,7 +1525,7 @@ A machine's name that is not one, an object id that is not `<target>/<chart>/<ki
 
 ### `system.todo-step` {#system-todo-step}
 
-A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.
+A todo's `step` is not a step id of the chart's install plan, or one chart and step is listed twice.
 
 **Réparer :** Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo.
 

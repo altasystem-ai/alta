@@ -1,5 +1,5 @@
 // What the CLI reads from this repository: the root, the charts of its catalog, the JSON files of a folder. The SDK
-// stays pure; this is the CLI's side. What Alta World reads (the game, the neutral words, the universes) is in
+// stays pure; this is the CLI's side. What the World app reads (its content, the neutral words) is in
 // world/repo.ts.
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";

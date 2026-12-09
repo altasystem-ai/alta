@@ -1,10 +1,10 @@
-// "Do it" for authors (alta.game/0.3): what a step can ask, run and prove, as data an author or a tool can read, and
+// "Do it" for authors (the steps standard, format 0.3): what a step can ask, run and prove, as data an author or a tool can read, and
 // small builders that write a valid step. Pure, like the rest of the SDK.
 //
 //   executorParams(id)   the arguments an executor takes from `run.args` (name, kind, closed list, bounds, required)
-//   EXECUTOR_GUIDE       one line per executor: what it does on the player's machine, in words
+//   EXECUTOR_GUIDE       one line per executor: what it does on the owner's machine, in words
 //   CHECK_TYPES          every check type: its fields, when it passes, who answers it, since which version
-//   HUMAN_INFO           the six reasons a step stays with the player
+//   HUMAN_INFO           the six reasons a step stays with the owner
 //   fromInput, fromAnswer, actionStep, humanStep, stepProblems
 //
 // The closed lists themselves stay in core/ (EXECUTORS, HUMAN_REASONS, INPUT_KINDS): these tables only describe them,
@@ -46,26 +46,26 @@ export function executorParams(id: string): ParamInfo[] | undefined {
   });
 }
 
-/** What each executor does on the player's machine, in one sentence (English; the docs show it as is). */
+/** What each executor does on the owner's machine, in one sentence (English; the docs show it as is). */
 export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
-  "agent.message": "Sends a message to one of the player's agents (used by missions and the guide).",
-  "item.data": "Adds the data of a chart to the game (quests, a universe); writes only the game's own folder.",
+  "agent.message": "Sends a message to one of the owner's agents (used by missions and the guide).",
+  "item.data": "Adds the data of a chart to the app that reads it; writes only that app's own folder.",
   "workflow.install": "Installs a workflow of the module index (`alta-step modules apply --with <id>`).",
   "automation.enable": "Turns an automation on, through the runtime; undone by turning it off.",
   "automation.disable": "Turns an automation off, through the runtime; undone by turning it on.",
   "skill.install": "Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.",
-  "setup.brew": "Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).",
-  "setup.base": "Installs the base programs of the machine, in a Terminal window the player watches.",
+  "setup.brew": "Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).",
+  "setup.base": "Installs the base programs of the machine, in a Terminal window the owner watches.",
   "setup.fresh-start": "Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.",
-  "setup.alta-os": "Runs the Alta OS installer, in a Terminal window the player watches.",
-  "setup.machine": "Prepares the whole machine, in a Terminal window the player watches.",
+  "setup.alta-os": "Runs the Alta OS installer, in a Terminal window the owner watches.",
+  "setup.machine": "Prepares the whole machine, in a Terminal window the owner watches.",
   "setup.other-signin": "Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window.",
   "agent.render-main": "Gives the main agent its name, through the runtime; the old name comes back on undo.",
   "setup.alta-plan": "Reads what an install part would do (`alta-step <part> plan`); changes nothing.",
   "setup.alta-apply": "Applies an install part (`alta-step <part> apply`), with progress.",
   "setup.alta-check": "Checks an install part (`alta-step <part> check`); changes nothing.",
   "llm.signin": "The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen.",
-  "signin.cli": "Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.",
+  "signin.cli": "Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.",
   "pkg.install": "Installs a program of a closed list with Homebrew (`brew install`), with progress.",
   "runtime.bind": "Binds a provider into the runtime: today a mind (`{ kind: \"mind\", provider: \"claude\" | \"codex\" | \"local\" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: \"need:<id>\" }`: a new provider makes it a step to do again.",
   "runtime.config-set": "Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo.",
@@ -92,7 +92,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "backup.restore-test": "Restores the last backup to a temporary place to prove it can be restored.",
   "tablet.pair": "Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow).",
   "voice.hear": "Records a few seconds in the card and says what it heard; keeps nothing.",
-  "voice.make": "Makes the agent's local voice (a preset, a description, or a recording of the player), with progress.",
+  "voice.make": "Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress.",
   "voice.say": "Plays a line of a closed list in the agent's voice. Changes nothing: no card.",
   "memory.import": "Imports notes into the agent's memory (an Obsidian vault, read only).",
   "runtime.read": "Shows a summary read from the runtime (updates, memory). Changes nothing: no card.",
@@ -105,7 +105,7 @@ export function executorTable(): (ExecutorInfo & { does: string; params: ParamIn
 
 // ---------------------------------------------------------------- checks
 
-/** Who answers a check: the game itself from what it already holds, or the player's server by reading the machine. */
+/** Who answers a check: the engine itself from what it already holds, or the owner's server by reading the machine. */
 export type CheckAnswer = "core" | "server" | "core-or-server";
 
 export interface CheckTypeInfo {
@@ -115,9 +115,9 @@ export interface CheckTypeInfo {
   /** When the check passes (read only), in one sentence. */
   passes: string;
   answeredBy: CheckAnswer;
-  /** The first version of alta.game that has it. */
+  /** The first version of the format that has it. */
   since: "0.1" | "0.2" | "0.3";
-  /** A step may declare it (false: the game generates it, e.g. `probe` and `task` in generated quests). */
+  /** A step may declare it (false: the engine generates it, e.g. `probe` and `task` in generated steps). */
   declarable: boolean;
   example: Check;
 }
@@ -126,25 +126,25 @@ const f = (name: string, is: string, required = true) => ({ name, required, is }
 
 /** Every check type of the standard: what `check` can say in a step. A check only reads; it never returns a secret. */
 export const CHECK_TYPES: readonly CheckTypeInfo[] = [
-  { type: "answer", fields: [f("key", "the answer's key, `answers.<key>`")], passes: "the player has answered this question in the game.", answeredBy: "core", since: "0.1", declarable: true, example: { type: "answer", key: "answers.brief.pick-the-time" } },
+  { type: "answer", fields: [f("key", "the answer's key, `answers.<key>`")], passes: "the owner has answered this question in the app.", answeredBy: "core", since: "0.1", declarable: true, example: { type: "answer", key: "answers.brief.pick-the-time" } },
   { type: "entity", fields: [f("id", "an entity of the system map"), f("state", "the states that pass, e.g. `[\"running\"]`")], passes: "that entity of the map is in one of these states.", answeredBy: "core", since: "0.1", declarable: true, example: { type: "entity", id: "agent:daemon", state: ["running"] } },
   { type: "world", fields: [f("kind", "a kind of entity"), f("state", "the states that count", false), f("min", "at least this many (default 1)", false), f("max", "at most this many", false)], passes: "the map has between `min` and `max` entities of that kind (in those states).", answeredBy: "core", since: "0.1", declarable: true, example: { type: "world", kind: "automation", state: ["running"], min: 1 } },
   { type: "mission", fields: [], passes: "the agent sent by this mission step came back with an answer.", answeredBy: "core", since: "0.2", declarable: true, example: { type: "mission" } },
-  { type: "seen", fields: [f("key", "`trailer`, or a scene key such as `intro:core.wake`")], passes: "the player watched or skipped that scene in the game.", answeredBy: "core", since: "0.2", declarable: true, example: { type: "seen", key: "trailer" } },
+  { type: "seen", fields: [f("key", "`trailer`, or a scene key such as `intro:core.wake`")], passes: "the owner watched or skipped that scene in the app.", answeredBy: "core", since: "0.2", declarable: true, example: { type: "seen", key: "trailer" } },
   { type: "item", fields: [f("id", "a store item id")], passes: "that store item is installed.", answeredBy: "core-or-server", since: "0.2", declarable: true, example: { type: "item", id: "evening-routine" } },
-  { type: "host", fields: [f("mode", "`local` or `hosted`")], passes: "the world runs in this mode (on the player's Mac, or hosted).", answeredBy: "core-or-server", since: "0.3", declarable: true, example: { type: "host", mode: "hosted" } },
+  { type: "host", fields: [f("mode", "`local` or `hosted`")], passes: "the world runs in this mode (on the owner's Mac, or hosted).", answeredBy: "core-or-server", since: "0.3", declarable: true, example: { type: "host", mode: "hosted" } },
   { type: "identity", fields: [], passes: "the main agent has a name.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "identity" } },
   { type: "module", fields: [f("id", "a module of the system map")], passes: "that module runs.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "module", id: "briefing" } },
   { type: "automation", fields: [f("key", "the automation's key in the runtime (its declaration key, else its id), or a word of it"), f("enabled", "`true` or `false`", false), f("ranWithinHours", "it ran within this many hours", false)], passes: "an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "automation", key: "morning-brief", enabled: true } },
   { type: "config", fields: [f("path", "a setting of the runtime, e.g. `talk.provider`"), f("equals", "the value it must have", false)], passes: "that setting of the runtime is set (to this value, when asked). The value is never sent back.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "config", path: "talk.provider", equals: "local" } },
-  { type: "file", fields: [f("path", "a path under `~/`")], passes: "that file exists under the player's home folder.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "file", path: "~/.local/share/alta/voice/voice.json" } },
+  { type: "file", fields: [f("path", "a path under `~/`")], passes: "that file exists under the owner's home folder.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "file", path: "~/.local/share/alta/voice/voice.json" } },
   { type: "skill", fields: [f("name", "a skill name")], passes: "that skill is installed on the runtime.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "skill", name: "weather" } },
   { type: "service", fields: [f("url", "an `http://127.0.0.1:<port>` address (or `id`)", false), f("id", "a service of an installed chart (or `url`)", false)], passes: "a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port.", answeredBy: "server", since: "0.1", declarable: true, example: { type: "service", url: "http://127.0.0.1:18789/" } },
   { type: "agent", fields: [f("id", "an agent id, e.g. `writer`")], passes: "that agent is in the runtime's list of agents.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "agent", id: "writer" } },
   { type: "chart", fields: [f("id", "a chart id"), f("version", "a version range, e.g. `^1.2.0`", false)], passes: "that Agent Chart is installed on this machine (at a version in the range, when given).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "chart", id: "writing-desk" } },
   { type: "need", fields: [f("id", "the id of a need of the chart (`mind`, `channel`)"), f("chart", "the chart that declares it, when the proof is not that chart's own", false)], passes: "the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "need", id: "mind" } },
   { type: "runtime", fields: [f("id", "a runtime of the registry, e.g. the id its chart names"), f("state", "`installed` (default) or `alive`", false)], passes: "that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "runtime", id: "example", state: "alive" } },
-  { type: "signin", fields: [f("tool", "a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`)")], passes: "the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).", answeredBy: "server", since: "0.2", declarable: true, example: { type: "signin", tool: "gh" } },
+  { type: "signin", fields: [f("tool", "a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`)")], passes: "the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).", answeredBy: "server", since: "0.2", declarable: true, example: { type: "signin", tool: "gh" } },
   { type: "transcription", fields: [f("local", "`true`: the only form today")], passes: "voice notes are transcribed on this machine by the runtime, and no online service would get them first.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "transcription", local: true } },
   { type: "embeddings", fields: [f("provider", "`ollama`: the only provider today")], passes: "the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "embeddings", provider: "ollama" } },
   { type: "alert", fields: [f("provider", "the provider the alert channel goes with: `telegram`; absent: any", false)], passes: "the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "alert", provider: "telegram" } },
@@ -156,20 +156,20 @@ export const CHECK_TYPES: readonly CheckTypeInfo[] = [
   { type: "backup", fields: [f("maxAgeHours", "the newest backup is younger than this", false), f("restoreTested", "`true`: its restore test passed", false)], passes: "a backup younger than `maxAgeHours` exists (and its restore test passed).", answeredBy: "server", since: "0.3", declarable: true, example: { type: "backup", maxAgeHours: 26 } },
   { type: "part", fields: [f("id", "a part of the Alta install: machine, mind, memory, agents, map or modules"), f("inputs", "what the part must have been applied with: `{ \"channel\": \"need:channel\" }` in a chart (the need's provider), `model`, `channel` or `embeddings`", false)], passes: "the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "part", id: "memory" } },
   { type: "fresh", fields: [], passes: "this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "fresh" } },
-  { type: "all", fields: [f("of", "1 to 16 checks the server reads, none of them `all`")], passes: "every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "all", of: [{ type: "bin", name: "ollama" }, { type: "model", mind: "local" }] } },
+  { type: "all", fields: [f("of", "1 to 16 checks the server reads, none of them `all`")], passes: "every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need.", answeredBy: "server", since: "0.3", declarable: true, example: { type: "all", of: [{ type: "bin", name: "ollama" }, { type: "model", mind: "local" }] } },
   { type: "task", fields: [f("id", "a task of the owner's task file")], passes: "that task is ticked in the owner's task file.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "task", id: "f-0123456789" } },
   { type: "probe", fields: [f("id", "a probe of the system")], passes: "that measure of the system is healthy.", answeredBy: "server", since: "0.2", declarable: false, example: { type: "probe", id: "disk-space" } },
 ];
 
 // ---------------------------------------------------------------- step kinds and input kinds
 
-/** The kinds of step a file may write, and what the player sees for each. */
+/** The kinds of step a file may write, and what the owner sees for each. */
 export const STEP_KIND_INFO: Readonly<Record<string, string>> = {
-  action: "The game does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it.",
+  action: "The engine does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it.",
   check: "Proven by the machine alone: the step completes when its `check` passes.",
-  choice: "The player picks one of `choices`; the answer is kept (`saves`) and can feed later steps.",
-  manual: "Only the player can do it, and the step says why (`human`); a helper `run` and a `check` may still help.",
-  command: "A command the player copies into their own terminal (`cmd`, per system), proven by a `check`.",
+  choice: "The owner picks one of `choices`; the answer is kept (`saves`) and can feed later steps.",
+  manual: "Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help.",
+  command: "A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`.",
   link: "Opens an https page (`open`), for reading or for an action on another site.",
   mission: "Sends an agent away with written instructions (`mission`); done when it comes back with an answer.",
 };
@@ -187,14 +187,14 @@ export const INPUT_KIND_INFO: Readonly<Record<InputKind, string>> = {
 
 // ---------------------------------------------------------------- human steps
 
-/** The reasons a step stays with the player (`human`), with an example of each. */
+/** The reasons a step stays with the owner (`human`), with an example of each. */
 export const HUMAN_INFO: Readonly<Record<HumanReason, { means: string; example: string }>> = {
-  speak: { means: "The player must speak or record themselves.", example: "Say hello out loud." },
-  approve: { means: "A window of the system or of a provider asks for the player's agreement.", example: "Allow the microphone; accept Google's consent page." },
+  speak: { means: "The owner must speak or record themselves.", example: "Say hello out loud." },
+  approve: { means: "A window of the system or of a provider asks for the owner's agreement.", example: "Allow the microphone; accept Google's consent page." },
   device: { means: "Another device, or a physical gesture.", example: "Send a message from your phone." },
   external: { means: "An action on a third-party site or app.", example: "Create a bot with BotFather." },
-  judge: { means: "The player's opinion, agreement or listening.", example: "This voice suits me; I agree to voice cloning." },
-  before: { means: "It happens before the game exists.", example: "Download and open Alta." },
+  judge: { means: "The owner's opinion, agreement or listening.", example: "This voice suits me; I agree to voice cloning." },
+  before: { means: "It happens before the app exists.", example: "Download and open Alta." },
 };
 export { HUMAN_REASONS };
 
@@ -216,11 +216,11 @@ export interface ActionStepOptions {
   /** The read-only proof; the step passes when it passes, never when the run ends. */
   check: Check;
   optional?: boolean;
-  /** When the player must still do a part of it (an action that needs them to speak, for example). */
+  /** When the owner must still do a part of it (an action that needs them to speak, for example). */
   human?: HumanReason;
 }
 
-/** A step the game does: inputs (a form in the plan card) → `run` → a read-only `check`. */
+/** A step the engine does: inputs (a form in the plan card) → `run` → a read-only `check`. */
 export function actionStep(o: ActionStepOptions): Step {
   return {
     id: o.id, kind: "action", title: o.title, ...(o.hint ? { hint: o.hint } : {}), ...(o.optional ? { optional: true } : {}),
@@ -239,11 +239,11 @@ export interface HumanStepOptions {
   helper?: RunSpec;
   /** A read-only proof: with it, "I did it" disappears and the proof decides. */
   check?: Check;
-  /** Or: the step of the same quest whose proof proves this one too. */
+  /** Or: the step of the same list whose proof proves this one too. */
   provenBy?: string;
 }
 
-/** A step only the player can do, with why (`human`), and how the game still helps (a helper, a proof). */
+/** A step only the owner can do, with why (`human`), and how the engine still helps (a helper, a proof). */
 export function humanStep(o: HumanStepOptions): Step {
   if (o.check && o.provenBy) throw new Error("humanStep: give check or provenBy, not both");
   return {

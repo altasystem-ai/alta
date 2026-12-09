@@ -44,7 +44,7 @@ alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
 | `--values` | *string* |  | A JSON file with the values the owner chooses. |
-| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's "change". Absent: the player's own choice. |
+| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's "change". Absent: the owner's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--host` | *string* | *Défaut: local* | The machine, one of local, hosted-free, hosted-paid. |
 | `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order). |

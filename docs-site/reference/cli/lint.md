@@ -20,7 +20,7 @@ Validates every chart and content file (a chart folder, a .json with a "schema",
 <div class="alta-usage">
 
 ```text
-alta lint [path…] [--repo] [--json] [--strict] [--game <file>]
+alta lint [path…] [--repo] [--json] [--strict]
 ```
 
 </div>

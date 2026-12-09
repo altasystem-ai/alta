@@ -14,16 +14,16 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 
 | Executor | What it does | Card | Runs on | Hosted |
 |---|---|---|---|---|
-| [`agent.message`](#agent-message) | Sends a message to one of the player's agents (used by missions and the guide). | plan card | macos, linux | yes |
-| [`item.data`](#item-data) | Adds the data of a chart to the game (quests, a universe); writes only the game's own folder. | plan card | macos, linux, windows | yes |
+| [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | plan card | macos, linux | yes |
+| [`item.data`](#item-data) | Adds the data of a chart to the app that reads it; writes only that app's own folder. | plan card | macos, linux, windows | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
-| [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the player watches. | plan card | macos | no |
-| [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | plan card | macos | no |
-| [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | plan card | macos, linux | no |
-| [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | plan card | macos | no |
+| [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | plan card | macos | no |
+| [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | plan card | macos | no |
+| [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | plan card | macos, linux | no |
+| [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the owner watches. | plan card | macos | no |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | plan card | macos | no |
 | [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again. | plan card | macos, linux | yes |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
@@ -32,7 +32,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`setup.alta-apply`](#setup-alta-apply) | Applies an install part (`alta-step <part> apply`), with progress. | plan card | macos, linux | yes |
 | [`setup.alta-check`](#setup-alta-check) | Checks an install part (`alta-step <part> check`); changes nothing. | plan card | macos, linux | yes |
 | [`llm.signin`](#llm-signin) | The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen. | plan card | macos, linux | yes |
-| [`signin.cli`](#signin-cli) | Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | plan card | macos, linux | yes |
+| [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | plan card | macos, linux | yes |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | plan card | macos, linux | yes |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
@@ -49,7 +49,7 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | [`backup.restore-test`](#backup-restore-test) | Restores the last backup to a temporary place to prove it can be restored. | plan card | macos | no |
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | plan card | macos | no |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | plan card | macos | no |
-| [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the player), with progress. | plan card | macos | no |
+| [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | plan card | macos | no |
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | none (one click) | macos | no |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | plan card | macos | no |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | plan card | macos, linux | yes |
@@ -65,13 +65,13 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 
 ## `agent.message` {#agent-message}
 
-Sends a message to one of the player's agents (used by missions and the guide).
+Sends a message to one of the owner's agents (used by missions and the guide).
 
 **Card** plan card · **Writes** yes · **Undo** – · **Capability** `ask` (`--allow-ask`) · **Runs on** macos, linux · hosted
 
 ## `item.data` {#item-data}
 
-Adds the data of a chart to the game (quests, a universe); writes only the game's own folder.
+Adds the data of a chart to the app that reads it; writes only that app's own folder.
 
 **Card** plan card · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos, linux, windows · hosted
 
@@ -134,13 +134,13 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 
 ## `setup.base` {#setup-base}
 
-Installs the base programs of the machine, in a Terminal window the player watches.
+Installs the base programs of the machine, in a Terminal window the owner watches.
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, sudo · **Secret** tool · **Progress** yes
 
 ## `setup.brew` {#setup-brew}
 
-Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).
+Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -154,7 +154,7 @@ Installs Homebrew, in a Terminal window the player watches (it asks for the Mac'
 
 ## `setup.alta-os` {#setup-alta-os}
 
-Runs the Alta OS installer, in a Terminal window the player watches.
+Runs the Alta OS installer, in a Terminal window the owner watches.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -168,7 +168,7 @@ Runs the Alta OS installer, in a Terminal window the player watches.
 
 ## `setup.machine` {#setup-machine}
 
-Prepares the whole machine, in a Terminal window the player watches.
+Prepares the whole machine, in a Terminal window the owner watches.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -334,7 +334,7 @@ The same run as `signin.cli` for `claude` or `codex` (kept for packs written bef
 
 ## `signin.cli` {#signin-cli}
 
-Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.
+Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -600,7 +600,7 @@ No argument: write `"args": {}`.
 
 ## `voice.make` {#voice-make}
 
-Makes the agent's local voice (a preset, a description, or a recording of the player), with progress.
+Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|

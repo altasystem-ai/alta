@@ -38,7 +38,7 @@ function agentEntry(id: string, name: string) {
     permissions: { tools: { allow: ["fs.read", "channel.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } },
   };
 }
-/** An agent or a team thinks with the player's own mind (a need): Claude, ChatGPT or a model on this machine. */
+/** An agent or a team thinks with the owner's own mind (a need): Claude, ChatGPT or a model on this machine. */
 const NEEDS = { mind: {} };
 const soul = (name: string) => `# ${name}\n\nReplace this text: who this agent is, what it does, what it never does.\n\nIt works for {{owner_display}}, in {{language}}.\n`;
 const agentsMd = (name: string) => `# How ${name} works\n\nReplace this text: its routine, the tools it may use, when it asks first.\n`;

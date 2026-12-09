@@ -391,7 +391,7 @@ Rule <ErrorRef id="step.manual-reason" />. Say why only the player can do it, or
 
 ```text [Output]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].human: In 0.3 a manual step says why only the player can do it, so "I did it" never stays on a step the machine could do. [step.manual-reason]
+     error: quests[0].steps[0].human: In 0.3 a manual step says why only the owner can do it, so "I did it" never stays on a step the machine could do. [step.manual-reason]
        in: step read of core.my-pack.welcome
        detail: a manual step says why only the player can do it (human)
        fix: Add "human": speak, approve, device, external, judge or before; or give the step a run and a check.
@@ -452,11 +452,11 @@ Rule <ErrorRef id="step.proven-by" />. The hint lists the steps of this quest th
 
 ```text [Output]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].provenBy: provenBy names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check. [step.proven-by]
+     error: quests[0].steps[0].provenBy: provenBy names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check. [step.proven-by]
        in: step read of core.my-pack.welcome
        detail: provenBy nmae is not a step of this quest
        hint: steps beside it with a proof: name
-       fix: Name a step of the same quest that has a check (or a mission), and remove the step's own check.
+       fix: Name a step of the same list that has a check (or a mission), and remove the step's own check.
        docs: https://docs.altasystem.ai/reference/errors#step-proven-by
 1 checked, 1 error, 0 warnings
 ```
@@ -587,7 +587,7 @@ Rule <ErrorRef id="step.input-secret" />. The player types a secret each time; i
 
 ```text [Output]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].inputs[0]: A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret. [step.input-secret]
+     error: quests[0].steps[2].inputs[0]: A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret. [step.input-secret]
        in: step connect of core.my-pack.welcome
        detail: input token: a secret has no default (it is never prefilled, kept or shown)
        hint: remove "default" from this input: the owner types a secret each time, and the program keeps it in its own store
@@ -619,7 +619,7 @@ Rule <ErrorRef id="check.type" />. Without a known type, the step could never be
 
 ```text [Output]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].check.type: The check names a type the game does not know, so the step could never be proven. [check.type]
+     error: quests[0].steps[2].check.type: The check names a type the engine does not know, so the step could never be proven. [check.type]
        in: step name of core.my-pack.welcome
        detail: unknown check type process
        hint: the check types: https://docs.altasystem.ai/reference/standards/checks

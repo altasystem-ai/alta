@@ -48,7 +48,7 @@ with `--no-ask` to turn that off too.
 | **Write a quest pack or a universe** | the [quest pack guide](docs-world/guides/quests/create-pack.md), the [universe guide](docs-world/guides/universes/create.md) | [`alta.game/0.3`](docs/standards/alta-game-0.3.md), [`alta.universe/0.1`](docs/standards/alta-universe-0.1.md) |
 | **Use the UI kit** in your own app | [`packages/ui-core`](packages/ui-core) (framework-free logic) and [`packages/ui`](packages/ui) (web components) | renders the formats above, adds nothing |
 
-The `alta` command creates, checks (`alta lint`), previews (`alta world dev`), packages and installs all of them. Until it
+The `alta` command creates, checks (`alta lint`), packages and installs all of them. Until it
 is on npm, install it from this repository: `npm install --global ./tools/cli` (see
 [Install the CLI](docs-site/start/install.md)). The developer docs live in [`docs-site/`](docs-site/index.md)
 (`npm run docs:dev` to read them locally); the quest and world guides in [`docs-world/`](docs-world/index.md)

@@ -19,11 +19,11 @@ Les [exécuteurs](/fr/reference/standards/executors) et les [types de vérificat
 
 | Sorte | Sens |
 |---|---|
-| `action` | The game does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it. |
+| `action` | The engine does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it. |
 | `check` | Proven by the machine alone: the step completes when its `check` passes. |
-| `choice` | The player picks one of `choices`; the answer is kept (`saves`) and can feed later steps. |
-| `manual` | Only the player can do it, and the step says why (`human`); a helper `run` and a `check` may still help. |
-| `command` | A command the player copies into their own terminal (`cmd`, per system), proven by a `check`. |
+| `choice` | The owner picks one of `choices`; the answer is kept (`saves`) and can feed later steps. |
+| `manual` | Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help. |
+| `command` | A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`. |
 | `link` | Opens an https page (`open`), for reading or for an action on another site. |
 | `mission` | Sends an agent away with written instructions (`mission`); done when it comes back with an answer. |
 
@@ -47,12 +47,12 @@ Obligatoire sur une étape `manual` depuis `alta.quests/0.3`.
 
 | Raison | Sens | Par exemple |
 |---|---|---|
-| `speak` | The player must speak or record themselves. | Say hello out loud. |
-| `approve` | A window of the system or of a provider asks for the player's agreement. | Allow the microphone; accept Google's consent page. |
+| `speak` | The owner must speak or record themselves. | Say hello out loud. |
+| `approve` | A window of the system or of a provider asks for the owner's agreement. | Allow the microphone; accept Google's consent page. |
 | `device` | Another device, or a physical gesture. | Send a message from your phone. |
 | `external` | An action on a third-party site or app. | Create a bot with BotFather. |
-| `judge` | The player's opinion, agreement or listening. | This voice suits me; I agree to voice cloning. |
-| `before` | It happens before the game exists. | Download and open Alta. |
+| `judge` | The owner's opinion, agreement or listening. | This voice suits me; I agree to voice cloning. |
+| `before` | It happens before the app exists. | Download and open Alta. |
 
 ## Types de quête {#quest-types}
 

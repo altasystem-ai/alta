@@ -15,16 +15,16 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 
 | Exécuteur | Ce qu'il fait | Carte | Systèmes | Hébergé |
 |---|---|---|---|---|
-| [`agent.message`](#agent-message) | Sends a message to one of the player's agents (used by missions and the guide). | carte de plan | macos, linux | oui |
-| [`item.data`](#item-data) | Adds the data of a chart to the game (quests, a universe); writes only the game's own folder. | carte de plan | macos, linux, windows | oui |
+| [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | carte de plan | macos, linux | oui |
+| [`item.data`](#item-data) | Adds the data of a chart to the app that reads it; writes only that app's own folder. | carte de plan | macos, linux, windows | oui |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | carte de plan | macos, linux | oui |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | carte de plan | macos, linux | oui |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
-| [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the player watches. | carte de plan | macos | non |
-| [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once). | carte de plan | macos | non |
-| [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the player watches. | carte de plan | macos, linux | non |
-| [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the player watches. | carte de plan | macos | non |
+| [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
+| [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
+| [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
+| [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
 | [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again. | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
@@ -33,7 +33,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`setup.alta-apply`](#setup-alta-apply) | Applies an install part (`alta-step <part> apply`), with progress. | carte de plan | macos, linux | oui |
 | [`setup.alta-check`](#setup-alta-check) | Checks an install part (`alta-step <part> check`); changes nothing. | carte de plan | macos, linux | oui |
 | [`llm.signin`](#llm-signin) | The same run as `signin.cli` for `claude` or `codex` (kept for packs written before it): the sign-in link shows in the page; a Terminal window is the other way on a Mac with a screen. | carte de plan | macos, linux | oui |
-| [`signin.cli`](#signin-cli) | Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
+| [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
@@ -50,7 +50,7 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | [`backup.restore-test`](#backup-restore-test) | Restores the last backup to a temporary place to prove it can be restored. | carte de plan | macos | non |
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | carte de plan | macos | non |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | carte de plan | macos | non |
-| [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the player), with progress. | carte de plan | macos | non |
+| [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | carte de plan | macos | non |
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | carte de plan | macos | non |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
@@ -66,13 +66,13 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 
 ## `agent.message` {#agent-message}
 
-Sends a message to one of the player's agents (used by missions and the guide).
+Sends a message to one of the owner's agents (used by missions and the guide).
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos, linux · hébergé
 
 ## `item.data` {#item-data}
 
-Adds the data of a chart to the game (quests, a universe); writes only the game's own folder.
+Adds the data of a chart to the app that reads it; writes only that app's own folder.
 
 **Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos, linux, windows · hébergé
 
@@ -135,13 +135,13 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 
 ## `setup.base` {#setup-base}
 
-Installs the base programs of the machine, in a Terminal window the player watches.
+Installs the base programs of the machine, in a Terminal window the owner watches.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, sudo · **Secret** tool · **Progression** oui
 
 ## `setup.brew` {#setup-brew}
 
-Installs Homebrew, in a Terminal window the player watches (it asks for the Mac's password once).
+Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -155,7 +155,7 @@ Installs Homebrew, in a Terminal window the player watches (it asks for the Mac'
 
 ## `setup.alta-os` {#setup-alta-os}
 
-Runs the Alta OS installer, in a Terminal window the player watches.
+Runs the Alta OS installer, in a Terminal window the owner watches.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -169,7 +169,7 @@ Runs the Alta OS installer, in a Terminal window the player watches.
 
 ## `setup.machine` {#setup-machine}
 
-Prepares the whole machine, in a Terminal window the player watches.
+Prepares the whole machine, in a Terminal window the owner watches.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -335,7 +335,7 @@ The same run as `signin.cli` for `claude` or `codex` (kept for packs written bef
 
 ## `signin.cli` {#signin-cli}
 
-Signs the player in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.
+Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -601,7 +601,7 @@ Aucun argument : écris `"args": {}`.
 
 ## `voice.make` {#voice-make}
 
-Makes the agent's local voice (a preset, a description, or a recording of the player), with progress.
+Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|

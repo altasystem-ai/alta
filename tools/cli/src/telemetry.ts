@@ -7,7 +7,7 @@ import { answered, doNotTrack, status, writeAnswer, type Env } from "../../../co
 type IO = { out: (s: string) => void; err: (s: string) => void };
 
 export const QUESTION =
-  "Help improve Alta: send anonymous usage counts (an install finished, a quest done, a chart installed, with its locality)?\n" +
+  "Help improve Alta: send anonymous usage counts (an install finished, a list of steps done in an app, a chart installed, with its locality)?\n" +
   "No chart names, paths, prompts or secrets, ever. Change it any time: alta telemetry on|off|status.\n" +
   "Send anonymous usage counts? [Y/n] ";
 

@@ -80,13 +80,13 @@ export interface Server { base: string; get: (p: string) => Promise<{ status: nu
 /** A client of the machine's server (install, upgrade, uninstall, repairs), or the sentence that says what is missing. */
 export function server(url: string | undefined): Server | string {
   let token = process.env.WORLD_TOKEN;
-  // Not told where: the server running on this Mac (the Alta World app or play.sh) says so in a file only this user
+  // Not told where: the server running on this Mac (the desktop app or play.sh) says so in a file only this user
   // reads (server/lib/handshake.mjs). Its token is used for that server only, never for an address given here.
   if (!token && url === undefined && process.env.WORLD_PORT === undefined) {
     const found = localServer();
     if (found) { token = found.token; url = found.url; }
   }
-  if (!token) return "no server of this machine is running: open Alta World (or set WORLD_TOKEN to the token of the machine's server, the ?t= of the address it prints when it starts)";
+  if (!token) return "no server of this machine is running: open the app that runs it (or set WORLD_TOKEN to the token of the machine's server, the ?t= of the address it prints when it starts)";
   let base: URL;
   try { base = new URL(url ?? `http://127.0.0.1:${process.env.WORLD_PORT ?? 8790}`); } catch { return `--server: ${url} is not an address`; }
   if (base.protocol !== "http:" && base.protocol !== "https:") return "--server: an http or https address";

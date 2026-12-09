@@ -1,7 +1,7 @@
 // `alta lint [paths…]`: finds the documents (by their `schema`, or a folder an app recognises), validates each with
 // the SDK, and explains every problem (field, rule, guide). This file knows the protocol's documents (a chart and its
 // folder, a flow, an index…). An app adds its own with `registerLintScope`: the folders it recognises, the
-// environment its documents are checked against, what it adds after; Alta World's scope is tools/cli/src/world/lint.ts.
+// environment its documents are checked against, what it adds after; the World app's scope is tools/cli/src/world/lint.ts.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";

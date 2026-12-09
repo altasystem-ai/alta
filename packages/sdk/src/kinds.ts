@@ -2,8 +2,8 @@
 // of core/. The environment (the other charts, a chart's folder, the owner's private keywords) is given by the
 // caller: the SDK reads no disk and no network.
 //
-// This file knows the protocol's documents. An app adds its own kinds with `registerKind` (Alta World's quests,
-// guides, scenes and universe packs: world/kinds.ts, registered by "@altasystem/sdk/world"), and the environment of
+// This file knows the protocol's documents. An app adds its own kinds with `registerKind` (the World app's
+// kinds: world/kinds.ts, registered by "@altasystem/sdk/world"), and the environment of
 // its extension of a chart with `registerChartApp`.
 
 import { checkCatalog, checkLicense } from "../../../core/charts/catalog";
@@ -41,7 +41,7 @@ export function detect(doc: unknown): Kind | undefined {
 }
 
 /** What a document is checked against. Everything is optional: what is missing is reported as a warning. An app adds
- *  the fields its own kinds read (Alta World: the game, the neutral words…). */
+ *  the fields its own kinds read (the World app: its content, the neutral words…). */
 export interface Env {
   /** Executors this build knows (default: the closed list of core/runs/executors.ts). */
   executors?: Set<string>;

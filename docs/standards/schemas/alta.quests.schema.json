@@ -71,7 +71,7 @@
               "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
             }
           ],
-          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
         },
         "gpu": {
           "const": true,
@@ -91,7 +91,7 @@
       },
       "additionalProperties": false,
       "minProperties": 1,
-      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
     },
     "support": {
       "type": "object",
@@ -163,7 +163,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/text"
           },
-          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
         }
       },
       "required": [
@@ -177,7 +177,7 @@
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
-          "description": "The step's id, unique in its quest: lowercase letters, digits and dashes. The progress is saved under `<quest uid>/<step id>`.",
+          "description": "The step's id, unique in its list: lowercase letters, digits and dashes. The progress is saved under `<list uid>/<step id>`.",
           "examples": [
             "name"
           ]
@@ -192,11 +192,11 @@
             "link",
             "mission"
           ],
-          "description": "What the step is: `action` (the game does it), `check` (proven by the machine), `choice`, `manual` (the player does it), `command`, `link` or `mission`. See the closed lists."
+          "description": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command`, `link` or `mission`. See the closed lists."
         },
         "title": {
           "$ref": "#/$defs/text",
-          "description": "The step's title, as the player reads it in the quest."
+          "description": "The step's title, as the owner reads it in the app."
         },
         "hint": {
           "$ref": "#/$defs/text",
@@ -212,7 +212,7 @@
         },
         "lead": {
           "$ref": "#/$defs/text",
-          "description": "The one sentence under the title in a brief view: what the step does for the player; else the executor's (0.3)."
+          "description": "The one sentence under the title in a brief view: what the step does for the owner; else the executor's (0.3)."
         },
         "os": {
           "anyOf": [
@@ -247,7 +247,7 @@
         },
         "optional": {
           "type": "boolean",
-          "description": "An optional step does not block the quest: it is done when the required steps are.",
+          "description": "An optional step does not block the list: it is done when the required steps are.",
           "default": false
         },
         "check": {
@@ -333,7 +333,7 @@
                               "rmapi",
                               "practice"
                             ],
-                            "description": "The sign-in tool whose sign-in the player has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command."
+                            "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command."
                           }
                         }
                       },
@@ -352,7 +352,7 @@
                               "claude",
                               "codex"
                             ],
-                            "description": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                            "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
                           }
                         }
                       }
@@ -381,7 +381,7 @@
                           "codex",
                           "local"
                         ],
-                        "description": "The mind the player is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                        "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
                       }
                     }
                   }
@@ -576,7 +576,7 @@
                           "local",
                           "hosted"
                         ],
-                        "description": "Where the world runs: `local` (the player's machine) or `hosted`."
+                        "description": "Where the world runs: `local` (the owner's machine) or `hosted`."
                       }
                     }
                   }
@@ -820,11 +820,11 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "description": "The option's id: the value saved when the player picks it."
+                    "description": "The option's id: the value saved when the owner picks it."
                   },
                   "label": {
                     "$ref": "#/$defs/text",
-                    "description": "The option as the player reads it."
+                    "description": "The option as the owner reads it."
                   },
                   "hint": {
                     "$ref": "#/$defs/text",
@@ -857,7 +857,7 @@
                       },
                       "why": {
                         "$ref": "#/$defs/text",
-                        "description": "The reason the player reads under the greyed option."
+                        "description": "The reason the owner reads under the greyed option."
                       }
                     },
                     "required": [
@@ -868,7 +868,7 @@
                   },
                   "resources": {
                     "$ref": "#/$defs/resources",
-                    "description": "What the option needs of the machine (any of cpu, memory, disk, gpu, arch): greyed where the machine has less, with a line that names what is missing. A resource the game did not measure is never refused."
+                    "description": "What the option needs of the machine (any of cpu, memory, disk, gpu, arch): greyed where the machine has less, with a line that names what is missing. A resource the engine did not measure is never refused."
                   }
                 },
                 "required": [
@@ -906,7 +906,7 @@
               "type": "null"
             }
           ],
-          "description": "Set by the game on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A quest's `from` and a guide's `only` name it."
+          "description": "Set by the engine on a step it generates from a chart, never written in a file: the selector the step comes with (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). An app's `from` and `only` name it."
         },
         "cmd": {
           "anyOf": [
@@ -953,7 +953,7 @@
               "type": "null"
             }
           ],
-          "description": "A command the player copies and runs themselves (`command` step), or one per system."
+          "description": "A command the owner copies and runs themselves (`command` step), or one per system."
         },
         "open": {
           "anyOf": [
@@ -1040,7 +1040,7 @@
               "type": "null"
             }
           ],
-          "description": "The agent who speaks on this step, by role. Default: the quest's giver."
+          "description": "The agent who speaks on this step, by role. Default: the one who gives the list."
         },
         "mission": {
           "anyOf": [
@@ -1064,7 +1064,7 @@
                 },
                 "editable": {
                   "type": "boolean",
-                  "description": "`true`: the player can edit the brief before sending it."
+                  "description": "`true`: the owner can edit the brief before sending it."
                 },
                 "target": {
                   "type": "string",
@@ -1139,7 +1139,7 @@
                         "runtime.update",
                         "runtime.read"
                       ],
-                      "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
+                      "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
                       "examples": [
                         "agent.render-main"
                       ]
@@ -1217,7 +1217,7 @@
                                 "runtime.update",
                                 "runtime.read"
                               ],
-                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
+                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
                               "examples": [
                                 "agent.render-main"
                               ]
@@ -1293,7 +1293,7 @@
                                 "runtime.update",
                                 "runtime.read"
                               ],
-                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
+                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
                               "examples": [
                                 "agent.render-main"
                               ]
@@ -1369,7 +1369,7 @@
                                 "runtime.update",
                                 "runtime.read"
                               ],
-                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The game knows its exact command.",
+                              "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
                               "examples": [
                                 "agent.render-main"
                               ]
@@ -1398,7 +1398,7 @@
               "type": "null"
             }
           ],
-          "description": "What the game does on the player's machine, after the player agrees on the plan card: an executor of the closed list and its arguments, or one per system."
+          "description": "What the engine does on the owner's machine, after the owner agrees on the plan card: an executor of the closed list and its arguments, or one per system."
         },
         "inputs": {
           "anyOf": [
@@ -1412,7 +1412,7 @@
               "type": "null"
             }
           ],
-          "description": "The form of the plan card: what the step asks the player before it runs."
+          "description": "The form of the plan card: what the step asks the owner before it runs."
         },
         "resources": {
           "anyOf": [
@@ -1441,7 +1441,7 @@
               "type": "null"
             }
           ],
-          "description": "Why a `manual` step stays with the player: `speak`, `approve`, `device`, `external`, `judge` or `before`. Required on manual steps since `alta.quests/0.3`."
+          "description": "Why a `manual` step stays with the owner: `speak`, `approve`, `device`, `external`, `judge` or `before`. Required on manual steps since format 0.3."
         },
         "provenBy": {
           "anyOf": [
@@ -1453,7 +1453,7 @@
               "type": "null"
             }
           ],
-          "description": "The id of a step of the same quest whose check also proves this one, for a step that has no proof of its own."
+          "description": "The id of a step of the same list whose check also proves this one, for a step that has no proof of its own."
         }
       },
       "required": [
@@ -1491,7 +1491,7 @@
           }
         }
       ],
-      "description": "A step of a quest: something the player does, chooses, or the game does and proves."
+      "description": "A step of an install plan: something the owner does, chooses, or the engine does and proves."
     },
     "stepWords": {
       "type": "object",
@@ -1503,11 +1503,11 @@
         },
         "title": {
           "$ref": "#/$defs/text",
-          "description": "The step's title in this quest's words."
+          "description": "The step's title in this list's words."
         },
         "hint": {
           "$ref": "#/$defs/text",
-          "description": "The step's hint in this quest's words. Not on `consent`: it keeps what the chart asks for."
+          "description": "The step's hint in this list's words. Not on `consent`: it keeps what the chart asks for."
         },
         "ask": {
           "$ref": "#/$defs/text",
@@ -1524,11 +1524,11 @@
               },
               "label": {
                 "$ref": "#/$defs/text",
-                "description": "The choice's label in this quest's words."
+                "description": "The choice's label in this list's words."
               },
               "hint": {
                 "$ref": "#/$defs/text",
-                "description": "The sentence under the choice in this quest's words."
+                "description": "The sentence under the choice in this list's words."
               }
             },
             "required": [
@@ -1549,11 +1549,11 @@
               },
               "label": {
                 "$ref": "#/$defs/text",
-                "description": "The field's label in this quest's words."
+                "description": "The field's label in this list's words."
               },
               "hint": {
                 "$ref": "#/$defs/text",
-                "description": "The sentence under the field in this quest's words."
+                "description": "The sentence under the field in this list's words."
               }
             },
             "required": [
@@ -1568,7 +1568,7 @@
         "id"
       ],
       "additionalProperties": false,
-      "description": "Words for a step a chart generates, in a quest with `from`: the same id, and only texts; it may name a step that does not exist on this machine (it then changes nothing)."
+      "description": "Words for a step a chart generates, in a list with `from`: the same id, and only texts; it may name a step that does not exist on this machine (it then changes nothing)."
     },
     "argValue": {
       "description": "An argument of an executor: a literal, the value of an input of the step (`{ \"input\": \"<id>\" }`), or an answer already given (`{ \"answer\": \"answers.<key>\" }`).",
@@ -1640,7 +1640,7 @@
         },
         "required": {
           "type": "boolean",
-          "description": "`false`: the player may leave it empty. Default: required.",
+          "description": "`false`: the owner may leave it empty. Default: required.",
           "default": true
         },
         "default": {
@@ -1675,7 +1675,7 @@
               },
               "label": {
                 "$ref": "#/$defs/text",
-                "description": "The option as the player reads it."
+                "description": "The option as the owner reads it."
               }
             },
             "required": [
@@ -1885,7 +1885,7 @@
           }
         }
       ],
-      "description": "A field of the plan card. The game checks its value in the page and again on the player's machine, with the same rules as `alta lint`."
+      "description": "A field of the plan card. The engine checks its value in the page and again on the owner's machine, with the same rules as `alta lint`."
     },
     "quest": {
       "type": "object",

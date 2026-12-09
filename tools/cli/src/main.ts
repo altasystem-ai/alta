@@ -21,7 +21,7 @@
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
 //
 // An app adds its own command group with `registerGroup` (and options of `alta lint` with `registerLintOption`):
-// Alta World's `alta world new|dev|template` is in world/, registered by the `alta` command as published
+// The World app's `alta world new|dev|template` is in world/, registered by the `alta` command as published
 // (world/cli.ts, the build's entry). This file never imports an app.
 //
 // No verb writes to the machine outside the folders the author names and alta's own files (~/.config/alta/repos.json,
@@ -101,7 +101,7 @@ export const groups = (): readonly CommandGroup[] => GROUPS;
 
 const JSON_OPT = (what: string) => ({ name: "json", type: "flag" as const, description: `Print ${what} as JSON.` });
 const SERVER_OPTS = [
-  { name: "server", type: "string" as const, description: "The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument." },
+  { name: "server", type: "string" as const, description: "The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument." },
   { name: "timeout", type: "number" as const, default: "600", description: "Seconds to wait for each change." },
 ];
 const REPLACE_EDITED = { name: "replace-edited", type: "flag" as const, description: "Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written." };
@@ -163,7 +163,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     args: [{ name: "dir", required: true, description: "The chart folder." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
-      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's \"change\". Absent: the player's own choice." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "host", type: "string", default: "local", description: `The machine, one of ${REF_HOST_IDS.join(", ")}.` },
       { name: "runtime", type: "string", description: `The runtime to plan on, one of ${RUNTIME_IDS.join(", ")} (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order).` },
@@ -176,7 +176,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     args: [{ name: "chart", required: true, description: "The id of a chart of the machine's repos (`alta repo search`)." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
-      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's \"change\". Absent: the player's own choice." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,
@@ -417,8 +417,11 @@ export function registerLintOption(o: CommandSpec["options"][number] & { space: 
   const lint = COMMANDS.find(c => c.verb === "lint")!;
   if (lint.options.some(x => x.name === o.name)) return;
   lint.options.push(o);
-  lint.usage += ` [--${o.name}${o.type === "flag" ? "" : ` <${o.type === "number" ? "n" : "file"}>`}]`;
 }
+
+/** The options an app adds to `alta lint`, as a usage fragment: shown by the app's own help, not by `alta help`. */
+const lintOptionsOf = (space: Space): string => COMMANDS.find(c => c.verb === "lint")!.options.filter(o => o.space === space)
+  .map(o => ` [--${o.name}${o.type === "flag" ? "" : ` <${o.type === "number" ? "n" : "file"}>`}]`).join("");
 
 /** argv → positional arguments and options (`--name value`, `--name=value`, `--flag`). */
 export function parseArgs(argv: string[], flags: string[]): { pos: string[]; opt: Record<string, string | true> } {
@@ -626,7 +629,8 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 /** `alta <group> <command> …`: an app's command, parsed by its spec. */
 async function runGroup(g: CommandGroup, argv: string[], io: IO): Promise<number> {
   const [sub, ...rest] = argv;
-  const usage = `usage: alta ${g.verb} <${g.commands.map(c => c.verb.split(" ")[1]).join("|")}> …\n${g.commands.map(c => `  ${c.usage}\n        ${c.summary}`).join("\n")}`;
+  const lintOpts = lintOptionsOf(g.space);
+  const usage = `usage: alta ${g.verb} <${g.commands.map(c => c.verb.split(" ")[1]).join("|")}> …\n${g.commands.map(c => `  ${c.usage}\n        ${c.summary}`).join("\n")}${lintOpts ? `\n  alta lint [path…]${lintOpts}\n        the options this app adds to alta lint` : ""}`;
   if (!sub || sub === "help" || sub === "--help") { (sub ? io.out : io.err)(usage); return sub ? EXIT.ok : EXIT.usage; }
   const spec = g.commands.find(c => c.verb === `${g.verb} ${sub}`);
   if (!spec) { io.err(`unknown command alta ${g.verb} ${sub}\n${usage}`); return EXIT.usage; }

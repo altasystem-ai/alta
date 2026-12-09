@@ -98,7 +98,7 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   return lines;
 }
 
-/** `--bind need=provider` (repeatable, or comma separated): the player's own pick per need. */
+/** `--bind need=provider` (repeatable, or comma separated): the owner's own pick per need. */
 export function parseBinds(xs: string[] | string | undefined): { picked?: Record<string, string>; error?: string } {
   const list = (Array.isArray(xs) ? xs : xs ? [xs] : []).flatMap(x => x.split(",")).map(x => x.trim()).filter(Boolean);
   const picked: Record<string, string> = {};
@@ -363,7 +363,7 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
 }
 
 /**
- * Runs the steps of the game's quest for a release, in order: what the owner's --yes agreed to. `rewrite`: the steps
+ * Runs the steps of the install plan of a release, in order: what the owner's --yes agreed to. `rewrite`: the steps
  * that run again even though their proof holds (an agent whose files the new revision changes).
  */
 async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
@@ -380,7 +380,7 @@ async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rew
     }
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
-      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the game, then run the command again`);
+      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
       return 1;
     }
     if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;

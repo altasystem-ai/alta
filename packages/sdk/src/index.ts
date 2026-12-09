@@ -3,7 +3,7 @@
 // executors and inputs, platforms, the index, attestations, runtimes, flows and the state of a machine; plus what
 // authors and tools need around them: detect and validate any document with readable problems, JSON Schemas, chart
 // skeletons, and deterministic packing. Pure: no disk, no network, no client or server code. Reading a folder is in
-// "@altasystem/sdk/node". An app's own formats are in their own entry: Alta World's in "@altasystem/sdk/world", which
+// "@altasystem/sdk/node". An app's own formats are in their own entry: the World app's in "@altasystem/sdk/world", which
 // adds its kinds, rules and schemas to the ones below when it is imported.
 
 // ---- the standards (core/)

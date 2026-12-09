@@ -3,7 +3,7 @@
 // the reference; this table only locates them. A message no rule knows still comes out, with the rule "core".
 //
 // This file knows the protocol's documents (a chart, a catalog, an index, a state document, a flow, steps on their
-// own). An app teaches it its own (`registerExplain`): Alta World's are in world/explain.ts.
+// own). An app teaches it its own (`registerExplain`): the World app's are in world/explain.ts.
 
 // The rules for humans (summary, fix, page) live in ./rules.ts.
 export { RULES, ruleInfo, ruleUrl } from "./rules";
@@ -50,7 +50,7 @@ export const at = (c: Ctx, f: string) => join(c.base, f);
 
 /** What holds steps in a document: its path and the object (a step file has them at the top, `{ steps }`). */
 export interface StepOwner { path: string; owner: Doc }
-/** How an app finds the owner of steps by its id (a quest by its uid): `registerExplain({ owners })`. */
+/** How an app finds the owner of steps by its id (the unit of an app that holds them, by its uid): `registerExplain({ owners })`. */
 const OWNERS: ((c: Ctx, id: string) => StepOwner | undefined)[] = [];
 function ownerOf(c: Ctx, id: string): StepOwner | undefined {
   for (const f of OWNERS) { const o = f(c, id); if (o) return o; }

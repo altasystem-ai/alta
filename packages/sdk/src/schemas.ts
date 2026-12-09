@@ -1,8 +1,8 @@
 // JSON Schemas (draft 2020-12) of the content standards, for editors and for authors who do not write TypeScript.
-// They are written here, next to the lists of core/ they draw from (kinds, executors, quest types…), and generated
+// They are written here, next to the lists of core/ they draw from (kinds, executors, check types…), and generated
 // into docs/standards/schemas/*.schema.json by `alta schemas` (tested fresh).
 //
-// A schema checks the shape of one file. What needs the rest of the world (a quest that exists, a word that is not
+// A schema checks the shape of one file. What needs the rest of the world (a step that exists, a word that is not
 // neutral, a scene that is defined, an address hidden in a text) is only checked by the validators of core/: for
 // those, `alta lint` is the reference. Tested agreement: every valid example passes its schema, and every example
 // refused for its shape is refused by both.
@@ -359,7 +359,7 @@ export interface SchemaField {
   node: Schema;
   /** The object node that declares the field. */
   parent: Schema;
-  /** A condition that only narrows a field declared above (e.g. the xp of a daily quest): not a field of its own. */
+  /** A condition that only narrows a field declared above (e.g. a field that only one value of `kind` takes): not a field of its own. */
   refines: boolean;
   /** Declared under a condition (`if` … `then`): the field exists only in that case. */
   conditional?: Schema;

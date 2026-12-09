@@ -33,7 +33,7 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 function actionStep(o: ActionStepOptions): Step
 ```
 
-A step the game does: inputs (a form in the plan card) → `run` → a read-only `check`.
+A step the engine does: inputs (a form in the plan card) → `run` → a read-only `check`.
 
 ### `humanStep` {#humanstep}
 
@@ -41,7 +41,7 @@ A step the game does: inputs (a form in the plan card) → `run` → a read-only
 function humanStep(o: HumanStepOptions): Step
 ```
 
-A step only the player can do, with why (`human`), and how the game still helps (a helper, a proof).
+A step only the owner can do, with why (`human`), and how the engine still helps (a helper, a proof).
 
 ### `fromInput` {#frominput}
 
