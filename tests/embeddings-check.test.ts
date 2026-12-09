@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
-import { EMBEDDINGS_MODELS, checkProblems } from "../core/quests/standard";
+import { EMBEDDINGS_MODELS, checkProblems } from "../core/steps/checks";
 import { CHEAP_CHECKS } from "../core/charts/chart";
 import { bind, provider } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";

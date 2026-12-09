@@ -7,7 +7,7 @@
 // floor, and every network use lint can see must be covered by a declared service. Nothing here enforces anything at
 // run time: the runtime's own sandbox and tool policy are the boundary. Pure: no disk, no network.
 
-import type { Text } from "../quests/standard";
+import type { Text } from "../steps/text";
 import { EXECUTORS, type ExecutorInfo } from "../runs/executors";
 import { signinTool, signinWay, splitHosts } from "../runs/signin";
 import { repairKind } from "./repairs";

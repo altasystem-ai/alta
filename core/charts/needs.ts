@@ -4,7 +4,8 @@
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
 
-import type { Check, Text } from "../quests/standard";
+import type { Text } from "../steps/text";
+import type { Check } from "../steps/checks";
 import type { Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 

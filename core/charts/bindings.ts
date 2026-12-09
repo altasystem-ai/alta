@@ -3,7 +3,7 @@
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.
 
-import type { Check } from "../quests/standard";
+import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
 import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
 import type { Repair } from "./repairs";

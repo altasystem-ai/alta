@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CHECK_TYPES } from "../packages/sdk/src/steps";
-import { CHECK_TYPE_IDS } from "../core/quests/standard";
+import { CHECK_TYPE_IDS } from "../core/steps/checks";
 import { CONDITION_REASONS } from "../core/charts/conditions";
 import { HEALTH_STATUSES, SYNC_REASONS, SYNC_STATUSES, SYSTEM_REASONS } from "../core/system/document";
 import { CHECK_SENTENCES, checkSentence, checkSentenceKey, checkVariant, proofTitle, reasonKey, reasonWords, statusWords } from "../core/system/titles";

@@ -9,7 +9,7 @@
 //   alertWords      the words of where the guard tells the owner outside the game (the document's `alert`)
 
 import { CONDITION_REASONS } from "../charts/conditions";
-import type { Text } from "../quests/standard";
+import type { Text } from "../steps/text";
 import { provider as providerOf } from "../charts/needs";
 import { SYNC_REASONS, type Alert, type AlertStatus, type HealthStatus, type Reason, type SyncStatus } from "./document";
 

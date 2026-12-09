@@ -28,7 +28,7 @@ export const guideUrl = (path: string) => {
   return !m ? DOCS_URL : `${DOCS_URL}/reference/advanced/specs/${m[1] === "README" ? "" : m[1]}`;
 };
 
-// The closed list of core/quests/standard.ts STEP_KINDS, written out: this file is read by the docs scripts as is
+// The closed list of core/steps/step.ts STEP_KINDS, written out: this file is read by the docs scripts as is
 // (no import). tests/cli-polish.test.ts checks the two agree.
 const STEP_KINDS = "manual, choice, check, action, command, link, mission";
 type Row = [id: string, summary: string, fix: string];

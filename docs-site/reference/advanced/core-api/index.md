@@ -39,7 +39,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |
 | [`core/quests/sources/repair.ts`](./quests-sources-repair) | 9 | Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): |
 | [`core/quests/sources/system.ts`](./quests-sources-system) | 6 | System quests generated from the server's probes (lot Q2): |
-| [`core/quests/standard.ts`](./quests-standard) | 88 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
+| [`core/quests/standard.ts`](./quests-standard) | 58 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 26 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 30 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |
@@ -53,6 +53,9 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
+| [`core/steps/checks.ts`](./steps-checks) | 18 | Checks, the proofs of a step or a chart, and the closed list of their types. |
+| [`core/steps/step.ts`](./steps-step) | 16 | Steps, what a quest, a guide or a chart's install asks of the player, one at a time. |
+| [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/document.ts`](./system-document) | 63 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 8 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 12 | Words, not ids (RFC 0004 §7): |

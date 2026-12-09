@@ -6,7 +6,8 @@
 // value once, in the body of the agreement, and the server hands it to the program by standard input. Nothing here
 // reads a secret's value beyond its length, and no problem message ever repeats a value.
 
-import type { Choice, Step, Text } from "../quests/standard";
+import type { Text } from "../steps/text";
+import type { Choice, Step } from "../steps/step";
 import { isPerOSTable, pick, type OS } from "../platform/platform";
 import { EXECUTORS, paramKind, paramRequired, paramValues, type ParamSpec } from "./executors";
 

@@ -18,7 +18,9 @@
 import type { Host } from "../platform/platform";
 import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
-import type { Check, Choice, Input, QuestDef, QuestFragment, QuestFrom, Step } from "../quests/standard";
+import type { Check } from "../steps/checks";
+import type { Choice, Input, Step } from "../steps/step";
+import type { QuestDef, QuestFragment, QuestFrom } from "../quests/standard";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { signinTool } from "../runs/signin";
 import { type Chart, type ChartPart, partOrder } from "./chart";

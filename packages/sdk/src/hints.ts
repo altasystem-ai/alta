@@ -5,7 +5,7 @@
 
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { DOCS_URL } from "./rules";
-import { CHECK_TYPE_IDS } from "../../../core/quests/standard";
+import { CHECK_TYPE_IDS } from "../../../core/steps/checks";
 import type { Problem } from "./explain";
 import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 

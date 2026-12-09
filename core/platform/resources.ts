@@ -4,7 +4,7 @@
 // `shortText()` says it to the player in one line ("Needs 16 GB of memory (this machine: 8 GB)"). A resource the server
 // did not measure is never refused on a guess.
 
-import type { Text } from "../quests/standard";
+import type { Text } from "../steps/text";
 import { ARCHES, type Arch } from "./platform";
 
 /** Declared needs. cpu: cores (a number, "4" or "500m"); memory and disk: bytes or a quantity ("16Gi", "512Mi", "20G"). */
