@@ -88,5 +88,5 @@ The link flows open in the owner's own browser and work on a server with no scre
 
 <NextSteps :items="[
   { title: 'Parts', text: 'The changes that wait for the sign-ins.', link: '/charts/concepts/parts', kind: 'concept' },
-  { title: 'Add a sign-in to a quest', text: 'The same flows, in a quest pack.', link: '/guides/quests/sign-in-step', kind: 'guide' },
+  { title: 'Add a sign-in to a quest', text: 'The same flows, in a quest pack.', link: 'https://world.altasystem.ai/docs/guides/quests/sign-in-step', kind: 'guide' },
 ]" />

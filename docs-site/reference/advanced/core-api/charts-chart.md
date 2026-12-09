@@ -10,7 +10,7 @@ outline: [2,3]
 
 The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3)
 
 ## Exports
 

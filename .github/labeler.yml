@@ -51,6 +51,7 @@ docs:
       - any-glob-to-any-file:
           - docs/**
           - docs-site/**
+          - docs-world/**
           - rfcs/**
           - "*.md"
 

@@ -10,7 +10,7 @@ outline: [2,3]
 
 The universe contract: what a universe folder (universes/&lt;id&gt;/) must provide, and how the core reads it. A universe gives words, colours, texts and a renderer. It never changes the state, the quests or the rules.
 
-**Standards that cite this file**: [alta.universe/0.1: universe packs](/reference/advanced/specs/alta-universe-0.1)
+**Standards that cite this file**: [alta.universe/0.1: universe packs](https://world.altasystem.ai/docs/reference/specs/alta-universe-0.1)
 
 ## Exports
 

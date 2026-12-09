@@ -74,7 +74,7 @@ alta dev <dir> [--port <n>] [--prepare-only] [--keep]
 alta dev my-pack
 ```
 
-<p class="alta-api-caption is-note">Starts the game server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.</p>
+<p class="alta-api-caption is-note">Starts the game server and prints the address to open; stop it with Ctrl+C. The [quickstart](https://world.altasystem.ai/docs/quickstart) shows it.</p>
 
 <p class="alta-api-caption">Stage the game only (for a test)</p>
 
@@ -95,5 +95,5 @@ staged in <temporary folder>
 
 ## See also
 
-- [Quickstart](/quickstart)
+- [Quickstart](https://world.altasystem.ai/docs/quickstart)
 - [alta lint](/reference/cli/lint)

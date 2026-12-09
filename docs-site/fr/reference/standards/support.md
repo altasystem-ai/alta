@@ -34,7 +34,7 @@ Une quête qui a besoin d'un micro : macOS 14 ou plus récent, jamais dans un mo
 
 Un monde hébergé tourne sous Linux et n'a ni écran, ni son, ni trousseau, ni appareil à lui : `hosted: "ok"` demande `linux` dans les systèmes, et un besoin de cette liste rend le contenu local seulement.
 
-Une étape qui change d'un système à l'autre le dit dans ses propres champs : `os` sur l'étape, ou une valeur par système pour `run`, `cmd` et `open`. Voir [Une étape par système](/fr/guides/quests/per-os).
+Une étape qui change d'un système à l'autre le dit dans ses propres champs : `os` sur l'étape, ou une valeur par système pour `run`, `cmd` et `open`. Voir [Une étape par système](https://world.altasystem.ai/docs/fr/guides/quests/per-os).
 
 ## Règles et erreurs
 
@@ -62,5 +62,5 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 
 ## Guides qui l'utilisent
 
-- [Une étape par système](/fr/guides/quests/per-os)
-- [Créer une chart pour le store](/fr/charts/guides/quest-pack)
+- [Une étape par système](https://world.altasystem.ai/docs/fr/guides/quests/per-os)
+- [Créer une chart pour le store](https://world.altasystem.ai/docs/fr/guides/quest-pack)

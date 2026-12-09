@@ -4,21 +4,26 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DOCS_URL, repointMoved, specHref } from "./sites.mjs";
 
-/** Writes generated files (relative to docs-site/), or with `check` compares them and exits 1 on a difference. */
-export function writeOrCheck(files, check, name) {
-  const stale = Object.entries(files).filter(([f, s]) => !existsSync(join(SITE, f)) || readFileSync(join(SITE, f), "utf8") !== s).map(([f]) => f);
+/** Writes generated files (relative to `site`, docs-site/ by default), or with `check` compares them and exits 1 on a
+ *  difference. A page of the Alta OS docs that links to a page now in the World docs links to its World address. */
+export function writeOrCheck(given, check, name, site = SITE) {
+  const files = site === SITE ? Object.fromEntries(Object.entries(given).map(([f, s]) => [f, f.endsWith(".md") ? repointMoved(s) : s])) : given;
+  const stale = Object.entries(files).filter(([f, s]) => !existsSync(join(site, f)) || readFileSync(join(site, f), "utf8") !== s).map(([f]) => f);
   if (check) {
     if (stale.length) { console.error(`${name}: out of date (run npm run docs:gen):\n  ${stale.join("\n  ")}`); process.exit(1); }
     console.log(`${name}: up to date (${Object.keys(files).length} files)`);
     return;
   }
-  for (const [f, s] of Object.entries(files)) { mkdirSync(dirname(join(SITE, f)), { recursive: true }); writeFileSync(join(SITE, f), s); }
+  for (const [f, s] of Object.entries(files)) { mkdirSync(dirname(join(site, f)), { recursive: true }); writeFileSync(join(site, f), s); }
   console.log(`${name}: wrote ${Object.keys(files).length} files`);
 }
 
 export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ROOT = join(SITE, "..");
+/** The Alta World docs (quests, worlds, the game's formats): a second site that reuses this one's theme and scripts. */
+export const WORLD_SITE = join(ROOT, "docs-world");
 export const REPO = "https://github.com/altasystem-ai/alta";
 export const LOCALES = [
   { prefix: "", lang: "en" },
@@ -123,11 +128,11 @@ export const escapeHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 /** Standard pages kept as specifications under Advanced (the work notes, GAPS and the index, stay in the repository). */
 export const SPEC = name => !["README", "GAPS"].includes(name);
 
-export function linkPaths(md, { prefix = "", root = ROOT } = {}) {
+export function linkPaths(md, { prefix = "", root = ROOT, site = "docs" } = {}) {
   const pageOf = p => {
     let m;
-    if ((m = p.match(/^docs\/standards\/([\w.-]+)\.md$/)) && exists(p, root) && SPEC(m[1])) return `/reference/advanced/specs/${m[1]}`;
-    if ((m = p.match(/^core\/([\w-]+)\/([\w-]+)\.ts$/)) && exists(p, root)) return `/reference/advanced/core-api/${m[1]}-${m[2]}`;
+    if ((m = p.match(/^docs\/standards\/([\w.-]+)\.md$/)) && exists(p, root) && SPEC(m[1])) return specHref(m[1], site);
+    if ((m = p.match(/^core\/([\w-]+)\/([\w-]+)\.ts$/)) && exists(p, root)) return `${site === "world" ? DOCS_URL : ""}/reference/advanced/core-api/${m[1]}-${m[2]}`;
     if (/^(core|server|client|tests|examples|universes|content|scripts|docs)\/[\w./-]*[\w/]$/.test(p) && exists(p, root)) return `${REPO}/${statSync(join(root, p)).isDirectory() ? "tree" : "blob"}/main/${p.replace(/\/$/, "")}`;
     return null;
   };
@@ -142,10 +147,17 @@ export function linkPaths(md, { prefix = "", root = ROOT } = {}) {
   }).join("");
 }
 
-/** Relative links between pages of one repo folder: `x.md` -> `x`, `README.md` -> `./`. */
-export function relinkMd(md) {
+/** Relative links between pages of one repo folder: `x.md` -> `x` (or its address on the other site, see specHref),
+ *  `README.md` -> the specifications' index (on the Alta OS docs). */
+export function relinkMd(md, { site = "docs" } = {}) {
+  const page = (f, h) => {
+    if (f === "README") return site === "world" ? `${DOCS_URL}/reference/advanced/specs/${h}` : `./${h}`;
+    if (!SPEC(f)) return `${REPO}/blob/main/docs/standards/${f}.md${h}`;
+    const href = specHref(f, site, h);
+    return href.startsWith("/") ? href.replace(/^.*\//, "") : href;
+  };
   return segments(md).map(s => ("prose" in s)
-    ? s.prose.replace(/\]\((?!https?:|\/|#)([\w.-]+)\.md(#[\w-]*)?\)/g, (_, f, h = "") => `](${f === "README" ? "./" : SPEC(f) ? f : `${REPO}/blob/main/docs/standards/${f}.md`}${h})`)
+    ? s.prose.replace(/\]\((?!https?:|\/|#)([\w.-]+)\.md(#[\w-]*)?\)/g, (_, f, h = "") => `](${page(f, h)})`)
     : s.raw).join("");
 }
 

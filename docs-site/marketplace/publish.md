@@ -99,6 +99,6 @@ Change the chart, raise its `version`, write what changed in `changes`, commit, 
 
 <NextSteps :items="[
   { title: 'How charts are reviewed', text: 'The checks, the statuses, and how long it takes.', link: '/marketplace/review', kind: 'concept' },
-  { title: 'Validate in CI', text: 'alta lint --json on every push.', link: '/guides/tools/validate-ci', kind: 'guide' },
+  { title: 'Validate in CI', text: 'alta lint --json on every push.', link: 'https://world.altasystem.ai/docs/guides/tools/validate-ci', kind: 'guide' },
   { title: 'alta publish', text: 'Every option of the command.', link: '/reference/cli/publish', kind: 'reference' },
 ]" />

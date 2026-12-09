@@ -63,6 +63,6 @@ This is a whole chart, as `alta chart new` writes it. It asks for one choice, co
 - [Your first chart in 5 minutes](/charts/quickstart): create a chart, lint it, see its install plan.
 - [Package an agent](/charts/guides/agent): end to end, with a sign-in and a schedule.
 - [Coming from Helm](/charts/guides/from-helm): the same ideas, side by side.
-- [How the game renders a chart](/charts/concepts/from-chart-to-quests): the install, as the owner plays it.
+- [How the game renders a chart](https://world.altasystem.ai/docs/concepts/from-chart-to-quests): the install, as the owner plays it.
 
 Reference: [chart reference](/charts/reference) · [every field of chart.json](/reference/standards/chart) · [errors](/reference/errors) · [specification](/reference/advanced/specs/alta-chart-0.1) · [the `alta` commands](/reference/cli/)

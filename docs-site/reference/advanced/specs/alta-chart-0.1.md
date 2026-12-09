@@ -204,7 +204,7 @@ Rules:
   `owner.embeddings` (the player's default provider of each kind, section 4a) (`chart.value-from`).
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
-- A `choice` follows the choice rules of [alta-game-0.3](alta-game-0.3): at most one `recommended` per host, at
+- A `choice` follows the choice rules of [alta-game-0.3](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3): at most one `recommended` per host, at
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
 - A choice with `resources` is greyed where the machine is too small, with the sentence of `shortText()`.
@@ -1034,7 +1034,7 @@ Rules:
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
   step is not generated there). In a hosted world the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
-- `host` is the type of a step's and a choice's `host` ([alta-game-0.3](alta-game-0.3)): the part exists only on
+- `host` is the type of a step's and a choice's `host` ([alta-game-0.3](https://world.altasystem.ai/docs/reference/specs/alta-game-0.3)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
   `"host": "local"`: a hosted world's image already has them.

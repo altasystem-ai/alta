@@ -1,4 +1,4 @@
-# Deployment of the docs site (lot DOC): Cloudflare Pages, project "alta-docs", domain docs.altasystem.ai.
+# Deployment of the docs site: Cloudflare Pages, project "alta-docs", domain docs.altasystem.ai.
 # PREPARED, NOT RUN. Going live waits for the owner (online when the repository is public). The workflow
 # .github/workflows/docs-deploy.yml publishes on each push to main of altasystem-ai/alta once the owner has created the
 # project and the environment "docs-deploy" (secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
@@ -9,8 +9,8 @@
 #   3. npx wrangler pages deploy docs-site/.vitepress/dist --project-name alta-docs --branch main
 #   4. Cloudflare dashboard > Pages > alta-docs > Custom domains: add docs.altasystem.ai
 #      (a CNAME to alta-docs.pages.dev in the altasystem.ai zone).
-#   5. On world.altasystem.ai (the game's site), redirect /docs and /docs/* to https://docs.altasystem.ai/:splat
-#      with a 301 (a Cloudflare redirect rule, or the host's own redirect table).
+#   5. Nothing to do on world.altasystem.ai for this site: /docs there is the Alta World docs (docs-world/, see
+#      docs-world/wrangler.toml), a separate site. The pages that moved there redirect from here (public/_redirects).
 # Or (instead of the workflow) connect the Pages project to the git repository (build command `npm run docs:build`, output directory
 # `docs-site/.vitepress/dist`, Node 22 or later) so that each push to main publishes.
 #

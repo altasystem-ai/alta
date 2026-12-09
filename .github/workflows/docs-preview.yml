@@ -1,5 +1,5 @@
-# Docs preview: builds the documentation site of a pull request and attaches it to the run as a downloadable
-# artifact (kept 7 days). It deploys nothing and uses no secret: a reviewer downloads the artifact and opens it
+# Docs preview: builds the two documentation sites of a pull request (the Alta OS docs and the Alta World docs) and
+# attaches each to the run as a downloadable artifact (kept 7 days). It deploys nothing and uses no secret: a reviewer downloads the artifact and opens it
 # locally. The "docs" lane of ci.yml is the check that gates the merge; this workflow only makes the result readable.
 # Off on the private repository unless CI_ON_PRIVATE is "true".
 name: docs-preview
@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - docs-site/**
+      - docs-world/**
+      - README.md
       - docs/**
       - examples/**
       - packages/sdk/**
@@ -42,5 +44,11 @@ jobs:
         with:
           name: docs-site-preview
           path: docs-site/.vitepress/dist
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-world-preview
+          path: docs-world/.vitepress/dist
           retention-days: 7
           if-no-files-found: error

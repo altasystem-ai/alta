@@ -30,7 +30,7 @@ The job installs `alta` the way [Install the CLI](/start/install) does, then run
 - **Another CI.** The three commands of the "Install alta" step and `alta lint .` work in any CI that has Node 20 and git.
 
 <NextSteps :items="[
-  { title: 'Validate in CI', text: 'alta lint on every push.', link: '/guides/tools/validate-ci', kind: 'guide' },
+  { title: 'Validate in CI', text: 'alta lint on every push.', link: 'https://world.altasystem.ai/docs/guides/tools/validate-ci', kind: 'guide' },
   { title: 'alta lint', text: 'Every option of the command.', link: '/reference/cli/lint', kind: 'reference' },
   { title: 'Errors', text: 'Every problem alta lint reports, with its fix.', link: '/reference/errors', kind: 'reference' },
 ]" />

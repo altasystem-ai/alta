@@ -32,7 +32,7 @@ La dernière ligne ajoute une commande `alta` à ton chemin. Elle pointe vers ce
 alta help
 ```
 
-Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va au [Quickstart](/fr/quickstart).
+Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va au [Quickstart](https://world.altasystem.ai/docs/fr/quickstart).
 
 ## Sans installation globale
 
@@ -58,7 +58,7 @@ npm uninstall --global @altasystem/cli
 ```
 
 <NextSteps :items="[
-  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: '/fr/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: 'https://world.altasystem.ai/docs/fr/quickstart', kind: 'tutorial' },
   { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/charts/quickstart', kind: 'tutorial' },
   { title: 'La commande alta', text: 'Chaque commande, ses options et ses sorties.', link: '/fr/reference/cli/', kind: 'reference' },
 ]" />

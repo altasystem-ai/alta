@@ -32,7 +32,7 @@ A quest that needs a microphone: macOS 14 or later, never in a hosted world.
 
 A hosted world runs on Linux and has no screen, sound, keychain or device of its own: `hosted: "ok"` needs `linux` in the platforms, and a need of that list makes the content local only.
 
-A step that differs from one system to another says so in its own fields: `os` on the step, or one value per system for `run`, `cmd` and `open`. See [One step per system](/guides/quests/per-os).
+A step that differs from one system to another says so in its own fields: `os` on the step, or one value per system for `run`, `cmd` and `open`. See [One step per system](https://world.altasystem.ai/docs/guides/quests/per-os).
 
 ## Rules and errors
 
@@ -60,5 +60,5 @@ Each rule `alta lint` applies to a support block, with its section on the [error
 
 ## Guides that use it
 
-- [One step per system](/guides/quests/per-os)
-- [Create a chart for the store](/charts/guides/quest-pack)
+- [One step per system](https://world.altasystem.ai/docs/guides/quests/per-os)
+- [Create a chart for the store](https://world.altasystem.ai/docs/guides/quest-pack)

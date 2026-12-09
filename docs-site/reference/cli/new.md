@@ -128,6 +128,6 @@ next: edit the texts, then `alta lint my-login`, then `alta dev my-login`
 
 ## See also
 
-- [Quickstart](/quickstart)
+- [Quickstart](https://world.altasystem.ai/docs/quickstart)
 - [alta lint](/reference/cli/lint)
 - [`scaffold` (SDK)](/reference/sdk/scaffold)

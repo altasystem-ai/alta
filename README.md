@@ -10,7 +10,7 @@ proves it is done.
 - Chart catalogue: [registry.altasystem.ai](https://registry.altasystem.ai) (its sources: [altasystem-ai/registry](https://github.com/altasystem-ai/registry))
 - Code: [github.com/altasystem-ai/alta](https://github.com/altasystem-ai/alta)
 
-![The game in demo state: the tracked quests panel, with a campaign quest and two daily quests](docs-site/public/shots/quickstart-game.png)
+![The game in demo state: the tracked quests panel, with a campaign quest and two daily quests](docs-world/public/shots/quickstart-game.png)
 
 > Status: **alpha**, early and moving fast. The formats are versioned (`alta.chart/0.1`, `alta.game/0.3`, ...) and may still
 > change through the [RFC process](rfcs/README.md). Read [What is real today](#what-is-real-today) before you rely
@@ -45,13 +45,14 @@ with `--no-ask` to turn that off too.
 | You want to | Start here | The format |
 |---|---|---|
 | **Package an agent** so others can install it | `alta chart new my-agent --kind agent`, then the [chart quickstart](docs-site/charts/quickstart.md) | [`alta.chart/0.1`](docs/standards/alta-chart-0.1.md) |
-| **Write a quest pack or a universe** | the [quest pack guide](docs-site/guides/quests/create-pack.md), the [universe guide](docs-site/guides/universes/create.md) | [`alta.game/0.3`](docs/standards/alta-game-0.3.md), [`alta.universe/0.1`](docs/standards/alta-universe-0.1.md) |
+| **Write a quest pack or a universe** | the [quest pack guide](docs-world/guides/quests/create-pack.md), the [universe guide](docs-world/guides/universes/create.md) | [`alta.game/0.3`](docs/standards/alta-game-0.3.md), [`alta.universe/0.1`](docs/standards/alta-universe-0.1.md) |
 | **Use the UI kit** in your own app | [`packages/ui-core`](packages/ui-core) (framework-free logic) and [`packages/ui`](packages/ui) (web components) | renders the formats above, adds nothing |
 
 The `alta` command creates, checks (`alta lint`), previews (`alta dev`), packages and installs all of them. Until it
 is on npm, install it from this repository: `npm install --global ./tools/cli` (see
 [Install the CLI](docs-site/start/install.md)). The developer docs live in [`docs-site/`](docs-site/index.md)
-(`npm run docs:dev` to read them locally).
+(`npm run docs:dev` to read them locally); the quest and world guides in [`docs-world/`](docs-world/index.md)
+(`npm run docs:world:dev`).
 
 ## Repository layout
 
@@ -69,6 +70,7 @@ packages/         @altasystem/sdk, @altasystem/ui-core, @altasystem/ui
 tools/            the alta CLI, the author MCP server, the world forge
 shell/            the desktop app (Electron)
 docs-site/        the developer docs (VitePress)
+docs-world/       the docs for quest and world authors (VitePress, reusing docs-site/)
 examples/         valid examples of every format; examples/_wanted: forms the formats cannot say yet
 tests/            vitest, Playwright (tests/e2e) and the fake programs the tests run against (tests/fakes)
 rfcs/             proposals to change a format

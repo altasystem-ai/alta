@@ -5,7 +5,7 @@ type: index
 
 # Reference
 
-Exact descriptions of every file, command and tool. For how-to, see the [guides](/guides/).
+Exact descriptions of every file, command and tool. For how-to, see the [guides](https://world.altasystem.ai/docs/guides/).
 
 | | |
 |---|---|

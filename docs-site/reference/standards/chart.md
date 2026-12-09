@@ -144,7 +144,7 @@ The list of charts the store offers, as the game reads it. Prices live here, nev
 
 <FieldTable schema="alta.license" object="license" />
 
-The quests a chart brings follow the [quest standard](/reference/standards/quests); its universe, the [universe standard](/reference/standards/universe); its scene, the [cinematics standard](/reference/standards/cinematics). The rules behind each of them are in the [full specification](/reference/advanced/specs/alta-chart-0.1).
+The quests a chart brings follow the [quest standard](https://world.altasystem.ai/docs/reference/standards/quests); its universe, the [universe standard](https://world.altasystem.ai/docs/reference/standards/universe); its scene, the [cinematics standard](https://world.altasystem.ai/docs/reference/standards/cinematics). The rules behind each of them are in the [full specification](/reference/advanced/specs/alta-chart-0.1).
 
 ## Rules and errors
 
@@ -172,7 +172,7 @@ Each rule `alta lint` applies to charts, with its section on the [errors page](/
 
 ## Guides that use it
 
-- [Package a quest pack](/charts/guides/quest-pack)
+- [Package a quest pack](https://world.altasystem.ai/docs/guides/quest-pack)
 - [A paid business agent, end to end](/charts/guides/business-agent)
 - [Say what your chart needs online](/charts/guides/declare-services)
 - [Publish a chart](/marketplace/publish)

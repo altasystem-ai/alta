@@ -144,7 +144,7 @@ La liste des charts qu'une machine peut installer, telle que le jeu la lit. Les 
 
 <FieldTable schema="alta.license" object="license" />
 
-Les quêtes d'un chart suivent le [standard des quêtes](/fr/reference/standards/quests) ; son univers, le [standard des univers](/fr/reference/standards/universe) ; sa scène, le [standard des cinématiques](/fr/reference/standards/cinematics). Les règles derrière chacun sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.1).
+Les quêtes d'un chart suivent le [standard des quêtes](https://world.altasystem.ai/docs/fr/reference/standards/quests) ; son univers, le [standard des univers](https://world.altasystem.ai/docs/fr/reference/standards/universe) ; sa scène, le [standard des cinématiques](https://world.altasystem.ai/docs/fr/reference/standards/cinematics). Les règles derrière chacun sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.1).
 
 ## Règles et erreurs
 
@@ -172,7 +172,7 @@ Chaque règle qu'`alta lint` applique aux charts, avec sa section sur la [page d
 
 ## Guides qui l'utilisent
 
-- [Empaqueter un pack de quêtes](/fr/charts/guides/quest-pack)
+- [Empaqueter un pack de quêtes](https://world.altasystem.ai/docs/fr/guides/quest-pack)
 - [Un agent métier payant, de bout en bout](/fr/charts/guides/business-agent)
 - [Dire ce que ton chart utilise en ligne](/fr/charts/guides/declare-services)
 - [Publier un chart](/fr/marketplace/publish)

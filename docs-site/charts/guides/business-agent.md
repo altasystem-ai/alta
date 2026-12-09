@@ -12,7 +12,7 @@ You follow a complete paid chart, the video editor: the player drops rushes in a
 
 <Prereqs time="25 minutes">
 
-- [Package a quest pack](/charts/guides/quest-pack): the card, `support` and `branch` work the same way.
+- [Package a quest pack](https://world.altasystem.ai/docs/guides/quest-pack): the card, `support` and `branch` work the same way.
 - The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -148,7 +148,7 @@ Known limits, said plainly: an agent added by a chart cannot take a mission itse
 - [Errors](/reference/errors#standard-chart): each rule of `alta lint` for a chart.
 
 <NextSteps :items="[
-  { title: 'Send an agent on a mission', text: 'How the teaser step works.', link: '/guides/missions/send-agent', kind: 'guide' },
+  { title: 'Send an agent on a mission', text: 'How the teaser step works.', link: 'https://world.altasystem.ai/docs/guides/missions/send-agent', kind: 'guide' },
   { title: 'Publish a chart', text: 'Share a chart from your own repository.', link: '/marketplace/publish', kind: 'guide' },
   { title: 'Executors', text: 'What a step and a chart can run.', link: '/reference/standards/executors', kind: 'reference' },
 ]" />

@@ -91,10 +91,10 @@ alta dev my-pack
 | Ask it to run `alta lint` until it passes | Trusting a pack that was never checked |
 | Let it read the examples through `docs` | Fields invented from memory |
 
-The author tools never touch a player's world. An agent working in a world can only propose actions; the player agrees in the game. See [The plan card and the player's consent](/concepts/consent).
+The author tools never touch a player's world. An agent working in a world can only propose actions; the player agrees in the game. See [The plan card and the player's consent](https://world.altasystem.ai/docs/concepts/consent).
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'A quest in your game in five minutes.', link: '/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'A quest in your game in five minutes.', link: 'https://world.altasystem.ai/docs/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'The author tools, and what comes next.', link: '/reference/mcp/', kind: 'reference' },
-  { title: 'Make a step that does it', text: 'Inputs, an executor and a proof.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'Inputs, an executor and a proof.', link: 'https://world.altasystem.ai/docs/guides/quests/do-it-step', kind: 'guide' },
 ]" />

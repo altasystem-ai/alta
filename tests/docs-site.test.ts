@@ -1,6 +1,8 @@
 // The developer docs (docs-site/, plan docs/DOCS-V2.md): generated pages are fresh, every code block is drawn from a
 // file, the site builds with no dead link and no orphan page, published pages speak to authors (no internal jargon),
 // every page declares its type, and the theme reads well in both modes. No network.
+// The Alta World docs (docs-world/) have the same guarantees in tests/docs-world.test.ts; a link from this site to that
+// one is checked here against its pages.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,6 +18,8 @@ import { RULES, ruleUrl } from "../packages/sdk/src/rules";
 import { pack } from "../packages/sdk/src/pack";
 // @ts-ignore
 import { drawExamples, formatJson, pointer, segments, walk } from "../docs-site/scripts/lib.mjs";
+// @ts-ignore
+import { DOCS_URL, MOVED, EN_ONLY_MOVED, WORLD_URL, repointMoved } from "../docs-site/scripts/sites.mjs";
 
 const ROOT = join(__dirname, "..");
 const SITE = join(ROOT, "docs-site");
@@ -47,7 +51,7 @@ describe("generated pages", () => {
   });
 
   it("the errors page and the quickstart's outputs regenerate with no difference (run `npm run docs:gen`)", () => {
-    for (const [f, want] of Object.entries({ ...generateErrors(), ...generateQuickstart() } as Record<string, string>)) expect(readFileSync(join(SITE, f), "utf8"), f).toBe(want);
+    for (const [f, want] of Object.entries({ ...generateErrors(), ...generateQuickstart() } as Record<string, string>)) expect(readFileSync(join(SITE, f), "utf8"), f).toBe(f.endsWith(".md") ? repointMoved(want) : want);
   });
 
   it("every generator of the docs is up to date: fields, lists, the guides' outputs, troubleshooting (run `npm run docs:gen`)", () => {
@@ -57,7 +61,7 @@ describe("generated pages", () => {
   it("no published anchor disappears: rules, fields, executors, check types (anchors.lock.json)", async () => {
     // @ts-ignore: a plain ESM script of the site
     const { missingAnchors } = await import("../docs-site/scripts/anchors.mjs");
-    expect(missingAnchors()).toEqual([]);
+    expect(missingAnchors("docs")).toEqual([]);
   });
 
   it("every rule of alta check has its anchor on the errors page, the one the CLI prints", () => {
@@ -180,7 +184,7 @@ describe("the built site", () => {
     .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `/${file}` : path.startsWith("/") ? path : `/${join(dirname(file), path)}` }; });
 
   it("has the homes, the quickstart and the reference in both languages", () => {
-    for (const p of ["index.html", "fr/index.html", "quickstart.html", "fr/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/quests-standard.html", "404.html"])
+    for (const p of ["index.html", "fr/index.html", "charts/quickstart.html", "fr/charts/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/quests-standard.html", "404.html"])
       expect(html[p], p).toBeDefined();
     expect(html["index.html"]).toMatch(/<html lang="en"/);
     expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
@@ -211,6 +215,27 @@ describe("the built site", () => {
     expect(Object.keys(html).filter(f => !seen.has(f) && f !== "404.html" && !f.startsWith("_"))).toEqual([]);
   });
 
+  it("a link to the World docs points at one of its pages; no link to that host leaves the World docs' address", () => {
+    const world = join(ROOT, "docs-world");
+    const exists = (path: string) => { const p = path.replace(/^\//, ""); return existsSync(join(world, p === "" || p.endsWith("/") ? `${p}index.md` : `${p}.md`)); };
+    const bad: string[] = [];
+    let n = 0;
+    for (const [file, page] of Object.entries(html)) for (const [, href] of page.matchAll(/href="(https:\/\/world\.altasystem\.ai[^"]*)"/g)) {
+      n++;
+      if (!href.startsWith(`${WORLD_URL}/`)) { bad.push(`${file} -> ${href} (not under ${WORLD_URL})`); continue; }
+      if (!exists(href.slice(WORLD_URL.length).split("#")[0])) bad.push(`${file} -> ${href}`);
+    }
+    expect(bad).toEqual([]);
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it("the home page has the one line to the World docs, in each language", () => {
+    expect(html["index.html"].match(/Building for Alta World\?/g)?.length).toBe(1);
+    expect(html["index.html"]).toContain(`href="${WORLD_URL}/"`);
+    expect(html["fr/index.html"].match(/Tu crées pour Alta World/g)?.length).toBe(1);
+    expect(html["fr/index.html"]).toContain(`href="${WORLD_URL}/fr/"`);
+  });
+
   it("the landing's terminal is on the home pages only, never behind the docs' text", () => {
     for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-term"'), f).toBe(f === "index.html" || f === "fr/index.html");
   });
@@ -235,8 +260,8 @@ describe("the built site", () => {
       expect(text, md).not.toMatch(/<(Steps|Step|Prereqs|TryIt|NextSteps|ErrorRef|Callout|FieldTable|BeforeAfter|template)\b|<!-- example:|\(drawn from|\(tiré d/);
       if (!f.startsWith("reference/advanced/") && !f.startsWith("fr/reference/advanced/")) expect(f.startsWith("fr/") ? frLlms : llms, md).toContain(`https://docs.altasystem.ai/${md})`);
     }
-    expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Make a step that does it");
-    expect(html["quickstart.html"]).toContain('class="alta-copypage"');
+    expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Your first chart in 5 minutes");
+    expect(html["charts/quickstart.html"]).toContain('class="alta-copypage"');
   });
 });
 
@@ -285,12 +310,26 @@ describe("the theme", () => {
 describe("deployment", () => {
   it("is prepared for docs.altasystem.ai and run by nothing in the repo; old addresses redirect", () => {
     const toml = readFileSync(join(SITE, "wrangler.toml"), "utf8");
-    expect(toml).toContain("docs.altasystem.ai");
+    expect(toml).toContain(DOCS_URL.replace("https://", ""));
+    expect(toml).not.toMatch(/redirect \/docs/);
     expect(toml).not.toMatch(/account_id|routes?\s*=/);
     expect(Object.values(JSON.parse(read("package.json")).scripts).join(" ")).not.toMatch(/wrangler|deploy/);
     const redirects = readFileSync(join(SITE, "public/_redirects"), "utf8");
     for (const old of ["/guides/quetes", "/reference/alta-game-0.2", "/reference/GAPS", "/reference/api/*"]) expect(redirects).toContain(old);
     expect(redirects).toMatch(/^\/fr\/reference\/advanced\/specs\/\*\s+\/reference\/advanced\/specs\/:splat\s+302$/m);
     for (const [, to] of redirects.matchAll(/^\S+\s+(\/\S*)\s+301$/gm)) if (!to.includes(":splat")) expect(existsSync(join(SITE, to.replace(/\/$/, "/index").replace(/^\//, "") + ".md")), to).toBe(true);
+    // Every page that moved to the World docs: a 301 from its old address (and its French one) to its World page, which exists.
+    const world = (to: string) => join(ROOT, "docs-world", to.slice(WORLD_URL.length).replace(/\/$/, "/index").replace(/^\//, "") + ".md");
+    for (const [, to] of redirects.matchAll(/^\S+\s+(https:\/\/\S+)\s+301$/gm)) {
+      expect(to.startsWith(`${WORLD_URL}/`), to).toBe(true);
+      expect(existsSync(world(to)), to).toBe(true);
+    }
+    for (const [from, to] of MOVED as [string, string][]) {
+      const fr = !EN_ONLY_MOVED.test(from);
+      for (const [f, t] of [[from, to], ...(fr ? [[`/fr${from}`, `/fr${to}`]] : [])]) {
+        expect(redirects, f).toMatch(new RegExp(`^${f.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+${(WORLD_URL + t).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+301$`, "m"));
+        expect(existsSync(join(SITE, f.replace(/\/$/, "/index").replace(/^\//, "") + ".md")), `${f} still in docs-site`).toBe(false);
+      }
+    }
   });
 });

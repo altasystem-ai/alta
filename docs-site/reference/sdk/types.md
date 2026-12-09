@@ -9,11 +9,11 @@ type: reference
 
 | You write | Types | Standard |
 |---|---|---|
-| A quest file | `QuestFragment`, `QuestDef`, `Step`, `Check`, `Reset`, `Text` | [Quests](/reference/standards/quests) |
+| A quest file | `QuestFragment`, `QuestDef`, `Step`, `Check`, `Reset`, `Text` | [Quests](https://world.altasystem.ai/docs/reference/standards/quests) |
 | A step that does it | `Input`, `InputKind`, `RunSpec`, `ArgValue`, `HumanReason`, `ExecutorInfo` | [Executors](/reference/standards/executors), [Check types](/reference/standards/checks) |
-| An onboarding guide | `Onboarding`, `OnbStep`, `Beat` | [Onboarding](/reference/standards/onboarding) |
-| Cinematics | `Cinematics`, `Cutscene` | [Cinematics](/reference/standards/cinematics) |
-| A universe | `UniversePack` | [Universe](/reference/standards/universe) |
+| An onboarding guide | `Onboarding`, `OnbStep`, `Beat` | [Onboarding](https://world.altasystem.ai/docs/reference/standards/onboarding) |
+| Cinematics | `Cinematics`, `Cutscene` | [Cinematics](https://world.altasystem.ai/docs/reference/standards/cinematics) |
+| A universe | `UniversePack` | [Universe](https://world.altasystem.ai/docs/reference/standards/universe) |
 | A chart of the store | `Chart`, `ChartSource`, `Catalog` | [Agent Chart](/reference/standards/chart) |
 | Where a step runs | `Support`, `OS` | [Support](/reference/standards/support) |
 | Results of the SDK | `Result`, `Problem`, `ProblemContext`, `RuleInfo`, `Kind` | [validate](/reference/sdk/validate), [explain](/reference/sdk/explain) |

@@ -39,4 +39,4 @@ Les clients qui lisent un fichier de configuration prennent la même commande. M
 
 Douze outils : pour apprendre (`genres`, `docs`, `schema`, `executors`, `checks`), pour écrire (`scaffold`, `list`, `read`, `write`) et pour vérifier (`step`, `check`, `pack`). Chacun est sur [Outils du MCP auteur](/fr/reference/mcp/tools), avec ses arguments et un exemple. Le serveur ne lance jamais de commande et n'ouvre jamais le réseau.
 
-Le guide [Brancher le MCP auteur](/fr/guides/tools/connect-mcp) montre une première session.
+Le guide [Brancher le MCP auteur](https://world.altasystem.ai/docs/fr/guides/tools/connect-mcp) montre une première session.

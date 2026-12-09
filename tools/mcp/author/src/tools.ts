@@ -73,20 +73,25 @@ export function docPages(repo: string | undefined): Map<string, string> {
     if (name.endsWith(".md") && name !== "GAPS.md") pages.set(`standards/${name.slice(0, -3)}`, join(repo, "docs", "standards", name));
   }
   add("examples", join(repo, "examples"), [".json", ".md"]);
-  // The published docs (English): guides, concepts, reference, recipes. The generated core API stays out.
-  const site = join(repo, "docs-site");
-  const walkSite = (d: string, rel: string) => {
+  // The published docs (English): guides, concepts, reference, recipes, of the Alta OS docs (docs-site) and of the
+  // World docs (docs-world, the quest and world guides), under one name space; a name both have is the Alta OS docs'
+  // page. The generated core API and specifications stay out.
+  const walkSite = (d: string, rel: string, skip: string[]) => {
     if (!existsSync(d)) return;
     for (const name of readdirSync(d).sort()) {
-      if (name.startsWith(".") || name.startsWith("_") || ["fr", "public", "scripts", "node_modules", "advanced"].includes(name)) continue;
+      if (name.startsWith(".") || name.startsWith("_") || ["fr", "public", "scripts", "node_modules", ...skip].includes(name)) continue;
       const p = join(d, name), r = rel ? `${rel}/${name}` : name;
       const st = lstatSync(p);
       if (st.isSymbolicLink()) continue;
-      if (st.isDirectory()) walkSite(p, r);
-      else if (name.endsWith(".md") && !["README.md", "GLOSSARY.md"].includes(name) && st.size <= MAX_READ) pages.set(`site/${r.slice(0, -3).replace(/(^|\/)index$/, "$1").replace(/\/$/, "") || "home"}`, p);
+      if (st.isDirectory()) walkSite(p, r, skip);
+      else if (name.endsWith(".md") && !["README.md", "GLOSSARY.md"].includes(name) && st.size <= MAX_READ) {
+        const key = `site/${r.slice(0, -3).replace(/(^|\/)index$/, "$1").replace(/\/$/, "") || "home"}`;
+        if (!pages.has(key)) pages.set(key, p);
+      }
     }
   };
-  walkSite(site, "");
+  walkSite(join(repo, "docs-site"), "", ["advanced"]);
+  walkSite(join(repo, "docs-world"), "", ["specs"]);
   return pages;
 }
 

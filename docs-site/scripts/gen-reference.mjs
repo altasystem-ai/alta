@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// The reference pages of the docs site (lot DOC), generated from docs/standards/*.md and the exports of core/**.
+// The reference pages of the docs sites, generated from docs/standards/*.md and the exports of core/**: the
+// specifications and the core API of the Alta OS docs, and the specifications of the game's formats (WORLD_SPECS),
+// which go to the World docs (docs-world/reference/specs/).
 // The output is committed: tests/docs-site.test.ts regenerates it in memory and fails on any difference, so a lot
 // that changes a standard or a core type runs `npm run docs:gen` in the same commit.
 // Usage: node docs-site/scripts/gen-reference.mjs [--check]
@@ -7,7 +9,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { firstHeading, front, linkPaths, read, relinkMd, ROOT, SITE, SPEC, walk } from "./lib.mjs";
+import { firstHeading, front, linkPaths, read, relinkMd, ROOT, SITE, SPEC, walk, WORLD_SITE } from "./lib.mjs";
+import { specHref, WORLD_SPECS } from "./sites.mjs";
 
 const NOTE = {
   en: { std: "Generated from", api: "Generated from the exports of", cites: "Standards that cite this file", none: "No standard page cites this file yet.", exports: "Exports", api_index: "Core API", api_lead: "Every exported type, constant and function of `core/**`, with its comment. The code is the reference.", files: "Files" },
@@ -99,7 +102,7 @@ function apiPage(path, text, cites, lang, prefix) {
   parts.push(`<p class="generated-note">${t.api} <a href="${REPO_EDIT}${path}"><code>${path}</code></a> · <code>npm run docs:gen</code></p>\n`);
   if (lang === "fr") parts.push(`::: info\n${t.lang}\n:::\n`);
   if (header) parts.push(linkPaths(escapeProse(header), { prefix }) + "\n");
-  parts.push(`**${t.cites}**${lang === "fr" ? " :" : ":"} ` + (cites.length ? cites.map(c => `[${c.title}](/${SPECS}/${c.slug})`).join(" · ") : t.none) + "\n");
+  parts.push(`**${t.cites}**${lang === "fr" ? " :" : ":"} ` + (cites.length ? cites.map(c => `[${c.title}](${specHref(c.slug, "docs")})`).join(" · ") : t.none) + "\n");
   parts.push(`## ${t.exports}\n`);
   for (const it of items) {
     parts.push(`### ${it.kind === "re-export" ? "export …" : `\`${it.name}\``} <Badge type="info" text="${it.kind}" />\n`);
@@ -118,11 +121,11 @@ const vuePre = md => md.split(/(^```[\s\S]*?^```)/m).map((p, i) => i % 2 ? p
 
 // ------------------------------------------------------------------------------------------------ standards
 
-function standardPage(file, md, lang, prefix) {
+function standardPage(file, md, lang, prefix, site = "docs") {
   const t = NOTE[lang];
   const title = firstHeading(md) || file;
-  let body = relinkMd(md).replace(/^# .+\n/m, "");
-  body = linkPaths(body, { prefix });
+  let body = relinkMd(md, { site }).replace(/^# .+\n/m, "");
+  body = linkPaths(body, { prefix, site });
   body = vuePre(body);
   const head = `# ${title}\n\n<p class="generated-note">${t.std} <a href="${REPO_EDIT}docs/standards/${file}"><code>docs/standards/${file}</code></a> · <code>npm run docs:gen</code></p>\n\n`;
   const fr = lang === "fr" ? `::: info\n${t.lang}\n:::\n\n` : "";
@@ -133,16 +136,30 @@ function standardPage(file, md, lang, prefix) {
 
 const SPECS = "reference/advanced/specs";
 const API = "reference/advanced/core-api";
+/** In the World docs. */
+const WORLD_SPECS_DIR = "reference/specs";
+
+/** The specification files of docs/standards/ (README.md is the index), with their slug, text and title. */
+function standards(root) {
+  const stdFiles = walk(join(root, "docs/standards"), f => f.endsWith(".md")).filter(f => !f.includes("/") && (f === "README.md" || SPEC(f.replace(/\.md$/, ""))));
+  return stdFiles.map(f => ({ file: f, slug: f === "README.md" ? "" : f.replace(/\.md$/, ""), md: read(`docs/standards/${f}`, root) }))
+    .map(s => ({ ...s, title: firstHeading(s.md) || s.file }));
+}
+
+/** The pages of the World docs: the specifications of the game's formats, path relative to docs-world/ -> content. */
+export function generateWorld(root = ROOT) {
+  const out = {};
+  for (const s of standards(root).filter(s => WORLD_SPECS.includes(s.slug))) out[`${WORLD_SPECS_DIR}/${s.slug}.md`] = standardPage(s.file, s.md, "en", "", "world");
+  return out;
+}
 
 /** Every generated file, path relative to docs-site/ -> content. Pure: reads the repo, writes nothing.
  *  Advanced section, English only: the specifications (docs/standards/*.md) and the core API (core/**). */
 export function generate(root = ROOT) {
   const out = {};
-  const stdFiles = walk(join(root, "docs/standards"), f => f.endsWith(".md")).filter(f => !f.includes("/") && (f === "README.md" || SPEC(f.replace(/\.md$/, ""))));
   const coreFiles = walk(join(root, "core"), f => f.endsWith(".ts")).map(f => `core/${f}`);
-  const std = stdFiles.map(f => ({ file: f, slug: f === "README.md" ? "" : f.replace(/\.md$/, ""), md: read(`docs/standards/${f}`, root) }))
-    .map(s => ({ ...s, title: firstHeading(s.md) || s.file }));
-  for (const s of std) out[`${SPECS}/${s.slug || "index"}.md`] = standardPage(s.file, s.md, "en", "");
+  const std = standards(root);
+  for (const s of std.filter(s => !WORLD_SPECS.includes(s.slug))) out[`${SPECS}/${s.slug || "index"}.md`] = standardPage(s.file, s.md, "en", "");
   const api = [];
   for (const p of coreFiles) {
     const text = read(p, root);
@@ -156,18 +173,25 @@ export function generate(root = ROOT) {
   return out;
 }
 
-const DIRS = [SPECS, API];
+/** Each site's generated folders, and their pages. */
+export const OUTPUTS = [
+  { site: SITE, dirs: [SPECS, API], generate },
+  { site: WORLD_SITE, dirs: [WORLD_SPECS_DIR], generate: generateWorld },
+];
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const files = generate();
-  if (process.argv.includes("--check")) {
-    const have = Object.fromEntries(DIRS.flatMap(d => walk(join(SITE, d)).map(f => [`${d}/${f}`, readFileSync(join(SITE, d, f), "utf8")])));
-    const diff = [...new Set([...Object.keys(files), ...Object.keys(have)])].filter(k => files[k] !== have[k]);
-    if (diff.length) { console.error(`reference out of date (run npm run docs:gen):\n  ${diff.join("\n  ")}`); process.exit(1); }
-    console.log(`reference up to date (${Object.keys(files).length} pages)`);
-  } else {
-    for (const d of DIRS) rmSync(join(SITE, d), { recursive: true, force: true });
-    for (const [f, s] of Object.entries(files)) { mkdirSync(dirname(join(SITE, f)), { recursive: true }); writeFileSync(join(SITE, f), s); }
-    console.log(`wrote ${Object.keys(files).length} reference pages`);
+  for (const { site, dirs, generate: gen } of OUTPUTS) {
+    const files = gen();
+    const where = site === SITE ? "docs-site" : "docs-world";
+    if (process.argv.includes("--check")) {
+      const have = Object.fromEntries(dirs.flatMap(d => walk(join(site, d)).map(f => [`${d}/${f}`, readFileSync(join(site, d, f), "utf8")])));
+      const diff = [...new Set([...Object.keys(files), ...Object.keys(have)])].filter(k => files[k] !== have[k]);
+      if (diff.length) { console.error(`reference out of date in ${where} (run npm run docs:gen):\n  ${diff.join("\n  ")}`); process.exit(1); }
+      console.log(`reference up to date in ${where} (${Object.keys(files).length} pages)`);
+    } else {
+      for (const d of dirs) rmSync(join(site, d), { recursive: true, force: true });
+      for (const [f, s] of Object.entries(files)) { mkdirSync(dirname(join(site, f)), { recursive: true }); writeFileSync(join(site, f), s); }
+      console.log(`wrote ${Object.keys(files).length} reference pages in ${where}`);
+    }
   }
 }

@@ -63,7 +63,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 ## Dessine en lui-même
 
-[`<alta-narrator-line>`](/fr/ui/components/narrator-line) · [`<alta-plan-card>`](/fr/ui/components/plan-card) · [`<alta-agreement>`](/fr/ui/components/agreement) · [`<alta-run-progress>`](/fr/ui/components/run-progress) · [`<alta-proof-badge>`](/fr/ui/components/proof-badge) · [`<alta-signin>`](/fr/ui/components/signin) · [`<alta-choice-group>`](/fr/ui/components/choice-group) · [`<alta-values-form>`](/fr/ui/components/values-form) · [`<alta-secret-field>`](/fr/ui/components/secret-field)
+[`<alta-narrator-line>`](https://world.altasystem.ai/docs/fr/ui/components/narrator-line) · [`<alta-plan-card>`](/fr/ui/components/plan-card) · [`<alta-agreement>`](/fr/ui/components/agreement) · [`<alta-run-progress>`](/fr/ui/components/run-progress) · [`<alta-proof-badge>`](/fr/ui/components/proof-badge) · [`<alta-signin>`](/fr/ui/components/signin) · [`<alta-choice-group>`](/fr/ui/components/choice-group) · [`<alta-values-form>`](/fr/ui/components/values-form) · [`<alta-secret-field>`](/fr/ui/components/secret-field)
 
 ## Le styliser
 
