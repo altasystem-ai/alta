@@ -345,7 +345,9 @@ Engine      { id, title, available, dashboard? }   dashboard: the engine's own i
   for Inngest, `dashboard` is `<INNGEST_BASE_URL>/runs?showAllRuns=true`, and a run's `dashboard` is
   `<base>/run?runID=<Inngest's run id>` (read from Inngest's API by the event that started it), or
   `<base>/runs?showAllRuns=true&last=30d&search=event.data.run == "<run id>"` while that id is not known. The local
-  engine has no interface of its own.
+  engine has no interface of its own. The server's Content-Security-Policy lets its pages frame exactly the origins
+  of the engines' interfaces it was configured with (`frame-src 'self' <origin of INNGEST_BASE_URL>`, read when it
+  starts), never an origin from a request or a flow's file.
 - **Demo.** With `--demo`, every read comes from [`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json)
   (`{ index, flows, files, runs, runFiles, digests }`, keyed by flow id, `"<id>:<path>"`, run id, `"<run>:<path>"`),
   built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs) with the functions of §6 on a fake clock; every action answers 403 `turned off`.
