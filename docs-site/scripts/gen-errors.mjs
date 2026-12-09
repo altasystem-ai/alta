@@ -25,6 +25,7 @@ const STANDARDS = {
   world: {
     file: { en: "Files", fr: "Fichiers", page: null },
     quests: { en: "Quests", fr: "Quêtes", page: "/reference/standards/quests" },
+    checks: { en: "The game's check types", fr: "Les types de vérification du jeu", page: "/reference/standards/checks" },
     mission: { en: "Missions", fr: "Missions", page: "/reference/standards/mission" },
     onboarding: { en: "Onboarding", fr: "Onboarding", page: "/reference/standards/onboarding" },
     cinematics: { en: "Cinematics", fr: "Cinématiques", page: "/reference/standards/cinematics" },

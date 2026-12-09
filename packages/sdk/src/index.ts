@@ -35,7 +35,7 @@ export { SCHEMAS, schemaFor, validateSchema, schemaFields, registerSchemas, type
 export { registerDescriptions } from "./descriptions";
 // What a step can ask, run and prove, and builders of valid steps.
 export {
-  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, HUMAN_INFO, STEP_KIND_INFO, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
+  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, registerCheckInfo, HUMAN_INFO, STEP_KIND_INFO, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
   type ParamInfo, type CheckTypeInfo, type CheckAnswer, type ActionStepOptions, type HumanStepOptions,
 } from "./steps";
 export { problemContext, closest, atField, registerSpecific, type ProblemContext } from "./hints";
@@ -44,3 +44,12 @@ export { problemContext, closest, atField, registerSpecific, type ProblemContext
  * version of packages/sdk and tools/cli (tests/cli.test.ts checks it). */
 export const SDK_VERSION = "0.3.0";
 export { SIGNIN_TOOLS, SIGNIN_TOOL_IDS, SIGNIN_FLOWS, type SigninFlow, type SigninTool } from "../../../core/runs/signin";
+
+// The check types the apps of this package add (RFC 0008), by entry: announced here so that a check of one of them, met
+// where its entry was not imported, is refused with the entry to import. They are registered only by that entry
+// (tests/app-checks.test.ts keeps this list equal to what it registers).
+import { announceCheckTypes } from "../../../core/steps/checks";
+export const APP_CHECK_ENTRIES: readonly { app: string; entry: string; types: readonly string[] }[] = [
+  { app: "alta.world", entry: "@altasystem/sdk/world", types: ["entity", "world", "mission", "seen", "item"] },
+];
+for (const a of APP_CHECK_ENTRIES) announceCheckTypes(a.app, a.entry, a.types);

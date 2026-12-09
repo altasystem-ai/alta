@@ -9,7 +9,7 @@
 //
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
-import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, SEEN_KEY, SIGNIN_MINDS } from "../../../core/steps/checks";
+import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, SIGNIN_MINDS } from "../../../core/steps/checks";
 import { STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
@@ -70,15 +70,18 @@ const COMMON: Record<string, Schema> = {
 };
 
 const STEP_ID = "^[a-z0-9][a-z0-9-]{0,79}$";
-/** The steps of core/steps/step.ts: in an install plan, in any file that holds steps. */
-export const STEP_DEFS: Record<string, Schema> = {
+/** Check types an app adds to the steps of its own files (RFC 0008): their names, and the conditions on their fields. */
+export interface AppChecksSchema { types: readonly string[]; when: Schema[] }
+/** The steps of core/steps/step.ts: in an install plan, in any file that holds steps; with an app's check types for
+ *  the files of that app (its schemas call it with them). */
+export const stepDefs = (app: AppChecksSchema = { types: [], when: [] }): Record<string, Schema> => ({
   step: {
     ...obj({
       id: str({ pattern: STEP_ID }),
       kind: { enum: [...STEP_KINDS] },
       title: ref("text"), hint: ref("text"), ask: ref("text"), cta: ref("text"), lead: ref("text"),
       os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), optional: { type: "boolean" },
-      check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS] } }, ["type"], {
+      check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS, ...app.types] } }, ["type"], {
         allOf: [
           // `tool` (a sign-in tool of core/runs/signin.ts), or `mind` (its first name, claude or codex): one of them.
           when(isType("signin"), { anyOf: [
@@ -86,7 +89,6 @@ export const STEP_DEFS: Record<string, Schema> = {
             { required: ["mind"], not: { required: ["tool"] }, properties: { mind: { enum: [...SIGNIN_MINDS] } } },
           ] }),
           when(isType("model"), { required: ["mind"], properties: { mind: { enum: [...MINDS] } } }),
-          when(isType("seen"), { required: ["key"], properties: { key: str({ pattern: SEEN_KEY.source }) } }),
           when(isType("bin"), { required: ["name"], properties: { name: str({ pattern: BIN_NAME.source }) } }),
           when(isType("permission"), { required: ["name"], properties: { name: { enum: [...PERMISSIONS] } } }),
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
@@ -102,6 +104,7 @@ export const STEP_DEFS: Record<string, Schema> = {
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
           // all { of }: every check of one list passes (never nested: `check.all`).
           when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 1, maxItems: 16, items: { type: "object", required: ["type"], not: { properties: { type: { const: "all" } }, required: ["type"] } } } } }),
+          ...app.when,
         ],
       })),
       choices: nullable(arr(obj({
@@ -155,7 +158,9 @@ export const STEP_DEFS: Record<string, Schema> = {
       when({ properties: { kind: { const: "path" } }, required: ["kind"] }, {}, { not: { required: ["must"] } }),
     ],
   },
-};
+});
+/** The steps with the protocol's check types only. */
+export const STEP_DEFS: Record<string, Schema> = stepDefs();
 
 
 const SHA = "^[0-9a-f]{64}$", COMMIT = "^[0-9a-f]{40}$", VERSION = "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$", CHART_ID = "^[a-z][a-z0-9-]{1,40}$";

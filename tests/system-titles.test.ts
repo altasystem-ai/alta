@@ -7,7 +7,10 @@ import { CHECK_TYPES } from "../packages/sdk/src/steps";
 import { CHECK_TYPE_IDS } from "../core/steps/checks";
 import { CONDITION_REASONS } from "../core/charts/conditions";
 import { HEALTH_STATUSES, SYNC_REASONS, SYNC_STATUSES, SYSTEM_REASONS } from "../core/system/document";
-import { CHECK_SENTENCES, checkSentence, checkSentenceKey, checkVariant, proofTitle, reasonKey, reasonWords, statusWords } from "../core/system/titles";
+// The game's check types bring their own sentences when the game registers them (core/world/checks.ts).
+import { WORLD_CHECK_INFO } from "../packages/sdk/src/world/checks";
+import { WORLD_CHECK_TYPE_IDS } from "../core/world/checks";
+import { CHECK_SENTENCES, sentencesOf, checkSentence, checkSentenceKey, checkVariant, proofTitle, reasonKey, reasonWords, statusWords } from "../core/system/titles";
 
 const json = (lang: string, f: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "content", "copy", lang, f), "utf8")) as Record<string, string>;
 const copy = { en: json("en", "system.json"), fr: json("fr", "system.json") };
@@ -20,20 +23,21 @@ describe("the words of alta.system/1", () => {
   });
 
   it("every check type of the catalogue has a sentence, in each of its variants, in both languages", () => {
-    const types = new Set<string>([...CHECK_TYPE_IDS, ...CHECK_TYPES.map(c => c.type)]);
+    const types = new Set<string>([...CHECK_TYPE_IDS, ...WORLD_CHECK_TYPE_IDS, ...CHECK_TYPES.map(c => c.type)]);
+    expect(Object.keys(CHECK_SENTENCES).sort()).toEqual([...CHECK_TYPE_IDS].sort());
     for (const t of types) {
-      expect(CHECK_SENTENCES[t], t).toBeDefined();
-      for (const v of CHECK_SENTENCES[t]) for (const lang of ["en", "fr"] as const) expect(copy[lang][checkSentenceKey(t, v)], `${lang} ${checkSentenceKey(t, v)}`).toBeTruthy();
+      expect(sentencesOf(t), t).toBeDefined();
+      for (const v of sentencesOf(t)!) for (const lang of ["en", "fr"] as const) expect(copy[lang][checkSentenceKey(t, v)], `${lang} ${checkSentenceKey(t, v)}`).toBeTruthy();
     }
     // No sentence for a type the standard does not have.
     const keys = Object.keys(copy.en).filter(k => k.startsWith("system.check."));
-    const known = new Set([...types].flatMap(t => CHECK_SENTENCES[t].map(v => checkSentenceKey(t, v))));
+    const known = new Set([...types].flatMap(t => sentencesOf(t)!.map(v => checkSentenceKey(t, v))));
     expect(keys.filter(k => !known.has(k))).toEqual([]);
   });
 
   it("each example of the catalogue gets a whole sentence, its fields filled in", () => {
-    for (const c of CHECK_TYPES) {
-      expect(CHECK_SENTENCES[c.type]).toContain(checkVariant(c.example as any));
+    for (const c of [...CHECK_TYPES, ...WORLD_CHECK_INFO]) {
+      expect(sentencesOf(c.type)).toContain(checkVariant(c.example as any));
       const t = checkSentence(c.example as any, copy);
       expect(t, c.type).toBeDefined();
       expect(`${t!.en} ${t!.fr}`, c.type).not.toMatch(/[{}]/);

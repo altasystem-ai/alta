@@ -8,7 +8,7 @@
 // chart folder are given by the caller (`env.files`).
 
 import type { Text } from "../steps/text";
-import { checkProblems, PART_INPUTS, type Check } from "../steps/checks";
+import { appCheckType, checkProblems, PART_INPUTS, type Check } from "../steps/checks";
 import { choicesFor, type Step } from "../steps/step";
 import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
@@ -48,10 +48,11 @@ export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.co
 export const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
 /**
- * Check types a chart's proof may name: the server's read-only checks. The core's own (answer, entity, world,
- * mission, seen) describe the game, not the machine, and are refused in a proof.
+ * Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
+ * a state of the machine. A check type an app registered (core/steps/checks.ts) is refused in a proof too: it reads what
+ * the app holds. A proof names the server's read-only checks (and `host`).
  */
-export const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen", "item"];
+export const NOT_A_PROOF = ["answer"];
 /**
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
@@ -1167,11 +1168,13 @@ function noPartInputs(list: Check[], at: string, say: (rule: string, field: stri
   for (const { field, k } of partProofs(list, at)) if (k.inputs !== undefined) say("chart.part-inputs", `${field}.inputs`, "inputs only in the proof of the part itself");
 }
 
-/** A proof: a check of the closed list, read by the server; never a game-only check. */
+/** A proof: a check of the closed list, read by the server; never the owner's answer nor an app's check. */
 function proofCheck(field: string, k: Check, say: (rule: string, field: string, msg: string) => void, needs?: Record<string, NeedOf>, own?: { id: unknown; values: Record<string, Value> }) {
   if (!isObj(k)) { say("chart.proof-check", field, "a check { \"type\": … }"); return; }
   if (k.type === "need" && needs && k.chart === undefined && !needs[String(k.id)]) { say("chart.ref-unknown", field, `${String(k.id)} is not a need of this chart`); return; }
-  if (GAME_ONLY_CHECKS.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} describes the game, not the machine: a proof reads the machine`); return; }
+  if (NOT_A_PROOF.includes(String(k.type))) { say("chart.proof-check", field, `${k.type} is what the owner answered, not the machine: a proof reads the machine`); return; }
+  const app = appCheckType(String(k.type));
+  if (app) { say("chart.proof-check", field, `${k.type} is a check of the app ${app.app}, not of the machine: a proof reads the machine`); return; }
   // all { of }: each of its checks is a proof of its own (its needs, its kind), in one list, never nested.
   if (k.type === "all") {
     const of = (k as { of?: unknown }).of;

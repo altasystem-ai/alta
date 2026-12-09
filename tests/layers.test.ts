@@ -1,10 +1,5 @@
-// The layers of the repository, and the one rule between them: a file knows only its own layer and the ones below it.
-//
-//   1. protocol (Agent Charts): steps and checks, the chart, choices, proofs, executors, needs, the index, attestation,
-//      the runtime interface.
-//   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server.
-//   3. apps (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
-//      of a chart (core/world), the game client, the World commands of the CLI (tools/cli/src/world).
+// The layers of the repository (scripts/layers.mjs, the one place they are declared), and the one rule between them: a
+// file knows only its own layer and the ones below it.
 //
 // This test reads every import of the files of the folders below (static `import`/`export … from`, `import("…")`, and
 // the server's `core("<path under core/>")`) and fails when a file of a lower layer imports a file of a higher one.
@@ -17,22 +12,13 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..");
 
-type Layer = "protocol" | "engine" | "apps";
-const RANK: Record<Layer, number> = { protocol: 1, engine: 2, apps: 3 };
+// @ts-ignore: a plain ESM script
+import { LAYERS as LAYER_DIRS, RANK as LAYER_RANK, layerOf as placed } from "../scripts/layers.mjs";
 
-/**
- * Folders, by layer. A file belongs to the longest folder that holds it; a file in none of them is not checked. Not
- * placed: the SDK and the UI kits (packages/), which carry the standards of every layer to authors and pages, the
- * engine's shell scripts (engine/, no import to read), the desktop shell (shell/) and the build and docs scripts.
- */
-const LAYERS: Record<Layer, string[]> = {
-  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes"],
-  engine: ["core/system", "core/install", "core/telemetry", "server", "tools/cli"],
-  apps: [
-    "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",
-    "client", "content", "universes", "tools/cli/src/world",
-  ],
-};
+type Layer = "protocol" | "engine" | "apps";
+const RANK = LAYER_RANK as Record<Layer, number>;
+const LAYERS = LAYER_DIRS as Record<Layer, string[]>;
+const layerOf = placed as (file: string) => Layer | undefined;
 
 /**
  * Imports of a lower layer from a higher one that are still there ("<importing file> -> <imported file>"). Each is
@@ -59,13 +45,6 @@ function walk(dir: string): string[] {
     const rel = `${dir}/${e.name}`;
     return e.isDirectory() ? walk(rel) : CODE.test(e.name) ? [rel] : [];
   });
-}
-
-function layerOf(file: string): Layer | undefined {
-  let best: { layer: Layer; len: number } | undefined;
-  for (const [layer, dirs] of Object.entries(LAYERS) as [Layer, string[]][])
-    for (const d of dirs) if ((file === d || file.startsWith(`${d}/`)) && d.length > (best?.len ?? -1)) best = { layer, len: d.length };
-  return best?.layer;
 }
 
 /** The specifiers a file imports: static, dynamic, `import("…")` types, and the server's `core("…")` (a path under core/). */

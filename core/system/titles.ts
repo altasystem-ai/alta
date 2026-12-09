@@ -11,17 +11,19 @@
 import { CONDITION_REASONS } from "../charts/conditions";
 import type { Text } from "../steps/text";
 import { provider as providerOf } from "../charts/needs";
+import { appCheckType, type Check } from "../steps/checks";
 import { SYNC_REASONS, type Alert, type AlertStatus, type HealthStatus, type Reason, type SyncStatus } from "./document";
 
 /** Copy tables by language (content/copy/<lang>/system.json, with conditions.json for the condition reasons). */
 export type Copy = Partial<Record<"en" | "fr", Record<string, string>>>;
 
 /**
- * The sentences of each check type: "" is the plain sentence; a variant says what an optional field adds. Every check
- * type of the standard is here (tests/system-titles.test.ts), and every variant has a sentence in each language.
+ * The sentences of each check type of the protocol: "" is the plain sentence; a variant says what an optional field
+ * adds. Every check type of the protocol is here (tests/system-titles.test.ts), and every variant has a sentence in each
+ * language. An app's check type brings its own variants when it is registered (AppCheckType.sentences).
  */
 export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
-  answer: [""], entity: [""], world: ["", "state", "max", "max.state"], mission: [""], seen: [""], item: [""],
+  answer: [""],
   host: ["", "local", "hosted"], identity: [""], module: [""],
   automation: ["", "on", "off", "ran", "on.ran", "off.ran"], config: ["", "equals"], file: [""], skill: [""],
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
@@ -32,12 +34,20 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
 
 type CheckLike = { type?: unknown; [field: string]: unknown };
 
+/** The sentence variants of a check type: the protocol's, or those a registered app gave; undefined when unknown here. */
+export function sentencesOf(type: string): readonly string[] | undefined {
+  if (Object.hasOwn(CHECK_SENTENCES, type)) return CHECK_SENTENCES[type];
+  const app = appCheckType(type);
+  return app ? app.sentences ?? [""] : undefined;
+}
+
 /** The variant of a check's sentence, from the optional fields it has (one of CHECK_SENTENCES[type]). */
 export function checkVariant(c: CheckLike): string {
   const has = (k: string) => c[k] !== undefined && c[k] !== null;
   const join = (...parts: (string | false)[]) => parts.filter(Boolean).join(".");
+  const app = typeof c.type === "string" ? appCheckType(c.type) : undefined;
+  if (app) return app.variant?.(c as Check) ?? "";
   switch (c.type) {
-    case "world": return join(has("max") && "max", has("state") && "state");
     case "host": return c.mode === "local" || c.mode === "hosted" ? c.mode : "";
     case "automation": return join(c.enabled === true && "on", c.enabled === false && "off", has("ranWithinHours") && "ran");
     case "config": return has("equals") ? "equals" : "";
@@ -71,7 +81,7 @@ function said(v: unknown): string | undefined {
 function fill(s: string, c: CheckLike): string | undefined {
   let ok = true;
   const out = s.replace(/\{(\w+)\}/g, (_, k: string) => {
-    const v = said(c[k]) ?? (c.type === "world" && k === "min" ? "1" : undefined);
+    const v = said(c[k]) ?? (typeof c.type === "string" ? appCheckType(c.type)?.defaults?.[k] : undefined);
     if (v === undefined) ok = false;
     return v ?? "";
   });
@@ -80,7 +90,7 @@ function fill(s: string, c: CheckLike): string | undefined {
 
 /** The standard sentence of a check, its fields filled in; undefined for an unknown type or a field that is missing. */
 export function checkSentence(c: CheckLike | null | undefined, copy: Copy): Text | undefined {
-  if (!c || typeof c.type !== "string" || !CHECK_SENTENCES[c.type]) return undefined;
+  if (!c || typeof c.type !== "string" || !sentencesOf(c.type)) return undefined;
   const key = checkSentenceKey(c.type, checkVariant(c));
   const en = copy.en?.[key];
   if (!en) return undefined;

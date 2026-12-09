@@ -1,8 +1,8 @@
-// Read-only checks of the Alta Quest Standard (§7), run on this machine. A check never writes, installs, sends or
-// deletes; it has a timeout; its result says pass or fail and never carries a value read from the machine.
-// One file per check type; this table is the whole list. A type whose file is not on disk yet (its lot adds it) is
-// "unverifiable" here. Types resolved by the core from what the client holds (answer, entity, world, mission) are
-// never run by the server.
+// Read-only checks of the steps standard (core/steps/checks.ts), run on this machine. A check never writes, installs,
+// sends or deletes; it has a timeout; its result says pass or fail and never carries a value read from the machine.
+// One file per check type; this table is the whole list. A type whose file is not on disk yet is "unverifiable" here.
+// The types the renderer answers alone (`answer`, and an app's that it registered so: core/steps/checks.ts
+// `answeredBy`) are never run by the server; any other type, an app's included, is unknown here.
 
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,16 +20,15 @@ export const TABLE = {
   identity: "identity.mjs", module: "module.mjs", automation: "automation.mjs", config: "config.mjs", file: "file.mjs",
   skill: "skill.mjs", service: "service.mjs",
   task: "task.mjs",         // Q2
-  item: "item.mjs",         // S1 (the core also resolves it when the client knows the installed items)
   bin: "bin.mjs",           // a program is found (lib/bins.mjs); to come
   model: "model.mjs",       // the runtime's default model thinks with a mind (claude, codex, local)
-  signin: "signin.mjs",     // the player is signed in to a mind's own command line tool (claude, codex)
+  signin: "signin.mjs",     // the owner is signed in to a mind's own command line tool (claude, codex)
   // alta.game/0.3, declared here once, each file to come (an absent file answers "not in this version"):
   permission: "permission.mjs", // a permission of the runtime's app on this Mac
   channel: "channel.mjs",       // a chat channel has an account, or no pairing waits
   account: "account.mjs",       // an account is connected, with a scope (`alta-google status --json`)
   backup: "backup.mjs",         // a recent backup exists, and its restore test passed (`alta-backup status --all`)
-  host: "host.mjs",             // the world runs in this mode (the core answers it when it knows the host)
+  host: "host.mjs",             // the server runs in this mode (the renderer answers it when it knows the host)
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
   // Agent Charts (docs/standards/alta-chart-0.1.md §19):
@@ -49,7 +48,6 @@ export const TABLE = {
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, model, permission, skill, runtime, transcription.
-export const CORE_TYPES = new Set(["answer", "entity", "world", "mission", "seen"]);
 
 const loaded = new Map();
 async function checker(type) {

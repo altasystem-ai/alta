@@ -2,7 +2,8 @@
 // validators of the game's core/ (quests, the onboarding guide, cinematics, universe packs, missions, the world
 // model, the `alta.world` extension of a chart), their skeletons, rules, schemas and field descriptions.
 // Importing this entry registers them with the protocol's entry: `validate` then knows the game's kinds, `explain`
-// their messages, `RULES` and `SCHEMAS` their rules and schemas, and a chart's `alta.world` extension is validated.
+// their messages, `RULES` and `SCHEMAS` their rules and schemas, `CHECK_TYPES` and the steps' validators the game's
+// check types (entity, world, mission, seen, item), and a chart's `alta.world` extension is validated.
 
 // ---- the standards (core/)
 export * from "../../../../core/quests/standard";
@@ -24,6 +25,7 @@ export { WORLD_KINDS, withFragments } from "./kinds";
 export { WORLD_RULES } from "./rules";
 export { WORLD_SCHEMAS } from "./schemas";
 export { WORLD_FIELD_DESCRIPTIONS } from "./descriptions";
+export { WORLD_CHECK_INFO } from "./checks";
 export { scaffold, resolveGenre, GENRES, GENRE_ALIASES, RESERVED_GENRES, CARRIES, ID_RE, type Genre, type Carry, type ScaffoldOptions, type ScaffoldFile } from "./scaffold";
 export { assemblePack, splitPack, packFileOf, PACK_FOLDER_FILES } from "./packfolder";
 export { SIGNIN_TEMPLATES, signinStep, signinPack, toolsFor, type SigninTemplate } from "./signin";
@@ -31,6 +33,9 @@ export { SIGNIN_TEMPLATES, signinStep, signinPack, toolsFor, type SigninTemplate
 // ---- registration
 import { registerSpace, registerRules, DOCS_URL } from "../rules";
 import { registerDescriptions } from "../descriptions";
+import { registerCheckInfo } from "../steps";
+import { WORLD_CHECK_INFO } from "./checks";
+import { registerWorldChecks } from "../../../../core/world/checks";
 import { registerSchemas } from "../schemas";
 import { registerSpecific } from "../hints";
 import { registerWorldKinds } from "./kinds";
@@ -45,6 +50,9 @@ export const WORLD_DOCS_URL = `${DOCS_URL}/world`;
 export const WORLD_SPEC_SLUGS = ["alta-game-0.3", "alta-game-0.2", "alta-onboarding-0.3", "alta-onboarding-0.2", "alta-cinematics-0.1", "alta-universe-0.1", "missions", "client-extension-points", "alta-world-extension-0.1"];
 
 registerSpace("world", WORLD_DOCS_URL, WORLD_SPEC_SLUGS);
+// The game's check types: with the protocol (core/world/checks.ts, also registered by importing it), and their descriptions.
+registerWorldChecks();
+registerCheckInfo(WORLD_CHECK_INFO);
 registerRules(WORLD_RULES);
 registerDescriptions({ fields: WORLD_FIELD_DESCRIPTIONS, lists: worldListDescription, defaults: WORLD_FIELD_DEFAULTS, examples: WORLD_FIELD_EXAMPLES });
 registerSchemas(WORLD_SCHEMAS);

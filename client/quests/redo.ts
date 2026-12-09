@@ -4,7 +4,7 @@
 // its mind" after a new mind). Picking the same answer again changes nothing. The save keeps both lists
 // (`changed`, `redo`), so a reload in between loses nothing.
 
-import { allQuests, checkKey, CORE_CHECKS, stepKey, type CheckResult, type Choice, type Game, type Step, type StepView } from "../../core/quests/standard";
+import { allQuests, checkKey, RENDERER_CHECKS, stepKey, type CheckResult, type Choice, type Game, type Step, type StepView } from "../../core/quests/standard";
 import { isPerOSTable } from "../../core/platform/platform";
 import type { Save } from "../app/state";
 
@@ -56,7 +56,7 @@ export function withRedo(checks: Record<string, CheckResult>, game: Game, save: 
   if (!save.redo?.length) return checks;
   const out = { ...checks };
   for (const { q } of allQuests(game)) for (const s of q.steps) {
-    if (!s.check || CORE_CHECKS.has(s.check.type) || !save.redo.includes(stepKey(q, s))) continue;
+    if (!s.check || RENDERER_CHECKS.has(s.check.type) || !save.redo.includes(stepKey(q, s))) continue;
     out[checkKey(s.check)] = { status: "fail", detail: "to do again: a choice it reads changed" };
   }
   return out;
