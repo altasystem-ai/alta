@@ -2,7 +2,7 @@
 // items and server executors. A value is either the same for every system or given per system (PerOS); a thing says
 // which systems it supports (Support); the server describes the machine it runs on (Host).
 
-import type { Text } from "../quests/standard";
+import type { Text } from "../steps/text";
 import type { Measured } from "./resources";
 
 export type OS = "macos" | "linux" | "windows";

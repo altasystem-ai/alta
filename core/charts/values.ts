@@ -3,7 +3,8 @@
 //
 // A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
 
-import type { Text, Choice } from "../quests/standard";
+import type { Text } from "../steps/text";
+import type { Choice } from "../steps/step";
 import { inputProblems, looksSecret, safePattern, type InputKind, type PlainInput } from "../runs/inputs";
 import { paramKind, paramValues, type ParamSpec } from "../runs/executors";
 import { needRefOf, provider, providerWord, type NeedOf } from "./needs";

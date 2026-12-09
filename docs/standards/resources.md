@@ -1,8 +1,8 @@
 # Resources: what a step, a choice or an executor needs of the machine
 
-Code: `core/platform/resources.ts` (types, parsing, `missing`, `shortText`), `core/quests/standard.ts` (`Step.resources`,
-`Choice.resources`, `stepResources`, `StepView.short`, validation), `core/runs/executors.ts` (`ExecutorInfo.resources`),
-`server/lib/mode.mjs` (`machineOf`, the probe). Tests: `tests/resources.test.ts`, `tests/onboarding.test.ts`, e2e
+Code: `core/platform/resources.ts` (types, parsing, `missing`, `shortText`), `core/steps/step.ts` (`Step.resources`,
+`Choice.resources`, `stepResources`, validation), `core/quests/standard.ts` (`StepView.short`),
+`core/runs/executors.ts` (`ExecutorInfo.resources`), `server/lib/mode.mjs` (`machineOf`, the probe). Tests: `tests/resources.test.ts`, `tests/onboarding.test.ts`, e2e
 `tests/e2e/guide-wake.write.spec.ts`. Author guide: `docs-site/guides/quests/resources.md`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.

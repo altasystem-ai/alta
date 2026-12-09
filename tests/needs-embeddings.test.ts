@@ -9,7 +9,7 @@ import { bind, bindingLines, ownerAnswer, ownerFromAnswers, NEED_DATA, NEED_FEAT
 import { expandChart } from "../core/charts/bindings";
 import { answeredBinding } from "../core/charts/quests";
 import { signinArgsProblems, signinTool } from "../core/runs/signin";
-import { EMBEDDINGS_PROVIDERS, checkProblems } from "../core/quests/standard";
+import { EMBEDDINGS_PROVIDERS, checkProblems } from "../core/steps/checks";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { CHART_DEFS } from "../packages/sdk/src/chart-schema";

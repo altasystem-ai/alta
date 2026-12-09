@@ -11,7 +11,9 @@
 // and tests/sdk.test.ts keeps both in step (every executor and every check type described, nothing more).
 
 import { EXECUTORS, executorInfo, paramKind, paramRequired, paramValues, type ExecutorInfo, type ParamSpec } from "../../../core/runs/executors";
-import { HUMAN_REASONS, type Check, type HumanReason, type RunSpec, type Step, type Text } from "../../../core/quests/standard";
+import type { Text } from "../../../core/steps/text";
+import type { Check } from "../../../core/steps/checks";
+import { HUMAN_REASONS, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
 import type { ArgValue, Input, InputKind } from "../../../core/runs/inputs";
 import { validate } from "./kinds";
 import type { Problem } from "./explain";

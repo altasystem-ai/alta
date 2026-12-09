@@ -7,9 +7,9 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-game-0.3.md"><code>docs/standards/alta-game-0.3.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard) (fields, `checkGame`, `evaluate`), [`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs) (inputs and arguments),
-[`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors) (what each executor takes). Tests: [`tests/inputs.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/inputs.test.ts), [`tests/standard.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/standard.test.ts),
-[`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts). Everything of [alta.game/0.2](alta-game-0.2) still holds; this page says what 0.3 adds.
+Code: [`core/steps/step.ts`](/reference/advanced/core-api/steps-step) and [`core/steps/checks.ts`](/reference/advanced/core-api/steps-checks) (fields), [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard) (`checkGame`, `evaluate`),
+[`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs) (inputs and arguments), [`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors) (what each executor takes). Tests:
+[`tests/inputs.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/inputs.test.ts), [`tests/standard.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/standard.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts). Everything of [alta.game/0.2](alta-game-0.2) still holds; this page says what 0.3 adds.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

@@ -2,7 +2,7 @@
 // docs/standards/alta-chart-0.1.md §4a). Not the runtime's mind (`model { mind }`): the memory's search has its own
 // model, whatever mind the owner picked.
 //
-//   embeddings { provider: "ollama" }   the provider's embeddings model (EMBEDDINGS_MODELS in core/quests/standard.ts,
+//   embeddings { provider: "ollama" }   the provider's embeddings model (EMBEDDINGS_MODELS in core/steps/checks.ts,
 //                                       the model the memory part pulls) is in `ollama list`
 //   embeddings { provider: "openai" }   the memory's configured embeddings model (`gbrain config get embedding_model`,
 //   embeddings { provider: "voyage" }   "<provider>:<model>") belongs to that provider, and a key for it is set: the
@@ -21,7 +21,7 @@ import { bin } from "../lib/bins.mjs";
 import { core } from "../lib/core.mjs";
 import { run } from "./run.mjs";
 
-const Q = await core("quests/standard.ts");
+const Q = await core("steps/checks.ts");
 const N = await core("charts/needs.ts");
 const S = await core("runs/signin.ts");
 

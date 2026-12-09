@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { platform, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { checkProblems } from "../core/quests/standard";
+import { checkProblems } from "../core/steps/checks";
 import { requiredCapabilities, degrade } from "../core/runtimes/capabilities";
 import { RUNTIMES } from "../core/runtimes/registry";
 import { ALTA_PART_PHASES } from "../core/runs/phases";

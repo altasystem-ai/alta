@@ -1,8 +1,8 @@
 # alta.game/0.3: steps that act, ask and say why
 
-Code: `core/quests/standard.ts` (fields, `checkGame`, `evaluate`), `core/runs/inputs.ts` (inputs and arguments),
-`core/runs/executors.ts` (what each executor takes). Tests: `tests/inputs.test.ts`, `tests/standard.test.ts`,
-`tests/sdk.test.ts`. Everything of [alta.game/0.2](alta-game-0.2.md) still holds; this page says what 0.3 adds.
+Code: `core/steps/step.ts` and `core/steps/checks.ts` (fields), `core/quests/standard.ts` (`checkGame`, `evaluate`),
+`core/runs/inputs.ts` (inputs and arguments), `core/runs/executors.ts` (what each executor takes). Tests:
+`tests/inputs.test.ts`, `tests/standard.test.ts`, `tests/sdk.test.ts`. Everything of [alta.game/0.2](alta-game-0.2.md) still holds; this page says what 0.3 adds.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

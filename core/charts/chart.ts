@@ -7,8 +7,11 @@
 // The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the
 // chart folder are given by the caller (`env.files`).
 
-import type { Text, QuestFragment, Branch, Check, Game } from "../quests/standard";
-import { checkFragment, checkGame, checkProblems, choicesFor, PART_INPUTS, type Step } from "../quests/standard";
+import type { Text } from "../steps/text";
+import { checkProblems, PART_INPUTS, type Check } from "../steps/checks";
+import { choicesFor, type Step } from "../steps/step";
+import type { QuestFragment, Branch, Game } from "../quests/standard";
+import { checkFragment, checkGame } from "../quests/standard";
 import type { Cutscene } from "../cinematics/cinematics";
 import { checkScene } from "../cinematics/cinematics";
 import type { AgentRole, EntityKind } from "../worldmodel/types";

@@ -12,7 +12,7 @@ import { bind, bindingLines, needsOf, ALERT_PROVIDERS, alertProvider, provider }
 import { localityFloor, localityOf, localityRange } from "../core/charts/external";
 import { expandChart, withBindings } from "../core/charts/bindings";
 import { partOrder, type Chart } from "../core/charts/chart";
-import { checkProblems } from "../core/quests/standard";
+import { checkProblems } from "../core/steps/checks";
 import { ALERT_STATUSES, checkSystem, systemProblems } from "../core/system/document";
 import { alertWords, checkSentence } from "../core/system/titles";
 import { REF_HOSTS } from "../core/platform/platform";

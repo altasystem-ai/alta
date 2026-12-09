@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { bind, bindingLines, candidates, checkNeedRefs, inferredKind, needsOf, ownerFromAnswers, PROVIDERS, NEED_KINDS, resolveCheckNeeds } from "../core/charts/needs";
-import { checkProblems } from "../core/quests/standard";
+import { checkProblems } from "../core/steps/checks";
 import { bindingIds, expandChart } from "../core/charts/bindings";
 import { localityOf, localityRange } from "../core/charts/external";
 import { riskOf } from "../core/charts/risk";

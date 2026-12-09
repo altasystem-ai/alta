@@ -9,7 +9,9 @@
 //
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
-import { CHECK_TYPE_IDS, STEP_KINDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, HUMAN_REASONS, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, QUEST_TYPES, SEEN_KEY, SIGNIN_MINDS } from "../../../core/quests/standard";
+import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, SEEN_KEY, SIGNIN_MINDS } from "../../../core/steps/checks";
+import { STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
+import { QUEST_TYPES } from "../../../core/quests/standard";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";

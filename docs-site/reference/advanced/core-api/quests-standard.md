@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/standard.ts"><code>core/quests/standard.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): branches &gt; acts &gt; quests &gt; steps, skills, read-only checks, quest types with their life cycles (campaign, instant, daily, repeatable, repair, system, personal). 0.3 adds what a step asks before it acts (`inputs`, core/runs/inputs.ts), references in `run.args`, why a step stays with the player (`human`) and a step proven by a later one (`provenBy`). Every 0.3 field is optional, so a 0.2 file evaluates the same; `checkGame` refuses the 0.3 fields in a file that declares 0.1 or 0.2. This module computes, from the check results, the world, the clock and the game's save, what is done, what is next and how much xp and which skills the owner has. It never runs anything: checks are run by the server, read-only; `entity`, `world`, `mission` and `item` checks are resolved here from what the client already holds. The clock is injected (Context.now, Context.tzOffsetMin): every test can play days and weeks in a few lines. The xp of non-campaign quests lives only in Save.log, written by record() and turnIn() (pure functions that return a new save): evaluate() stays a pure reading of the state.
+Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): branches &gt; acts &gt; quests &gt; steps, skills, read-only checks, quest types with their life cycles (campaign, instant, daily, repeatable, repair, system, personal). 0.3 adds what a step asks before it acts (`inputs`, core/runs/inputs.ts), references in `run.args`, why a step stays with the player (`human`) and a step proven by a later one (`provenBy`). Every 0.3 field is optional, so a 0.2 file evaluates the same; `checkGame` refuses the 0.3 fields in a file that declares 0.1 or 0.2. This module computes, from the check results, the world, the clock and the game's save, what is done, what is next and how much xp and which skills the owner has. It never runs anything: checks are run by the server, read-only; `entity`, `world`, `mission` and `item` checks are resolved here from what the client already holds. The clock is injected (Context.now, Context.tzOffsetMin): every test can play days and weeks in a few lines. The xp of non-campaign quests lives only in Save.log, written by record() and turnIn() (pure functions that return a new save): evaluate() stays a pure reading of the state. The steps and checks a quest is made of (Step, Choice, Check, checkProblems, ...) are the protocol's: they live in core/steps/ and are re-exported here for the game's code.
 
-**Standards that cite this file**: [alta.game/0.2: quests, types and cycles](/reference/advanced/specs/alta-game-0.2) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.game/0.2: quests, types and cycles](/reference/advanced/specs/alta-game-0.2) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources)
 
 ## Exports
 
@@ -26,16 +26,28 @@ export type { ArgValue, Input, InputKind } from "../runs/inputs";
 export type { OS } from "../platform/platform";
 ```
 
-### `Lang` <Badge type="info" text="type" />
+### export … <Badge type="info" text="re-export" />
 
 ```ts
-type Lang = "en" | "fr";
+export { t, type Lang, type Text } from "../steps/text";
 ```
 
-### `Text` <Badge type="info" text="type" />
+### export … <Badge type="info" text="re-export" />
 
 ```ts
-type Text = Partial<Record<Lang, string>> | null | undefined;
+export {
+  CHECK_TYPE_IDS, CORE_CHECKS, SEEN_KEY, PERMISSIONS, ACCOUNT_SCOPES, CHANNEL_STATES, BIN_NAME, INSTALL_PARTS, PART_INPUTS,
+  MINDS, SIGNIN_MINDS, EMBEDDINGS_PROVIDERS, EMBEDDINGS_MODELS, checkKey, checkProblems, type Check, type CheckResult, type Mind,
+} from "../steps/checks";
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export {
+  HUMAN_REASONS, STEP_KINDS, CTA_MAX, LEAD_MAX, choicesFor, stepResources, command,
+  type Choice, type HumanReason, type MissionSpec, type RunSpec, type Step,
+} from "../steps/step";
 ```
 
 ### `QuestType` <Badge type="info" text="type" />
@@ -74,150 +86,6 @@ Where a quest that is not written in a branch comes from.
 interface Origin { kind: "item" | "entity" | "probe" | "task"; ref: string; since?: string /* ISO */ }
 ```
 
-### `MissionSpec` <Badge type="info" text="interface" />
-
-Sending an agent: who goes, with which instructions, towards what on the map.
-
-```ts
-interface MissionSpec {
-  agent?: string;            // default: the giver; "daemon" becomes "main" on the server
-  brief: Text;               // prefilled instructions
-  editable?: boolean;        // default true
-  target?: string;           // entity id the orb goes to; default QuestDef.target, else the edge of the world
-}
-```
-
-### `RunSpec` <Badge type="info" text="interface" />
-
-An executor of the closed list and its arguments: literals, or (0.3) `{ input }` and `{ answer }` references.
-
-```ts
-interface RunSpec { do: string; args?: Record<string, ArgValue> }
-```
-
-### `Check` <Badge type="info" text="interface" />
-
-```ts
-interface Check { type: string; [k: string]: unknown }
-```
-
-### `HUMAN_REASONS` <Badge type="info" text="const" />
-
-Why a step stays with the player (0.3, required on a manual step).
-
-```ts
-const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const
-```
-
-### `HumanReason` <Badge type="info" text="type" />
-
-```ts
-type HumanReason = (typeof HUMAN_REASONS)[number];
-```
-
-### `PERMISSIONS` <Badge type="info" text="const" />
-
-Permissions of the runtime's app on this Mac a `permission` check reads.
-
-```ts
-const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const
-```
-
-### `ACCOUNT_SCOPES` <Badge type="info" text="const" />
-
-Accounts an `account` check reads, and the scopes it can ask for.
-
-```ts
-const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>>
-```
-
-### `CHANNEL_STATES` <Badge type="info" text="const" />
-
-```ts
-const CHANNEL_STATES = ["configured", "paired"] as const
-```
-
-### `BIN_NAME` <Badge type="info" text="const" />
-
-A program name of a `bin` check (found by the server's lib/bins.mjs).
-
-```ts
-const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/
-```
-
-### `INSTALL_PARTS` <Badge type="info" text="const" />
-
-The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS).
-
-```ts
-const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const
-```
-
-### `PART_INPUTS` <Badge type="info" text="const" />
-
-The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
---model`, `--channel` and `--embeddings`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
-
-```ts
-const PART_INPUTS = ["model", "channel", "embeddings"] as const
-```
-
-### `MINDS` <Badge type="info" text="const" />
-
-The minds a Daemon can think with, as checks and executors name them.
-
-```ts
-const MINDS = ["claude", "codex", "local"] as const
-```
-
-### `Mind` <Badge type="info" text="type" />
-
-```ts
-type Mind = (typeof MINDS)[number];
-```
-
-### `EMBEDDINGS_PROVIDERS` <Badge type="info" text="const" />
-
-The providers an `embeddings` check names: the providers of the need kind `embeddings` (core/charts/needs.ts,
- tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
- (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal); a cloud provider's model is the memory's own.
-
-```ts
-const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const
-```
-
-### `EMBEDDINGS_MODELS` <Badge type="info" text="const" />
-
-```ts
-const EMBEDDINGS_MODELS: Readonly<Partial<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>>>
-```
-
-### `SIGNIN_MINDS` <Badge type="info" text="const" />
-
-Minds signed in through their own command line tool (`signin` check, `llm.signin` executor).
-
-```ts
-const SIGNIN_MINDS: readonly Mind[]
-```
-
-### `CHECK_TYPE_IDS` <Badge type="info" text="const" />
-
-Every check type a step may name: the core's own (answer, entity, world, mission, seen, item, host) and the server's
-table (server/checks/index.mjs, tested equal), plus `probe` (the system's measures) and `script` (bridged to
-another type). An unknown type would never be proven: `checkGame` refuses it (rule `check.type`).
-
-```ts
-const CHECK_TYPE_IDS = [ "answer", "entity", "world", "mission", "seen", "item", "host", "identity", "module", "automation", "config", "file", …
-```
-
-### `SEEN_KEY` <Badge type="info" text="const" />
-
-A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake").
-
-```ts
-const SEEN_KEY = /^(trailer|[a-z]{1,16}:[a-z0-9.\-_]{1,80})$/
-```
-
 ### `isSceneKey` <Badge type="info" text="const" />
 
 A `seen` key that names a scene the player watches or skips ("trailer", "trailer:&lt;world&gt;", "intro:&lt;uid&gt;",
@@ -227,77 +95,6 @@ stop that visits it.
 
 ```ts
 const isSceneKey = (key: string) => …
-```
-
-### `Choice` <Badge type="info" text="interface" />
-
-One answer of a choice step (0.2 adds host, off, resources, hint, recommended; none of them changes the evaluation).
-
-```ts
-interface Choice {
-  id: string; label: Text;
-  /** Shown only there. */
-  host?: HostCond;
-  /** Shown there but cannot be picked, with the reason said to the player. */
-  off?: { host: HostCond; why: Text };
-  /**
-   * What it needs of the machine (core/platform/resources.ts): greyed where the server measured less, with the reason
-   * that names what is missing. A resource not measured is never refused. `off` comes first when both hold.
-   */
-  resources?: Resources;
-  /** One sentence under the label: what this choice promises. */
-  hint?: Text;
-  /** Shown with a "Recommended" tag. */
-  recommended?: boolean;
-}
-```
-
-### `Step` <Badge type="info" text="interface" />
-
-```ts
-interface Step {
-  id: string;
-  /** The kinds of the standard, or a kind drawn by a client feature (registerStepKind); unknown, it renders as "action". */
-  kind: "manual" | "choice" | "check" | "action" | "command" | "link" | "mission" | (string & {});
-  title: Text;
-  hint?: Text;
-  /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
-  cta?: Text;
-  /** 0.3: the one sentence under the step's title in a brief view (what it does for the player); before the executor's. */
-  lead?: Text;
-  os?: OS[] | null;
-  arch?: Arch[] | null;
-  /** Where this step exists (0.2): hidden elsewhere, like a step of another system. */
-  host?: HostCond | null;
-  optional?: boolean;
-  check?: Check | null;
-  choices?: Choice[] | null;
-  saves?: string | null;
-  cmd?: PerOS<string> | null;
-  open?: PerOS<string> | null;
-  ask?: Text;
-  when?: { answer: string; equals: string } | null;
-  agent?: string | null;
-  mission?: MissionSpec | null;
-  /** An action of the closed list of executors; never run without a plan card (unless it changes nothing). */
-  run?: PerOS<RunSpec> | null;
-  /** 0.3: what the step asks the player before its `run` (a form in the plan card). */
-  inputs?: Input[] | null;
-  /**
-   * What it needs of the machine, with those of the executor it runs (core/platform/resources.ts): where the server
-   * measured less, the step says what is missing instead of its "Do it". Never hides it, never proves it.
-   */
-  resources?: Resources | null;
-  /** 0.3: why only the player can do this step. Required on a manual step. */
-  human?: HumanReason | null;
-  /** 0.3: the id of another step of the same quest whose proof proves this one too. */
-  provenBy?: string | null;
-  /**
-   * 0.3, set by the game on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
-   * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
-   */
-  selector?: string | null;
-}
 ```
 
 ### `QuestDef` <Badge type="info" text="interface" />
@@ -433,18 +230,6 @@ The version a game or fragment file declares, as a number (0.1, 0.2, 0.3), or 0 
 const versionOf = (schema: unknown): number => …
 ```
 
-### `CheckResult` <Badge type="info" text="interface" />
-
-Result of one check, as the server returns it. Never carries a value read from the machine.
-
-```ts
-interface CheckResult {
-  status: "pass" | "fail" | "unverifiable"; detail: string;
-  /** Why it fails, as a word the game can say to the player in their language ("not-installed": the program is missing). */
-  reason?: "not-installed";
-}
-```
-
 ### `LogEntry` <Badge type="info" text="interface" />
 
 ```ts
@@ -568,32 +353,10 @@ A new incident on the same entity within this time is the same incident (no seco
 const INCIDENT_MERGE_MS = 24 * 3600 * 1000
 ```
 
-### `CORE_CHECKS` <Badge type="info" text="const" />
-
-Checks resolved by the core from what the client holds; the server never runs them.
-
-```ts
-const CORE_CHECKS = new Set(["answer", "entity", "world", "mission", "item", "seen", "host"])
-```
-
-### `t` <Badge type="info" text="const" />
-
-```ts
-const t = (x: Text, lang: Lang): string => …
-```
-
 ### `typeOf` <Badge type="info" text="const" />
 
 ```ts
 const typeOf = (q: QuestDef): QuestType => …
-```
-
-### `checkKey` <Badge type="info" text="function" />
-
-A stable key for a check: the same check in two steps is run once.
-
-```ts
-function checkKey(c: Check): string
 ```
 
 ### `stepKey` <Badge type="info" text="function" />
@@ -628,22 +391,6 @@ The local day of `now` (midnight to midnight), for daily caps.
 
 ```ts
 const dayOf = (now: number, tzOffsetMin: number) => …
-```
-
-### `choicesFor` <Badge type="info" text="function" />
-
-The choices of a step on this host: those it shows, each with the reason it cannot be picked here (`off`).
-
-```ts
-function choicesFor(s: Step, host: Host | undefined): { choice: Choice; off?: Text }[]
-```
-
-### `stepResources` <Badge type="info" text="function" />
-
-What a step needs of the machine: its own `resources` and those of the executor it runs on this system.
-
-```ts
-function stepResources(s: Step, os: OS): Resources | undefined
 ```
 
 ### `allQuests` <Badge type="info" text="function" />
@@ -725,40 +472,6 @@ Adds fragments to the branches they name. A fragment for an unknown branch, or a
 function mergeFragments(g: Game, fragments: QuestFragment[]): Game
 ```
 
-### `STEP_KINDS` <Badge type="info" text="const" />
-
-The step kinds of the standard. A file an author writes uses one of these (`alta lint`, rule `step.kind`); the game
-itself may also draw a kind a client feature registers (registerStepKind), so checkGame only checks the format.
-
-```ts
-const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link", "mission"] as const
-```
-
-### `checkProblems` <Badge type="info" text="function" />
-
-Problems of one check against the closed list of check types and the fields each type takes (rule `check.*`).
-Used by quest steps and by the proofs of a chart (core/charts/chart.ts).
-
-```ts
-function checkProblems(at: string, c: Check): string[]
-```
-
-### `CTA_MAX` <Badge type="info" text="const" />
-
-The longest `cta` (a button) and `lead` (one sentence), in characters, in every language.
-
-```ts
-const CTA_MAX = 32
-```
-
-### `LEAD_MAX` <Badge type="info" text="const" />
-
-The longest `cta` (a button) and `lead` (one sentence), in characters, in every language.
-
-```ts
-const LEAD_MAX = 200
-```
-
 ### `checkGame` <Badge type="info" text="function" />
 
 Problems of a game file (empty = playable). Covers the rules of 0.1, 0.2 and 0.3, by the version it declares. 
@@ -799,12 +512,6 @@ The checks the server runs (the others are resolved here; item and host are run 
 
 ```ts
 const serverChecks = (game: Game) => …
-```
-
-### `command` <Badge type="info" text="function" />
-
-```ts
-function command(s: Step, os: OS): string | null
 ```
 
 ### export … <Badge type="info" text="re-export" />
