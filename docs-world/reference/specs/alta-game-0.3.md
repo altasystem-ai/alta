@@ -229,6 +229,23 @@ need the chart are not run and a warning `env.charts` says so):
 Each is declared in [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs); until its file exists the server answers it `unverifiable` ("not in
 this version"). A result never carries an address, a token or an account name.
 
+## The game's own check types {#world-check-types}
+
+These check types are not the protocol's: the game registers them in code ([`core/world/checks.ts`](/reference/core-api/world-checks), app `alta.world`)
+with `registerCheckType` ([runs-routes-checks](https://docs.altasystem.ai/reference/advanced/specs/runs-routes-checks#app-check-types),
+RFC 0008 (`rfcs/0008-app-check-types.md`)). The server and the client have them through [`core/quests/standard.ts`](/reference/core-api/quests-standard);
+a script has them when it imports `@altasystem/sdk/world`. A quest pack may declare them; a chart's proof may not.
+
+| Check | Passes when | Answered by | Since |
+|---|---|---|---|
+| `entity { id, state[] }` | that entity of the map is in one of these states | the client | 0.1 |
+| `world { kind, state?, min?, max? }` | the map has between `min` (default 1) and `max` entities of that kind, in those states | the client | 0.1 |
+| `mission {}` | the agent sent by this mission step came back with an answer | the client | 0.2 |
+| `seen { key }` | the player watched or skipped that scene (`trailer`, or a key such as `intro:core.wake`), or the step's own action succeeded ([above](#a-step-proven-by-its-own-action)) | the client | 0.2 |
+| `item { id }` | that store item is installed | the client when it knows, else the server (no file yet: `unverifiable`) | 0.2 |
+
+Their field rules are World's (`check.entity`, `check.world`, `check.seen`, on World's errors page).
+
 ## Validator
 
 `checkGame` adds, for a file that declares 0.3: `quest.from`, `quest.from-step` (the shape; the rest with the
@@ -237,4 +254,4 @@ charts, above), `step.manual-reason`, `step.human`, `step.proven-by`,
 declares 0.1 or 0.2 it refuses `inputs`, `human`, `provenBy`, `cta`, `lead` and any reference in `run.args`
 (`game.v3-field`), and `from`. In every version it
 checks the fields of the check types above (`check.bin`, `check.permission`, `check.channel`, `check.account`,
-`check.backup`, `check.host`, `check.part`), refuses a check whose `type` is not in `CHECK_TYPE_IDS` (`check.type`: such a step could never be proven), and refuses a literal of `run.args` that looks like a credential.
+`check.backup`, `check.host`, `check.part`), refuses a check whose `type` is neither in `CHECK_TYPE_IDS` nor registered by an app (`check.type`: such a step could never be proven), and refuses a literal of `run.args` that looks like a credential.

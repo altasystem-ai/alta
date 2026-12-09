@@ -35,9 +35,10 @@ export { SCHEMAS, schemaFor, validateSchema, schemaFields, registerSchemas, type
 export { registerDescriptions } from "./descriptions";
 // What a step can ask, run and prove, and builders of valid steps.
 export {
-  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, registerCheckInfo, HUMAN_INFO, STEP_KIND_INFO, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
+  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, registerCheckInfo, registerCheckType, HUMAN_INFO, STEP_KIND_INFO, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
   type ParamInfo, type CheckTypeInfo, type CheckAnswer, type ActionStepOptions, type HumanStepOptions,
 } from "./steps";
+export type { AppCheckType } from "../../../core/steps/checks";
 export { problemContext, closest, atField, registerSpecific, type ProblemContext } from "./hints";
 
 /** The one version of the author tools: the SDK, `alta` (help, version) and the MCP server alta-author. Equal to the

@@ -10,7 +10,7 @@ outline: [2,3]
 
 Alta World's check types (RFC 0008): the proofs only the game can answer, from what its client holds. The protocol knows none of them (core/steps/checks.ts): the game registers them here, in code, and every reader that plays or checks the game's files imports this file (core/quests/standard.ts does, so the server and the client have them; the SDK registers them with "@altasystem/sdk/world", and the CLI through it). entity { id, state[] } an entity of the map is in one of these states world { kind, state?, min?, max? } the map has between min and max entities of a kind mission {} the agent a mission step sent came back with an answer seen { key } the player watched or skipped a scene, or the step's own action succeeded item { id } a store item is installed (the client when it knows, else the server) None of them is a chart's proof: a proof reads the machine. Their words are in content/copy/&lt;lang&gt;/system.json (`system.check.<type>`), like the protocol's.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/specs/alta-game-0.3)
 
 ## Exports
 

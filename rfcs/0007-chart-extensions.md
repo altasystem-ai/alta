@@ -96,7 +96,8 @@ extension registered and removed).
 
 - An index field that lists a chart's extensions, so that a store can filter on them.
 - The game-only check types (`answer`, `entity`, `world`, `mission`, `seen`, `item`) and the executor `item.data`
-  still sit in the protocol's closed lists.
+  still sit in the protocol's closed lists. Resolved by [RFC 0008](0008-app-check-types.md): the game registers its
+  check types in code, `answer` stays the protocol's (any renderer answers it), and `item.data` is removed.
 
 ## Changes during comment
 

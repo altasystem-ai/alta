@@ -601,12 +601,12 @@ code 2 (`uiDirProblem`, [`server/lib/paths.mjs`](https://github.com/altasystem-a
 ## Checks
 
 [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs), `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model,
-and from [alta.game/0.3](/world/reference/specs/alta-game-0.3) `permission` and `channel`; to come: `task` Q2, `item` S1, `bin`, `account`,
+and from [alta.game/0.3](/world/reference/specs/alta-game-0.3) `permission` and `channel`; to come: `task` Q2, `bin`, `account`,
 `backup`, `host`). An absent file gives `unverifiable` "not in this version". `host` is answered by the
 core when it knows the host.
 
 [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs), `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model; to come:
-`task` Q2, `item` S1, `bin`, and the checks of [alta.game/0.3](/world/reference/specs/alta-game-0.3): `permission`, `channel`,
+`task` Q2, `bin`, and the checks of [alta.game/0.3](/world/reference/specs/alta-game-0.3): `permission`, `channel`,
 `account`, `backup`, `host`, `part`). An absent file gives `unverifiable` "not in this version". `host` is answered by
 the core when it knows the host.
 
@@ -627,9 +627,30 @@ the core when it knows the host.
 `task { id }` (Q2) reads the owner's task file: a Markdown file of checkboxes under `~/` chosen with
 `--tasks ~/path.md` or `WORLD_TASKS` (the demo reads [`content/demo/tasks.demo.md`](https://github.com/altasystem-ai/alta/blob/main/content/demo/tasks.demo.md)), read only, never written;
 `GET /api/tasks` lists it. Task ids are `f-` and 10 hex of the sha-256 of the text. `probe { id }` is answered by
-[`server/sources.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sources.mjs) only (live probes, or [`content/demo/probes.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/probes.demo.json) in demo). `answer`,
-`entity`, `world`, `mission` are never run by the server (`CORE_TYPES`).
-`seen` is resolved by the core too.
+[`server/sources.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sources.mjs) only (live probes, or [`content/demo/probes.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/probes.demo.json) in demo). `answer` is never run by the
+server: the renderer answers it (`answeredBy`, [`core/steps/checks.ts`](/reference/advanced/core-api/steps-checks)), as it answers the check types an app registers
+for itself ([Check types of an app](#app-check-types)).
+
+### Check types of an app {#app-check-types}
+
+The list of check types above is the protocol's, closed (`CHECK_TYPE_IDS`, [`core/steps/checks.ts`](/reference/advanced/core-api/steps-checks)). An app adds its
+own in code, at its composition points (its server, its client, the entry of the SDK that carries its formats), with
+`registerCheckType` (RFC 0008 (`rfcs/0008-app-check-types.md`)); nothing from a file adds one.
+
+| Field of `AppCheckType` | Type | Meaning |
+|---|---|---|
+| `type` | string | the check type, `/^[a-z][a-z0-9-]{1,31}$/`, not one of the protocol's |
+| `app` | string | the app id, dotted like an extension's (`alta.world`) |
+| `entry` | string | what a script imports to register it (`@altasystem/sdk/world`), named when the type is met unregistered |
+| `answeredBy` | `renderer`, `server`, `renderer-or-server` | who answers it: the server never runs a `renderer` type |
+| `problems(at, check)` | function, optional | the field rules of a check of this type (the rule `check.type` holds them for the protocol) |
+| `sentences`, `variant`, `defaults` | optional | its sentence keys in `content/copy/<lang>/system.json` (`system.check.<type>[.<variant>]`) and the values a sentence fills when the check leaves them out |
+
+A second registration of the same type by the same app replaces it; a protocol type, a type another app holds, or an
+app id that is not dotted is refused (an exception, at start). A check whose type no app registered fails `check.type`;
+when the SDK knows which entry carries it (`APP_CHECK_ENTRIES`), the message and the hint name that entry. A chart's
+proof never uses an app's type (`chart.proof-check`): a proof reads the machine. World's own types (`entity`,
+`world`, `mission`, `seen`, `item`) are listed with World's standards.
 
 ### Sign-in and model checks
 

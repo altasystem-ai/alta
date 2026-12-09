@@ -13,7 +13,7 @@
 
 import { EXECUTORS, executorInfo, paramKind, paramRequired, paramValues, type ExecutorInfo, type ParamSpec } from "../../../core/runs/executors";
 import type { Text } from "../../../core/steps/text";
-import type { Check, CheckAnsweredBy } from "../../../core/steps/checks";
+import { registerCheckType as registerAppCheck, type AppCheckType, type Check, type CheckAnsweredBy } from "../../../core/steps/checks";
 import type { Space } from "./rules";
 import { checkStep, HUMAN_REASONS, STEP_KINDS, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
 import type { ArgValue, Input, InputKind } from "../../../core/runs/inputs";
@@ -163,6 +163,14 @@ export const CHECK_TYPES: CheckTypeInfo[] = [
 /** Adds an app's check types to CHECK_TYPES (its entry does, with the types it registered in core/steps/checks.ts). */
 export function registerCheckInfo(list: readonly CheckTypeInfo[]): void {
   for (const c of list) if (!CHECK_TYPES.some(x => x.type === c.type)) CHECK_TYPES.push(c);
+}
+
+/** Registers an app's check type, in code: the step rules accept it, `answeredBy` says who answers it, and its `info`
+ *  (optional) describes it in CHECK_TYPES. A protocol type, a type another app holds, or an app id that is not dotted
+ *  (`example.app`) is refused. Nothing from a file adds a check type, and a chart's proof never uses one. */
+export function registerCheckType(def: AppCheckType, info?: CheckTypeInfo): void {
+  registerAppCheck(def);
+  if (info) registerCheckInfo([info]);
 }
 
 // ---------------------------------------------------------------- step kinds and input kinds

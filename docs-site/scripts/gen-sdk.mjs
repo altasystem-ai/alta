@@ -27,7 +27,7 @@ export const PAGES = [
   { name: "schemas", title: "schemas", lead: t2("The JSON Schema of each standard, for an editor, a form or another language.", "Le JSON Schema de chaque standard, pour un éditeur, un formulaire ou un autre langage."),
     fns: [["schemas.ts", "schemaFor"], ["schemas.ts", "validateSchema"], ["schemas.ts", "schemaFields"]] },
   { name: "steps", title: t2("Steps that do it", "Étapes qui le font"), lead: t2("Build steps (inputs, `run`, `check`, `human`) and check them alone, before they go into a file.", "Construire des étapes (champs, `run`, `check`, `human`) et les vérifier seules, avant de les mettre dans un fichier."),
-    fns: [["steps.ts", "actionStep"], ["steps.ts", "humanStep"], ["steps.ts", "fromInput"], ["steps.ts", "fromAnswer"], ["steps.ts", "stepProblems"], ["steps.ts", "executorParams"], ["steps.ts", "executorTable"]] },
+    fns: [["steps.ts", "actionStep"], ["steps.ts", "humanStep"], ["steps.ts", "fromInput"], ["steps.ts", "fromAnswer"], ["steps.ts", "stepProblems"], ["steps.ts", "executorParams"], ["steps.ts", "executorTable"], ["steps.ts", "registerCheckType"]] },
 ];
 
 /** The pages of @altasystem/sdk/world, in the World space. */
