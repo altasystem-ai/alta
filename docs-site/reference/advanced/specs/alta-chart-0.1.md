@@ -113,7 +113,7 @@ Chart {
 | `source` | `{ git, ref?, commit, sha256 }` | community: yes | https, full 40-hex commit, 64-hex digest of the chart tree (`chart.source`, `chart.community-source`) |
 | `support` | `Support` of [platform](platform) | yes | `support.*` rules, unchanged |
 | `resources` | `Resources` of [resources](resources) | no | section 6 |
-| `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
+| `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
@@ -129,7 +129,7 @@ In English it says neither you nor your (you, your, yours, yourself) when an imp
 - "Un agent qui écrit chaque matin", not "Un agent qui t'écrit chaque matin". "Le fuseau horaire du propriétaire",
   not "Ton fuseau horaire". "An agent that writes every morning", not "An agent that writes to you every morning".
 - The tone belongs to the piece that shows the chart, never to the chart: the journey (`alta.onboarding`, the words of
-  its steps, its choices and its inputs) says tu in a game universe and vous in a company app. The same chart reads
+  its steps, its choices and its inputs) says tu in one app and vous in another, a company app. The same chart reads
   right in both.
 - The words the library writes around a chart follow the same rule, because every piece that shows a chart reads
   them as they are: the steps of the install plan (`installPlan`; consent, needs, values, sign-ins, parts, ready, remove,
@@ -210,8 +210,8 @@ The extensions known in this repository, each specified on its app's page: `alta
 
 ## 4. Values
 
-What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the generated
-quest, section 15), kept in the release record, and can be changed later by an upgrade (a change is a new plan, never
+What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the install
+plan, section 15), kept in the release record, and can be changed later by an upgrade (a change is a new plan, never
 a silent edit). Until the release is `Ready`, a value step's "change" rewrites the current revision instead. A need's
 provider is not a value: after `Ready` it changes by a new revision of its own (§14, "A provider changed after
 Ready").
@@ -239,10 +239,10 @@ Rules:
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
   `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind`, `owner.channel` and
-  `owner.embeddings` (the player's default provider of each kind, section 4a) (`chart.value-from`).
+  `owner.embeddings` (the owner's default provider of each kind, section 4a) (`chart.value-from`).
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
-- A `choice` follows the choice rules of [alta-game-0.3](/world/reference/specs/alta-game-0.3): at most one `recommended` per host, at
+- A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
 - A choice with `resources` is greyed where the machine is too small, with the sentence of `shortText()`.
@@ -280,7 +280,7 @@ never a condition written in the chart.
 ## 4a. Needs
 
 A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings") instead of naming Claude, Telegram,
-Chrome or Ollama. The player binds each kind
+Chrome or Ollama. The owner binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (the table
 and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings) (what a binding adds to the chart, pure).
@@ -293,9 +293,9 @@ Need {
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
   features?: string[]               what the provider must offer, closed list per kind
-  prefer?: string[]                 the recommendation order when the player must choose
+  prefer?: string[]                 the recommendation order when the owner must choose
   default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
-  reuse?: "ask"                     ask each time, even when the player has a default ("owner" is the default)
+  reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
   optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
@@ -310,7 +310,7 @@ below when the owner has no default of the kind; on a machine that cannot carry 
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
 
-**Three levels.** Broad: `{}` or `true`, any provider of the kind, and the player's own choice is reused. Constrained:
+**Three levels.** Broad: `{}` or `true`, any provider of the kind, and the owner's own choice is reused. Constrained:
 `accept`, `features` (`{ "features": ["push"] }`: a channel that can write first). Pinned: `model` (a mind on one
 model, such as `"anthropic/claude-sonnet-4-6"`). The standard's own defaults stay out of the chart: never
 `"reuse": "owner"`, never `"optional": false` (`chart.need-default`, a warning). A need's `default` is not one of them:
@@ -359,13 +359,13 @@ the sites stay the same whichever browser is bound:
 - **Each site is one sign-in step**, generated after the chart's own sign-ins: "Sign in to mail.google.com in the
   agent's browser (a Chrome profile of its own, apart from the owner's)" / « Se connecter à mail.google.com dans le
   navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire) ». The owner types their password into the real
-  site, in the bound browser; nothing passes through the game, the server or Alta. The step is `manual` with
+  site, in the bound browser; nothing passes through the app, the server or Alta. The step is `manual` with
   `human: "external"`.
 - **Its proof is the owner's word, in this version.** A read-only check that the browser's profile holds a session
   cookie for the host, without reading any cookie's value, is the intended proof: it would open the profile's cookie
   store read-only and look at the host column only. No such check exists yet (the agent's profile is not created by
   any executor of this build, and the extension of `owner-chrome` exposes no store), so the step is done when the
-  owner says so, and the step says the game cannot see the session. A `need` proof of a browser need is met once
+  owner says so, and the step says the engine cannot see the session. A `need` proof of a browser need is met once
   bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
 - **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
   `run`, an account, data `browsing` ("what the agent does on the site, in the owner's name"). The browser runs on the host, but
@@ -419,7 +419,7 @@ from a chart.
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
   once per site in that profile. The default on a Mac.
 - `vm-chromium`: the Chromium of the owner's server. Signing in happens in a live view of that browser shown in a
-  game window: the owner types into the real site, nothing is recorded or kept, nothing goes to Alta's control plane
+  window of the app: the owner types into the real site, nothing is recorded or kept, nothing goes to Alta's control plane
   ([`docs/oss/BROWSER-LIVE-SIGNIN.md`](https://github.com/altasystem-ai/alta/blob/main/docs/oss/BROWSER-LIVE-SIGNIN.md)). The only browser of a hosted world.
 - `owner-chrome`: the extension that drives the owner's own Chrome. It reaches every site the owner is signed in to
   and their history, so it is **opt-in** (`optIn`): never a candidate until the owner turned it on (`World.enabled`,
@@ -443,7 +443,7 @@ is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `l
 
 ### Binding: `bind(chart, world, machine)`
 
-Pure ([`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)). `world` is what the player has: their default per kind (`owner`, from the engine's
+Pure ([`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)). `world` is what the owner has: their default per kind (`owner`, from the engine's
 answers `model`, else `default_model`, and `channel`), the providers already connected (from the release records), the preset
 "100% local" (`localOnly`), their own pick per need (`picked`, the "change" of the consent step) and the opt-in
 providers they turned on (`enabled`; their default of a kind counts). For each need, the
@@ -451,7 +451,7 @@ first rule that applies:
 
 1. **Candidates**: providers of the kind, inside `accept`, with every `features`, the one of a pinned `model`, that this
    machine can carry (resources, hosted, system, screen), opt-in ones only when turned on, and, with "100% local",
-   local ones only. The player's own pick, when it is a
+   local ones only. The owner's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
@@ -461,7 +461,7 @@ first rule that applies:
    Rules 3 to 6 then read those candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
-4. **The player's choice**: the player's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
+4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
    bound, no question.
    4b. **The chart's default**: the need's `default` is a candidate (so the machine can carry it) and none of the rules
    before applies: bound, no question; the step shows the binding line and "change". A first install binds it
@@ -476,7 +476,7 @@ Guardrails:
   is there when the need has more than one candidate. A browser: "Inbox helper will use its own browser, signed in to
   mail.google.com and my.remarkable.com" / « Assistant courrier utilisera son propre navigateur, connecté à
   mail.google.com et my.remarkable.com ».
-- A need bound by rule 4 follows the player's default.
+- A need bound by rule 4 follows the owner's default.
 - A new version that adds a need, widens `accept` or pins another provider is a widening (§8): the consent again,
   never a repair or a background update.
 - Presets: "my install" (the engine's answers are the default binding per kind), "100% local" (`--local-only`: local
@@ -489,7 +489,7 @@ before the install plan is drawn. The chart on disk never holds it.
 
 - **Sign-ins**: the provider's sign-ins (`need-claude`; `need-telegram` then `need-telegram-pair`) when it is not
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
-  sign-ins are one step per site (`siteSignins`, rendered by the game after the chart's own sign-ins), and a part's
+  sign-ins are one step per site (`siteSignins`, rendered after the chart's own sign-ins), and a part's
   `"need:browser"` requirement is met by their order.
 - **Bind**: every mind (`claude`, `codex`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
   `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb `bind`,
@@ -543,7 +543,7 @@ After:
 "proofs": { "ready": [{ "type": "need", "id": "channel" }, …] }
 ```
 
-The chart no longer says Claude or Telegram. A player whose world thinks with a model on the machine installs it with
+The chart no longer says Claude or Telegram. An owner whose machine thinks with a model on the machine installs it with
 no sign-in; one who chose Claude sees "will think with the Claude subscription · change".
 
 ### Reserved
@@ -563,7 +563,7 @@ program of the machine, `provider: "local"`). The kinds of the runtime verb `bin
 ## 4b. The runtime
 
 A chart never names the program that runs its agents. The kinds `agent` and `team` need a **runtime**: `needs.runtime`
-is implicit for them, and the player's runtime is reused like their mind. Written, it narrows the choice:
+is implicit for them, and the owner's runtime is reused like their mind. Written, it narrows the choice:
 `"needs": { "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }` (only `accept`, `prefer`, `why`,
 `reuse`; `chart.need-runtime`). The runtime's adapter turns the chart's agents, automations, channel and browser into
 its own commands. Everything about runtimes, adapters, their capabilities and how a runtime is chosen is on its own
@@ -619,8 +619,8 @@ With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/
 |---|---|---|---|
 | `link-code` | opens the link in their own browser, pastes the code in the page | page → the owner's server → the program's stdin | yes |
 | `page-code` | opens the provider's page (a button: its address is the tool's own), signs in there, pastes the one-time code it shows in the page (reMarkable) | page → the owner's server → the program's stdin | yes |
-| `device-code` | types a short code on the provider's page | nothing passes through the game | yes |
-| `email-link` | clicks the link they receive | nothing passes through the game | yes |
+| `device-code` | types a short code on the provider's page | nothing passes through the app | yes |
+| `email-link` | clicks the link they receive | nothing passes through the app | yes |
 | `secret` | pastes a key in a password field | page → the owner's server → the program's stdin | yes |
 | `tool-browser` | follows the tool's own flow in a Terminal window | stays in the tool | no (`terminal`, `gui`) |
 
@@ -651,7 +651,7 @@ Rules:
 - Where it may be written: on the chart (the minimum to install it at all), on a `Choice`, on a part. The need of a
   part is the largest, key by key, of its own block, its executor's block and the chosen choices' blocks
   (`mergeResources`).
-- Requests only. There are no limits: the game does not isolate processes.
+- Requests only. There are no limits: the engine does not isolate processes.
 - The server measures the machine read only (`Host.machine`: cores, memory, free disk, GPU). `missing()` compares;
   a resource that was not measured is never refused. A chart too big for the machine is shown greyed with the reason
   ("Needs 16 GB of memory (this machine: 8 GB)."), never hidden.
@@ -893,7 +893,7 @@ a newer field sets `requires.alta` to the first version that reads it.
 
 #### Example
 
-A fixed service the chart talks to whatever the player binds (here a weather service), next to its needs:
+A fixed service the chart talks to whatever the owner binds (here a weather service), next to its needs:
 
 ```json
 "locality": "cloud",
@@ -1071,7 +1071,7 @@ Rules:
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
   step is not generated there). In a hosted world the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
-- `host` is the type of a step's and a choice's `host` ([alta-game-0.3](/world/reference/specs/alta-game-0.3)): the part exists only on
+- `host` is the type of a step's and a choice's `host` (`HostCond` of [platform](platform)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
   `"host": "local"`: a hosted world's image already has them.
@@ -1083,7 +1083,7 @@ Rules:
 - A part whose executor writes has at least one proof (`chart.part-proof`). The run alone never proves it.
 - A part that depends on a need (its `args` or `requires` name it) and whose result depends on the provider says so in
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
-  proven by its first proof and by each proof that names a need: the game builds `all { of: [ … ] }` when that makes
+  proven by its first proof and by each proof that names a need: the engine builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
   then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
 - **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
@@ -1144,7 +1144,7 @@ Rules:
   own (its `"need:<id>"` arguments, its kind), and none of them `all` (`check.all`). It fails with the first check that
   fails, named `of[<i>] <type>`, with that check's reason and message; it is unverifiable when none fails but one
   cannot be read. A check that names a need with no provider leaves the list (none left: the proof does not apply).
-  What the game builds for the step of a part (section 11) is an `all` a chart could have written.
+  What the engine builds for the step of a part (section 11) is an `all` a chart could have written.
 - `ready` is required and not empty for the kinds `agent`, `team`, `module` (`chart.proof-ready`).
 - `every` is a `Duration` (`"5m"`, `"1h"`, `"26h"`): at least `5m`, default `15m`. `grace` defaults to 2
   (`chart.alive-every`).
@@ -1294,7 +1294,7 @@ Rules of the grant:
 - **Scoped.** Chart id, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
 - **Visible.** Every grant is listed by `alta repairs list` (and `GET /api/repairs`) with the date it was given, and
-  the Guardian reports them (`guardian-act repairs`). The game has no panel for them yet.
+  the Guardian reports them (`guardian-act repairs`). No renderer has a panel for them yet.
 - **Revocable.** `alta repairs revoke <chart> <repair>`. `paused: true` stops every automatic repair at once
   (`alta repairs pause`, `alta repairs resume`).
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
@@ -1373,7 +1373,7 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Flapping | 3 incidents of the same proof in 24 h: automatic repair of that proof stops until the owner looks |
 | Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row |
-| Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in the game is not seen by the separate guard process |
+| Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
@@ -1382,11 +1382,11 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 
 | Role | What | Where |
 |---|---|---|
-| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the game in `system.toml` `world`, which the game server writes at its start (the folder it runs from; when absent, or when the folder named holds no [`server/server.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/server.mjs) any more; `ensureWorld`, [`server/lib/target.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/target.mjs)) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
+| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the server in `system.toml` `world`, which the server writes at its start (the folder it runs from; when absent, or when the folder named holds no [`server/server.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/server.mjs) any more; `ensureWorld`, [`server/lib/target.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/target.mjs)) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
-| The owner | sets the machine's policy; gives, sees and takes back every grant | `alta repairs`, or a renderer (the game) |
+| The owner | sets the machine's policy; gives, sees and takes back every grant | `alta repairs`, or a renderer |
 
 ### Routes
 
@@ -1409,14 +1409,14 @@ Nothing is repaired silently. One record, the journal line; the same facts every
 | Where | What | When |
 |---|---|---|
 | The local inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
-| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; written by the chart `alta-os` from its need `alert` (below); with no alert channel, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
+| The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; written by the chart `alta-os` from its need `alert` (below); with no alert channel, the message exists only in the apps' local inbox and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
 | The document | `lastRepair` of each object: its last journal line that names a repair | every round |
 
 The messages address nobody, in the owner's language when the server knows it (the answers file's `language`, else
-the game's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
+the app's), in words: the chart's and the proof's titles, the repair's title or the words of its kind. The alert
 channel is independent of the runtime because an alert must not depend on what it watches: the guard works when the
 Gateway is down, so its message never passes through the runtime. With no alert channel configured, nothing leaves the
-machine: the message exists only in the game, Company and the journal, and the machine's document says so (`alert:
+machine: the message exists only in the apps' local inbox and the journal, and the machine's document says so (`alert:
 { "status": "none" }`, [alta-system-1](alta-system-1) §1).
 
 **The alert channel is a need.** The chart `alta-os` declares a second channel need, `alert` (`"kind": "channel"`,
@@ -1471,7 +1471,7 @@ Reasons (closed, each with English and French words in [`content/copy`](https://
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
 `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NeedUnmet`
-(`Blocked`: no provider fits a need of the chart on this machine or with the player's preset; the reason sentence of
+(`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
@@ -1549,7 +1549,7 @@ A new revision is refused, before anything is written, when:
 | `Downgrade` | the chart's version is lower than the installed one, outside a rollback | `alta rollback <chart> [revision]` |
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
 
-**Written at the consent.** A chart installed through its generated quest (or a quest that renders it) gets its release
+**Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
 reason `install`, with the values `from` fills and the bindings answered with no question (rules 0, 3 and 4 of
 `bind`). Its condition is then the worst of its parts and proofs: `NeedsInput` while a value or a need waits for its
@@ -1588,7 +1588,7 @@ current revision is no longer the one the plan was made for (409 `Stale`: the pl
 provider is not a candidate of that need here (400). The same provider again writes nothing. A change keeps the
 chart's files, so `Downgrade` and `FilesEdited` do not apply. A value answered after `Ready` stays 409.
 
-**Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the player's default of that
+**Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the owner's default of that
 kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
 mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`), read back by `ownerFromAnswers`, and
 the release records the binding. For any other chart it is that chart's own pick, kept in its release's `bindings`.
@@ -1599,7 +1599,7 @@ installed revision and the new one, that agent's `agent.create` part runs again 
 ## 15. The install plan, and how a renderer shows it
 
 Installing a chart is a plan of steps, in this order, each with the owner's yes (`alta install`, or a renderer such as
-the game, a dashboard, a phone):
+an app's page, a dashboard, a phone):
 
 | In the chart | In the install plan |
 |---|---|
@@ -1639,8 +1639,8 @@ the order from the chart and its bindings (`installPlan`): `consent` (the consen
 `part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
 `value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
 sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
-first need that places it. A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name these
-selectors; nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
+first need that places it. An app's own formats may name these selectors (alta-world-extension-0.1, section 3, for
+one); nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
 Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again. A provider changed after
@@ -1665,7 +1665,7 @@ Quelques extras passent par des services en ligne. »; `cloud` "Needs online ser
 services en ligne pour marcher. »; absent "Its author did not say whether it uses the network." / « Son auteur n'a pas
 dit s'il utilise le réseau. » Then one row per service that applies to the chosen values: its name, its purpose,
 "account needed" or not, what leaves the machine, and "only to install" when its phase is `install` alone. `alta
-template` prints the same block, with a `needs:` section; `--bind mind=local,channel=inbox` sets the player's picks,
+template` prints the same block, with a `needs:` section; `--bind mind=local,channel=inbox` sets the owner's picks,
 `--local-only` the preset "100% local". `alta install` takes the same two options; the server's routes
 `/api/charts/template` and `/api/charts/install` take `bindings` and `localOnly`.
 
@@ -1759,7 +1759,7 @@ object accepts.
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |
 | `chart.need-feature` | a feature that is not in the closed list of the need's kind |
-| `chart.need-pin` | `model` on a channel, a model of a provider the game does not know, or `model` with `accept` |
+| `chart.need-pin` | `model` on a channel, a model of a provider the engine does not know, or `model` with `accept` |
 | `chart.need-unreachable` | no provider has all the need asks for; (warning) no reference machine the chart supports can carry one |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
@@ -1870,7 +1870,6 @@ alta lint [path…]                         the same rules as the server (alias:
 alta package <dir> [--public]             the archive, and the tree digest for `source` and the catalog (alias: pack);
                                           --public: for a public repository, refused for a personal chart
 alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--runtime ID]
-alta world template <dir> […the options of template]   the plan as the app of `alta.world` shows it (alta-world-extension-0.1)
 alta chart plan <dir> […the options of template]   the same plan, by its other name
 alta runtime list | new <id> | test <id>   the runtimes (alta-runtime §10)
 alta chart inspect <id|dir> [--files] [--file PATH] [--versions] [--json]   read a chart without installing it

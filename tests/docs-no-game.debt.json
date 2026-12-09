@@ -48,10 +48,7 @@
  "docs-site/reference/advanced/core-api/world-extension.md": 44,
  "docs-site/reference/advanced/core-api/worldmodel-normalize.md": 1,
  "docs-site/reference/advanced/core-api/worldmodel-types.md": 3,
- "docs-site/reference/advanced/specs/alta-chart-0.1.md": 48,
- "docs-site/reference/advanced/specs/alta-index-0.1.md": 2,
  "docs-site/reference/advanced/specs/alta-install-0.1.md": 4,
- "docs-site/reference/advanced/specs/alta-runtime-0.1.md": 3,
  "docs-site/reference/advanced/specs/alta-server-0.1.md": 1,
  "docs-site/reference/advanced/specs/alta-system-1.md": 5,
  "docs-site/reference/advanced/specs/hosted-mode.md": 8,
@@ -68,8 +65,5 @@
  "docs-site/reference/standards/closed-lists.md": 4,
  "docs-site/reference/standards/executors.md": 13,
  "docs-site/ui/components/index.md": 1,
- "docs-site/ui/components/step-chain.md": 2,
- "docs/standards/alta-chart-0.1.md": 48,
- "docs/standards/alta-index-0.1.md": 2,
- "docs/standards/alta-runtime-0.1.md": 3
+ "docs-site/ui/components/step-chain.md": 2
 }

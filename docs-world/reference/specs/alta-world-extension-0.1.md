@@ -102,6 +102,10 @@ fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`cor
   chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
   this order, with its own words, given after the chart's `words`. The quests of a game that name a chart install all
   of it once (`quest.from-cover`); the game then adds no generated install quest for that chart.
+- A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name the selectors every generated step
+  carries (alta-chart §15, "What each step comes with"); nothing reads them from a step id.
+- `alta world template <dir> […the options of alta template]` prints the plan as the game shows it, the fragment above
+  (`alta template` prints it as the protocol does, alta-chart §15).
 - Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
   repeat its actions.
 
