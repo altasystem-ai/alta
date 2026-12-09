@@ -90,3 +90,47 @@ test("flow start: the files to approve first; Cancel says so", async ({ page }) 
   await start.locator('[data-part="cancel"]').click();
   await expect(said(page)).toContainText("alta-flow-start-cancel");
 });
+
+test("run header: the flow crumb opens the flow, though the header was first drawn before the run was read", async ({ page }) => {
+  await open(page, "view=run&step=text-review&item=de&slow");
+  const header = page.locator("alta-run-header");
+  await expect(header).toHaveAttribute("data-state", "ready");
+  await header.locator('[data-part="crumb"]').nth(1).click();
+  await expect(said(page)).toContainText('alta-flow-open {"flow":"course-localization"}');
+});
+
+test("flow header: Start names the flow given after the header was connected", async ({ page }) => {
+  await open(page, "view=list");
+  await expect(page.locator("alta-flow-list")).toHaveAttribute("data-state", "ready");
+  const detail = await page.evaluate(() => new Promise<string>(ok => {
+    const src = (document.querySelector("alta-flow-list") as unknown as { source: unknown }).source;
+    const el = document.createElement("alta-flow-header") as HTMLElement & { source?: unknown };
+    document.body.append(el);
+    el.source = src;
+    el.addEventListener("alta-flow-start", e => ok(JSON.stringify((e as CustomEvent).detail)));
+    el.setAttribute("flow", "translate-review");
+    const click = () => { const b = el.querySelector<HTMLButtonElement>('[data-part="action"]'); if (el.getAttribute("data-state") === "ready" && b) b.click(); else setTimeout(click, 50); };
+    click();
+  }));
+  expect(JSON.parse(detail)).toEqual({ flow: "translate-review" });
+});
+
+test("flow step: a long line of code scrolls sideways inside the panel, never past its edge", async ({ page }) => {
+  await open(page, "view=graph&flow=course-localization&step=avatar");
+  const step = page.locator("alta-flow-step");
+  const pre = step.locator('[data-part="code-text-block"]');
+  await expect(pre).toBeVisible();
+  // In a page's grid whose column fits its content (`auto`): the longest line must not widen the column.
+  const m = await pre.evaluate(p => {
+    const el = p.closest("alta-flow-step")!;
+    const box = document.createElement("div");
+    box.style.cssText = "display: grid; grid-template-columns: auto; width: 380px";
+    el.replaceWith(box); box.append(el);
+    const panel = box.getBoundingClientRect();
+    p.scrollLeft = 120;
+    return { right: p.getBoundingClientRect().right, edge: panel.right, scroll: p.scrollWidth, client: p.clientWidth, left: p.scrollLeft };
+  });
+  expect(m.right).toBeLessThanOrEqual(m.edge);
+  expect(m.scroll).toBeGreaterThan(m.client);
+  expect(m.left).toBeGreaterThan(0);
+});

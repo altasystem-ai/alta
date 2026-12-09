@@ -42,6 +42,16 @@ beforeAll(async () => {
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("/api/flows: reading", () => {
+  it("lets a page frame the engines' own interfaces, as the server was configured, and nothing else", async () => {
+    // INNGEST_BASE_URL=http://127.0.0.1:9 for this server: its origin, beside the page's own.
+    const csp = (await fetch(srv.base + "/api/flows", { headers: T })).headers.get("content-security-policy") ?? "";
+    expect(csp).toMatch(/frame-src 'self' http:\/\/127\.0\.0\.1:9;/);
+    expect(csp).toContain("frame-ancestors 'none'");
+    const { cspOf, frameOrigins } = await import("../server/http.mjs");
+    expect(frameOrigins(["http://127.0.0.1:8288/", "https://inngest.example.com/x?y", "javascript:alert(1)", "not a url", "file:///etc"])).toEqual(["http://127.0.0.1:8288", "https://inngest.example.com"]);
+    expect(cspOf([])).toContain("frame-src 'self';");
+  });
+
   it("refuses a request without the token", async () => {
     expect((await fetch(srv.base + "/api/flows")).status).toBe(403);
   });
