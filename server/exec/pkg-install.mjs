@@ -31,8 +31,12 @@
 //                                                            `brew trust --formula openclaw/tap/wacli` first, and the
 //                                                            card shows it; people-digest finds it with WACLI_BIN or
 //                                                            ~/.local/bin)
-//   rmapi        no Homebrew package (the ddvk/rmapi client installs itself in ~/.local/bin): the card is blocked
-//                and says how, the run refuses.
+//   rmapi        release ddvk/rmapi v0.0.35 → rmapi (~/.local/bin): no Homebrew package. The maker's macOS zip of the
+//                GitHub release (arm64 or intel, by this Mac's processor) with its SHA-256 pinned here (read from the
+//                release's own digests, December 2026): /usr/bin/curl writes it to a private temporary folder (HTTPS
+//                only), Node checks the SHA-256, /usr/bin/ditto unpacks it there, and the one program it holds is
+//                copied to ~/.local/bin/rmapi (mode 755). A file that does not match is never unpacked. No Homebrew,
+//                no Mac password; curl sets no quarantine. The binary carries the Go linker's own ad hoc signature.
 // A cask exists on macOS only: on another system (a hosted world runs Linux) the plan answers 409 before the card.
 // Linux for the formulas is not tried yet (Homebrew on Linux).
 //
@@ -40,7 +44,8 @@
 // Nothing else of the output is kept. In the test sandbox `brew` is the fake of tests/fakes/bin.
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { accessSync, chmodSync, constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bin, childEnv } from "../lib/bins.mjs";
@@ -62,9 +67,10 @@ export const PACKAGES = {
   ffmpeg: { what: { en: "converts sound and video", fr: "convertit le son et la vidéo" }, label: "FFmpeg", kind: "formula", token: "ffmpeg", bin: "ffmpeg", os: MAC_LINUX },
   restic: { what: { en: "makes the backups", fr: "fait les sauvegardes" }, label: "restic (backups)", kind: "formula", token: "restic", bin: "restic", os: MAC_LINUX },
   wacli: { what: { en: "reads WhatsApp", fr: "lit WhatsApp" }, label: "wacli (WhatsApp command line)", kind: "formula", token: "openclaw/tap/wacli", trust: true, bin: "wacli", os: MAC },
-  rmapi: { what: { en: "reaches a reMarkable", fr: "accède à une reMarkable" }, label: "rmapi (reMarkable cloud)", kind: null, token: null, bin: "rmapi", os: MAC_LINUX,
-    how: { en: "rmapi has no Homebrew package: it installs from its own page (github.com/ddvk/rmapi).",
-      fr: "rmapi n'a pas de paquet Homebrew : il s'installe depuis sa propre page (github.com/ddvk/rmapi)." } },
+  rmapi: { what: { en: "reaches a reMarkable", fr: "accède à une reMarkable" }, label: "rmapi (reMarkable cloud)", kind: "release", bin: "rmapi", os: MAC,
+    release: { repo: "ddvk/rmapi", tag: "v0.0.35", dest: ".local/bin", assets: {
+      arm64: { name: "rmapi-macos-arm64.zip", sha256: "fb55b6c782b83dc0ccbb236359d738727c4c600378feae920fcab505862f624a" },
+      x64: { name: "rmapi-macos-intel.zip", sha256: "1afc2c4d73ddde60e22e0ff8d2bc737450dfcaeaa723eb6a3b863ac96cb2102c" } } } },
 };
 
 const kindFlag = p => (p.kind === "cask" ? ["--cask"] : ["--formula"]);
@@ -78,6 +84,9 @@ export const argv = {
   // A maker's installer: curl writes it to `file` (a private temporary path made by the server), bash runs that file.
   download: (p, file) => ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", file, p.script.url],
   script: (_p, file) => [file],
+  // A maker's release file: curl writes it to `file`; ditto unpacks the zip into `dir`.
+  fetch: (url, file) => ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", file, url],
+  unzip: (file, dir) => ["-x", "-k", file, dir],
 };
 const shown = a => ["brew", ...a].join(" ");
 /** What a person would type for the same install, as the maker's page says it. */
@@ -92,6 +101,20 @@ export function scriptPrograms() {
   assertSandbox({ home: HOME, programs: [curl, bash] });
   return { curl, bash };
 }
+/** curl and ditto for a release file: the system's own; the fakes in the test sandbox. */
+export function releasePrograms() {
+  if (!SANDBOX) return { curl: "/usr/bin/curl", ditto: "/usr/bin/ditto" };
+  const curl = bin("curl"), ditto = bin("ditto");
+  if (!curl.includes("/") || !ditto.includes("/")) throw new Error("the fake curl or ditto is missing");
+  assertSandbox({ home: HOME, programs: [curl, ditto] });
+  return { curl, ditto };
+}
+/** The release file for this machine's processor (process.arch), or null. */
+export const releaseAsset = (p, arch = process.arch) => {
+  const a = p.release.assets[arch];
+  return a ? { ...a, url: `https://github.com/${p.release.repo}/releases/download/${p.release.tag}/${a.name}` } : null;
+};
+export const releaseTarget = p => join(HOME, p.release.dest, p.bin);
 const executable = f => { try { accessSync(f, constants.X_OK); return statSync(f).isFile(); } catch { return false; } };
 /** Where the maker's installer puts the program (~/.local/bin/claude), looked at directly. */
 export const scriptTarget = p => join(HOME, p.script.dest, p.bin);
@@ -124,6 +147,30 @@ function planScript(p, probe) {
     ...(probe && !probe.tools ? {
       blocked: { en: "This machine has no curl or bash, which the installer needs.", fr: "Cette machine n'a pas curl ou bash, dont l'installeur a besoin." },
     } : {}),
+  };
+}
+
+/** The card of a maker's release file (rmapi): downloaded from GitHub, checked against its pinned SHA-256. */
+function planRelease(p, probe) {
+  const asset = releaseAsset(p), where = `~/${p.release.dest}/${p.bin}`;
+  const undo = `rm -f ${where}`;
+  const page = `github.com/${p.release.repo}`;
+  return {
+    summary: `Download ${p.label} ${p.release.tag} from ${page} into ${where}`,
+    title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+    body: {
+      en: `Downloads ${p.label} ${p.release.tag} from its maker's page (${page}), checks the file against the fingerprint Alta knows, and puts the program in the home folder (${where}). No Homebrew, no Mac password. It adds the ${p.bin} command.`,
+      fr: `Télécharge ${p.label} ${p.release.tag} depuis la page de son auteur (${page}), vérifie le fichier avec l'empreinte qu'Alta connaît et range le programme dans le dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac. Ça ajoute la commande ${p.bin}.`,
+    },
+    command: asset ? `curl -fsSLo ${asset.name} ${asset.url} && unzip ${asset.name} && mv ${p.bin} ${where}` : "",
+    writes: [`${where}, ${p.label} ${p.release.tag}`],
+    reversible: true,
+    undo: { how: "command", command: undo, text: { en: `To remove it later: ${undo}`, fr: `Pour l'enlever plus tard : ${undo}` } },
+    items: [{ name: `${p.label} ${p.release.tag}`, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
+    duration: { en: "under a minute", fr: "moins d'une minute" },
+    ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
+    ...(!asset ? { blocked: { en: `${p.label} has no file for this Mac's processor.`, fr: `${p.label} n'a pas de fichier pour le processeur de ce Mac.` } }
+      : probe && !probe.tools ? { blocked: { en: "This machine has no curl or ditto, which the download needs.", fr: "Cette machine n'a pas curl ou ditto, dont le téléchargement a besoin." } } : {}),
   };
 }
 
@@ -183,6 +230,48 @@ async function runScript(a, p, { signal, log, progress }) {
   return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
 }
 
+/** The maker's release file: download to a private folder, check its SHA-256, unpack, copy the program to ~/.local/bin. */
+async function runRelease(a, p, { signal, log, progress }) {
+  const asset = releaseAsset(p);
+  if (!asset) return { ok: false, error: `${p.label} has no file for this Mac's processor`, pkg: a.pkg };
+  let tools;
+  try { tools = releasePrograms(); } catch (e) { return { ok: false, error: e.message, pkg: a.pkg }; }
+  const dir = mkdtempSync(join(tmpdir(), "alta-install-"));
+  const file = join(dir, asset.name), out = join(dir, "x");
+  const env = childEnv({ HOME, NO_COLOR: "1" });
+  delete env.ELECTRON_RUN_AS_NODE;
+  try {
+    log(`downloading ${asset.url}`);
+    progress("download");
+    const got = await spawnLines(tools.curl, argv.fetch(asset.url, file), { env, cwd: dir, signal, timeoutMs: 6 * 60 * 1000, line: l => log(l) });
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    if (got !== 0) return { ok: false, error: `${p.label} could not be downloaded from github.com`, pkg: a.pkg };
+    let sum = "";
+    try { sum = createHash("sha256").update(readFileSync(file)).digest("hex"); } catch {}
+    if (sum !== asset.sha256) {
+      log(`the file's SHA-256 is ${sum || "unreadable"}, not ${asset.sha256}`);
+      return { ok: false, error: `the downloaded ${asset.name} is not the expected file: nothing was installed`, pkg: a.pkg };
+    }
+    log(`SHA-256 checked: ${sum}`);
+    progress("install");
+    mkdirSync(out);
+    const code = await spawnLines(tools.ditto, argv.unzip(file, out), { env, cwd: dir, signal, timeoutMs: 60_000, line: l => log(l) });
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    const got2 = join(out, p.bin);
+    let names = [];
+    try { names = readdirSync(out); } catch {}
+    if (code !== 0 || !names.includes(p.bin) || !statSync(got2).isFile()) return { ok: false, error: `${asset.name} could not be unpacked`, pkg: a.pkg };
+    mkdirSync(join(HOME, p.release.dest), { recursive: true });
+    copyFileSync(got2, releaseTarget(p));
+    chmodSync(releaseTarget(p), 0o755);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const found = executable(releaseTarget(p));
+  log(found ? `${p.bin} is installed in ~/${p.release.dest}` : `${p.bin} was not found after the install`);
+  return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
+}
+
 const err = (status, error, extra) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 
 export default {
@@ -204,6 +293,11 @@ export default {
       try { const t = scriptPrograms(); tools = executable(t.curl) && executable(t.bash); } catch {}
       return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(scriptTarget(p)), version: null };
     }
+    if (p.kind === "release") {
+      let tools = false;
+      try { const t = releasePrograms(); tools = executable(t.curl) && executable(t.ditto); } catch {}
+      return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(releaseTarget(p)), version: p.release.tag };
+    }
     const brew = programPath("brew");
     const installed = !!programPath(p.bin);
     let version = null;
@@ -218,6 +312,7 @@ export default {
   plan(a, probe) {
     const p = PACKAGES[a.pkg];
     if (p.kind === "script") return planScript(p, probe);
+    if (p.kind === "release") return planRelease(p, probe);
     if (!viaBrew(p)) {
       return { summary: `${p.label} cannot be installed by the game`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
         body: p.how, writes: [], reversible: false, blocked: p.how };
@@ -250,6 +345,7 @@ export default {
     const progress = typeof ctx.progress === "function" ? ctx.progress : () => {};
     const p = PACKAGES[a.pkg];
     if (p.kind === "script") return runScript(a, p, { signal, log, progress });
+    if (p.kind === "release") return runRelease(a, p, { signal, log, progress });
     if (!viaBrew(p)) return { ok: false, error: `${p.label} has no Homebrew package` };
     const brew = programPath("brew");
     if (!brew) return { ok: false, error: "Homebrew is not installed on this machine" };

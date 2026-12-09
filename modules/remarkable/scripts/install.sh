@@ -69,7 +69,8 @@ else
   # A fresh machine: the smallest config that works, so a paired tablet receives documents with no file to write.
   # The tablet's top folder always exists (rm-send.py never creates one); the owner adds folders later.
   data=${ALTA_DATA_COLLECTION:-$HOME/alta_system/data_collection}/remarkable
-  rm_bin=$(command -v rmapi 2>/dev/null || true); [[ -z $rm_bin && -x /opt/homebrew/bin/rmapi ]] && rm_bin=/opt/homebrew/bin/rmapi
+  rm_bin=$(command -v rmapi 2>/dev/null || true)
+  for c in $HOME/.local/bin/rmapi /opt/homebrew/bin/rmapi; do [[ -z $rm_bin && -x $c ]] && rm_bin=$c; done
   print "WRITE config $new (folder home = the tablet's top folder; data_dir $data)"
   if (( ! DRY )); then
     mkdir -p ${new:h}; chmod 700 ${new:h}
