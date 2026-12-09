@@ -2,7 +2,7 @@
 // Published anchors that must never disappear (DOCS-V2 §6.3), for each space of the documentation (sites.mjs). The
 // global space: the protocol's rules on its errors page (alta lint prints them), the executors, the check types, the
 // fields of the standards it holds, and the fields a page of it shows from a game format (<FieldTable>). The World
-// space: World's rules on its own errors page, and the fields of the game's formats (WORLD_SCHEMAS). A space that publishes none yet has an empty lock. Each space's
+// space: World's rules on its own errors page, the check types the game registers, and the fields of the game's formats (WORLD_SCHEMAS). A space that publishes none yet has an empty lock. Each space's
 // anchors.lock.json holds them; the test fails when one of them is gone.
 // `node docs-site/scripts/anchors.mjs` adds the new ones to every lock (it never removes one: removing an anchor is a
 // decision, made by editing a lock by hand).
@@ -26,6 +26,7 @@ export function currentAnchors(site = "docs") {
     "reference/standards/checks": ids("reference/standards/checks.md"),
   } : site === "world" ? {
     "reference/errors": ids("reference/errors.md", SITES.world).filter(a => !a.startsWith("standard-")),
+    "reference/standards/checks": ids("reference/standards/checks.md", SITES.world),
   } : {};
   // The objects of a game format that a page of the Alta OS docs shows.
   const shown = site === "docs"

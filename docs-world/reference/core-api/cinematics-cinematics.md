@@ -10,7 +10,7 @@ outline: [2,3]
 
 The cinematics standard (alta.cinematics/0.1, PLAN-V2 §2.3): trailers of a world, quest intros and outros, a scene by quest type, a scene by store item. One file per world (universes/&lt;id&gt;/cinematics.json) and a neutral fallback (content/cinematics.json). A scene plays, in this order: its video when it can be read, else its page (same origin, in a frame), else its shots (played by the game's engine), else its recap as a narrated card. "Skip" always shows the recap, then "Continue". A scene already seen (Save.seen) never plays again by itself; it stays in the menu.
 
-**Standards that cite this file**: [alta.cinematics/0.1: trailers and scenes](/world/reference/specs/alta-cinematics-0.1)
+**Standards that cite this file**: [alta.cinematics/0.1: trailers and scenes](/reference/specs/alta-cinematics-0.1)
 
 ## Exports
 

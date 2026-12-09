@@ -43,7 +43,7 @@ The server also serves Alta World's tools (`world_genres`, `world_scaffold`): th
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 317) | no |  |
+| `name` | string (one of 337) | no |  |
 
 ## `executors` {#executors}
 

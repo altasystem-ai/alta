@@ -41,9 +41,9 @@ Les [exécuteurs](/fr/reference/standards/executors) et les [types de vérificat
 | `boolean` | A box: true or false. |
 | `secret` | A password field: never prefilled, never kept, never shown again; it only feeds an argument the executor declares secret. |
 
-## Pourquoi une étape reste au joueur (`human`) {#human}
+## Pourquoi une étape reste au propriétaire (`human`) {#human}
 
-Obligatoire sur une étape `manual` depuis `alta.quests/0.3`.
+Obligatoire sur une étape `manual` depuis la version 0.3 du format des étapes.
 
 | Raison | Sens | Par exemple |
 |---|---|---|
@@ -53,10 +53,6 @@ Obligatoire sur une étape `manual` depuis `alta.quests/0.3`.
 | `external` | An action on a third-party site or app. | Create a bot with BotFather. |
 | `judge` | The owner's opinion, agreement or listening. | This voice suits me; I agree to voice cloning. |
 | `before` | It happens before the app exists. | Download and open Alta. |
-
-## Types de quête {#quest-types}
-
-`campaign` · `daily` · `repeatable` · `instant` · `repair` · `system` · `personal`
 
 ## Sortes d'entité {#entity-kinds}
 

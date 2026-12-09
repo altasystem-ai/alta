@@ -24,11 +24,20 @@ type Copy = Partial<Record<"en" | "fr", Record<string, string>>>;
 
 ### `CHECK_SENTENCES` <Badge type="info" text="const" />
 
-The sentences of each check type: "" is the plain sentence; a variant says what an optional field adds. Every check
-type of the standard is here (tests/system-titles.test.ts), and every variant has a sentence in each language.
+The sentences of each check type of the protocol: "" is the plain sentence; a variant says what an optional field
+adds. Every check type of the protocol is here (tests/system-titles.test.ts), and every variant has a sentence in each
+language. An app's check type brings its own variants when it is registered (AppCheckType.sentences).
 
 ```ts
 const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>>
+```
+
+### `sentencesOf` <Badge type="info" text="function" />
+
+The sentence variants of a check type: the protocol's, or those a registered app gave; undefined when unknown here.
+
+```ts
+function sentencesOf(type: string): readonly string[] | undefined
 ```
 
 ### `checkVariant` <Badge type="info" text="function" />

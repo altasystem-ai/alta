@@ -269,14 +269,9 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…).",
+     "description": "The check type, from the closed list (bin, permission, channel, signin…), or one an app adds to its own files.",
      "values": [
       "answer",
-      "entity",
-      "world",
-      "mission",
-      "seen",
-      "item",
       "host",
       "identity",
       "module",
@@ -304,7 +299,12 @@
       "transcription",
       "alert",
       "all",
-      "embeddings"
+      "embeddings",
+      "entity",
+      "world",
+      "mission",
+      "seen",
+      "item"
      ]
     },
     {
@@ -339,16 +339,6 @@
       "local"
      ],
      "when": "when `type` is `signin` or `model`"
-    },
-    {
-     "name": "check.key",
-     "anchor": "step-check-key",
-     "depth": 1,
-     "type": "string",
-     "required": true,
-     "description": "What was seen: a scene id, or `trailer` for the trailer of any world.",
-     "bounds": "matches `^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$`",
-     "when": "when `type` is `seen`"
     },
     {
      "name": "check.name",
@@ -547,6 +537,16 @@
      "description": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",
      "bounds": "1 to 16 items",
      "when": "when `type` is `all`"
+    },
+    {
+     "name": "check.key",
+     "anchor": "step-check-key",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "What was seen: a scene id, or `trailer` for the trailer of any world.",
+     "bounds": "matches `^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$`",
+     "when": "when `type` is `seen`"
     },
     {
      "name": "choices",
@@ -783,7 +783,6 @@
      "description": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
      "values": [
       "agent.message",
-      "item.data",
       "workflow.install",
       "automation.enable",
       "automation.disable",

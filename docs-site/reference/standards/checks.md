@@ -7,140 +7,65 @@ outline: [2,2]
 
 # Check types
 
-What a step can prove: `check.type` names one of these. A check only reads the machine, never returns a value it read, and completes the step when it passes.
+What a step can prove: `check.type` names one of these. A check only reads the machine, never returns a value it read, and completes the step when it passes. An app may add check types of its own to its own files; they are listed in its space.
 
 
 ## At a glance
 
 | Type | Passes when | Answered by | Since |
 |---|---|---|---|
-| [`answer`](#answer) | the owner has answered this question in the app. | the game, from what it holds | 0.1 |
-| [`entity`](#entity) | that entity of the map is in one of these states. | the game, from what it holds | 0.1 |
-| [`world`](#world) | the map has between `min` and `max` entities of that kind (in those states). | the game, from what it holds | 0.1 |
-| [`mission`](#mission) | the agent sent by this mission step came back with an answer. | the game, from what it holds | 0.2 |
-| [`seen`](#seen) | the owner watched or skipped that scene in the app. | the game, from what it holds | 0.2 |
-| [`item`](#item) | that store item is installed. | the game when it knows, else the server | 0.2 |
-| [`host`](#host) | the world runs in this mode (on the owner's Mac, or hosted). | the game when it knows, else the server | 0.3 |
-| [`identity`](#identity) | the main agent has a name. | the player's server, by reading the machine | 0.1 |
-| [`module`](#module) | that module runs. | the player's server, by reading the machine | 0.1 |
-| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | the player's server, by reading the machine | 0.1 |
-| [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | the player's server, by reading the machine | 0.1 |
-| [`file`](#file) | that file exists under the owner's home folder. | the player's server, by reading the machine | 0.1 |
-| [`skill`](#skill) | that skill is installed on the runtime. | the player's server, by reading the machine | 0.1 |
-| [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the player's server, by reading the machine | 0.1 |
-| [`agent`](#agent) | that agent is in the runtime's list of agents. | the player's server, by reading the machine | 0.3 |
-| [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the player's server, by reading the machine | 0.3 |
-| [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the player's server, by reading the machine | 0.3 |
-| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the player's server, by reading the machine | 0.3 |
-| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the player's server, by reading the machine | 0.2 |
-| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the player's server, by reading the machine | 0.3 |
-| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the player's server, by reading the machine | 0.3 |
-| [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the player's server, by reading the machine | 0.3 |
-| [`model`](#model) | the runtime's default model thinks with that mind. | the player's server, by reading the machine | 0.2 |
-| [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the player's server, by reading the machine | 0.3 |
-| [`permission`](#permission) | the runtime's app on this Mac has that permission. | the player's server, by reading the machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | the player's server, by reading the machine | 0.3 |
-| [`account`](#account) | the account is connected (with that scope). | the player's server, by reading the machine | 0.3 |
-| [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
-| [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the player's server, by reading the machine | 0.3 |
-| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the player's server, by reading the machine | 0.3 |
-| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | the player's server, by reading the machine | 0.3 |
-| [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
-| [`probe`](#probe) | that measure of the system is healthy. | the player's server, by reading the machine | 0.2 |
+| [`answer`](#answer) | the owner has answered this question (the renderer keeps the answer). | the renderer, from what it holds | 0.1 |
+| [`host`](#host) | the owner's server runs in this mode (on the owner's own machine, or hosted). | the renderer when it knows, else the server | 0.3 |
+| [`identity`](#identity) | the main agent has a name. | the owner's server, by reading the machine | 0.1 |
+| [`module`](#module) | that module runs. | the owner's server, by reading the machine | 0.1 |
+| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | the owner's server, by reading the machine | 0.1 |
+| [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | the owner's server, by reading the machine | 0.1 |
+| [`file`](#file) | that file exists under the owner's home folder. | the owner's server, by reading the machine | 0.1 |
+| [`skill`](#skill) | that skill is installed on the runtime. | the owner's server, by reading the machine | 0.1 |
+| [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents. | the owner's server, by reading the machine | 0.3 |
+| [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
+| [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
+| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the owner's server, by reading the machine | 0.3 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the owner's server, by reading the machine | 0.2 |
+| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the owner's server, by reading the machine | 0.3 |
+| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
+| [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the owner's server, by reading the machine | 0.3 |
+| [`model`](#model) | the runtime's default model thinks with that mind. | the owner's server, by reading the machine | 0.2 |
+| [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
+| [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | the owner's server, by reading the machine | 0.3 |
+| [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
+| [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
+| [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
+| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the owner's server, by reading the machine | 0.3 |
+| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | the owner's server, by reading the machine | 0.3 |
+| [`task`](#task) | that task is ticked in the owner's task file. | the owner's server, by reading the machine | 0.2 |
+| [`probe`](#probe) | that measure of the system is healthy. | the owner's server, by reading the machine | 0.2 |
 
 ## `answer` {#answer}
 
-Passes when: the owner has answered this question in the app.
+Passes when: the owner has answered this question (the renderer keeps the answer).
 
 | Field | What it is | Required |
 |---|---|---|
 | `key` | the answer's key, `answers.<key>` | yes |
 
-**Answered by** the game, from what it holds · **Since** alta.game/0.1
+**Answered by** the renderer, from what it holds · **Since** 0.1
 
 ```json
 "check": { "type": "answer", "key": "answers.brief.pick-the-time" }
 ```
 
-## `entity` {#entity}
-
-Passes when: that entity of the map is in one of these states.
-
-| Field | What it is | Required |
-|---|---|---|
-| `id` | an entity of the system map | yes |
-| `state` | the states that pass, e.g. `["running"]` | yes |
-
-**Answered by** the game, from what it holds · **Since** alta.game/0.1
-
-```json
-"check": { "type": "entity", "id": "agent:daemon", "state": ["running"] }
-```
-
-## `world` {#world}
-
-Passes when: the map has between `min` and `max` entities of that kind (in those states).
-
-| Field | What it is | Required |
-|---|---|---|
-| `kind` | a kind of entity | yes |
-| `state` | the states that count | no |
-| `min` | at least this many (default 1) | no |
-| `max` | at most this many | no |
-
-**Answered by** the game, from what it holds · **Since** alta.game/0.1
-
-```json
-"check": { "type": "world", "kind": "automation", "state": ["running"], "min": 1 }
-```
-
-## `mission` {#mission}
-
-Passes when: the agent sent by this mission step came back with an answer.
-
-**Answered by** the game, from what it holds · **Since** alta.game/0.2
-
-```json
-"check": { "type": "mission" }
-```
-
-## `seen` {#seen}
-
-Passes when: the owner watched or skipped that scene in the app.
-
-| Field | What it is | Required |
-|---|---|---|
-| `key` | `trailer`, or a scene key such as `intro:core.wake` | yes |
-
-**Answered by** the game, from what it holds · **Since** alta.game/0.2
-
-```json
-"check": { "type": "seen", "key": "trailer" }
-```
-
-## `item` {#item}
-
-Passes when: that store item is installed.
-
-| Field | What it is | Required |
-|---|---|---|
-| `id` | a store item id | yes |
-
-**Answered by** the game when it knows, else the server · **Since** alta.game/0.2
-
-```json
-"check": { "type": "item", "id": "evening-routine" }
-```
-
 ## `host` {#host}
 
-Passes when: the world runs in this mode (on the owner's Mac, or hosted).
+Passes when: the owner's server runs in this mode (on the owner's own machine, or hosted).
 
 | Field | What it is | Required |
 |---|---|---|
 | `mode` | `local` or `hosted` | yes |
 
-**Answered by** the game when it knows, else the server · **Since** alta.game/0.3
+**Answered by** the renderer when it knows, else the server · **Since** 0.3
 
 ```json
 "check": { "type": "host", "mode": "hosted" }
@@ -150,7 +75,7 @@ Passes when: the world runs in this mode (on the owner's Mac, or hosted).
 
 Passes when: the main agent has a name.
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "identity" }
@@ -164,7 +89,7 @@ Passes when: that module runs.
 |---|---|---|
 | `id` | a module of the system map | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "module", "id": "briefing" }
@@ -180,7 +105,7 @@ Passes when: an automation matching the key exists in the runtime (and is on or 
 | `enabled` | `true` or `false` | no |
 | `ranWithinHours` | it ran within this many hours | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "automation", "key": "morning-brief", "enabled": true }
@@ -195,7 +120,7 @@ Passes when: that setting of the runtime is set (to this value, when asked). The
 | `path` | a setting of the runtime, e.g. `talk.provider` | yes |
 | `equals` | the value it must have | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "config", "path": "talk.provider", "equals": "local" }
@@ -209,7 +134,7 @@ Passes when: that file exists under the owner's home folder.
 |---|---|---|
 | `path` | a path under `~/` | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "file", "path": "~/.local/share/alta/voice/voice.json" }
@@ -223,7 +148,7 @@ Passes when: that skill is installed on the runtime.
 |---|---|---|
 | `name` | a skill name | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "skill", "name": "weather" }
@@ -238,7 +163,7 @@ Passes when: a local service answers on that address (127.0.0.1 only), or the ch
 | `url` | an `http://127.0.0.1:<port>` address (or `id`) | no |
 | `id` | a service of an installed chart (or `url`) | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.1
+**Answered by** the owner's server, by reading the machine · **Since** 0.1
 
 ```json
 "check": { "type": "service", "url": "http://127.0.0.1:18789/" }
@@ -252,7 +177,7 @@ Passes when: that agent is in the runtime's list of agents.
 |---|---|---|
 | `id` | an agent id, e.g. `writer` | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "agent", "id": "writer" }
@@ -267,7 +192,7 @@ Passes when: that Agent Chart is installed on this machine (at a version in the 
 | `id` | a chart id | yes |
 | `version` | a version range, e.g. `^1.2.0` | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "chart", "id": "writing-desk" }
@@ -282,7 +207,7 @@ Passes when: the provider the need is bound to answers its own proof (signed in,
 | `id` | the id of a need of the chart (`mind`, `channel`) | yes |
 | `chart` | the chart that declares it, when the proof is not that chart's own | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "need", "id": "mind" }
@@ -297,7 +222,7 @@ Passes when: that runtime is installed in a version its adapter speaks to (`inst
 | `id` | a runtime of the registry, e.g. the id its chart names | yes |
 | `state` | `installed` (default) or `alive` | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "runtime", "id": "example", "state": "alive" }
@@ -311,7 +236,7 @@ Passes when: the owner is signed in to that tool on this machine (its own status
 |---|---|---|
 | `tool` | a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`) | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.2
+**Answered by** the owner's server, by reading the machine · **Since** 0.2
 
 ```json
 "check": { "type": "signin", "tool": "gh" }
@@ -325,7 +250,7 @@ Passes when: voice notes are transcribed on this machine by the runtime, and no 
 |---|---|---|
 | `local` | `true`: the only form today | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "transcription", "local": true }
@@ -339,7 +264,7 @@ Passes when: the embeddings model the memory indexes with, through that provider
 |---|---|---|
 | `provider` | `ollama`: the only provider today | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "embeddings", "provider": "ollama" }
@@ -353,7 +278,7 @@ Passes when: the owner's alert channel (`~/.config/alta/alert.json`, mode 600) i
 |---|---|---|
 | `provider` | the provider the alert channel goes with: `telegram`; absent: any | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "alert", "provider": "telegram" }
@@ -367,7 +292,7 @@ Passes when: the runtime's default model thinks with that mind.
 |---|---|---|
 | `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.2
+**Answered by** the owner's server, by reading the machine · **Since** 0.2
 
 ```json
 "check": { "type": "model", "mind": "claude" }
@@ -381,7 +306,7 @@ Passes when: the program is installed (and, for a known one, its version command
 |---|---|---|
 | `name` | a program name, e.g. `codex` | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "bin", "name": "codex" }
@@ -395,7 +320,7 @@ Passes when: the runtime's app on this Mac has that permission.
 |---|---|---|
 | `name` | microphone, speech, accessibility, screen, notifications, camera or location | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "permission", "name": "microphone" }
@@ -410,7 +335,7 @@ Passes when: the channel has an account (`configured`), and no pairing request w
 | `id` | a chat channel, e.g. `telegram` | yes |
 | `state` | `configured` (default) or `paired` | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "channel", "id": "telegram" }
@@ -425,7 +350,7 @@ Passes when: the account is connected (with that scope).
 | `service` | `google` | yes |
 | `scope` | `gmail` or `calendar` | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "account", "service": "google", "scope": "gmail" }
@@ -440,7 +365,7 @@ Passes when: a backup younger than `maxAgeHours` exists (and its restore test pa
 | `maxAgeHours` | the newest backup is younger than this | no |
 | `restoreTested` | `true`: its restore test passed | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "backup", "maxAgeHours": 26 }
@@ -455,7 +380,7 @@ Passes when: the install engine says that part is done (its marker), applied wit
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | yes |
 | `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel` or `embeddings` | no |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "part", "id": "memory" }
@@ -465,7 +390,7 @@ Passes when: the install engine says that part is done (its marker), applied wit
 
 Passes when: this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run.
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "fresh" }
@@ -479,7 +404,7 @@ Passes when: every check of the list passes; it fails with the first that fails 
 |---|---|---|
 | `of` | 1 to 16 checks the server reads, none of them `all` | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.3
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "all", "of": [{"type": "bin", "name": "ollama"},{"type": "model", "mind": "local"}] }
@@ -489,13 +414,13 @@ Passes when: every check of the list passes; it fails with the first that fails 
 
 Passes when: that task is ticked in the owner's task file.
 
-Generated by the game, not written in a pack.
+Generated by the engine, not written by an author.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a task of the owner's task file | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.2
+**Answered by** the owner's server, by reading the machine · **Since** 0.2
 
 ```json
 "check": { "type": "task", "id": "f-0123456789" }
@@ -505,13 +430,13 @@ Generated by the game, not written in a pack.
 
 Passes when: that measure of the system is healthy.
 
-Generated by the game, not written in a pack.
+Generated by the engine, not written by an author.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a probe of the system | yes |
 
-**Answered by** the player's server, by reading the machine · **Since** alta.game/0.2
+**Answered by** the owner's server, by reading the machine · **Since** 0.2
 
 ```json
 "check": { "type": "probe", "id": "disk-space" }

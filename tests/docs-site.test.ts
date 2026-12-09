@@ -9,7 +9,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-ignore: plain ESM scripts of the site
-import { generate } from "../docs-site/scripts/gen-reference.mjs";
+import { generate, generateWorld } from "../docs-site/scripts/gen-reference.mjs";
+// @ts-ignore
+import { layerOf } from "../scripts/layers.mjs";
 // @ts-ignore
 import { generate as generateErrors } from "../docs-site/scripts/gen-errors.mjs";
 // @ts-ignore
@@ -42,10 +44,15 @@ describe("generated pages", () => {
     for (const k of Object.keys(want)) expect(have[k], k).toBe(want[k]);
   });
 
-  it("every export of core/ has its heading in the core API", () => {
+  it("every export of core/ has its heading in the core API, in the space of its file's layer", () => {
     const want: Record<string, string> = generate();
+    const world: Record<string, string> = generateWorld();
     for (const f of walk(join(ROOT, "core"), (n: string) => n.endsWith(".ts"))) {
-      const page = want[`reference/advanced/core-api/${f.replace(/\.ts$/, "").replace(/\//g, "-")}.md`];
+      const slug = f.replace(/\.ts$/, "").replace(/\//g, "-");
+      // The apps layer's files (scripts/layers.mjs) are documented in the World space, the others in the global space.
+      const apps = layerOf(`core/${f}`) === "apps";
+      expect(want[`reference/advanced/core-api/${slug}.md`] !== undefined, `${f} in the global space`).toBe(!apps);
+      const page = apps ? world[`reference/core-api/${slug}.md`] : want[`reference/advanced/core-api/${slug}.md`];
       expect(page, f).toBeDefined();
       for (const [, name] of read(`core/${f}`).matchAll(/^export (?:async )?(?:function|const|let|interface|type|class|enum) (\w+)/gm))
         expect(page, `${f}: ${name}`).toContain(`### \`${name}\``);
@@ -188,7 +195,7 @@ describe("the built site", () => {
     .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `/${file}` : path.startsWith("/") ? path : `/${join(dirname(file), path)}` }; });
 
   it("has the homes, the quickstart and the reference in both languages", () => {
-    for (const p of ["index.html", "fr/index.html", "charts/quickstart.html", "fr/charts/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/quests-standard.html", "404.html"])
+    for (const p of ["index.html", "fr/index.html", "charts/quickstart.html", "fr/charts/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/steps-checks.html", "404.html"])
       expect(html[p], p).toBeDefined();
     expect(html["index.html"]).toMatch(/<html lang="en"/);
     expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);

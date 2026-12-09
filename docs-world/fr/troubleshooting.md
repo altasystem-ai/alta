@@ -619,11 +619,11 @@ Règle <ErrorRef id="check.type" />. Sans un type connu, l'étape ne pourrait ja
 
 ```text [Sortie]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].check.type: The check names a type the engine does not know, so the step could never be proven. [check.type]
+     error: quests[0].steps[2].check.type: The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it. [check.type]
        in: step name of core.my-pack.welcome
        detail: unknown check type process
        hint: the check types: https://docs.altasystem.ai/reference/standards/checks
-       fix: Use a check type of the closed list, e.g. "check": { "type": "bin", "name": "codex" }.
+       fix: Use a check type of the closed list, e.g. "check": { "type": "bin", "name": "codex" }; for an app's check type, import the entry the message names before checking (or check the file with that app's own command).
        docs: https://docs.altasystem.ai/reference/errors#check-type
 1 checked, 1 error, 0 warnings
 ```

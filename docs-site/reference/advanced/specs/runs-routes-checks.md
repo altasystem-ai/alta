@@ -68,7 +68,6 @@ Declared, file to come (an absent file is "not in this version"):
 
 | Executor | Cap | OS | Hosted | Writes | Card | Undo | Arguments |
 |---|---|---|---|---|---|---|---|
-| `item.data` | – | all | yes | no | plan | – | – |
 | `workflow.install` | install | macOS, Linux | yes | yes | plan | command | `id`: a module chart of `modules/` |
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text). `automation.enable` is a repair (`repair: "auto"`): the guard's sync repair of a missing automation that spends nothing (alta-chart §13) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |

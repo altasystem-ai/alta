@@ -115,8 +115,12 @@ const UI: Item[] = [
 const SPEC_NAMES: Record<string, string> = { missions: "missions", "client-extension-points": "client extension points", "alta-world-extension-0.1": "alta.world extension 0.1" };
 const specName = (s: string) => SPEC_NAMES[s] ?? s.replace(/^alta-([a-z]+)-(\d+)\.(\d+)$/, "alta.$1/$2.$3");
 /** Every specification page generated into this site, read from its folder so a new one is never an orphan. */
-const SPECS = readdirSync(fileURLToPath(new URL("../reference/specs/", import.meta.url))).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
+const SPECS = readdirSync(fileURLToPath(new URL("../reference/specs/", import.meta.url))).filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3));
 const ORDERED = [...WORLD_SPECS.filter((s: string) => SPECS.includes(s)), ...SPECS.filter(s => !WORLD_SPECS.includes(s))];
+
+/** The generated pages of the core API of the apps layer's files (one per file), read from their folder. */
+const CORE_API = readdirSync(fileURLToPath(new URL("../reference/core-api/", import.meta.url)))
+  .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
 
 const REFERENCE: Item[] = [
   { text: t("Reference", "Référence"), items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/" }, { text: t("Errors", "Erreurs"), link: "/reference/errors" }] },
@@ -137,6 +141,7 @@ const REFERENCE: Item[] = [
   {
     text: t("Formats", "Formats"), items: [
       { text: t("Quests", "Quêtes"), link: "/reference/standards/quests" },
+      { text: t("Check types", "Types de vérification"), link: "/reference/standards/checks" },
       { text: t("Onboarding", "Onboarding"), link: "/reference/standards/onboarding" },
       { text: t("Cinematics", "Cinématiques"), link: "/reference/standards/cinematics" },
       { text: t("Universe", "Univers"), link: "/reference/standards/universe" },
@@ -144,13 +149,19 @@ const REFERENCE: Item[] = [
       { text: t("Chart extension", "Extension d'un chart"), link: "/reference/standards/chart-extension" },
     ],
   },
-  { text: t("Specifications", "Spécifications"), collapsed: true, items: ORDERED.map(s => ({ text: t(specName(s), specName(s)), link: `/reference/specs/${s}` })) },
+  { text: t("Specifications", "Spécifications"), collapsed: true, items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/specs/" }, ...ORDERED.map(s => ({ text: t(specName(s), specName(s)), link: `/reference/specs/${s}` }))] },
+  {
+    text: t("Core API", "API du cœur"), collapsed: true, items: [
+      { text: t("Overview", "Vue d'ensemble"), link: "/reference/core-api/" },
+      ...CORE_API.map(f => ({ text: t(f.replace("-", "/"), f.replace("-", "/")), link: `/reference/core-api/${f}` })),
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------- rendering
 
 /** Generated in English only: the French site links to them as they are. */
-export const EN_ONLY = /^\/reference\/specs\//;
+export const EN_ONLY = /^\/reference\/(specs|core-api)\//;
 
 export const SECTIONS: Section[] = [
   { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|troubleshooting|guides/$|guides/index)", prefixes: ["/quickstart", "/troubleshooting", "/guides/index"], groups: START },

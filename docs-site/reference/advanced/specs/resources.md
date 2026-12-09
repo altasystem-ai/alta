@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/resources.md"><code>docs/standards/resources.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/platform/resources.ts`](/reference/advanced/core-api/platform-resources) (types, parsing, `missing`, `shortText`), [`core/steps/step.ts`](/reference/advanced/core-api/steps-step) (`Step.resources`,
-`Choice.resources`, `stepResources`, validation), [`core/quests/standard.ts`](/reference/advanced/core-api/quests-standard) (`StepView.short`),
+`Choice.resources`, `stepResources`, validation), [`core/quests/standard.ts`](/world/reference/core-api/quests-standard) (`StepView.short`),
 [`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors) (`ExecutorInfo.resources`), [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs) (`machineOf`, the probe). Tests: [`tests/resources.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/resources.test.ts), [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts), e2e
 [`tests/e2e/guide-wake.write.spec.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/e2e/guide-wake.write.spec.ts). Author guide: `docs-world/guides/quests/resources.md`.
 

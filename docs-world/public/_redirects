@@ -3,3 +3,4 @@
 # to the assembled site's _redirects (docs-site/scripts/build.mjs).
 # The specifications are in English only: the language menu's French address leads there.
 /world/fr/reference/specs/*  /world/reference/specs/:splat  302
+/world/fr/reference/core-api/*  /world/reference/core-api/:splat  302

@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-game-0.3.md"><code>docs/standards/alta-game-0.3.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/steps/step.ts`](https://docs.altasystem.ai/reference/advanced/core-api/steps-step) and [`core/steps/checks.ts`](https://docs.altasystem.ai/reference/advanced/core-api/steps-checks) (fields), [`core/quests/standard.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-standard) (`checkGame`, `evaluate`),
+Code: [`core/steps/step.ts`](https://docs.altasystem.ai/reference/advanced/core-api/steps-step) and [`core/steps/checks.ts`](https://docs.altasystem.ai/reference/advanced/core-api/steps-checks) (fields), [`core/quests/standard.ts`](/reference/core-api/quests-standard) (`checkGame`, `evaluate`),
 [`core/runs/inputs.ts`](https://docs.altasystem.ai/reference/advanced/core-api/runs-inputs) (inputs and arguments), [`core/runs/executors.ts`](https://docs.altasystem.ai/reference/advanced/core-api/runs-executors) (what each executor takes). Tests:
 [`tests/inputs.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/inputs.test.ts), [`tests/standard.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/standard.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts). Everything of [alta.game/0.2](alta-game-0.2) still holds; this page says what 0.3 adds.
 
@@ -106,7 +106,7 @@ own server, and in a hosted world HTTPS ends on the player's own machine, so no 
 ### A step proven by its own action
 
 A `seen { key }` check whose key is not a scene (a scene is `trailer`, `trailer:<world>`, `intro:<uid>`,
-`outro:<uid>`, `scene:<id>`; `isSceneKey` in [`core/quests/standard.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-standard)) is marked by the game itself, never by a
+`outro:<uid>`, `scene:<id>`; `isSceneKey` in [`core/quests/standard.ts`](/reference/core-api/quests-standard)) is marked by the game itself, never by a
 "Watch" or "I did it" button:
 
 - on a step with `run`: once the run succeeded, unless its result says `pass: false` (`voice.hear` heard nothing);
@@ -145,8 +145,8 @@ from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], 
 
 The quest keeps its own `uid`, `id`, `act`, `giver`, `main`, `title`, `summary`, `quote`, `why`, `ask`, `requires`,
 `reward`, `support` and `type` (a quest of any type may have `from`), and a `steps` list, which may be empty. The
-generated-id prefixes are reserved in a `from` quest: an own step cannot use them. Its steps, in this order (`renderFrom`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart), from the chart's install plan; the game: `expandFrom`,
-[`core/quests/from.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from)):
+generated-id prefixes are reserved in a `from` quest: an own step cannot use them. Its steps, in this order (`renderFrom`, [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart), from the chart's install plan; the game: `expandFrom`,
+[`core/quests/from.ts`](/reference/core-api/quests-from)):
 
 1. its **own steps**: the entries of `steps` whose id is not a generated id (`isGeneratedStepId`: `consent`,
    `ready-<n>`, and `requires-`, `need-`, `value-`, `signin-`, `part-` followed by an id). They act on nothing: no

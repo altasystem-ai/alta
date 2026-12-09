@@ -127,21 +127,9 @@ A mission step needs written instructions.
 
 ### `check.type` {#check-type}
 
-The check names a type the engine does not know, so the step could never be proven.
+The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it.
 
-**Réparer :** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`.
-
-### `check.entity` {#check-entity}
-
-An entity check is malformed.
-
-**Réparer :** Give the entity id in `check.id` and the states it accepts.
-
-### `check.world` {#check-world}
-
-A world check names an unknown kind of entity.
-
-**Réparer :** Use an entity kind of the world model in `check.kind`.
+**Réparer :** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`; for an app's check type, import the entry the message names before checking (or check the file with that app's own command).
 
 ### `check.signin` {#check-signin}
 
@@ -184,12 +172,6 @@ A sign-in step is proven by a `signin` check of the same tool, never by the run 
 A `model` check must name the mind the runtime should think with.
 
 **Réparer :** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
-
-### `check.seen` {#check-seen}
-
-A `seen` check must name a scene key.
-
-**Réparer :** Write `"key": "trailer"`, or a key such as `"intro:core.wake"`.
 
 ### `step.manual-reason` {#step-manual-reason}
 

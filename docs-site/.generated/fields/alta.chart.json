@@ -1276,7 +1276,6 @@
      "description": "The executor, from the closed list.",
      "values": [
       "agent.message",
-      "item.data",
       "workflow.install",
       "automation.enable",
       "automation.disable",

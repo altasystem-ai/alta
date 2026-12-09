@@ -84,13 +84,14 @@ const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "ho
 const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const
 ```
 
-### `GAME_ONLY_CHECKS` <Badge type="info" text="const" />
+### `NOT_A_PROOF` <Badge type="info" text="const" />
 
-Check types a chart's proof may name: the server's read-only checks. The core's own (answer, entity, world,
-mission, seen) describe the game, not the machine, and are refused in a proof.
+Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
+a state of the machine. A check type an app registered (core/steps/checks.ts) is refused in a proof too: it reads what
+the app holds. A proof names the server's read-only checks (and `host`).
 
 ```ts
-const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen", "item"]
+const NOT_A_PROOF = ["answer"]
 ```
 
 ### `CHEAP_CHECKS` <Badge type="info" text="const" />

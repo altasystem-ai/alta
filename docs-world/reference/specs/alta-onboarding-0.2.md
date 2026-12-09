@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-onboarding-0.2.md"><code>docs/standards/alta-onboarding-0.2.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/onboarding/onboarding.ts`](https://docs.altasystem.ai/reference/advanced/core-api/onboarding-onboarding). Tests: [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts), [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts).
+Code: [`core/onboarding/onboarding.ts`](/reference/core-api/onboarding-onboarding). Tests: [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts), [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

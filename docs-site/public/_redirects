@@ -161,6 +161,25 @@
 /fr/reference/advanced/specs/missions          /world/reference/specs/missions 301
 /fr/reference/advanced/specs/client-extension-points /world/reference/specs/client-extension-points 301
 # The specifications and the core API are in English only: the language menu's French address leads there.
+# The core API of the apps layer (scripts/layers.mjs): in the World space.
+/reference/advanced/core-api/cinematics-cinematics      /world/reference/core-api/cinematics-cinematics 301
+/reference/advanced/core-api/layout-layout              /world/reference/core-api/layout-layout 301
+/reference/advanced/core-api/missions-missions          /world/reference/core-api/missions-missions 301
+/reference/advanced/core-api/onboarding-onboarding      /world/reference/core-api/onboarding-onboarding 301
+/reference/advanced/core-api/quests-from-chart          /world/reference/core-api/quests-from-chart 301
+/reference/advanced/core-api/quests-from                /world/reference/core-api/quests-from 301
+/reference/advanced/core-api/quests-renderable          /world/reference/core-api/quests-renderable 301
+/reference/advanced/core-api/quests-sources-common      /world/reference/core-api/quests-sources-common 301
+/reference/advanced/core-api/quests-sources-index       /world/reference/core-api/quests-sources-index 301
+/reference/advanced/core-api/quests-sources-personal    /world/reference/core-api/quests-sources-personal 301
+/reference/advanced/core-api/quests-sources-repair      /world/reference/core-api/quests-sources-repair 301
+/reference/advanced/core-api/quests-sources-system      /world/reference/core-api/quests-sources-system 301
+/reference/advanced/core-api/quests-standard            /world/reference/core-api/quests-standard 301
+/reference/advanced/core-api/universe-contract          /world/reference/core-api/universe-contract 301
+/reference/advanced/core-api/universe-pack              /world/reference/core-api/universe-pack 301
+/reference/advanced/core-api/world-extension            /world/reference/core-api/world-extension 301
+/reference/advanced/core-api/worldmodel-normalize       /world/reference/core-api/worldmodel-normalize 301
+/reference/advanced/core-api/worldmodel-types           /world/reference/core-api/worldmodel-types 301
 /fr/reference/advanced/core-api/*  /reference/advanced/core-api/:splat  302
 /fr/reference/advanced/specs/*     /reference/advanced/specs/:splat     302
 # The store guides joined Agent Charts and the marketplace; the two publishing guides became one.

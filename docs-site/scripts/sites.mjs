@@ -86,6 +86,12 @@ export const WORLD_COMPONENTS = ["narrator-line", "unlock-tags", "achievement-to
 /** The JSON Schemas of the game's formats: their field anchors are published by the World space. */
 export const WORLD_SCHEMAS = ["alta.game", "alta.quests", "alta.onboarding", "alta.cinematics", "alta.universe", "alta.world-extension"];
 
+/** The pages of the core API that left the global space for the World space: the files of the apps layer
+ *  (scripts/layers.mjs) that had a page there. A file of that layer added since is born in the World space. */
+export const MOVED_CORE_API = ["cinematics-cinematics", "layout-layout", "missions-missions", "onboarding-onboarding", "quests-from-chart", "quests-from",
+  "quests-renderable", "quests-sources-common", "quests-sources-index", "quests-sources-personal", "quests-sources-repair", "quests-sources-system",
+  "quests-standard", "universe-contract", "universe-pack", "world-extension", "worldmodel-normalize", "worldmodel-types"];
+
 /** Where a spec page is, from the space that links to it. `site` is "docs" or "world". */
 export function specHref(slug, site, hash = "") {
   const world = WORLD_SPECS.includes(slug);
@@ -114,12 +120,14 @@ export const MOVED = [
   ["/ui/rail", "/ui/rail"],
   ...WORLD_COMPONENTS.map(c => [`/ui/components/${c}`, `/ui/components/${c}`]),
   ...MOVED_SPECS.map(s => [`/reference/advanced/specs/${s}`, `/reference/specs/${s}`]),
+  // The core API of the apps layer's files (scripts/layers.mjs).
+  ...MOVED_CORE_API.map(s => [`/reference/advanced/core-api/${s}`, `/reference/core-api/${s}`]),
   // The commands that author and preview the game's content became the `alta world` group.
   ["/reference/cli/new", "/reference/cli/world-new"],
   ["/reference/cli/dev", "/reference/cli/world-dev"],
 ];
 /** Pages that exist in English only (no French twin moved). */
-export const EN_ONLY_MOVED = /^\/reference\/advanced\/specs\//;
+export const EN_ONLY_MOVED = /^\/reference\/advanced\/(specs|core-api)\//;
 
 /** The path of a moved page in the World space (without /world), or undefined. `path` may carry /fr and a #hash. */
 export function movedTo(path) {

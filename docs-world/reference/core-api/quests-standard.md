@@ -10,7 +10,7 @@ outline: [2,3]
 
 Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): branches &gt; acts &gt; quests &gt; steps, skills, read-only checks, quest types with their life cycles (campaign, instant, daily, repeatable, repair, system, personal). 0.3 adds what a step asks before it acts (`inputs`, core/runs/inputs.ts), references in `run.args`, why a step stays with the player (`human`) and a step proven by a later one (`provenBy`). Every 0.3 field is optional, so a 0.2 file evaluates the same; `checkGame` refuses the 0.3 fields in a file that declares 0.1 or 0.2. This module computes, from the check results, the world, the clock and the game's save, what is done, what is next and how much xp and which skills the owner has. It never runs anything: checks are run by the server, read-only; `entity`, `world`, `mission` and `item` checks are resolved here from what the client already holds. The clock is injected (Context.now, Context.tzOffsetMin): every test can play days and weeks in a few lines. The xp of non-campaign quests lives only in Save.log, written by record() and turnIn() (pure functions that return a new save): evaluate() stays a pure reading of the state. The steps and checks a quest is made of (Step, Choice, Check, checkProblems, ...) are the protocol's: they live in core/steps/ and are re-exported here for the game's code.
 
-**Standards that cite this file**: [alta.game/0.2: quests, types and cycles](/world/reference/specs/alta-game-0.2) · [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources)
+**Standards that cite this file**: [alta.game/0.2: quests, types and cycles](/reference/specs/alta-game-0.2) · [alta.game/0.3: steps that act, ask and say why](/reference/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](https://docs.altasystem.ai/reference/advanced/specs/resources)
 
 ## Exports
 
@@ -36,9 +36,15 @@ export { t, type Lang, type Text } from "../steps/text";
 
 ```ts
 export {
-  CHECK_TYPE_IDS, CORE_CHECKS, SEEN_KEY, PERMISSIONS, ACCOUNT_SCOPES, CHANNEL_STATES, BIN_NAME, INSTALL_PARTS, PART_INPUTS,
+  CHECK_TYPE_IDS, RENDERER_CHECKS, checkTypeIds, isCheckType, PERMISSIONS, ACCOUNT_SCOPES, CHANNEL_STATES, BIN_NAME, INSTALL_PARTS, PART_INPUTS,
   MINDS, SIGNIN_MINDS, EMBEDDINGS_PROVIDERS, EMBEDDINGS_MODELS, checkKey, checkProblems, type Check, type CheckResult, type Mind,
 } from "../steps/checks";
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export { SEEN_KEY, WORLD_CHECK_TYPES, WORLD_CHECK_TYPE_IDS, registerWorldChecks } from "../world/checks";
 ```
 
 ### export … <Badge type="info" text="re-export" />
