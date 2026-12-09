@@ -1,8 +1,8 @@
 // The developer docs (docs-site/, plan docs/DOCS-V2.md): generated pages are fresh, every code block is drawn from a
 // file, the site builds with no dead link and no orphan page, published pages speak to authors (no internal jargon),
 // every page declares its type, and the theme reads well in both modes. No network.
-// The Alta World docs (docs-world/) have the same guarantees in tests/docs-world.test.ts; a link from this site to that
-// one is checked here against its pages.
+// This is the global space of the documentation; the product spaces (docs-world/, docs-company/) have the same
+// guarantees in tests/docs-spaces.test.ts. A link from this space to another is checked here against its pages.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,9 +17,9 @@ import { generate as generateQuickstart } from "../docs-site/scripts/gen-quickst
 import { RULES, ruleUrl } from "../packages/sdk/src/rules";
 import { pack } from "../packages/sdk/src/pack";
 // @ts-ignore
-import { drawExamples, formatJson, pointer, segments, walk } from "../docs-site/scripts/lib.mjs";
+import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
 // @ts-ignore
-import { DOCS_URL, MOVED, EN_ONLY_MOVED, WORLD_URL, repointMoved } from "../docs-site/scripts/sites.mjs";
+import { DOCS_URL, MOVED, EN_ONLY_MOVED, SPACES, WORLD_PATH, repointMoved, spaceOfPath } from "../docs-site/scripts/sites.mjs";
 
 const ROOT = join(__dirname, "..");
 const SITE = join(ROOT, "docs-site");
@@ -190,10 +190,13 @@ describe("the built site", () => {
     expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
   });
 
+  /** A path of another space (/world/..., /company/...): those are checked against that space's pages below. */
+  const other = (abs: string) => spaceOfPath(abs).id !== "docs";
+
   it("every internal link and anchor resolves to a built page", () => {
     const dead: string[] = [];
     let checked = 0;
-    for (const file of Object.keys(html)) for (const l of links(file)) {
+    for (const file of Object.keys(html)) for (const l of links(file).filter(l => !other(l.abs))) {
       const t = target(redirected(l.abs.replace(/\.html$/, "")));
       checked++;
       if (!t) { dead.push(`${file} -> ${l.href}`); continue; }
@@ -215,25 +218,26 @@ describe("the built site", () => {
     expect(Object.keys(html).filter(f => !seen.has(f) && f !== "404.html" && !f.startsWith("_"))).toEqual([]);
   });
 
-  it("a link to the World docs points at one of its pages; no link to that host leaves the World docs' address", () => {
-    const world = join(ROOT, "docs-world");
-    const exists = (path: string) => { const p = path.replace(/^\//, ""); return existsSync(join(world, p === "" || p.endsWith("/") ? `${p}index.md` : `${p}.md`)); };
+  it("a link to another space is a path of the site that leads to one of its pages; none is a full address of the site", () => {
     const bad: string[] = [];
     let n = 0;
-    for (const [file, page] of Object.entries(html)) for (const [, href] of page.matchAll(/href="(https:\/\/world\.altasystem\.ai[^"]*)"/g)) {
-      n++;
-      if (!href.startsWith(`${WORLD_URL}/`)) { bad.push(`${file} -> ${href} (not under ${WORLD_URL})`); continue; }
-      if (!exists(href.slice(WORLD_URL.length).split("#")[0])) bad.push(`${file} -> ${href}`);
+    for (const [file, page] of Object.entries(html)) {
+      for (const l of links(file).filter(l => other(l.abs))) { n++; if (!sourceOf(redirected(l.abs))) bad.push(`${file} -> ${l.href}`); }
+      for (const [, href] of page.matchAll(/<a\b[^>]*\shref="(https:\/\/(?:docs|world)\.altasystem\.ai[^"]*)"/g)) bad.push(`${file} -> ${href} (a path, not an address)`);
     }
     expect(bad).toEqual([]);
-    expect(n).toBeGreaterThan(0);
+    expect(n).toBeGreaterThan(Object.keys(html).length * (SPACES.length - 1));
   });
 
-  it("the home page has the one line to the World docs, in each language", () => {
-    expect(html["index.html"].match(/Building for Alta World\?/g)?.length).toBe(1);
-    expect(html["index.html"]).toContain(`href="${WORLD_URL}/"`);
-    expect(html["fr/index.html"].match(/Tu crées pour Alta World/g)?.length).toBe(1);
-    expect(html["fr/index.html"]).toContain(`href="${WORLD_URL}/fr/"`);
+  it("the top bar has the product switcher, with every space and this one marked, in each language; no other line of the home leads to a product", () => {
+    for (const [file, lang] of [["index.html", "en"], ["fr/index.html", "fr"]] as const) {
+      const nav = html[file].slice(html[file].indexOf('class="alta-spaces"'));
+      for (const s of SPACES as { base: string; name: Record<string, string> }[]) expect(nav, file).toMatch(new RegExp(`href="${s.base}${lang === "fr" ? "fr/" : ""}"[^>]*>[\\s\\S]*?${s.name[lang]}`));
+      expect(nav).toMatch(new RegExp(`class="alta-spaces-link is-current" href="/${lang === "fr" ? "fr/" : ""}" aria-current="true"`));
+    }
+    expect(html["index.html"]).not.toMatch(/Building for Alta World/);
+    expect(html["fr/index.html"]).not.toMatch(/Tu crées pour Alta World/);
+    expect(html["index.html"]).not.toContain("alta-space-accent");
   });
 
   it("the landing's terminal is on the home pages only, never behind the docs' text", () => {
@@ -276,6 +280,15 @@ describe("the theme", () => {
   };
   const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
+  it("each product space's accent reads at WCAG AA (4.5:1) on every surface of its mode, and so does its hover colour", () => {
+    for (const s of SPACES as { id: string; accent: Record<string, string> | null }[]) {
+      if (!s.accent) continue;
+      for (const [scope, keys] of [[":root", ["light", "lightHover"]], [".dark", ["dark", "darkHover"]]] as const)
+        for (const k of keys) for (const bg of ["alta-bg", "alta-bg2", "alta-panel"]) expect(contrast(s.accent[k], hex(scope, bg)), `${s.id} ${k} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect((SPACES as { base: string; accent: unknown }[])[0].accent).toBeNull();
+  });
+
   it("takes Alta's brand: pure black in dark mode, a light-blue accent", () => {
     expect(hex(".dark", "alta-bg")).toBe("#000000");
     expect(hex(".dark", "alta-link")).toBe(hex(":root", "alta-blue"));
@@ -308,7 +321,7 @@ describe("the theme", () => {
 });
 
 describe("deployment", () => {
-  it("is prepared for docs.altasystem.ai and run by nothing in the repo; old addresses redirect", () => {
+  it("is prepared for docs.altasystem.ai, the spaces assembled, and run by nothing in the repo; old addresses redirect", () => {
     const toml = readFileSync(join(SITE, "wrangler.toml"), "utf8");
     expect(toml).toContain(DOCS_URL.replace("https://", ""));
     expect(toml).not.toMatch(/redirect \/docs/);
@@ -317,17 +330,14 @@ describe("deployment", () => {
     const redirects = readFileSync(join(SITE, "public/_redirects"), "utf8");
     for (const old of ["/guides/quetes", "/reference/alta-game-0.2", "/reference/GAPS", "/reference/api/*"]) expect(redirects).toContain(old);
     expect(redirects).toMatch(/^\/fr\/reference\/advanced\/specs\/\*\s+\/reference\/advanced\/specs\/:splat\s+302$/m);
-    for (const [, to] of redirects.matchAll(/^\S+\s+(\/\S*)\s+301$/gm)) if (!to.includes(":splat")) expect(existsSync(join(SITE, to.replace(/\/$/, "/index").replace(/^\//, "") + ".md")), to).toBe(true);
-    // Every page that moved to the World docs: a 301 from its old address (and its French one) to its World page, which exists.
-    const world = (to: string) => join(ROOT, "docs-world", to.slice(WORLD_URL.length).replace(/\/$/, "/index").replace(/^\//, "") + ".md");
-    for (const [, to] of redirects.matchAll(/^\S+\s+(https:\/\/\S+)\s+301$/gm)) {
-      expect(to.startsWith(`${WORLD_URL}/`), to).toBe(true);
-      expect(existsSync(world(to)), to).toBe(true);
-    }
+    // Every 301 leads to a page of the site (of this space or of another), by its path: the spaces share one origin.
+    for (const [, to] of redirects.matchAll(/^\S+\s+(\/\S*)\s+301$/gm)) if (!to.includes(":splat")) expect(sourceOf(to), to).toBeDefined();
+    expect(redirects).not.toMatch(/^\S+\s+https?:/m);
+    // Every page that moved to the World space: a 301 from its old path (and its French one) to its path there.
     for (const [from, to] of MOVED as [string, string][]) {
       const fr = !EN_ONLY_MOVED.test(from);
       for (const [f, t] of [[from, to], ...(fr ? [[`/fr${from}`, `/fr${to}`]] : [])]) {
-        expect(redirects, f).toMatch(new RegExp(`^${f.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+${(WORLD_URL + t).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+301$`, "m"));
+        expect(redirects, f).toMatch(new RegExp(`^${f.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+${(WORLD_PATH + t).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+301$`, "m"));
         expect(existsSync(join(SITE, f.replace(/\/$/, "/index").replace(/^\//, "") + ".md")), `${f} still in docs-site`).toBe(false);
       }
     }
