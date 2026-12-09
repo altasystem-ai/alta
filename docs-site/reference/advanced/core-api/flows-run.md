@@ -1,0 +1,242 @@
+---
+title: "core/flows/run.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/flows/run.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/flows/run.ts"><code>core/flows/run.ts</code></a> · <code>npm run docs:gen</code></p>
+
+The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through a flow, and the only rules that move it. Pure: no disk, no clock, no network. Every engine (the local engine of the server, the Inngest runner, any other) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its own way, and gives the outcome to `settle()`. Two engines that follow these functions run a flow the same way.
+
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+
+## Exports
+
+### `RUN_SCHEMA` <Badge type="info" text="const" />
+
+```ts
+const RUN_SCHEMA = "alta.run/0.1"
+```
+
+### `StepState` <Badge type="info" text="type" />
+
+The state of one instance of a step (one per item when the step has `each`).
+
+```ts
+type StepState = "waiting" | "running" | "asking" | "done" | "skipped" | "failed";
+```
+
+### `RunState` <Badge type="info" text="type" />
+
+The state of the whole run: `asking` while it waits only for people.
+
+```ts
+type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
+```
+
+### `RunComment` <Badge type="info" text="interface" />
+
+```ts
+interface RunComment { round: number; from: string; text: string; at: string }
+```
+
+### `StepRun` <Badge type="info" text="interface" />
+
+```ts
+interface StepRun {
+  step: string;
+  item?: string;
+  state: StepState;
+  /** 1 the first time; +1 each time a verdict sends the work back to this step. */
+  round: number;
+  /** Failed tries in this round (retry). */
+  tries: number;
+  /** How many times the instance began, whatever the round: an engine names each attempt by it (`<key>#<attempt>`). */
+  attempt: number;
+  /** What the steps that said no wrote, oldest first: the step reads them when it runs again. */
+  comments: RunComment[];
+  verdict?: "yes" | "no";
+  /** A short word from the step (its last line), shown to people. */
+  note?: string;
+  error?: string;
+  startedAt?: string;
+  endedAt?: string;
+}
+```
+
+### `InputValue` <Badge type="info" text="type" />
+
+What a person gives at start: a path for a file, paths for files, the text, a choice id, choice ids.
+
+```ts
+type InputValue = string | string[];
+```
+
+### `Run` <Badge type="info" text="interface" />
+
+```ts
+interface Run {
+  schema: typeof RUN_SCHEMA;
+  id: string;
+  flow: { id: string; version: string };
+  inputs: Record<string, InputValue>;
+  state: RunState;
+  /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
+  engine?: string;
+  steps: Record<string, StepRun>;
+  error?: string;
+  startedAt: string;
+  endedAt?: string;
+}
+```
+
+### `Outcome` <Badge type="info" text="type" />
+
+What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
+ trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry.
+
+```ts
+type Outcome =
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
+  | { ok: false; error: string; final?: boolean };
+```
+
+### `RUN_ID` <Badge type="info" text="const" />
+
+```ts
+const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/
+```
+
+### `keyOf` <Badge type="info" text="const" />
+
+```ts
+const keyOf = (step: string, item?: string) => …
+```
+
+### `checkInputs` <Badge type="info" text="function" />
+
+Problems of the inputs given to start a run (empty = it can start).
+
+```ts
+function checkInputs(flow: Flow, inputs: Record<string, unknown>): string[]
+```
+
+### `itemsOf` <Badge type="info" text="function" />
+
+The items a step runs for: one per chosen item when it has `each`, else one instance.
+
+```ts
+function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[]
+```
+
+### `startRun` <Badge type="info" text="function" />
+
+A new run: every instance waiting, or skipped when its `when` does not hold.
+
+```ts
+function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string): Run
+```
+
+### `depsOf` <Badge type="info" text="function" />
+
+The instances an instance waits for: per item when both steps run per the same input; all of them for a join.
+
+```ts
+function depsOf(flow: Flow, run: Run, key: string): string[]
+```
+
+### `ready` <Badge type="info" text="function" />
+
+The instances that may start now, in the flow's order.
+
+```ts
+function ready(flow: Flow, run: Run): string[]
+```
+
+### `begin` <Badge type="info" text="function" />
+
+An instance starts: `running` for an agent or a script, `asking` for a person.
+
+```ts
+function begin(flow: Flow, run: Run, key: string, now: string): Run
+```
+
+### `retryAfter` <Badge type="info" text="function" />
+
+How long to wait before the next try of a step that failed and may retry, in ms; null when it may not.
+
+```ts
+function retryAfter(flow: Flow, run: Run, key: string): number | null
+```
+
+### `descendants` <Badge type="info" text="function" />
+
+Every step that comes after `id`, transitively.
+
+```ts
+function descendants(flow: Flow, id: string): Set<string>
+```
+
+### `settle` <Badge type="info" text="function" />
+
+The outcome of an instance. A failure is tried again while the step's `retry` allows, then fails the run. A no from a
+step with a verdict sends the work back: the step `back` (same item) runs again, one round more, with the comment;
+it and everything after it go back to waiting. After `max` rounds without a yes, the run fails. An outcome for an
+instance that is no longer running or asking (it was sent back meanwhile) is ignored.
+
+```ts
+function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now: string): Run
+```
+
+### `cancel` <Badge type="info" text="function" />
+
+The person stops a run.
+
+```ts
+function cancel(run: Run, now: string): Run
+```
+
+### `StepIO` <Badge type="info" text="interface" />
+
+```ts
+interface StepIO {
+  /** Each name the step reads → a path (an input file or text, or the folder a step wrote), or one per item for a join. */
+  reads: Record<string, string | string[] | Record<string, string>>;
+  /** Each name the step writes → the folder it writes in, relative to the run's folder. */
+  writes: Record<string, string>;
+}
+```
+
+### `ioOf` <Badge type="info" text="function" />
+
+What an instance reads and where it writes, relative to the run's folder (inputs are given as they are).
+
+```ts
+function ioOf(flow: Flow, run: Run, key: string): StepIO
+```
+
+### `scriptInput` <Badge type="info" text="function" />
+
+What a script gets on its standard input, as JSON (alta-flow §5.2). Paths are absolute under `dir`.
+
+```ts
+function scriptInput(flow: Flow, run: Run, key: string, dir: string)
+```
+
+### `agentMessage` <Badge type="info" text="function" />
+
+The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments.
+
+```ts
+function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string): string
+```
+
+### `parseAnswer` <Badge type="info" text="function" />
+
+The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`.
+
+```ts
+function parseAnswer(text: string, wantsVerdict: boolean): Outcome
+```

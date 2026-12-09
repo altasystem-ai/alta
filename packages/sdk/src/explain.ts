@@ -30,7 +30,7 @@ const GUIDES: Record<string, string> = {
   cinematics: "docs/standards/alta-cinematics-0.1.md", universe: "docs/standards/alta-universe-0.1.md", "universe-folder": "docs/standards/alta-universe-0.1.md",
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
-  platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", missions: "docs/standards/missions.md", unknown: "docs/standards/README.md",
+  flow: "docs/standards/alta-flow-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", missions: "docs/standards/missions.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md",
 };
 
@@ -342,9 +342,21 @@ const COMMON_RULES: Rule[] = [
   [SUPPORT, (m, c) => supportRule(at(c, m[1]), m[0])],
 ];
 
+// alta.flow/0.1: every message of core/flows/flow.ts ends with its rule id in brackets; the field is the path the
+// message starts with (`steps.<id>…` is located at that step's index).
+function flowField(message: string, c: Ctx): string {
+  const m = /^(steps|inputs|services)\.([a-z0-9-]+)(\.[A-Za-z$][\w$-]*)?/.exec(message);
+  if (!m) return /^(\w+)(?::| must| is| unknown)/.exec(message)?.[1] ?? c.base;
+  if (m[1] === "inputs") return join(c.base, `inputs.${m[2]}${m[3] ?? ""}`);
+  const list = Array.isArray(c.doc?.[m[1]]) ? c.doc[m[1]] : [];
+  const i = list.findIndex((x: Doc) => x?.id === m[2]);
+  return join(c.base, i >= 0 ? `${m[1]}[${i}]${m[3] ?? ""}` : m[1]);
+}
+const FLOW_RULES: Rule[] = [[/\((flow\.[a-z-]+)\)$/, (m, c) => ({ field: flowField(m.input ?? "", c), rule: m[1] })]];
+
 const TABLES: Record<string, Rule[]> = {
   game: QUEST_RULES, quests: QUEST_RULES, onboarding: ONBOARDING_RULES, cinematics: CINEMATICS_RULES, universe: PACK_RULES, "universe-folder": PACK_RULES,
-  chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, unknown: [],
+  chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, flow: FLOW_RULES, unknown: [],
 };
 
 function locate(kind: string, message: string, c: Ctx): Hit & { guide: string } {

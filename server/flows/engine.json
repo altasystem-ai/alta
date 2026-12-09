@@ -1,0 +1,8 @@
+{
+  "schema": "alta.flow-engine/0.1",
+  "id": "local",
+  "title": { "en": "Local engine", "fr": "Moteur local" },
+  "adapter": "0.1.0",
+  "capabilities": { "durable": false, "wait.people": true, "sleep": false, "parallel": true, "cancel": true, "dashboard": false, "edit.visual": false },
+  "hosts": ["local", "server"]
+}

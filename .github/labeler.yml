@@ -86,6 +86,8 @@ security-sensitive:
           - core/charts/chart.ts
           - core/charts/repairs.ts
           - server/exec/**
+          - server/flows/doers.mjs
+          - server/flows/store.mjs
           - runtimes/*/adapter.mjs
           - runtimes/*/exec/**
           - server/lib/secrets.mjs

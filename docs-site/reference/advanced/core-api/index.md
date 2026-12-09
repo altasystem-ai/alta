@@ -24,6 +24,9 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/values.ts`](./charts-values) | 21 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/cinematics/cinematics.ts`](./cinematics-cinematics) | 10 | The cinematics standard (alta.cinematics/0.1, PLAN-V2 §2.3): |
+| [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
+| [`core/flows/flow.ts`](./flows-flow) | 31 | alta.flow/0.1: |
+| [`core/flows/run.ts`](./flows-run) | 25 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/layout/layout.ts`](./layout-layout) | 5 | Places the neutral entities in a 2D world, deterministically: |
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |

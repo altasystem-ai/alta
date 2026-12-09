@@ -1,0 +1,32 @@
+{
+  "$comment": "A small flow that shows every kind of step: a script, agents, a checking agent that sends the work back, and a person's review. One branch per language.",
+  "schema": "alta.flow/0.1",
+  "id": "translate-review",
+  "version": "0.1.0",
+  "title": { "en": "Translate a text and review it", "fr": "Traduire un texte et le relire" },
+  "summary": { "en": "A script counts the words, an agent translates per language, a second agent checks, a person approves.", "fr": "Un script compte les mots, un agent traduit par langue, un second agent vérifie, une personne valide." },
+  "chart": "translate-team",
+  "inputs": {
+    "source": { "kind": "file", "label": { "en": "The text", "fr": "Le texte" }, "accept": ["md", "txt"] },
+    "languages": { "kind": "choices", "label": { "en": "Languages", "fr": "Langues" }, "choices": [
+      { "id": "en", "label": { "en": "English", "fr": "Anglais" } },
+      { "id": "nl", "label": { "en": "Dutch", "fr": "Néerlandais" } }
+    ] },
+    "glossary": { "kind": "text", "required": false, "label": { "en": "Words to keep", "fr": "Mots à garder" } }
+  },
+  "steps": [
+    { "id": "measure", "title": { "en": "Count the words", "fr": "Compter les mots" }, "by": "script", "run": "scripts/measure.mjs",
+      "reads": ["source"], "writes": ["stats"], "timeout": "2m" },
+    { "id": "translate", "title": { "en": "Translate", "fr": "Traduire" }, "by": "agent", "agent": "translator", "brief": "briefs/translate.md",
+      "each": "languages", "after": ["measure"], "reads": ["source", "stats", "glossary"], "writes": ["draft"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "20m", "retry": { "times": 1, "wait": "30s" } },
+    { "id": "check", "title": { "en": "Check the translation", "fr": "Vérifier la traduction" }, "by": "agent", "agent": "checker", "brief": "briefs/check.md",
+      "each": "languages", "after": ["translate"], "reads": ["source", "draft"], "verdict": { "back": "translate", "max": 3 },
+      "tools": ["fs.read"], "spends": "model", "timeout": "10m" },
+    { "id": "approve", "title": { "en": "Approve the translations", "fr": "Valider les traductions" }, "by": "human", "ask": "review", "each": "languages",
+      "after": ["check"], "reads": ["draft"], "verdict": { "back": "translate", "max": 5 }, "timeout": "7d" },
+    { "id": "bundle", "title": { "en": "Bundle the result", "fr": "Assembler le résultat" }, "by": "script", "run": "scripts/bundle.mjs",
+      "after": ["approve"], "reads": ["draft"], "writes": ["result"], "timeout": "2m" }
+  ],
+  "outputs": ["result"]
+}

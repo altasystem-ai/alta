@@ -1,0 +1,295 @@
+---
+title: "core/flows/flow.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/flows/flow.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/flows/flow.ts"><code>core/flows/flow.ts</code></a> · <code>npm run docs:gen</code></p>
+
+alta.flow/0.1: a flow of work (docs/standards/alta-flow-0.1.md). A flow says how one piece of work (a course, a video, a report) goes from its inputs to its outputs: the steps, who does each one (an agent of a chart, or a person), what each step reads and writes, where a person or a checking agent says yes or no, and where a "no" sends the work back. It names no runtime and no engine: the agents run on the runtime their chart is bound to (alta-runtime-0.1), and the flow runs on any engine that follows the run rules of core/flows/run.ts (the local engine of the server, Inngest, ...). A flow is data: nothing in it is run as code, there is no templating.
+
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+
+## Exports
+
+### `FLOW_SCHEMA` <Badge type="info" text="const" />
+
+```ts
+const FLOW_SCHEMA = "alta.flow/0.1"
+```
+
+### `FlowText` <Badge type="info" text="type" />
+
+```ts
+type FlowText = { en: string; fr?: string; [lang: string]: string | undefined };
+```
+
+### `INPUT_KINDS` <Badge type="info" text="const" />
+
+What a person gives to start a run (closed).
+
+```ts
+const INPUT_KINDS = ["file", "files", "text", "choice", "choices"] as const
+```
+
+### `InputKind` <Badge type="info" text="type" />
+
+```ts
+type InputKind = (typeof INPUT_KINDS)[number];
+```
+
+### `FlowChoice` <Badge type="info" text="interface" />
+
+```ts
+interface FlowChoice { id: string; label: FlowText }
+```
+
+### `FlowInput` <Badge type="info" text="interface" />
+
+```ts
+interface FlowInput {
+  kind: InputKind;
+  label: FlowText;
+  hint?: FlowText;
+  /** Default true. An input left out is "absent" for a step's `when`. */
+  required?: boolean;
+  /** file, files: the file extensions accepted, lower case, without the dot. */
+  accept?: string[];
+  /** choice, choices: the closed list. */
+  choices?: FlowChoice[];
+}
+```
+
+### `STEP_BY` <Badge type="info" text="const" />
+
+Who does a step (closed): an agent of the chart (it thinks with a mind: the LLM steps), a script of the flow's
+ folder (code, and the calls to online services), or a person.
+
+```ts
+const STEP_BY = ["agent", "script", "human"] as const
+```
+
+### `StepBy` <Badge type="info" text="type" />
+
+```ts
+type StepBy = (typeof STEP_BY)[number];
+```
+
+### `STEP_ASKS` <Badge type="info" text="const" />
+
+What a person is asked at a human step (closed).
+
+```ts
+const STEP_ASKS = ["review", "files", "text"] as const
+```
+
+### `StepAsk` <Badge type="info" text="type" />
+
+```ts
+type StepAsk = (typeof STEP_ASKS)[number];
+```
+
+### `SCRIPT_RUNNERS` <Badge type="info" text="const" />
+
+How a script is started (closed), from the extension of its file: `.mjs`/`.js` node, `.py` python3, `.sh` sh.
+
+```ts
+const SCRIPT_RUNNERS: Record<string, string>
+```
+
+### `STEP_SPENDS` <Badge type="info" text="const" />
+
+What a step may cost (closed): nothing, a model call, a paid online service.
+
+```ts
+const STEP_SPENDS = ["none", "model", "service"] as const
+```
+
+### `StepSpends` <Badge type="info" text="type" />
+
+```ts
+type StepSpends = (typeof STEP_SPENDS)[number];
+```
+
+### `FlowStep` <Badge type="info" text="interface" />
+
+```ts
+interface FlowStep {
+  id: string;
+  title: FlowText;
+  by: StepBy;
+  /** by agent: the id of an agent of the flow's chart. */
+  agent?: string;
+  /** by script: the program, a file of the flow's folder (`scripts/<name>.mjs|.js|.py|.sh`). */
+  run?: string;
+  /** by script or agent: the online service it calls, an id of the flow's `services`. */
+  service?: string;
+  /** by script or agent: how many times a failed run is tried again before the step fails, and how long to wait between. */
+  retry?: { times: number; wait?: string };
+  /** by human: what the person is asked. */
+  ask?: StepAsk;
+  /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */
+  brief?: string;
+  /** Steps that must be done (or skipped) first. */
+  after?: string[];
+  /** One instance of the step per item chosen in this input (kind `choices`): one per language, say. */
+  each?: string;
+  /** The step exists only when this input was given, or only when it was left out. */
+  when?: { input: string; is: "given" | "absent" };
+  /** Names of what the step reads: inputs, or what an earlier step writes. */
+  reads?: string[];
+  /** Names of what the step writes; each name is written by one step only. */
+  writes?: string[];
+  /** The step says yes or no. On no, the step `back` runs again with the comment, then everything after it; at most `max` rounds (default 3). */
+  verdict?: { back: string; max?: number };
+  /** by agent: what the runtime must offer (alta-runtime §2.1). */
+  needs?: string[];
+  /** by agent: the Alta tools the agent must be allowed for this step (alta-runtime §6). */
+  tools?: string[];
+  spends?: StepSpends;
+  /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
+  timeout?: string;
+}
+```
+
+### `FlowService` <Badge type="info" text="interface" />
+
+An online service a step calls: what leaves the machine, and the secret it needs (read from the owner's store).
+
+```ts
+interface FlowService {
+  id: string;
+  title: FlowText;
+  /** The hosts it talks to (no scheme, no path). */
+  hosts: string[];
+  /** What leaves the machine (closed, alta-chart §8): `prompts`, `files`, `messages`, `media`. */
+  data: string[];
+  /** The name of the secret the step gets in its environment (`HEYGEN_API_KEY`); never written in the flow. */
+  secret?: string;
+  spends?: StepSpends;
+}
+```
+
+### `Flow` <Badge type="info" text="interface" />
+
+```ts
+interface Flow {
+  schema: typeof FLOW_SCHEMA;
+  id: string;
+  version: string;
+  title: FlowText;
+  summary?: FlowText;
+  /** The chart whose agents do the agent steps. */
+  chart?: string;
+  inputs: Record<string, FlowInput>;
+  services?: FlowService[];
+  steps: FlowStep[];
+  /** What the run delivers: names written by steps. */
+  outputs?: string[];
+}
+```
+
+### `FLOW_ID` <Badge type="info" text="const" />
+
+```ts
+const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/
+```
+
+### `NAME` <Badge type="info" text="const" />
+
+```ts
+const NAME = /^[a-z][a-z0-9-]{0,31}$/
+```
+
+### `DURATION` <Badge type="info" text="const" />
+
+```ts
+const DURATION = /^([1-9][0-9]{0,3})(s|m|h|d)$/
+```
+
+### `BRIEF` <Badge type="info" text="const" />
+
+```ts
+const BRIEF = /^[a-z0-9][a-z0-9._/-]{0,120}\.md$/
+```
+
+### `MAX_ROUNDS` <Badge type="info" text="const" />
+
+```ts
+const MAX_ROUNDS = 10
+```
+
+### `DEFAULT_ROUNDS` <Badge type="info" text="const" />
+
+```ts
+const DEFAULT_ROUNDS = 3
+```
+
+### `MAX_STEPS` <Badge type="info" text="const" />
+
+```ts
+const MAX_STEPS = 64
+```
+
+### `MAX_RETRIES` <Badge type="info" text="const" />
+
+```ts
+const MAX_RETRIES = 5
+```
+
+### `SERVICE_DATA` <Badge type="info" text="const" />
+
+```ts
+const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
+```
+
+### `SCRIPT` <Badge type="info" text="const" />
+
+```ts
+const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
+```
+
+### `durationMs` <Badge type="info" text="function" />
+
+Milliseconds of a duration (`30m`, `2h`, `7d`), or null.
+
+```ts
+function durationMs(d: unknown): number | null
+```
+
+### `ancestors` <Badge type="info" text="function" />
+
+Everything the steps of a flow depend on, transitively: `ancestors(flow).get(id)` holds every step before `id`.
+
+```ts
+function ancestors(flow: Pick<Flow, "steps">): Map<string, Set<string>>
+```
+
+### `FlowEnv` <Badge type="info" text="interface" />
+
+```ts
+interface FlowEnv {
+  /** The agents of the flow's chart, by id. Absent: agent ids are not checked (a warning). */
+  agents?: readonly string[];
+  /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
+  files?: readonly string[];
+}
+```
+
+### `checkFlow` <Badge type="info" text="function" />
+
+Problems of a flow (empty = valid). Each message ends with its rule id in brackets.
+
+```ts
+function checkFlow(f: unknown, env: FlowEnv = {}): string[]
+```
+
+### `flowWarnings` <Badge type="info" text="function" />
+
+Warnings of a flow: valid, but probably not what the author meant.
+
+```ts
+function flowWarnings(f: Flow, env: FlowEnv = {}): string[]
+```

@@ -2227,3 +2227,211 @@ A todo's `step` is not a step id of the chart's install quest, or one chart and 
 A `synced` object whose `wanted` and `seen` differ.
 
 **Fix:** Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`.
+
+## Flows {#standard-flow}
+
+Standard: [Flows](/reference/advanced/specs/alta-flow-0.1)
+
+### `flow.schema` {#flow-schema}
+
+The file is not a flow of this version, or not an object.
+
+**Fix:** Write `"schema": "alta.flow/0.1"` at the top of `flow.json`.
+
+### `flow.unknown-key` {#flow-unknown-key}
+
+A key the flow, an input, a service, a step or a verdict does not have.
+
+**Fix:** Remove it, or check its spelling against the tables of alta-flow-0.1.
+
+### `flow.id` {#flow-id}
+
+The flow's id is not a short lower-case id.
+
+**Fix:** Use lower-case letters, digits and dashes, 2 to 41 characters, starting with a letter.
+
+### `flow.version` {#flow-version}
+
+The version is not semver.
+
+**Fix:** Write `MAJOR.MINOR.PATCH`, such as `0.1.0`; raise it when the flow changes.
+
+### `flow.texts` {#flow-texts}
+
+A title, summary, label or hint is not a text with English.
+
+**Fix:** Write `{ "en": "…", "fr": "…" }`.
+
+### `flow.chart` {#flow-chart}
+
+`chart` is not a chart id, or a step has an agent and the flow names no chart.
+
+**Fix:** Name the chart whose agents do the agent steps: `"chart": "my-team"`.
+
+### `flow.no-template` {#flow-no-template}
+
+The flow holds a template mark: two opening braces, a dollar sign before a brace, or an opening angle bracket and a percent sign.
+
+**Fix:** A flow is data: give values through inputs and what steps write, never through templating.
+
+### `flow.input` {#flow-input}
+
+An input is malformed: its id, its kind, `required`.
+
+**Fix:** Give each input a kind (file, files, text, choice, choices) and a label.
+
+### `flow.input-accept` {#flow-input-accept}
+
+`accept` is not a list of file extensions, or is on an input that is not a file.
+
+**Fix:** Write extensions without the dot, lower case: `["mp4", "mov"]`.
+
+### `flow.input-choices` {#flow-input-choices}
+
+A choice input has no choices, a choice has no unique id, or a non-choice input has choices.
+
+**Fix:** List `choices: [{ "id": "en", "label": { "en": "English" } }]` on a choice or choices input only.
+
+### `flow.service` {#flow-service}
+
+A service is malformed, or a step names a service the flow does not declare.
+
+**Fix:** Declare each online service in `services` with its id, title, hosts and data, and name it from the step.
+
+### `flow.service-hosts` {#flow-service-hosts}
+
+A service's hosts are not plain host names.
+
+**Fix:** Write host names only: `api.example.com`, no scheme, port or path.
+
+### `flow.service-secret` {#flow-service-secret}
+
+A service's `secret` is not the name of an environment variable.
+
+**Fix:** Write the NAME of the secret (`AVATAR_API_KEY`); its value stays in the owner's store, never in the flow.
+
+### `flow.step` {#flow-step}
+
+`steps` is not a list of one step or more, or holds too many.
+
+**Fix:** Give the flow its steps, 64 at most.
+
+### `flow.step-id` {#flow-step-id}
+
+A step has no id, or its id is used twice (by a step or an input).
+
+**Fix:** Give each step a unique lower-case id.
+
+### `flow.step-by` {#flow-step-by}
+
+A step's `by` is not agent, script or human, or a step has a field of another kind.
+
+**Fix:** Write `"by": "agent"`, `"script"` or `"human"`, with the fields of that kind only.
+
+### `flow.agent` {#flow-agent}
+
+An agent step names no agent, an agent its chart does not have, or a human step names one.
+
+**Fix:** Name an agent of the flow's chart on agent steps only.
+
+### `flow.run` {#flow-run}
+
+A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh.
+
+**Fix:** Put the script in the flow's folder (`scripts/<name>.mjs`) and name it in `run`.
+
+### `flow.ask` {#flow-ask}
+
+A human step does not say what it asks (review, files, text), or an agent step has `ask`.
+
+**Fix:** Write `"ask": "review"`, `"files"` or `"text"` on a human step.
+
+### `flow.brief` {#flow-brief}
+
+An agent step has no brief, or the brief is not a .md file of the flow's folder.
+
+**Fix:** Write the agent's instructions in `briefs/<step>.md` and name the file in `brief`.
+
+### `flow.after` {#flow-after}
+
+`after` names a step that does not exist.
+
+**Fix:** Name steps of this flow in `after`.
+
+### `flow.after-cycle` {#flow-after-cycle}
+
+The steps' `after` make a cycle.
+
+**Fix:** Remove one `after` of the cycle: a step that sends work back says so with `verdict.back`, not with `after`.
+
+### `flow.each` {#flow-each}
+
+`each` names an input that is not a choices input, or two steps read each other per different items.
+
+**Fix:** Run a step per item of a `choices` input, and read per item only from steps of the same `each`.
+
+### `flow.when` {#flow-when}
+
+`when` is malformed, or names a required input (always given).
+
+**Fix:** Write `{ "input": "script", "is": "absent" }` on an input with `required: false`.
+
+### `flow.reads` {#flow-reads}
+
+A step reads a name no input or earlier step gives.
+
+**Fix:** Read inputs, or what a step written before it (in its `after`, directly or not) writes.
+
+### `flow.writes` {#flow-writes}
+
+A name is written by two steps, is an input's name, or a person who gives files or text writes nothing.
+
+**Fix:** Give each output one step that writes it, under a name of its own.
+
+### `flow.verdict` {#flow-verdict}
+
+A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.
+
+**Fix:** Write `verdict: { "back": "<earlier step>", "max": 3 }`.
+
+### `flow.retry` {#flow-retry}
+
+`retry` is malformed, or on a human step.
+
+**Fix:** Write `retry: { "times": 2, "wait": "1m" }` (0 to 5 times) on an agent or script step.
+
+### `flow.needs` {#flow-needs}
+
+`needs` lists something that is not a runtime capability, or is on a step that is not an agent's.
+
+**Fix:** Use the capabilities of alta-runtime-0.1 §2.1, on agent steps.
+
+### `flow.tools` {#flow-tools}
+
+`tools` lists something that is not an Alta tool.
+
+**Fix:** Use the Alta tools of alta-runtime-0.1 §6 (`fs.read`, `shell.run`, …).
+
+### `flow.spends` {#flow-spends}
+
+`spends` is not none, model or service.
+
+**Fix:** Write what the step may cost: `none`, `model` or `service`.
+
+### `flow.timeout` {#flow-timeout}
+
+A timeout is not a duration, or an agent or script step has none (a warning).
+
+**Fix:** Write `90s`, `30m`, `2h` or `7d`.
+
+### `flow.outputs` {#flow-outputs}
+
+An output is written by no step, or the flow names no output (a warning).
+
+**Fix:** List in `outputs` names that steps write.
+
+### `flow.approve` {#flow-approve}
+
+The flow runs scripts and its folder changed since the owner approved it.
+
+**Fix:** Read the changes, then run `alta-flow approve <folder>`.

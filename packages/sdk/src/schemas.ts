@@ -25,6 +25,7 @@ import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
+import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES } from "../../../core/flows/flow";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
@@ -451,6 +452,36 @@ const SYSTEM: Schema = obj({
   }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
 
+// A flow of work (alta.flow/0.1, docs/standards/alta-flow-0.1.md); `checkFlow` is the reference. The rules that need
+// more than one field (the order of steps, what a step may read, verdicts, items) are its own.
+const FLOW_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S" }) }, required: ["en"], additionalProperties: { type: "string" } });
+const FLOW_NAME_S = (): Schema => str({ pattern: FLOW_NAME.source });
+const FLOW: Schema = obj({
+  $comment: str(),
+  schema: { const: FLOW_SCHEMA }, id: str({ pattern: FLOW_ID.source }), version: str({ pattern: VERSION }),
+  title: FLOW_TEXT(), summary: FLOW_TEXT(), chart: str({ pattern: CHART_ID }),
+  inputs: { type: "object", propertyNames: { pattern: FLOW_NAME.source }, additionalProperties: obj({
+    $comment: str(), kind: { enum: [...FLOW_INPUT_KINDS] }, label: FLOW_TEXT(), hint: FLOW_TEXT(), required: { type: "boolean" },
+    accept: arr(str({ pattern: "^[a-z0-9]{1,10}$" }), { minItems: 1 }),
+    choices: arr(obj({ id: FLOW_NAME_S(), label: FLOW_TEXT() }, ["id", "label"], { additionalProperties: false }), { minItems: 1 }),
+  }, ["kind", "label"], { additionalProperties: false }) },
+  services: arr(obj({
+    $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), hosts: arr(str({ pattern: "^[a-z0-9.-]+\\.[a-z]{2,63}$" }), { minItems: 1 }),
+    data: arr({ enum: [...SERVICE_DATA] }), secret: str({ pattern: "^[A-Z][A-Z0-9_]{1,63}$" }), spends: { enum: [...STEP_SPENDS] },
+  }, ["id", "title", "hosts", "data"], { additionalProperties: false })),
+  steps: arr(obj({
+    $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), by: { enum: [...STEP_BY] }, agent: FLOW_NAME_S(),
+    run: str({ pattern: FLOW_SCRIPT.source }), service: FLOW_NAME_S(),
+    retry: obj({ times: { type: "integer", minimum: 0, maximum: FLOW_MAX_RETRIES }, wait: str({ pattern: FLOW_DURATION.source }) }, ["times"], { additionalProperties: false }),
+    ask: { enum: [...STEP_ASKS] }, brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
+    when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
+    reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
+    verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
+    needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
+  }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
+  outputs: arr(FLOW_NAME_S()),
+}, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
+
 function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
@@ -468,6 +499,7 @@ export const SCHEMAS: Readonly<Record<string, Schema>> = {
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),
   "alta.runtime": document("alta.runtime", "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)", RUNTIME, {}),
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
+  "alta.flow": document("alta.flow", "alta.flow/0.1: a flow of work (flow.json of a flow folder)", FLOW, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
 };
 export interface SchemaField {
