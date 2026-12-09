@@ -84,6 +84,22 @@ describe("verbs", () => {
     // What it repairs by itself and what it always asks, under the policy auto (the default on every machine).
     expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
     expect(j.repairPolicy).toBe("auto");
+    // The consent step, in the protocol's own rendering: the same words as the plan's step, and what they are made of.
+    expect(j.consent.title).toEqual({ en: "What this asks for", fr: "Ce que ça demande" });
+    expect(j.consent.text.en).toMatch(/^Morning brief asks for: .*\n\n(?:.*\n)*Risk: (low|medium|high)\./);
+    expect(j.consent.risk.level).toMatch(/^(low|medium|high)$/);
+    expect(j.consent.risk.reasons.length).toBeGreaterThan(0);
+    expect(j.consent.needs.map((n: any) => n.need)).toEqual(expect.arrayContaining(["mind"]));
+    expect(j.consent.online.en[0]).toBe("Needs online services to work.");
+    const c = await alta(["template", mb, "--consent"]);
+    expect(c.code, c.err).toBe(EXIT.ok);
+    expect(c.out).toMatch(/^What this asks for\n\nMorning brief asks for: /);
+    expect(c.out).toMatch(/\nRisk: (low|medium|high)\./);
+    expect(c.out).not.toMatch(/quest|achievement|game|player/i);
+    // The words are the plan's own consent step, word for word.
+    const local = JSON.parse((await alta(["template", mb, "--json"])).out);
+    expect(c.out.trim()).toBe(`What this asks for\n\n${local.consent.text.en}`);
+    expect((await alta(["world", "template", mb, "--consent"])).code).toBe(EXIT.usage);
     expect(j.repairs).toContainEqual({ id: "rerun", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
     const vd = tmp();
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));

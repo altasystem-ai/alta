@@ -22,7 +22,7 @@ What installing the chart does on a machine: the runtime it runs on, its values,
 <div class="alta-usage">
 
 ```text
-alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--json]
+alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--consent] [--json]
 ```
 
 </div>
@@ -48,6 +48,7 @@ alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--host` | *string* | *Défaut: local* | The machine, one of local, hosted-free, hosted-paid. |
 | `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order). |
+| `--consent` | *flag* |  | Only the consent step: what the owner agrees to before anything runs (what the chart asks for, each need and its provider, the risk level and its reasons, what it uses online, what repairs itself), as the step says it. With --json, the result always carries it (`consent`). |
 | `--json` | *flag* |  | Print the result (alta.template/1) as JSON. |
 
 </div>
@@ -108,6 +109,32 @@ proofs:
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.
+```
+
+<p class="alta-api-caption">What the owner agrees to</p>
+
+```sh [Terminal]
+alta template my-agent --consent
+```
+
+```text [Sortie]
+What this asks for
+
+My Agent asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its own card before it runs.
+
+- My Agent will think with the Claude subscription · change
+
+Risk: medium. The reasons are below.
+- It installs programs on this machine.
+- It needs a sign-in (Claude).
+- An agent may reach the network where it chooses (channel.send).
+- It talks to online services while it runs (Claude).
+
+Needs online services to work.
+- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+
+Always asked:
+- Sign in to Claude again: a person must act.
 ```
 
 <p class="alta-api-caption">On a hosted machine</p>
@@ -220,6 +247,89 @@ alta template my-agent --json
     "state": "ok",
     "leftOut": [],
     "reasons": []
+  },
+  "consent": {
+    "title": {
+      "en": "What this asks for",
+      "fr": "Ce que ça demande"
+    },
+    "text": {
+      "en": "My Agent asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
+      "fr": "My Agent demande : 1 agent(s) : Helper ; 1 connexion(s). Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
+    },
+    "risk": {
+      "level": "medium",
+      "reasons": [
+        {
+          "rule": "risk.install",
+          "level": "medium",
+          "en": "It installs programs on this machine.",
+          "fr": "Il installe des programmes sur cette machine."
+        },
+        {
+          "rule": "risk.signin",
+          "level": "medium",
+          "en": "It needs a sign-in (Claude).",
+          "fr": "Il demande une connexion (Claude)."
+        },
+        {
+          "rule": "risk.net-tool",
+          "level": "medium",
+          "en": "An agent may reach the network where it chooses (channel.send).",
+          "fr": "Un agent peut aller sur le réseau où il veut (channel.send)."
+        },
+        {
+          "rule": "risk.run-service",
+          "level": "medium",
+          "en": "It talks to online services while it runs (Claude).",
+          "fr": "Il parle à des services en ligne quand il tourne (Claude)."
+        }
+      ]
+    },
+    "needs": [
+      {
+        "need": "mind",
+        "kind": "mind",
+        "status": "choose",
+        "provider": "claude",
+        "candidates": [
+          "claude",
+          "codex",
+          "local"
+        ],
+        "optional": false
+      }
+    ],
+    "asks": {
+      "en": [
+        "1 agent(s): Helper",
+        "1 sign-in(s)"
+      ],
+      "fr": [
+        "1 agent(s) : Helper",
+        "1 connexion(s)"
+      ]
+    },
+    "online": {
+      "en": [
+        "Needs online services to work.",
+        "- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked."
+      ],
+      "fr": [
+        "A besoin de services en ligne pour marcher.",
+        "- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande."
+      ]
+    },
+    "repairs": {
+      "en": [
+        "Always asked:",
+        "- Sign in to Claude again: a person must act."
+      ],
+      "fr": [
+        "Toujours demandé :",
+        "- Se reconnecter à Claude : quelqu'un doit agir."
+      ]
+    }
   }
 }
 ```

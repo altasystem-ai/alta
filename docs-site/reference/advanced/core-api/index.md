@@ -19,7 +19,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/needs.ts`](./charts-needs) | 48 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
-| [`core/charts/plan.ts`](./charts-plan) | 19 |  |
+| [`core/charts/plan.ts`](./charts-plan) | 21 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 41 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |

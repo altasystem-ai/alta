@@ -4,9 +4,9 @@
 //   1. say `local` while the agent may reach the network: `alta lint` refuses it and lists why;
 //   2. give the agent a Telegram channel by name: `alta lint` asks for a service with the host it reaches;
 //   3. declare that service: `alta lint` passes;
-//   4. or let the player choose: a channel need in place of the name and the service, `alta lint` passes;
+//   4. or let the owner choose: a channel need in place of the name and the service, `alta lint` passes;
 //   5. what the owner reads at the consent step, with their own choices and with "100% local"
-//      (`alta world template --json [--local-only]`, the consent step's text).
+//      (`alta template --json [--local-only]`, the consent step's text: `consent.text`).
 // Output: docs-site/.generated/services/. Nothing on the machine is changed.
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,8 +21,8 @@ export const COMMANDS = [
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
-  `alta world template ${CHART} --json`,
-  `alta world template ${CHART} --json --local-only`,
+  `alta template ${CHART} --json`,
+  `alta template ${CHART} --json --local-only`,
 ];
 /** The edits of the guide: what the reader changes in chart.json at each step. */
 export const CHANNEL = { kind: "telegram" };
@@ -36,7 +36,7 @@ export const NEED_CHANNEL = "need:channel";
 
 const json = v => JSON.stringify(v, null, 2) + "\n";
 const ok = (r, where, code = 0) => { if (r.code !== code) throw new Error(`gen-services: ${where} exited ${r.code}, not ${code}:\n${r.out}`); return r.out; };
-const consent = out => JSON.parse(out).game.quests[0].steps.find(s => s.id === "consent").hint;
+const consent = out => JSON.parse(out).consent.text;
 
 export function generate() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "alta-services-")));
@@ -65,13 +65,13 @@ export function generate() {
     out[".generated/services/telegram.json"] = json(TELEGRAM);
     out[".generated/services/external.json"] = json({ locality: declared.locality, external: declared.external });
 
-    // 4. A channel need in place of the name and the service: the player's own channel.
+    // 4. A channel need in place of the name and the service: the owner's own channel.
     const needed = { ...base, needs: NEEDS, agents: base.agents.map((a, i) => (i === 0 ? { ...a, channel: NEED_CHANNEL } : a)) };
     write(needed);
     out[".generated/services/lint-need.txt"] = ok(alta(args(3), dir), "lint (need)");
     out[".generated/services/needs.json"] = json({ needs: NEEDS, channel: NEED_CHANNEL });
 
-    // 5. The consent step, with the player's own choices, then with "100% local".
+    // 5. The consent step, with the owner's own choices, then with "100% local".
     const def = consent(ok(alta(args(4), dir), "template"));
     const loc = consent(ok(alta(args(5), dir), "template --local-only"));
     for (const lang of ["en", "fr"]) {

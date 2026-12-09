@@ -170,6 +170,39 @@ interface InstallPlan {
 }
 ```
 
+### `PlanConsent` <Badge type="info" text="interface" />
+
+The consent step of a chart's install (alta-chart §15), as data: its words, and what they are made of, so that any
+renderer can show it its own way (`alta template` prints it). `text` is the step's hint, word for word: what the
+chart asks for, each need and the provider bound to it, the risk level and its reasons, what it uses online, and
+what repairs itself.
+
+```ts
+interface PlanConsent {
+  title: T2;
+  text: T2;
+  /** What the chart asks for on this machine: its agents, sign-ins and services, counted. */
+  asks: { en: string[]; fr: string[] };
+  /** The risk level and its reasons, computed on the parts this install applies (core/charts/risk.ts). */
+  risk: Risk;
+  /** Each need, the provider it goes with (or why none fits), and its line of the step. */
+  needs: { need: string; kind: string; status: string; provider?: string; candidates: string[]; optional: boolean }[];
+  needLines: { en: string[]; fr: string[] };
+  /** What the chart reaches online, with the choices made (core/charts/plan.ts networkLines). */
+  online: { en: string[]; fr: string[] };
+  /** What repairs itself and is reported, and what is always asked (RFC 0004 §5c). */
+  repairs: { en: string[]; fr: string[] };
+}
+```
+
+### `planConsent` <Badge type="info" text="function" />
+
+The consent of a chart's install, as data (PlanConsent): the same options as installPlan.
+
+```ts
+function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent
+```
+
 ### `installPlan` <Badge type="info" text="function" />
 
 The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback.
