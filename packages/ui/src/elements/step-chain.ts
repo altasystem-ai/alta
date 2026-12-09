@@ -391,6 +391,16 @@ export class AltaStepChain extends AltaElement {
         const b = el<HTMLButtonElement>("button", "check", { type: "button", "data-variant": "primary" });
         b.textContent = this.t("chain.check");
         const note = el<HTMLParagraphElement>("p", "check-note", { role: "status" });
+        // What to do when the check does not pass: the server's sentence for that check (its `fix`), else the general one.
+        const sayFix = async () => {
+          const p = await client?.proofOf?.({ quest, step: step.id }).catch(() => undefined);
+          const fix = p && p.status !== "pass" ? p.fix : undefined;
+          note.textContent = fix ? (this.langOf === "fr" ? fix.fr : fix.en) : this.t("chain.notYet");
+        };
+        // Already read and not passing: said at once, before any click.
+        void client?.proofOf?.({ quest, step: step.id }).then(p => {
+          if (p?.status === "fail" && p.fix && !note.textContent) note.textContent = this.langOf === "fr" ? p.fix.fr : p.fix.en;
+        }, () => undefined);
         b.addEventListener("click", () => {
           badge.setAttribute("result", "checking");
           const prove = client?.prove?.bind(client);
@@ -398,7 +408,7 @@ export class AltaStepChain extends AltaElement {
           prove({ quest, step: step.id }).then(r => {
             badge.setAttribute("result", r);
             if (r === "pass") this.finish(step.id);
-            else note.textContent = this.t("chain.notYet");
+            else void sayFix();
           }, () => badge.setAttribute("result", "fail"));
         });
         row.append(b, badge);

@@ -229,7 +229,7 @@ export const fr: Record<StringKey, string> = {
   "chain.complete": "Toutes les étapes sont faites.",
   "chain.confirm": "C'est fait",
   "chain.check": "Vérifier maintenant",
-  "chain.notYet": "Pas encore vu. Fais-le, puis vérifie à nouveau.",
+  "chain.notYet": "Pas encore en place. Refais l'étape au-dessus, puis vérifie à nouveau.",
   "chain.requireOpen": "Ouvrir cette quête",
   "chain.require": "Installe d'abord {name}",
   "chain.change": "Changer",

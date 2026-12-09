@@ -125,7 +125,30 @@ interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
   /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
+  /**
+   * What to do when it does not pass, in the owner's words (en, fr): the server fills it with `checkFix` when the check
+   * itself says nothing more precise. A screen shows it in place of a bare "not yet", so the screen alone is enough.
+   */
+  fix?: FixText;
 }
+```
+
+### `FixText` <Badge type="info" text="interface" />
+
+A sentence in both languages of the app, never addressed to "you" (the screens' impersonal register).
+
+```ts
+interface FixText { en: string; fr: string }
+```
+
+### `checkFix` <Badge type="info" text="function" />
+
+What to do when a check does not pass, from its type, its fields and its result (never a value read from the
+machine). One sentence per type the charts use, then a sentence for any other type. Unverifiable: nothing is proven
+either way, so the sentence says to check again later. Pass: nothing to do.
+
+```ts
+function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "reason">): FixText | undefined
 ```
 
 ### `CheckAnsweredBy` <Badge type="info" text="type" />

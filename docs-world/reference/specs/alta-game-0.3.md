@@ -230,6 +230,11 @@ need the chart are not run and a warning `env.charts` says so):
 Each is declared in [`server/checks/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/index.mjs); until its file exists the server answers it `unverifiable` ("not in
 this version"). A result never carries an address, a token or an account name.
 
+A result that does not pass, as `/api/game` serves it, also carries `fix { en, fr }`: what to do, in one impersonal
+sentence per language (`checkFix`, [`core/steps/checks.ts`](https://docs.altasystem.ai/reference/advanced/core-api/steps-checks)), from the check's type and fields and never from a value read
+on the machine. For `all` it is the sentence of the entry that failed. A screen shows it under the step in place of a
+bare "not yet", before any click when the step is already read as failing, so the screen alone says what to do.
+
 ## The game's own check types {#world-check-types}
 
 These check types are not the protocol's: the game registers them in code ([`core/world/checks.ts`](/reference/core-api/world-checks), app `alta.world`)
