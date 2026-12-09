@@ -145,8 +145,10 @@
       },
       "undo": "command",
       "proof": [
-        { "type": "module", "id": "google" },
-        { "type": "file", "path": "~/.openclaw/agents/main/agent/workshop-skills/mail-calendar/SKILL.md" }
+        { "type": "all", "of": [
+          { "type": "module", "id": "google" },
+          { "type": "file", "path": "~/.openclaw/agents/main/agent/workshop-skills/mail-calendar/SKILL.md" }
+        ] }
       ]
     }
   ],
