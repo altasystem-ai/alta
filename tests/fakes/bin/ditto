@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// A fake ditto for the tests, only for `ditto -x -k <zip> <dir>` of pkg.install's release files: logs the call and,
+// when the zip is the fake curl's release file, writes one program, rmapi, into <dir> (a script that says it is fake).
+// FAKE_DITTO_FAIL=all: exits 1 as ditto does on a damaged archive.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fails, logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("ditto", argv);
+if (fails("ditto", "") || argv[0] !== "-x" || argv[1] !== "-k" || argv.length !== 4) { process.stderr.write("ditto: Couldn't read PKZip signature\n"); process.exit(1); }
+const [, , zip, dir] = argv;
+if (!readFileSync(zip, "utf8").startsWith("FAKE RELEASE FILE")) { process.stderr.write("ditto: Couldn't read PKZip signature\n"); process.exit(1); }
+writeFileSync(join(dir, "rmapi"), "#!/bin/sh\necho 'FAKE RMAPI FROM THE RELEASE (tests/fakes/bin/ditto)'\n", { mode: 0o755 });

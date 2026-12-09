@@ -131,14 +131,39 @@ describe("pkg.install", () => {
     expect(r).toMatchObject({ state: "failed", result: { ok: false, error: "Homebrew could not install Codex" } });
   });
 
-  it("rmapi has no Homebrew package: the card is blocked and says how, the run refuses", async () => {
-    const e = engine();
-    const n = calls(home).length;
-    const p = await e.plan("pkg.install", { pkg: "rmapi" });
-    expect(p.card.blocked.en).toMatch(/no Homebrew package/);
-    const r = await e.run(p.planId, { agree: true, wait: true });
-    expect(r.state).toBe("failed");
-    expect(since(n).filter(c => c.bin === "brew")).toEqual([]);
+  it("rmapi comes from its maker's GitHub release: pinned SHA-256 checked before unpacking, into ~/.local/bin", async () => {
+    const r0 = pkg.PACKAGES.rmapi;
+    expect(r0).toMatchObject({ kind: "release", release: { repo: "ddvk/rmapi", tag: "v0.0.35" } });
+    expect(pkg.releaseAsset(r0, "arm64").url).toBe("https://github.com/ddvk/rmapi/releases/download/v0.0.35/rmapi-macos-arm64.zip");
+    expect(pkg.releaseAsset(r0, "x64").name).toBe("rmapi-macos-intel.zip");
+    const asset = r0.release.assets[process.arch];
+    const pinned = asset.sha256;
+    const { createHash } = await import("node:crypto");
+    asset.sha256 = createHash("sha256").update("FAKE RELEASE FILE\n").digest("hex");
+    try {
+      const e = engine();
+      const p = await e.plan("pkg.install", { pkg: "rmapi" });
+      expect(p.card.blocked).toBeUndefined();
+      expect(p.card.body.en).toMatch(/github\.com\/ddvk\/rmapi/);
+      const n = calls(home).length;
+      const r = await e.run(p.planId, { agree: true, wait: true });
+      expect(r).toMatchObject({ state: "ok", result: { ok: true, installed: true } });
+      const c = since(n);
+      expect(c.filter(x => x.bin === "brew")).toEqual([]);
+      expect(c.find(x => x.bin === "curl")!.argv.at(-1)).toBe(pkg.releaseAsset(r0).url);
+      expect(c.find(x => x.bin === "ditto")!.argv.slice(0, 2)).toEqual(["-x", "-k"]);
+      const { readFileSync, statSync } = await import("node:fs");
+      expect(readFileSync(join(home, ".local/bin/rmapi"), "utf8")).toMatch(/FAKE RMAPI/);
+      expect(statSync(join(home, ".local/bin/rmapi")).mode & 0o777).toBe(0o755);
+
+      // A file that is not the pinned one is never unpacked.
+      process.env.FAKE_CURL_RELEASE = "SOMETHING ELSE\n";
+      const p2 = await e.plan("pkg.install", { pkg: "rmapi" });
+      const m = calls(home).length;
+      const r2 = await e.run(p2.planId, { agree: true, wait: true });
+      expect(r2).toMatchObject({ state: "failed", result: { ok: false, error: "the downloaded " + asset.name + " is not the expected file: nothing was installed" } });
+      expect(since(m).filter(x => x.bin === "ditto")).toEqual([]);
+    } finally { asset.sha256 = pinned; delete process.env.FAKE_CURL_RELEASE; }
   });
 
   it("without Homebrew the card is blocked, in both languages", () => {
