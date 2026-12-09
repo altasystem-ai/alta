@@ -10,7 +10,7 @@ the run are the same as the local engine's (`core/flows/run.ts`).
 ```sh
 cd runners/inngest && npm install
 alta-flow approve ../../examples/flow/translate-review          # node ../../server/flows/cli.mjs approve …
-DO_NOT_TRACK=1 npx inngest-cli dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node worker.mjs ../../examples/flow/translate-review &
 alta-flow start ../../examples/flow/translate-review source=texte.md languages=en,nl --engine inngest
 alta-flow status <run>
@@ -26,7 +26,7 @@ bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this mac
 
 ```sh
 export INNGEST_EVENT_KEY=$(openssl rand -hex 16) INNGEST_SIGNING_KEY=$(openssl rand -hex 32)
-DO_NOT_TRACK=1 npx inngest-cli start -u http://127.0.0.1:3939/api/inngest &
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start -u http://127.0.0.1:3939/api/inngest &
 INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
 ```
 

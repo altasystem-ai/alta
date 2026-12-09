@@ -5,17 +5,22 @@
   "description": "Runs Alta flows (alta.flow/0.1) on Inngest: one durable function per flow.",
   "type": "module",
   "license": "FSL-1.1-ALv2",
-  "engines": { "node": ">=22.6" },
-  "bin": { "alta-flow-worker": "worker.mjs" },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "bin": {
+    "alta-flow-worker": "worker.mjs"
+  },
   "scripts": {
     "worker": "node worker.mjs",
-    "inngest:dev": "DO_NOT_TRACK=1 inngest-cli dev --no-discovery -u http://127.0.0.1:3939/api/inngest",
-    "inngest:start": "DO_NOT_TRACK=1 inngest-cli start -u http://127.0.0.1:3939/api/inngest"
+    "inngest:dev": "DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest",
+    "inngest:start": "DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start -u http://127.0.0.1:3939/api/inngest"
   },
   "dependencies": {
     "inngest": "^4.27.0"
   },
-  "devDependencies": {
-    "inngest-cli": "^1.53.0"
+  "overrides": {
+    "zod": "^4.6.6",
+    "rimraf": "^6.1.2"
   }
 }
