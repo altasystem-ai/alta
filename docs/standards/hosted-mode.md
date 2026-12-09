@@ -14,7 +14,7 @@ One switch: `--hosted` or `WORLD_MODE=hosted`. No other "cloud" branch outside `
 | Listen | 127.0.0.1 | `WORLD_BIND` (the VM's private address) |
 | Auth | `X-World-Token` (random, once by the URL) | `X-World-Auth` signed by the gateway, no token in the browser |
 | Origin | the local origin | `WORLD_PUBLIC_ORIGIN` (https), and `Host` must be its host |
-| `/api/game.host` | `{ os, arch, mode: "local", has: [gui, audio, keychain, terminal, …], machine }` | `{ os: "linux", mode: "hosted", has: [], machine }` (overrides: `WORLD_HOST_HAS`, `WORLD_HOST_MACHINE`; `machine`: [resources](resources.md)) |
+| `Host` (`describeHost()`) | `{ os, arch, mode: "local", has: [gui, audio, keychain, terminal, …], machine }` | `{ os: "linux", mode: "hosted", has: [], machine }` (overrides: `WORLD_HOST_HAS`, `WORLD_HOST_MACHINE`; `machine`: [resources](resources.md)) |
 
 Signature: `X-World-Auth: v1.<unix seconds>.<hex HMAC-SHA256(WORLD_HOST_SECRET, "<s>\n<METHOD>\n<path+query>")>`,
 valid ±60 s, on every request. `WORLD_HOST_SECRET` is at least 32 characters. `modeProblems()` lists what is
@@ -31,14 +31,14 @@ which adds the VM's own secret; in local mode they send nothing):
 | Route | What |
 |---|---|
 | `GET /api/host` | `{ mode, tier, endsAt, energy }`: the end of a free world and the LLM energy left |
-| `POST /api/host/events` | `{ type: quest \| first-reply \| heard \| paywall, value?, detail? }`: the funnel, no content |
+| `POST /api/host/events` | `{ type, value?, detail? }`: the funnel, no content; the types are the served app's (its routes name them) |
 | `GET /api/host/plans` | the paid plans a free world can become (sizes, monthly prices, what each runs) |
-| `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this world. The card is typed there only, never in the game; the world becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
+| `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this world. The card is typed there only, never in the app; the world becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
 | `GET /api/host/browser` | `{ ui }`: where the agent's own browser is shown live (`/browser/`, same origin, served by the VM's front), or `null` (local mode, or no browser) |
-| `POST /api/host/browser/open` | `{ url }`: opens an `https` page in that browser, in front. No credentials in the address, no local or private host. The player signs in on the site themselves, in the live view: what they type goes to the site, never through the game or its server, and the session stays in the world's volume (`/data/browser`). OpenClaw attaches to the same browser (`browser.cdpUrl`, `attachOnly`), so the agent works with the sites the player signed in to. |
+| `POST /api/host/browser/open` | `{ url }`: opens an `https` page in that browser, in front. No credentials in the address, no local or private host. The owner signs in on the site themselves, in the live view: what they type goes to the site, never through the app or its server, and the session stays in the world's volume (`/data/browser`). OpenClaw attaches to the same browser (`browser.cdpUrl`, `attachOnly`), so the agent works with the sites the owner signed in to. |
 
 The checkout route needs no capability: it moves no money, it only opens the provider's page (`pay` stays for
-executors that would pay from the game).
+executors that would pay from a page).
 
 The client reads `?host=local|hosted|hosted-paid` and `?axis=<id>` only when the world served is the demo state (or
 there is no server): they replace the host shown (never the capabilities or the authentication). On a real world they
@@ -47,7 +47,7 @@ are ignored.
 ## Capabilities (`server/lib/caps.mjs`)
 
 `ask`, `install`, `setup`, `forge`, `pay`, turned on by `--allow-<cap>`. Hosted opens `ask` and `install` by default
-(`--no-ask`, `--no-install` to close). `pay` stays off everywhere until decision P3. `/api/game` gives `caps`.
+(`--no-ask`, `--no-install` to close). `pay` stays off everywhere until decision P3. `GET /api/runs` gives each executor's `capOn`.
 A route or executor whose capability is off answers 403 `{ error: "turned off", cap, flag }` (`turnedOff` of
 `server/lib/caps.mjs`; `flag` is the one to use), never a word of "this version cannot" (runs-routes-checks.md, "Run
 engine").

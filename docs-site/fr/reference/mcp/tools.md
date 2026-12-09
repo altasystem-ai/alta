@@ -45,7 +45,7 @@ Le serveur sert aussi les outils d'Alta World (`world_genres`, `world_scaffold`)
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 317) | non |  |
+| `name` | string (one of 321) | non |  |
 
 ## `executors` {#executors}
 

@@ -17,7 +17,7 @@ and is announced in the changelog.
 
 A chart and its release record say what is **wanted** on a machine. This document says what is **seen**: per
 installed chart and per object, on two axes, **sync** (does what is seen match what the release wants?) and
-**health** (does it work?), and what is left to do. There is one document per machine. The game, the Company app and
+**health** (does it work?), and what is left to do. There is one document per machine. The apps built on Alta OS and
 the command line (`alta status`, which prints the document's `at` with it, and the document itself with `--json`) read
 it; an interface never computes a state, it shows the document's.
 
@@ -78,7 +78,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1) §13), set by the owner with `alta repairs policy auto\|ask` |
-| `alert` | yes | where the guard tells the owner outside the game: `{ status, provider? }` (below) |
+| `alert` | yes | where the guard tells the owner outside the apps: `{ status, provider? }` (below) |
 | `releases` | yes | one entry per installed chart (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
@@ -101,7 +101,7 @@ provider's name):
 | `status` | When | Words |
 |---|---|---|
 | `ready` | the engine's sender can use the file | "Alerts go to Telegram, even when the agents are down." / « Les alertes partent sur Telegram, même quand les agents sont arrêtés. » |
-| `none` | no alert channel: the need `alert` of `alta-os` is left out (only the local inbox) or the file is absent | "No alert channel: what the guard tells stays in the game, Company and the journal." / « Pas de canal d'alerte : ce que dit le gardien reste dans le jeu, Company et le journal. » |
+| `none` | no alert channel: the need `alert` of `alta-os` is left out (only the local inbox) or the file is absent | the words `system.alert.none` of `content/copy/<lang>/system.json` |
 | `unusable` | the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing) | "The alert channel cannot be used: nothing leaves the machine until it is set again." / « Le canal d'alerte est inutilisable : rien ne quitte la machine tant qu'il n'est pas réglé à nouveau. » |
 
 No other key (rule `system.key`, on every object of the document). The whole example is
@@ -112,7 +112,7 @@ chat channel whose sign-in expired, two todos and one agent outside any chart.
 
 ### The one state shape
 
-The game, the Company app and the command line say a state with one shape:
+The apps built on Alta OS and the command line say a state with one shape:
 
 ```
 State { type: "sync" | "health", status, reason?: Reason, message?: string, since: ISO date }

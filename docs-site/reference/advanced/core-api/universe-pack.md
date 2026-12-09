@@ -10,7 +10,7 @@ outline: [2,3]
 
 The universe pack (alta.universe/0.1, PLAN-V2 §2.4): a whole world as data, never code. A generated world (the world creator, lot W) or a store item gives words, colours, texts, a guide, scenes and an art direction; one parametric renderer (universes/_kit/parametric.ts, lot W) draws it. No TypeScript, no CSS, no address in a pack.
 
-**Standards that cite this file**: [alta.universe/0.1: universe packs](/world/reference/specs/alta-universe-0.1)
+**Standards that cite this file**: [alta.universe/0.1: universe packs](/world/reference/specs/alta-universe-0.1) · [The World app's standards](/world/reference/specs/world-standards)
 
 ## Exports
 
