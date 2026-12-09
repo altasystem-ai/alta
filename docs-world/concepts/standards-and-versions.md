@@ -42,7 +42,7 @@ Step kinds, check types, executors and input kinds are closed lists. They grow i
 
 ## What it means for you
 
-- Start every file with its `schema` line; `alta new` writes it for you, in the current version.
+- Start every file with its `schema` line; `alta world new` writes it for you, in the current version.
 - Move a file to the new version only when you need a new field.
 - Read `alta help --json` (`standards`) or `alta schemas` to see every version this `alta` knows.
 

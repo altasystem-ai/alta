@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `alta`: the Alta OS command for authors. In the repository, it builds itself (tools/cli/dist/alta.js) when its
 // sources, the SDK's or core/'s are newer than the build, then runs. Installed from the package (no sources next to
-// it), it runs dist/alta.js as it is. See tools/cli/src/main.ts.
+// it), it runs dist/alta.js as it is. See tools/cli/src/main.ts (the entry: tools/cli/src/world/cli.ts).
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

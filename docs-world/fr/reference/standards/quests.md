@@ -13,7 +13,7 @@ Un pack de quêtes ajoute des quêtes à une branche du jeu : chaque quête a de
 |---|---|
 | **Standard** | `alta.quests/0.3` (un pack) · `alta.game/0.3` (un jeu entier) |
 | **Fichier** | n'importe quel `.json` d'un dossier de pack, par exemple `quests.json` |
-| **Le créer** | `alta new quest-pack my-pack` |
+| **Le créer** | `alta world new quest-pack my-pack` |
 | **Le vérifier** | `alta lint my-pack` |
 | **Schéma JSON** | [alta.quests.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.quests.schema.json) · [alta.game.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.game.schema.json) |
 
@@ -84,7 +84,7 @@ Une branche entière, dans un fichier de jeu ou un article du store.
 
 Chaque règle que `alta lint` applique aux quêtes, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-quests).
 
-<StandardRules standard="quests" />
+<StandardRules standard="quests,steps" />
 
 ## Exemple complet
 

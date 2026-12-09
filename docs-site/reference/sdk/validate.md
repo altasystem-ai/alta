@@ -41,14 +41,6 @@ function detect(doc: unknown): Kind | undefined
 
 The kind of a parsed JSON document, from its `schema` field (or `format`, for a kind that says so); undefined when it is not a content file.
 
-### `withFragments` {#withfragments}
-
-```ts
-function withFragments(game: Game, fragments: QuestFragment[]): Game
-```
-
-A game with the fragments given added (to check guides and scenes that name a pack's quests).
-
 ## See also
 
 - [SDK](/reference/sdk/)

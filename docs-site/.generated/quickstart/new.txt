@@ -1,2 +1,2 @@
 created my-first-pack/quests.json (quest-pack, id my-first-pack)
-next: edit the texts, then `alta lint my-first-pack`, then `alta dev my-first-pack`
+next: edit the texts, then `alta lint my-first-pack`, then `alta world dev my-first-pack`

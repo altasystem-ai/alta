@@ -36,7 +36,7 @@ const LISTENING = /World server on 127\.0\.0\.1:(\d+)/;
 /**
  * Starts a game server on a port the system picks (`--port 0`, never a port drawn at random that another test file
  * may hold) and waits for the line that names the real port. `args` come after `--port 0`; `script` and `cwd` serve a
- * staged copy of the server (`alta dev`). Refused with the server's output if it ends or says nothing in time.
+ * staged copy of the server (`alta world dev`). Refused with the server's output if it ends or says nothing in time.
  */
 export async function launchServer(args: string[], opts: { env: Record<string, string>; home?: string; script?: string; cwd?: string; timeoutMs?: number }): Promise<Running> {
   const proc = spawn(process.execPath, [opts.script ?? join(ROOT, "server/server.mjs"), "--port", "0", ...args], { cwd: opts.cwd, env: { ...process.env, ...opts.env }, stdio: ["ignore", "pipe", "pipe"] });

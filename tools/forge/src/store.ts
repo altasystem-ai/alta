@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assemblePack, type UniversePack } from "../../../packages/sdk/src/index";
+import { assemblePack, type UniversePack } from "../../../packages/sdk/src/world/index";
 import { checkForged, type ForgeCheck, type ForgeEnv } from "./check";
 import { packFiles } from "./forge";
 import { AXES, type Axis } from "./spec";

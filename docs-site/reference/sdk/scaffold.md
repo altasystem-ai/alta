@@ -7,7 +7,7 @@ outline: [2,2]
 
 # `scaffold` {#top}
 
-The files `alta new` writes, as data: a valid start for each genre.
+The files `alta chart new` writes, as data: a valid start for each kind of chart.
 
 ## Example {#example}
 
@@ -25,19 +25,13 @@ Run it from a folder where the package is installed: `node example.mjs`.
 
 ## Functions {#functions}
 
-### `scaffold` {#scaffold}
+### `chartScaffold` {#chartscaffold}
 
 ```ts
-function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[]
+function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile[]
 ```
 
-The files of a new piece of content. Throws on an unknown genre or a malformed id.
-
-### `resolveGenre` {#resolvegenre}
-
-```ts
-function resolveGenre(name: string): Genre | undefined
-```
+The files of a new chart folder (paths relative to it).
 
 ## See also
 

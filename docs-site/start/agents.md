@@ -75,7 +75,7 @@ Whatever the agent wrote, `alta lint` is the judge: what it accepts, the game pl
 
 ```sh [Terminal]
 alta lint my-pack
-alta dev my-pack
+alta world dev my-pack
 ```
 
 </template>

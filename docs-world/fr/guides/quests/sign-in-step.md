@@ -15,7 +15,7 @@ Une étape de connexion connecte le joueur à la ligne de commande d'un outil (C
 Crée une quête avec une étape de connexion toute prête, puis vérifie-la.
 
 ```sh [Terminal]
-alta new signin my-sign-in --template link-code
+alta world new signin my-sign-in --template link-code
 alta lint my-sign-in
 ```
 

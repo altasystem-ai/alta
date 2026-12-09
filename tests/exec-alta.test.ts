@@ -11,6 +11,8 @@ import { phasePercent } from "../core/runs/card";
 import { executorPhases } from "../core/runs/executors";
 import { ALTA_PART_PHASES, BASE_PHASES } from "../core/runs/phases";
 import { explain } from "../packages/sdk/src/explain";
+// The game's kinds and rules (World's entry registers them).
+import "../packages/sdk/src/world/index";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { calls, sandboxEnv } from "./helpers/server";
 

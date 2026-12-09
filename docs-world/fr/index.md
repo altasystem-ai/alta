@@ -4,7 +4,7 @@ type: landing
 title: Doc d'Alta World
 titleTemplate: false
 markdownStyles: false
-description: Écris des quêtes que le jeu sait prouver, puis des mondes autour. Packs de quêtes, univers, onboarding, cinématiques et missions pour Alta World, vérifiés par alta lint et joués avec alta dev.
+description: Écris des quêtes que le jeu sait prouver, puis des mondes autour. Packs de quêtes, univers, onboarding, cinématiques et missions pour Alta World, vérifiés par alta lint et joués avec alta world dev.
 ---
 
 <div class="alta-landing">
@@ -14,7 +14,7 @@ description: Écris des quêtes que le jeu sait prouver, puis des mondes autour.
 <p class="alta-eyebrow"><b>Alta World</b> · quêtes, mondes, formats du jeu</p>
 <h1 id="hero-title">Crée pour Alta World, <em>une quête à la fois</em>.</h1>
 <p class="alta-hero-lead">Un pack de quêtes est un dossier de JSON. Chaque étape dit ce que fait le joueur et comment la machine le prouve. <code>alta</code> crée le pack, le vérifie avec les règles du jeu, et le montre dans le jeu sur ta machine.</p>
-<div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta new quest-pack my-first-pack</code><CopyButton text="alta new quest-pack my-first-pack" /></div>
+<div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta world new quest-pack my-first-pack</code><CopyButton text="alta world new quest-pack my-first-pack" /></div>
 <div class="alta-hero-actions">
 <a class="alta-btn is-brand" href="/fr/quickstart">Ton premier pack de quêtes en 5 minutes <span class="arrow">→</span></a>
 <a class="alta-btn" href="/fr/guides/">Tous les guides</a>

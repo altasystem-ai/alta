@@ -6,7 +6,7 @@
 //   3. declare that service: `alta lint` passes;
 //   4. or let the player choose: a channel need in place of the name and the service, `alta lint` passes;
 //   5. what the owner reads at the consent step, with their own choices and with "100% local"
-//      (`alta template --renderer game --json [--local-only]`, the consent step's text).
+//      (`alta world template --json [--local-only]`, the consent step's text).
 // Output: docs-site/.generated/services/. Nothing on the machine is changed.
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,8 +21,8 @@ export const COMMANDS = [
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
   `alta lint ${CHART}`,
-  `alta template ${CHART} --renderer game --json`,
-  `alta template ${CHART} --renderer game --json --local-only`,
+  `alta world template ${CHART} --json`,
+  `alta world template ${CHART} --json --local-only`,
 ];
 /** The edits of the guide: what the reader changes in chart.json at each step. */
 export const CHANNEL = { kind: "telegram" };

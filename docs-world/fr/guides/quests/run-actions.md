@@ -113,9 +113,9 @@ ok   my-pack/quests.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
-Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne des outils à ton agent**. Chaque action montre **Voir ce que ça fait**, et dit que le jeu a été lancé sans ce droit : `alta dev` ne change jamais ta machine.
+Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne des outils à ton agent**. Chaque action montre **Voir ce que ça fait**, et dit que le jeu a été lancé sans ce droit : `alta world dev` ne change jamais ta machine.
 
 </TryIt>
 

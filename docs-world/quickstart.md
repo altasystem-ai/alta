@@ -23,8 +23,8 @@ You create a quest pack, check it, and see your quest in the game on your machin
 Paste this into Claude Code or Cursor, in an empty folder:
 
 ```text [Prompt]
-Run `alta new quest-pack my-first-pack`, then `alta lint my-first-pack`, and tell me what the pack contains.
-Then run `alta dev my-first-pack` and give me the address it prints. If `alta` is missing, follow
+Run `alta world new quest-pack my-first-pack`, then `alta lint my-first-pack`, and tell me what the pack contains.
+Then run `alta world dev my-first-pack` and give me the address it prints. If `alta` is missing, follow
 https://docs.altasystem.ai/start/install first.
 ```
 
@@ -39,7 +39,7 @@ In an empty folder, ask `alta` for a quest pack. It writes one file, `my-first-p
 <template #code>
 
 ```sh [Terminal]
-alta new quest-pack my-first-pack
+alta world new quest-pack my-first-pack
 ```
 
 <!-- example: docs-site/.generated/quickstart/new.txt -->
@@ -84,9 +84,9 @@ alta lint my-first-pack
 
 <Step title="See it in the game" id="see">
 
-`alta dev` builds the game with your pack and serves it on your machine. Open the address it prints: your quest is in **Tracked quests**.
+`alta world dev` builds the game with your pack and serves it on your machine. Open the address it prints: your quest is in **Tracked quests**.
 
-<TryIt cmd="alta dev my-first-pack" shot="/shots/quickstart-game.png" alt="The game's tracked quests, with My First Pack: first steps, 0/2">
+<TryIt cmd="alta world dev my-first-pack" shot="/shots/quickstart-game.png" alt="The game's tracked quests, with My First Pack: first steps, 0/2">
 
 The terminal prints `Open: http://127.0.0.1:8797/?t=…` (or the next free port, if 8797 is taken). Open it; leave the terminal running.
 
@@ -95,7 +95,7 @@ The terminal prints `Open: http://127.0.0.1:8797/?t=…` (or the next free port,
 
 <Step title="Change a text and look again" id="change">
 
-Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. In `quests.json`, change the English title of the first quest, for example to `"My First Pack: hello"`. Run `alta dev my-first-pack` again and reload the page: the new title is there.
+Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. In `quests.json`, change the English title of the first quest, for example to `"My First Pack: hello"`. Run `alta world dev my-first-pack` again and reload the page: the new title is there.
 
 </Step>
 

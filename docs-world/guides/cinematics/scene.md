@@ -21,17 +21,17 @@ You write a short scene: the trailer of a world, the start or the end of a quest
 
 <Step title="Create the file" id="create">
 
-`alta new cinematics` writes a file of scenes that already passes `alta lint`: a trailer, a scene at the end of a quest, and one at the end of every daily quest.
+`alta world new cinematics` writes a file of scenes that already passes `alta lint`: a trailer, a scene at the end of a quest, and one at the end of every daily quest.
 
 <template #code>
 
 ```sh [Terminal]
-alta new cinematics my-scenes
+alta world new cinematics my-scenes
 ```
 
 ```text [Output]
 created my-scenes/cinematics.json (cinematics, id my-scenes)
-next: edit the texts, then `alta lint my-scenes`, then `alta dev my-scenes`
+next: edit the texts, then `alta lint my-scenes`, then `alta world dev my-scenes`
 ```
 
 </template>
@@ -114,7 +114,7 @@ ok   my-scenes/focus.game.json (game)
 
 </Steps>
 
-<TryIt cmd="alta dev my-scenes">
+<TryIt cmd="alta world dev my-scenes">
 
 Open the address it prints: your trailer plays when the world opens, in every world. Skip it to read its recap.
 

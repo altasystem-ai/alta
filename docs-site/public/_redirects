@@ -174,3 +174,8 @@
 /fr/guides/store/publish-git      /fr/marketplace/publish               301
 /fr/charts/guides/publish         /fr/marketplace/publish               301
 /fr/concepts/store-and-trust      /fr/marketplace/badges                301
+# `alta new` and `alta dev` became `alta world new` and `alta world dev`, in the World space.
+/reference/cli/new                /world/reference/cli/world-new        301
+/reference/cli/dev                /world/reference/cli/world-dev        301
+/fr/reference/cli/new             /world/fr/reference/cli/world-new     301
+/fr/reference/cli/dev             /world/fr/reference/cli/world-dev     301

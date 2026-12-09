@@ -45,7 +45,7 @@ export function localityFields(chart: Json): { locality?: Locality; localityRang
   if (!(LOCALITIES as readonly string[]).includes(chart.locality)) return { localityCheck: "declared" };
   const rank = (l: Locality) => LOCALITIES.indexOf(l);
   const range = localityRange(chart as never);
-  // With needs, the catalogue lists the worst case among the providers they may take (before the player binds
+  // With needs, the catalogue lists the worst case among the providers they may take (before the owner binds
   // them); the range's best says "can run 100% local".
   const computed = chart.needs && typeof chart.needs === "object" && Object.keys(chart.needs).length ? range.worst : localityOf(chart as never);
   const locality = rank(computed) > rank(chart.locality) ? computed : (chart.locality as Locality);

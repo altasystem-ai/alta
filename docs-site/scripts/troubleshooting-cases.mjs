@@ -1,4 +1,4 @@
-// The twenty before/after cases of the troubleshooting page: a mutation of a fresh `alta new quest-pack my-pack`
+// The twenty before/after cases of the troubleshooting page: a mutation of a fresh `alta world new quest-pack my-pack`
 // (before), its fix (after), the lines the page shows, and one sentence in English and French.
 const T = (en, fr) => ({ en, fr });
 const W = 0, R = 1, I = 2; // quests: welcome, round, instant
@@ -77,4 +77,44 @@ export const CASES = [
     b: '"run": {\n  "macos": {\n    "do": "mac.open-pane",\n    "args": { "pane": "microphone" }\n  },\n  "linux": {\n    "do": "mac.open-pane",\n    "args": { "pane": "microphone" }\n  }\n}',
     a: '"os": ["macos"],\n"run": {\n  "do": "mac.open-pane",\n  "args": { "pane": "microphone" }\n}',
     say: T("Restrict the step to the systems its executor runs on.", "Limite l'étape aux systèmes où son exécuteur tourne.") },
+];
+
+// The chart cases: chart.json of `alta chart new my-agent`.
+export const CHART_CASES = [
+  { rule: "file.json", title: T("A comma too many", "Une virgule de trop"),
+    before: t => t.replace('"version": "0.1.0",', '"version": "0.1.0",,'), after: t => t, b: '"version": "0.1.0",,', a: '"version": "0.1.0",',
+    say: T("The position printed points at the second comma.", "La position affichée montre la deuxième virgule.") },
+  { rule: "chart.unknown-key", title: T("A misspelled field name", "Un nom de champ mal écrit"),
+    before: d => { d.sumary = d.summary; delete d.summary; }, after: d => d, b: '"sumary": {', a: '"summary": {',
+    say: T("A chart has a closed list of fields: a name it does not know is refused, never ignored.", "Un chart a une liste fermée de champs : un nom inconnu est refusé, jamais ignoré.") },
+  { rule: "chart.kind", title: T("A kind that does not exist", "Une sorte qui n'existe pas"),
+    before: d => { d.kind = "agnet"; }, after: d => d, b: '"kind": "agnet",', a: '"kind": "agent",',
+    say: T("The message lists the kinds; each asks for its own sections.", "Le message liste les sortes ; chacune demande ses propres sections.") },
+  { rule: "chart.version", title: T("A version that is not semver", "Une version qui n'est pas semver"),
+    before: d => { d.version = "1.0"; }, after: d => d, b: '"version": "1.0",', a: '"version": "1.0.0",',
+    say: T("Three numbers: an upgrade and a rollback compare versions.", "Trois nombres : une mise à jour et un retour arrière comparent les versions.") },
+  { rule: "chart.texts", title: T("A text without its languages", "Un texte sans ses langues"),
+    before: d => { d.title = "My Agent"; }, after: d => d, b: '"title": "My Agent",', a: '"title": { "en": "My Agent", "fr": "My Agent" },',
+    say: T("Every text the owner reads is an object with one entry per language.", "Chaque texte que lit le propriétaire est un objet avec une entrée par langue.") },
+  { rule: "chart.part-executor", title: T("An executor that is not in the list", "Un exécuteur hors de la liste"),
+    before: d => { d.parts[0].do = "shell.run"; d.capabilities = []; }, after: d => d, b: '"do": "shell.run",', a: '"do": "agent.create",',
+    say: T("A chart never holds a command: each part names an executor of the closed list.", "Un chart ne contient jamais de commande : chaque partie nomme un exécuteur de la liste fermée.") },
+  { rule: "chart.part-args", title: T("A part without its arguments", "Une partie sans ses arguments"),
+    before: d => { d.parts[0].args = {}; }, after: d => d, b: '"args": {}', a: '"args": { "agent": "helper" }',
+    say: T("The message says what the executor takes.", "Le message dit ce que l'exécuteur prend.") },
+  { rule: "chart.part-requires", title: T("A part that waits for a need the chart does not have", "Une partie qui attend un besoin absent du chart"),
+    before: d => { d.parts[0].requires = ["need:voice"]; }, after: d => d, b: '"requires": ["need:voice"]', a: '"requires": ["need:mind"]',
+    say: T("Declare the need in `needs`, or wait for one the chart has.", "Déclare le besoin dans `needs`, ou attends-en un que le chart a.") },
+  { rule: "chart.ref-unknown", title: T("A reference to nothing", "Une référence vers rien"),
+    before: d => { d.agents[0].model = "need:brain"; }, after: d => d, b: '"model": "need:brain",', a: '"model": "need:mind",',
+    say: T("`need:<id>`, `value:<id>` and `signin:<id>` name an entry of this chart.", "`need:<id>`, `value:<id>` et `signin:<id>` nomment une entrée de ce chart.") },
+  { rule: "chart.range", title: T("A required chart without a version range", "Un chart requis sans intervalle de versions"),
+    before: d => { d.requires.charts[0].version = "latest"; }, after: d => d, b: '"version": "latest"', a: '"version": ">=0.1.0 <1.0.0"',
+    say: T("A range of semver versions, so an install picks one that fits.", "Un intervalle de versions semver, pour qu'une installation en choisisse une qui va.") },
+  { rule: "chart.proof-check", title: T("A proof with a check type that does not exist", "Une preuve avec un type de vérification inconnu"),
+    before: d => { d.proofs.ready[0] = { type: "process", name: "helper" }; }, after: d => d, b: '{ "type": "process", "name": "helper" }', a: '{ "type": "agent", "id": "helper" }',
+    say: T("Without a known check type, the chart could never be proven ready.", "Sans un type de vérification connu, le chart ne pourrait jamais être prouvé prêt.") },
+  { rule: "chart.alive-every", title: T("A proof of life without its period", "Une preuve de vie sans sa période"),
+    before: d => { d.proofs.alive[0].every = "soon"; }, after: d => d, b: '"every": "soon"', a: '"every": "1h"',
+    say: T("How often the machine checks it: a number and a unit, at least a minute.", "La fréquence à laquelle la machine le vérifie : un nombre et une unité, au moins une minute.") },
 ];

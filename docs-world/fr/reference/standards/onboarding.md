@@ -13,7 +13,7 @@ Le fichier d'onboarding est le guide qu'un nouveau joueur suit : une liste de te
 |---|---|
 | **Standard** | `alta.onboarding/0.3` |
 | **Fichier** | `onboarding.json` (dans un dossier d'univers), ou `onboarding.<variante>.json` |
-| **Le créer** | `alta new onboarding my-guide` |
+| **Le créer** | `alta world new onboarding my-guide` |
 | **Le vérifier** | `alta lint my-guide` |
 | **Schéma JSON** | [alta.onboarding.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.onboarding.schema.json) |
 

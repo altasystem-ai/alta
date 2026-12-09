@@ -1,9 +1,9 @@
 // From a world spec to a universe pack (alta.universe/0.1), by the SDK: the skeleton comes from `scaffold("universe")`
-// (the same one `alta new universe` writes), then every field is filled from the spec. The guide and the scenes keep
+// (the same one `alta world new universe` writes), then every field is filled from the spec. The guide and the scenes keep
 // the beats, quests and scenes of the neutral ones (content/onboarding.json, content/cinematics.json): only the
 // texts change. Variants of the guide, one per axis asked for, are made the same way. Data only, never code.
 
-import { scaffold, type UniversePack, type Text } from "../../../packages/sdk/src/index";
+import { scaffold, type UniversePack, type Text } from "../../../packages/sdk/src/world/index";
 import neutralGuide from "../../../content/onboarding.json";
 import neutralScenes from "../../../content/cinematics.json";
 import type { Axis, Bi, Term, WorldSpec } from "./spec";
@@ -93,7 +93,7 @@ export interface Assembled { pack: UniversePack; variants: Partial<Record<Axis, 
 /** The pack of a spec. `meta` is written in manifest.generated (who made it, when, from which prompt digest). */
 export function assemble(spec: WorldSpec, meta: { by: string; at: string; promptSha256: string; order?: number }): Assembled {
   const id = idOf(spec.name);
-  // The SDK's skeleton: the same files `alta new universe <id>` writes.
+  // The SDK's skeleton: the same files `alta world new universe <id>` writes.
   const files = Object.fromEntries(scaffold("universe", { id }).map(f => [f.path, JSON.parse(f.content)]));
   const manifest = {
     ...files["universe.json"], id, order: meta.order ?? 50, name: spec.name, tagline: spec.tagline.en, version: "0.1.0",

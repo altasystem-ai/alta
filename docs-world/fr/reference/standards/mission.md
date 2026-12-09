@@ -13,7 +13,7 @@ Une mission envoie un des agents du joueur avec des instructions écrites, et l'
 |---|---|
 | **Standard** | une étape de `alta.quests/0.3` |
 | **Fichier** | un pack de quêtes, par exemple `mission.json` |
-| **La créer** | `alta new mission my-mission` |
+| **La créer** | `alta world new mission my-mission` |
 | **La vérifier** | `alta lint my-mission` |
 | **Schéma JSON** | [alta.quests.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.quests.schema.json) |
 

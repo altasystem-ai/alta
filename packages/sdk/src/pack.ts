@@ -123,7 +123,7 @@ export function pack(input: PackFile[]): Packed {
   };
 }
 
-/** Reads back the files of an archive made by `pack` (used by tests and by `alta dev` on an archive). */
+/** Reads back the files of an archive made by `pack` (used by tests and by a preview of an archive). */
 export function unpack(archive: Uint8Array): PackFile[] {
   const out: PackFile[] = [];
   const dec = new TextDecoder();

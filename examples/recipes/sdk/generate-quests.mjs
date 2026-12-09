@@ -1,6 +1,7 @@
 // Writes one quest per row of a table into a quest file, checks it, and saves it only if it passes.
 // Usage: node generate-quests.mjs my-pack/tools.json
 import { writeFileSync } from "node:fs";
+import "@altasystem/sdk/world"; // registers the quest format with validate
 import { formatProblem, validate } from "@altasystem/sdk";
 
 // One row per program: its command, then its name in English and in French.

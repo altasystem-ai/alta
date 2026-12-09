@@ -105,7 +105,7 @@ ok   examples/chart-agent/video-editor (chart)
 
 </Steps>
 
-<TryIt cmd="alta dev examples/chart-agent/video-editor">
+<TryIt cmd="alta world dev examples/chart-agent/video-editor">
 
 Open the address it prints, then the quest **Your first cut** in the journal. In the demo, nothing is installed on your machine.
 

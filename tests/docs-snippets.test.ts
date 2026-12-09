@@ -57,7 +57,7 @@ afterAll(async () => { await browser?.close(); });
 describe("the quickstart's text", () => {
   for (const p of ["quickstart.md", "fr/quickstart.md"]) it(`${p}: one path, the same commands in both languages, under 600 words`, () => {
     const md = worldPage(p);
-    expect(commands(md)).toEqual(["alta new quest-pack my-first-pack", "alta lint my-first-pack", "alta dev my-first-pack", "alta lint my-first-pack"]);
+    expect(commands(md)).toEqual(["alta world new quest-pack my-first-pack", "alta lint my-first-pack", "alta world dev my-first-pack", "alta lint my-first-pack"]);
     const prose = segments(md.replace(/^---[\s\S]*?---/, "")).map((s: { prose?: string }) => s.prose ?? "").join(" ").replace(/<[^>]+>/g, " ");
     expect(prose.split(/\s+/).filter((w: string) => /\w/.test(w)).length).toBeLessThanOrEqual(600);
     expect(md).toContain('"My First Pack: hello"');
@@ -88,7 +88,7 @@ describe("the quickstart, replayed", () => {
     // 4 and 5. See it in the game, then the changed title.
     if (browser) {
       const look = async (text: string) => {
-        const run = await startDev(args(dev)[1], dir, await freePort());
+        const run = await startDev(args(dev).at(-1)!, dir, await freePort());
         try {
           expect(run.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\?t=/);
           const tab = await browser!.newPage({ viewport: { width: 1280, height: 800 } });
@@ -125,7 +125,7 @@ describe("the guide \"Make a step that does it\", replayed", () => {
 
   for (const p of ["guides/quests/do-it-step.md", "fr/guides/quests/do-it-step.md"]) it(`${p}: the same commands, drawn from the example`, () => {
     const md = worldPage(p);
-    expect(commands(md)).toEqual(["alta lint my-pack", "alta lint my-pack", "alta dev my-pack"]);
+    expect(commands(md)).toEqual(["alta lint my-pack", "alta lint my-pack", "alta world dev my-pack"]);
     expect(md).toContain(`<!-- example: ${DO_IT.example} -->`);
     expect(md).toContain('<ErrorRef id="step.input-secret" />');
     expect(md).toContain('"saves": "answers.do-it.token"');
@@ -139,7 +139,7 @@ describe("the guide \"Make a step that does it\", replayed", () => {
     expect(checked.out).toBe(doIt("check.txt"));
 
     if (browser) {
-      const run = await startDev(args(dev)[1], dir, await freePort());
+      const run = await startDev(args(dev).at(-1)!, dir, await freePort());
       try {
         const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
         await tab.goto(`${run.url}&nointro`);

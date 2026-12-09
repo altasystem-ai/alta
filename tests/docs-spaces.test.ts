@@ -24,6 +24,8 @@ import { assemble } from "../docs-site/scripts/build.mjs";
 // @ts-ignore
 import { start } from "../docs-site/scripts/preview.mjs";
 import { RULES } from "../packages/sdk/src/rules";
+// Both spaces' rules: World's entry registers its own.
+import "../packages/sdk/src/world/index";
 
 interface Space { id: string; dir: string; base: string; name: { en: string; fr: string }; title: string; label: string | null; langs: string[]; tone: string; accent: Record<string, string> | null }
 const ROOT = join(__dirname, "..");
@@ -152,7 +154,9 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       const bad: string[] = [];
       for (const p of PAGES) {
         for (const [href] of page(p).matchAll(/https:\/\/world\.altasystem\.ai[^\s)"'`]*/g)) bad.push(`${p}: ${href} (the World space is ${urlOf("world")})`);
-        for (const [href] of page(p).matchAll(new RegExp(`${URL_.replace(/[.]/g, "\\.")}[^\\s)"'\`]*`, "g"))) bad.push(`${p}: ${href} (a path of this space)`);
+        // A command's output (a fenced block) prints full addresses, as the command does: only the prose is a link.
+        const prose = page(p).replace(/^(```+)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
+        for (const [href] of prose.matchAll(new RegExp(`${URL_.replace(/[.]/g, "\\.")}[^\\s)"'\`]*`, "g"))) bad.push(`${p}: ${href} (a path of this space)`);
       }
       expect(bad).toEqual([]);
     });

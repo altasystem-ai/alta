@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version."
+description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version."
 ---
 
 
 # `alta chart`
 
-Creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version.
+Creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version.
 
 <div class="alta-api">
 <div class="alta-api-text">
@@ -42,7 +42,7 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `--kind` | *string* | *Default: agent* | new: the chart's kind, one of agent, team, module, skill, content, quest-pack, universe. |
+| `--kind` | *string* | *Default: agent* | new: the chart's kind, one of agent, team, module, skill, content. |
 | `--id` | *string* | *Default: the folder's name* | new: the chart's id: lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter. |
 | `--force` | *flag* |  | new: overwrite files that already exist. |
 | `--files` | *flag* |  | inspect: list every file with its size and sha256, and the tree digest. |
@@ -54,9 +54,8 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 | `--bind` | *string* |  | plan: the provider of each need, need=provider, comma separated. |
 | `--local-only` | *flag* |  | plan: only providers that keep everything on the machine. |
 | `--host` | *string* | *Default: local* | plan: the machine, one of local, hosted-free, hosted-paid. |
-| `--renderer` | *string* |  | plan: game, the same as the game renders it. |
 | `--json` | *flag* |  | Print the result (alta.inspect/1; plan: alta.template/1) as JSON. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 
 </div>
 
@@ -158,8 +157,8 @@ requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
 ready when:   agent helper
 
-files (4, tree digest 8ee3b587f7bcf981b6308d93b7f9e6b0adc16a95b114d1ef1b0f18de4511079c):
-  README.md                                    138  cf99df079af0
+files (4, tree digest d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1):
+  README.md                                    140  7af491e07ce2
   agents/helper/AGENTS.md                       94  ebdf78bbcf13
   agents/helper/SOUL.md                        132  e076ab815e8e
   chart.json                                  2079  4d5fa40a274e
@@ -211,6 +210,21 @@ alta chart pin morning-brief --reason "waiting for my review of 1.2"
 <p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
 
 </template>
+<template #sdk>
+
+<p class="alta-api-caption">The same from TypeScript, with <code>scaffold</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.</p>
+
+<!-- example: examples/sdk/scaffold.mjs -->
+```js [example.mjs]
+(drawn from the example)
+```
+
+<!-- example: docs-site/.generated/sdk/scaffold.txt -->
+```text [Output]
+(drawn from the run)
+```
+
+</template>
 </ToolTabs>
 
 </div>
@@ -220,3 +234,4 @@ alta chart pin morning-brief --reason "waiting for my review of 1.2"
 
 - [alta lint](/reference/cli/lint)
 - [alta template](/reference/cli/template)
+- [`scaffold` (SDK)](/reference/sdk/scaffold)

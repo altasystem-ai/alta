@@ -1,103 +1,99 @@
-// The rules of `alta lint`, for humans: every rule id that explain() can give, with the standard it belongs to, what
-// it means and how to fix it. The docs generate the errors page from this table (one anchor per id, never renamed),
-// and the CLI prints the fix and the page under each problem. Additive: explain() and Problem are unchanged.
+// The rules of `alta lint`, for humans: every rule id that explain() can give, with the standard it belongs to, the
+// space of the documentation it belongs to, what it means and how to fix it. The docs generate the errors page of each
+// space from its rules (one anchor per id, never renamed), and the CLI prints the fix and the page under each problem.
+//
+// This file holds the rules of the protocol (charts, steps and checks, values, needs, the index, attestations,
+// runtimes, flows, the state of a machine). An app adds its own rules with `registerRules` (the World app's are in
+// world/rules.ts, registered by "@altasystem/sdk/world"), and says where its docs are with `registerSpace`. This file
+// imports nothing: the docs scripts read it as it is.
 
-export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "world" | "system" | "mission" | "support" | "file" | "flow";
+/** The space of the documentation a rule belongs to: the protocol's (the global space), or an app's. */
+export type Space = "protocol" | "world";
+/** The standard a rule belongs to (its section on the errors page): `chart`, `steps`, `flow`… */
+export type RuleStandard = string;
 export interface RuleInfo {
   /** The id printed in brackets by `alta lint`, e.g. `step.kind`. */
   id: string;
   standard: RuleStandard;
+  /** The space of the docs whose errors page explains it. */
+  space: Space;
   /** What the rule says, in one sentence. */
   summary: string;
   /** What to write instead, in one sentence. */
   fix: string;
 }
 
-/** Where the docs are published; a rule's page is `${DOCS_URL}/reference/errors#<id with dashes>`. */
+/** Where the docs are published; a protocol rule's page is `${DOCS_URL}/reference/errors#<id with dashes>`. */
 export const DOCS_URL = "https://docs.altasystem.ai";
+/** The address of each space of the docs; an app registers its own (`registerSpace`). */
+const SPACE_URLS = new Map<Space, string>([["protocol", DOCS_URL]]);
+/** The specifications each space publishes (by slug), when it is not the protocol's. */
+const SPACE_SPECS = new Map<string, Space>();
+/** Records where an app's space of the docs is, and the specifications it publishes (`docs/standards/<slug>.md`). */
+export function registerSpace(space: Space, url: string, specs: readonly string[] = []): void {
+  SPACE_URLS.set(space, url);
+  for (const s of specs) SPACE_SPECS.set(s, space);
+}
+/** The address of a space of the docs (the protocol's when it is not registered). */
+export const spaceUrl = (space: Space) => SPACE_URLS.get(space) ?? DOCS_URL;
 /** The anchor of a rule on the errors page: `step.kind` → `step-kind`. */
 export const ruleAnchor = (id: string) => id.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-/** The page that explains a rule. */
-export const ruleUrl = (id: string) => `${DOCS_URL}/reference/errors#${ruleAnchor(id)}`;
+/** The page that explains a rule: the errors page of its space. */
+export const ruleUrl = (id: string) => `${spaceUrl(ruleInfo(id)?.space ?? "protocol")}/reference/errors#${ruleAnchor(id)}`;
 /**
  * The published page of a specification named by its path in the repository (a problem's `guide`):
- * `docs/standards/alta-chart-0.1.md` → `${DOCS_URL}/reference/advanced/specs/alta-chart-0.1`. Any other path: the docs home.
+ * `docs/standards/alta-chart-0.1.md` → `${DOCS_URL}/reference/advanced/specs/alta-chart-0.1`; a specification an app's
+ * space publishes is on that space (`<its address>/reference/specs/<slug>`). Any other path: the docs home.
  */
 export const guideUrl = (path: string) => {
   const m = /^docs\/standards\/([\w.-]+)\.md$/.exec(path);
-  return !m ? DOCS_URL : `${DOCS_URL}/reference/advanced/specs/${m[1] === "README" ? "" : m[1]}`;
+  if (!m) return DOCS_URL;
+  const space = SPACE_SPECS.get(m[1]);
+  return space ? `${spaceUrl(space)}/reference/specs/${m[1]}` : `${DOCS_URL}/reference/advanced/specs/${m[1] === "README" ? "" : m[1]}`;
 };
 
 // The closed list of core/steps/step.ts STEP_KINDS, written out: this file is read by the docs scripts as is
 // (no import). tests/cli-polish.test.ts checks the two agree.
 const STEP_KINDS = "manual, choice, check, action, command, link, mission";
 type Row = [id: string, summary: string, fix: string];
-const rows = (standard: RuleStandard, list: Row[]): RuleInfo[] => list.map(([id, summary, fix]) => ({ id, standard, summary, fix }));
+const rows = (standard: RuleStandard, list: Row[]): RuleInfo[] => list.map(([id, summary, fix]) => ({ id, standard, space: "protocol", summary, fix }));
 
-export const RULES: readonly RuleInfo[] = [
+/** The rules of the protocol, then those an app registered. */
+export const RULES: RuleInfo[] = [
   ...rows("file", [
     ["file.found", "The path given to `alta lint` does not exist.", "Check the spelling of the path, relative to the folder you run the command from."],
     ["file.json", "The file is not valid JSON.", "Look for a missing comma, a trailing comma or an unclosed quote near the position printed."],
-    ["file.shape", "The file is JSON but not the shape its schema expects.", "Start again from `alta new` and compare with the skeleton."],
+    ["file.shape", "The file is JSON but not the shape its schema expects.", "Start again from the skeleton (`alta chart new`, or the one of the app that reads the file) and compare."],
     ["file.object", "The document is not a JSON object.", "Put the content in braces: `{ \"schema\": …, … }`."],
-    ["file.schema", "The `schema` field is missing or names an unknown standard.", "Write the schema of the file, e.g. `\"schema\": \"alta.quests/0.2\"`."],
-    ["env.game", "The check needs the game to compare against, and none was found.", "Run `alta lint` inside the Alta OS repository, or give `--game <file>`."],
-    ["env.charts", "A quest renders a chart (`from`), and no chart was given to check its ids against.", "Run `alta lint` inside the Alta OS repository, or lint the quests with the chart folder they name."],
+    ["file.schema", "The `schema` field is missing or names an unknown standard.", "Write the schema of the file, e.g. `\"schema\": \"alta.chart/0.1\"`."],
     ["env.chart-folder", "A chart was checked without its folder, so the files it names are not checked.", "Run `alta lint <chart folder>` on the folder that holds chart.json."],
-    ["env.neutral-words", "The list of neutral words was not given, so universe words cannot be checked.", "Run `alta lint` inside the Alta OS repository."],
     ["core", "A problem the rule table does not know yet: the validator's message is printed as is.", "Read the message and the field; if it is unclear, open an issue with the file."],
   ]),
-  ...rows("quests", [
-    ["game.schema", "A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read).", "Write `\"schema\": \"alta.game/0.3\"` at the top of the file."],
-    ["quests.schema", "A quest file must say `alta.quests/0.3` (0.2 is still read).", "Write `\"schema\": \"alta.quests/0.3\"` at the top of the file."],
-    ["game.v3-field", "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.", "Set `\"schema\": \"alta.game/0.3\"` (or `alta.quests/0.3`), and give every manual step its `human` reason."],
-    ["game.branches", "A game file needs a `branches` list.", "Add `\"branches\": [ … ]` with at least one branch."],
-    ["quests.branch", "The quests are added to a branch the game does not have.", "Use an existing branch id, such as `core`, in `branch`."],
-    ["branch.id", "A branch id is missing or used twice.", "Give each branch a unique, lower-case `id`."],
-    ["branch.reserved-id", "Ids that start with `_` are reserved for the game.", "Remove the leading underscore."],
-    ["branch.daily-xp-cap", "The daily quests of one branch give too much experience in total.", "Lower the `reward.xp` of the daily quests of this branch."],
-    ["quest.uid", "A quest `uid` is missing or used twice.", "Give each quest a unique `uid` of the form `<branch>.<id>`."],
-    ["quest.uid-prefix", "A quest `uid` must start with the id of its branch.", "Write the uid as `<branch>.<name>`, e.g. `core.my-pack.welcome`."],
-    ["quest.uid-taken", "This quest `uid` is already used by the game.", "Pick another uid; prefix it with your pack's id."],
-    ["quest.type", "The quest `type` is not one the game knows.", "Use campaign, instant, daily, repeatable, repair, system or personal, or leave `type` out for a campaign quest."],
-    ["quest.steps", "A quest needs at least one step.", "Add a `steps` list with one step or more."],
-    ["quest.reward", "A quest needs a reward in experience.", "Add `\"reward\": { \"xp\": 20 }`."],
-    ["quest.daily-reset", "A daily quest must say when it resets, and only a daily quest has a `reset`.", "Add `\"reset\": { \"every\": \"day\", \"at\": \"04:00\" }` (a local time, hours and minutes), or remove `reset` from a quest that is not daily."],
-    ["quest.reset", "The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`.", "Write `\"reset\": { \"every\": \"day\", \"at\": \"04:00\" }`, or `{ \"every\": \"week\", \"weekday\": 1, \"at\": \"04:00\" }`."],
-    ["quest.repeat", "`repeat` only belongs on a repeatable quest.", "Set `\"type\": \"repeatable\"`, or remove `repeat`."],
-    ["quest.machine-proof", "This kind of quest must be proven by the machine, not only declared.", "Add a step with a `check` (or a `mission` step)."],
-    ["quest.repeatable-xp", "A repeatable quest gives too much experience.", "Lower `reward.xp`."],
-    ["quest.instant", "An instant quest has exactly one step and a small reward.", "Keep one step and lower `reward.xp`."],
-    ["quest.origin", "A repair or personal quest must say where it comes from.", "Add `origin`."],
-    ["quest.repair-proof", "A repair quest is proven by a check of the entity it repairs.", "Add a step with an `entity` check on the target."],
-    ["quest.from", "`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.", "Write `\"from\": { \"chart\": \"<chart id>\", \"parts\": [\"<part id>\"] }` with ids of the chart, as in its `chart.json`."],
-    ["quest.from-step", "In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.", "Keep the words, and move an action into the chart (a part, a sign-in, a value)."],
-    ["quest.from-cover", "Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.", "Name the missing id in one quest's `from`, or remove it from the second one."],
-    ["quest.from-order", "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.", "Add the other quest to `requires`, or move the id to the quest that comes first."],
-    ["quest.personal-xp", "A personal quest gives too much experience.", "Lower `reward.xp`."],
-    ["step.id", "A step `id` is missing or malformed.", "Give the step a short lower-case id, unique in its quest, e.g. `\"id\": \"read\"`."],
+  // The steps and checks of an install plan, of a chart's proofs and of any file that holds steps (core/steps/).
+  ...rows("steps", [
+    ["step.id", "A step `id` is missing or malformed.", "Give the step a short lower-case id, unique in its list of steps, e.g. `\"id\": \"read\"`."],
     ["step.kind", "The step's `kind` is missing or misspelled.", `Write \`"kind"\` with one of: ${STEP_KINDS}.`],
-    ["step.per-os", "A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.", "Give a value for every system listed in `support.platforms`."],
-    ["step.os", "The step names a system the game does not know.", "Use macos, linux or windows in `os`."],
+    ["step.per-os", "A per-system table (`cmd`, `open`, `run`) misses a system the steps support.", "Give a value for every system listed in `support.platforms`."],
+    ["step.os", "The step names a system the engine does not know.", "Use macos, linux or windows in `os`."],
     ["step.open-https", "A link step opens something other than an https address.", "Write a full `https://` address in `open`."],
     ["step.run-executor", "The step runs an executor that is not in the closed list.", "Use an executor of the closed list in `run.do`."],
     ["step.run-os", "The executor does not run on one of the systems of the step.", "Restrict the step with `os`, or use an executor that runs there."],
     ["step.mission-brief", "A mission step needs written instructions.", "Add `\"mission\": { \"agent\": \"operator\", \"brief\": { \"en\": \"…\" } }`."],
     ["step.mission-kind", "`mission` only belongs on a step of kind `mission`.", "Set `\"kind\": \"mission\"`, or remove `mission`."],
-    ["check.type", "The check names a type the game does not know, so the step could never be proven.", "Use a check type of the closed list, e.g. `\"check\": { \"type\": \"bin\", \"name\": \"codex\" }`."],
+    ["check.type", "The check names a type the engine does not know, so the step could never be proven.", "Use a check type of the closed list, e.g. `\"check\": { \"type\": \"bin\", \"name\": \"codex\" }`."],
     ["check.entity", "An entity check is malformed.", "Give the entity id in `check.id` and the states it accepts."],
     ["check.world", "A world check names an unknown kind of entity.", "Use an entity kind of the world model in `check.kind`."],
     ["check.signin", "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.", "Write `\"check\": { \"type\": \"signin\", \"tool\": \"gh\" }`."],
-    ["signin.tool", "`signin.cli` names a tool that is not in the closed table of sign-in tools of this version.", "Use `\"tool\"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the game's code, never by a pack."],
+    ["signin.tool", "`signin.cli` names a tool that is not in the closed table of sign-in tools of this version.", "Use `\"tool\"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack."],
     ["signin.flow", "The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`).", "Pick a flow the tool offers: the message lists them, and the reference page has the table."],
     ["signin.hosts", "A flow that shows a link must declare the hosts its link may point at, each one a host the tool itself uses; a flow without a link takes no hosts.", "Write `\"hosts\": \"claude.ai,platform.claude.com\"` with hosts from the tool's list, or remove `hosts`."],
     ["signin.token", "The `secret` flow takes the token from a secret input of the step, and only that flow takes a token.", "Add `\"inputs\": [ { \"id\": \"token\", \"kind\": \"secret\", … } ]` and `\"token\": { \"input\": \"token\" }`, or remove `token`."],
     ["signin.proof", "A sign-in step is proven by a `signin` check of the same tool, never by the run alone.", "Add `\"check\": { \"type\": \"signin\", \"tool\": \"<the same tool>\" }` to the step."],
     ["check.model", "A `model` check must name the mind the runtime should think with.", "Write `\"check\": { \"type\": \"model\", \"mind\": \"claude\" }` (`claude`, `codex` or `local`)."],
     ["check.seen", "A `seen` check must name a scene key.", "Write `\"key\": \"trailer\"`, or a key such as `\"intro:core.wake\"`."],
-    ["step.manual-reason", "In 0.3 a manual step says why only the player can do it, so \"I did it\" never stays on a step the machine could do.", "Add `\"human\"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`."],
+    ["step.manual-reason", "In 0.3 a manual step says why only the owner can do it, so \"I did it\" never stays on a step the machine could do.", "Add `\"human\"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`."],
     ["step.human", "`human` is not one of the reasons the standard knows.", "Use speak, approve, device, external, judge or before."],
-    ["step.proven-by", "`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.", "Name a step of the same quest that has a `check` (or a `mission`), and remove the step's own `check`."],
+    ["step.proven-by", "`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.", "Name a step of the same list that has a `check` (or a `mission`), and remove the step's own `check`."],
     ["step.words", "`cta` (the verb of the step's button) or `lead` (its one sentence) is empty, too long (32 and 200 characters), not a text, or a `cta` sits on a step without a `run`.", "Write `\"cta\": { \"en\": \"Start clean\", \"fr\": \"Repartir de zéro\" }` (one to three words) and `\"lead\"` as one sentence, on a step with a `run`."],
     ["step.run-card", "A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card).", "Use a helper such as `mac.open-pane` or `app.open`, or make the step an `action`."],
     ["step.inputs", "`inputs` is malformed: not a list, an input id malformed or repeated, a label without English, or inputs on a step that runs nothing.", "Write `\"inputs\": [ { \"id\": \"name\", \"kind\": \"text\", \"label\": { \"en\": \"…\", \"fr\": \"…\" } } ]` on a step with a `run`."],
@@ -105,7 +101,7 @@ export const RULES: readonly RuleInfo[] = [
     ["step.input-ref", "A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved.", "Write `{ \"input\": \"<id of an input of this step>\" }` or `{ \"answer\": \"answers.<key>\" }`, and feed every input to an argument (or `saves` it)."],
     ["step.input-get", "`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there.", "Write `\"get\": { \"url\": \"https://t.me/BotFather\", \"how\": { \"en\": \"Send /newbot to BotFather, then copy the token it gives.\", \"fr\": \"…\" } }`."],
     ["step.input-not", "`not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only.", "Write `\"not\": { \"values\": [\"alta\"], \"why\": { \"en\": \"This name is kept for Alta itself. Pick another one.\", \"fr\": \"…\" } }` on a `text` input."],
-    ["step.input-secret", "A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.", "Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file."],
+    ["step.input-secret", "A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.", "Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file."],
     ["check.bin", "A `bin` check must name a program.", "Write `\"check\": { \"type\": \"bin\", \"name\": \"codex\" }`."],
     ["check.permission", "A `permission` check must name a permission of the runtime's app.", "Write `\"name\"`: microphone, speech, accessibility, screen, notifications, camera or location."],
     ["check.channel", "A `channel` check must name a channel, and its `state` is configured or paired.", "Write `\"check\": { \"type\": \"channel\", \"id\": \"telegram\" }`."],
@@ -118,23 +114,19 @@ export const RULES: readonly RuleInfo[] = [
     ["check.part", "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.", "Write `\"check\": { \"type\": \"part\", \"id\": \"memory\" }` (machine, mind, memory, agents, map or modules), or `{ \"type\": \"part\", \"id\": \"agents\", \"inputs\": { \"channel\": \"need:channel\" } }`."],
     ["check.all", "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own.", "Write `\"check\": { \"type\": \"all\", \"of\": [{ \"type\": \"bin\", \"name\": \"ollama\" }, { \"type\": \"model\", \"mind\": \"local\" }] }`; put the checks of an inner `all` in the outer list."],
     ["check.chart", "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.", "Write `\"check\": { \"type\": \"chart\", \"id\": \"<chart>\", \"value\": \"<value id>\" }` (or `\"need\": \"<need id>\"`), with an id the chart declares."],
-    ["step.saves", "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it.", "Keep a game answer in `\"saves\": \"answers.<key>\"`; a value of a chart is asked by its own generated step `value-<id>`."],
-    ["step.selector", "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.", "Remove `selector`; a guide names the step by its id or by a selector in `only`."],
+    ["step.saves", "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the engine generates from a chart has it.", "Keep an app's answer in `\"saves\": \"answers.<key>\"`; a value of a chart is asked by its own generated step `value-<id>`."],
+    ["step.selector", "`selector` says which selector a step generated from a chart comes with: the engine sets it, a file never does.", "Remove `selector`; a guide names the step by its id or by a selector in `only`."],
     ["choice.recommended", "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).", "Keep `\"recommended\": true` on one choice only, one that can be picked on every host and every machine where the step shows."],
-    ["choice.host", "A choice names a host the game does not know.", "Use local, hosted, hosted-free or hosted-paid in the choice's `host`."],
+    ["choice.host", "A choice names a host the engine does not know.", "Use local, hosted, hosted-free or hosted-paid in the choice's `host`."],
     ["choice.off", "A choice's `off` names an unknown host, or gives its reason without English and French.", "Write `\"off\": { \"host\": \"hosted-free\", \"why\": { \"en\": \"…\", \"fr\": \"…\" } }`."],
     ["resources.field", "`resources` is not an object of known resources, or is empty.", "Name at least one of cpu, memory, disk, gpu or arch, e.g. `\"resources\": { \"memory\": \"16Gi\" }`."],
     ["resources.cpu", "`resources.cpu` is not a number of cores.", "Write cores as `4`, `\"4\"` or `\"500m\"` (half a core), at most 1024."],
     ["resources.memory", "`resources.memory` is not a quantity of memory.", "Write a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"` (binary) or `\"16G\"` (decimal)."],
-    ["resources.disk", "`resources.disk` is not a quantity of free disk.", "Write a quantity like Kubernetes: `\"20Gi\"`, the free space needed on the volume of the player's home."],
+    ["resources.disk", "`resources.disk` is not a quantity of free disk.", "Write a quantity like Kubernetes: `\"20Gi\"`, the free space needed on the volume of the owner's home."],
     ["resources.gpu", "`resources.gpu` only takes `true`.", "Write `\"gpu\": true` for a GPU the models can use, or leave it out."],
     ["resources.arch", "`resources.arch` is not a list of processor families.", "Write `\"arch\": [\"arm64\"]` (Apple Silicon and other ARM processors) or `[\"x64\"]`."],
-    ["choice.none-on-host", "On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.", "Leave at least one choice without `off` or `resources` there, such as a sign-in to a subscription."],
+    ["choice.none-on-host", "On a host, or on the smallest machine, every choice of the step is greyed: the owner could not go on.", "Leave at least one choice without `off` or `resources` there, such as a sign-in to a subscription."],
     ["step.run-args", "The step gives its executor an argument it does not take, or a value outside its list.", "Give only the arguments the executor takes, e.g. `\"run\": { \"do\": \"llm.signin\", \"args\": { \"mind\": \"claude\" } }`."],
-  ]),
-  ...rows("mission", [
-    ["mission.agent", "The mission is sent to an agent that does not exist.", "Use daemon, architect, operator, reviewer or guardian."],
-    ["mission.text", "The mission's instructions are empty or too long.", "Write instructions between 1 and 4000 characters."],
   ]),
   ...rows("support", [
     ["support", "The `support` block is malformed.", "Write `\"support\": { \"platforms\": [ { \"os\": \"macos\" } ] }`."],
@@ -142,91 +134,6 @@ export const RULES: readonly RuleInfo[] = [
     ["support.hosted", "The `hosted` value does not match the systems or the notes.", "Use ok (needs linux), limited (needs a linux note) or no."],
     ["support.needs", "`support.needs` names an unknown need.", "Use a need from the closed list, or remove it."],
     ["support.notes", "A note is given for a system that is not supported.", "Only write notes for the systems of `support.platforms`."],
-  ]),
-  ...rows("onboarding", [
-    ["onboarding.schema", "An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).", "Write `\"schema\": \"alta.onboarding/0.3\"`."],
-    ["onboarding.beats", "The onboarding needs a `beats` list.", "Add `\"beats\": [ … ]`."],
-    ["onboarding.v2-field", "This field needs version 0.2 of the standard.", "Set `\"schema\": \"alta.onboarding/0.2\"` or later."],
-    ["onboarding.v3-field", "This field needs version 0.3 of the standard.", "Set `\"schema\": \"alta.onboarding/0.3\"`."],
-    ["onboarding.cutscene-quest", "A cutscene is attached to a quest that does not exist.", "Use the uid of a quest of the game or of your folder."],
-    ["onboarding.cutscene-recap", "A cutscene needs a title and a text recap.", "Add `title` and `recap`."],
-    ["onboarding.cutscene-video", "The cutscene's video is not a served path or an https address.", "Write a path served by the game or an `https://` address."],
-    ["beat.id", "A beat id is missing or used twice.", "Give each beat a unique id."],
-    ["beat.kind", "The beat's `kind` is not one the guide knows.", "Use a beat kind of the onboarding standard."],
-    ["beat.quest", "The beat names a quest that does not exist.", "Use the uid of a quest of the game or of your folder."],
-    ["beat.track", "The beat tracks a quest that does not exist.", "Use the uid of a quest of the game or of your folder."],
-    ["beat.auto", "The beat waits for a proof the game does not know.", "Use a proof of the onboarding standard."],
-    ["beat.tour-stops", "A tour beat needs stops.", "Add `stops` with the entities to visit."],
-    ["beat.wait", "The beat's `wait` is malformed.", "Write a number of seconds."],
-    ["beat.setup-id", "A setup id is malformed.", "Use a short lower-case id."],
-    ["beat.scene", "The beat plays a scene that does not exist.", "Use the id of a scene of your cinematics file."],
-    ["beat.only", "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.", "List step ids of the quest in its order, or name what its `from` renders, e.g. `\"only\": [\"part:machine\", \"need:mind\", \"value:name\"]`."],
-    ["beat.step-title", "A step's `title` or `lead` in the guide is empty or not a text.", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`."],
-    ["beat.step-choice", "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.", "Use the id of a choice of that step (a provider id on a need step), with `label` and/or `hint` as `{ \"en\": \"…\", \"fr\": \"…\" }`."],
-    ["beat.step-input", "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.", "Use the id of an input of that step, with `label` and/or `hint` as `{ \"en\": \"…\", \"fr\": \"…\" }`."],
-    ["beat.consent-hint", "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.", "Remove `hint` from `steps.consent`; give it a `title` only."],
-    ["beat.input-saves", "The place an input is saved to is malformed.", "Write `<pack>.<name>` in lower case."],
-  ]),
-  ...rows("cinematics", [
-    ["cinematics.schema", "A cinematics file must say `alta.cinematics/0.1`.", "Write `\"schema\": \"alta.cinematics/0.1\"`."],
-    ["cinematics.scenes", "The file needs a `scenes` object.", "Add `\"scenes\": { … }`."],
-    ["cinematics.scene-ref", "A trailer, quest or type points at a scene that does not exist.", "Use the id of a scene of this file."],
-    ["cinematics.quest-ref", "A scene is attached to a quest that does not exist.", "Use the uid of a quest of the game or of your folder."],
-    ["cinematics.type", "A scene is attached to an unknown quest type.", "Use a quest type: campaign, instant, daily, repeatable, repair, system, personal."],
-    ["cinematics.item-id", "A scene is attached to a malformed chart id.", "Use the id of a chart."],
-    ["scene.id", "A scene id is malformed.", "Use a short lower-case id."],
-    ["scene.title", "A scene needs a title.", "Add `title`."],
-    ["scene.recap", "A scene needs a text recap, shown when the player skips it.", "Add `recap` with one line or more."],
-    ["scene.video", "The scene's video is not a served path or an https address.", "Write a path served by the game or an `https://` address."],
-    ["scene.page", "The scene's page is malformed.", "Write a served path or an `https://` address."],
-    ["scene.shots", "The scene's `shots` are malformed.", "Write a list of shots."],
-    ["scene.length", "The scene is too long.", "Remove shots or shorten their `dur`."],
-    ["scene.shape", "The scene is malformed.", "Compare it with the skeleton of `alta new cinematics`."],
-    ["shot.kind", "A shot's `kind` is unknown.", "Use card, pan, line, fx or reveal."],
-    ["shot.dur", "A shot's duration is out of bounds.", "Give `dur` in seconds, within the bounds of the standard."],
-    ["shot.text", "A line shot needs its text.", "Add `text`."],
-    ["shot.name", "An effect shot names an unknown effect.", "Use burst, flash, rings or letterbox."],
-    ["shot.to", "A pan shot needs where to go.", "Add `to` with an entity id."],
-    ["shot.zoom", "A shot's zoom is out of bounds.", "Use a zoom within the bounds of the standard."],
-    ["shot.entity", "A reveal shot needs the entity it reveals.", "Add `entity`."],
-    ["shot.title", "A card shot needs a title.", "Add `title`."],
-    ["shot.shape", "A shot is malformed.", "Compare it with the skeleton of `alta new cinematics`."],
-  ]),
-  ...rows("universe", [
-    ["universe.schema", "A universe pack must say `alta.universe/0.1`.", "Write `\"schema\": \"alta.universe/0.1\"`."],
-    ["universe.size", "The pack is too large.", "Remove unused texts or shorten them."],
-    ["universe.no-address", "A universe holds data only: no address, markup or `url()`.", "Remove the address or markup from the text."],
-    ["universe.manifest", "The pack has no manifest.", "Add `universe.json` with id, name, tagline and fonts."],
-    ["universe.purity", "A distinctive word of the universe is a neutral word of the game.", "Pick distinctive words that only your universe uses."],
-    ["universe.distinctive", "A universe needs at least four distinctive words.", "List four words or more in `distinctive`."],
-    ["universe.fonts", "A font is not one of the four families.", "Use grotesk, serif, mono or rounded."],
-    ["universe.name-taken", "Another universe already uses this id or name.", "Pick another id and name."],
-    ["universe.denylist", "The name is refused.", "Pick another name."],
-    ["universe.skin", "The skin is malformed.", "Remove the skin, or compare with the skeleton."],
-    ["universe.copy", "A translation of the texts is missing.", "Add `copy/<lang>.json` for every language of the manifest."],
-    ["universe.renderer", "A hand-written universe folder needs its renderer.", "Use a pack folder with `art.json`, which needs no code."],
-    ["universe.vocabulary", "The vocabulary misses a word or has a malformed one.", "Give a label for every kind, role and word of the skeleton."],
-    ["universe.palette", "A colour of the palette is missing or malformed.", "Write every colour of the skeleton as `#rrggbb`."],
-    ["art.schema", "The art file must say `alta.art/0.1`.", "Write `\"schema\": \"alta.art/0.1\"`."],
-    ["art.ground", "The ground is malformed.", "Use a ground style: void, gradient, bands, grid or noise."],
-    ["art.core", "The glyph of the core is malformed.", "Give a shape, a size and a fill."],
-    ["art.avatar", "The glyph of the avatar is malformed.", "Give a shape, a size and a fill."],
-    ["art.agents", "A glyph of an agent is missing or malformed.", "Give a glyph for architect, operator, reviewer and guardian."],
-    ["art.kinds", "A glyph of an entity kind is missing or malformed.", "Give a glyph for every kind of the skeleton."],
-    ["art.links", "A link style is missing or malformed.", "Give flow, cycle and control with a style, a width and a colour."],
-    ["art.light", "The light is out of bounds.", "Give `vignette` and `fog` between 0 and 1."],
-    ["art.shape", "A glyph's shape is unknown.", "Use orb, ring, poly, star, crystal, blob, spire, shell, leaf, flame, drop or gear."],
-    ["art.size", "A glyph's size is out of bounds.", "Use a size within the bounds of the standard."],
-    ["art.fill", "A fill colour is malformed.", "Write `#rrggbb`."],
-    ["art.stroke", "A stroke colour is malformed.", "Write `#rrggbb`."],
-    ["art.sides", "A polygon's number of sides is out of bounds.", "Use 3 to 12 sides."],
-    ["art.glow", "A glow is out of bounds.", "Use a value between 0 and 1."],
-    ["art.spin", "A spin is out of bounds.", "Use a value within the bounds of the standard."],
-    ["art.wobble", "A wobble is out of bounds.", "Use a value between 0 and 1."],
-    ["art.layers", "A glyph has too many layers or a malformed one.", "Keep the layers within the bounds of the standard."],
-    ["art.style", "A style is unknown.", "Use a style of the closed list."],
-    ["art.colors", "A list of colours is malformed.", "Write each colour as `#rrggbb`."],
-    ["art.particles", "The particles are malformed.", "Use a particle shape and a count up to 1500."],
   ]),
   ...rows("chart", [
     ["chart.schema", "An Agent Chart must say `alta.chart/0.1`.", "Write `\"schema\": \"alta.chart/0.1\"` at the top of chart.json."],
@@ -278,14 +185,14 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.value-kind", "A value has an unknown kind, is a secret, or is malformed.", "Use text, choice, email, path, number or boolean; a secret is asked by the step that needs it."],
     ["chart.value-secret", "A value's default looks like a secret.", "Remove the default: a value is never a secret."],
     ["chart.value-from", "`from` names an unknown key.", "Use `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel)."],
-    ["chart.need-kind", "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.", "Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `\"kind\"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ \"type\": \"model\", \"mind\": \"need:mind\" }`."],
+    ["chart.need-kind", "A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.", "Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `\"kind\"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ \"type\": \"model\", \"mind\": \"need:mind\" }`."],
     ["chart.need-accept", "`accept` or `prefer` names a provider that is not of the need's kind.", "Use providers of the closed list: a mind claude, codex, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage."],
     ["chart.need-feature", "`features` names something no provider of that kind can offer.", "Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings have no feature in this version."],
     ["chart.need-sites", "A browser need's `sites` are not host names (a wildcard, a scheme, a path, an address), are more than 8, repeat one, or `sites` is on a need that is not a browser; a warning when a browser need lists no site.", "Write `\"sites\": [\"mail.google.com\"]`: the host names where the agent must be signed in, one per site, in lower case."],
     ["chart.need-pin", "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.", "Pin a mind with `\"model\": \"anthropic/<model>\"` alone, or list providers with `accept`, not both."],
     ["chart.need-unreachable", "No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning).", "Ask for less (fewer features, a wider accept), or support a bigger machine."],
     ["chart.need-instead", "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.", "Declare `\"needs\": { \"mind\": {} }` and write `\"need:mind\"` where the value was used."],
-    ["chart.need-default", "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`.", "Leave the default out: `{}` already means any provider, the player's own choice."],
+    ["chart.need-default", "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`.", "Leave the default out: `{}` already means any provider, the owner's own choice."],
     ["chart.need-default-provider", "A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`.", "Write a provider id of the need's kind that `accept` allows, such as `\"embeddings\": { \"default\": \"ollama\" }`; with a pinned `model`, leave `default` out."],
     ["chart.value-default", "A default does not fit its own kind, pattern or bounds.", "Write a default the owner could have typed."],
     ["chart.ref-unknown", "`$name` is not a value of the chart, or `need:<id>` is not one of its needs.", "Declare the value in `values` or the need in `needs`, or fix the name."],
@@ -327,7 +234,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.part-undo", "`undo` promises more than the executor can undo.", "Use the executor's own undo, or none."],
     ["chart.part-repair", "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less.", "Write `\"repair\": \"ask\"`, or remove it (the machine's policy applies)."],
     ["chart.proof-ready", "`proofs.ready` is missing or empty for an agent, a team or a module.", "Add the checks that say it works once, end to end."],
-    ["chart.proof-check", "A proof is not a check of the closed list, or a check that reads the game instead of the machine.", "Use a read-only check type, e.g. `{ \"type\": \"bin\", \"name\": \"ffmpeg\" }`; several that must all hold go in `all { of }`."],
+    ["chart.proof-check", "A proof is not a check of the closed list, or a check that reads an app instead of the machine.", "Use a read-only check type, e.g. `{ \"type\": \"bin\", \"name\": \"ffmpeg\" }`; several that must all hold go in `all { of }`."],
     ["chart.alive-every", "An alive period under 5 minutes, a bad duration, or a bad grace.", "Write `\"every\": \"15m\"` (5m at least) and a grace from 1 to 20."],
     ["chart.alive-part", "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).", "Name the part the proof watches: `\"part\": \"<part id>\"`."],
     ["chart.alive-cost", "An alive check of a type that is not cheap.", "Use a check that costs nothing: no model call, no network beyond 127.0.0.1."],
@@ -339,18 +246,7 @@ export const RULES: readonly RuleInfo[] = [
     ["repair.proof", "An alive proof names a repair the chart does not have.", "Declare the repair in `repairs`, or fix the id."],
     ["repair.class", "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.", "Give the kind the class `person`."],
   ]),
-  // Alta World's extension of a chart (core/world/extension.ts, docs/standards/alta-world-extension-0.1.md).
-  ...rows("world", [
-    ["world.extension", "`extensions[\"alta.world\"]` has a key it does not take.", "Keep spawn, quests, universe, scene, requires and words."],
-    ["world.spawn", "The entity the chart adds to the world is malformed.", "Give `spawn.entity` an id, a neutral kind (not core or agent) and a name."],
-    ["world.quest-uid", "A quest of the chart does not carry the chart id in its uid, or is already in the game.", "Write uids such as `core.<chart id>.<name>`."],
-    ["world.quests", "The chart's quests do not fit the game: the quest standard refuses them.", "Fix the quest the message names, as in a quest pack."],
-    ["world.universe", "The chart's universe pack does not pass the universe standard.", "Fix the pack the message names, as `alta lint` reports it on a universe folder."],
-    ["world.scene", "The chart's cutscene does not pass the cinematics standard.", "Give the scene a title, a recap and valid shots."],
-    ["world.requires", "`requires.skills` is not a list of quest skills.", "Write `\"requires\": { \"skills\": [\"core.mind\"] }`."],
-    ["world.words", "A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).", "Name a generated step id (`consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`) and give it texts with English only."],
-  ]),
-  // The catalog the game reads and the right of use of a paid chart (core/charts/catalog.ts).
+  // The catalog the apps read and the right of use of a paid chart (core/charts/catalog.ts).
   ...rows("chart", [
     ["catalog.schema", "A catalog must say `alta.catalog/0.2`.", "Write `\"schema\": \"alta.catalog/0.2\"`."],
     ["catalog.date", "`generatedAt` is malformed.", "Write an ISO date and time."],
@@ -472,7 +368,7 @@ export const RULES: readonly RuleInfo[] = [
     ["system.key", "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.", "Remove it, or check its spelling against the standard's tables."],
     ["system.status", "A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.", "Use the closed lists of the standard; give a release the roll-up of its objects (`progressing` too while `observedRevision` is lower than `revision`)."],
     ["system.id", "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.", "Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`)."],
-    ["system.todo-step", "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.", "Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo."],
+    ["system.todo-step", "A todo's `step` is not a step id of the chart's install plan, or one chart and step is listed twice.", "Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo."],
     ["system.diff", "A `synced` object whose `wanted` and `seen` differ.", "Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`."],
   ]),
 ];
@@ -480,3 +376,14 @@ export const RULES: readonly RuleInfo[] = [
 const BY_ID = new Map(RULES.map(r => [r.id, r]));
 /** The rule of an id, or undefined. */
 export const ruleInfo = (id: string): RuleInfo | undefined => BY_ID.get(id);
+/** The protocol's rules alone (the errors page of the global space). */
+export const PROTOCOL_RULES: readonly RuleInfo[] = [...RULES];
+
+/** Adds an app's rules to the table (an id already there is refused: ids are never shared). */
+export function registerRules(list: readonly RuleInfo[]): void {
+  for (const r of list) {
+    if (BY_ID.has(r.id)) { if (BY_ID.get(r.id) === r) continue; throw new Error(`rule ${r.id} is already registered`); }
+    BY_ID.set(r.id, r);
+    RULES.push(r);
+  }
+}

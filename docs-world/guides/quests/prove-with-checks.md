@@ -107,7 +107,7 @@ ok   my-pack/quests.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Open the address it prints, press <kbd>L</kbd> for the quests, then open **Set up your workbench**. In the demo the game reads a pretend machine: some checks pass, others wait. Nothing reads your own files.
 

@@ -44,7 +44,7 @@ alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
 | `--yes` | *flag* |  | The owner's yes. Without it, nothing changes. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Défaut: 600* | Seconds to wait for each change. |
 
 </div>

@@ -5,7 +5,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { EXIT, main, VERBS } from "../tools/cli/src/main";
+import { EXIT, main, VERBS } from "../tools/cli/src/world/cli";
 import { toBase64 } from "../core/charts/attest";
 import { rawPublic } from "../tools/cli/src/ed25519";
 

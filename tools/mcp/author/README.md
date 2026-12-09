@@ -1,13 +1,12 @@
 # alta-author: the MCP server for authors
 
-The author profile of the Alta OS MCP server (PLAN-V4 §5.3, lot K2). An agent (Claude Code, Codex, any MCP client)
-creates and validates Alta content with it: quest packs, onboarding guides and their axis variants, cinematics,
-universe packs, store items, missions. It is a thin shell over the SDK (`packages/sdk`) and the check of the `alta`
+The author profile of the Alta OS MCP server. An agent (Claude Code, Codex, any MCP client) creates and validates
+charts with it, and, with the `world_` tools, Alta World's content (quest packs, onboarding guides, universe packs). It is a thin shell over the SDK (`packages/sdk`) and the check of the `alta`
 command (`tools/cli`): no validator of its own.
 
 - **One root.** `--root <dir>`: every path is relative to it; absolute paths, `..`, hidden names, key files and
   symbolic links are refused; only `.json`, `.md`, `.txt` are written. The repository's guides, standards, examples
-  and game are read, never written.
+  and app content are read, never written.
 - **No command, no network.** No tool takes a command, an argv or a URL; the code imports no process, socket or HTTP
   module. Run it under Node's permission model (below) and the operating system enforces it too.
 - **No secret out.** Every string that leaves the server is cleaned of the values of secret-named environment
@@ -15,16 +14,26 @@ command (`tools/cli`): no validator of its own.
 
 ## Tools
 
+Protocol tools, for charts and step packs:
+
 | Tool | Reads / writes | What it does |
 |---|---|---|
-| `genres` | read | genres of content, their files, guide, standard, example; reserved genres |
-| `schema` | read | JSON Schema of a content file (`alta.quests`, `alta.onboarding`, …) |
+| `schema` | read | JSON Schema of a file (`alta.chart`, `alta.steps`, …) |
 | `docs` | read | a guide, a standard or an example of the repository, by name |
-| `scaffold` | writes in the root | a valid skeleton of a genre (`axis` for an onboarding variant), checked |
+| `executors`, `checks` | read | the closed lists of executors and check types |
+| `step` | read | steps checked on their own, before they are in a file |
+| `scaffold` | writes in the root | a chart that passes `alta lint` (id, kind), checked |
 | `list`, `read` | read | the root's files |
 | `write` | writes in the root | a `.json`/`.md`/`.txt` file; JSON must parse; its folder is checked right after |
-| `check` | read | validation against the game, each problem with file, field, rule and guide page |
+| `check` | read | validation, each problem with file, field, rule and errors page |
 | `pack` | read | dry run of `alta package`: archive sha256, tree digest, source block; writes nothing |
+
+Alta World tools, for its content (quest packs, guides, universes):
+
+| Tool | Reads / writes | What it does |
+|---|---|---|
+| `world_genres` | read | genres of World content, their files, guide, standard, example; reserved genres |
+| `world_scaffold` | writes in the root | a valid skeleton of a genre (`axis` for an onboarding variant), checked |
 
 How an agent should use them: `skills/alta-author/SKILL.md`.
 

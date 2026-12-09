@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta lint: validates every chart and content file (a chart folder, a .json with a 'schema', a universe folder); exit 1 on a problem."
+description: "alta lint: validates every chart and content file (a chart folder, a .json with a 'schema', a folder an app recognises); exit 1 on a problem."
 ---
 
 
 # `alta lint`
 
-Validates every chart and content file (a chart folder, a .json with a "schema", a universe folder); exit 1 on a problem.
+Validates every chart and content file (a chart folder, a .json with a "schema", a folder an app recognises); exit 1 on a problem.
 
 <div class="alta-api">
 <div class="alta-api-text">
@@ -20,7 +20,7 @@ Validates every chart and content file (a chart folder, a .json with a "schema",
 <div class="alta-usage">
 
 ```text
-alta lint [path…] [--repo] [--json] [--strict] [--game <file>]
+alta lint [path…] [--repo] [--json] [--strict]
 ```
 
 </div>
@@ -160,5 +160,4 @@ alta lint my-agent --json
 
 - [Errors](/reference/errors)
 - [Check a repository in GitHub Actions](/recipes/ci-github-actions)
-- [alta dev](/reference/cli/dev)
 - [`validate` (SDK)](/reference/sdk/validate)

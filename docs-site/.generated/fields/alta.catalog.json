@@ -1,12 +1,12 @@
 {
  "schema": "alta.catalog",
- "title": "alta.catalog/0.2: the catalog of charts the game reads",
- "description": "The list of charts a catalog offers, read by the game.",
+ "title": "alta.catalog/0.2: the catalog of charts a reader offers",
+ "description": "The list of charts a catalog offers, read by the apps.",
  "objects": [
   {
    "object": "resources",
    "anchor": "resources",
-   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
    "fields": [
     {
      "name": "cpu",
@@ -32,7 +32,7 @@
      "depth": 0,
      "type": "number | string",
      "required": false,
-     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
      "bounds": "more than 0"
     },
     {
@@ -143,14 +143,14 @@
      "depth": 0,
      "type": "map of text",
      "required": false,
-     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
     }
    ]
   },
   {
    "object": "catalog",
    "anchor": "catalog",
-   "description": "The list of charts a catalog offers, read by the game.",
+   "description": "The list of charts a catalog offers, read by the apps.",
    "fields": [
     {
      "name": "schema",

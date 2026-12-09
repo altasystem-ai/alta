@@ -1,2 +1,5 @@
-chart, quest-pack, onboarding, cinematics, universe, mission, signin
-quests.json alta.quests/0.3 true
+agent, team, module, skill, content
+chart.json alta.chart/0.1 true
+README.md
+agents/helper/SOUL.md
+agents/helper/AGENTS.md

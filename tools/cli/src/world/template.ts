@@ -1,10 +1,11 @@
-// `alta template --renderer game`: a chart's install plan as the game shows it (its quests, their steps and
-// achievements), rendered by the game's own renderer (core/quests/from-chart.ts), so the words are the game's. The rest
-// of `alta template` reads the plan alone (release.ts).
+// `alta world template`: a chart's install plan as the game shows it (its quests, their steps and achievements),
+// rendered by the game's own renderer (core/quests/from-chart.ts), so the words are the game's. `alta template` reads
+// the same plan alone (../release.ts), and this is its renderer.
 
-import type { Chart } from "../../../core/charts/chart";
-import type { InstallPlan } from "../../../core/charts/plan";
-import { chartWords, planToQuests } from "../../../core/quests/from-chart";
+import type { Chart } from "../../../../core/charts/chart";
+import type { InstallPlan } from "../../../../core/charts/plan";
+import { chartWords, planToQuests } from "../../../../core/quests/from-chart";
+import type { PlanRenderer } from "../release";
 
 type Json = Record<string, any>;
 const en = (x: unknown) => (x && typeof x === "object" ? String((x as Json).en ?? "") : String(x ?? ""));
@@ -23,3 +24,6 @@ export function gameLines(plan: InstallPlan, chart?: Chart): string[] {
   }
   return lines;
 }
+
+/** The game's renderer of an install plan, for `template` (../release.ts): the JSON result gets `game`. */
+export const GAME_RENDERER: PlanRenderer = { key: "game", json: gameJson, lines: gameLines };

@@ -6,7 +6,7 @@
   {
    "object": "resources",
    "anchor": "resources",
-   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
    "fields": [
     {
      "name": "cpu",
@@ -32,7 +32,7 @@
      "depth": 0,
      "type": "number | string",
      "required": false,
-     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
      "bounds": "more than 0"
     },
     {
@@ -143,7 +143,7 @@
      "depth": 0,
      "type": "map of text",
      "required": false,
-     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
     }
    ]
   },
@@ -243,7 +243,7 @@
   {
    "object": "need",
    "anchor": "need",
-   "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice.",
+   "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.",
    "fields": [
     {
      "name": "$comment",
@@ -335,7 +335,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The recommendation order when the player must choose.",
+     "description": "The recommendation order when the owner must choose.",
      "values": [
       "claude",
       "codex",
@@ -378,7 +378,7 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "`ask`: always ask the player. Absent: reuse the player's own choice.",
+     "description": "`ask`: always ask the owner. Absent: reuse the owner's own choice.",
      "values": [
       "owner",
       "ask"
@@ -523,7 +523,7 @@
      "depth": 0,
      "type": "string",
      "required": false,
-     "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the player's default provider).",
+     "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider).",
      "bounds": "matches `^(answers|owner)\\.[a-z_]+$`"
     },
     {
@@ -2157,7 +2157,7 @@
      "depth": 2,
      "type": "\"ask\"",
      "required": false,
-     "description": "`ask`: the player confirms the runtime of the world."
+     "description": "`ask`: the owner confirms the runtime of the world."
     },
     {
      "name": "values",

@@ -1,24 +1,29 @@
-// Skeletons of content, in memory: `scaffold(genre, { id })` returns the files of a new quest pack, guide, set of
-// scenes, universe pack, chart or mission. Each skeleton is valid as written against the game of this
-// repository (tested: `alta new` then `alta lint` is green for every genre), and says in its texts what to change.
-// Until the examples of lot DX0 exist (examples/), the skeletons live here; they will be drawn from examples/ then.
+// Skeletons of Alta World's content, in memory: `scaffold(genre, { id })` returns the files of a new quest pack,
+// guide, set of scenes, universe pack, mission, sign-in quest, or a content chart that carries quests or a universe
+// pack in its `alta.world` extension. Each skeleton is valid as written against the game of this repository (tested:
+// `alta world new` then `alta lint` is green for every genre), and says in its texts what to change. A chart of
+// another kind is the protocol's: `alta chart new` (../chart-scaffold.ts).
 
-import { ENTITY_KINDS, AGENT_ROLES } from "../../../core/worldmodel/types";
-import type { UniversePack } from "../../../core/universe/pack";
+import { ENTITY_KINDS, AGENT_ROLES } from "../../../../core/worldmodel/types";
+import type { UniversePack } from "../../../../core/universe/pack";
 import { splitPack } from "./packfolder";
 import { signinPack } from "./signin";
-import { SIGNIN_FLOWS, type SigninFlow } from "../../../core/runs/signin";
-import { chartScaffold, CHART_SCAFFOLD_KINDS, type ChartScaffoldKind } from "./chart-scaffold";
+import { SIGNIN_FLOWS, type SigninFlow } from "../../../../core/runs/signin";
+import { chartHead, chartReadme, ID_RE, type ScaffoldFile } from "../chart-scaffold";
 
-export type Genre = "chart" | "quest-pack" | "onboarding" | "cinematics" | "universe" | "mission" | "signin";
-export const GENRES: readonly Genre[] = ["chart", "quest-pack", "onboarding", "cinematics", "universe", "mission", "signin"];
+export type Genre = "quest-pack" | "onboarding" | "cinematics" | "universe" | "mission" | "signin" | "content-chart";
+export const GENRES: readonly Genre[] = ["quest-pack", "onboarding", "cinematics", "universe", "mission", "signin", "content-chart"];
 /** Other names accepted on the command line. */
-export const GENRE_ALIASES: Readonly<Record<string, Genre>> = { quest: "quest-pack", quests: "quest-pack", pack: "quest-pack", guide: "onboarding", login: "signin", "sign-in": "signin", cinematic: "cinematics", scenes: "cinematics", "agent-chart": "chart" };
-/** Genres `alta new` does not make: each answer says what to run instead. */
+export const GENRE_ALIASES: Readonly<Record<string, Genre>> = { quest: "quest-pack", quests: "quest-pack", pack: "quest-pack", guide: "onboarding", login: "signin", "sign-in": "signin", cinematic: "cinematics", scenes: "cinematics" };
+/** Genres `alta world new` does not make: each answer says what to run instead. */
 export const RESERVED_GENRES: Readonly<Record<string, string>> = {
+  chart: "a chart is made by `alta chart new <dir> --kind <kind>`; a content chart that carries quests or a universe is `alta world new content-chart <dir>`",
   module: "a module is an Agent Chart: `alta chart new <dir> --kind module`",
   agent: "an agent is an Agent Chart: `alta chart new <dir> --kind agent`",
 };
+/** What a content chart carries in its `alta.world` extension. */
+export const CARRIES = ["quests", "universe"] as const;
+export type Carry = (typeof CARRIES)[number];
 
 export interface ScaffoldOptions {
   /** Lower-case id of the new content (`^[a-z][a-z0-9-]{1,31}$`). */
@@ -29,12 +34,10 @@ export interface ScaffoldOptions {
   template?: string;
   /** signin: the tool (default: the template's own). */
   tool?: string;
-  /** chart: its kind (default "agent"). */
-  kind?: string;
+  /** content-chart: what its `alta.world` extension carries (default "quests"). */
+  carry?: string;
 }
-export interface ScaffoldFile { path: string; content: string }
-
-export const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
+export { ID_RE, type ScaffoldFile };
 const L = (en: string, fr: string) => ({ en, fr });
 const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const title = (id: string) => id.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
@@ -184,11 +187,11 @@ export function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[] {
     // A pack as a folder (the layout of universes/<id>/ plus art.json, docs/guides/univers.md); one object for the
     // validator (assemblePack).
     case "universe": return Object.entries(splitPack(universe(opts.id) as unknown as UniversePack)).map(([path, v]) => ({ path, content: json(v) }));
-    // A chart is a folder: chart.json, its agents' text files, its automations' messages (chart-scaffold.ts).
-    case "chart": {
-      const kind = (opts.kind ?? "agent") as ChartScaffoldKind;
-      if (!(CHART_SCAFFOLD_KINDS as readonly string[]).includes(kind)) throw new Error(`unknown chart kind ${kind}: ${CHART_SCAFFOLD_KINDS.join(", ")}`);
-      return chartScaffold(opts.id, kind, kind === "universe" ? { universe: universe(opts.id) } : {});
+    // A content chart: data for the game in its `alta.world` extension, quests or a universe pack.
+    case "content-chart": {
+      const carry = (opts.carry ?? "quests") as Carry;
+      if (!(CARRIES as readonly string[]).includes(carry)) throw new Error(`unknown carry ${carry}: ${CARRIES.join(", ")}`);
+      return contentChart(opts.id, carry);
     }
     // A quest pack whose one step signs the player in with a tool's own command line (packages/sdk/src/signin.ts).
     case "signin": {
@@ -198,4 +201,26 @@ export function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[] {
     }
   }
   throw new Error(`unknown genre ${String(genre)}`);
+}
+
+/** A content chart that carries quests (one quest to replace) or a universe pack in its `alta.world` extension. */
+function contentChart(id: string, carry: Carry): ScaffoldFile[] {
+  const quests = {
+    schema: "alta.quests/0.3", branch: "core",
+    quests: [{
+      id: `${id}-welcome`, uid: `core.${id}.welcome`, act: 1, giver: "daemon", main: false,
+      title: L(`${title(id)}: first steps`, `${title(id)} : premiers pas`),
+      summary: L("Replace this text: what the player learns here.", "Remplace ce texte : ce que le joueur apprend ici."),
+      reward: { xp: 30 },
+      steps: [{ id: "read", kind: "manual", human: "judge", title: L("Read what this pack is about", "Lire de quoi parle ce pack") }],
+    }],
+  };
+  const chart = {
+    ...chartHead(id, "content"), support: { platforms: [{ os: "macos" }, { os: "linux" }, { os: "windows" }], hosted: "ok" },
+    capabilities: [],
+    parts: [],
+    proofs: { ready: [{ type: "chart", id }] },
+    extensions: { "alta.world": carry === "universe" ? { universe: universe(id) } : { quests } },
+  };
+  return [{ path: "chart.json", content: json(chart) }, { path: "README.md", content: chartReadme(id) }];
 }

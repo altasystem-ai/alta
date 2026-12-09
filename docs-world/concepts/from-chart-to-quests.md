@@ -23,10 +23,10 @@ Uninstalling is a second quest: each part's undo, in reverse order.
 
 ## See it from a terminal
 
-`alta template <chart> --renderer game` prints the quests the game would build, with no game and no server. For the chart of the [quickstart](https://docs.altasystem.ai/charts/quickstart):
+`alta world template <chart>` prints the quests the game would build, with no game and no server. For the chart of the [quickstart](https://docs.altasystem.ai/charts/quickstart):
 
 ```sh [Terminal]
-alta template morning-brief --renderer game
+alta world template morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/template-game.txt -->

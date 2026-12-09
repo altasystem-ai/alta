@@ -2,8 +2,10 @@
 // quests), the neutral words (a world's own words are its own), the universes already there (names are not taken)
 // and the refused names (tools/forge/denylist.json). The same check as `alta check` on the pack folder.
 
-import { validate, withFragments, type Game, type Problem, type UniversePack } from "../../../packages/sdk/src/index";
-import { neutralWords, repoGame, repoRoot, universeNames } from "../../cli/src/repo";
+import { validate, type Problem } from "../../../packages/sdk/src/index";
+import { withFragments, type Game, type UniversePack } from "../../../packages/sdk/src/world/index";
+import { repoRoot } from "../../cli/src/repo";
+import { neutralWords, repoGame, universeNames } from "../../cli/src/world/repo";
 import denylist from "../denylist.json";
 import type { Axis } from "./spec";
 

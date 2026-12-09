@@ -15,7 +15,7 @@ A sign-in step signs the player in to a tool's own command line (Claude Code, Co
 Create a quest with a ready-made sign-in step, then check it.
 
 ```sh [Terminal]
-alta new signin my-sign-in --template link-code
+alta world new signin my-sign-in --template link-code
 alta lint my-sign-in
 ```
 

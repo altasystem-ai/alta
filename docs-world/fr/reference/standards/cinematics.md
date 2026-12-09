@@ -13,7 +13,7 @@ Un fichier de cinématiques contient la bande-annonce et les scènes d'un monde,
 |---|---|
 | **Standard** | `alta.cinematics/0.1` |
 | **Fichier** | `cinematics.json` (dans un dossier d'univers) |
-| **Le créer** | `alta new cinematics my-scenes` |
+| **Le créer** | `alta world new cinematics my-scenes` |
 | **Le vérifier** | `alta lint my-scenes` |
 | **Schéma JSON** | [alta.cinematics.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.cinematics.schema.json) |
 

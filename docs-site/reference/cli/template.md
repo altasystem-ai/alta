@@ -20,7 +20,7 @@ What installing the chart does on a machine: the runtime it runs on, its values,
 <div class="alta-usage">
 
 ```text
-alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--renderer game] [--json]
+alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--json]
 ```
 
 </div>
@@ -42,11 +42,10 @@ alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `--values` | *string* |  | A JSON file with the values the owner chooses. |
-| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's "change". Absent: the player's own choice. |
+| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's "change". Absent: the owner's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--host` | *string* | *Default: local* | The machine, one of local, hosted-free, hosted-paid. |
 | `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order). |
-| `--renderer` | *string* |  | game: the same as the game renders it (quests, steps, achievements). |
 | `--json` | *flag* |  | Print the result (alta.template/1) as JSON. |
 
 </div>
@@ -144,26 +143,6 @@ proofs:
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.
-```
-
-<p class="alta-api-caption">As the game shows it</p>
-
-```sh [Terminal]
-alta template my-agent --renderer game
-```
-
-```text [Output]
-core.my-agent.install  Install My Agent
-  consent                  choice  What this asks for  [achievement: chart my-agent]
-  requires-alta-os         check   Install alta-os first  [achievement: chart alta-os]
-  need-mind                choice  The mind it thinks with  [achievement: chart my-agent]
-  signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
-  part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
-  part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
-  ready-1                  check   My Agent works  [achievement: agent helper]
-
-core.my-agent.remove  Remove My Agent
-  undo-agent               action  Put the agent helper away  [runs agent.archive]
 ```
 
 </template>

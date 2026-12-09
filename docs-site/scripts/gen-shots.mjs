@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The screenshots of the docs, taken from the real game: the quickstart's pack, created by `alta new`, served by
-// `alta dev`, captured in Chrome (docs-world/public/shots/). Run by hand after a change of the game's look
+// The screenshots of the docs, taken from the real game: the quickstart's pack, created by `alta world new`, served by
+// `alta world dev`, captured in Chrome (docs-world/public/shots/). Run by hand after a change of the game's look
 // (`npm run docs:shots`); not part of the build, which needs no browser.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 let dev;
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  alta(["new", "quest-pack", PACK], dir);
+  alta(["world", "new", "quest-pack", PACK], dir);
   dev = await startDev(PACK, dir, 8899);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark" });
   await page.goto(`${dev.url}&nointro`, { waitUntil: "networkidle" });

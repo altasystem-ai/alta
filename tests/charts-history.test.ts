@@ -11,7 +11,7 @@ import { canonicalJson, pinReasonProblem, releaseHistory, revisionRefusal, rollb
 import { chartToQuests } from "../core/quests/from-chart";
 import { checkFragment } from "../core/quests/standard";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { main } from "../tools/cli/src/main";
+import { main } from "../tools/cli/src/world/cli";
 
 const ROOT = join(import.meta.dirname, "..");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));

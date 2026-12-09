@@ -9,7 +9,7 @@
   "bugs": { "url": "https://github.com/altasystem-ai/alta/issues" },
   "keywords": ["alta", "alta-os", "agent-chart", "agents", "cli", "package-manager", "openclaw"],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./src/world/index.ts"],
   "bin": { "alta": "bin/alta.mjs" },
   "exports": { "./package.json": "./package.json" },
   "files": ["bin", "dist/alta.js", "README.md", "LICENSE", "CHANGELOG.md"],

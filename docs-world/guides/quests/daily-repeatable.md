@@ -120,7 +120,7 @@ ok   examples/quest-pack/focus.game.json (game)
 
 </Steps>
 
-<TryIt cmd="alta dev examples/chart-data/evening-pack">
+<TryIt cmd="alta world dev examples/chart-data/evening-pack">
 
 This chart adds a branch with a daily quest. Open the address it prints, press <kbd>L</kbd>, then the **Evening routine** tab: its daily quest says when it resets. The **Today** list gathers the daily quests of every branch.
 

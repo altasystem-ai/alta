@@ -4,7 +4,7 @@
 // the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a
 // program, an argument or a host outside this table (AGENTS.md §1, closed lists).
 //
-// The six flows (the SDK's templates, `alta new signin --template <flow>`):
+// The six flows (the SDK's sign-in templates, one per flow):
 //   link-code     the program prints a sign-in link; the page shows it as a button that opens the player's own
 //                 browser; the code the provider then shows is pasted in the page, and goes to the program's standard
 //                 input as a secret (Claude Code: `claude auth login`).

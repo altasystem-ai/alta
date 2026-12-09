@@ -105,7 +105,7 @@ ok   examples/chart-agent/video-editor (chart)
 
 </Steps>
 
-<TryIt cmd="alta dev examples/chart-agent/video-editor">
+<TryIt cmd="alta world dev examples/chart-agent/video-editor">
 
 Ouvre l'adresse affichée, puis la quête **Ton premier montage** dans le journal. Dans la démo, rien ne s'installe sur ta machine.
 

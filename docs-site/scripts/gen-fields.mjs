@@ -135,7 +135,7 @@ export async function generate() {
       JSON.stringify({ schema: name, title: doc.title, description: doc.description ?? "", objects: objectsOf(sdk, doc) }, null, 1) + "\n",
     ])),
     // The rules of each standard, for the "Rules and errors" section of its page (<StandardRules standard />).
-    ".generated/fields/_rules.json": JSON.stringify(sdk.RULES.map(r => ({ id: r.id, standard: r.standard, summary: r.summary, anchor: sdk.ruleAnchor(r.id) })), null, 1) + "\n",
+    ".generated/fields/_rules.json": JSON.stringify(sdk.RULES.map(r => ({ id: r.id, standard: r.standard, space: r.space, summary: r.summary, anchor: sdk.ruleAnchor(r.id) })), null, 1) + "\n",
   };
 }
 

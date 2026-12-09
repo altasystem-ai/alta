@@ -13,7 +13,7 @@ Un chart dit comment quelque chose s'installe sur une machine, se prouve et se r
 |---|---|
 | **Standard** | `extensions["alta.world"]` d'un chart `alta.chart/0.1` ([spécification](/reference/specs/alta-world-extension-0.1)) |
 | **Fichier** | `chart.json`, ses fichiers sous `extensions/alta.world/` |
-| **Le créer** | `alta chart new my-pack --kind content` |
+| **Le créer** | `alta world new content-chart my-pack` |
 | **Le vérifier** | `alta lint my-pack` |
 | **JSON Schema** | [alta.world-extension.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.world-extension.schema.json) |
 

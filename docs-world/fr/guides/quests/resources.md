@@ -82,7 +82,7 @@ ok   my-pack/resources.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Ouvre l'adresse qu'il affiche avec `&machine=memory:8Gi,disk:2Gi` à la fin, appuie sur <kbd>L</kbd>, puis ouvre **Des cartes sans réseau** : le téléchargement dit qu'il lui faut 5 Go libres sur le disque, et l'option du modèle local est grisée. Une machine que le jeu n'a pas mesurée n'est jamais refusée au jugé.
 

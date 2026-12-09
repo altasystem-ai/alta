@@ -22,15 +22,15 @@ export function alta(args, cwd) {
 }
 
 /**
- * Starts `alta dev <pack>` in `cwd` on `port` and resolves once it prints the address to open (`Open: http://…`).
+ * Starts `alta world dev <pack>` in `cwd` on `port` and resolves once it prints the address to open (`Open: http://…`).
  * Returns that address and a `stop()` that ends the server (Ctrl+C in the quickstart).
  */
 export function startDev(pack, cwd, port, timeoutMs = 240_000) {
-  const child = spawn(process.execPath, [ALTA, "dev", pack, "--port", String(port)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } });
+  const child = spawn(process.execPath, [ALTA, "world", "dev", pack, "--port", String(port)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } });
   let log = "";
   const stop = () => new Promise(r => { if (child.exitCode !== null) return r(); child.once("exit", () => r()); child.kill("SIGINT"); });
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { stop(); reject(new Error(`alta dev printed no address in time:\n${log}`)); }, timeoutMs);
+    const timer = setTimeout(() => { stop(); reject(new Error(`alta world dev printed no address in time:\n${log}`)); }, timeoutMs);
     const read = c => {
       log += String(c);
       const m = log.match(/Open: (http:\/\/\S+)/);
@@ -38,7 +38,7 @@ export function startDev(pack, cwd, port, timeoutMs = 240_000) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", code => { clearTimeout(timer); reject(new Error(`alta dev ended (${code}):\n${log}`)); });
+    child.on("exit", code => { clearTimeout(timer); reject(new Error(`alta world dev ended (${code}):\n${log}`)); });
   });
 }
 
@@ -48,7 +48,7 @@ export const breakIt = text => text.replace('"kind": "manual"', '"knd": "manual"
 export function generate() {
   const dir = mkdtempSync(join(tmpdir(), "alta-quickstart-"));
   try {
-    const created = alta(["new", "quest-pack", PACK], dir);
+    const created = alta(["world", "new", "quest-pack", PACK], dir);
     const file = join(dir, PACK, "quests.json");
     const quests = readFileSync(file, "utf8");
     const checked = alta(["check", PACK], dir);

@@ -21,17 +21,17 @@ You write a step where the player picks an agent, reads its instructions and sen
 
 <Step title="Create the quest" id="create">
 
-`alta new mission` writes a quest with a mission step that already passes `alta lint`.
+`alta world new mission` writes a quest with a mission step that already passes `alta lint`.
 
 <template #code>
 
 ```sh [Terminal]
-alta new mission my-mission
+alta world new mission my-mission
 ```
 
 ```text [Output]
 created my-mission/mission.json (mission, id my-mission)
-next: edit the texts, then `alta lint my-mission`, then `alta dev my-mission`
+next: edit the texts, then `alta lint my-mission`, then `alta world dev my-mission`
 ```
 
 </template>
@@ -99,7 +99,7 @@ ok   my-mission/mission.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-mission">
+<TryIt cmd="alta world dev my-mission">
 
 Open the address it prints, then your quest in the journal: the mission step shows the agent and its instructions. In the demo, nothing runs on your machine.
 

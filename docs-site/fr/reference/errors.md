@@ -8,7 +8,7 @@ pageClass: "alta-errors"
 
 # Erreurs
 
-Chaque problème que `alta lint` peut signaler. Chaque ligne de sa sortie finit par l'identifiant de la règle entre crochets, `[step.kind]`, et un lien vers sa section ici.
+Chaque problème que `alta lint` peut signaler sur les fichiers du protocole : charts, catalogues, licences, index, flows, étapes et vérifications. Chaque ligne de sa sortie finit par l'identifiant de la règle entre crochets, `[chart.kind]`, et un lien vers sa section ici. Les règles des fichiers propres à une app sont sur la page des erreurs de sa doc : [Alta World](/world/fr/reference/errors).
 
 <p class="alta-lang-note">Les descriptions des règles sont en anglais, comme les messages de la CLI.</p>
 
@@ -16,19 +16,12 @@ Chaque problème que `alta lint` peut signaler. Chaque ligne de sa sortie finit 
 
 `alta lint` affiche le fichier, le champ, le message du validateur et la règle, puis comment réparer et le lien vers cette page :
 
-<!-- example: docs-site/.generated/quickstart/check-broken.txt -->
+<!-- example: docs-site/.generated/chart-quickstart/lint-broken.txt -->
 ```text [Output]
 (drawn from the quickstart)
 ```
 
-Quand une étape fait quelque chose (`inputs`, `run`, `check`, `human`), trois lignes de plus disent où, quel cas, et quoi écrire à la place : `in` nomme la quête et l'étape, `detail` le cas exact, `hint` les valeurs que ce fichier peut utiliser (les champs de l'étape, les arguments de l'exécuteur, un nom proche).
-
-<!-- example: docs-site/.generated/do-it/check-broken.txt -->
-```text [Output]
-(tiré du guide)
-```
-
-Le guide [Faire une étape qui le fait](/world/fr/guides/quests/do-it-step) casse son exemple exprès pour le montrer.
+Quand une étape fait quelque chose (`inputs`, `run`, `check`, `human`), trois lignes de plus disent où, quel cas, et quoi écrire à la place : `in` nomme l'étape et ce qui la contient, `detail` le cas exact, `hint` les valeurs que ce fichier peut utiliser (les champs de l'étape, les arguments de l'exécuteur, un nom proche).
 
 ## Fichiers {#standard-file}
 
@@ -48,7 +41,7 @@ The file is not valid JSON.
 
 The file is JSON but not the shape its schema expects.
 
-**Réparer :** Start again from `alta new` and compare with the skeleton.
+**Réparer :** Start again from the skeleton (`alta chart new`, or the one of the app that reads the file) and compare.
 
 ### `file.object` {#file-object}
 
@@ -60,19 +53,7 @@ The document is not a JSON object.
 
 The `schema` field is missing or names an unknown standard.
 
-**Réparer :** Write the schema of the file, e.g. `"schema": "alta.quests/0.2"`.
-
-### `env.game` {#env-game}
-
-The check needs the game to compare against, and none was found.
-
-**Réparer :** Run `alta lint` inside the Alta OS repository, or give `--game <file>`.
-
-### `env.charts` {#env-charts}
-
-A quest renders a chart (`from`), and no chart was given to check its ids against.
-
-**Réparer :** Run `alta lint` inside the Alta OS repository, or lint the quests with the chart folder they name.
+**Réparer :** Write the schema of the file, e.g. `"schema": "alta.chart/0.1"`.
 
 ### `env.chart-folder` {#env-chart-folder}
 
@@ -80,189 +61,21 @@ A chart was checked without its folder, so the files it names are not checked.
 
 **Réparer :** Run `alta lint <chart folder>` on the folder that holds chart.json.
 
-### `env.neutral-words` {#env-neutral-words}
-
-The list of neutral words was not given, so universe words cannot be checked.
-
-**Réparer :** Run `alta lint` inside the Alta OS repository.
-
 ### `core` {#core}
 
 A problem the rule table does not know yet: the validator's message is printed as is.
 
 **Réparer :** Read the message and the field; if it is unclear, open an issue with the file.
 
-## Quêtes {#standard-quests}
+## Étapes et vérifications {#standard-steps}
 
-Standard : [Quêtes](/world/fr/reference/standards/quests)
-
-### `game.schema` {#game-schema}
-
-A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read).
-
-**Réparer :** Write `"schema": "alta.game/0.3"` at the top of the file.
-
-### `quests.schema` {#quests-schema}
-
-A quest file must say `alta.quests/0.3` (0.2 is still read).
-
-**Réparer :** Write `"schema": "alta.quests/0.3"` at the top of the file.
-
-### `game.v3-field` {#game-v3-field}
-
-`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.
-
-**Réparer :** Set `"schema": "alta.game/0.3"` (or `alta.quests/0.3`), and give every manual step its `human` reason.
-
-### `game.branches` {#game-branches}
-
-A game file needs a `branches` list.
-
-**Réparer :** Add `"branches": [ … ]` with at least one branch.
-
-### `quests.branch` {#quests-branch}
-
-The quests are added to a branch the game does not have.
-
-**Réparer :** Use an existing branch id, such as `core`, in `branch`.
-
-### `branch.id` {#branch-id}
-
-A branch id is missing or used twice.
-
-**Réparer :** Give each branch a unique, lower-case `id`.
-
-### `branch.reserved-id` {#branch-reserved-id}
-
-Ids that start with `_` are reserved for the game.
-
-**Réparer :** Remove the leading underscore.
-
-### `branch.daily-xp-cap` {#branch-daily-xp-cap}
-
-The daily quests of one branch give too much experience in total.
-
-**Réparer :** Lower the `reward.xp` of the daily quests of this branch.
-
-### `quest.uid` {#quest-uid}
-
-A quest `uid` is missing or used twice.
-
-**Réparer :** Give each quest a unique `uid` of the form `<branch>.<id>`.
-
-### `quest.uid-prefix` {#quest-uid-prefix}
-
-A quest `uid` must start with the id of its branch.
-
-**Réparer :** Write the uid as `<branch>.<name>`, e.g. `core.my-pack.welcome`.
-
-### `quest.uid-taken` {#quest-uid-taken}
-
-This quest `uid` is already used by the game.
-
-**Réparer :** Pick another uid; prefix it with your pack's id.
-
-### `quest.type` {#quest-type}
-
-The quest `type` is not one the game knows.
-
-**Réparer :** Use campaign, instant, daily, repeatable, repair, system or personal, or leave `type` out for a campaign quest.
-
-### `quest.steps` {#quest-steps}
-
-A quest needs at least one step.
-
-**Réparer :** Add a `steps` list with one step or more.
-
-### `quest.reward` {#quest-reward}
-
-A quest needs a reward in experience.
-
-**Réparer :** Add `"reward": { "xp": 20 }`.
-
-### `quest.daily-reset` {#quest-daily-reset}
-
-A daily quest must say when it resets, and only a daily quest has a `reset`.
-
-**Réparer :** Add `"reset": { "every": "day", "at": "04:00" }` (a local time, hours and minutes), or remove `reset` from a quest that is not daily.
-
-### `quest.reset` {#quest-reset}
-
-The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`.
-
-**Réparer :** Write `"reset": { "every": "day", "at": "04:00" }`, or `{ "every": "week", "weekday": 1, "at": "04:00" }`.
-
-### `quest.repeat` {#quest-repeat}
-
-`repeat` only belongs on a repeatable quest.
-
-**Réparer :** Set `"type": "repeatable"`, or remove `repeat`.
-
-### `quest.machine-proof` {#quest-machine-proof}
-
-This kind of quest must be proven by the machine, not only declared.
-
-**Réparer :** Add a step with a `check` (or a `mission` step).
-
-### `quest.repeatable-xp` {#quest-repeatable-xp}
-
-A repeatable quest gives too much experience.
-
-**Réparer :** Lower `reward.xp`.
-
-### `quest.instant` {#quest-instant}
-
-An instant quest has exactly one step and a small reward.
-
-**Réparer :** Keep one step and lower `reward.xp`.
-
-### `quest.origin` {#quest-origin}
-
-A repair or personal quest must say where it comes from.
-
-**Réparer :** Add `origin`.
-
-### `quest.repair-proof` {#quest-repair-proof}
-
-A repair quest is proven by a check of the entity it repairs.
-
-**Réparer :** Add a step with an `entity` check on the target.
-
-### `quest.from` {#quest-from}
-
-`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.
-
-**Réparer :** Write `"from": { "chart": "<chart id>", "parts": ["<part id>"] }` with ids of the chart, as in its `chart.json`.
-
-### `quest.from-step` {#quest-from-step}
-
-In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.
-
-**Réparer :** Keep the words, and move an action into the chart (a part, a sign-in, a value).
-
-### `quest.from-cover` {#quest-from-cover}
-
-Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.
-
-**Réparer :** Name the missing id in one quest's `from`, or remove it from the second one.
-
-### `quest.from-order` {#quest-from-order}
-
-The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.
-
-**Réparer :** Add the other quest to `requires`, or move the id to the quest that comes first.
-
-### `quest.personal-xp` {#quest-personal-xp}
-
-A personal quest gives too much experience.
-
-**Réparer :** Lower `reward.xp`.
+Standard : [Étapes et vérifications](/fr/reference/standards/checks)
 
 ### `step.id` {#step-id}
 
 A step `id` is missing or malformed.
 
-**Réparer :** Give the step a short lower-case id, unique in its quest, e.g. `"id": "read"`.
+**Réparer :** Give the step a short lower-case id, unique in its list of steps, e.g. `"id": "read"`.
 
 ### `step.kind` {#step-kind}
 
@@ -272,13 +85,13 @@ The step's `kind` is missing or misspelled.
 
 ### `step.per-os` {#step-per-os}
 
-A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.
+A per-system table (`cmd`, `open`, `run`) misses a system the steps support.
 
 **Réparer :** Give a value for every system listed in `support.platforms`.
 
 ### `step.os` {#step-os}
 
-The step names a system the game does not know.
+The step names a system the engine does not know.
 
 **Réparer :** Use macos, linux or windows in `os`.
 
@@ -314,7 +127,7 @@ A mission step needs written instructions.
 
 ### `check.type` {#check-type}
 
-The check names a type the game does not know, so the step could never be proven.
+The check names a type the engine does not know, so the step could never be proven.
 
 **Réparer :** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`.
 
@@ -340,7 +153,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the game's code, never by a pack.
+**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 
@@ -380,7 +193,7 @@ A `seen` check must name a scene key.
 
 ### `step.manual-reason` {#step-manual-reason}
 
-In 0.3 a manual step says why only the player can do it, so "I did it" never stays on a step the machine could do.
+In 0.3 a manual step says why only the owner can do it, so "I did it" never stays on a step the machine could do.
 
 **Réparer :** Add `"human"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`.
 
@@ -392,9 +205,9 @@ In 0.3 a manual step says why only the player can do it, so "I did it" never sta
 
 ### `step.proven-by` {#step-proven-by}
 
-`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
+`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
 
-**Réparer :** Name a step of the same quest that has a `check` (or a `mission`), and remove the step's own `check`.
+**Réparer :** Name a step of the same list that has a `check` (or a `mission`), and remove the step's own `check`.
 
 ### `step.words` {#step-words}
 
@@ -440,7 +253,7 @@ A reference in `run.args` names an input the step does not have, an answer is no
 
 ### `step.input-secret` {#step-input-secret}
 
-A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.
+A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.
 
 **Réparer :** Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file.
 
@@ -518,13 +331,13 @@ A `chart` check takes `value` or `need` (an id of that chart), one of them and w
 
 ### `step.saves` {#step-saves}
 
-`saves: "values.<id>"` writes a value of a chart's release: only a step the game generates from a chart has it.
+`saves: "values.<id>"` writes a value of a chart's release: only a step the engine generates from a chart has it.
 
-**Réparer :** Keep a game answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
+**Réparer :** Keep an app's answer in `"saves": "answers.<key>"`; a value of a chart is asked by its own generated step `value-<id>`.
 
 ### `step.selector` {#step-selector}
 
-`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.
+`selector` says which selector a step generated from a chart comes with: the engine sets it, a file never does.
 
 **Réparer :** Remove `selector`; a guide names the step by its id or by a selector in `only`.
 
@@ -536,7 +349,7 @@ A choice step shows "Recommended" on more than one of its choices on a host, or 
 
 ### `choice.host` {#choice-host}
 
-A choice names a host the game does not know.
+A choice names a host the engine does not know.
 
 **Réparer :** Use local, hosted, hosted-free or hosted-paid in the choice's `host`.
 
@@ -568,7 +381,7 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 `resources.disk` is not a quantity of free disk.
 
-**Réparer :** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the player's home.
+**Réparer :** Write a quantity like Kubernetes: `"20Gi"`, the free space needed on the volume of the owner's home.
 
 ### `resources.gpu` {#resources-gpu}
 
@@ -584,7 +397,7 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 ### `choice.none-on-host` {#choice-none-on-host}
 
-On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.
+On a host, or on the smallest machine, every choice of the step is greyed: the owner could not go on.
 
 **Réparer :** Leave at least one choice without `off` or `resources` there, such as a sign-in to a subscription.
 
@@ -593,22 +406,6 @@ On a host, or on the smallest machine, every choice of the step is greyed: the p
 The step gives its executor an argument it does not take, or a value outside its list.
 
 **Réparer :** Give only the arguments the executor takes, e.g. `"run": { "do": "llm.signin", "args": { "mind": "claude" } }`.
-
-## Missions {#standard-mission}
-
-Standard : [Missions](/world/fr/reference/standards/mission)
-
-### `mission.agent` {#mission-agent}
-
-The mission is sent to an agent that does not exist.
-
-**Réparer :** Use daemon, architect, operator, reviewer or guardian.
-
-### `mission.text` {#mission-text}
-
-The mission's instructions are empty or too long.
-
-**Réparer :** Write instructions between 1 and 4000 characters.
 
 ## Support {#standard-support}
 
@@ -643,492 +440,6 @@ The `hosted` value does not match the systems or the notes.
 A note is given for a system that is not supported.
 
 **Réparer :** Only write notes for the systems of `support.platforms`.
-
-## Onboarding {#standard-onboarding}
-
-Standard : [Onboarding](/world/fr/reference/standards/onboarding)
-
-### `onboarding.schema` {#onboarding-schema}
-
-An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).
-
-**Réparer :** Write `"schema": "alta.onboarding/0.3"`.
-
-### `onboarding.beats` {#onboarding-beats}
-
-The onboarding needs a `beats` list.
-
-**Réparer :** Add `"beats": [ … ]`.
-
-### `onboarding.v2-field` {#onboarding-v2-field}
-
-This field needs version 0.2 of the standard.
-
-**Réparer :** Set `"schema": "alta.onboarding/0.2"` or later.
-
-### `onboarding.v3-field` {#onboarding-v3-field}
-
-This field needs version 0.3 of the standard.
-
-**Réparer :** Set `"schema": "alta.onboarding/0.3"`.
-
-### `onboarding.cutscene-quest` {#onboarding-cutscene-quest}
-
-A cutscene is attached to a quest that does not exist.
-
-**Réparer :** Use the uid of a quest of the game or of your folder.
-
-### `onboarding.cutscene-recap` {#onboarding-cutscene-recap}
-
-A cutscene needs a title and a text recap.
-
-**Réparer :** Add `title` and `recap`.
-
-### `onboarding.cutscene-video` {#onboarding-cutscene-video}
-
-The cutscene's video is not a served path or an https address.
-
-**Réparer :** Write a path served by the game or an `https://` address.
-
-### `beat.id` {#beat-id}
-
-A beat id is missing or used twice.
-
-**Réparer :** Give each beat a unique id.
-
-### `beat.kind` {#beat-kind}
-
-The beat's `kind` is not one the guide knows.
-
-**Réparer :** Use a beat kind of the onboarding standard.
-
-### `beat.quest` {#beat-quest}
-
-The beat names a quest that does not exist.
-
-**Réparer :** Use the uid of a quest of the game or of your folder.
-
-### `beat.track` {#beat-track}
-
-The beat tracks a quest that does not exist.
-
-**Réparer :** Use the uid of a quest of the game or of your folder.
-
-### `beat.auto` {#beat-auto}
-
-The beat waits for a proof the game does not know.
-
-**Réparer :** Use a proof of the onboarding standard.
-
-### `beat.tour-stops` {#beat-tour-stops}
-
-A tour beat needs stops.
-
-**Réparer :** Add `stops` with the entities to visit.
-
-### `beat.wait` {#beat-wait}
-
-The beat's `wait` is malformed.
-
-**Réparer :** Write a number of seconds.
-
-### `beat.setup-id` {#beat-setup-id}
-
-A setup id is malformed.
-
-**Réparer :** Use a short lower-case id.
-
-### `beat.scene` {#beat-scene}
-
-The beat plays a scene that does not exist.
-
-**Réparer :** Use the id of a scene of your cinematics file.
-
-### `beat.only` {#beat-only}
-
-`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.
-
-**Réparer :** List step ids of the quest in its order, or name what its `from` renders, e.g. `"only": ["part:machine", "need:mind", "value:name"]`.
-
-### `beat.step-title` {#beat-step-title}
-
-A step's `title` or `lead` in the guide is empty or not a text.
-
-**Réparer :** Write `{ "en": "…", "fr": "…" }`.
-
-### `beat.step-choice` {#beat-step-choice}
-
-A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.
-
-**Réparer :** Use the id of a choice of that step (a provider id on a need step), with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
-
-### `beat.step-input` {#beat-step-input}
-
-A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.
-
-**Réparer :** Use the id of an input of that step, with `label` and/or `hint` as `{ "en": "…", "fr": "…" }`.
-
-### `beat.consent-hint` {#beat-consent-hint}
-
-The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.
-
-**Réparer :** Remove `hint` from `steps.consent`; give it a `title` only.
-
-### `beat.input-saves` {#beat-input-saves}
-
-The place an input is saved to is malformed.
-
-**Réparer :** Write `<pack>.<name>` in lower case.
-
-## Cinématiques {#standard-cinematics}
-
-Standard : [Cinématiques](/world/fr/reference/standards/cinematics)
-
-### `cinematics.schema` {#cinematics-schema}
-
-A cinematics file must say `alta.cinematics/0.1`.
-
-**Réparer :** Write `"schema": "alta.cinematics/0.1"`.
-
-### `cinematics.scenes` {#cinematics-scenes}
-
-The file needs a `scenes` object.
-
-**Réparer :** Add `"scenes": { … }`.
-
-### `cinematics.scene-ref` {#cinematics-scene-ref}
-
-A trailer, quest or type points at a scene that does not exist.
-
-**Réparer :** Use the id of a scene of this file.
-
-### `cinematics.quest-ref` {#cinematics-quest-ref}
-
-A scene is attached to a quest that does not exist.
-
-**Réparer :** Use the uid of a quest of the game or of your folder.
-
-### `cinematics.type` {#cinematics-type}
-
-A scene is attached to an unknown quest type.
-
-**Réparer :** Use a quest type: campaign, instant, daily, repeatable, repair, system, personal.
-
-### `cinematics.item-id` {#cinematics-item-id}
-
-A scene is attached to a malformed chart id.
-
-**Réparer :** Use the id of a chart.
-
-### `scene.id` {#scene-id}
-
-A scene id is malformed.
-
-**Réparer :** Use a short lower-case id.
-
-### `scene.title` {#scene-title}
-
-A scene needs a title.
-
-**Réparer :** Add `title`.
-
-### `scene.recap` {#scene-recap}
-
-A scene needs a text recap, shown when the player skips it.
-
-**Réparer :** Add `recap` with one line or more.
-
-### `scene.video` {#scene-video}
-
-The scene's video is not a served path or an https address.
-
-**Réparer :** Write a path served by the game or an `https://` address.
-
-### `scene.page` {#scene-page}
-
-The scene's page is malformed.
-
-**Réparer :** Write a served path or an `https://` address.
-
-### `scene.shots` {#scene-shots}
-
-The scene's `shots` are malformed.
-
-**Réparer :** Write a list of shots.
-
-### `scene.length` {#scene-length}
-
-The scene is too long.
-
-**Réparer :** Remove shots or shorten their `dur`.
-
-### `scene.shape` {#scene-shape}
-
-The scene is malformed.
-
-**Réparer :** Compare it with the skeleton of `alta new cinematics`.
-
-### `shot.kind` {#shot-kind}
-
-A shot's `kind` is unknown.
-
-**Réparer :** Use card, pan, line, fx or reveal.
-
-### `shot.dur` {#shot-dur}
-
-A shot's duration is out of bounds.
-
-**Réparer :** Give `dur` in seconds, within the bounds of the standard.
-
-### `shot.text` {#shot-text}
-
-A line shot needs its text.
-
-**Réparer :** Add `text`.
-
-### `shot.name` {#shot-name}
-
-An effect shot names an unknown effect.
-
-**Réparer :** Use burst, flash, rings or letterbox.
-
-### `shot.to` {#shot-to}
-
-A pan shot needs where to go.
-
-**Réparer :** Add `to` with an entity id.
-
-### `shot.zoom` {#shot-zoom}
-
-A shot's zoom is out of bounds.
-
-**Réparer :** Use a zoom within the bounds of the standard.
-
-### `shot.entity` {#shot-entity}
-
-A reveal shot needs the entity it reveals.
-
-**Réparer :** Add `entity`.
-
-### `shot.title` {#shot-title}
-
-A card shot needs a title.
-
-**Réparer :** Add `title`.
-
-### `shot.shape` {#shot-shape}
-
-A shot is malformed.
-
-**Réparer :** Compare it with the skeleton of `alta new cinematics`.
-
-## Univers {#standard-universe}
-
-Standard : [Univers](/world/fr/reference/standards/universe)
-
-### `universe.schema` {#universe-schema}
-
-A universe pack must say `alta.universe/0.1`.
-
-**Réparer :** Write `"schema": "alta.universe/0.1"`.
-
-### `universe.size` {#universe-size}
-
-The pack is too large.
-
-**Réparer :** Remove unused texts or shorten them.
-
-### `universe.no-address` {#universe-no-address}
-
-A universe holds data only: no address, markup or `url()`.
-
-**Réparer :** Remove the address or markup from the text.
-
-### `universe.manifest` {#universe-manifest}
-
-The pack has no manifest.
-
-**Réparer :** Add `universe.json` with id, name, tagline and fonts.
-
-### `universe.purity` {#universe-purity}
-
-A distinctive word of the universe is a neutral word of the game.
-
-**Réparer :** Pick distinctive words that only your universe uses.
-
-### `universe.distinctive` {#universe-distinctive}
-
-A universe needs at least four distinctive words.
-
-**Réparer :** List four words or more in `distinctive`.
-
-### `universe.fonts` {#universe-fonts}
-
-A font is not one of the four families.
-
-**Réparer :** Use grotesk, serif, mono or rounded.
-
-### `universe.name-taken` {#universe-name-taken}
-
-Another universe already uses this id or name.
-
-**Réparer :** Pick another id and name.
-
-### `universe.denylist` {#universe-denylist}
-
-The name is refused.
-
-**Réparer :** Pick another name.
-
-### `universe.skin` {#universe-skin}
-
-The skin is malformed.
-
-**Réparer :** Remove the skin, or compare with the skeleton.
-
-### `universe.copy` {#universe-copy}
-
-A translation of the texts is missing.
-
-**Réparer :** Add `copy/<lang>.json` for every language of the manifest.
-
-### `universe.renderer` {#universe-renderer}
-
-A hand-written universe folder needs its renderer.
-
-**Réparer :** Use a pack folder with `art.json`, which needs no code.
-
-### `universe.vocabulary` {#universe-vocabulary}
-
-The vocabulary misses a word or has a malformed one.
-
-**Réparer :** Give a label for every kind, role and word of the skeleton.
-
-### `universe.palette` {#universe-palette}
-
-A colour of the palette is missing or malformed.
-
-**Réparer :** Write every colour of the skeleton as `#rrggbb`.
-
-### `art.schema` {#art-schema}
-
-The art file must say `alta.art/0.1`.
-
-**Réparer :** Write `"schema": "alta.art/0.1"`.
-
-### `art.ground` {#art-ground}
-
-The ground is malformed.
-
-**Réparer :** Use a ground style: void, gradient, bands, grid or noise.
-
-### `art.core` {#art-core}
-
-The glyph of the core is malformed.
-
-**Réparer :** Give a shape, a size and a fill.
-
-### `art.avatar` {#art-avatar}
-
-The glyph of the avatar is malformed.
-
-**Réparer :** Give a shape, a size and a fill.
-
-### `art.agents` {#art-agents}
-
-A glyph of an agent is missing or malformed.
-
-**Réparer :** Give a glyph for architect, operator, reviewer and guardian.
-
-### `art.kinds` {#art-kinds}
-
-A glyph of an entity kind is missing or malformed.
-
-**Réparer :** Give a glyph for every kind of the skeleton.
-
-### `art.links` {#art-links}
-
-A link style is missing or malformed.
-
-**Réparer :** Give flow, cycle and control with a style, a width and a colour.
-
-### `art.light` {#art-light}
-
-The light is out of bounds.
-
-**Réparer :** Give `vignette` and `fog` between 0 and 1.
-
-### `art.shape` {#art-shape}
-
-A glyph's shape is unknown.
-
-**Réparer :** Use orb, ring, poly, star, crystal, blob, spire, shell, leaf, flame, drop or gear.
-
-### `art.size` {#art-size}
-
-A glyph's size is out of bounds.
-
-**Réparer :** Use a size within the bounds of the standard.
-
-### `art.fill` {#art-fill}
-
-A fill colour is malformed.
-
-**Réparer :** Write `#rrggbb`.
-
-### `art.stroke` {#art-stroke}
-
-A stroke colour is malformed.
-
-**Réparer :** Write `#rrggbb`.
-
-### `art.sides` {#art-sides}
-
-A polygon's number of sides is out of bounds.
-
-**Réparer :** Use 3 to 12 sides.
-
-### `art.glow` {#art-glow}
-
-A glow is out of bounds.
-
-**Réparer :** Use a value between 0 and 1.
-
-### `art.spin` {#art-spin}
-
-A spin is out of bounds.
-
-**Réparer :** Use a value within the bounds of the standard.
-
-### `art.wobble` {#art-wobble}
-
-A wobble is out of bounds.
-
-**Réparer :** Use a value between 0 and 1.
-
-### `art.layers` {#art-layers}
-
-A glyph has too many layers or a malformed one.
-
-**Réparer :** Keep the layers within the bounds of the standard.
-
-### `art.style` {#art-style}
-
-A style is unknown.
-
-**Réparer :** Use a style of the closed list.
-
-### `art.colors` {#art-colors}
-
-A list of colours is malformed.
-
-**Réparer :** Write each colour as `#rrggbb`.
-
-### `art.particles` {#art-particles}
-
-The particles are malformed.
-
-**Réparer :** Use a particle shape and a count up to 1500.
 
 ## Agent Charts {#standard-chart}
 
@@ -1430,7 +741,7 @@ A value's default looks like a secret.
 
 ### `chart.need-kind` {#chart-need-kind}
 
-A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
+A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
 **Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
@@ -1474,7 +785,7 @@ No provider has everything the need asks (an error); or none fits a reference ma
 
 (warning) A need writes a default: `reuse: "owner"` or `optional: false`.
 
-**Réparer :** Leave the default out: `{}` already means any provider, the player's own choice.
+**Réparer :** Leave the default out: `{}` already means any provider, the owner's own choice.
 
 ### `chart.need-default-provider` {#chart-need-default-provider}
 
@@ -1724,7 +1035,7 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 ### `chart.proof-check` {#chart-proof-check}
 
-A proof is not a check of the closed list, or a check that reads the game instead of the machine.
+A proof is not a check of the closed list, or a check that reads an app instead of the machine.
 
 **Réparer :** Use a read-only check type, e.g. `{ "type": "bin", "name": "ffmpeg" }`; several that must all hold go in `all { of }`.
 
@@ -2184,58 +1495,6 @@ A key the manifest does not have.
 
 **Réparer :** Remove it, or check its spelling.
 
-## L'extension `alta.world` {#standard-world}
-
-Standard : [L'extension `alta.world`](/world/fr/reference/standards/chart-extension)
-
-### `world.extension` {#world-extension}
-
-`extensions["alta.world"]` has a key it does not take.
-
-**Réparer :** Keep spawn, quests, universe, scene, requires and words.
-
-### `world.spawn` {#world-spawn}
-
-The entity the chart adds to the world is malformed.
-
-**Réparer :** Give `spawn.entity` an id, a neutral kind (not core or agent) and a name.
-
-### `world.quest-uid` {#world-quest-uid}
-
-A quest of the chart does not carry the chart id in its uid, or is already in the game.
-
-**Réparer :** Write uids such as `core.<chart id>.<name>`.
-
-### `world.quests` {#world-quests}
-
-The chart's quests do not fit the game: the quest standard refuses them.
-
-**Réparer :** Fix the quest the message names, as in a quest pack.
-
-### `world.universe` {#world-universe}
-
-The chart's universe pack does not pass the universe standard.
-
-**Réparer :** Fix the pack the message names, as `alta lint` reports it on a universe folder.
-
-### `world.scene` {#world-scene}
-
-The chart's cutscene does not pass the cinematics standard.
-
-**Réparer :** Give the scene a title, a recap and valid shots.
-
-### `world.requires` {#world-requires}
-
-`requires.skills` is not a list of quest skills.
-
-**Réparer :** Write `"requires": { "skills": ["core.mind"] }`.
-
-### `world.words` {#world-words}
-
-A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).
-
-**Réparer :** Name a generated step id (`consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`) and give it texts with English only.
-
 ## L'état d'une machine {#standard-system}
 
 Standard : [L'état d'une machine](/reference/advanced/specs/alta-system-1)
@@ -2266,7 +1525,7 @@ A machine's name that is not one, an object id that is not `<target>/<chart>/<ki
 
 ### `system.todo-step` {#system-todo-step}
 
-A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.
+A todo's `step` is not a step id of the chart's install plan, or one chart and step is listed twice.
 
 **Réparer :** Name a generated step (`need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`), once per chart: two objects of one part make one todo.
 

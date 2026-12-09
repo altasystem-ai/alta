@@ -45,7 +45,7 @@ Take "Allow the microphone". On a Mac, the step opens the right pane of System S
 
 - Declare `support` when your content does not work everywhere, and say which needs it has.
 - Use `os` or a value per system rather than a step that half works.
-- Try your content as a hosted player would: add `&host=hosted` to the address `alta dev` prints.
+- Try your content as a hosted player would: add `&host=hosted` to the address `alta world dev` prints.
 
 <NextSteps :items="[
   { title: 'One step per system', text: 'macOS, Linux, a hosted world: one step each.', link: '/guides/quests/per-os', kind: 'guide' },

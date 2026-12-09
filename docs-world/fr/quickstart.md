@@ -23,8 +23,8 @@ Tu crées un pack de quêtes, tu le vérifies et tu vois ta quête dans le jeu, 
 Colle ceci dans Claude Code ou Cursor, dans un dossier vide :
 
 ```text [Prompt]
-Lance `alta new quest-pack my-first-pack`, puis `alta lint my-first-pack`, et dis-moi ce que contient le pack.
-Puis lance `alta dev my-first-pack` et donne-moi l'adresse qu'il affiche. Si `alta` manque, suis d'abord
+Lance `alta world new quest-pack my-first-pack`, puis `alta lint my-first-pack`, et dis-moi ce que contient le pack.
+Puis lance `alta world dev my-first-pack` et donne-moi l'adresse qu'il affiche. Si `alta` manque, suis d'abord
 https://docs.altasystem.ai/fr/start/install.
 ```
 
@@ -39,7 +39,7 @@ Dans un dossier vide, demande un pack de quêtes à `alta`. Il écrit un seul fi
 <template #code>
 
 ```sh [Terminal]
-alta new quest-pack my-first-pack
+alta world new quest-pack my-first-pack
 ```
 
 <!-- example: docs-site/.generated/quickstart/new.txt -->
@@ -84,9 +84,9 @@ alta lint my-first-pack
 
 <Step title="Vois-le dans le jeu" id="see">
 
-`alta dev` construit le jeu avec ton pack et le sert sur ta machine. Ouvre l'adresse affichée : ta quête est dans **Tracked quests** (quêtes suivies).
+`alta world dev` construit le jeu avec ton pack et le sert sur ta machine. Ouvre l'adresse affichée : ta quête est dans **Tracked quests** (quêtes suivies).
 
-<TryIt cmd="alta dev my-first-pack" shot="/shots/quickstart-game.png" alt="Les quêtes suivies du jeu, avec My First Pack: first steps, 0/2">
+<TryIt cmd="alta world dev my-first-pack" shot="/shots/quickstart-game.png" alt="Les quêtes suivies du jeu, avec My First Pack: first steps, 0/2">
 
 Le terminal affiche `Open: http://127.0.0.1:8797/?t=…` (ou le port libre suivant, si 8797 est pris). Ouvre-la ; laisse le terminal tourner.
 
@@ -95,7 +95,7 @@ Le terminal affiche `Open: http://127.0.0.1:8797/?t=…` (ou le port libre suiva
 
 <Step title="Change un texte et regarde à nouveau" id="change">
 
-Arrête le serveur avec <kbd>Ctrl</kbd>+<kbd>C</kbd>. Dans `quests.json`, change le titre anglais de la première quête, par exemple en `"My First Pack: hello"`. Relance `alta dev my-first-pack` et recharge la page : le nouveau titre est là.
+Arrête le serveur avec <kbd>Ctrl</kbd>+<kbd>C</kbd>. Dans `quests.json`, change le titre anglais de la première quête, par exemple en `"My First Pack: hello"`. Relance `alta world dev my-first-pack` et recharge la page : le nouveau titre est là.
 
 </Step>
 

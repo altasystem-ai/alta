@@ -6,10 +6,10 @@ description: "D'un fichier sur ton disque à une quête dans le monde d'un joueu
 
 # Comment marche Alta
 
-Tu écris du contenu en fichiers JSON : des quêtes, un univers, un article du store. `alta lint` les vérifie, `alta dev` les montre dans le jeu, et une fois publiés ils arrivent dans le monde des joueurs, où chaque action attend toujours le oui du joueur.
+Tu écris du contenu en fichiers JSON : des quêtes, un univers, un article du store. `alta lint` les vérifie, `alta world dev` les montre dans le jeu, et une fois publiés ils arrivent dans le monde des joueurs, où chaque action attend toujours le oui du joueur.
 
 <svg class="alta-diagram" viewBox="0 0 480 300" role="img" aria-labelledby="hw-title-fr">
-  <title id="hw-title-fr">Du fichier au jeu : un fichier est vérifié par alta lint, essayé avec alta dev, ou empaqueté et publié dans le store, et arrive dans le monde du joueur.</title>
+  <title id="hw-title-fr">Du fichier au jeu : un fichier est vérifié par alta lint, essayé avec alta world dev, ou empaqueté et publié dans le store, et arrive dans le monde du joueur.</title>
   <defs><marker id="hw-arrow-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">Tes fichiers</text><text class="dim" x="40" y="54">du JSON, chacun avec sa ligne "schema"</text>
@@ -19,7 +19,7 @@ Tu écris du contenu en fichiers JSON : des quêtes, un univers, un article du s
   <path class="line" d="M125 148V168" marker-end="url(#hw-arrow-fr)"/>
   <path class="line" d="M355 148V168" marker-end="url(#hw-arrow-fr)"/>
   <rect class="box" x="20" y="172" width="210" height="60" rx="10"/>
-  <text x="36" y="198">alta dev</text><text class="dim" x="36" y="218">ton contenu dans le jeu</text>
+  <text x="36" y="198">alta world dev</text><text class="dim" x="36" y="218">ton contenu dans le jeu</text>
   <rect class="box" x="250" y="172" width="210" height="60" rx="10"/>
   <text x="266" y="198">pack, publish</text><text class="dim" x="266" y="218">épinglé, avec empreinte</text>
   <path class="line" d="M355 232V248" marker-end="url(#hw-arrow-fr)"/>
@@ -37,10 +37,10 @@ Tout ce qu'un auteur fait est un fichier de données avec un standard : un **pac
 
 ## La boucle
 
-1. `alta new` écrit un squelette qui passe déjà.
+1. `alta world new` écrit un squelette qui passe déjà.
 2. Tu le modifies, dans n'importe quel éditeur ; les JSON Schemas qu'écrit `alta schemas` peuvent donner la complétion à ton éditeur.
 3. `alta lint` applique les mêmes règles que le jeu, et relie chaque problème à sa réparation.
-4. `alta dev` ouvre le jeu avec ton contenu, dans une copie temporaire, sans toucher à aucun vrai monde.
+4. `alta world dev` ouvre le jeu avec ton contenu, dans une copie temporaire, sans toucher à aucun vrai monde.
 5. `alta package` et `alta publish` le préparent pour le store, épinglé à un commit exact.
 
 Ton agent de code peut faire la même boucle avec le MCP auteur : il crée, écrit et vérifie dans un seul dossier, et rien d'autre.

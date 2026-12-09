@@ -2,7 +2,7 @@
 // docs/guides/univers.md teaches and examples/universe uses. checkPack reads one object; `assemblePack` makes it from
 // the files, and `packFileOf` says in which file a field of the pack lives. Pure: the caller reads the files.
 
-import type { UniversePack } from "../../../core/universe/pack";
+import type { UniversePack } from "../../../../core/universe/pack";
 
 /** The files of a pack folder and the field of the pack each one fills. */
 export const PACK_FOLDER_FILES: Readonly<Record<string, string>> = {

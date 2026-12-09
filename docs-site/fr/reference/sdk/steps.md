@@ -7,7 +7,7 @@ outline: [2,2]
 
 # Étapes qui le font {#top}
 
-Construire les étapes de `alta.quests/0.3` (champs, `run`, `check`, `human`) et les vérifier seules, avant de les mettre dans une quête.
+Construire des étapes (champs, `run`, `check`, `human`) et les vérifier seules, avant de les mettre dans un fichier.
 
 <p class="alta-lang-note">Les signatures et leurs descriptions sont en anglais, comme le code.</p>
 
@@ -33,7 +33,7 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 function actionStep(o: ActionStepOptions): Step
 ```
 
-A step the game does: inputs (a form in the plan card) → `run` → a read-only `check`.
+A step the engine does: inputs (a form in the plan card) → `run` → a read-only `check`.
 
 ### `humanStep` {#humanstep}
 
@@ -41,7 +41,7 @@ A step the game does: inputs (a form in the plan card) → `run` → a read-only
 function humanStep(o: HumanStepOptions): Step
 ```
 
-A step only the player can do, with why (`human`), and how the game still helps (a helper, a proof).
+A step only the owner can do, with why (`human`), and how the engine still helps (a helper, a proof).
 
 ### `fromInput` {#frominput}
 
@@ -65,7 +65,7 @@ const fromAnswer = (key: string): { answer: string }
 function stepProblems(steps: Step | Step[]): Problem[]
 ```
 
-The problems of steps on their own: they are put in one quest of a 0.3 fragment and checked with the same rules as `alta lint` (no game needed). `provenBy` may name any of the steps given.
+The problems of steps on their own, with the rules of the steps standard (the same as `alta lint` on any file that holds steps), and a step kind that is not one of the standard's. `provenBy` may name any of the steps given; the fields are `steps[<i>]…`.
 
 ### `executorParams` {#executorparams}
 

@@ -1,9 +1,9 @@
 // Ready-made sign-in steps: one template per flow of the standard (core/runs/signin.ts), each a plain declaration of
-// the `signin.cli` executor and its `signin` proof. `alta new signin <dir> --template <flow> [--tool <id>]` writes a
+// the `signin.cli` executor and its `signin` proof. `alta world new signin <dir> --template <flow> [--tool <id>]` writes a
 // quest pack with one of them; the docs show the same declarations (guides/quests/sign-in-step). A template only
 // declares data: the programs a pack may run, their arguments and the widest list of hosts stay in the game's code.
 
-import { SIGNIN_FLOWS, SIGNIN_TOOLS, signinTool, type SigninFlow } from "../../../core/runs/signin";
+import { SIGNIN_FLOWS, SIGNIN_TOOLS, signinTool, type SigninFlow } from "../../../../core/runs/signin";
 
 type T2 = { en: string; fr: string };
 const L = (en: string, fr: string): T2 => ({ en, fr });
@@ -63,7 +63,7 @@ export function signinStep(flow: SigninFlow, toolId?: string, id = "sign-in") {
   return step;
 }
 
-/** A quest pack with one quest whose only step is the template's sign-in (`alta new signin`). */
+/** A quest pack with one quest whose only step is the template's sign-in (`alta world new signin`). */
 export function signinPack(id: string, branch: string, flow: SigninFlow, toolId?: string) {
   const step = signinStep(flow, toolId);
   const t = signinTool((step.check as { tool: string }).tool)!;

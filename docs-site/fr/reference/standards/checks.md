@@ -15,25 +15,25 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 
 | Type | Passe quand | Répondu par | Depuis |
 |---|---|---|---|
-| [`answer`](#answer) | the player has answered this question in the game. | le jeu, avec ce qu'il sait | 0.1 |
+| [`answer`](#answer) | the owner has answered this question in the app. | le jeu, avec ce qu'il sait | 0.1 |
 | [`entity`](#entity) | that entity of the map is in one of these states. | le jeu, avec ce qu'il sait | 0.1 |
 | [`world`](#world) | the map has between `min` and `max` entities of that kind (in those states). | le jeu, avec ce qu'il sait | 0.1 |
 | [`mission`](#mission) | the agent sent by this mission step came back with an answer. | le jeu, avec ce qu'il sait | 0.2 |
-| [`seen`](#seen) | the player watched or skipped that scene in the game. | le jeu, avec ce qu'il sait | 0.2 |
+| [`seen`](#seen) | the owner watched or skipped that scene in the app. | le jeu, avec ce qu'il sait | 0.2 |
 | [`item`](#item) | that store item is installed. | le jeu quand il sait, sinon le serveur | 0.2 |
-| [`host`](#host) | the world runs in this mode (on the player's Mac, or hosted). | le jeu quand il sait, sinon le serveur | 0.3 |
+| [`host`](#host) | the world runs in this mode (on the owner's Mac, or hosted). | le jeu quand il sait, sinon le serveur | 0.3 |
 | [`identity`](#identity) | the main agent has a name. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`module`](#module) | that module runs. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`file`](#file) | that file exists under the player's home folder. | le serveur du joueur, en lisant la machine | 0.1 |
+| [`file`](#file) | that file exists under the owner's home folder. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du joueur, en lisant la machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du joueur, en lisant la machine | 0.3 |
@@ -45,13 +45,13 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need. | le serveur du joueur, en lisant la machine | 0.3 |
+| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | le serveur du joueur, en lisant la machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | le serveur du joueur, en lisant la machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | le serveur du joueur, en lisant la machine | 0.2 |
 
 ## `answer` {#answer}
 
-Passe quand : the player has answered this question in the game.
+Passe quand : the owner has answered this question in the app.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -107,7 +107,7 @@ Passe quand : the agent sent by this mission step came back with an answer.
 
 ## `seen` {#seen}
 
-Passe quand : the player watched or skipped that scene in the game.
+Passe quand : the owner watched or skipped that scene in the app.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -135,7 +135,7 @@ Passe quand : that store item is installed.
 
 ## `host` {#host}
 
-Passe quand : the world runs in this mode (on the player's Mac, or hosted).
+Passe quand : the world runs in this mode (on the owner's Mac, or hosted).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -204,7 +204,7 @@ Passe quand : that setting of the runtime is set (to this value, when asked). Th
 
 ## `file` {#file}
 
-Passe quand : that file exists under the player's home folder.
+Passe quand : that file exists under the owner's home folder.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -306,7 +306,7 @@ Passe quand : that runtime is installed in a version its adapter speaks to (`ins
 
 ## `signin` {#signin}
 
-Passe quand : the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
+Passe quand : the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
@@ -474,7 +474,7 @@ Passe quand : this machine has the fresh start's marker: written by `setup.fresh
 
 ## `all` {#all}
 
-Passe quand : every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need.
+Passe quand : every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|

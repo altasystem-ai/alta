@@ -24,16 +24,16 @@ Save this script as `validate-file.mjs`:
 (drawn from the example)
 ```
 
-Run it on a quest file whose step names an input it does not have:
+Run it on a chart whose version is not semver:
 
 ```sh [Terminal]
 node validate-file.mjs broken.json
 ```
 
 ```text [Output]
-broken.json › quests[0].steps[2].run.args.name: core.my-pack.welcome/name: run.args.name: unknown input nmae [step.input-ref]
-  fix: Write `{ "input": "<id of an input of this step>" }` or `{ "answer": "answers.<key>" }`, and feed every input to an argument (or `saves` it).
-  docs: https://docs.altasystem.ai/reference/errors#step-input-ref
+broken.json › version: version: a semver version such as 0.1.0 (chart.version) [chart.version]
+  fix: Write a version such as `"0.1.0"`.
+  docs: https://docs.altasystem.ai/reference/errors#chart-version
 1 problem(s) in broken.json
 ```
 
@@ -43,7 +43,7 @@ broken.json › quests[0].steps[2].run.args.name: core.my-pack.welcome/name: run
 
 ## Variants
 
-- **Against the game.** Without a game, a quest file is checked on its own (a warning says so). Pass `{ game }` as the second argument to also check its links to the game's quests.
+- **Alta World's files.** Add `import "@altasystem/sdk/world";` once: the same `validate` then reads quest packs, guides and universe packs, and links their problems to [their own errors page](/world/reference/errors).
 - **The context lines.** A problem of a step that does something also has `context` (`where`, `detail`, `hint`): the `in`, `detail` and `hint` lines of `alta lint`.
 - **A whole folder.** `@altasystem/sdk/node` reads a folder; or run `alta lint <folder> --json` and read its report.
 

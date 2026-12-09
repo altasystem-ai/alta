@@ -411,7 +411,7 @@
             },
             "reuse": {
               "const": "ask",
-              "description": "`ask`: the player confirms the runtime of the world."
+              "description": "`ask`: the owner confirms the runtime of the world."
             }
           },
           "additionalProperties": false,
@@ -753,7 +753,7 @@
               "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
             }
           ],
-          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
         },
         "gpu": {
           "const": true,
@@ -773,7 +773,7 @@
       },
       "additionalProperties": false,
       "minProperties": 1,
-      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
     },
     "support": {
       "type": "object",
@@ -845,7 +845,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/text"
           },
-          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
         }
       },
       "required": [
@@ -1051,7 +1051,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The recommendation order when the player must choose."
+              "description": "The recommendation order when the owner must choose."
             },
             "default": {
               "enum": [
@@ -1074,7 +1074,7 @@
                 "owner",
                 "ask"
               ],
-              "description": "`ask`: always ask the player. Absent: reuse the player's own choice."
+              "description": "`ask`: always ask the owner. Absent: reuse the owner's own choice."
             },
             "optional": {
               "type": "boolean",
@@ -1095,7 +1095,7 @@
           "additionalProperties": false
         }
       ],
-      "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the player to a provider. `{}` or `true`: any provider of its kind, the player's own choice."
+      "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice."
     },
     "chartSource": {
       "type": "object",
@@ -1183,7 +1183,7 @@
         "from": {
           "type": "string",
           "pattern": "^(answers|owner)\\.[a-z_]+$",
-          "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the player's default provider)."
+          "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider)."
         },
         "min": {
           "type": "number",

@@ -13,7 +13,7 @@ A mission sends one of the player's agents away with written instructions, and t
 |---|---|
 | **Standard** | a step of `alta.quests/0.3` |
 | **File** | a quest pack, e.g. `mission.json` |
-| **Create it** | `alta new mission my-mission` |
+| **Create it** | `alta world new mission my-mission` |
 | **Check it** | `alta lint my-mission` |
 | **JSON Schema** | [alta.quests.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.quests.schema.json) |
 

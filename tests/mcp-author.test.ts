@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { GENRES } from "../packages/sdk/src/index";
+import { GENRES } from "../packages/sdk/src/world/index";
 import { MAIN_NAME_PATTERN } from "../core/runs/executors";
 import { authorTools } from "../tools/mcp/author/src/tools";
 // @ts-ignore: plain .mjs modules
@@ -139,7 +139,7 @@ describe("author: nothing is written outside --root", () => {
     await refused("write", { path: "../escape.json", content: "{}" }, /would leave the root/);
     await refused("write", { path: "a/../../escape.json", content: "{}" }, /would leave the root/);
     await refused("read", { path: "../../etc/passwd" }, /would leave the root/);
-    await refused("scaffold", { genre: "quest-pack", id: "x-pack", dir: "../x" }, /would leave the root/);
+    await refused("world_scaffold", { genre: "quest-pack", id: "x-pack", dir: "../x" }, /would leave the root/);
     await refused("check", { path: ".." }, /would leave the root/);
     await refused("pack", { dir: "../.." }, /would leave the root/);
     await refused("list", { dir: "../" }, /would leave the root/);
@@ -149,7 +149,7 @@ describe("author: nothing is written outside --root", () => {
     await refused("write", { path: "~/escape.json", content: "{}" }, /absolute paths/);
     await refused("write", { path: "C:\\escape.json", content: "{}" }, /absolute paths/);
     await refused("read", { path: "/etc/passwd" }, /absolute paths/);
-    await refused("scaffold", { genre: "chart", id: "x-chart", dir: outside }, /absolute paths/);
+    await refused("scaffold", { id: "x-chart", dir: outside }, /absolute paths/);
     await refused("check", { path: outside }, /absolute paths/);
   });
   it("symbolic links, out of the root or not", async () => {
@@ -157,7 +157,7 @@ describe("author: nothing is written outside --root", () => {
     await refused("write", { path: "out-file.json", content: "{}", overwrite: true }, /symbolic link/);
     await refused("write", { path: "in-dir/x.json", content: "{}" }, /symbolic link/);
     await refused("read", { path: "out-file.json" }, /symbolic link/);
-    await refused("scaffold", { genre: "quest-pack", id: "x-pack", dir: "out-dir" }, /symbolic link/);
+    await refused("world_scaffold", { genre: "quest-pack", id: "x-pack", dir: "out-dir" }, /symbolic link/);
     await refused("check", { path: "." }, /symbolic links inside/);
     await refused("pack", { dir: "." }, /symbolic links inside/);
     const l = await s.call("list", {});
@@ -189,7 +189,9 @@ describe("author: no tool accepts a command", () => {
   const FORBIDDEN = /^(cmd|command|commands|exec|shell|script|argv|args|program|bin|run|url|uri|href|host|env)$/i;
 
   it("the tools, and every argument they take", () => {
-    expect(tools.map(t => t.name)).toEqual(["genres", "schema", "docs", "executors", "checks", "step", "scaffold", "list", "read", "write", "check", "pack"]);
+    expect(tools.map(t => t.name)).toEqual(["schema", "docs", "executors", "checks", "step", "scaffold", "list", "read", "write", "check", "pack", "world_genres", "world_scaffold"]);
+    // Each tool says its space: the protocol's, or World's (the world_ tools).
+    for (const t of tools) expect(t.space, t.name).toBe(t.name.startsWith("world_") ? "world" : "protocol");
     for (const t of tools) {
       const props = (t.inputSchema.properties ?? {}) as Record<string, { type: string; enum?: unknown[]; pattern?: string; maxLength?: number }>;
       expect(t.inputSchema.additionalProperties, t.name).toBe(false);
@@ -234,7 +236,7 @@ describe("author: no secret in any output", () => {
     writeFileSync(join(root, "id_ed25519"), `${SENTINEL}\n`);
     writeFileSync(join(root, "server.pem"), `-----BEGIN PRIVATE KEY-----\n${SENTINEL}\n-----END PRIVATE KEY-----\n`);
     const s = author(root, { ANTHROPIC_API_KEY: SENTINEL, GITHUB_TOKEN: `ghp_${"A".repeat(36)}` });
-    await s.call("scaffold", { genre: "quest-pack", id: "secret-pack" });
+    await s.call("world_scaffold", { genre: "quest-pack", id: "secret-pack" });
     const q = JSON.parse((await s.call("read", { path: "secret-pack/quests.json" })).structuredContent.text);
     q.quests[0].title = { en: `Key ${SENTINEL}`, fr: `Clé sk-ant-api03-${"B".repeat(30)}` };
     q.quests[0].summary = { en: `ghp_${"A".repeat(36)}`, fr: "x" };
@@ -262,7 +264,7 @@ describe("author: each genre is created and validated through the tools alone", 
   for (const genre of GENRES) it(genre, async () => {
     const s = author();
     const id = `my-${genre}`.slice(0, 32);
-    const sc = await s.call("scaffold", { genre, id });
+    const sc = await s.call("world_scaffold", { genre, id });
     expect(sc.isError, sc.content[0].text).toBe(false);
     expect(sc.structuredContent.check.ok).toBe(true);
     const c = await s.call("check", { path: id });
@@ -275,7 +277,7 @@ describe("author: each genre is created and validated through the tools alone", 
   });
   it("an onboarding variant for an axis, and a problem explained with field, rule and guide", async () => {
     const s = author();
-    const sc = await s.call("scaffold", { genre: "onboarding", id: "fleet-guide", dir: "fleet", axis: "fleet" });
+    const sc = await s.call("world_scaffold", { genre: "onboarding", id: "fleet-guide", dir: "fleet", axis: "fleet" });
     expect(sc.structuredContent.files).toEqual(["fleet/onboarding.fleet.json"]);
     const doc = JSON.parse((await s.call("read", { path: "fleet/onboarding.fleet.json" })).structuredContent.text);
     doc.beats[1].quest = "core.nowhere";
@@ -286,11 +288,19 @@ describe("author: each genre is created and validated through the tools alone", 
     expect(p.rule).toBeTruthy();
     expect(p.guide).toMatch(/docs\/standards\/alta-onboarding/);
   });
-  it("genres, schema and docs tell what to make and how", async () => {
+  it("a chart, through scaffold, check and pack", async () => {
     const s = author();
-    const g = await s.call("genres");
+    const sc = await s.call("scaffold", { id: "my-team", kind: "team" });
+    expect(sc.isError, sc.content[0].text).toBe(false);
+    expect(sc.structuredContent.check.ok).toBe(true);
+    expect((await s.call("pack", { dir: "my-team" })).isError).toBe(false);
+    expect((await s.call("scaffold", { id: "my-x", kind: "quest-pack" })).isError).toBe(true);
+  });
+  it("world_genres, schema and docs tell what to make and how", async () => {
+    const s = author();
+    const g = await s.call("world_genres");
     expect(g.structuredContent.genres.map((x: { genre: string }) => x.genre)).toEqual([...GENRES]);
-    expect(Object.keys(g.structuredContent.reserved)).toEqual(["module", "agent"]);
+    expect(Object.keys(g.structuredContent.reserved)).toEqual(["chart", "module", "agent"]);
     expect((await s.call("schema", { name: "alta.quests" })).structuredContent.schema.$id).toBe("alta.quests.schema.json");
     const pages = (await s.call("docs")).structuredContent.pages as string[];
     for (const gi of g.structuredContent.genres) {
@@ -341,7 +351,7 @@ describe("author: over stdio, network denied", () => {
     try {
       const d = await c.open();
       expect(d.supportedVersions).toContain("2026-07-28");
-      const sc = await c.call("scaffold", { genre: "universe", id: "tide" });
+      const sc = await c.call("world_scaffold", { genre: "universe", id: "tide" });
       expect(sc.isError, sc.content[0].text + stderr()).toBe(false);
       expect((await c.call("check", { path: "tide" })).structuredContent.ok).toBe(true);
       expect((await c.call("pack", { dir: "tide" })).isError).toBe(false);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The outputs the guide "Make a step that does it" shows (guides/quests/do-it-step.md), produced by doing what the
-// guide says with the real `alta` in a temporary folder: a pack from `alta new quest-pack my-pack`, the complete
+// guide says with the real `alta` in a temporary folder: a pack from `alta world new quest-pack my-pack`, the complete
 // example saved as my-pack/do-it.json, `alta lint my-pack`; then the secret input given a `saves`, checked again.
 // tests/docs-snippets.test.ts replays the commands read from the page and compares.
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -22,7 +22,7 @@ export function breakDoIt(text) {
 
 /** Sets up the guide's folder in `dir`: the quickstart's pack, and the example saved next to it. */
 export function setUp(dir) {
-  const created = alta(["new", "quest-pack", DO_IT.pack], dir);
+  const created = alta(["world", "new", "quest-pack", DO_IT.pack], dir);
   if (created.code) throw new Error(created.out);
   copyFileSync(join(ROOT, DO_IT.example), join(dir, DO_IT.pack, DO_IT.file));
   return join(dir, DO_IT.pack, DO_IT.file);

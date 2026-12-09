@@ -6,7 +6,7 @@
   {
    "object": "resources",
    "anchor": "resources",
-   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
    "fields": [
     {
      "name": "cpu",
@@ -32,7 +32,7 @@
      "depth": 0,
      "type": "number | string",
      "required": false,
-     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
      "bounds": "more than 0"
     },
     {
@@ -143,7 +143,7 @@
      "depth": 0,
      "type": "map of text",
      "required": false,
-     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
     }
    ]
   },
@@ -196,7 +196,7 @@
      "depth": 0,
      "type": "object",
      "required": true,
-     "description": "Where the guard tells the owner outside the game, read from `~/.config/alta/alert.json`: `{ status, provider? }`."
+     "description": "Where the guard tells the owner outside the apps, read from `~/.config/alta/alert.json`: `{ status, provider? }`."
     },
     {
      "name": "alert.status",
@@ -204,7 +204,7 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "`ready` (the engine's sender can use the alert channel), `none` (no alert channel: the messages stay in the game, Company and the journal) or `unusable` (the file is there but cannot be used).",
+     "description": "`ready` (the engine's sender can use the alert channel), `none` (no alert channel: the messages stay in the apps and the journal) or `unusable` (the file is there but cannot be used).",
      "values": [
       "ready",
       "none",
@@ -656,7 +656,7 @@
      "depth": 0,
      "type": "object[]",
      "required": true,
-     "description": "What is left to do: each entry is a step of a chart's own install quest to do again, with its plan card, its inputs and its proof."
+     "description": "What is left to do: each entry is a step of a chart's own install plan to do again, with its plan card, its inputs and its proof."
     },
     {
      "name": "todo.chart",
@@ -673,7 +673,7 @@
      "depth": 1,
      "type": "string",
      "required": true,
-     "description": "A step id of the chart's install quest: `need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`. One todo per chart and step.",
+     "description": "A step id of the chart's install plan: `need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`. One todo per chart and step.",
      "bounds": "matches `^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$`"
     },
     {

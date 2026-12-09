@@ -4,7 +4,7 @@ type: landing
 title: Alta World docs
 titleTemplate: false
 markdownStyles: false
-description: Write quests the game can prove, then worlds around them. Quest packs, universes, onboarding, cinematics and missions for Alta World, checked with alta lint and played with alta dev.
+description: Write quests the game can prove, then worlds around them. Quest packs, universes, onboarding, cinematics and missions for Alta World, checked with alta lint and played with alta world dev.
 ---
 
 <div class="alta-landing">
@@ -14,7 +14,7 @@ description: Write quests the game can prove, then worlds around them. Quest pac
 <p class="alta-eyebrow"><b>Alta World</b> · quests, worlds, the game's formats</p>
 <h1 id="hero-title">Build for Alta World, <em>one quest at a time</em>.</h1>
 <p class="alta-hero-lead">A quest pack is one folder of JSON. Each step says what the player does and how the machine proves it. <code>alta</code> creates the pack, checks it with the game's own rules, and shows it in the game on your machine.</p>
-<div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta new quest-pack my-first-pack</code><CopyButton text="alta new quest-pack my-first-pack" /></div>
+<div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta world new quest-pack my-first-pack</code><CopyButton text="alta world new quest-pack my-first-pack" /></div>
 <div class="alta-hero-actions">
 <a class="alta-btn is-brand" href="/quickstart">Your first quest pack in 5 minutes <span class="arrow">→</span></a>
 <a class="alta-btn" href="/guides/">All guides</a>

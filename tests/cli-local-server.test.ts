@@ -24,7 +24,7 @@ describe("alta finds the server of this Mac", () => {
     expect(server("http://127.0.0.1:9999")).toMatch(/WORLD_TOKEN/);
     remove();
     expect(() => readFileSync(handshakeFile(home))).toThrow();
-    expect(server(undefined)).toMatch(/open Alta World/);
+    expect(server(undefined)).toMatch(/open the app that runs it/);
   });
 
   it("a file left by a server that is gone, or that names another host, is not used", () => {
@@ -33,8 +33,8 @@ describe("alta finds the server of this Mac", () => {
     writeHandshake(home, { port: 49153, token: "t" })();
     const f = handshakeFile(home);
     writeFileSync(f, JSON.stringify({ schema: "alta.server/0.1", url: "http://127.0.0.1:49153", token: "t", pid: 2 ** 30 }));
-    expect(server(undefined)).toMatch(/open Alta World/);
+    expect(server(undefined)).toMatch(/open the app that runs it/);
     writeFileSync(f, JSON.stringify({ schema: "alta.server/0.1", url: "http://example.org:80", token: "t", pid: process.pid }));
-    expect(server(undefined)).toMatch(/open Alta World/);
+    expect(server(undefined)).toMatch(/open the app that runs it/);
   });
 });

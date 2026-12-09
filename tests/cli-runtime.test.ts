@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { COMMANDS, EXIT, main, VERBS } from "../tools/cli/src/main";
+import { COMMANDS, EXIT, main, VERBS } from "../tools/cli/src/world/cli";
 import { ADAPTER_VERBS, CONFORMANCE, expectedState, runsOn, skeleton } from "../tools/cli/src/runtime";
 import { RUNTIMES, RUNTIME_IDS } from "../core/runtimes/registry";
 import { checkRuntime, RUNTIME_CAPABILITIES, type RuntimeManifest } from "../core/runtimes/runtime";

@@ -6,10 +6,10 @@ description: "From a file on your disk to a quest in a player's world: write, ch
 
 # How Alta works
 
-You write content as JSON files: quests, a universe, a store item. `alta lint` validates them, `alta dev` shows them in the game, and once published they reach players' worlds, where every action still waits for the player's yes.
+You write content as JSON files: quests, a universe, a store item. `alta lint` validates them, `alta world dev` shows them in the game, and once published they reach players' worlds, where every action still waits for the player's yes.
 
 <svg class="alta-diagram" viewBox="0 0 480 300" role="img" aria-labelledby="hw-title-en">
-  <title id="hw-title-en">From the file to the game: a file is checked by alta lint, previewed with alta dev, or packed and published to the store, and reaches the player's world.</title>
+  <title id="hw-title-en">From the file to the game: a file is checked by alta lint, previewed with alta world dev, or packed and published to the store, and reaches the player's world.</title>
   <defs><marker id="hw-arrow-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">Your files</text><text class="dim" x="40" y="54">JSON, each with its "schema" line</text>
@@ -19,7 +19,7 @@ You write content as JSON files: quests, a universe, a store item. `alta lint` v
   <path class="line" d="M125 148V168" marker-end="url(#hw-arrow-en)"/>
   <path class="line" d="M355 148V168" marker-end="url(#hw-arrow-en)"/>
   <rect class="box" x="20" y="172" width="210" height="60" rx="10"/>
-  <text x="36" y="198">alta dev</text><text class="dim" x="36" y="218">your content in the game</text>
+  <text x="36" y="198">alta world dev</text><text class="dim" x="36" y="218">your content in the game</text>
   <rect class="box" x="250" y="172" width="210" height="60" rx="10"/>
   <text x="266" y="198">pack, publish</text><text class="dim" x="266" y="218">pinned, with a digest</text>
   <path class="line" d="M355 232V248" marker-end="url(#hw-arrow-en)"/>
@@ -37,10 +37,10 @@ Everything an author makes is a data file with a standard: a **quest pack** adds
 
 ## The loop
 
-1. `alta new` writes a skeleton that already passes.
+1. `alta world new` writes a skeleton that already passes.
 2. You edit it, in any editor; the JSON Schemas that `alta schemas` writes can give your editor completion.
 3. `alta lint` applies the same rules the game applies, and links each problem to its fix.
-4. `alta dev` opens the game with your content, in a temporary copy, without touching any real world.
+4. `alta world dev` opens the game with your content, in a temporary copy, without touching any real world.
 5. `alta package` and `alta publish` prepare it for the store, pinned to an exact commit.
 
 Your coding agent can do the same loop through the author MCP: it scaffolds, writes and checks inside one folder, and nothing else.

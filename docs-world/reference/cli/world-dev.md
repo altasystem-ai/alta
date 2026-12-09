@@ -1,14 +1,14 @@
 ---
-title: "alta dev"
+title: "alta world dev"
 type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta dev: plays the game in demo with this content, in a temporary copy, read only."
+description: "alta world dev: plays the game in demo with this content, in a temporary copy, read only."
 ---
 
 
-# `alta dev`
+# `alta world dev`
 
 Plays the game in demo with this content, in a temporary copy, read only.
 
@@ -20,7 +20,7 @@ Plays the game in demo with this content, in a temporary copy, read only.
 <div class="alta-usage">
 
 ```text
-alta dev <dir> [--port <n>] [--prepare-only] [--keep]
+alta world dev <dir> [--port <n>] [--prepare-only] [--keep]
 ```
 
 </div>
@@ -71,15 +71,15 @@ alta dev <dir> [--port <n>] [--prepare-only] [--keep]
 <p class="alta-api-caption">Play your content in the game</p>
 
 ```sh [Terminal]
-alta dev my-pack
+alta world dev my-pack
 ```
 
-<p class="alta-api-caption is-note">Starts the game server and prints the address to open; stop it with Ctrl+C. The [quickstart](/world/quickstart) shows it.</p>
+<p class="alta-api-caption is-note">Starts a server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.</p>
 
 <p class="alta-api-caption">Stage the game only (for a test)</p>
 
 ```sh [Terminal]
-alta dev my-pack --prepare-only
+alta world dev my-pack --prepare-only
 ```
 
 ```text [Output]
@@ -95,5 +95,5 @@ staged in <temporary folder>
 
 ## See also
 
-- [Quickstart](/world/quickstart)
-- [alta lint](/reference/cli/lint)
+- [Quickstart](/quickstart)
+- [alta lint](https://docs.altasystem.ai/reference/cli/lint)

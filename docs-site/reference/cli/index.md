@@ -10,8 +10,8 @@ type: "index"
 
 | Command | What it does |
 |---|---|
-| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version |
-| [`alta lint`](/reference/cli/lint) | validates every chart and content file (a chart folder, a .json with a "schema", a universe folder); exit 1 on a problem |
+| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version |
+| [`alta lint`](/reference/cli/lint) | validates every chart and content file (a chart folder, a .json with a "schema", a folder an app recognises); exit 1 on a problem |
 | [`alta package`](/reference/cli/package) | lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256) |
 | [`alta template`](/reference/cli/template) | what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan) |
 | [`alta install`](/reference/cli/install) | installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs |
@@ -26,12 +26,11 @@ type: "index"
 | [`alta attest`](/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
 | [`alta repairs`](/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
 | [`alta runtime`](/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
-| [`alta new`](/reference/cli/new) | creates content from a skeleton; genres: chart, quest-pack, onboarding, cinematics, universe, mission, signin (`alta new chart` is `alta chart new`) |
-| [`alta dev`](/reference/cli/dev) | plays the game in demo with this content, in a temporary copy, read only |
 | [`alta publish`](/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
 | [`alta schemas`](/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |
 | [`alta telemetry`](/reference/cli/telemetry) | turns the anonymous usage counts on or off, or says whether they are sent; off until you answer, DO_NOT_TRACK=1 wins |
 | `alta mcp` | The author MCP server: [MCP setup](/reference/mcp/setup). |
+| `alta world …` | An app's commands: [`alta world`](/world/reference/cli/), in its own docs. |
 
 **Exit codes:** `0` ok · `1` problems found · `2` bad usage · `3` not in this version
 
@@ -39,11 +38,6 @@ type: "index"
 
 | Kind | Current | Accepted |
 |---|---|---|
-| game | `alta.game/0.3` | `alta.game/0.1`, `alta.game/0.2`, `alta.game/0.3` |
-| quests | `alta.quests/0.3` | `alta.quests/0.2`, `alta.quests/0.3` |
-| onboarding | `alta.onboarding/0.3` | `alta.onboarding/0.1`, `alta.onboarding/0.2`, `alta.onboarding/0.3` |
-| cinematics | `alta.cinematics/0.1` | `alta.cinematics/0.1` |
-| universe | `alta.universe/0.1` | `alta.universe/0.1` |
 | chart | `alta.chart/0.1` | `alta.chart/0.1` |
 | catalog | `alta.catalog/0.2` | `alta.catalog/0.2` |
 | license | `alta.license/0.2` | `alta.license/0.2` |

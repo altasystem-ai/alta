@@ -448,7 +448,7 @@
               "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
             }
           ],
-          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
         },
         "gpu": {
           "const": true,
@@ -468,7 +468,7 @@
       },
       "additionalProperties": false,
       "minProperties": 1,
-      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
     },
     "support": {
       "type": "object",
@@ -540,7 +540,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/text"
           },
-          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
         }
       },
       "required": [

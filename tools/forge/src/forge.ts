@@ -3,8 +3,9 @@
 // the pack is assembled by the SDK and checked by the SDK. A pack that does not pass is returned with its problems and
 // never written as playable.
 
-import { sha256, splitPack, type UniversePack } from "../../../packages/sdk/src/index";
-import { words } from "../../../packages/sdk/src/index";
+import { sha256 } from "../../../packages/sdk/src/index";
+import { splitPack, type UniversePack } from "../../../packages/sdk/src/world/index";
+import { words } from "../../../packages/sdk/src/world/index";
 import { assemble } from "./assemble";
 import { checkForged, type ForgeCheck, type ForgeEnv } from "./check";
 import { askClaude, MODEL } from "./claude";

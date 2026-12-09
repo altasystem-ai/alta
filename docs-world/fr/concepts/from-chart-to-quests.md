@@ -23,10 +23,10 @@ Désinstaller est une deuxième quête : l'annulation de chaque partie, dans l'o
 
 ## Le voir depuis un terminal
 
-`alta template <chart> --renderer game` affiche les quêtes que le jeu construirait, sans jeu ni serveur. Pour le chart du [démarrage rapide](https://docs.altasystem.ai/fr/charts/quickstart) :
+`alta world template <chart>` affiche les quêtes que le jeu construirait, sans jeu ni serveur. Pour le chart du [démarrage rapide](https://docs.altasystem.ai/fr/charts/quickstart) :
 
 ```sh [Terminal]
-alta template morning-brief --renderer game
+alta world template morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/template-game.txt -->

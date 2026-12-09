@@ -76,6 +76,7 @@ spec-change:
           - core/charts/**
           - core/runs/executors.ts
           - packages/sdk/src/rules.ts
+          - packages/sdk/src/world/rules.ts
 
 # Same list as .github/security-paths.yml (checked by scripts/ci/check-workflows.mjs).
 security-sensitive:
@@ -84,7 +85,7 @@ security-sensitive:
           - core/runs/executors.ts
           - core/runs/signin.ts
           - server/checks/signin.mjs
-          - packages/sdk/src/signin.ts
+          - packages/sdk/src/world/signin.ts
           - core/charts/chart.ts
           - core/charts/repairs.ts
           - server/exec/**

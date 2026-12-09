@@ -9,12 +9,12 @@ Each file names its standard in its `schema` field. `alta lint` finds the right 
 
 | Standard | File | Create it |
 |---|---|---|
-| [Quests](/world/reference/standards/quests) | `quests.json`, `*.game.json` | `alta new quest-pack` |
-| [Onboarding](/world/reference/standards/onboarding) | `onboarding.json` | `alta new onboarding` |
-| [Cinematics](/world/reference/standards/cinematics) | `cinematics.json` | `alta new cinematics` |
-| [Universe](/world/reference/standards/universe) | a folder with `universe.json` | `alta new universe` |
+| [Quests](/world/reference/standards/quests) | `quests.json`, `*.game.json` | [`world new quest-pack`](/world/reference/cli/world-new) |
+| [Onboarding](/world/reference/standards/onboarding) | `onboarding.json` | [`world new onboarding`](/world/reference/cli/world-new) |
+| [Cinematics](/world/reference/standards/cinematics) | `cinematics.json` | [`world new cinematics`](/world/reference/cli/world-new) |
+| [Universe](/world/reference/standards/universe) | a folder with `universe.json` | [`world new universe`](/world/reference/cli/world-new) |
 | [Agent Chart](/reference/standards/chart) | `chart.json` (a folder) | `alta chart new` |
-| [Mission](/world/reference/standards/mission) | `mission.json` | `alta new mission` |
+| [Mission](/world/reference/standards/mission) | `mission.json` | [`world new mission`](/world/reference/cli/world-new) |
 | [Support](/reference/standards/support) | inside the files above |  |
 | [Closed lists](/reference/standards/closed-lists) | step kinds, checks, executors |  |
 

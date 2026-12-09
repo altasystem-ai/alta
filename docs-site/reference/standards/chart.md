@@ -13,7 +13,7 @@ An Agent Chart is what a person adds to their world, from their own folder or fr
 |---|---|
 | **Standard** | `alta.chart/0.1` (a repository's index: `alta.index/0.1`; the list a machine installs from: `alta.catalog/0.2`; the right to use a paid chart: `alta.license/0.2`) |
 | **File** | `chart.json`, in a folder named after the chart's `id` |
-| **Create it** | `alta chart new my-chart --kind quest-pack` |
+| **Create it** | `alta chart new my-chart --kind content` |
 | **Check it** | `alta lint my-chart` |
 | **Share it** | `alta package my-chart` (an archive and its digest) · `alta publish my-chart` (the `source` block, from git) |
 | **JSON Schema** | [alta.chart.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.chart.schema.json) |

@@ -1,8 +1,8 @@
 FAIL my-pack/do-it.json (quests)
-     error: quests[0].steps[2].inputs[0]: A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret. [step.input-secret]
-       in: quest core.do-it.chat, step connect
+     error: quests[0].steps[2].inputs[0]: A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret. [step.input-secret]
+       in: step connect of core.do-it.chat
        detail: input token: a secret has no saves (it is never prefilled, kept or shown)
-       hint: remove "saves" from this input: the player types a secret each time, and the program keeps it in its own store
+       hint: remove "saves" from this input: the owner types a secret each time, and the program keeps it in its own store
        fix: Remove default, from, saves and pattern from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file.
        docs: https://docs.altasystem.ai/reference/errors#step-input-secret
 ok   my-pack/quests.json (quests)

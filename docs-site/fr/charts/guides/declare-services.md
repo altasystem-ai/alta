@@ -115,10 +115,10 @@ Rien à déclarer : le canal du joueur est Telegram ou la boîte de réception l
 
 <Step title="Lis ce que voit le propriétaire" id="consent">
 
-La première étape de l'installation est le oui du propriétaire. Elle dit à quel fournisseur chaque besoin est lié, puis les services. `--renderer game --json` affiche l'installation telle que le jeu la montre ; l'étape d'accord est la première étape de la première quête :
+La première étape de l'installation est le oui du propriétaire. Elle dit à quel fournisseur chaque besoin est lié, puis les services. `alta world template --json` affiche l'installation telle que le jeu la montre ; l'étape d'accord est la première étape de la première quête :
 
 ```sh [Terminal]
-alta template morning-brief --renderer game --json
+alta world template morning-brief --json
 ```
 
 <!-- example: docs-site/.generated/services/consent.fr.txt -->
@@ -129,7 +129,7 @@ alta template morning-brief --renderer game --json
 Sans choix encore, le jeu propose le premier fournisseur de chaque sorte, avec « changer ». Un propriétaire qui a choisi « 100 % local » :
 
 ```sh [Terminal]
-alta template morning-brief --renderer game --json --local-only
+alta world template morning-brief --json --local-only
 ```
 
 <!-- example: docs-site/.generated/services/consent-local.fr.txt -->

@@ -115,7 +115,7 @@ Proposed `.changeset/config.json` (the contribution flow owns that folder; this 
   `@altasystem/ui-core` are then two declarations of the same shapes. To fix in the UI build, after the rail work.
 - `packages/ui/package.json` lists `registry.json` and `custom-elements.json` in `files`, but nothing generates them
   yet: npm skips them. When the UI build writes them, add them to `exports` and set `customElements`.
-- Some CLI verbs need the repository: `alta lint --repo`, `alta dev`, `alta mcp --author`, and `alta schemas` without
+- Some CLI verbs need the repository: `alta lint --repo`, `alta world dev`, `alta mcp --author`, and `alta schemas` without
   `--out`. Outside a checkout each says so in one sentence (exit 1 or 2).
 - The SDK writes its schemas at pack time, with the repository's own `alta` (`prepack`): packing works only from a
   checkout with `npm install` done.

@@ -42,7 +42,7 @@ Les sortes d'étape, les types de vérification, les exécuteurs et les sortes d
 
 ## Ce que ça implique pour toi
 
-- Commence chaque fichier par sa ligne `schema` ; `alta new` l'écrit pour toi, dans la version actuelle.
+- Commence chaque fichier par sa ligne `schema` ; `alta world new` l'écrit pour toi, dans la version actuelle.
 - Passe un fichier à la nouvelle version seulement quand il te faut un nouveau champ.
 - Lis `alta help --json` (`standards`) ou `alta schemas` pour voir chaque version que ton `alta` connaît.
 

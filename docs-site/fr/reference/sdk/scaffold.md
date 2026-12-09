@@ -7,7 +7,7 @@ outline: [2,2]
 
 # `scaffold` {#top}
 
-Les fichiers qu'écrit `alta new`, sous forme de données : un départ valide pour chaque genre.
+Les fichiers qu'écrit `alta chart new`, sous forme de données : un départ valide pour chaque sorte de chart.
 
 <p class="alta-lang-note">Les signatures et leurs descriptions sont en anglais, comme le code.</p>
 
@@ -27,19 +27,13 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 
 ## Fonctions {#functions}
 
-### `scaffold` {#scaffold}
+### `chartScaffold` {#chartscaffold}
 
 ```ts
-function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[]
+function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile[]
 ```
 
-The files of a new piece of content. Throws on an unknown genre or a malformed id.
-
-### `resolveGenre` {#resolvegenre}
-
-```ts
-function resolveGenre(name: string): Genre | undefined
-```
+The files of a new chart folder (paths relative to it).
 
 ## Voir aussi
 

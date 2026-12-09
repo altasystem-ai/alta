@@ -1,6 +1,9 @@
 // Readable problems: each message of a core validator becomes the path of the field it is about (in the file), the
 // rule it breaks (a short stable id) and the page of docs/standards that explains the rule. The core's messages stay
 // the reference; this table only locates them. A message no rule knows still comes out, with the rule "core".
+//
+// This file knows the protocol's documents (a chart, a catalog, an index, a state document, a flow, steps on their
+// own). An app teaches it its own (`registerExplain`): the World app's are in world/explain.ts.
 
 // The rules for humans (summary, fix, page) live in ./rules.ts.
 export { RULES, ruleInfo, ruleUrl } from "./rules";
@@ -11,125 +14,75 @@ export interface Problem {
   level: "error" | "warning";
   /** The validator's message, as is. */
   message: string;
-  /** Path of the field in the document, e.g. `branches[0].quests[2].reset` ("" for the whole file). */
+  /** Path of the field in the document, e.g. `parts[2].proof` ("" for the whole file). */
   field: string;
-  /** Short stable id of the rule, e.g. `quest.daily-reset`. "core" when the message is not in the table. */
+  /** Short stable id of the rule, e.g. `chart.part-proof`. "core" when the message is not in the table. */
   rule: string;
   /** The specification that states the rule, in the repository (docs/standards/…); for a person, see `docs`. */
   guide: string;
   /** The rule's section on the errors page of the docs (what `alta lint` prints under `docs:`). */
   docs?: string;
-  /** When the document is made of several files (a pack folder): the file the field is in. */
+  /** When the document is made of several files: the file the field is in. */
   file?: string;
-  /** This case in the author's terms: the validator's words, the quest and step, a hint read from the file. */
+  /** This case in the author's terms: the validator's words, the step it is about, a hint read from the file. */
   context?: ProblemContext;
 }
 
-const GUIDES: Record<string, string> = {
-  game: "docs/standards/alta-game-0.3.md", quests: "docs/standards/alta-game-0.3.md", onboarding: "docs/standards/alta-onboarding-0.3.md",
-  cinematics: "docs/standards/alta-cinematics-0.1.md", universe: "docs/standards/alta-universe-0.1.md", "universe-folder": "docs/standards/alta-universe-0.1.md",
+/** The specification of each kind of document, and of a few topics. An app adds its kinds' (`registerExplain`). */
+export const GUIDES: Record<string, string> = {
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
-  flow: "docs/standards/alta-flow-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", missions: "docs/standards/missions.md", unknown: "docs/standards/README.md",
-  signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md",
-  world: "docs/standards/alta-world-extension-0.1.md",
+  flow: "docs/standards/alta-flow-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
+  signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md", steps: "docs/standards/runs-routes-checks.md",
 };
-/** Where Alta World's extension sits in a chart, and its document. */
-const WORLD_AT = 'extensions["alta.world"]';
-const worldDoc = (c: Ctx): Doc => c.doc?.extensions?.["alta.world"];
+/** The page of the rules of an app's extension of a chart, by the prefix of their ids (`registerExplain({ guides })`). */
+const RULE_GUIDES = new Map<string, string>();
 
-type Doc = any;
-interface Ctx { doc: Doc; base: string; kind: string }
-interface Hit { field: string; rule: string; guide?: string }
-type Rule = [RegExp, (m: RegExpMatchArray, c: Ctx) => Hit];
+export type Doc = any;
+export interface Ctx { doc: Doc; base: string; kind: string }
+export interface Hit { field: string; rule: string; guide?: string }
+export type Rule = [RegExp, (m: RegExpMatchArray, c: Ctx) => Hit];
 
-const join = (...parts: (string | undefined)[]): string =>
+export const join = (...parts: (string | undefined)[]): string =>
   parts.filter((x): x is string => !!x).reduce<string>((a, b) => (!a ? b : b.startsWith("[") ? a + b : `${a}.${b}`), "");
-const key = (k: string) => (/^[A-Za-z_$][\w$-]*$/.test(k) ? k : `["${k}"]`);
+export const key = (k: string) => (/^[A-Za-z_$][\w$-]*$/.test(k) ? k : `["${k}"]`);
+export const at = (c: Ctx, f: string) => join(c.base, f);
 
-/** Path of a branch, a quest or a step by its id, in a game, a fragment or a chart's branch. */
-function branchPath(c: Ctx, id: string): string | undefined {
-  const i = Array.isArray(c.doc?.branches) ? c.doc.branches.findIndex((b: Doc) => b?.id === id) : -1;
-  return i >= 0 ? join(c.base, `branches[${i}]`) : undefined;
+/** What holds steps in a document: its path and the object (a step file has them at the top, `{ steps }`). */
+export interface StepOwner { path: string; owner: Doc }
+/** How an app finds the owner of steps by its id (the unit of an app that holds them, by its uid): `registerExplain({ owners })`. */
+const OWNERS: ((c: Ctx, id: string) => StepOwner | undefined)[] = [];
+function ownerOf(c: Ctx, id: string): StepOwner | undefined {
+  for (const f of OWNERS) { const o = f(c, id); if (o) return o; }
+  return Array.isArray(c.doc?.steps) ? { path: c.base, owner: c.doc } : undefined;
 }
-function questPath(c: Ctx, uid: string): string | undefined {
-  if (Array.isArray(c.doc?.branches)) for (const [i, b] of c.doc.branches.entries()) {
-    const j = Array.isArray(b?.quests) ? b.quests.findIndex((q: Doc) => q?.uid === uid) : -1;
-    if (j >= 0) return join(c.base, `branches[${i}].quests[${j}]`);
-  }
-  const j = Array.isArray(c.doc?.quests) ? c.doc.quests.findIndex((q: Doc) => q?.uid === uid) : -1;
-  return j >= 0 ? join(c.base, `quests[${j}]`) : undefined;
-}
-function questOf(c: Ctx, uid: string): Doc {
-  for (const b of c.doc?.branches ?? []) for (const q of b?.quests ?? []) if (q?.uid === uid) return q;
-  return (c.doc?.quests ?? []).find((q: Doc) => q?.uid === uid);
-}
-function stepPath(c: Ctx, uid: string, sid: string): string {
-  const qp = questPath(c, uid);
-  const steps = questOf(c, uid)?.steps;
+/** Path of a step by the id of what holds it and its own id. */
+export function stepPath(c: Ctx, owner: string, sid: string): string {
+  const o = ownerOf(c, owner);
+  const steps = o?.owner?.steps;
   const k = Array.isArray(steps) ? steps.findIndex((s: Doc) => s?.id === sid) : -1;
-  return qp ? join(qp, k >= 0 ? `steps[${k}]` : "steps") : join(c.base, `${uid}/${sid}`);
+  return o ? join(o.path, k >= 0 ? `steps[${k}]` : "steps") : join(c.base, `${owner}/${sid}`);
 }
 /** Path of an input of a step, by its id. */
-function inputPath(c: Ctx, uid: string, sid: string, iid: string): string {
-  const step = (questOf(c, uid)?.steps ?? []).find?.((s: Doc) => s?.id === sid);
+export function inputPath(c: Ctx, owner: string, sid: string, iid: string): string {
+  const step = (ownerOf(c, owner)?.owner?.steps ?? []).find?.((s: Doc) => s?.id === sid);
   const k = Array.isArray(step?.inputs) ? step.inputs.findIndex((i: Doc) => String(i?.id) === iid) : -1;
-  return join(stepPath(c, uid, sid), k >= 0 ? `inputs[${k}]` : "inputs");
+  return join(stepPath(c, owner, sid), k >= 0 ? `inputs[${k}]` : "inputs");
 }
-/** A quest by uid, a branch by id; "undefined" (a quest without uid) is the first quest that has none. */
-function subjectPath(c: Ctx, s: string): string {
-  const found = questPath(c, s) ?? branchPath(c, s);
-  if (found) return found;
-  if (typeof c.doc?.branch === "string" && c.doc.branch === s) return c.base; // a fragment: the branch it joins
-  if (s === "undefined") {
-    const quests: Doc[] = c.doc?.quests ?? [];
-    const j = Array.isArray(quests) ? quests.findIndex(q => !q?.uid) : -1;
-    if (j >= 0) return join(c.base, `quests[${j}]`);
-    if (Array.isArray(c.doc?.branches)) for (const [i, b] of c.doc.branches.entries()) {
-      const k = Array.isArray(b?.quests) ? b.quests.findIndex((q: Doc) => !q?.uid) : -1;
-      if (k >= 0) return join(c.base, `branches[${i}].quests[${k}]`);
-    }
-  }
-  return join(c.base, s);
-}
-const beatPath = (c: Ctx, id: string) => {
-  const i = Array.isArray(c.doc?.beats) ? c.doc.beats.findIndex((b: Doc) => b?.id === id) : -1;
-  return join(c.base, i >= 0 ? `beats[${i}]` : "beats");
-};
-const at = (c: Ctx, f: string) => join(c.base, f);
 
 // ---------------------------------------------------------------- rules, most specific first
 
 const SUPPORT = /^(support(?:\.[\w-]+)*)(?::|\s)/;
-const supportRule = (field: string, m: string) => ({ field, rule: /hosted/.test(m) ? "support.hosted" : /platforms/.test(m) ? "support.platforms" : /needs/.test(m) ? "support.needs" : /notes/.test(m) ? "support.notes" : "support", guide: GUIDES.platform });
+export const supportRule = (field: string, m: string) => ({ field, rule: /hosted/.test(m) ? "support.hosted" : /platforms/.test(m) ? "support.platforms" : /needs/.test(m) ? "support.needs" : /notes/.test(m) ? "support.notes" : "support", guide: GUIDES.platform });
 
-const QUEST_RULES: Rule[] = [
-  // `from` (RFC 0003 §4): "<uid>: from: …" and "<uid>/<step>: from: …".
-  [/^(\S+): from needs alta\.game\/0\.3/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "game.v3-field" })],
-  [/^([^\s/:]+)\/([^\s:]+): from: /, (m, c) => ({ field: stepPath(c, m[1], m[2]), rule: "quest.from-step" })],
-  [/^([^\s/:]+): from: \S+: (the \S+ \S+ is named by|ready is named by)/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "quest.from-cover" })],
-  [/^([^\s/:]+): from: \S+: (its steps wait for|\S+ and this quest require no other)/, (m, c) => ({ field: join(subjectPath(c, m[1]), "requires"), rule: "quest.from-order" })],
-  [/^([^\s/:]+): from: (parts|signins|needs|values)\b/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from", m[2]), rule: "quest.from" })],
-  [/^([^\s/:]+): from: (chart|ready)\b/, (m, c) => ({ field: join(subjectPath(c, m[1]), "from", m[2]), rule: "quest.from" })],
-  [/^([^\s/:]+): from: /, (m, c) => ({ field: join(subjectPath(c, m[1]), "from"), rule: "quest.from" })],
-  [/^schema must be alta\.game/, (_, c) => ({ field: at(c, "schema"), rule: "game.schema" })],
-  [/^schema must be alta\.quests/, (_, c) => ({ field: at(c, "schema"), rule: "quests.schema" })],
-  [/^branches missing/, (_, c) => ({ field: at(c, "branches"), rule: "game.branches" })],
-  [/^unknown branch (.*)$/, (_, c) => ({ field: at(c, "branch"), rule: "quests.branch" })],
-  [/^branch id missing or repeated: (.*)$/, (m, c) => ({ field: join(branchPath(c, m[1]) ?? at(c, "branches"), "id"), rule: "branch.id" })],
-  [/^quest uid missing or repeated: (.*)$/, (m, c) => ({ field: join(questPath(c, m[1]) ?? at(c, "quests"), "uid"), rule: "quest.uid" })],
-  [/^(\S+): ids starting with _ are reserved/, (m, c) => ({ field: join(subjectPath(c, m[1]), "id"), rule: "branch.reserved-id" })],
-  [/^(\S+): daily quests give at most/, (m, c) => ({ field: join(subjectPath(c, m[1]), "quests"), rule: "branch.daily-xp-cap" })],
-  // Steps: "<uid>/<step>: …" and "<uid>/<step>.cmd: missing linux".
+/** The steps of core/steps/step.ts, wherever they are: "<owner>/<step>: …" and "<owner>/<step>.cmd: missing linux". */
+export const STEP_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:.]+)\.(cmd|open|run): (.*)$/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3]), rule: "step.per-os", guide: GUIDES.platform })],
   [/^([^\s/:]+)\/([^\s:]+): step id malformed/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "id"), rule: "step.id" })],
   [/^([^\s/:]+)\/([^\s:]+): kind (?:malformed|unknown)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "kind"), rule: "step.kind" })],
   [/^([^\s/:]+)\/([^\s:]+): a mission step needs mission\.brief/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.brief"), rule: "step.mission-brief" })],
   [/^([^\s/:]+)\/([^\s:]+): mission only on a mission step/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission"), rule: "step.mission-kind" })],
-  [/^([^\s/:]+)\/([^\s:]+): mission\.agent/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.agent"), rule: "mission.agent", guide: GUIDES.missions })],
-  [/^([^\s/:]+)\/([^\s:]+): mission\.brief/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "mission.brief"), rule: "mission.text", guide: GUIDES.missions })],
   [/^([^\s/:]+)\/([^\s:]+): unknown host/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "host"), rule: "step.host", guide: GUIDES.platform })],
-  [/^([^\s/:]+)\/([^\s:]+): host needs alta\.game\/0\.2/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "host"), rule: "game.v2-field" })],
   [/^([^\s/:]+)\/([^\s:]+): choice \S+: off/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: "choice.off", guide: GUIDES.platform })],
   [/^([^\s/:]+)\/([^\s:]+): choice \S+: resources\.(field|cpu|memory|disk|gpu|arch)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: `resources.${m[3]}`, guide: GUIDES.resources })],
   [/^([^\s/:]+)\/([^\s:]+): resources\.(field|cpu|memory|disk|gpu|arch)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "resources"), rule: `resources.${m[3]}`, guide: GUIDES.resources })],
@@ -147,8 +100,6 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
   [/^([^\s/:]+)\/([^\s:]+): selector is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "selector"), rule: "step.selector" })],
-  // alta.game/0.3: inputs, references, human, provenBy.
-  [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],
   [/^([^\s/:]+)\/([^\s:]+): human must be/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.human" })],
   [/^([^\s/:]+)\/([^\s:]+): provenBy/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "provenBy"), rule: "step.proven-by" })],
@@ -171,98 +122,7 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): open must be/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "open"), rule: "step.open-https" })],
   [/^([^\s/:]+)\/([^\s:]+): run\.do/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "run.do"), rule: "step.run-executor", guide: "docs/standards/runs-routes-checks.md" })],
   [/^([^\s/:]+)\/([^\s:]+): executor \S+ does not run on (\w+)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), `run.${m[3]}`), rule: "step.run-os", guide: GUIDES.platform })],
-  // Quests: "<uid>: …".
-  [/^(\S+): uid must start with the branch id/, (m, c) => ({ field: join(subjectPath(c, m[1]), "uid"), rule: "quest.uid-prefix" })],
-  [/^(\S+): unknown type/, (m, c) => ({ field: join(subjectPath(c, m[1]), "type"), rule: "quest.type" })],
-  [/^(\S+): steps missing/, (m, c) => ({ field: join(subjectPath(c, m[1]), "steps"), rule: "quest.steps" })],
-  [/^(\S+): reward\.xp missing/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reward.xp"), rule: "quest.reward" })],
-  [/^(\S+): reset is required/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reset"), rule: "quest.daily-reset" })],
-  [/^(\S+): reset malformed/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reset"), rule: "quest.reset" })],
-  [/^(\S+): repeat only on/, (m, c) => ({ field: join(subjectPath(c, m[1]), "repeat"), rule: "quest.repeat" })],
-  [/^(\S+): a \w+ quest needs at least one step proven by the machine/, (m, c) => ({ field: join(subjectPath(c, m[1]), "steps"), rule: "quest.machine-proof" })],
-  [/^(\S+): a repeatable quest gives at most/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reward.xp"), rule: "quest.repeatable-xp" })],
-  [/^(\S+): an instant quest has one step/, (m, c) => ({ field: join(subjectPath(c, m[1]), Array.isArray(questOf(c, m[1])?.steps) && questOf(c, m[1]).steps.length !== 1 ? "steps" : "reward.xp"), rule: "quest.instant" })],
-  [/^(\S+): a \w+ quest needs an origin/, (m, c) => ({ field: join(subjectPath(c, m[1]), "origin"), rule: "quest.origin" })],
-  [/^(\S+): a repair quest is proven by an entity check/, (m, c) => ({ field: join(subjectPath(c, m[1]), "steps"), rule: "quest.repair-proof" })],
-  [/^(\S+): a personal quest gives at most/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reward.xp"), rule: "quest.personal-xp" })],
-  [/^(\S+): already in the game/, (m, c) => ({ field: join(subjectPath(c, m[1]), "uid"), rule: "quest.uid-taken" })],
-  [/^(\S+): (support[\w.-]*)/, (m, c) => supportRule(join(subjectPath(c, m[1]), m[2]), m[0])],
 ];
-
-const ONBOARDING_RULES: Rule[] = [
-  [/^schema must be alta\.onboarding/, (_, c) => ({ field: at(c, "schema"), rule: "onboarding.schema" })],
-  [/^beats missing/, (_, c) => ({ field: at(c, "beats"), rule: "onboarding.beats" })],
-  [/^beat id missing or repeated: (.*)$/, (m, c) => ({ field: join(beatPath(c, m[1]), "id"), rule: "beat.id" })],
-  [/^cutscene for unknown quest (\S+)/, (m, c) => ({ field: join(at(c, "cutscenes"), key(m[1])), rule: "onboarding.cutscene-quest" })],
-  [/^cutscene (\S+): title and recap/, (m, c) => ({ field: join(at(c, "cutscenes"), key(m[1]), "recap"), rule: "onboarding.cutscene-recap" })],
-  [/^cutscene (\S+): video/, (m, c) => ({ field: join(at(c, "cutscenes"), key(m[1]), "video"), rule: "onboarding.cutscene-video" })],
-  [/^([^\s:.]+)\.([^\s:]+): setup and cutscene need 0\.2/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "onboarding.v2-field" })],
-  [/^([^\s:.]+)\.([^\s:]+): setup id malformed/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "setup"), rule: "beat.setup-id" })],
-  [/^([^\s:.]+)\.([^\s:]+): unknown scene/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "cutscene"), rule: "beat.scene", guide: GUIDES.cinematics })],
-  [/^([^\s:.]+)\.([^\s:]+): input\.saves malformed/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "input.saves"), rule: "beat.input-saves" })],
-  [/^([^\s:]+): unknown kind/, (m, c) => ({ field: join(beatPath(c, m[1]), "kind"), rule: "beat.kind" })],
-  [/^([^\s:]+): unknown quest to track/, (m, c) => ({ field: join(beatPath(c, m[1]), "track"), rule: "beat.track" })],
-  [/^([^\s:]+): unknown quest/, (m, c) => ({ field: join(beatPath(c, m[1]), "quest"), rule: "beat.quest" })],
-  [/^([^\s:]+): unknown proof/, (m, c) => ({ field: join(beatPath(c, m[1]), "auto"), rule: "beat.auto" })],
-  [/^([^\s:]+): the proof hosted needs 0\.2/, (m, c) => ({ field: join(beatPath(c, m[1]), "auto"), rule: "onboarding.v2-field" })],
-  [/^variant (\S+): a host mode/, (_, c) => ({ field: at(c, "schema"), rule: "onboarding.variant-name" })],
-  [/^no beat is played/, (_, c) => ({ field: at(c, "beats"), rule: "onboarding.host-empty" })],
-  [/^([^\s:.]+)\.stops\.(\d+): (unknown host|host needs)/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops", m[2], "host"), rule: "stop.host" })],
-  [/^([^\s:.]+)\.consent: the consent keeps its hint/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", "consent", "hint"), rule: "beat.consent-hint" })],
-  [/^([^\s:.]+)\.([^\s:]+): not in only/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "beat.only" })],
-  [/^([^\s:.]+)\.([^\s:]+): title, hint and lead need 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "onboarding.v3-field" })],
-  [/^([^\s:.]+)\.([^\s:]+): (choices|inputs) needs 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), m[3]), rule: "onboarding.v3-field" })],
-  [/^([^\s:.]+)\.([^\s:]+): (choices|inputs) must map/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), m[3]), rule: m[3] === "choices" ? "beat.step-choice" : "beat.step-input" })],
-  [/^([^\s:.]+)\.([^\s:]+): (choices|inputs)\.(\S+) (must give|label and hint|is not)/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), m[3], key(m[4])), rule: m[3] === "choices" ? "beat.step-choice" : "beat.step-input" })],
-  [/^([^\s:.]+)\.([^\s:]+): title must be a text/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "title"), rule: "beat.step-title" })],
-  [/^([^\s:.]+)\.([^\s:]+): lead must be a text/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2]), "lead"), rule: "beat.step-title" })],
-  [/^([^\s:]+): only needs 0\.3/, (m, c) => ({ field: join(beatPath(c, m[1]), "only"), rule: "onboarding.v3-field" })],
-  [/^([^\s:]+): only (is for|must|names)/, (m, c) => ({ field: join(beatPath(c, m[1]), "only"), rule: "beat.only" })],
-  [/^([^\s:.]+)\.([^\s:]+): not a step of/, (m, c) => ({ field: join(beatPath(c, m[1]), "steps", key(m[2])), rule: "beat.step" })],
-  [/^([^\s:]+): tick \S+ is not a step/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops"), rule: "beat.tick" })],
-  [/^([^\s:]+): (unknown host|host needs 0\.2|host \S+ contradicts)/, (m, c) => ({ field: join(beatPath(c, m[1]), "host"), rule: "beat.host" })],
-  [/^([^\s:]+): \S+ is already played by/, (m, c) => ({ field: join(beatPath(c, m[1]), "quest"), rule: "beat.quest-twice" })],
-  [/^([^\s:]+): \S+ cannot be played/, (m, c) => ({ field: join(beatPath(c, m[1]), "quest"), rule: "beat.quest-host" })],
-  [/^([^\s:]+): tracks \S+, which cannot be played/, (m, c) => ({ field: join(beatPath(c, m[1]), "track"), rule: "beat.track-host" })],
-  [/^([^\s:]+): a tour needs stops/, (m, c) => ({ field: join(beatPath(c, m[1]), "stops"), rule: "beat.tour-stops" })],
-  [/^([^\s:]+): wait must be/, (m, c) => ({ field: join(beatPath(c, m[1]), "wait"), rule: "beat.wait" })],
-];
-
-const SHOT_FIELD: [RegExp, string][] = [[/unknown kind/, "kind"], [/dur must be/, "dur"], [/a line needs/, "text"], [/unknown effect/, "name"], [/pan to/, "to"], [/zoom/, "zoom"], [/reveal needs/, "entity"], [/a card needs/, "title"]];
-const SCENE_FIELD: [RegExp, string][] = [[/title needed/, "title"], [/recap needed/, "recap"], [/video must be/, "video"], [/page must be/, "page"], [/shots must be/, "shots"], [/longer than/, "shots"], [/not an object/, ""]];
-const pick = (table: [RegExp, string][], s: string) => table.find(([re]) => re.test(s))?.[1] ?? "";
-
-/** Scenes: `scenes.<id>` in a cinematics file, `scene` in a chart's World extension (its single scene). */
-function scenePath(c: Ctx, id: string) { return c.kind === "chart" ? at(c, "scene") : join(at(c, "scenes"), key(id)); }
-const CINEMATICS_RULES: Rule[] = [
-  [/^schema must be alta\.cinematics/, (_, c) => ({ field: at(c, "schema"), rule: "cinematics.schema" })],
-  [/^scenes missing/, (_, c) => ({ field: at(c, "scenes"), rule: "cinematics.scenes" })],
-  [/^scene id malformed: (.*)$/, (m, c) => ({ field: join(at(c, "scenes"), key(m[1])), rule: "scene.id" })],
-  [/^scene (\S+) shot (\d+): (.*)$/, (m, c) => { const f = pick(SHOT_FIELD, m[3]); return { field: join(scenePath(c, m[1]), `shots[${m[2]}]`, f), rule: `shot.${f || "shape"}`, guide: GUIDES.cinematics }; }],
-  [/^scene (\S+): (.*)$/, (m, c) => { const f = pick(SCENE_FIELD, m[2]); return { field: join(scenePath(c, m[1]), f), rule: m[2].startsWith("longer") ? "scene.length" : `scene.${f || "shape"}`, guide: GUIDES.cinematics }; }],
-  [/^(trailer|quests\.\S+?|types\.\S+?|items\.\S+?): unknown scene/, (m, c) => ({ field: at(c, m[1]), rule: "cinematics.scene-ref" })],
-  [/^quests\.(\S+): unknown quest/, (m, c) => ({ field: join(at(c, "quests"), key(m[1])), rule: "cinematics.quest-ref" })],
-  [/^types\.(\S+): unknown quest type/, (m, c) => ({ field: at(c, `types.${m[1]}`), rule: "cinematics.type" })],
-  [/^items\.(\S+): malformed item id/, (m, c) => ({ field: join(at(c, "items"), key(m[1])), rule: "cinematics.item-id" })],
-];
-
-const PACK_RULES: Rule[] = [
-  [/^schema must be alta\.universe/, (_, c) => ({ field: at(c, "schema"), rule: "universe.schema" })],
-  [/^pack larger than/, (_, c) => ({ field: c.base, rule: "universe.size" })],
-  [/^(\S+): no address, markup or url\(\)/, (m, c) => ({ field: at(c, m[1].replace(/\.<key>$/, "")), rule: "universe.no-address" })],
-  [/^manifest missing/, (_, c) => ({ field: at(c, "manifest"), rule: "universe.manifest" })],
-  [/^"([^"]+)" is a neutral word/, (m, c) => ({ field: at(c, (c.doc?.manifest?.name ?? "").toLowerCase() === m[1] ? "manifest.name" : "manifest.distinctive"), rule: "universe.purity", guide: GUIDES.universe })],
-  [/^manifest\.distinctive: at least 4/, (_, c) => ({ field: at(c, "manifest.distinctive"), rule: "universe.distinctive" })],
-  [/^manifest\.fonts/, (_, c) => ({ field: at(c, "manifest.fonts"), rule: "universe.fonts" })],
-  [/^id or name already used/, (_, c) => ({ field: at(c, "manifest.id"), rule: "universe.name-taken" })],
-  [/^refused name: /, (_, c) => ({ field: c.base, rule: "universe.denylist" })],
-  [/^skin malformed/, (_, c) => ({ field: at(c, "skin"), rule: "universe.skin" })],
-  [/^copy\/(\w+)\.json missing/, (m, c) => ({ field: at(c, `copy.${m[1]}`), rule: "universe.copy" })],
-  [/^renderer\.(\w+) missing/, (m, c) => ({ field: at(c, "render.ts"), rule: "universe.renderer" })],
-  [/^(art(?:\.[\w-]+)*?)(?:\.(shape|size|fill|stroke|sides|glow|spin|wobble|layers|schema|style|colors|particles))?:? /, (m, c) => ({ field: at(c, m[2] ? `${m[1]}.${m[2]}` : m[1]), rule: m[2] ? `art.${m[2]}` : `art.${m[1].split(".")[1] ?? "schema"}` })],
-  [/^((?:manifest|vocabulary|palette|copy)(?:\.[\w-]+)*)/, (m, c) => ({ field: at(c, m[1]), rule: `universe.${m[1].split(".")[0]}` })],
-];
-
 
 const CATALOG_RULES: Rule[] = [
   [/^schema must be alta\.catalog/, (_, c) => ({ field: at(c, "schema"), rule: "catalog.schema" })],
@@ -321,28 +181,26 @@ const REPOS_RULES: Rule[] = [
     return { field: at(c, join("repos", i >= 0 ? `[${i}]` : undefined, f || undefined)), rule: f === "key" ? "repos.key" : f === "url" ? "repos.url" : "repos.entry" };
   }],
 ];
-/** A chart's problems end with their rule: "<field>: <message> (<rule>)" (core/charts/chart.ts). */
+/** A chart's problems end with their rule: "<field>: <message> (<rule>)" (core/charts/chart.ts); the rules of an app's
+ *  extension too (their prefix is the app's, its page is the one `registerExplain({ guides })` gives). */
 const CHART_RULES: Rule[] = [
-  [/^(\S*): .* \(((?:chart|repair|service|support|resources|signin|choice|check|grants|condition|external|world)\.[a-z0-9-]+)\)$/s, (m, c) => ({
+  [/^(\S*): .* \(([a-z]+\.[a-z0-9-]+)\)$/s, (m, c) => ({
     field: m[1] === "chart" ? c.base : at(c, m[1]), rule: m[2],
-    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : m[2].startsWith("world.") ? GUIDES.world : GUIDES.chart,
+    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : RULE_GUIDES.get(m[2].split(".")[0]) ?? GUIDES.chart,
   })],
 ];
 /** A state document's problems end with their rule: "<field>: <message> (system.<rule>)", "document" for the whole (core/system/document.ts). */
 const SYSTEM_RULES: Rule[] = [
   [/^(\S*): .* \((system\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
 ];
+/** Rules any kind may give (a file, the shape); an app adds its own with `registerExplain({ common })`. */
 const COMMON_RULES: Rule[] = [
   [/^not found: /, (_, c) => ({ field: c.base, rule: "file.found" })],
   [/^not JSON: /, (_, c) => ({ field: c.base, rule: "file.json" })],
   [/^not readable as /, (_, c) => ({ field: c.base, rule: "file.shape" })],
-  [/^render\.ts missing/, (_, c) => ({ field: at(c, "render.ts"), rule: "universe.renderer" })],
   [/^not an object/, (_, c) => ({ field: c.base, rule: "file.object" })],
   [/^schema: (unknown schema|no schema field)/, (_, c) => ({ field: at(c, "schema"), rule: "file.schema" })],
-  [/^no game given/, (_, c) => ({ field: c.base, rule: "env.game" })],
-  [/^no charts given/, (_, c) => ({ field: c.base, rule: "env.charts" })],
   [/^no folder given/, (_, c) => ({ field: c.base, rule: "env.chart-folder" })],
-  [/^neutral words not given/, (_, c) => ({ field: at(c, "manifest.distinctive"), rule: "env.neutral-words" })],
   [SUPPORT, (m, c) => supportRule(at(c, m[1]), m[0])],
 ];
 
@@ -359,40 +217,49 @@ function flowField(message: string, c: Ctx): string {
 const FLOW_RULES: Rule[] = [[/\((flow\.[a-z-]+)\)$/, (m, c) => ({ field: flowField(m.input ?? "", c), rule: m[1] })]];
 
 const TABLES: Record<string, Rule[]> = {
-  game: QUEST_RULES, quests: QUEST_RULES, onboarding: ONBOARDING_RULES, cinematics: CINEMATICS_RULES, universe: PACK_RULES, "universe-folder": PACK_RULES,
-  chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, flow: FLOW_RULES, unknown: [],
+  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, flow: FLOW_RULES, unknown: [],
 };
 
+/** A way to locate a message before the tables of its kind (a document nested in another): undefined when it does not apply. */
+export type Locate = (kind: string, message: string, c: Ctx, locate: (kind: string, message: string, c: Ctx) => Hit & { guide: string }) => (Hit & { guide: string }) | undefined;
+const LOCATES: Locate[] = [];
+/** Tried after the tables of a kind, before the common rules (an app's own rules on a part of a protocol document). */
+const AFTER: Locate[] = [];
+
+/** What an app teaches explain(): the rules of its kinds, their pages, nested documents, rules any kind may give,
+ *  where steps are held, and the page of its extension's rules by their prefix. */
+export interface ExplainScope {
+  tables?: Record<string, Rule[]>;
+  guides?: Record<string, string>;
+  rulePages?: Record<string, string>;
+  locate?: Locate;
+  after?: Locate;
+  common?: Rule[];
+  owners?: ((c: Ctx, id: string) => StepOwner | undefined)[];
+}
+const SCOPES = new Set<ExplainScope>();
+export function registerExplain(scope: ExplainScope): void {
+  if (SCOPES.has(scope)) return;
+  SCOPES.add(scope);
+  Object.assign(TABLES, scope.tables ?? {});
+  Object.assign(GUIDES, scope.guides ?? {});
+  for (const [prefix, page] of Object.entries(scope.rulePages ?? {})) RULE_GUIDES.set(prefix, page);
+  if (scope.locate) LOCATES.push(scope.locate);
+  if (scope.after) AFTER.push(scope.after);
+  // An app's common rules come before the protocol's catch-all for `support`.
+  if (scope.common) COMMON_RULES.splice(COMMON_RULES.length - 1, 0, ...scope.common);
+  OWNERS.push(...(scope.owners ?? []));
+}
+
 function locate(kind: string, message: string, c: Ctx): Hit & { guide: string } {
-  // Nested documents: the guide and scenes of a universe pack.
-  const nested = /^(onboarding|cinematics): (.*)$/s.exec(message);
-  if (nested && kind === "universe") return locate(nested[1], nested[2], { doc: c.doc?.[nested[1]], base: at(c, nested[1]), kind: nested[1] });
-  // What a chart carries for the game (its World extension): its universe pack, its quests and its scene, located inside
-  // with their own standard's rule when its tables know it.
-  const inWorld = kind === "chart" ? /^extensions\["alta\.world"\]\.(universe|quests|scene): (.*) \(world\.(?:universe|quests|scene)\)$/s.exec(message) : null;
-  if (inWorld) {
-    const [, piece, inner] = inWorld;
-    if (piece === "universe") return locate("universe", inner, { doc: worldDoc(c)?.universe, base: at(c, `${WORLD_AT}.universe`), kind: "universe" });
-    const sub: Ctx = piece === "quests" ? { doc: worldDoc(c)?.quests, base: at(c, `${WORLD_AT}.quests`), kind: "quests" } : { doc: worldDoc(c), base: at(c, WORLD_AT), kind: "chart" };
-    for (const [re, f] of piece === "quests" ? QUEST_RULES : CINEMATICS_RULES) {
-      const m = inner.match(re);
-      if (m) { const hit = f(m, sub); if (hit.rule !== "core") return { ...hit, guide: hit.guide ?? (piece === "quests" ? GUIDES.game : GUIDES.cinematics) }; }
-    }
-  }
-  const tables = [...(TABLES[kind] ?? [])];
-  for (const [re, f] of tables) {
+  for (const f of LOCATES) { const hit = f(kind, message, c, locate); if (hit) return hit; }
+  for (const [re, f] of TABLES[kind] ?? []) {
     const m = message.match(re);
     if (!m) continue;
     const hit = f(m, c);
     return { ...hit, guide: hit.guide ?? GUIDES[kind] ?? GUIDES.unknown };
   }
-  // The SDK's own rules on the quests of a chart's World extension (step kinds, mission briefs).
-  if (kind === "chart") {
-    for (const [re, f] of QUEST_RULES) {
-      const m = message.match(re);
-      if (m) { const hit = f(m, { doc: worldDoc(c)?.quests, base: at(c, `${WORLD_AT}.quests`), kind: "quests" }); return { ...hit, guide: hit.guide ?? GUIDES.game }; }
-    }
-  }
+  for (const f of AFTER) { const hit = f(kind, message, c, locate); if (hit) return hit; }
   for (const [re, f] of COMMON_RULES) {
     const m = message.match(re);
     if (m) { const hit = f(m, c); return { ...hit, guide: hit.guide ?? GUIDES[kind] ?? GUIDES.unknown }; }

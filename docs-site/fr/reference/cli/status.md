@@ -46,7 +46,7 @@ alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--
 | `--todo` | *flag* |  | What is left to do: each todo's title, its reason and why it is not done by itself. |
 | `--history` | *string* |  | Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server. |
 | `--json` | *flag* |  | Print the state document as the server serves it (alta.system/1), or the history (alta.history/1) as JSON. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 
 </div>
 

@@ -14,25 +14,25 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 
 | Type | Passes when | Answered by | Since |
 |---|---|---|---|
-| [`answer`](#answer) | the player has answered this question in the game. | the game, from what it holds | 0.1 |
+| [`answer`](#answer) | the owner has answered this question in the app. | the game, from what it holds | 0.1 |
 | [`entity`](#entity) | that entity of the map is in one of these states. | the game, from what it holds | 0.1 |
 | [`world`](#world) | the map has between `min` and `max` entities of that kind (in those states). | the game, from what it holds | 0.1 |
 | [`mission`](#mission) | the agent sent by this mission step came back with an answer. | the game, from what it holds | 0.2 |
-| [`seen`](#seen) | the player watched or skipped that scene in the game. | the game, from what it holds | 0.2 |
+| [`seen`](#seen) | the owner watched or skipped that scene in the app. | the game, from what it holds | 0.2 |
 | [`item`](#item) | that store item is installed. | the game when it knows, else the server | 0.2 |
-| [`host`](#host) | the world runs in this mode (on the player's Mac, or hosted). | the game when it knows, else the server | 0.3 |
+| [`host`](#host) | the world runs in this mode (on the owner's Mac, or hosted). | the game when it knows, else the server | 0.3 |
 | [`identity`](#identity) | the main agent has a name. | the player's server, by reading the machine | 0.1 |
 | [`module`](#module) | that module runs. | the player's server, by reading the machine | 0.1 |
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | the player's server, by reading the machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | the player's server, by reading the machine | 0.1 |
-| [`file`](#file) | that file exists under the player's home folder. | the player's server, by reading the machine | 0.1 |
+| [`file`](#file) | that file exists under the owner's home folder. | the player's server, by reading the machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime. | the player's server, by reading the machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the player's server, by reading the machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | the player's server, by reading the machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the player's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the player's server, by reading the machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the player's server, by reading the machine | 0.3 |
-| [`signin`](#signin) | the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the player's server, by reading the machine | 0.2 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the player's server, by reading the machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the player's server, by reading the machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the player's server, by reading the machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the player's server, by reading the machine | 0.3 |
@@ -44,13 +44,13 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the player's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the player's server, by reading the machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the player's server, by reading the machine | 0.3 |
-| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need. | the player's server, by reading the machine | 0.3 |
+| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | the player's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the player's server, by reading the machine | 0.2 |
 | [`probe`](#probe) | that measure of the system is healthy. | the player's server, by reading the machine | 0.2 |
 
 ## `answer` {#answer}
 
-Passes when: the player has answered this question in the game.
+Passes when: the owner has answered this question in the app.
 
 | Field | What it is | Required |
 |---|---|---|
@@ -106,7 +106,7 @@ Passes when: the agent sent by this mission step came back with an answer.
 
 ## `seen` {#seen}
 
-Passes when: the player watched or skipped that scene in the game.
+Passes when: the owner watched or skipped that scene in the app.
 
 | Field | What it is | Required |
 |---|---|---|
@@ -134,7 +134,7 @@ Passes when: that store item is installed.
 
 ## `host` {#host}
 
-Passes when: the world runs in this mode (on the player's Mac, or hosted).
+Passes when: the world runs in this mode (on the owner's Mac, or hosted).
 
 | Field | What it is | Required |
 |---|---|---|
@@ -203,7 +203,7 @@ Passes when: that setting of the runtime is set (to this value, when asked). The
 
 ## `file` {#file}
 
-Passes when: that file exists under the player's home folder.
+Passes when: that file exists under the owner's home folder.
 
 | Field | What it is | Required |
 |---|---|---|
@@ -305,7 +305,7 @@ Passes when: that runtime is installed in a version its adapter speaks to (`inst
 
 ## `signin` {#signin}
 
-Passes when: the player is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
+Passes when: the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
 
 | Field | What it is | Required |
 |---|---|---|
@@ -473,7 +473,7 @@ Passes when: this machine has the fresh start's marker: written by `setup.fresh-
 
 ## `all` {#all}
 
-Passes when: every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The game builds one for the step of a chart's part: its first proof and each proof that names a need.
+Passes when: every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need.
 
 | Field | What it is | Required |
 |---|---|---|

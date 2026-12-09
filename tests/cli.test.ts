@@ -10,10 +10,11 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { main, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/main";
+import { main, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
 import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publish";
-import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/dev";
-import { GENRES, treeDigest, unpack } from "../packages/sdk/src/index";
+import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/world/dev";
+import { RULES, treeDigest, unpack } from "../packages/sdk/src/index";
+import { GENRES } from "../packages/sdk/src/world/index";
 import { readTree } from "../packages/sdk/src/node";
 import { launchServer } from "./helpers/server";
 
@@ -33,17 +34,20 @@ async function alta(argv: string[], cwd = ROOT) {
 
 describe("verbs", () => {
   it("the author verbs, and nothing that writes to the machine", () => {
-    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "new", "dev", "publish", "schemas", "telemetry", "help", "version"]);
+    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "help", "version"]);
+    for (const v of ["new", "dev"]) expect((VERBS as readonly string[]).includes(v), v).toBe(false);
     expect(ALIASES).toEqual({ check: "lint", pack: "package" });
     expect(Object.keys(RESERVED_VERBS).sort()).toEqual(["mcp"]);
     for (const v of [...Object.keys(RESERVED_VERBS), ...Object.keys(ALIASES)]) expect((VERBS as readonly string[]).includes(v)).toBe(false);
   });
   it("help, version, unknown verbs and bad usage", async () => {
-    expect((await alta([])).out).toMatch(/alta new <genre> <dir>/);
+    expect((await alta([])).out).toMatch(/alta world <new\|dev\|template>/);
+    expect((await alta(["world", "help"])).out).toMatch(/alta world new <genre> <dir>/);
+    for (const v of ["new", "dev"]) expect((await alta([v, "x"])).code, v).toBe(EXIT.usage);
     expect((await alta(["version"])).out.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     expect((await alta(["frobnicate"])).code).toBe(EXIT.usage);
-    expect((await alta(["new", "quest-pack"])).code).toBe(EXIT.usage);
-    expect((await alta(["new", "nonsense", "x"])).err).toMatch(/unknown genre nonsense/);
+    expect((await alta(["world", "new", "quest-pack"])).code).toBe(EXIT.usage);
+    expect((await alta(["world", "new", "nonsense", "x"])).err).toMatch(/unknown genre nonsense/);
     expect((await alta(["pack"])).code).toBe(EXIT.usage);
   });
   it("an unknown option, a value given to a flag or a missing value is bad usage", async () => {
@@ -72,7 +76,7 @@ describe("verbs", () => {
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
     expect(q.out).toMatch(/\nrisk:\n {2}Risk: (low|medium|high)\./);
     expect(q.out).toMatch(/\nnetwork:\n {2}Needs online services to work\.\n(?: {2}- .+\n)* {2}- Telegram: /);
-    const g = await alta(["template", mb, "--renderer", "game"]);
+    const g = await alta(["world", "template", mb]);
     expect(g.out).toMatch(/core\.morning-brief\.install/);
     expect(g.out).toMatch(/achievement: /);
     const j = JSON.parse((await alta(["template", mb, "--json", "--host", "hosted-paid"])).out);
@@ -87,7 +91,7 @@ describe("verbs", () => {
     expect(os.code, os.err).toBe(EXIT.ok);
     expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Download qwen3-embedding:0\.6b again\n/);
     expect((await alta(["template", mb, "--host", "mars"])).code).toBe(EXIT.usage);
-    expect((await alta(["template", mb, "--renderer", "web"])).code).toBe(EXIT.usage);
+    expect((await alta(["template", mb, "--renderer", "game"])).code).toBe(EXIT.usage);
     const d = tmp();
     writeFileSync(join(d, "v.json"), JSON.stringify({ hour: "25:00" }));
     expect((await alta(["template", mb, "--values", join(d, "v.json")])).code).toBe(EXIT.problems);
@@ -125,19 +129,19 @@ describe("verbs", () => {
       if (home === undefined) delete process.env.ALTA_HOME; else process.env.ALTA_HOME = home;
     }
   });
-  for (const g of ["module", "agent"]) it(`alta new ${g} points at the chart`, async () => {
+  for (const g of ["chart", "module", "agent"]) it(`alta world new ${g} points at alta chart new`, async () => {
     const d = tmp();
-    const r = await alta(["new", g, join(d, "x")]);
+    const r = await alta(["world", "new", g, join(d, "x")]);
     expect(r.code).toBe(EXIT.notYet);
-    expect(r.err).toMatch(new RegExp(`alta chart new <dir> --kind ${g}`));
+    expect(r.err).toMatch(new RegExp(`alta chart new <dir> --kind ${g === "chart" ? "<kind>" : g}`));
     expect(readdirSync(d)).toEqual([]);
   });
 });
 
-describe("alta new, then alta check", () => {
+describe("alta world new and alta chart new, then alta check", () => {
   for (const genre of GENRES) it(`${genre}: green`, async () => {
     const d = tmp();
-    const made = await alta(["new", genre, join(d, `my-${genre}`)]);
+    const made = await alta(["world", "new", genre, join(d, `my-${genre}`)]);
     expect(made.code, made.err).toBe(0);
     const r = await alta(["check", join(d, `my-${genre}`), "--json"]);
     expect(r.code, r.out).toBe(0);
@@ -146,9 +150,9 @@ describe("alta new, then alta check", () => {
     expect(report.files).toHaveLength(1);
     expect(report.files[0].problems).toEqual([]);
   });
-  for (const kind of ["agent", "team", "module", "skill", "quest-pack"]) it(`chart --kind ${kind}: green`, async () => {
+  for (const kind of ["agent", "team", "module", "skill", "content"]) it(`chart --kind ${kind}: green`, async () => {
     const d = tmp();
-    const made = await alta(["new", "chart", join(d, `my-${kind}`), "--kind", kind]);
+    const made = await alta(["chart", "new", join(d, `my-${kind}`), "--kind", kind]);
     expect(made.code, made.err).toBe(0);
     const r = await alta(["check", join(d, `my-${kind}`), "--json"]);
     const report = JSON.parse(r.out);
@@ -156,17 +160,17 @@ describe("alta new, then alta check", () => {
   });
   it("refuses to overwrite, unless --force; derives the id from the folder", async () => {
     const d = tmp();
-    expect((await alta(["new", "quest", join(d, "Night Owls")])).out).toMatch(/id night-owls/);
-    const again = await alta(["new", "quest", join(d, "Night Owls")]);
+    expect((await alta(["world", "new", "quest", join(d, "Night Owls")])).out).toMatch(/id night-owls/);
+    const again = await alta(["world", "new", "quest", join(d, "Night Owls")]);
     expect(again.code).toBe(EXIT.problems);
     expect(again.err).toMatch(/not overwriting/);
-    expect((await alta(["new", "quest", join(d, "Night Owls"), "--force"])).code).toBe(0);
-    expect((await alta(["new", "quest", join(d, "x"), "--id", "Bad"])).code).toBe(EXIT.usage);
+    expect((await alta(["world", "new", "quest", join(d, "Night Owls"), "--force"])).code).toBe(0);
+    expect((await alta(["world", "new", "quest", join(d, "x"), "--id", "Bad"])).code).toBe(EXIT.usage);
   });
   it("works as a program (bin/alta.mjs builds itself, then runs)", () => {
     const d = tmp();
     const run = (args: string[]) => spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), ...args], { cwd: d, encoding: "utf8" });
-    expect(run(["new", "universe", "my-world"]).status).toBe(0);
+    expect(run(["world", "new", "universe", "my-world"]).status).toBe(0);
     const r = run(["check", "my-world"]);
     expect(r.stdout).toMatch(/ok {3}my-world \(universe\)/);
     expect(r.status).toBe(0);
@@ -174,7 +178,7 @@ describe("alta new, then alta check", () => {
   }, 60000);
   it("a pack folder's problems say which file they are in", async () => {
     const d = tmp();
-    await alta(["new", "universe", join(d, "world-w")]);
+    await alta(["world", "new", "universe", join(d, "world-w")]);
     const art = JSON.parse(readFileSync(join(d, "world-w", "art.json"), "utf8"));
     art.avatar.size = 500;
     writeFileSync(join(d, "world-w", "art.json"), JSON.stringify(art));
@@ -199,8 +203,10 @@ describe("every invalid example says which field and which rule", () => {
     expect(r.code).toBe(EXIT.problems);
     expect(r.out).toContain(`[${want.rule}]`);
     if (want.field) expect(r.out).toContain(want.field);
-    // A known rule prints its fix and its page; an unknown one the page of its standard.
-    expect(r.out).toMatch(/\(see docs\/standards\/[\w.-]+\.md\)|docs: https:\/\/docs\.altasystem\.ai\/reference\/errors#/);
+    // A known rule prints its fix and the errors page of its space (the protocol's, or World's); an unknown one the page of its standard.
+    expect(r.out).toMatch(/\(see docs\/standards\/[\w.-]+\.md\)|docs: https:\/\/docs\.altasystem\.ai\/(world\/)?reference\/errors#/);
+    const rule = RULES.find(x => x.id === want.rule);
+    if (rule) expect(r.out).toContain(`docs: https://docs.altasystem.ai/${rule.space === "world" ? "world/" : ""}reference/errors#`);
     const j = JSON.parse((await alta(["check", join(FIX, "invalid", file), "--json"])).out);
     expect(j.files[0].problems.map((p: any) => [p.field, p.rule])).toContainEqual([want.field, want.rule]);
   });
@@ -212,7 +218,7 @@ describe("every invalid example says which field and which rule", () => {
   });
   it("--strict makes warnings fail", async () => {
     const d = tmp();
-    await alta(["new", "chart", join(d, "it")]);
+    await alta(["chart", "new", join(d, "it")]);
     expect((await alta(["check", join(d, "it")])).code).toBe(0);
     const strict = await alta(["check", join(d, "it"), "--strict"]);
     expect(strict.code).toBe(EXIT.problems);
@@ -223,7 +229,7 @@ describe("every invalid example says which field and which rule", () => {
 describe("alta pack", () => {
   it("the same folder gives the same archive and digests twice; the archive holds the files", async () => {
     const d = tmp();
-    await alta(["new", "quest-pack", join(d, "pk")]);
+    await alta(["world", "new", "quest-pack", join(d, "pk")]);
     writeFileSync(join(d, "pk", "README.txt"), "notes\n");
     const a = JSON.parse((await alta(["pack", join(d, "pk"), "--out", join(d, "a.alta.tar"), "--json"])).out);
     const b = JSON.parse((await alta(["pack", join(d, "pk"), "--out", join(d, "b.alta.tar"), "--json"])).out);
@@ -244,12 +250,12 @@ describe("alta pack", () => {
   });
 });
 
-describe("alta dev", () => {
+describe("alta world dev", () => {
   it("stages the game with the content, builds it and serves it in demo, sandboxed", async () => {
     const d = tmp();
-    await alta(["new", "quest-pack", join(d, "content", "night-owls")]);
-    await alta(["new", "universe", join(d, "content", "velmora")]);
-    await alta(["new", "onboarding", join(d, "content", "guide")]);
+    await alta(["world", "new", "quest-pack", join(d, "content", "night-owls")]);
+    await alta(["world", "new", "universe", join(d, "content", "velmora")]);
+    await alta(["world", "new", "onboarding", join(d, "content", "guide")]);
     const stage = await prepare(join(d, "content"));
     temps.push(stage.dir);
     expect(stage.dir.startsWith(tmpdir()) || stage.dir.startsWith("/private" + tmpdir())).toBe(true);
@@ -263,7 +269,7 @@ describe("alta dev", () => {
     expect(b.ok, b.out).toBe(true);
     const js = readdirSync(join(stage.dir, "dist", "assets")).filter(f => f.endsWith(".js")).map(f => readFileSync(join(stage.dir, "dist", "assets", f), "utf8")).join("\n");
     expect(js).toContain("velmorn"); // the pack's own words are in the built client
-    // Serve it as `alta dev` does, and read the game.
+    // Serve it as `alta world dev` does, and read the game.
     // On a port the system picks, read from the line the server prints.
     const env = stageEnv(stage.dir, "test-token");
     const srv = await launchServer(["--demo"], { env, script: join(stage.dir, "server", "server.mjs"), cwd: stage.dir, timeoutMs: 10000 });
@@ -280,14 +286,14 @@ describe("alta dev", () => {
     const d = tmp();
     writeFileSync(join(d, "quests.json"), readFileSync(join(FIX, "invalid", "quests-daily-without-reset.json")));
     let err = "";
-    const code = await main(["dev", d, "--prepare-only"], { out: () => {}, err: s => { err += s; }, cwd: ROOT });
+    const code = await main(["world", "dev", d, "--prepare-only"], { out: () => {}, err: s => { err += s; }, cwd: ROOT });
     expect(code).toBe(EXIT.problems);
     expect(err).toMatch(/quest\.daily-reset/);
   });
   it("--prepare-only stages and stops", async () => {
     const d = tmp();
-    await alta(["new", "cinematics", join(d, "cine")]);
-    const r = await alta(["dev", join(d, "cine"), "--prepare-only"]);
+    await alta(["world", "new", "cinematics", join(d, "cine")]);
+    const r = await alta(["world", "dev", join(d, "cine"), "--prepare-only"]);
     expect(r.code).toBe(0);
     const dir = /staged in (\S+)/.exec(r.out)![1];
     temps.push(dir);
@@ -312,7 +318,7 @@ describe("alta publish (dry run)", () => {
   };
   it("prints the source block of a clean, pushed repository, with only read-only git and no connection", async () => {
     const d = tmp();
-    await alta(["new", "chart", join(d, "repo", "pack")]);
+    await alta(["chart", "new", join(d, "repo", "pack")]);
     const calls: string[][] = [];
     // Any attempt to open a connection is recorded and refused.
     const opened: string[] = [];
@@ -336,7 +342,7 @@ describe("alta publish (dry run)", () => {
   });
   it("says what is missing: uncommitted, not pushed, no https remote, not a repository", async () => {
     const d = tmp();
-    await alta(["new", "quest-pack", join(d, "repo")]);
+    await alta(["world", "new", "quest-pack", join(d, "repo")]);
     const dirty = await publish(join(d, "repo"), { git: fakeGit({ ...scenario, top: join(d, "repo"), status: " M quests.json", remotes: "", url: "ssh://other@host/x" }, []) });
     expect(dirty.ok).toBe(false);
     expect(dirty.problems.join("\n")).toMatch(/uncommitted/);
@@ -350,7 +356,7 @@ describe("alta publish (dry run)", () => {
   });
   it("as a program, with a fake git: only read-only git commands, nothing sent", async () => {
     const d = tmp();
-    await alta(["new", "mission", join(d, "repo")]);
+    await alta(["world", "new", "mission", join(d, "repo")]);
     const log = join(d, "calls.jsonl");
     const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "publish", ".", "--json"], {
       cwd: join(d, "repo"), encoding: "utf8",
@@ -377,7 +383,7 @@ describe("alta schemas", () => {
   });
 });
 
-describe("alta dev picks a free port", () => {
+describe("alta world dev picks a free port", () => {
   it("a taken port is skipped, and said taken", async () => {
     const busy = net.createServer();
     await new Promise<void>(r => busy.listen(0, "127.0.0.1", () => r()));
@@ -391,22 +397,22 @@ describe("alta dev picks a free port", () => {
 });
 
 describe("alta.game/0.3 for authors", () => {
-  it("alta new quest-pack writes a 0.3 pack with a step that does it: inputs, run, check; a mission is 0.3 too", async () => {
+  it("alta world new quest-pack writes a 0.3 pack with a step that does it: inputs, run, check; a mission is 0.3 too", async () => {
     const d = tmp();
-    expect((await alta(["new", "quest-pack", "my-pack"], d)).code).toBe(0);
+    expect((await alta(["world", "new", "quest-pack", "my-pack"], d)).code).toBe(0);
     const pack = JSON.parse(readFileSync(join(d, "my-pack", "quests.json"), "utf8"));
     expect(pack.schema).toBe("alta.quests/0.3");
     const steps = pack.quests.flatMap((q: { steps: unknown[] }) => q.steps);
     expect(steps).toContainEqual(expect.objectContaining({ kind: "action", inputs: [expect.objectContaining({ id: "name", kind: "text" })], run: { do: "agent.render-main", args: { name: { input: "name" } } }, check: { type: "identity" } }));
     for (const s of steps.filter((s: { kind: string }) => s.kind === "manual")) expect(s.human).toBeTruthy();
-    expect((await alta(["new", "mission", "my-mission"], d)).code).toBe(0);
+    expect((await alta(["world", "new", "mission", "my-mission"], d)).code).toBe(0);
     expect(JSON.parse(readFileSync(join(d, "my-mission", "mission.json"), "utf8")).schema).toBe("alta.quests/0.3");
     expect((await alta(["check", "my-pack", "my-mission"], d)).code).toBe(0);
   });
 
   it("alta check says which case a 0.3 rule is, where it is, and what the file can say instead", async () => {
     const d = tmp();
-    await alta(["new", "quest-pack", "my-pack"], d);
+    await alta(["world", "new", "quest-pack", "my-pack"], d);
     const file = join(d, "my-pack", "quests.json");
     const doc = JSON.parse(readFileSync(file, "utf8"));
     doc.quests[0].steps[2].run.args.name = { input: "nme" };
@@ -414,21 +420,22 @@ describe("alta.game/0.3 for authors", () => {
     const r = await alta(["check", "my-pack"], d);
     expect(r.code).toBe(1);
     expect(r.out).toContain("[step.input-ref]");
-    expect(r.out).toContain("       in: quest core.my-pack.welcome, step name\n       detail: run.args.name: unknown input nme\n       hint: this step's inputs: name (text)\n       fix: ");
+    expect(r.out).toContain("       in: step name of core.my-pack.welcome\n       detail: run.args.name: unknown input nme\n       hint: this step's inputs: name (text)\n       fix: ");
     expect(r.out).toContain("docs: https://docs.altasystem.ai/reference/errors#step-input-ref");
     const j = JSON.parse((await alta(["check", "my-pack", "--json"], d)).out);
-    expect(j.files[0].problems[0].context).toEqual({ where: "quest core.my-pack.welcome, step name", detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" });
+    expect(j.files[0].problems[0].context).toEqual({ where: "step name of core.my-pack.welcome", detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" });
   });
 
   it("alta help --json: every command with its examples and page, the standards it reads, the MCP", async () => {
     const h = JSON.parse((await alta(["help", "--json"])).out);
     expect(h.schema).toBe("alta.help/1");
-    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "new", "dev", "publish", "schemas", "telemetry", "mcp"]);
+    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "mcp", "world new", "world dev", "world template"]);
     for (const c of h.commands) {
       expect(c.examples.length, c.verb).toBeGreaterThan(0);
-      expect(c.docs, c.verb).toMatch(/^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
+      expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
     }
-    expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3" });
+    expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3", space: "world" });
+    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
     expect(h.reserved).toEqual([]);
     expect((await alta(["help"])).out).toContain("alta.chart/0.1");
   });

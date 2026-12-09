@@ -4,7 +4,7 @@
 //      the runtime interface.
 //   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server.
 //   3. apps (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
-//      of a chart (core/world), the game client.
+//      of a chart (core/world), the game client, the World commands of the CLI (tools/cli/src/world).
 //
 // This test reads every import of the files of the folders below (static `import`/`export … from`, `import("…")`, and
 // the server's `core("<path under core/>")`) and fails when a file of a lower layer imports a file of a higher one.
@@ -30,7 +30,7 @@ const LAYERS: Record<Layer, string[]> = {
   engine: ["core/system", "core/install", "core/telemetry", "server", "tools/cli"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",
-    "client", "content", "universes",
+    "client", "content", "universes", "tools/cli/src/world",
   ],
 };
 
@@ -43,9 +43,6 @@ const DEBT: Record<string, string> = {
   // registers World's extension of a chart) and the quests that name a chart (`fromQuests`, `expandFrom`).
   "server/game.mjs -> core/quests/from.ts": "fromQuests, expandFrom",
   "server/game.mjs -> core/quests/from-chart.ts": "chartToQuests",
-  // `alta template --renderer game` prints the install plan as the game renders it, with the game's renderer and the
-  // game's words of the chart (its World extension).
-  "tools/cli/src/template-game.ts -> core/quests/from-chart.ts": "planToQuests, chartWords",
   // `alta release` prints with the words of the game's copy.
   "tools/cli/src/release.ts -> content/copy/en/system.json": "the words of the machine's document",
   "tools/cli/src/release.ts -> content/copy/en/conditions.json": "the words of a condition's reason",

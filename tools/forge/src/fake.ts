@@ -2,7 +2,7 @@
 // Claude answer is merged over). Deterministic: the same description gives the same world. A theme is picked from
 // the description's words; names are invented from syllables and never taken from an existing work.
 
-import type { ArtDirection, Glyph } from "../../../packages/sdk/src/index";
+import type { ArtDirection, Glyph } from "../../../packages/sdk/src/world/index";
 import { sha256 } from "../../../packages/sdk/src/index";
 import type { Axis, Bi, Font, WorldSpec } from "./spec";
 

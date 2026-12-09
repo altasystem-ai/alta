@@ -49,7 +49,7 @@ The tree digest (alta.tree/1) of files.
 function unpack(archive: Uint8Array): PackFile[]
 ```
 
-Reads back the files of an archive made by `pack` (used by tests and by `alta dev` on an archive).
+Reads back the files of an archive made by `pack` (used by tests and by a preview of an archive).
 
 ### `sha256` {#sha256}
 

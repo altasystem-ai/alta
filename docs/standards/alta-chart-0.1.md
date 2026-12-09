@@ -1858,12 +1858,12 @@ Added in code with the standard, each documented on its own page, with a fake in
 The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository.
 
 ```
-alta chart new <dir> [--kind agent|team|module|skill|content]   (the older data-only kind names write a content chart)
+alta chart new <dir> [--kind agent|team|module|skill|content]
 alta lint [path…]                         the same rules as the server (alias: check)
 alta package <dir> [--public]             the archive, and the tree digest for `source` and the catalog (alias: pack);
                                           --public: for a public repository, refused for a personal chart
-alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--renderer game] [--runtime ID]
-                                          --renderer game: the plan as the app of `alta.world` shows it (alta-world-extension-0.1)
+alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--runtime ID]
+alta world template <dir> […the options of template]   the plan as the app of `alta.world` shows it (alta-world-extension-0.1)
 alta chart plan <dir> […the options of template]   the same plan, by its other name
 alta runtime list | new <id> | test <id>   the runtimes (alta-runtime §10)
 alta chart inspect <id|dir> [--files] [--file PATH] [--versions] [--json]   read a chart without installing it

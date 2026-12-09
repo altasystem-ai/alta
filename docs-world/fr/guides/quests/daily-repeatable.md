@@ -120,7 +120,7 @@ ok   examples/quest-pack/focus.game.json (game)
 
 </Steps>
 
-<TryIt cmd="alta dev examples/chart-data/evening-pack">
+<TryIt cmd="alta world dev examples/chart-data/evening-pack">
 
 Ce chart ajoute une branche avec une quête quotidienne. Ouvre l'adresse affichée, appuie sur <kbd>L</kbd>, puis sur l'onglet de la branche (**Routine du soir**, ou **Evening routine** si le jeu est en anglais) : sa quête quotidienne dit quand elle revient. La liste **Du jour** réunit les quêtes quotidiennes de toutes les branches.
 

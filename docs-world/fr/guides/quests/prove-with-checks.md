@@ -107,7 +107,7 @@ ok   my-pack/quests.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Installe ton établi**. En démo, le jeu lit une machine pour de faux : certaines vérifications passent, d'autres attendent. Rien ne lit tes propres fichiers.
 

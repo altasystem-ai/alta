@@ -1,6 +1,6 @@
 FAIL my-first-pack/quests.json (quests)
      error: quests[0].steps[0].kind: The step's kind is missing or misspelled. [step.kind]
-       in: quest core.my-first-pack.welcome, step read
+       in: step read of core.my-first-pack.welcome
        fix: Write "kind" with one of: manual, choice, check, action, command, link, mission.
        docs: https://docs.altasystem.ai/reference/errors#step-kind
 1 checked, 1 error, 0 warnings

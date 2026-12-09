@@ -141,7 +141,7 @@ alta lint my-pack
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Ouvre l'adresse affichée, puis la quête **Parle-lui depuis ton téléphone** : chaque étape qui le fait montre **Fais-le**. En démo, la carte montre ce qui tournerait ; rien ne tourne sur ta machine.
 

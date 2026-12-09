@@ -82,7 +82,7 @@ ok   my-pack/resources.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Open the address it prints with `&machine=memory:8Gi,disk:2Gi` at its end, press <kbd>L</kbd>, then open **Maps without the network**: the download says it needs 5 GB of free disk, and the local model option is greyed. A machine the game did not measure is never refused on a guess.
 

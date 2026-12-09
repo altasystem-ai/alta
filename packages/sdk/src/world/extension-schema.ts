@@ -4,7 +4,7 @@
 // What needs the game (a quest uid already taken, the quests and the universe against their own formats) is checked
 // by the extension's validator (core/world/extension.ts), and `alta lint` is the reference.
 
-import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
+import { AGENT_ROLES, ENTITY_KINDS } from "../../../../core/platform/entities";
 
 type Schema = { [k: string]: unknown };
 const d = (description: string, s: Schema): Schema => ({ ...s, description });

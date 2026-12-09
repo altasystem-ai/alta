@@ -13,7 +13,7 @@ Tu ajoutes ta propre quête au jeu : qui la donne, ce qu'elle demande, comment l
 <Prereqs time="15 minutes">
 
 - La commande `alta` : [installe la CLI](https://docs.altasystem.ai/fr/start/install).
-- Le [démarrage rapide](/fr/quickstart) fait une fois, pour connaître `alta lint` et `alta dev`.
+- Le [démarrage rapide](/fr/quickstart) fait une fois, pour connaître `alta lint` et `alta world dev`.
 
 </Prereqs>
 
@@ -21,12 +21,12 @@ Tu ajoutes ta propre quête au jeu : qui la donne, ce qu'elle demande, comment l
 
 <Step title="Crée le pack" id="create">
 
-`alta new quest-pack` écrit un dossier avec un fichier, `quests.json`, qui passe déjà `alta lint`. Chaque fichier du dossier dit à quelle branche il ajoute (`"branch": "core"` est l'histoire principale) et quelle version du standard il suit (`alta.quests/0.3`).
+`alta world new quest-pack` écrit un dossier avec un fichier, `quests.json`, qui passe déjà `alta lint`. Chaque fichier du dossier dit à quelle branche il ajoute (`"branch": "core"` est l'histoire principale) et quelle version du standard il suit (`alta.quests/0.3`).
 
 <template #code>
 
 ```sh [Terminal]
-alta new quest-pack my-pack
+alta world new quest-pack my-pack
 ```
 
 </template>
@@ -109,7 +109,7 @@ ok   my-pack/tidy.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Ouvre l'adresse affichée et appuie sur <kbd>L</kbd> : tes quêtes sont dans le journal, avec les autres de leur branche ; le jeu tourne en démo, rien ne touche ta machine.
 

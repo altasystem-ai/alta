@@ -44,7 +44,7 @@ alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [
 |---|---|---|---|
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs (the Alta World app), found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
 
 </div>

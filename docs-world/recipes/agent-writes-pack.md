@@ -33,7 +33,7 @@ Then ask, for example: *"Make a quest pack in my-pack with a quest that installs
 
 - **A narrower folder.** `--root ./my-pack` keeps the agent inside one pack.
 - **Before `alta` is on your path.** Use `"command": "node"` and `"args": ["<path to alta-os>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
-- **Then check it yourself.** `alta lint my-pack` and `alta dev my-pack` work on what the agent wrote, like on any pack.
+- **Then check it yourself.** `alta lint my-pack` and `alta world dev my-pack` work on what the agent wrote, like on any pack.
 
 <NextSteps :items="[
   { title: 'Connect the author MCP', text: 'Let your agent read and write your files.', link: '/guides/tools/connect-mcp', kind: 'guide' },

@@ -141,7 +141,7 @@ alta lint my-pack
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Open the address it prints, then the quest **Talk from your phone**: each step that does it shows **Do it**. In the demo, the card shows what would run; nothing runs on your machine.
 

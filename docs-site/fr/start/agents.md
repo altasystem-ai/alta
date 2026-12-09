@@ -75,7 +75,7 @@ Quoi que l'agent ait écrit, `alta lint` est le juge : ce qu'il accepte, le jeu 
 
 ```sh [Terminal]
 alta lint my-pack
-alta dev my-pack
+alta world dev my-pack
 ```
 
 </template>
