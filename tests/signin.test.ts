@@ -133,7 +133,7 @@ describe("the server, with --allow-setup and the fakes", () => {
 
   it("signin fails before the sign-in, with a reason in words, and never returns an account", async () => {
     const g = await get(s, "/api/game?fresh=1");
-    expect(g.checks[K({ type: "signin", tool: "claude" })]).toEqual({ status: "fail", detail: "not signed in to Claude Code yet" });
+    expect(g.checks[K({ type: "signin", tool: "claude" })]).toEqual({ status: "fail", detail: "not signed in to Claude Code yet", fix: { en: expect.stringMatching(/sign-in step/), fr: expect.any(String) } });
     expect(g.checks[K({ type: "model", mind: "claude" })].status).toBe("fail");
   });
 

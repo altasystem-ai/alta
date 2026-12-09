@@ -160,7 +160,7 @@ export async function observe(_input, ctx = {}) {
   if (!labels) return { agents: UNKNOWN, automations: UNKNOWN, skills: UNKNOWN };
   const opts = { signal: ctx.signal, timeout: 20000 };
   const [agents, cron, skills] = await Promise.all([
-    ocJson(["agents", "list", "--json"], opts), ocJson(["cron", "list", "--all", "--json"], opts), ocJson(["skills", "list", "--json"], opts),
+    ocJson(["agents", "list", "--json"], opts), ocJson(["cron", "list", "--all", "--json"], opts), ocJson(["skills", "list", "--agent", "main", "--json"], opts),
   ]);
   return {
     agents: agentsOf(agents.ok ? listOf(agents.json, "agents") : null, labels),

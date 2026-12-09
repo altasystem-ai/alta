@@ -129,6 +129,7 @@ export const SECTIONS: Section[] = [
       { label: "prepare your Mac", make: () => wakeChain({ done: ["film", "consent"] }) },
       { label: "choose its mind", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine"] }) },
       { label: "sign in", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind"] }) },
+      { label: "a check that fails says what to do", make: () => checkChain() },
       { label: "complete", make: () => wakeChain({ done: ["film", "consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"] }) },
     ],
   },
@@ -256,4 +257,14 @@ export function secretStep(p: Params): HTMLElement {
   const wrap = h("div", { class: "hStep" }, field, card, run);
   Object.assign(window as object, { __store: store, __client: client });
   return wrap;
+}
+
+/** One check step that does not pass: the chain says what to do (the check's `fix`), not a bare "not yet". */
+function checkChain(): HTMLElement {
+  const chain = document.createElement("alta-step-chain") as HTMLElement & { quest?: unknown; done?: string[]; client?: unknown };
+  chain.client = createFakeClient("proof-fix");
+  chain.done = [];
+  chain.quest = { id: "core.google.install", title: { en: "Google mail and calendar", fr: "Mail et agenda Google" },
+    steps: [{ id: "ready-1", kind: "check", title: { en: "Google mail and calendar works", fr: "Mail et agenda Google marche" }, check: { type: "skill", name: "mail-calendar" } }] };
+  return chain;
 }

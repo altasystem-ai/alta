@@ -7,6 +7,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { core } from "../lib/core.mjs";
 
 export { identityName } from "./identity.mjs";
 export { lastModel } from "./model.mjs";
@@ -58,6 +59,16 @@ async function checker(type) {
   return fn;
 }
 
+/**
+ * A result as the screens read it: one that does not pass carries what to do (`fix`, core/steps/checks.ts checkFix),
+ * unless the check gave its own. A bridged script says what its bridge says.
+ */
+export async function withFix(c, r, env = {}) {
+  if (!r || r.status === "pass" || r.fix) return r;
+  const { checkFix } = await core("steps/checks.ts");
+  const fix = checkFix(c.type === "script" && env.bridges?.script?.[c.name] ? env.bridges.script[c.name] : c, r);
+  return fix ? { ...r, fix } : r;
+}
 /** One check. `env`: { home, map, bridges, skills?(): Promise<Set|null>, chart? } (a runtime check goes to its adapter). */
 export async function runCheck(c, env) {
   const bridged = c.type === "script" ? env.bridges?.script?.[c.name] : null;

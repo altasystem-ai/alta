@@ -240,7 +240,7 @@ export const en = {
   "chain.complete": "Every step is done.",
   "chain.confirm": "It is done",
   "chain.check": "Check now",
-  "chain.notYet": "Not seen yet. Do it, then check again.",
+  "chain.notYet": "Not in place yet. Do the step above again, then check again.",
   "chain.requireOpen": "Open that quest",
   "chain.require": "Install {name} first",
   "chain.change": "Change",

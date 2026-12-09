@@ -95,6 +95,11 @@ export interface AltaClient {
    * answers from its scenario. Without it, a run that ends well stays at "proving" until the page says.
    */
   prove?(t: Target): Promise<"pass" | "fail" | "unverifiable">;
+  /**
+   * Optional: the result of a step's check as the server read it last (its `fix`: what to do when it does not pass),
+   * for a screen that says more than "not yet". Undefined when the step has no check the server read.
+   */
+  proofOf?(t: Target): Promise<{ status: "pass" | "fail" | "unverifiable"; fix?: { en: string; fr: string } } | undefined>;
   /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
   chartConsent(id: string): Promise<ChartAnswered>;
   /**

@@ -132,7 +132,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
-    else if (kind === "email") inputs.push({ id: k, kind: "email", label: t("The account's address", "L'adresse du compte") } as Input);
+    // Its hint says why it is asked before the provider's page: the tool (gog) keeps the account under this address,
+    // opens the page on it, and refuses any other account the page would return.
+    else if (kind === "email") inputs.push({ id: k, kind: "email", label: t("The account's address", "L'adresse du compte"),
+      hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
+        "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
       inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
