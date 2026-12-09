@@ -220,7 +220,7 @@ need the chart are not run and a warning `env.charts` says so):
 | `bin { name }` | the program is found ([`server/lib/bins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/bins.mjs)) | server |
 | `permission { name }` | the OpenClaw app of this Mac has the permission: `microphone`, `speech`, `accessibility`, `screen`, `notifications`, `camera`, `location` | server |
 | `channel { id, state? }` | the channel has an account (`configured`, the default), and no pairing request waits (`paired`) | server |
-| `account { service, scope? }` | the account is connected (`google`, scope `gmail` or `calendar`) | server |
+| `account { service, scope?, live? }` | the account is connected (`google`, scope `gmail` or `calendar`); with `live: true`, the service answers a real read-only call now | server |
 | `backup { maxAgeHours?, restoreTested? }` | a backup younger than that exists; its restore test passed | server |
 | `host { mode }` | the world runs `local` or `hosted` | the core when it knows the host, else the server |
 | `part { id }` | a part of the Alta install is applied: `machine`, `mind`, `memory`, `agents`, `map`, `modules` (the engine's own marker) | server |
