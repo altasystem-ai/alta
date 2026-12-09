@@ -5,7 +5,7 @@ type: index
 
 # Référence
 
-La description exacte de chaque fichier, commande et outil. Pour le « comment faire », voir les [guides](/fr/guides/).
+La description exacte de chaque fichier, commande et outil. Pour le « comment faire », voir les [guides](/world/fr/guides/).
 
 | | |
 |---|---|

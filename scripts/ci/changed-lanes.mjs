@@ -12,7 +12,8 @@ import { pathToFileURL } from "node:url";
 export const LANES = {
   // build, unit tests and content lint: anything that is not prose only.
   code: (f) => !isProse(f),
-  docs: (f) => /^(docs-site|docs|core|packages|tools|examples|content|universes|agents|modules|rfcs)\//.test(f),
+  // The spaces of the docs, what they are generated from, and README.md, which tests/docs-no-game.test.ts watches too.
+  docs: (f) => /^(docs-site|docs-world|docs-company|docs|core|packages|tools|examples|content|universes|agents|modules|rfcs)\//.test(f) || f === "README.md",
   engine: (f) => /^(engine|agents|modules|skills)\//.test(f),
   e2e: (f) => /^(client|server|core|content|universes|examples|packages\/ui|packages\/ui-core|tests\/e2e|tests\/fakes|tests\/fixtures)\//.test(f) ||
     ["playwright.config.ts", "vite.config.ts", "play.sh"].includes(f),

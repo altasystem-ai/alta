@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT, writeOrCheck } from "./lib.mjs";
+import { ROOT, writeOrCheck, WORLD_SITE } from "./lib.mjs";
 import { bundle } from "./load.mjs";
 
 export const CHART = "morning-brief";
@@ -157,4 +157,12 @@ export async function tables() {
   return out;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) writeOrCheck({ ...(await generate()), ...(await tables()) }, process.argv.includes("--check"), "chart-quickstart");
+/** How the game renders a chart is a page of the World docs: its table goes to docs-world/.generated/. */
+const forWorld = f => f.startsWith(".generated/charts/game-rendering.");
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const all = { ...(await generate()), ...(await tables()) };
+  const pick = world => Object.fromEntries(Object.entries(all).filter(([f]) => forWorld(f) === world));
+  writeOrCheck(pick(false), process.argv.includes("--check"), "chart-quickstart");
+  writeOrCheck(pick(true), process.argv.includes("--check"), "chart-quickstart (World docs)", WORLD_SITE);
+}

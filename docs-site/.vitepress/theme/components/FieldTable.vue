@@ -4,7 +4,8 @@
 // stable anchor, `<object>-<field>`; a type that is another object links to its table. A list, not a table, so a
 // phone never scrolls sideways. Descriptions are in English in both languages.
 import { computed } from "vue";
-import { useData, withBase } from "vitepress";
+import { useData } from "vitepress";
+import { hrefOn, spaceOfBase, WORLD_STANDARD_PAGES } from "../site.ts";
 
 interface Field {
   name: string; anchor: string; depth: number; type: string; ref?: string; nullable?: boolean; perOs?: boolean;
@@ -14,7 +15,7 @@ interface Doc { schema: string; objects: { object: string; anchor: string; descr
 
 const files = import.meta.glob<Doc>("../../../.generated/fields/*.json", { eager: true, import: "default" });
 const props = defineProps<{ schema: string; object: string; only?: string }>();
-const { lang } = useData();
+const { lang, site } = useData();
 const fr = computed(() => lang.value === "fr");
 
 /** The page that holds the table of each object a type can name. */
@@ -38,7 +39,10 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** Inline code in a description: `x` → <code>x</code> (nothing else is Markdown). */
 const md = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const when = (s: string) => md(fr.value ? s.replace(/^when /, "si ").replace(/ is /, " vaut ").replace(/ or /g, " ou ") : s);
-const refHref = (ref: string) => withBase(`${fr.value ? "/fr" : ""}/reference/standards/${PAGE[ref] ?? "quests"}#${ref.toLowerCase()}`);
+const refHref = (ref: string) => {
+  const page = PAGE[ref] ?? "quests";
+  return hrefOn(spaceOfBase(site.value.base), WORLD_STANDARD_PAGES.includes(page) ? "world" : "docs", `${fr.value ? "/fr" : ""}/reference/standards/${page}#${ref.toLowerCase()}`);
+};
 const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 </script>
 
