@@ -37,9 +37,9 @@ extensions["alta.world"]: {
 | Field | What it is | Checked by |
 |---|---|---|
 | `spawn` | the entity the chart adds to the map once installed: an id that does not hide a core entity, a kind of `ENTITY_KINDS` other than `core` and `agent`, an optional role of `AGENT_ROLES` (both lists are the protocol's: [`core/platform/entities.ts`](/reference/advanced/core-api/platform-entities)) | `world.spawn` |
-| `quests` | quests it adds: a fragment ([alta-game-0.3](alta-game-0.3)), merged into the game when the caller gives it, or a branch, checked as a game of one branch. Each quest uid carries the chart's id (`<chart>.<quest>` or `<branch>.<chart>.<quest>`) and is not already in the game | `world.quests`, `world.quest-uid` |
-| `universe` | a universe pack ([alta-universe-0.1](alta-universe-0.1)), with its purity rules. Without the game, the quests its guide names are taken as they are | `world.universe` |
-| `scene` | the cutscene played once the chart is installed ([alta-cinematics-0.1](alta-cinematics-0.1)) | `world.scene` |
+| `quests` | quests it adds: a fragment ([alta-game-0.3](/world/reference/specs/alta-game-0.3)), merged into the game when the caller gives it, or a branch, checked as a game of one branch. Each quest uid carries the chart's id (`<chart>.<quest>` or `<branch>.<chart>.<quest>`) and is not already in the game | `world.quests`, `world.quest-uid` |
+| `universe` | a universe pack ([alta-universe-0.1](/world/reference/specs/alta-universe-0.1)), with its purity rules. Without the game, the quests its guide names are taken as they are | `world.universe` |
+| `scene` | the cutscene played once the chart is installed ([alta-cinematics-0.1](/world/reference/specs/alta-cinematics-0.1)) | `world.scene` |
 | `requires.skills` | the quest skills the player must have earned before the game offers the chart (alta.game `skills`). It gates what the game offers, never what the machine installs | `world.requires` |
 | `words` | the game's words for the generated steps of the chart's install plan, by step id (section 3) | `world.words` |
 

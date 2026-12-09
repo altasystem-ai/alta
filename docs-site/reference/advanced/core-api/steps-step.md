@@ -10,7 +10,7 @@ outline: [2,3]
 
 Steps, what a quest, a guide or a chart's install asks of the player, one at a time. A step is a kind, its words, where it exists (os, arch, host), what proves it (`check`), what it asks (`choices`, `inputs`), what it runs (an executor of the closed list, `run`) and what it needs of the machine (`resources`). `checkStep` holds the rules of a step, said under the id of what holds it (a quest's uid).
 
-**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 

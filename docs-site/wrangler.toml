@@ -1,7 +1,12 @@
-# Deployment of the docs site (lot DOC): Cloudflare Pages, project "alta-docs", domain docs.altasystem.ai.
+# Deployment of the documentation: Cloudflare Pages, project "alta-docs", domain docs.altasystem.ai.
 # PREPARED, NOT RUN. Going live waits for the owner (online when the repository is public). The workflow
 # .github/workflows/docs-deploy.yml publishes on each push to main of altasystem-ai/alta once the owner has created the
 # project and the environment "docs-deploy" (secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
+#
+# One site, one address: `npm run docs:build` builds every space (SPACES in docs-site/scripts/sites.mjs) and assembles
+# them in docs-site/.vitepress/dist: the global space (Agent Charts, Alta OS) at the root, the Alta World space under
+# /world/ and the Alta Company space under /company/. That folder is the one deployment; `npm run docs:preview` serves
+# it on this machine as Pages would.
 #
 # When the owner says go, from the repository root:
 #   1. npm ci && npm run docs:build                      (fails on a dead link or a stale reference)
@@ -9,12 +14,12 @@
 #   3. npx wrangler pages deploy docs-site/.vitepress/dist --project-name alta-docs --branch main
 #   4. Cloudflare dashboard > Pages > alta-docs > Custom domains: add docs.altasystem.ai
 #      (a CNAME to alta-docs.pages.dev in the altasystem.ai zone).
-#   5. On world.altasystem.ai (the game's site), redirect /docs and /docs/* to https://docs.altasystem.ai/:splat
-#      with a 301 (a Cloudflare redirect rule, or the host's own redirect table).
 # Or (instead of the workflow) connect the Pages project to the git repository (build command `npm run docs:build`, output directory
 # `docs-site/.vitepress/dist`, Node 22 or later) so that each push to main publishes.
 #
-# docs-site/public/_headers sets the security headers; cleanUrls needs no rewrite on Pages.
+# The assembled _headers (security headers, the long cache of each space's assets) and _redirects (the old addresses,
+# the pages that moved to /world/, the French addresses of English-only pages) sit at the root, where Pages reads them.
+# Pages serves the 404.html nearest to a missing address, so each space keeps its own; cleanUrls needs no rewrite.
 
 name = "alta-docs"
 pages_build_output_dir = ".vitepress/dist"

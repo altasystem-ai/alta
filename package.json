@@ -31,8 +31,10 @@
     "docs:gen": "node docs-site/scripts/gen-all.mjs",
     "docs:shots": "node docs-site/scripts/gen-shots.mjs",
     "docs:dev": "vitepress dev docs-site",
-    "docs:build": "node docs-site/scripts/gen-all.mjs --check && vitepress build docs-site",
-    "docs:preview": "vitepress preview docs-site",
+    "docs:world:dev": "vitepress dev docs-world",
+    "docs:company:dev": "vitepress dev docs-company",
+    "docs:build": "node docs-site/scripts/gen-all.mjs --check && node docs-site/scripts/build.mjs",
+    "docs:preview": "node docs-site/scripts/preview.mjs",
     "demo:static": "node scripts/demo-build.mjs",
     "capture": "node scripts/capture/capture.mjs",
     "changeset": "changeset"

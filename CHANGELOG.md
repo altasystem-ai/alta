@@ -28,7 +28,7 @@ find it and roll it back. Nothing is published yet.
   `chart.privacy-secret` finding.
 - **Added** `alta.onboarding/0.3`: `only` on a quest beat shows some steps of its quest, and a step's `title` and
   `hint` give the guide's own words for it (rules `onboarding.v3-field`, `beat.only`, `beat.step-title`; RFC 0002).
-  A 0.2 file reads the same. See [Onboarding](https://docs.altasystem.ai/reference/standards/onboarding).
+  A 0.2 file reads the same. See [Onboarding](https://docs.altasystem.ai/world/reference/standards/onboarding).
 
 ### CLI
 
@@ -110,7 +110,7 @@ The first version of the tools. Nothing is on npm yet: install `alta` from the r
   kinds, `secret` among them), runs an executor of the closed list after the player agrees (`run`, with arguments
   from an input or an earlier answer), and is completed by a read-only check. A manual step says why only the player
   can do it (`human`), and may be proven by another step (`provenBy`). See
-  [Make a step that does it](https://docs.altasystem.ai/guides/quests/do-it-step).
+  [Make a step that does it](https://docs.altasystem.ai/world/guides/quests/do-it-step).
 - **Added** executors to change the machine with the player's agreement: connect a chat channel and approve its
   pairing, change an OpenClaw setting, install a program, sign in to a mind's own tool, name the main agent, open a
   System Settings pane. See [Executors](https://docs.altasystem.ai/reference/standards/executors).
@@ -152,7 +152,7 @@ The first version of the tools. Nothing is on npm yet: install `alta` from the r
 
 - **Added** the author MCP server, `alta mcp --author --root <dir>`: an agent scaffolds, reads, writes and checks
   content inside one folder, and nothing else. Its tools `executors`, `checks` and `step` cover steps that do it.
-  See [Let an agent write a pack](https://docs.altasystem.ai/recipes/agent-writes-pack).
+  See [Let an agent write a pack](https://docs.altasystem.ai/world/recipes/agent-writes-pack).
 
 ### Docs
 

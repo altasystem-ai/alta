@@ -1,4 +1,5 @@
-// The quickstart, replayed from the text of its page (docs-site/quickstart.md and fr/quickstart.md, DOCS-V2 §3.3):
+// The quest-pack quickstart, replayed from the text of its page (docs-world/quickstart.md and fr/quickstart.md, in the
+// Alta World docs; its outputs are generated into docs-site/.generated/quickstart/, DOCS-V2 §3.3):
 // the commands are read from the page's Terminal blocks and run with the real `alta` in a temporary folder, the game
 // is opened in Chrome and the quest is on screen, the title edit shows, the broken pack fails on `step.kind` with the
 // link to the rule, and the outputs the page prints are the ones the reader gets. Then the built site at 1440 and
@@ -27,7 +28,10 @@ import { COMMANDS as RUNTIME_PAGES, generate as replayRuntimes } from "../docs-s
 
 const ROOT = join(__dirname, "..");
 const SITE = join(ROOT, "docs-site");
+const WORLD = join(ROOT, "docs-world");
 const page = (p: string) => readFileSync(join(SITE, p), "utf8");
+/** A page of the Alta World docs (the quickstart, the quest guides). */
+const worldPage = (p: string) => readFileSync(join(WORLD, p), "utf8");
 const generated = (f: string) => readFileSync(join(SITE, ".generated/quickstart", f), "utf8");
 
 /** The commands of a page, in order: each line of its Terminal blocks, and the command of its "Try it". */
@@ -52,7 +56,7 @@ afterAll(async () => { await browser?.close(); });
 
 describe("the quickstart's text", () => {
   for (const p of ["quickstart.md", "fr/quickstart.md"]) it(`${p}: one path, the same commands in both languages, under 600 words`, () => {
-    const md = page(p);
+    const md = worldPage(p);
     expect(commands(md)).toEqual(["alta new quest-pack my-first-pack", "alta lint my-first-pack", "alta dev my-first-pack", "alta lint my-first-pack"]);
     const prose = segments(md.replace(/^---[\s\S]*?---/, "")).map((s: { prose?: string }) => s.prose ?? "").join(" ").replace(/<[^>]+>/g, " ");
     expect(prose.split(/\s+/).filter((w: string) => /\w/.test(w)).length).toBeLessThanOrEqual(600);
@@ -67,7 +71,7 @@ describe("the quickstart, replayed", () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("creates the pack, checks it, shows it in the game, shows the edit, and teaches the error", async (ctx) => {
-    const [create, check, dev, recheck] = commands(page("quickstart.md"));
+    const [create, check, dev, recheck] = commands(worldPage("quickstart.md"));
 
     // 1. Create: the output and the file are the ones the page prints.
     const created = alta(args(create), dir);
@@ -120,7 +124,7 @@ describe("the guide \"Make a step that does it\", replayed", () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   for (const p of ["guides/quests/do-it-step.md", "fr/guides/quests/do-it-step.md"]) it(`${p}: the same commands, drawn from the example`, () => {
-    const md = page(p);
+    const md = worldPage(p);
     expect(commands(md)).toEqual(["alta lint my-pack", "alta lint my-pack", "alta dev my-pack"]);
     expect(md).toContain(`<!-- example: ${DO_IT.example} -->`);
     expect(md).toContain('<ErrorRef id="step.input-secret" />');
@@ -128,7 +132,7 @@ describe("the guide \"Make a step that does it\", replayed", () => {
   });
 
   it("the example passes alta check, the secret with a saves is refused as the page shows, and the quest is in the game", async (ctx) => {
-    const [check, recheck, dev] = commands(page("guides/quests/do-it-step.md"));
+    const [check, recheck, dev] = commands(worldPage("guides/quests/do-it-step.md"));
     const file = setUp(dir);
     const checked = alta(args(check), dir);
     expect(checked.code).toBe(0);
@@ -219,7 +223,7 @@ describe("the built site in a browser", () => {
       expect(box, p).not.toBeNull();
       expect(box!.y + box!.height, p).toBeLessThanOrEqual(h);
     }
-    for (const p of ["/", "/quickstart", "/fr/quickstart", "/start/install", "/reference/errors", "/guides/", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/fr/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
+    for (const p of ["/", "/charts/quickstart", "/fr/charts/quickstart", "/start/install", "/reference/errors", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/fr/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
       await tab.goto(base + p);
       expect(await tab.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(0);
     }

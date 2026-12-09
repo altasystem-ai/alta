@@ -13,7 +13,8 @@
 // (scripts/ci/changed-lanes.mjs), so what CI would run is what this narrows:
 //   code      tsc --noEmit, then `vitest related` on the changed sources plus the changed test files
 //   content   npm run check:content when a game file changed
-//   docs      npm run docs:build when the docs lane is on (a page, a standard, a generated reference)
+//   docs      npm run docs:build when the docs lane is on (a page of any space of the docs, a standard, a generated
+//             reference, README.md), then tests/docs-no-game.test.ts (no game word in the global and Company spaces)
 //   workflows node scripts/ci/check-workflows.mjs and tests/ci-workflows.test.ts
 //   e2e       npm run build, then the e2e specs that name a changed file (its base name or its folder), on their own
 //             ports (WORLD_E2E_PORTS, random unless set), so a second checkout can run its tests at the same time
@@ -68,7 +69,11 @@ if (lanes.workflows) {
   add("workflows", "node", ["scripts/ci/check-workflows.mjs"]);
   add("workflow tests", "npx", ["vitest", "run", "tests/ci-workflows.test.ts"]);
 }
-if (lanes.docs) add("docs", "npm", ["run", "docs:build"]);
+if (lanes.docs) {
+  add("docs", "npm", ["run", "docs:build"]);
+  // Reads Markdown, imports none of it: `vitest related` never picks it, so it runs by name.
+  add("docs vocabulary", "npx", ["vitest", "run", "tests/docs-no-game.test.ts"]);
+}
 
 let specs = [];
 if (lanes.e2e && !flag("--no-e2e")) {

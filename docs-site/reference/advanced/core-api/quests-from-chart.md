@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/from-chart.ts"><code>core/quests/from-chart.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3) · [The Alta World extension of a chart, 0.1: `extensions["alta.world"]`](/reference/advanced/specs/alta-world-extension-0.1)
+**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/world/reference/specs/alta-onboarding-0.3) · [The Alta World extension of a chart, 0.1: `extensions["alta.world"]`](/reference/advanced/specs/alta-world-extension-0.1)
 
 ## Exports
 

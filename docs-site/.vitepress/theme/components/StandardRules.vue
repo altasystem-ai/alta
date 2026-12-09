@@ -2,13 +2,14 @@
 // The rules of `alta lint` for one standard: <StandardRules standard="quests" />. Each links to its section of the
 // errors page. Drawn from the SDK's rule table (docs-site/.generated/fields/_rules.json, gen-fields.mjs).
 import { computed } from "vue";
-import { useData, withBase } from "vitepress";
+import { useData } from "vitepress";
+import { hrefOn, spaceOfBase } from "../site.ts";
 import rules from "../../../.generated/fields/_rules.json";
 
 const props = defineProps<{ standard: string }>();
-const { lang } = useData();
+const { lang, site } = useData();
 const list = computed(() => (rules as { id: string; standard: string; summary: string; anchor: string }[]).filter(r => r.standard === props.standard));
-const href = (anchor: string) => withBase(`${lang.value === "fr" ? "/fr" : ""}/reference/errors#${anchor}`);
+const href = (anchor: string) => hrefOn(spaceOfBase(site.value.base), "docs", `${lang.value === "fr" ? "/fr" : ""}/reference/errors#${anchor}`);
 const md = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`([^`]+)`/g, "<code>$1</code>");
 </script>
 

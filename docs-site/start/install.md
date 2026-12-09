@@ -32,7 +32,7 @@ The last line puts an `alta` command on your path. It points at this folder: kee
 alta help
 ```
 
-You should see the list of commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to the [Quickstart](/quickstart).
+You should see the list of commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to the [Quickstart](/world/quickstart).
 
 ## Without a global install
 
@@ -58,7 +58,7 @@ npm uninstall --global @altasystem/cli
 ```
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'One quest in your game in five minutes.', link: '/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'One quest in your game in five minutes.', link: '/world/quickstart', kind: 'tutorial' },
   { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
   { title: 'The alta command', text: 'Every command, its options and outputs.', link: '/reference/cli/', kind: 'reference' },
 ]" />
