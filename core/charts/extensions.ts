@@ -1,4 +1,4 @@
-// Extensions (alta-chart §3a, RFC 0006): the data a chart carries for an app, under that app's id. The protocol checks
+// Extensions (alta-chart §3a, RFC 0007): the data a chart carries for an app, under that app's id. The protocol checks
 // only the envelope (the id, a JSON object, its size, the folder of its files) and never reads what is inside: an app
 // says what its extension holds on its own page and checks it with a validator it registers here, in code. An
 // extension is data: nothing in it is run, and it never widens what the chart does on the machine (no executor, need,

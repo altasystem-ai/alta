@@ -1,4 +1,4 @@
-# RFC 0006: Chart extensions: a chart that does not derive from the game
+# RFC 0007: Chart extensions: a chart that does not derive from the game
 
 | | |
 |---|---|

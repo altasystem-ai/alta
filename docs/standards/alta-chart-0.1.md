@@ -1850,8 +1850,8 @@ Added in code with the standard, each documented on its own page, with a fake in
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
 | condition reasons | `Unreadable` (section 13, "The decision") |
-| kinds | `content` in place of `quest-pack`, `universe` and `cosmetic` (section 3, RFC 0006) |
-| fields | `extensions`, and its registry of validators in code (section 3a, RFC 0006); `spawn`, `branch`, `universe`, `scene` and `requires.skills` left the chart for Alta World's extension |
+| kinds | `content` in place of `quest-pack`, `universe` and `cosmetic` (section 3, RFC 0007) |
+| fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); `spawn`, `branch`, `universe`, `scene` and `requires.skills` left the chart for Alta World's extension |
 
 ## 20. Command line
 
