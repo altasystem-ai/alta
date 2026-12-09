@@ -73,7 +73,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 15, 15]);
     expect(done.steps.find(s => s.step === "value-name")).toMatchObject({ answer: "Nova", change: true });
   });
-  it("a hosted world: the same chart, without the Mac's own part; the local beat is skipped", () => {
+  it("a hosted machine: the same chart, without the Mac's own part; the local beat is skipped", () => {
     const v = journey(GUIDE, answer({}, REF_HOSTS["hosted-paid"]), {});
     expect(v.steps.map(s => s.step)).not.toContain("part-base");
     expect(v.steps.filter(s => s.beat === "voice").every(s => s.state === "skipped")).toBe(true);

@@ -128,8 +128,8 @@
         "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
       },
       "linux": {
-        "en": "Linux is the hosted world's system: its image already has the base programs, so the part base exists on a Mac only.",
-        "fr": "Linux est le système du monde hébergé : son image a déjà les programmes de base, donc la partie base n'existe que sur un Mac."
+        "en": "Linux is the system of a hosted machine: its image already has the base programs, so the part base exists on a Mac only.",
+        "fr": "Linux est le système d'une machine hébergée : son image a déjà les programmes de base, donc la partie base n'existe que sur un Mac."
       }
     }
   },

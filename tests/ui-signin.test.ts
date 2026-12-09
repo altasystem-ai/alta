@@ -1,5 +1,5 @@
 // The sign-in flow of the UI library (packages/ui-core/src/flows/signin.ts): one row per kind played end to end with
-// the fake client, then expiry, a wrong code, a switch of kind, a missing tool, a hosted world, and the link rule.
+// the fake client, then expiry, a wrong code, a switch of kind, a missing tool, a hosted machine, and the link rule.
 import { describe, expect, it } from "vitest";
 import {
   SIGNIN_FLOWS, SIGNIN_STATES, createSigninStore, hostCan, kindsOf, minutesLeft, shownLink, signinDerive, signinMachine, spell,
@@ -157,7 +157,7 @@ describe("sign-in flow: what goes wrong", () => {
     expect(plans.at(-1)!.body).toMatchObject({ executor: "signin.cli", args: { tool: "claude", flow: "tool-browser" } });
     f.stop();
   });
-  it("the tool's own window on a hosted world is blocked, and nothing is planned", async () => {
+  it("the tool's own window on a hosted machine is blocked, and nothing is planned", async () => {
     const clock = manualClock();
     const client = createFakeClient("signin-tool", { page: "http://127.0.0.1/", executor: "signin.cli" });
     const f = createSigninStore({ client, tool: "claude", flow: "tool-browser", host: REF_HOSTS["hosted-free"], auto: true, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });

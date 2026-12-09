@@ -133,7 +133,7 @@ function indexPage(help, lang) {
   for (const c of help.commands.filter(c => !c.space || c.space === "protocol")) out.push(own(help, c) ? `| [\`alta ${c.verb}\`](${p}/reference/cli/${c.verb}) | ${cell(c.summary)} |` : `| \`alta ${c.verb}\` | ${t.mcp} |`);
   // One row for every app's group, which names no product: the group's id links to the app's own docs.
   const groups = [...new Set(help.commands.filter(c => c.space && c.space !== "protocol").map(c => c.verb.split(" ")[0]))];
-  if (groups.length) out.push(`| \`alta <app> …\` | ${t.group(groups.map(g => `[\`${g}\`](/${g}${lang === "fr" ? "/fr" : ""}/reference/cli/)`).join(", "))} |`);
+  if (groups.length) out.push(`| \`alta <app> …\` | ${t.group(groups.map(g => `[/${g}/](/${g}${lang === "fr" ? "/fr" : ""}/reference/cli/)`).join(", "))} |`);
   out.push("", `**${t.exit}:** ${help.exitCodes.map(x => `\`${x.code}\` ${t.codes[x.code] ?? x.meaning}`).join(" · ")}\n`.replace(":**", lang === "fr" ? " :**" : ":**"));
   if (help.reserved.length) out.push(`${t.reserved} ${help.reserved.map(r => `\`alta ${r}\``).join(", ")}.\n`);
   out.push(`## ${t.standards} {#standards}\n`, `| ${t.kind} | ${t.current} | ${t.all} |`, "|---|---|---|", ...help.standards.filter(s => !s.space).map(s => `| ${s.kind} | \`${s.current}\` | ${s.schemas.map(x => `\`${x}\``).join(", ")} |`), "");

@@ -47,7 +47,7 @@ describe("AltaClient: routes", () => {
     expect(calls[2].body).toEqual({ planId: "p1", agree: true, executor: "setup.base", way: "terminal" });
     expect(calls[5].body).toEqual({ id: "r1" });
   });
-  it("a hosted world needs no token: no header is sent", async () => {
+  it("a hosted machine needs no token: no header is sent", async () => {
     const { f, calls } = fakeFetch();
     await createAltaClient({ fetch: f, pageUrl: PAGE }).game();
     expect(calls[0].headers["X-Alta-Token"]).toBeUndefined();

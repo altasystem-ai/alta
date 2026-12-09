@@ -70,7 +70,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     for (const id of ["consent", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind"]) expect(got, id).toContain(id);
   });
 
-  it("the consent's risk names only the parts this host applies: base on a Mac, never on a hosted world", () => {
+  it("the consent's risk names only the parts this host applies: base on a Mac, never on a hosted machine", () => {
     const setupLine = (o: Parameters<typeof chartToQuests>[1]) => {
       const hint = step(os(), "consent", o).hint as { en: string; fr: string };
       return { en: hint.en.split("\n").find(l => l.includes("settings of this machine")), fr: hint.fr.split("\n").find(l => l.includes("réglages de cette machine")) };
@@ -88,13 +88,13 @@ describe("alta-os: the generated install of RFC 0003", () => {
   });
 
   it("the player's default mind: answered with no question, no sign-in, the bind still there", () => {
-    const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, world: { owner: { mind: "claude" } } };
+    const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, setup: { owner: { mind: "claude" } } };
     expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
     expect(step(os(), "need-mind", o).hint).toEqual({ en: "Thinks with the Claude subscription · change", fr: "Pense avec l'abonnement Claude · changer" });
   });
 
   it("a local mind on a big Mac: no sign-in, the same bind into the runtime (proven by model { mind: local }), then the part mind", () => {
-    const o = { host: BIG, installed: HAVE_RUNTIME, world: { picked: { mind: "local" } } };
+    const o = { host: BIG, installed: HAVE_RUNTIME, setup: { picked: { mind: "local" } } };
     expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
     expect(step(os(), "part-bind-need-mind", o).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "local" } });
     expect(step(os(), "part-bind-need-mind", o).check).toEqual({ type: "model", mind: "local" });
@@ -158,7 +158,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
 describe("the need step, one rule of bind at a time", () => {
   const chart = (need: Record<string, unknown> = {}): Chart => ({ ...json("examples/chart-agent/video-editor/chart.json"), needs: { mind: need } });
-  const needOf = (c: Chart, world: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, world, host).mind)!;
+  const needOf = (c: Chart, setup: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, setup, host).mind)!;
   it("rule 6, nothing connected: asked, the recommended provider first and preselected", () => {
     const s = needOf(chart({ prefer: ["codex"] }), {});
     expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "local"]);

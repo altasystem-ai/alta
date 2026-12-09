@@ -159,7 +159,7 @@ export const en = {
   "choice.off": "Not available here",
   "choice.off.host": "Not on this kind of machine.",
   "choice.off.os": "Not on this system.",
-  "choice.off.hosted": "Not in a hosted world.",
+  "choice.off.hosted": "Not on a hosted machine.",
   "choice.locked": "The answer is kept. Reopen the step to change it.",
   "gate.ok": "This machine has what it needs.",
   "gate.unmeasured": "Not measured on this machine.",

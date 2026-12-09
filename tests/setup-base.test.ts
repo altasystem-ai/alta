@@ -34,7 +34,7 @@ describe("setup.base", () => {
     expect(await status(engine().plan("setup.base", { x: 1 }))).toBe(400);
   });
 
-  it("refused without the capability, in a hosted world, or without a screen", async () => {
+  it("refused without the capability, on a hosted machine, or without a screen", async () => {
     expect(await status(engine({ caps: { ...caps, setup: false } }).plan("setup.base", {}))).toBe(403);
     expect(await status(engine({ host: { ...mac, mode: "hosted", has: [] } }).plan("setup.base", {}))).toBe(409);
     expect(await status(engine({ host: { ...mac, has: ["sudo"] } }).plan("setup.base", {}))).toBe(409);

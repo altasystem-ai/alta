@@ -11,7 +11,7 @@
  "condition.state.Failed": "A échoué",
  "condition.reason.OsNotListed": "Ce système n'est pas prévu par son auteur.",
  "condition.reason.ArchNotListed": "Ce processeur n'est pas prévu par son auteur.",
- "condition.reason.HostedNo": "Ça ne tourne pas dans un monde hébergé.",
+ "condition.reason.HostedNo": "Ça ne tourne pas sur une machine hébergée.",
  "condition.reason.NeedsMissing": "Il manque à cette machine quelque chose dont ça a besoin (un écran, un terminal…).",
  "condition.reason.ResourcesShort": "Cette machine est trop petite pour ça.",
  "condition.reason.RequiresMissing": "Un autre chart doit être installé d'abord.",
@@ -34,7 +34,7 @@
  "condition.reason.Draft": "Un brouillon : pas encore proposé.",
  "condition.reason.NeedUnmet": "Aucun esprit ni canal utilisable ne convient à ce qu'il demande.",
  "condition.reason.RuntimeMissing": "Aucun moteur capable de le faire tourner n'est installé ou disponible ici.",
- "condition.reason.RuntimeLacks": "Le moteur de ce monde ne sait pas faire une chose dont il a besoin.",
+ "condition.reason.RuntimeLacks": "Le moteur de cette machine ne sait pas faire une chose dont il a besoin.",
  "condition.reason.RuntimeDegraded": "Installé sans une partie que le moteur ne sait pas porter.",
  "condition.reason.Unreadable": "Sa vérification ne se lit plus depuis plus d'un jour."
 }

@@ -35,11 +35,11 @@ export const WAKE = served("core.wake");
 export interface FakeRelease { values?: Record<string, string>; picked?: Record<string, string>; connected?: string[] }
 /** The whole game as a server serves it for a host: each quest with `from` rendered from its chart (alta-os and this release, the core agents, local transcription). */
 export function servedGame(host: Host, r: FakeRelease = {}): Game {
-  const world = { picked: r.picked ?? {}, connected: r.connected ?? [] };
+  const setup = { picked: r.picked ?? {}, connected: r.connected ?? [] };
   const charts: Record<string, Chart> = { "alta-os": altaOs as unknown as Chart, "core-agents": coreAgents as unknown as Chart, "local-transcription": localTranscription as unknown as Chart };
   return expandFrom(branches as unknown as Game, id => (charts[id] ? {
     chart: charts[id],
-    options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(id === "alta-os" && r.values ? { values: r.values } : {}), world },
+    options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(id === "alta-os" && r.values ? { values: r.values } : {}), setup },
   } : undefined));
 }
 export const MIND = WAKE.steps.find(s => s.id === "need-mind")!.choices!;

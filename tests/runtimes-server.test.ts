@@ -59,7 +59,7 @@ describe("the dispatcher", () => {
   it("loads the adapters of runtimes/*: openclaw describes itself with its manifest", async () => {
     expect([...R.adapters().keys()]).toContain("openclaw");
     // Nothing recorded: the first of the registry that is installed (the fake openclaw is).
-    expect(R.worldRuntime()).toBe("openclaw");
+    expect(R.machineRuntime()).toBe("openclaw");
     const m = await R.call("openclaw", "describe", {}, "check");
     expect(m).toMatchObject({ schema: "alta.runtime/0.1", id: "openclaw", chart: "runtime-openclaw" });
     expect(m).toEqual(JSON.parse(readFileSync(join(ROOT, "runtimes/openclaw/runtime.json"), "utf8")));
@@ -117,7 +117,7 @@ describe("the abstract executors and checks route to the bound adapter", () => {
   ];
   for (const [file, id, args, verb, fields] of ROUTES) it(`${id} → ${verb}`, async () => {
     const s = spy();
-    // A chart bound to "spy" goes there; every other step goes to the world's runtime, here the spy in its place.
+    // A chart bound to "spy" goes there; every other step goes to the machine's runtime, here the spy in its place.
     R.adapters().set("spy", s.adapter);
     R.adapters().set("openclaw", s.adapter);
     const mod = (await import(`../server/exec/${file}`)).default;
@@ -332,20 +332,20 @@ describe("locate (alta-runtime §3) and the agent files compared through it", ()
   });
 });
 
-describe("the world's runtime (alta-runtime §4): recorded, else the first installed, else the registry's first", () => {
+describe("the machine's runtime (alta-runtime §4): recorded, else the first installed, else the registry's first", () => {
   it("names no runtime: the recorded runtime chart wins, then what is installed, in the registry's order", () => {
     const order = R.registryOrder() as string[];
     expect(order[0]).toBe("openclaw");
     // Nothing installed: the registry's first.
     R.adapters().set("openclaw", { ...real, helpers: { ...real.helpers, installed: () => false } });
     R.forgetInstalled();
-    expect(R.worldRuntime()).toBe(order[0]);
-    // Only the second is installed: it is the world's.
+    expect(R.machineRuntime()).toBe(order[0]);
+    // Only the second is installed: it is the machine's.
     const second = order[1];
     const keep = R.adapter(second);
     R.adapters().set(second, { ...keep, helpers: { ...(keep.helpers ?? {}), installed: () => true } });
     R.forgetInstalled();
-    expect(R.worldRuntime()).toBe(second);
+    expect(R.machineRuntime()).toBe(second);
     expect(R.boundRuntime()).toBe(second);
     R.adapters().set(second, keep);
     R.forgetInstalled();
@@ -353,9 +353,9 @@ describe("the world's runtime (alta-runtime §4): recorded, else the first insta
     R.adapters().set("openclaw", real);
     mkdirSync(join(state, "charts", `runtime-${second}`), { recursive: true });
     writeFileSync(join(state, "charts", `runtime-${second}`, "release.json"), JSON.stringify({ chart: `runtime-${second}`, version: "1.0.0" }));
-    expect(R.worldRuntime()).toBe(second);
+    expect(R.machineRuntime()).toBe(second);
     rmSync(join(state, "charts", `runtime-${second}`), { recursive: true });
-    expect(R.worldRuntime()).toBe("openclaw");
+    expect(R.machineRuntime()).toBe("openclaw");
   });
   it("the server looks for programs in the folders the manifests name (`bin`)", async () => {
     const bins = await import("../server/lib/bins.mjs" as any);

@@ -24,7 +24,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 `executorTableProblems()` keeps the table coherent (tested): `card: "none"` only with `writes: false`; `capture` only
 with `needs: audio` and never hosted; the way `page` exactly when an argument is a secret or the action asks a code
 while it runs (`asks: "code"`, which needs `page`); a hosted executor that takes
-a secret offers the page or the tool's own sign-in (a hosted world has no Terminal); `installs` names a known
+a secret offers the page or the tool's own sign-in (a hosted machine has no Terminal); `installs` names a known
 package, workflow or argument; patterns are anchored. Never a wait without saying what is happening: an executor
 with `progress` declares its `phases` and only it ("an executor that reports progress declares its phases"; "phases
 belong to an executor that reports progress"); each list has one phase or more, unique ids (`^[a-z][a-z0-9-]{0,31}$`),
@@ -132,7 +132,7 @@ page sees a single time (what was heard), merged into the first view of the fini
 
 The executors `voice.hear`, `voice.make` and `voice.say` (`server/exec/voice-*.mjs`, tests `tests/exec-voice.test.ts`
 and `tests/e2e/voice.write.spec.ts`) use the microphone of the page and the voice of the owner's own machine.
-Local only: none of them is hosted (`needs: audio`), and the capture route refuses a hosted world or a machine without
+Local only: none of them is hosted (`needs: audio`), and the capture route refuses a hosted machine or a machine without
 sound (409) before it reads the body.
 
 1. The plan card of an executor that records says so: `card.capture = { kind: "audio", required, maxSeconds: 30,
@@ -179,10 +179,10 @@ A secret (password, token, key, pairing code) reaches an executor one of three w
 | Way | When | Where the value goes |
 |---|---|---|
 | `tool` | the tool has its own sign-in (OAuth, its own login, a device code) | from the owner's browser to the provider; the page sees nothing |
-| `page` | the tool wants a pasted value, or there is no Terminal (a hosted world) | from the page to the owner's own server, then to the program |
+| `page` | the tool wants a pasted value, or there is no Terminal (a hosted machine) | from the page to the owner's own server, then to the program |
 | `terminal` | local only, when the owner prefers | from the keyboard to the program, in a Terminal window; the page sees nothing |
 
-The path of a secret typed in the page (`page`), in a local world and in a hosted world alike:
+The path of a secret typed in the page (`page`), on a local machine and on a hosted machine alike:
 
 1. The field is `type="password"`, `autocomplete="off"`, `spellcheck="false"`, without `name` or initial value. It
    exists only while the card is open, and is cleared on submit and when the card closes.
@@ -190,7 +190,7 @@ The path of a secret typed in the page (`page`), in a local world and in a hoste
    agreement. Never in `/api/runs/plan` (a plan lives 5 minutes), never in a URL, never in `args` (`resolveArgs` keeps
    it out and only names the argument it feeds).
 3. The server is the owner's own. The route's checks stay mandatory: `X-Alta-Token` locally, `X-Alta-Auth` in a
-   hosted world, exact `Host`, exact `Origin`, `Content-Type: application/json`. In a hosted world HTTPS ends on the
+   hosted machine, exact `Host`, exact `Origin`, `Content-Type: application/json`. On a hosted machine HTTPS ends on the
    owner's own machine (their VM): no gateway of Alta sees the value in clear, and a request that did not arrive
    over HTTPS is refused.
 4. The engine keeps the value in memory only, in a single-use holder (`ctx.secret(id)` gives a `Buffer` once, then
@@ -219,7 +219,7 @@ field and never its value, the plan not spent:
 - named by the argument's name when the plan was made from `{executor, args}`, or by the step's input id when it
   was made from an app's step (the input that feeds the argument, as `resolveArgs` says);
 - at most 8 values, each a non-empty text of at most 4096 bytes, in a body of at most 16 KB;
-- in a hosted world, only when the world's public origin is HTTPS.
+- on a hosted machine, only when the machine's public origin is HTTPS.
 
 The run reads each one once: `ctx.secret(<argument>)` gives a `Buffer` (a copy; `null` the second time or when none
 was given), which the executor writes to the program's standard input and zeroes. The engine scrubs the run's log
@@ -264,7 +264,7 @@ The run, for a flow in the page (`server/exec/signin-cli.mjs`):
    re-checks the link against the card's `signin.hosts` before it draws it.
 4. For `link-code` and `page-code`, `POST /api/runs/input { id, code }` hands the code to the run: the same token and exact
    Host/Origin checks as every route, a body of at most 8 KB, one line without control characters of at most 4096
-   bytes, HTTPS in a hosted world; 404 unknown run, 409 "this action asks nothing" or "not waiting for a code". The
+   bytes, HTTPS on a hosted machine; 404 unknown run, 409 "this action asks nothing" or "not waiting for a code". The
    code goes into the run's secret holder (scrubbed from every log line and zeroed at the end), then to the program's
    stdin followed by a newline. The answer is the run's view with `accepted`; it never holds the code.
 5. A line of `problems` (a code cut short, a web address, a verification code) sets `problem`; the program still
@@ -320,7 +320,7 @@ most), `models auth login --provider anthropic --method cli --set-default` (120 
 login fails or times out, the Gateway is started again and the Terminal window below opens instead. `provider:
 "codex"` always uses the window (a device login in the browser).
 
-`runtime.bind`: capability `setup` (`--allow-setup`), `os: [macos, linux]`, `needs: [terminal, gui]` (a hosted world has
+`runtime.bind`: capability `setup` (`--allow-setup`), `os: [macos, linux]`, `needs: [terminal, gui]` (a hosted machine has
 neither, so it answers 409 before any probe). The window is opened with `open -a Terminal <file>` (execFile,
 constant argv) on a `.command` file written from a fixed template in a private temporary folder (0700): a banner,
 then `exec` of the program's full path with constant arguments (`server/exec/terminal.mjs`). On Linux nothing opens:
@@ -546,7 +546,7 @@ the route, so its `at` says how old it is and a reader shows it;
 `404 { reason: "NoTarget", problem }` while the machine has no name; `404 { reason: "NoDocument" }` when none is
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
 `checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the demo
-document (`content/demo/system.demo.json`, the demo world's charts), its `at` set to the moment it is served.
+document (`content/demo/system.demo.json`, the demo machine's charts), its `at` set to the moment it is served.
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
@@ -575,7 +575,7 @@ the context returning it); `:name` segments are parameters.
 
 `node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built app
 (`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-Alta-Token` header), the exact
-Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `world-ready` are the same. The
+Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `server-ready` are the same. The
 folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
 code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the built app reads the same routes
 (`/api/runs/*`, and the app's own) and can draw a guide's steps with the `journey` of `@altasystem/ui-core`.
@@ -596,8 +596,8 @@ the core when it knows the host.
 |---|---|---|
 | `account { service: "google", scope? }` | `connected` is true, and with a scope `services.<scope>` is true | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write } }`; the address is never returned |
 | `backup { maxAgeHours?, restoreTested? }` | a target's last snapshot is at most that old (default 26 h); a target's last restore test passed | `alta-backup status --all --max-age-hours <h>`: one row, or `{ connector: "--all", details: { results: [row] } }`; a row is `{ ok, connector, details: { last_snapshot_age_h, last_restore_test: [ended, ok], last_verify: [ended, ok], warn? } }`; no ready target: exit 3 without a row |
-| `part { id, inputs? }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply); with `inputs` (`model`, `channel`, `embeddings`: a chart's `"need:<id>"` bound to its provider, or a word), the marker's `inputs` hold each one in the engine's words (`providerWord`, the words the run passes to `alta-step`: `world` is `none`). Fails with "applied with channel none, now telegram", or when the marker keeps no such input | that file only; no program runs |
-| `fresh {}` | only a marker in `~/.local/state/alta/fresh-start.json` (`status: "done"`): the fresh start's, after it set an install aside (its backup holds `manifest.json`), or the clean-start note (`clean: true`, no backup) the first part of the install writes before anything else on a machine with no previous install (the base; `machine` in a hosted world; `alta-fresh-start mark`). It stays passed once a new install recreates `~/.openclaw`. Without a marker: `fail` when an install is active (an `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, anything but `bin` in `~/.openclaw`, `~/.config/alta/system.toml` unless it sets only `target` (the machine's name the server writes), a part marker in `~/.local/state/alta/steps`), so the fresh start is the step to do first; `unverifiable` on a clean machine not noted yet (engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker and `system.toml` is opened; the detail names what is active, never a path of the backup |
+| `part { id, inputs? }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply); with `inputs` (`model`, `channel`, `embeddings`: a chart's `"need:<id>"` bound to its provider, or a word), the marker's `inputs` hold each one in the engine's words (`providerWord`, the words the run passes to `alta-step`: `inbox` is `none`). Fails with "applied with channel none, now telegram", or when the marker keeps no such input | that file only; no program runs |
+| `fresh {}` | only a marker in `~/.local/state/alta/fresh-start.json` (`status: "done"`): the fresh start's, after it set an install aside (its backup holds `manifest.json`), or the clean-start note (`clean: true`, no backup) the first part of the install writes before anything else on a machine with no previous install (the base; `machine` on a hosted machine; `alta-fresh-start mark`). It stays passed once a new install recreates `~/.openclaw`. Without a marker: `fail` when an install is active (an `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, anything but `bin` in `~/.openclaw`, `~/.config/alta/system.toml` unless it sets only `target` (the machine's name the server writes), a part marker in `~/.local/state/alta/steps`), so the fresh start is the step to do first; `unverifiable` on a clean machine not noted yet (engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker and `system.toml` is opened; the detail names what is active, never a path of the backup |
 | `agent { id }` | the agent is in OpenClaw's list | `openclaw agents list --json` |
 | `chart { id, version? }` | the chart's release record exists (at a version in the range, when given) | `~/.local/state/alta/charts/<id>/release.json` only |
 | `chart { id, value }` | the release record holds an answer to that value that passes the value's rules (a value step was answered, or `from` filled it at the consent; an optional value left empty counts) | the release record and the chart's `values`; never returns the value |
@@ -631,8 +631,8 @@ own in code, at its composition points (its server, its client, the entry of the
 A second registration of the same type by the same app replaces it; a protocol type, a type another app holds, or an
 app id that is not dotted is refused (an exception, at start). A check whose type no app registered fails `check.type`;
 when the SDK knows which entry carries it (`APP_CHECK_ENTRIES`), the message and the hint name that entry. A chart's
-proof never uses an app's type (`chart.proof-check`): a proof reads the machine. World's own types (`entity`,
-`world`, `mission`, `seen`, `item`) are listed with World's standards.
+proof never uses an app's type (`chart.proof-check`): a proof reads the machine. An app's own types are listed with
+that app's standards (the app `alta.world`: [world-standards](world-standards.md)).
 
 ### Step kinds of an app {#app-step-kinds}
 
@@ -654,8 +654,8 @@ A second registration of the same kind by the same app replaces it; a protocol k
 app id that is not dotted is refused (an exception, at start). `checkStep` checks only the format of a kind it does not
 know (a renderer may draw a kind of its own); `alta lint` refuses a kind that neither the protocol nor a registered app
 knows (`step.kind`), and when the SDK knows which entry carries it (`APP_STEP_KIND_ENTRIES`), the message and the hint
-name that entry. The SDK describes an app's kind with `registerStepKind(def, info)`, in its own space of the docs.
-World's own kind (`mission`) is listed with World's standards.
+name that entry. The SDK describes an app's kind with `registerStepKind(def, info)`, in its own space of the docs
+(the app `alta.world`: [world-standards](world-standards.md)).
 
 ### Sign-in and model checks
 
@@ -677,7 +677,6 @@ chart's part: its first proof and each proof that names a need.
 | `alert { provider? }` | `~/.config/alta/alert.json` (read by the server, no program): there, mode 600, with `provider` its `channel` the provider's alert word (`telegram` → `telegram-bot`), the fields the engine's sender needs, no inline token. Never the destination nor where the token is kept | "no alert channel yet", "the alert channel cannot be used: …", or "the alert channel is ntfy, not telegram-bot" |
 | `transcription { local: true }` | `openclaw infer audio providers --json`: a provider `local/…` with the audio capability is `configured`, and no provider outside `local/…` is configured or selected (OpenClaw would pick that one first). Answered by the bound runtime; a runtime without transcription answers unverifiable | "voice notes would go to an online service first", or "no transcription on this machine yet" |
 | `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name), or `openclaw agents list --json` gives the agent `main` an `identityName` with `identitySource: "config"` (what `agents set-identity` writes) | "no name in IDENTITY.md nor in OpenClaw's config"; the name read from the config is never returned |
-| `seen { key }` (core) | `Save.seen` holds the key; `"trailer"` matches the trailer of any world (`trailer:<world>`) | stays open (never failing) |
 
 A result carries no token, e-mail, account or model name: only pass or fail and why, in words, and for a missing
 program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `model` runs

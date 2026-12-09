@@ -210,11 +210,11 @@ export const CHART_ROOT: Schema = {
       charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
-    needs: d("What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the world's runtime is reused).", obj({
+    needs: d("What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the machine's runtime is reused).", obj({
       accept: d("The runtimes allowed, by id (`alta runtime list`).", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
-      prefer: d("The order when the world has no runtime yet, by id.", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
+      prefer: d("The order when the machine has no runtime yet, by id.", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
       why: text("Why it needs these runtimes"),
-      reuse: d("`ask`: the owner confirms the runtime of the world.", { const: "ask" }),
+      reuse: d("`ask`: the owner confirms the runtime of the machine.", { const: "ask" }),
     })) }, additionalProperties: ref("need") }),
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),

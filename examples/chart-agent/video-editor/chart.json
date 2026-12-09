@@ -40,8 +40,8 @@
     "hosted": "limited",
     "notes": {
       "linux": {
-        "en": "In a hosted world, rushes are uploaded to the world first.",
-        "fr": "Dans un monde hébergé, les rushes sont d'abord envoyés dans le monde."
+        "en": "On a hosted machine, rushes are uploaded to that machine first.",
+        "fr": "Sur une machine hébergée, les rushes sont d'abord envoyés sur cette machine."
       }
     }
   },

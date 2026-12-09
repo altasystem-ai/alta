@@ -2,7 +2,7 @@
 // whisper-cli, the `infer` command of the fake openclaw, a fake local-voice. A temporary home, the sandbox on: nothing
 // is recorded, transcribed or spoken on this machine.
 //
-// What the owner decided, tested here: the recording is refused beyond 2 MB or 30 s, refused in a hosted world,
+// What the owner decided, tested here: the recording is refused beyond 2 MB or 30 s, refused on a hosted machine,
 // deleted after the run (and when its plan expires); what was heard is kept nowhere (not the log, not the journal, not
 // a second view of the run), and only a transcription on this machine is used.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
@@ -99,7 +99,7 @@ describe("recordings", () => {
 describe("voice.hear", () => {
   afterEach(() => { delete process.env.FAKE_INFER_PROVIDERS; delete process.env.FAKE_INFER_HEARD; delete process.env.FAKE_WHISPER_HEARD; delete process.env.FAKE_OPENCLAW_INFER_DELAY_MS; });
 
-  it("needs --allow-ask; a hosted world or a machine without sound: 409 before any probe", async () => {
+  it("needs --allow-ask; a hosted machine or a machine without sound: 409 before any probe", async () => {
     const n = calls(home).length;
     await expect(engine({}).plan("voice.hear", {})).rejects.toMatchObject({ status: 403, body: { cap: "ask" } });
     await expect(engine({ ask: true }, { ...MAC, mode: "hosted", has: [] }).plan("voice.hear", {})).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });

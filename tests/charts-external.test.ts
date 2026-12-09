@@ -260,7 +260,7 @@ describe("widening", () => {
 
 describe("how the consent step says it", () => {
   it("the install quest of video-editor shows the locality line and the service of its bound mind, in English and French", () => {
-    const q = chartToQuests(editor(), { world: { picked: { mind: "claude" } } });
+    const q = chartToQuests(editor(), { setup: { picked: { mind: "claude" } } });
     const consent = q.quests[0].steps.find(s => s.id === "consent")!;
     const hint = consent.hint as { en: string; fr: string };
     expect(hint.en).toContain(LOCALITY_WORDS.cloud.en);
@@ -270,7 +270,7 @@ describe("how the consent step says it", () => {
     expect(hint.fr).toContain("- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude.");
     expect(hint.fr).toContain("Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.");
     // The same chart bound to a model on this machine: its own level, no online mind.
-    const l = chartToQuests(editor(), { world: { picked: { mind: "local" } } }).quests[0].steps[0].hint as { en: string };
+    const l = chartToQuests(editor(), { setup: { picked: { mind: "local" } } }).quests[0].steps[0].hint as { en: string };
     expect(l.en).toContain(LOCALITY_WORDS["local-first"].en);
     expect(l.en).not.toContain("- Claude");
   });

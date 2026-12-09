@@ -22,10 +22,10 @@ type Installed = Record<string, string>;
 
 ### `installability` <Badge type="info" text="function" />
 
-Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the owner's bindings (a need no provider fits greys it).
+Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it).
 
 ```ts
-function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
+function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
 ```
 
 ### `partTitle` <Badge type="info" text="function" />
@@ -74,10 +74,10 @@ interface PlanOptions {
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
    *  `rollback` section. */
   rollback?: { from: string };
-  /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
+  /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, setup, host)`. */
   bindings?: Record<string, Binding>;
   /** The owner's defaults and connected providers, when `bindings` is absent. */
-  world?: World;
+  setup?: Setup;
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
   carries?: (provider: string) => boolean;

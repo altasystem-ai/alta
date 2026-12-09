@@ -27,7 +27,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
-import { answersPath, archiveSlot, carriesFor, CHART_ID, installedChart, release, releaseBindings, releasePath, sources, STATE, world } from "./charts.mjs";
+import { answersPath, archiveSlot, carriesFor, CHART_ID, installedChart, release, releaseBindings, releasePath, sources, ownerSetup, STATE } from "./charts.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
@@ -135,8 +135,8 @@ export function catalog(host) {
     const r = release(id);
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price,
-      installable: P.installability(c, host, world()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
-      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, world(), host) } : {}), agents: catalogAgents(c),
+      installable: P.installability(c, host, ownerSetup()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
     };
   });
 }
@@ -174,7 +174,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   const problems = C.checkChart(c, { files: filesOf(folder), folder: kept ? id : basename(folder), others });
   if (problems.length) throw err(422, "this chart does not pass its check", { problems });
   if (bindings !== undefined && (!bindings || typeof bindings !== "object" || Array.isArray(bindings) || Object.values(bindings).some(x => typeof x !== "string"))) throw err(400, "bindings: an object of need id → provider");
-  const w = world({ picked: bindings, localOnly: localOnly === true });
+  const w = ownerSetup({ picked: bindings, localOnly: localOnly === true });
   const can = P.installability(c, host, w);
   if (!can.ok) throw err(409, can.detail, { reason: can.reason });
   for (const [need, p] of Object.entries(bindings ?? {})) {
@@ -359,7 +359,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
   const carries = carriesFor(c);
   const repairPolicy = readPolicy().policy;
-  return { chart: c, values: all, digest: digest(folder), installable: P.installability(c, host, world({ picked, localOnly })),
+  return { chart: c, values: all, digest: digest(folder), installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
     plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -384,7 +384,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   }
   const before = release(id);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
-  // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the world's; its
+  // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the machine's; its
   // version read now (detect, read only), the adapter's version from its manifest.
   const runtime = await runtimeRecord(before?.runtime?.id ?? boundRuntime());
   const d = digest(folder);
@@ -472,7 +472,7 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
     fields.values = { ...(r.values ?? {}), [v]: kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x };
   } else {
     const n = String(need), p = String(provider ?? "");
-    const b = N.bind(c, world(), host)[n];
+    const b = N.bind(c, ownerSetup(), host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
     if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
     if (c.kind === "system") { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
@@ -500,7 +500,7 @@ async function changeOf({ id, need, provider }, host) {
   const c = readJson(join(r.folder ?? "", "chart.json"));
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   const n = String(need ?? ""), p = String(provider ?? "");
-  const b = N.bind(c, world(), host)[n];
+  const b = N.bind(c, ownerSetup(), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await isReady(id))) return { r, n, p, ready: false };
@@ -655,7 +655,7 @@ export function fromChart(id, host, { demo = false } = {}) {
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+  return { chart: c, options: { installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
 }
 
 /**
@@ -687,7 +687,7 @@ export function catalogInstall(id, host) {
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return null;
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
 }
 
 /**

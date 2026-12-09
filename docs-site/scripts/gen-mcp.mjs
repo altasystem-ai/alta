@@ -26,7 +26,7 @@ const T = {
     title: "Tools of the author MCP", lead: "Every tool the author server offers, as it lists them to an agent (`tools/list`). The server works inside one folder, its root: it never runs a command, never opens the network and never writes outside the root.",
     note: "", glance: "At a glance", tool: "Tool", what: "What it does", acts: "Effect", ro: "reads only", writes: "writes in the root", args: "Arguments", name: "Name", type: "Type", req: "Required", desc: "Description",
     yes: "yes", no: "no", none: "No argument.", call: "Example", sent: "The agent sends", got: "It gets back", setup: "Set it up: [Setup](/reference/mcp/setup).",
-    split: "The server also serves World's tools (`world_genres`, `world_scaffold`): they are on [their own page](/world/reference/mcp/tools).",
+    split: "The server also serves the tools of the app `alta.world` (`world_genres`, `world_scaffold`): they are on [their own page](/world/reference/mcp/tools).",
     worldTitle: "Alta World tools of the author MCP", worldLead: "The tools the author server offers for Alta World's content (`world_…`), as it lists them to an agent (`tools/list`). The same server serves the protocol's tools (scaffold a chart, read, write, check, pack): they are on the [tools page](" + DOCS_URL + "/reference/mcp/tools) of the global docs, with how to set it up.",
   },
   fr: {
@@ -34,7 +34,7 @@ const T = {
     note: "Les descriptions et les réponses sont en anglais, comme le serveur.", glance: "En un coup d'œil", tool: "Outil", what: "Ce qu'il fait", acts: "Effet", ro: "lit seulement", writes: "écrit dans la racine",
     args: "Arguments", name: "Nom", type: "Type", req: "Requis", desc: "Description", yes: "oui", no: "non", none: "Aucun argument.", call: "Exemple", sent: "L'agent envoie", got: "Il reçoit",
     setup: "Pour le brancher : [Installation](/fr/reference/mcp/setup).",
-    split: "Le serveur sert aussi les outils de World (`world_genres`, `world_scaffold`) : ils sont sur [leur propre page](/world/fr/reference/mcp/tools).",
+    split: "Le serveur sert aussi les outils de l'app `alta.world` (`world_genres`, `world_scaffold`) : ils sont sur [leur propre page](/world/fr/reference/mcp/tools).",
     worldTitle: "Outils Alta World du MCP auteur", worldLead: "Les outils du serveur auteur pour le contenu d'Alta World (`world_…`), tels qu'il les liste à un agent (`tools/list`). Le même serveur sert les outils du protocole (créer un chart, lire, écrire, vérifier, empaqueter) : ils sont sur la [page des outils](" + DOCS_URL + "/fr/reference/mcp/tools) de la doc globale, avec comment le brancher.",
   },
 };

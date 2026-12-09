@@ -41,7 +41,7 @@ export function startServer(home, charts) {
   let log = "";
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => { proc.kill(); reject(new Error(`the sandbox server did not start:\n${log}`)); }, 20000);
-    const read = c => { log += c; if (/World server on/.test(log)) { clearTimeout(t); resolve({ port, stop: () => proc.kill() }); } };
+    const read = c => { log += c; if (/Alta server on/.test(log)) { clearTimeout(t); resolve({ port, stop: () => proc.kill() }); } };
     proc.stdout.on("data", read); proc.stderr.on("data", read);
     proc.on("exit", c => { clearTimeout(t); reject(new Error(`the sandbox server ended (${c}):\n${log}`)); });
   });

@@ -108,10 +108,10 @@ describe("alta-os: the base of the Mac is a part", () => {
     expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama" });
     expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBe(steps.findIndex((s: any) => s.id === "part-memory") - 1);
     // A cloud provider picked: its sign-in (the key, flow secret) between the need step and the part, which runs with its word.
-    const cloud = chartToQuests(os, { world: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
+    const cloud = chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
     const at = cloud.indexOf("part-memory");
     expect(cloud.slice(at - 2, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "part-memory"]);
-    expect(chartToQuests(os, { world: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage" });
+    expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage" });
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");

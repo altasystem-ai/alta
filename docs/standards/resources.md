@@ -40,7 +40,7 @@ interface Measured { cpu?: number; memory?: number; disk?: number; gpu?: boolean
 `memory` = `os.totalmem()`, `disk` = free blocks available to the user × block size (`fs.statfs` of the home: what
 `df` shows as available), `gpu` = true on Apple Silicon, on Linux when `/dev/nvidia0` exists, else false. A measure
 that fails is left out. `ALTA_HOST_MACHINE=memory:8Gi,disk:5Gi,cpu:2,gpu:0` replaces what it names (the control
-plane of a hosted world, the tests). On the demo state only, `?machine=` does the same in the client, like `?host=`.
+plane of a hosted machine, the tests). On the demo state only, `?machine=` does the same in the client, like `?host=`.
 
 ## Rules
 

@@ -276,7 +276,7 @@ test("the voice quests: core.hear installs the chart local-transcription (consen
   await s.locator('alta-agreement [data-part="action"]').first().click();
   // The engine's modules part ran for this module and fetched the model; the part's proof (the module running on the
   // system map) is read by the server once the run ends: the release's condition says Ready. (This test server shows
-  // the demo world, whose map the step reads: the step itself stays to prove there.)
+  // the demo machine, whose map the step reads: the step itself stays to prove there.)
   const cond = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/local-transcription/release.json"), "utf8")).conditions?.["part-model"]?.state; } catch { return undefined; } };
   await expect.poll(cond, { message: "the part's proof passes", timeout: 40_000 }).toBe("Ready");
   expect(existsSync(model)).toBe(true);

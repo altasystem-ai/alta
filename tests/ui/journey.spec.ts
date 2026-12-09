@@ -63,7 +63,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await expect(page.locator('alta-journey > [role="status"]')).toHaveText("Now: Sign in to Claude, step 5 of 13.");
 });
 
-test("a hosted world: the same chart without the Mac's own part, and a value typed into the release", async ({ page }) => {
+test("a hosted machine: the same chart without the Mac's own part, and a value typed into the release", async ({ page }) => {
   await open(page, "&host=hosted");
   await expect(page.locator("alta-journey")).toHaveAttribute("data-state", "ready");
   await expect(row(page, "part-base")).toHaveCount(0);

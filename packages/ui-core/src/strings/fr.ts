@@ -150,7 +150,7 @@ export const fr: Record<StringKey, string> = {
   "choice.off": "Indisponible ici",
   "choice.off.host": "Pas sur ce genre de machine.",
   "choice.off.os": "Pas sur ce système.",
-  "choice.off.hosted": "Pas dans un monde hébergé.",
+  "choice.off.hosted": "Pas sur une machine hébergée.",
   "choice.locked": "La réponse est gardée. Rouvre l'étape pour la changer.",
   "gate.ok": "Cette machine a ce qu'il faut.",
   "gate.unmeasured": "Pas mesuré sur cette machine.",

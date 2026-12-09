@@ -1,5 +1,5 @@
 // ?page=system: the System view of an interface that is not the game (the approved board "lines"), over the demo
-// source of ui-core (the demo world's alta.system/1, content/demo/system.demo.json as it is: Maya's Mac, a proof
+// source of ui-core (the demo machine's alta.system/1, content/demo/system.demo.json as it is: Maya's Mac, a proof
 // repaired last night, a todo, an agent made by hand outside any chart, two charts available). Nothing talks to a server. Words that address nobody and neutral words unless the address says otherwise.
 //   &tab=<chart|agent|skill|automation|connection|proof>   the tab shown
 //   &open=<item key>    the drawer open on an item (e.g. maya-mac/briefing/proof/ready/1)

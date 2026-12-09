@@ -1,5 +1,5 @@
 // Sound on the player's own machine (the voice executors and the capture route): what the game page recorded, and what
-// a voice said for the page to play. Local only: a hosted world never gets here (`needs: audio`, refused before).
+// a voice said for the page to play. Local only: a hosted machine never gets here (`needs: audio`, refused before).
 //
 //   recordings   a WAV file the page recorded (PCM, mono or stereo, 8 to 48 kHz), 2 MB and 30 s at most, checked by its
 //                header before it is written; one 0600 file in a 0700 folder of this process, deleted after the run
@@ -24,7 +24,7 @@ let dir = null;
 /** This process's own folder (0700), made the first time it is needed and removed when the process exits. */
 export function audioDir() {
   if (!dir) {
-    dir = mkdtempSync(join(tmpdir(), "world-audio-"));
+    dir = mkdtempSync(join(tmpdir(), "alta-audio-"));
     process.once("exit", () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
   }
   return dir;

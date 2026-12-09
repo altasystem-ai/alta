@@ -145,8 +145,8 @@ export function renderFrom(q: QuestDef, chart: Chart, o: PlanOptions & { consent
   const own = q.steps.filter(s => !isGeneratedStepId(s.id));
   const words = new Map(q.steps.filter(s => isGeneratedStepId(s.id)).map(s => [s.id, s as Words]));
   const { from: _f, fromBlocked: _b, ...rest } = q;
-  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
-  const here = o.host ? installability(chart, o.host, o.world) : { ok: true as const };
+  const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
+  const here = o.host ? installability(chart, o.host, o.setup) : { ok: true as const };
   const unmet = Object.values(bindings).find(b => b.status === "unmet");
   const blocked = !here.ok ? { reason: here.reason, detail: here.detail }
     : unmet ? { reason: "NeedUnmet", detail: (unmet.reason as T2 | undefined)?.en ?? unmet.need } : undefined;

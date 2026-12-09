@@ -1,6 +1,6 @@
 // The fresh start in the journal (quest core.clean, check `fresh`): offered first only when a previous install is
 // found on the machine. A new machine is never asked to "Start clean" first: its install notes it clean itself (the
-// base, or `machine` in a hosted world), and until then the check is neither passed nor failed (docs/standards
+// base, or `machine` on a hosted machine), and until then the check is neither passed nor failed (docs/standards
 // runs-routes-checks.md, `fresh`).
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

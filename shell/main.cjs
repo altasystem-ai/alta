@@ -68,7 +68,7 @@ function startServer() {
     server.stderr.on('data', writeLog);
     const t = setTimeout(() => reject(Error('the server did not start')), 20000);
     server.on('message', m => {
-      if (m && m.type === 'world-ready') { clearTimeout(t); try { resolve(checkUrl(m.url)); } catch (e) { reject(e); } }
+      if (m && m.type === 'server-ready') { clearTimeout(t); try { resolve(checkUrl(m.url)); } catch (e) { reject(e); } }
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
     });

@@ -35,7 +35,7 @@ describe("the two doors of the real game", () => {
     expect(view(e, "core.arrive").status).not.toBe("unavailable");
   });
   it.each(MODES)("%s: its door proven, core.wake opens", m => {
-    // A hosted world proves its own door: the steps of core.arrive are `host { mode: "hosted" }` checks.
+    // A hosted machine proves its own door: the steps of core.arrive are `host { mode: "hosted" }` checks.
     expect(view(evaluate(ctx(m)), "core.wake").status).toBe(m === "local" ? "locked" : "open");
     expect(view(evaluate(ctx(m, proofs(m))), "core.wake").status).toBe("open");
   });

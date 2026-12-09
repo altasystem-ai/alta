@@ -4,11 +4,11 @@
 Run by the LaunchAgent ai.altasystem.guard every 5 minutes (installed by the map part, S5). It runs the game server in
 its guard mode, which reads the alive proofs of the installed charts and runs only a repair the owner allowed:
 
-    <node> <world>/server/server.mjs --guard-once [--allow-repair]
+    <node> <server_dir>/server/server.mjs --guard-once [--allow-repair]
 
-  world          system.toml `world`: the folder of the game (its server/server.mjs). None: SKIP, exit 0.
+  server_dir     system.toml `server_dir`: the folder of the server (its server/server.mjs). None: SKIP, exit 0.
   --allow-repair only when system.toml says `allow_repair = true` (the machine switch; alta-bootstrap writes it when
-                 absent, on a Mac and in a hosted world, RFC 0004 D11; the owner's `allow_repair = false` turns it off).
+                 absent, on a Mac and on a hosted machine, RFC 0004 D11; the owner's `allow_repair = false` turns it off).
                  Without it the round only reads and every repair is asked.
   node           the first `node` of /opt/homebrew/bin, /usr/local/bin, then PATH.
 
@@ -37,12 +37,12 @@ def find_node():
 
 def command(cfg, node):
     """(argv, None) or (None, why)."""
-    world = cfg.get("world")
-    if not isinstance(world, str) or not world.strip():
-        return None, "no world in ~/.config/alta/system.toml: nothing to guard from"
-    server = os.path.join(os.path.expanduser(world), "server", "server.mjs")
+    folder = cfg.get("server_dir")
+    if not isinstance(folder, str) or not folder.strip():
+        return None, "no server_dir in ~/.config/alta/system.toml: nothing to guard from"
+    server = os.path.join(os.path.expanduser(folder), "server", "server.mjs")
     if not os.path.isfile(server):
-        return None, f"{server} not found (system.toml world)"
+        return None, f"{server} not found (system.toml server_dir)"
     if not node:
         return None, "node not found"
     argv = [node, server, "--guard-once"]
@@ -63,16 +63,16 @@ def selftest():
         os.makedirs(os.path.join(d, "server"))
         open(os.path.join(d, "server", "server.mjs"), "w").close()
         argv, why = command({}, "/x/node")
-        t("no world: skipped with the reason", argv is None and "no world" in why)
-        argv, why = command({"world": d}, "/x/node")
-        t("a world: node <world>/server/server.mjs --guard-once, reading only", argv == ["/x/node", os.path.join(d, "server", "server.mjs"), "--guard-once"])
-        argv, _ = command({"world": d, "allow_repair": True}, "/x/node")
+        t("no server_dir: skipped with the reason", argv is None and "no server_dir" in why)
+        argv, why = command({"server_dir": d}, "/x/node")
+        t("a server_dir: node <server_dir>/server/server.mjs --guard-once, reading only", argv == ["/x/node", os.path.join(d, "server", "server.mjs"), "--guard-once"])
+        argv, _ = command({"server_dir": d, "allow_repair": True}, "/x/node")
         t("allow_repair = true: --allow-repair", argv[-1] == "--allow-repair")
-        argv, _ = command({"world": d, "allow_repair": "yes"}, "/x/node")
+        argv, _ = command({"server_dir": d, "allow_repair": "yes"}, "/x/node")
         t("allow_repair must be the boolean true", argv[-1] == "--guard-once")
-        argv, why = command({"world": os.path.join(d, "nope")}, "/x/node")
-        t("a world without its server: skipped", argv is None and "not found" in why)
-        argv, why = command({"world": d}, None)
+        argv, why = command({"server_dir": os.path.join(d, "nope")}, "/x/node")
+        t("a server_dir without its server: skipped", argv is None and "not found" in why)
+        argv, why = command({"server_dir": d}, None)
         t("no node: skipped", argv is None and why == "node not found")
     print(f"{'OK' if not n[1] else 'FAIL'} selftest: {n[0] - n[1]}/{n[0]} passed")
     return 1 if n[1] else 0

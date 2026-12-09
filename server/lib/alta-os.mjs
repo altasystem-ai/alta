@@ -3,7 +3,7 @@
 // by an update): on the first start of the app the server copies them to ~/alta_system/alta-os (ALTA_OS_DIR), a
 // folder of its own, and every Alta OS command (engine/install-alta-os.sh, alta-step) runs from that copy.
 //
-// The copy is ours only when it carries our marker (.world-copy.json). A folder there without it (an Alta OS checkout
+// The copy is ours only when it carries our marker (.alta-copy.json). A folder there without it (an Alta OS checkout
 // made by hand, or by the Terminal installer) is never touched: it is used as it is. The marker names the version of
 // the ENGINE it holds (engine/chart.json `version`), never the app's, and a fingerprint of the carried files: two apps
 // (World, Company) of different versions that carry the same files share one copy and never re-copy it in turn, and a
@@ -16,7 +16,7 @@ import { basename, join } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 
 export const PARTS = ["engine", "modules", "agents"];
-export const MARKER = ".world-copy.json";
+export const MARKER = ".alta-copy.json";
 
 /** Where Alta OS lives on this machine. ALTA_OS_DIR (an absolute path) overrides it. */
 export function altaOsDir(env = process.env, home = HOME) {
@@ -25,7 +25,7 @@ export function altaOsDir(env = process.env, home = HOME) {
 }
 
 /**
- * The environment every engine program is started with (alta-runtime §2.3): where the world's runtime keeps its state,
+ * The environment every engine program is started with (alta-runtime §2.3): where the machine's runtime keeps its state,
  * from its adapter's `locate` (ALTA_RUNTIME, ALTA_RUNTIME_HOME, ALTA_RUNTIME_PROFILE). The engine never assumes it.
  * Imported when called: the dispatcher loads the adapters, which load executors that call this.
  */
@@ -76,6 +76,6 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   mkdirSync(dir, { recursive: true, mode: 0o755 });
   // dereference: a link the app carries (agents/automations/*) is copied as its file, never as a link into the app.
   for (const p of PARTS) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
-  writeFileSync(marker, JSON.stringify({ from: "alta-world", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
   return { dir, state };
 }

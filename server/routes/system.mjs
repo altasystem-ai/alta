@@ -10,7 +10,7 @@
 //                       500 { error, reason: "Invalid" }             the file fails `checkSystem`: never served
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
-// demo world's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
+// demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
 // still checked by `checkSystem`; 404 NoDocument when this copy of the game does not carry it.
 //
 // Nothing here writes; the document is built and written by server/system/document.mjs.
@@ -26,7 +26,7 @@ import { systemPath } from "../system/document.mjs";
 
 const S = await core("system/document.ts");
 
-/** The document the demo serves: the demo world's charts (docs/standards/alta-system-1.md). */
+/** The document the demo serves: the demo machine's charts (docs/standards/alta-system-1.md). */
 export const DEMO_SYSTEM = join(ROOT, "content/demo/system.demo.json");
 
 /** The answer of GET /api/system: `{ status, body }`. `demo`: the demo document, `at` set to `now`. */

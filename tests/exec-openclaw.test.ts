@@ -177,7 +177,7 @@ describe("channel.connect", () => {
     expect(calls(home).filter(c => c.argv.includes("--token"))).toEqual([]);
   });
 
-  it("without a token on a local Mac, the Terminal way opens OpenClaw's guided setup; in a hosted world it asks for the token", async () => {
+  it("without a token on a local Mac, the Terminal way opens OpenClaw's guided setup; on a hosted machine it asks for the token", async () => {
     process.env.FAKE_OPENCLAW_GUIDED = "1";
     const n = calls(home).length;
     const r = await connect.run({ channel: "telegram" }, ctx(null));

@@ -146,13 +146,13 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   const values = withDefaults(chart.values as never, v.values) as Json;
   const b = parseBinds(o.bind);
   if (b.error) { io.err(b.error); return 2; }
-  const world = { ...(b.picked ? { picked: b.picked } : {}), ...(o.localOnly ? { localOnly: true } : {}) };
-  const bindings = bind(chart, world, REF_HOSTS[host]);
+  const setup = { ...(b.picked ? { picked: b.picked } : {}), ...(o.localOnly ? { localOnly: true } : {}) };
+  const bindings = bind(chart, setup, REF_HOSTS[host]);
   for (const [need, p] of Object.entries(b.picked ?? {})) {
     if (!bindings[need]) { io.err(`--bind ${need}: not a need of ${chart.id}`); return 2; }
     if (!bindings[need].candidates.includes(p)) { io.err(`--bind ${need}=${p}: ${need} may be ${bindings[need].candidates.join(", ") || "nothing here"}`); return 2; }
   }
-  const can = installability(chart, REF_HOSTS[host], world);
+  const can = installability(chart, REF_HOSTS[host], setup);
   const plan = installPlan(chart, { values, bindings });
   // The consent step, as data (the same words as the plan's step `consent`).
   const consent = planConsent(chart, { values, bindings });

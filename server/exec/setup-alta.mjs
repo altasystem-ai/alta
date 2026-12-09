@@ -31,7 +31,7 @@ import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, PART_WORDS, STATUS_WORDS, 
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
-import { world } from "../lib/charts.mjs";
+import { ownerSetup } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
 
@@ -53,7 +53,7 @@ const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
 
 /**
- * The channel the agents part sets up: the step's own, else the channel the world is bound to (alta-chart §4a): the
+ * The channel the agents part sets up: the step's own, else the channel the machine is bound to (alta-chart §4a): the
  * owner's default, else a channel provider an installed chart is bound to, else the local inbox (`inbox`, the engine's word `none`). A
  * Telegram group given with the step chooses Telegram. Never a channel the owner did not choose.
  */
@@ -61,7 +61,7 @@ export function channelOf(a) {
   if (a?.channel || a?.part !== "agents") return a?.channel;
   // A Telegram group given at this step is the owner choosing Telegram here.
   if (typeof a.telegram === "string" && a.telegram.startsWith("-100")) return "telegram";
-  const w = world();
+  const w = ownerSetup();
   const id = w.owner?.channel ?? N.providersOf("channel").find(p => w.connected.includes(p.id))?.id ?? "inbox";
   return N.provider(id)?.word ?? "none";
 }

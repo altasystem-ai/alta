@@ -2,7 +2,7 @@
 // token in ~/.local/share/alta/server.json, readable by this user only (0600, folder 0700), and removes the file when it
 // stops. The Mac app starts its server on a free port with a fresh token and prints neither (server.mjs), so without
 // this file `alta install` could not reach the game a player has open. Same trust as the user's own files: anything
-// that can read this file can already read the save and the agents. Never written by a hosted world.
+// that can read this file can already read the save and the agents. Never written by a hosted machine.
 
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

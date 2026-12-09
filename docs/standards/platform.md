@@ -11,8 +11,8 @@ type PerOS<T> = T | Partial<Record<OS, T>>;
 type Need = "gui" | "audio" | "gpu" | "keychain" | "sudo" | "terminal" | "local-device";
 interface Support { platforms: Platform[]; hosted?: "ok" | "limited" | "no"; needs?: Need[]; notes?: Partial<Record<OS, Text>> }
 interface Host { os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
-  tier?: "free" | "paid";   // hosted only: the trial or a kept world; absent = unknown
-  axis?: string;             // the marketing axis the world was opened from
+  tier?: "free" | "paid";   // hosted only: the trial or a kept machine; absent = unknown
+  axis?: string;             // the marketing axis the machine was opened from
   machine?: Measured }       // what the server measured: cores, memory, free disk, GPU (resources.md)
 type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
 ```

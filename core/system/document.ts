@@ -1,6 +1,6 @@
 // The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per
-// object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The apps (World,
-// Company) and the command line read it; an interface never computes a state, it shows the document's.
+// object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The apps built on the
+// engine and the command line read it; an interface never computes a state, it shows the document's.
 // This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14
 // to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server
 // builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.

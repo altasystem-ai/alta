@@ -112,7 +112,7 @@ test("the link expires: the run is stopped, Start again plans anew", async ({ pa
   await expect(signin(page)).toHaveAttribute("data-state", "ready");
 });
 
-test("the kinds: a radiogroup moved by arrows; a hosted world has no Terminal kind to run", async ({ page }) => {
+test("the kinds: a radiogroup moved by arrows; a hosted machine has no Terminal kind to run", async ({ page }) => {
   await open(page, "c=signin-live&scenario=signin-link");
   const group = page.getByRole("radiogroup", { name: "How to sign in" });
   await expect(group.getByRole("radio", { checked: true })).toHaveText("A link, then a code");

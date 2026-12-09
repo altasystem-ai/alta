@@ -1,5 +1,5 @@
 // The guard on Hermes (alta-chart §13), as tests/guard-unreadable.test.ts does on OpenClaw: the real charts (engine
-// alta-os, the core agents, the runtime chart runtime-hermes), Hermes the world's runtime, in a temporary home with the
+// alta-os, the core agents, the runtime chart runtime-hermes), Hermes the machine's runtime, in a temporary home with the
 // fake `hermes` (tests/fakes/hermes) and ALTA_SANDBOX=1. The repair is the guard's own executor (runtime.recover →
 // the adapter → `hermes gateway restart`), on the fake only: nothing real runs.
 //   - The gateway dead (its state file names a process that is gone): runtime-alive fails, recover-runtime runs alone

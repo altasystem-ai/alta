@@ -649,7 +649,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         for (const x of xs) if (!RUNTIME_IDS.includes(x)) say("chart.runtime", `${at}.${k}`, `${x} is not a runtime of the registry (${RUNTIME_IDS.join(", ")})`);
       }
       if (o.why !== undefined && !bothLangs(o.why)) say("chart.texts", `${at}.why`, "why in English and French");
-      if (o.reuse !== undefined && o.reuse !== "ask") say("chart.need-runtime", `${at}.reuse`, "ask (leave it out to reuse the world's runtime)");
+      if (o.reuse !== undefined && o.reuse !== "ask") say("chart.need-runtime", `${at}.reuse`, "ask (leave it out to reuse this machine's runtime)");
     }
   }
   /** The runtimes this chart may run on (needs.runtime.accept, else every runtime of the registry). */

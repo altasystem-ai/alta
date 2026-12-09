@@ -25,7 +25,7 @@ const REPOS_SCHEMA = "alta.repos/0.1"
 Names a remote repository may not take: the local folders `alta repo list` already shows.
 
 ```ts
-const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local", "world-charts"]
+const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local"]
 ```
 
 ### `RepoEntry` <Badge type="info" text="interface" />

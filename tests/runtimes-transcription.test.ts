@@ -129,7 +129,7 @@ describe("transcription.connect: bind { kind: transcription } on OpenClaw", () =
     expect(ocSince(n).some(a => a[1] === "set")).toBe(false);
     expect(cfg()["tools.media.models"]).toEqual(own);
   });
-  it("is not offered in a hosted world (a program of the machine)", async () => {
+  it("is not offered on a hosted machine (a program of the machine)", async () => {
     await expect(engine(hosted).plan("transcription.connect", { provider: "local" })).rejects.toMatchObject({ status: 409 });
   });
   it("Hermes cannot transcribe with a program of the machine: its bind says so", () => {

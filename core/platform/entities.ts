@@ -1,6 +1,6 @@
 // What a machine has, by kind, and the roles of its agents: the words the system map (alta.map/1), a chart's agents
-// (`role`) and the `world` check name them with. Neutral: no app's own word lives here; each app that draws the map
-// decides how a kind looks and what it is called (core/worldmodel/ reads these as the world model's own).
+// (`role`) and an app's checks name them with. Neutral: no app's own word lives here; each app that draws the map
+// decides how a kind looks and what it is called.
 
 /** Neutral kinds. Every look of the map must give each of them a label (a contract test checks it). */
 export const ENTITY_KINDS = [

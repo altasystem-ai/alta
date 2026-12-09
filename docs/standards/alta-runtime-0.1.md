@@ -123,7 +123,7 @@ selects it for the runtime's own program (`profile.env`).
 
 - **The profile is the owner's choice for the target**, given when the server starts: `--runtime-profile <name>` (or
   `ALTA_RUNTIME_PROFILE`), a name `^[a-z][a-z0-9-]{0,31}$`; the server refuses to start with a malformed one. Absent,
-  the runtime's `home`. It is never in a chart or a release: one world works with one install per target.
+  the runtime's `home`. It is never in a chart or a release: one machine works with one install per target.
 - **Every verb gets it** in its context, `ctx.profile` (null without one), beside `ctx.target`. An adapter derives every
   path of the runtime's state from its home (`runtimeHome(manifest, profile)`, pure, `core/runtimes/runtime.ts`; the
   adapters' copy `runtimes/lib/home.mjs`) and shows it in its cards as the manifest writes it (`~/.openclaw-work/…`). A
@@ -133,7 +133,7 @@ selects it for the runtime's own program (`profile.env`).
   install.
 - **`locate` says it** (section 3): `{ runtime: { home, profile? } }`, absolute, with or without an agent.
 - **The engine is told, never guesses.** Every engine program the server runs (`alta-step`, `install-alta-os.sh`,
-  `alta-fresh-start`, `alta-prefs`) is started with the world's runtime and where it lives, from `locate`:
+  `alta-fresh-start`, `alta-prefs`) is started with the machine's runtime and where it lives, from `locate`:
 
   | Variable | Value |
   |---|---|
@@ -226,7 +226,7 @@ as before.
 A chart never says where it runs. A **target** is a machine a release is installed on, named by an id (`^[a-z][a-z0-9-]{0,31}$`);
 `local` is this machine, and today the only one. This machine's own name, the one a document about it carries, is
 `target = "…"` in `~/.config/alta/system.toml`: the server writes it on first start when absent (`m-` and six random
-lower-case letters or digits), on the owner's machine and in a hosted world alike, with or without an install; the
+lower-case letters or digits), on the owner's machine and on a hosted machine alike, with or without an install; the
 owner may rename it, and a value that is there, valid or not, is never rewritten. It
 is never a serial number, a user name or `local`, which stays the word for "this machine" in a verb's context
 (`server/lib/target.mjs`). The format is written so that one release can later span several
@@ -316,7 +316,7 @@ Rules, for every adapter:
 The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks.md). Those that
 act on the runtime are **abstract**: the server's dispatcher (`server/runtimes/`) sends them to the adapter of the
 runtime the release is bound to on that target (section 5; outside a chart, the target's runtime: the one recorded
-for the world, else the first of the registry that is installed, else the first of the registry. No runtime id is
+for the machine, else the first of the registry that is installed, else the first of the registry. No runtime id is
 written in the dispatcher).
 
 | Executor or check | Verb |
@@ -358,15 +358,15 @@ agent, is `chart.need-runtime`). There is one runtime per target: the
 owner's runtime is reused like their mind (alta-chart §4a, rule 4), and the consent step says it in one line: "Morning
 brief will run on OpenClaw" / « Point du matin tournera sur OpenClaw ».
 
-`bindRuntime(chart, world, host?, registry = RUNTIMES, bindings?)` (pure, `core/runtimes/select.ts`; `world` is
+`bindRuntime(chart, setup, host?, registry = RUNTIMES, bindings?)` (pure, `core/runtimes/select.ts`; `setup` (type `RuntimeSetup`) is
 `{ runtime?, versions? }`, the runtime installed and the version `detect` read of each), the first rule that applies:
 
 1. **Candidates**: runtimes of the registry, in `accept`, that run on this host, whose version range meets
    `requires.runtime.<id>` (alta-chart §7), and that `degrade` does not block (section 5.3).
 2. **None**: `Blocked`, reason `RuntimeLacks` (a runtime exists but lacks a capability; the sentence names it) or
    `RuntimeMissing` (no runtime fits at all).
-3. **The world's runtime** (the one already installed, `owner.runtime`) is a candidate: bound, no question. When the
-   world has a runtime that is not a candidate, the chart is `Blocked` with that runtime's reason (`RuntimeLacks` when
+3. **The machine's runtime** (the one already installed, `owner.runtime`) is a candidate: bound, no question. When the
+   machine has a runtime that is not a candidate, the chart is `Blocked` with that runtime's reason (`RuntimeLacks` when
    it lacks a capability, else `RuntimeMissing`): one runtime per target, a chart never brings a second one there.
 4. **Otherwise** the first by `prefer`, then by the registry's order; its runtime chart is installed first, as a
    requirement (alta-chart §7).
@@ -513,7 +513,7 @@ An adapter is delivered as a chart: `runtime-<id>`, kind `runtime`, origin `alta
   `installed` proof passes, so the part's `plan` says there is nothing to do: the chart is recorded as installed with
   no step run. This is how an existing machine moves to runtimes.
 - Its `repairs` are the runtime's own (`runtime.recover`, `service.restart` of the runtime's service).
-- The chart `alta-os` requires it (`requires.charts`), so the base of a world installs a runtime first.
+- The chart `alta-os` requires it (`requires.charts`), so the base of a machine installs a runtime first.
 
 ## 9. The release
 

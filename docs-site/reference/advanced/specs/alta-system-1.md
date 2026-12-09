@@ -38,7 +38,7 @@ a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-
 record changes, it writes it at once with the last observation it holds, then again with a fresh one in the background:
 a request never waits for a runtime. The server writes one document at a time; a write never replaces one that started
 after it.
-Each time it is built, the server asks each runtime the releases are bound to (and the world's runtime) what it holds,
+Each time it is built, the server asks each runtime the releases are bound to (and the machine's runtime) what it holds,
 with the read-only verb `observe` (or takes its last answer, as above), and compares the answer with what each release wants (section 2, "Sync";
 [`core/system/sync.ts`](/reference/advanced/core-api/system-sync)). Where the runtime answers `"unknown"`, agents, automations and skills are `sync: unknown`
 (`NotObserved`). Their health comes from the proofs that name them, the alive proofs and the checks of the parts'
@@ -62,7 +62,7 @@ While an install goes on, the release record's conditions ([alta-chart-0.1](alta
 has a `proof` list is listed as a `part/<id>` proof with its `check` as last read (by the guard, or its `Ready`
 condition when newer: the run engine writes it when the part's proof passed): every check passes, `synced` and
 `healthy`; one fails, `out-of-sync` and `degraded` (`PartDrift`); not read yet, `unknown` (`NotObserved`). A part with no `proof` has nothing to read and is not listed once done.
-With `--demo`, the route serves the demo document [`content/demo/system.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/system.demo.json) (the demo world's charts), its
+With `--demo`, the route serves the demo document [`content/demo/system.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/system.demo.json) (the demo machine's charts), its
 `at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 
 ## 1. The document

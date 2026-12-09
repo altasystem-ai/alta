@@ -7,8 +7,8 @@
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
 // --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
-// the app over IPC ({ type: "world-ready", port, url }).
-// --hosted (or ALTA_MODE=hosted): the world of one player in the cloud, behind the gateway (lib/mode.mjs).
+// the app over IPC ({ type: "server-ready", port, url }).
+// --hosted (or ALTA_MODE=hosted): the machine of one owner in the cloud, behind the gateway (lib/mode.mjs).
 // --ui DIR: serve the static files of DIR (absolute, with an index.html) instead of dist/: another interface over the
 // same server, routes and security checks.
 //
@@ -25,7 +25,7 @@ import { DIST, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./
 import { CAPS } from "./lib/caps.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
-import { ensureTarget, ensureWorld } from "./lib/target.mjs";
+import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { findControlUi } from "./game.mjs";
@@ -64,9 +64,9 @@ if (main) {
   const named = ensureTarget();
   if (named.wrote) console.log(`This machine is named ${named.target} (target in ~/.config/alta/system.toml; you may rename it).`);
   else if (named.problem && !DEMO) console.error(named.problem);
-  // Where the guard job finds the game (alta-chart §13): this server's own folder, written when absent or gone.
-  const placed = ensureWorld();
-  if (placed.wrote) console.log(`The guard job runs the game in ${placed.world} (world in ~/.config/alta/system.toml).`);
+  // Where the guard job finds the server (alta-chart §13): this server's own folder, written when absent or gone.
+  const placed = ensureServerDir();
+  if (placed.wrote) console.log(`The guard job runs the server in ${placed.dir} (server_dir in ~/.config/alta/system.toml).`);
   else if (placed.problem && !DEMO) console.error(placed.problem);
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
@@ -93,14 +93,14 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   // The Mac app started this server as its child: it gets the address over IPC, and the link (with its token) is not
   // printed, so no log keeps it.
   const ipc = process.send ? m => process.send(m) : process.parentPort ? m => process.parentPort.postMessage(m) : null;
-  if (ipc) ipc({ type: "world-ready", port, url: link });
+  if (ipc) ipc({ type: "server-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
-  // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted world or a test.
+  // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted machine or a test.
   if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
     try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
   }
-  console.log(`World server on 127.0.0.1:${port} · ${DEMO ? "showing the demo world" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo world is shown)" : ""}`);
+  console.log(`Alta server on 127.0.0.1:${port} · ${DEMO ? "showing the demo machine" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo machine is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
   findControlUi();
   console.log(CAPS.ask ? "The game may send your words to your agents (--allow-ask)." : "The game does not send anything to your agents (start with --allow-ask to allow it).");

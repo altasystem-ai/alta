@@ -17,9 +17,9 @@ const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as 
 const VALUES = { name: "Nova", slug: "nova", "display-name": "Nova Owner", language: "English", timezone: "Europe/Paris" };
 
 describe("changePlan (pure): the steps a provider change runs again or brings", () => {
-  const plan = (from: Record<string, string>, to: Record<string, string>, world: object = {}): ChangePlan => {
-    const now = bind(OS, { picked: from, connected: Object.values(from), ...world }, REF_HOSTS.local);
-    const next = bind(OS, { picked: { ...from, ...to }, connected: Object.values(from), ...world }, REF_HOSTS.local);
+  const plan = (from: Record<string, string>, to: Record<string, string>, setup: object = {}): ChangePlan => {
+    const now = bind(OS, { picked: from, connected: Object.values(from), ...setup }, REF_HOSTS.local);
+    const next = bind(OS, { picked: { ...from, ...to }, connected: Object.values(from), ...setup }, REF_HOSTS.local);
     return changePlan(OS, { values: VALUES, bindings: now, host: REF_HOSTS.local }, next, Object.keys(to)[0]);
   };
 

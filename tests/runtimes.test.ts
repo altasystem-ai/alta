@@ -204,7 +204,7 @@ describe("degradation (§5.3), row by row", () => {
 
 describe("choosing the runtime (§5.1)", () => {
   const aa = fake("aa"), bb = fake("bb"), noSched = fake("cc", { schedule: "none" });
-  it("the world's runtime is bound, no question", () => {
+  it("the machine's runtime is bound, no question", () => {
     expect(bindRuntime(brief(), { runtime: "bb" }, undefined, [aa, bb])).toMatchObject({ ok: true, id: "bb", degrade: { state: "ok" } });
     expect(bindRuntime(brief(), {}, REF_HOSTS.local)).toMatchObject({ ok: true, id: RT });
   });

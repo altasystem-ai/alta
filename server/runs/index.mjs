@@ -8,7 +8,7 @@ import { createEngine } from "./engine.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
 import { partEnded, partStarted } from "../charts/conditions.mjs";
 
-// `https`: a secret typed in the page is taken in a hosted world only when the world's public origin is HTTPS.
+// `https`: a secret typed in the page is taken on a hosted machine only when the machine's public origin is HTTPS.
 export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !HOSTED || PUBLIC_ORIGIN.startsWith("https:"), journal: join(SAVE_DIR, "logs", "runs.jsonl"),
   // A run that wrote (a chart's part, a repair the owner ran, an automation turned on or off): the machine's document
   // is computed again (RFC 0004 §4), once for a burst of runs ending within a second.

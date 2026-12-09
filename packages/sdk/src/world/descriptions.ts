@@ -9,6 +9,8 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.mission.brief": "The instructions the agent receives, in each language (up to 4000 characters).",
   "step.mission.editable": "`true`: the owner can edit the brief before sending it.",
   "step.mission.target": "The entity the mission is about, by id.",
+  // The field of the game's check type `seen` (core/world/checks.ts).
+  "step.check.key": "What was seen: a scene id, or `trailer` for the trailer of any world.",
   quest: "A quest: its steps, its reward, and when it can be played.",
   "quest.id": "The quest's short id, unique in its branch.",
   "quest.uid": "The quest's unique id, `<branch>.<id>`, e.g. `core.first-steps`. Progress and links use it.",

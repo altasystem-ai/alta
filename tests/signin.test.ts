@@ -73,7 +73,7 @@ describe("the standard: signin, model, seen, run.args", () => {
     expect(own.film.check).toEqual({ type: "seen", key: "trailer" });
     expect(wake.from).toMatchObject({ chart: "alta-os", needs: ["mind"] });
     const os = JSON.parse(readFileSync(join(__dirname, "..", "engine", "chart.json"), "utf8"));
-    const steps = (mind: string) => Object.fromEntries(chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind } } }).quests[0].steps.map((s: any) => [s.id, s]));
+    const steps = (mind: string) => Object.fromEntries(chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps.map((s: any) => [s.id, s]));
     const claude = steps("claude"), codex = steps("codex");
     expect(claude["signin-need-claude"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "claude", flow: "link-code" } }, check: { type: "signin", tool: "claude" } });
     expect(claude["signin-need-claude"].host).toBeUndefined();
@@ -283,7 +283,7 @@ describe("refusals", () => {
       expect(calls(s.home).some(c => c.bin === "open")).toBe(false);
     } finally { s.stop(); }
   });
-  it("a hosted world has no terminal: OpenClaw's own sign-in is 409 before any probe; the tool's sign-in shows in the page only", async () => {
+  it("a hosted machine has no terminal: OpenClaw's own sign-in is 409 before any probe; the tool's sign-in shows in the page only", async () => {
     const { createEngine } = await import("../server/runs/engine.mjs" as any);
     const e = createEngine({ caps: { setup: true }, host: { os: "linux", arch: "x64", mode: "hosted", has: [] } });
     expect((await e.plan("llm.signin", { mind: "claude" })).card.ways).toEqual(["page"]);

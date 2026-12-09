@@ -14,11 +14,11 @@
 //                               { <name>: value }, the run's secrets (a token typed in the page), never in the input.
 //                               `host`: what the server lends every adapter (HOST below: jobs). `profile`: the owner's
 //                               runtime profile (--runtime-profile, alta-runtime §2.3), null for the default install.
-//   worldRuntime()              the runtime of a step outside a chart (alta-runtime §4): the world's recorded runtime
+//   machineRuntime()              the runtime of a step outside a chart (alta-runtime §4): the machine's recorded runtime
 //                               (an installed runtime chart, `runtime-<id>`), else the first of the registry that is
 //                               installed (its adapter's `installed()` helper, cached per process), else the first of
 //                               the registry. No runtime id is written here.
-//   boundRuntime(chartId?)      the runtime a chart's release is bound to (`release.runtime.id`), else the world's.
+//   boundRuntime(chartId?)      the runtime a chart's release is bound to (`release.runtime.id`), else the machine's.
 //   helpers(id?)                in-process helpers an adapter offers the server beside its verbs (paths it reads, pure
 //                               parsers its tests use); empty for an adapter that offers none.
 //   locate(id, agent)           where the runtime keeps an agent's folders and files (the verb `locate`), or null when
@@ -64,7 +64,7 @@ for (const id of existsSync(DIR) ? readdirSync(DIR).sort() : []) {
 
 export const adapters = () => loaded;
 export const adapter = id => loaded.get(String(id ?? "")) ?? null;
-export const helpers = (id = worldRuntime()) => adapter(id)?.helpers ?? {};
+export const helpers = (id = machineRuntime()) => adapter(id)?.helpers ?? {};
 
 /** What the server lends every adapter in `ctx.host`: a job for long work (alta-runtime §3, "Long work is a job"). */
 export const HOST = Object.freeze({ jobs: Object.freeze({ start: startJob, state: jobState }) });
@@ -87,8 +87,8 @@ function firstInstalled() {
 /** Forgets what was found installed (after a runtime.install or runtime.update ran). */
 export const forgetInstalled = () => { installedFirst = undefined; };
 
-/** The world's runtime: the one recorded (an installed runtime chart), else the first installed, else the registry's first. */
-export function worldRuntime() {
+/** The machine's runtime: the one recorded (an installed runtime chart), else the first installed, else the registry's first. */
+export function machineRuntime() {
   const all = ordered();
   const recorded = all.find(id => release(`runtime-${id}`));
   return recorded ?? firstInstalled() ?? all[0] ?? null;
@@ -146,10 +146,10 @@ export function answers(id, verb, mode = "apply") {
   return typeof v === "function" ? ["apply", "check", "plan"].includes(mode) : typeof v?.[mode] === "function";
 }
 
-/** The runtime a chart is bound to: its release's `runtime.id`, else the world's runtime. */
+/** The runtime a chart is bound to: its release's `runtime.id`, else the machine's runtime. */
 export function boundRuntime(chartId) {
   const id = chartId ? release(chartId)?.runtime?.id : null;
-  return typeof id === "string" && adapter(id) ? id : worldRuntime();
+  return typeof id === "string" && adapter(id) ? id : machineRuntime();
 }
 
 /** The verb `locate` answered at once, or null (not answered, a promise, an error). */
@@ -177,7 +177,7 @@ export function locate(id, agent) {
  * its objects are `sync: unknown` and nothing else changes; an adapter that throws cannot tell either. A target other
  * than this machine is refused (`RuntimeTarget`), as for every verb.
  */
-export async function observe(id = worldRuntime(), ctx = {}) {
+export async function observe(id = machineRuntime(), ctx = {}) {
   const { UNKNOWN_OBSERVE, closeObserve } = await core("runtimes/observe.ts");
   const target = ctx?.target ?? LOCAL_TARGET;
   if (target !== LOCAL_TARGET) throw Object.assign(new Error(`the runtime ${id} acts on this machine only (target ${target})`), { code: "RuntimeTarget" });
@@ -188,18 +188,18 @@ export async function observe(id = worldRuntime(), ctx = {}) {
 }
 
 /** Where a runtime keeps its state (alta-runtime §2.3): { home, profile? }, absolute; null when it does not say. */
-export function runtimePaths(id = worldRuntime()) {
+export function runtimePaths(id = machineRuntime()) {
   const r = id ? locateNow(id, {})?.runtime : null;
   return r ? { home: r.home, ...(typeof r.profile === "string" ? { profile: r.profile } : {}) } : null;
 }
 
 /**
  * The environment a program of Alta that works on the runtime's own files (the engine: alta-step, install-alta-os.sh,
- * alta-fresh-start, alta-prefs) is started with (alta-runtime §2.3): ALTA_RUNTIME (the world's runtime id),
+ * alta-fresh-start, alta-prefs) is started with (alta-runtime §2.3): ALTA_RUNTIME (the machine's runtime id),
  * ALTA_RUNTIME_HOME (its home, absolute) and ALTA_RUNTIME_PROFILE (only with a profile). Empty when no runtime says
  * where it lives.
  */
-export function runtimeEnv(id = worldRuntime()) {
+export function runtimeEnv(id = machineRuntime()) {
   const p = runtimePaths(id);
   return p ? { ALTA_RUNTIME: id, ALTA_RUNTIME_HOME: p.home, ...(p.profile ? { ALTA_RUNTIME_PROFILE: p.profile } : {}) } : {};
 }

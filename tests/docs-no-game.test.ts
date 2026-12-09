@@ -11,6 +11,12 @@
 //
 // There is no list of exceptions: a word that belongs to an app goes to that app's space.
 //
+// The protocol and the engine never call an owner's install "a world" either (the game is Alta World): "world",
+// "worlds", "monde", "mondes" are banned as words too, except in the literal forms that name the app's own artefacts
+// (APP_NAMES): a path of the World space (`/world/…`), the app id `alta.world`, the SDK entry `@altasystem/sdk/world`,
+// a file path of the app (`world/…`), the slug of one of its specifications (WORLD_SPECS, sites.mjs), and the DSSE
+// specification's own test vector (`"hello world"`, alta-attestation-0.1).
+//
 // The mirror rule: the Alta Company space (docs-company/) holds no game word either, with no debt.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +25,8 @@ import { describe, expect, it } from "vitest";
 import { walk } from "../docs-site/scripts/lib.mjs";
 // @ts-ignore
 import { FILES as EXPORTED, README as EXPORT_README } from "../scripts/export-agent-charts.mjs";
+// @ts-ignore
+import { WORLD_SPECS } from "../docs-site/scripts/sites.mjs";
 
 const ROOT = join(__dirname, "..");
 
@@ -28,6 +36,18 @@ export const WORDS = [
   "jeux?", "joueurs?", "joueuses?", "quêtes?", "univers", "cinématiques?",
 ];
 const BANNED = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${WORDS.join("|")})(?![\\p{L}\\p{N}_])`, "giu");
+
+/** "world" as a word: the owner's machine is never "a world" in the protocol and the engine. */
+const WORLD = /(?<![\p{L}\p{N}_])(?:worlds?|mondes?)(?![\p{L}\p{N}_])/giu;
+/** The literal forms that name the app's own artefacts, taken out of a text before WORLD is looked for. */
+export const APP_NAMES = new RegExp([
+  "\\/world(?=[/#)\"'`\\s]|$)",                              // a path of the World space: /world/, /world/fr/…
+  "\\balta\\.world\\b",                                         // the app id, extensions["alta.world"]
+  "@altasystem\\/sdk\\/world\\b",                                // the SDK entry of its formats
+  "(?<![\\p{L}\\p{N}_.-])world\\/[\\w./-]*",                     // a file path of the app: world/repo.ts
+  ...WORLD_SPECS.map((s: string) => `\\b${s.replace(/\./g, "\\.")}\\b`), // the slug of one of its specifications
+  '"hello world"', "\\b11 hello world\\b",                       // the DSSE specification's test vector
+].join("|"), "gu");
 
 /** The pages of a docs folder, path relative to the repository -> its text. */
 function pagesOf(dir: string): Record<string, string> {
@@ -53,12 +73,31 @@ export function hits(text: string): string[] {
   return [...text.matchAll(BANNED)].map(m => m[0]);
 }
 
+/** "world" used as a word in a text, once the app's own names are taken out. */
+export function worldHits(text: string): string[] {
+  return [...text.replace(APP_NAMES, " ").matchAll(WORLD)].map(m => m[0]);
+}
+
 describe("the Alta OS docs say nothing of the game", () => {
   const files = watched();
 
   it("no watched file holds a game word", () => {
     const found = Object.entries(files).map(([p, t]) => [p, hits(t)] as const).filter(([, h]) => h.length).map(([p, h]) => `${p}: ${h.length} (${[...new Set(h)].slice(0, 5).join(", ")})`);
     expect(found).toEqual([]);
+  });
+
+  it("no watched file calls the owner's machine a world (only the app's own names: APP_NAMES)", () => {
+    const found = Object.entries(files).flatMap(([p, t]) => t.split("\n").map((l, i) => [`${p}:${i + 1}`, worldHits(l), l] as const))
+      .filter(([, h]) => h.length).map(([at, , l]) => `${at}: ${l.trim().slice(0, 120)}`);
+    expect(found).toEqual([]);
+  });
+
+  it("the world check finds the word and its French, and leaves the app's own names alone", () => {
+    expect(worldHits("a hosted world, two worlds, le monde, des mondes, World")).toHaveLength(5);
+    expect(worldHits("tout le monde")).toHaveLength(1);
+    expect(worldHits("[errors](/world/reference/errors) · `alta.world` · extensions[\"alta.world\"] · @altasystem/sdk/world · tools/cli/src/world/lint.ts · [alta-world-extension-0.1](x) · world-standards")).toEqual([]);
+    expect(worldHits("ensureWorld, worldwide, HelloWorld, world_scaffold")).toEqual([]);
+    expect(worldHits("world-ready, the world's runtime")).toEqual(["world", "world"]);
   });
 
   it("watches the pages, the README and the exported standard", () => {

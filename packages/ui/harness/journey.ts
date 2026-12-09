@@ -2,7 +2,7 @@
 // real quests (content/branches.json, rendered from the chart alta-os as a server serves them for the host), with a fake
 // server that answers GET /api/game and /api/save from memory, keeps the release of alta-os (POST /api/charts/consent,
 // /api/charts/answer: the steps are rendered again with it), and proves a step once its run ended (its check passes).
-// Nothing talks to a server. `?c=journey-live` plays it live (`play`; `&host=hosted` for a hosted world); the
+// Nothing talks to a server. `?c=journey-live` plays it live (`play`; `&host=hosted` for a hosted machine); the
 // kitchen's cells draw it at fixed points.
 import guide from "../../../examples/journey/onboarding.json";
 import { REF_HOSTS, type Host } from "../../../core/platform/platform";
@@ -16,7 +16,7 @@ import type { Params } from "./fixtures";
 
 export const GUIDE = guide;
 const OS = "alta-os";
-/** A hosted world: no Mac, the same chart without the Mac's own part. */
+/** A hosted machine: no Mac, the same chart without the Mac's own part. */
 export const HOSTED: Host = REF_HOSTS["hosted-paid"];
 
 /** A fake server for the journey: the run flows of questClient, the game, the save and the release in memory. */

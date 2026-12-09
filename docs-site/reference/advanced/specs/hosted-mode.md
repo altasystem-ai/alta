@@ -30,25 +30,25 @@ missing; the server exits 2 if anything is. Helpers: `sign`, `signedOk`, `hostOk
 `describeHost()` adds, in hosted mode only, `tier` from `ALTA_TIER` (`free` or `paid`; set by the host,
 refreshed through `/api/host`) and, in both modes, `axis` from `ALTA_AXIS` (`^[a-z][a-z0-9-]{0,31}$`, else
 ignored), `arm` from `ALTA_ARM` (same shape) and `item` from `ALTA_ITEM` (`^[a-z0-9][a-z0-9-]{0,47}$`). The host
-sets all three when it gives a world its identity ([alta-control-0.1](alta-control-0.1)). A hosted server proves `core.arrive` ([`server/checks/proven.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/proven.mjs)).
+sets all three when it gives a machine its identity ([alta-control-0.1](alta-control-0.1)). A hosted server proves `core.arrive` ([`server/checks/proven.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/proven.mjs)).
 
-Routes of a hosted world toward its control plane ([`server/routes/host.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/host.mjs), through the world agent on 127.0.0.1,
+Routes of a hosted machine toward its control plane ([`server/routes/host.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/host.mjs), through the host agent on 127.0.0.1,
 which adds the VM's own secret; in local mode they send nothing):
 
 | Route | What |
 |---|---|
-| `GET /api/host` | `{ mode, tier, endsAt, energy }`: the end of a free world and the LLM energy left |
+| `GET /api/host` | `{ mode, tier, endsAt, energy }`: the end of a free machine and the LLM energy left |
 | `POST /api/host/events` | `{ type, value?, detail? }`: the funnel, no content; the types are the served app's (its routes name them) |
-| `GET /api/host/plans` | the paid plans a free world can become (sizes, monthly prices, what each runs) |
-| `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this world. The card is typed there only, never in the app; the world becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
+| `GET /api/host/plans` | the paid plans a free machine can become (sizes, monthly prices, what each runs) |
+| `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this machine. The card is typed there only, never in the app; the machine becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
 | `GET /api/host/browser` | `{ ui }`: where the agent's own browser is shown live (`/browser/`, same origin, served by the VM's front), or `null` (local mode, or no browser) |
-| `POST /api/host/browser/open` | `{ url }`: opens an `https` page in that browser, in front. No credentials in the address, no local or private host. The owner signs in on the site themselves, in the live view: what they type goes to the site, never through the app or its server, and the session stays in the world's volume (`/data/browser`). OpenClaw attaches to the same browser (`browser.cdpUrl`, `attachOnly`), so the agent works with the sites the owner signed in to. |
+| `POST /api/host/browser/open` | `{ url }`: opens an `https` page in that browser, in front. No credentials in the address, no local or private host. The owner signs in on the site themselves, in the live view: what they type goes to the site, never through the app or its server, and the session stays in the machine's volume (`/data/browser`). OpenClaw attaches to the same browser (`browser.cdpUrl`, `attachOnly`), so the agent works with the sites the owner signed in to. |
 
 The checkout route needs no capability: it moves no money, it only opens the provider's page (`pay` stays for
 executors that would pay from a page).
 
-The client reads `?host=local|hosted|hosted-paid` and `?axis=<id>` only when the world served is the demo state (or
-there is no server): they replace the host shown (never the capabilities or the authentication). On a real world they
+The client reads `?host=local|hosted|hosted-paid` and `?axis=<id>` only when the machine served is the demo state (or
+there is no server): they replace the host shown (never the capabilities or the authentication). On a real machine they
 are ignored.
 
 ## Capabilities ([`server/lib/caps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/caps.mjs))

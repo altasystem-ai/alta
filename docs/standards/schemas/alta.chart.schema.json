@@ -403,7 +403,7 @@
                 "pattern": "^[a-z][a-z0-9-]{1,31}$"
               },
               "minItems": 1,
-              "description": "The order when the world has no runtime yet, by id."
+              "description": "The order when the machine has no runtime yet, by id."
             },
             "why": {
               "$ref": "#/$defs/text2",
@@ -411,11 +411,11 @@
             },
             "reuse": {
               "const": "ask",
-              "description": "`ask`: the owner confirms the runtime of the world."
+              "description": "`ask`: the owner confirms the runtime of the machine."
             }
           },
           "additionalProperties": false,
-          "description": "The runtimes it may run on (absent: any; the world's runtime is reused)."
+          "description": "The runtimes it may run on (absent: any; the machine's runtime is reused)."
         }
       },
       "additionalProperties": {
@@ -820,7 +820,7 @@
             "limited",
             "no"
           ],
-          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
         },
         "needs": {
           "type": "array",
@@ -835,7 +835,7 @@
               "local-device"
             ]
           },
-          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
         },
         "notes": {
           "type": "object",
@@ -851,7 +851,7 @@
       "required": [
         "platforms"
       ],
-      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
     },
     "text2": {
       "type": "object",

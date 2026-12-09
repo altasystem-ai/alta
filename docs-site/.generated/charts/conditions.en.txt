@@ -15,7 +15,7 @@
 | --- | --- |
 | `OsNotListed` | This system is not listed by its author. |
 | `ArchNotListed` | This processor is not listed by its author. |
-| `HostedNo` | It does not run in a hosted world. |
+| `HostedNo` | It does not run on a hosted machine. |
 | `NeedsMissing` | This machine lacks something it needs (a screen, a terminal…). |
 | `ResourcesShort` | This machine is too small for it. |
 | `RequiresMissing` | Another chart must be installed first. |
@@ -38,6 +38,6 @@
 | `Draft` | A draft: not offered yet. |
 | `NeedUnmet` | No usable mind or channel fits what it asks. |
 | `RuntimeMissing` | No runtime that can run it is installed or available here. |
-| `RuntimeLacks` | The runtime of this world cannot do something it needs. |
+| `RuntimeLacks` | The runtime of this machine cannot do something it needs. |
 | `RuntimeDegraded` | Installed without a part the runtime cannot carry. |
 | `Unreadable` | Its check has not been readable for more than a day. |

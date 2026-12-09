@@ -22,7 +22,7 @@ Tu partages un chart depuis ton propre dépôt git. `alta publish` vérifie que 
 
 <Step title="Commite et pousse" id="push">
 
-`alta publish` ne fait que lire ton dépôt : il ne commite, ne pousse et ne récupère jamais rien. Commite le dossier du chart et pousse-le d'abord, pour que le commit qu'il épingle soit un commit que tout le monde peut cloner.
+`alta publish` ne fait que lire ton dépôt : il ne commite, ne pousse et ne récupère jamais rien. Commite le dossier du chart et pousse-le d'abord, pour que le commit qu'il épingle soit un commit que n'importe qui peut cloner.
 
 ```sh [Terminal]
 git add morning-brief
@@ -93,7 +93,7 @@ Change le chart, monte sa `version`, écris ce qui a changé dans `changes`, com
 | Fais | Évite |
 |---|---|
 | Le commit complet, 40 caractères | Une branche ou un tag : ils bougent |
-| Une adresse `https://` que tout le monde peut cloner | Une adresse avec un nom d'utilisateur, un mot de passe ou un jeton : refusée |
+| Une adresse `https://` que n'importe qui peut cloner | Une adresse avec un nom d'utilisateur, un mot de passe ou un jeton : refusée |
 | Les mêmes règles que tout chart : liste fermée, une preuve par partie, `support`, `locality` | Attendre d'un chart de la communauté qu'il fasse plus : il ne lance jamais de code, et n'apporte jamais de scripts |
 | Dire dans le résumé ce que fait ton chart | Le dire vérifié : refusé |
 

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { addressWords, chartProblems, chartTexts } from "../core/charts/chart";
-import { bind, NEED_WHY, PROVIDERS, type World } from "../core/charts/needs";
+import { bind, NEED_WHY, PROVIDERS, type Setup } from "../core/charts/needs";
 import { mainPart } from "../core/charts/bindings";
 import { DATA_WORDS, LOCALITY_WORDS } from "../core/charts/external";
 import { riskLines, riskOf, RISK_WORDS } from "../core/charts/risk";
@@ -160,9 +160,9 @@ describe("the shared words of the library address nobody", () => {
     expect(addressing({ NEED_TITLE, NEED_WHY, PROVIDERS, LOCALITY_WORDS, DATA_WORDS, RISK_WORDS })).toEqual([]);
   });
 
-  // Every chart of the repository, rendered for every kind of world and host: what each provider, each risk and each
+  // Every chart of the repository, rendered for every kind of setup and host: what each provider, each risk and each
   // generated step (consent, needs, values, sign-ins, sites, parts, main, ready, remove, rollback) says.
-  const worlds: World[] = [
+  const setups: Setup[] = [
     {},
     { localOnly: true },
     { owner: { mind: "claude", channel: "telegram", browser: "owner-chrome" }, enabled: ["owner-chrome"] },
@@ -179,10 +179,10 @@ describe("the shared words of the library address nobody", () => {
   for (const [f, c] of charts)
     it(`what chartToQuests generates for ${f}`, () => {
       const found = new Set<string>();
-      for (const world of worlds)
+      for (const setup of setups)
         for (const host of hosts) {
-          const bindings = bind(c, world, host);
-          const o = { world, host, bindings, removing: true, rollback: { from: "0.0.1" } };
+          const bindings = bind(c, setup, host);
+          const o = { setup, host, bindings, removing: true, rollback: { from: "0.0.1" } };
           for (const x of [chartToQuests(c, o), chartToQuests(c, { ...o, change: "control" as const }), bindings, riskLines(riskOf(c)), mainPart(c)])
             for (const a of addressing(x)) found.add(a);
         }

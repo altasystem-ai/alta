@@ -47,7 +47,7 @@ alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only
 | `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's "change". Absent: the owner's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--host` | *string* | *Défaut: local* | The machine, one of local, hosted-free, hosted-paid. |
-| `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order). |
+| `--runtime` | *string* |  | The runtime to plan on, one of openclaw, hermes (alta runtime list). Absent: the one the rules choose (the machine's own, else the chart's preference, else the registry's order). |
 | `--consent` | *flag* |  | Only the consent step: what the owner agrees to before anything runs (what the chart asks for, each need and its provider, the risk level and its reasons, what it uses online, what repairs itself), as the step says it. With --json, the result always carries it (`consent`). |
 | `--json` | *flag* |  | Print the result (alta.template/1) as JSON. |
 

@@ -20,7 +20,7 @@ const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const RAW = json("content/branches.json");
 /** The game as the server serves it on a Mac whose owner thinks with `mind`: core.wake and core.settle render alta-os. */
-const served = (mind: string) => expandFrom(RAW, id => (id === "alta-os" ? { chart: json("engine/chart.json"), options: { host: REF_HOSTS.local, world: { owner: { mind } }, values: { name: "Nova", slug: "nova" }, change: "control" } } : undefined));
+const served = (mind: string) => expandFrom(RAW, id => (id === "alta-os" ? { chart: json("engine/chart.json"), options: { host: REF_HOSTS.local, setup: { owner: { mind } }, values: { name: "Nova", slug: "nova" }, change: "control" } } : undefined));
 const GUIDE = json("examples/journey/onboarding.json");
 const UNIVERSE_WORDS = /Daemon/;
 

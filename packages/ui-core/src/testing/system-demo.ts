@@ -1,4 +1,4 @@
-// The System view's demo source: the demo world's document as it is (content/demo/system.demo.json, alta.system/1,
+// The System view's demo source: the demo machine's document as it is (content/demo/system.demo.json, alta.system/1,
 // the one `alta --demo` serves: Maya's Mac, six charts installed, a proof repaired last night, a todo, an agent made by
 // hand outside any chart) and a catalog read from the charts' own chart.json, as GET /api/charts lists them, with two
 // charts only available. Nothing here changes the document; nothing talks to a server. The view says it is the demo.
@@ -17,7 +17,7 @@ import type { SystemDocument } from "../../../../core/system/document";
 import type { CatalogChart, SystemSource } from "../flows/system";
 import type { Text } from "../model";
 
-/** The demo world's document, as `alta --demo` serves it (its `at` aside, set there to the moment it is served). */
+/** The demo machine's document, as `alta --demo` serves it (its `at` aside, set there to the moment it is served). */
 export const DEMO_SYSTEM = doc as SystemDocument;
 
 type ChartJson = {
