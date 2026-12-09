@@ -2,8 +2,9 @@
 // The closed lists, generated: reference/standards/executors.md (from the executor table of core/, described by the
 // SDK), reference/standards/checks.md (the protocol's check types: its list, the server's table, described by the SDK;
 // tests/sdk.test.ts keeps them equal), and reference/standards/closed-lists.md (step kinds, input kinds, human reasons,
-// entity kinds, agents). The check types an app registers (RFC 0008) are listed in that app's space: the World space
-// gets reference/standards/checks.md for the game's, and the quest types. English text, French frame.
+// entity kinds). The check types and step kinds an app registers (RFC 0008, RFC 0009) are listed in that app's space:
+// the World space gets reference/standards/checks.md for the game's, with its step kinds, the agents of a mission and
+// the quest types. English text, French frame.
 import { fileURLToPath } from "node:url";
 import { front, WORLD_SITE, writeOrCheck } from "./lib.mjs";
 import { loadSdk } from "./load.mjs";
@@ -21,7 +22,7 @@ const T = {
     noArgs: "No argument: write `\"args\": {}`.", cardWords: { plan: "plan card", none: "none (one click)" },
     undoWords: { auto: "by the engine", command: "a command the card shows", none: "not possible" },
     steps: "Step kinds", inputs: "Input kinds", human: "Why a step stays with the owner (`human`)", entities: "Entity kinds", agents: "Agents of a mission",
-    stepsLead: "`kind` of a step.", inputsLead: "`kind` of an input (`inputs[]`).", humanLead: "Required on a `manual` step since version 0.3 of the steps format.",
+    stepsLead: "`kind` of a step. An app may add step kinds of its own to its own files; they are listed in its space.", inputsLead: "`kind` of an input (`inputs[]`).", humanLead: "Required on a `manual` step since version 0.3 of the steps format.",
     reason: "Reason", means: "Means", eg: "For example", seeAlso: "See also", note: "",
     links: "The [executors](/reference/standards/executors) and the [check types](/reference/standards/checks) have their own pages.",
   },
@@ -37,7 +38,7 @@ const T = {
     noArgs: "Aucun argument : écris `\"args\": {}`.", cardWords: { plan: "carte de plan", none: "aucune (un clic)" },
     undoWords: { auto: "par le moteur", command: "une commande que la carte montre", none: "impossible" },
     steps: "Sortes d'étape", inputs: "Sortes de champ", human: "Pourquoi une étape reste au propriétaire (`human`)", entities: "Sortes d'entité", agents: "Agents d'une mission",
-    stepsLead: "`kind` d'une étape.", inputsLead: "`kind` d'un champ (`inputs[]`).", humanLead: "Obligatoire sur une étape `manual` depuis la version 0.3 du format des étapes.",
+    stepsLead: "`kind` d'une étape. Une app peut ajouter ses propres sortes d'étape à ses propres fichiers ; elles sont listées dans son espace.", inputsLead: "`kind` d'un champ (`inputs[]`).", humanLead: "Obligatoire sur une étape `manual` depuis la version 0.3 du format des étapes.",
     reason: "Raison", means: "Sens", eg: "Par exemple", seeAlso: "Voir aussi",
     note: "Les descriptions sont en anglais, comme les messages de la CLI.",
     links: "Les [exécuteurs](/fr/reference/standards/executors) et les [types de vérification](/fr/reference/standards/checks) ont leur page.",
@@ -110,11 +111,13 @@ const W = {
     chTitle: "The game's check types", chLead: "What only the game can prove: the check types Alta World adds to the protocol's (RFC 0008), for the steps of its quests. The game registers them in its own code, and `alta lint` knows them because `alta` ships the World commands; a script imports `@altasystem/sdk/world`. None of them is a chart's proof: a proof reads the machine. The protocol's check types are in the [check types of the protocol](" + "DOCS/reference/standards/checks).",
     byWho: { renderer: "the game, from what it holds", server: "the player's server, by reading the machine", "renderer-or-server": "the game when it knows, else the server" },
     quests: "Quest types", questsLead: "`type` of a quest.",
+    kinds: "The game's step kinds", kindsLead: "`kind` of a step of a quest, next to the protocol's (RFC 0009). The game registers them in its own code, like its check types; a chart's install plan never builds one.", field: "Field",
   },
   fr: {
     chTitle: "Les types de vérification du jeu", chLead: "Ce que seul le jeu peut prouver : les types de vérification qu'Alta World ajoute à ceux du protocole (RFC 0008), pour les étapes de ses quêtes. Le jeu les enregistre dans son propre code, et `alta lint` les connaît parce que `alta` embarque les commandes World ; un script importe `@altasystem/sdk/world`. Aucun n'est la preuve d'un chart : une preuve lit la machine. Les types du protocole sont dans les [types de vérification du protocole](" + "DOCS/fr/reference/standards/checks).",
     byWho: { renderer: "le jeu, avec ce qu'il sait", server: "le serveur du joueur, en lisant la machine", "renderer-or-server": "le jeu quand il sait, sinon le serveur" },
     quests: "Types de quête", questsLead: "`type` d'une quête.",
+    kinds: "Les sortes d'étape du jeu", kindsLead: "`kind` d'une étape de quête, à côté de celles du protocole (RFC 0009). Le jeu les enregistre dans son propre code, comme ses types de vérification ; le plan d'installation d'un chart n'en construit jamais.", field: "Champ",
   },
 };
 
@@ -139,6 +142,11 @@ function checks(sdk, lang, space = "protocol") {
     out.push(`**${t.by}** ${t.byWho[c.answeredBy]} · **${t.since}** ${world ? "alta.game/" : ""}${c.since}\n`);
     out.push("```json", `"check": ${JSON.stringify(c.example).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{/, "{ ").replace(/\}$/, " }")}`, "```\n");
   }
+  if (world) {
+    const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map(r => `| ${r.map(cell).join(" | ")} |`), ""];
+    out.push(`## ${t.kinds} {#step-kinds}\n`, `${t.kindsLead}\n`, ...table([t.kind, t.means, t.field], sdk.STEP_KIND_INFO.filter(k => k.space === space).map(k => [`\`${k.kind}\``, k.means, k.field ? `\`${k.field}\`` : "–"])));
+    out.push(`## ${T[lang].agents} {#mission-agents}\n`, sdk.MISSION_AGENTS.map(q => `\`${q}\``).join(" · ") + "\n");
+  }
   if (world) out.push(`## ${t.quests} {#quest-types}\n`, `${t.questsLead}\n`, sdk.QUEST_TYPES.map(q => `\`${q}\``).join(" · ") + "\n");
   if (world) out.push(`## ${t.seeAlso}\n`, `- [${T[lang].chTitle}](${sdk.DOCS_URL}${p}/reference/standards/checks)`, `- [${T[lang].exTitle}](${sdk.DOCS_URL}${p}/reference/standards/executors)`, `- [Errors](${p}/reference/errors#standard-checks)\n`);
   else out.push(`## ${t.seeAlso}\n`, `- [${t.exTitle}](${p}/reference/standards/executors)`, `- [Errors](${p}/reference/errors#check-type)\n`);
@@ -149,11 +157,10 @@ function closedLists(sdk, lang) {
   const t = T[lang];
   const out = [front({ title: t.clTitle, type: "reference", outline: [2, 2] }), `# ${t.clTitle}\n`, `${t.clLead}\n`, note(t), `${t.links}\n`];
   const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map(r => `| ${r.map(cell).join(" | ")} |`), ""];
-  out.push(`## ${t.steps} {#step-kinds}\n`, `${t.stepsLead}\n`, ...table([t.kind, t.means], Object.entries(sdk.STEP_KIND_INFO).map(([k, v]) => [`\`${k}\``, v])));
+  out.push(`## ${t.steps} {#step-kinds}\n`, `${t.stepsLead}\n`, ...table([t.kind, t.means], sdk.STEP_KIND_INFO.filter(k => k.space === "protocol").map(k => [`\`${k.kind}\``, k.means])));
   out.push(`## ${t.inputs} {#input-kinds}\n`, `${t.inputsLead}\n`, ...table([t.kind, t.means], Object.entries(sdk.INPUT_KIND_INFO).map(([k, v]) => [`\`${k}\``, v])));
   out.push(`## ${t.human} {#human}\n`, `${t.humanLead}\n`, ...table([t.reason, t.means, t.eg], Object.entries(sdk.HUMAN_INFO).map(([k, v]) => [`\`${k}\``, v.means, v.example])));
   out.push(`## ${t.entities} {#entity-kinds}\n`, sdk.ENTITY_KINDS.map(q => `\`${q}\``).join(" · ") + "\n");
-  out.push(`## ${t.agents} {#mission-agents}\n`, sdk.MISSION_AGENTS.map(q => `\`${q}\``).join(" · ") + "\n");
   return out.join("\n");
 }
 

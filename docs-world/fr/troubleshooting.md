@@ -101,9 +101,10 @@ Règle <ErrorRef id="step.kind" />. Sans `kind`, l'étape n'est rien que le jeu 
 
 ```text [Sortie]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].kind: The step's kind is missing or misspelled. [step.kind]
+     error: quests[0].steps[0].kind: The step's kind is missing or misspelled, or is a kind of an app that is not registered here. [step.kind]
        in: step read of core.my-pack.welcome
-       fix: Write "kind" with one of: manual, choice, check, action, command, link, mission.
+       hint: the step kinds here: manual, choice, check, action, command, link, mission
+       fix: Write "kind" with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
        docs: https://docs.altasystem.ai/reference/errors#step-kind
 1 checked, 1 error, 0 warnings
 ```
@@ -456,7 +457,7 @@ FAIL my-pack/quests.json (quests)
        in: step read of core.my-pack.welcome
        detail: provenBy nmae is not a step of this list
        hint: steps beside it with a proof: name
-       fix: Name a step of the same list that has a check (or a mission), and remove the step's own check.
+       fix: Name a step of the same list that has a check (or whose kind comes with its proof, a kind an app registers), and remove the step's own check.
        docs: https://docs.altasystem.ai/reference/errors#step-proven-by
 1 checked, 1 error, 0 warnings
 ```

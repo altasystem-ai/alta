@@ -871,6 +871,8 @@
   "shot-title",
   "shot-to",
   "shot-zoom",
+  "step-mission-brief",
+  "step-mission-kind",
   "universe-copy",
   "universe-denylist",
   "universe-distinctive",
@@ -898,8 +900,10 @@
   "entity",
   "item",
   "mission",
+  "mission-agents",
   "quest-types",
   "seen",
+  "step-kinds",
   "world"
  ]
 }

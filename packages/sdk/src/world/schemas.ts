@@ -11,12 +11,19 @@ import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../.
 import { HOST_CONDS } from "../../../../core/platform/platform";
 import { arr, document, FROM_ID, isType, nullable, num, obj, ref, stepDefs, str, when, type Schema } from "../schemas";
 import { SEEN_KEY, WORLD_CHECK_TYPE_IDS } from "../../../../core/world/checks";
+import { WORLD_STEP_KIND_IDS } from "../../../../core/world/steps";
+import { MISSION_AGENTS } from "../../../../core/missions/missions";
 import { WORLD_EXTENSION_DEFS } from "./extension-schema";
 
-/** The steps of the game's files: the protocol's, with the game's check types (core/world/checks.ts). */
+/** The steps of the game's files: the protocol's, with the game's check types (core/world/checks.ts) and step kinds
+ *  (core/world/steps.ts: `mission`, its field and the rule that ties them). */
 const WORLD_STEP_DEFS = stepDefs({
   types: WORLD_CHECK_TYPE_IDS,
   when: [when(isType("seen"), { required: ["key"], properties: { key: str({ pattern: SEEN_KEY.source }) } })],
+  kinds: WORLD_STEP_KIND_IDS,
+  fields: { mission: nullable(obj({ agent: { enum: [...MISSION_AGENTS] }, brief: ref("text"), editable: { type: "boolean" }, target: str() }, ["brief"])) },
+  kindWhen: [when({ properties: { kind: { const: "mission" } }, required: ["kind"] }, { required: ["mission"], properties: { mission: { type: "object" } } },
+    { properties: { mission: { type: "null" } } })],
 });
 
 const QUEST_DEFS: Record<string, Schema> = {

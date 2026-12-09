@@ -45,7 +45,7 @@ Le serveur sert aussi les outils de World (`world_genres`, `world_scaffold`) : i
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 341) | non |  |
+| `name` | string (one of 342) | non |  |
 
 ## `executors` {#executors}
 

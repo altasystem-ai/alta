@@ -77,9 +77,9 @@ A step `id` is missing or malformed.
 
 ### `step.kind` {#step-kind}
 
-The step's `kind` is missing or misspelled.
+The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here.
 
-**Fix:** Write `"kind"` with one of: manual, choice, check, action, command, link, mission.
+**Fix:** Write `"kind"` with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
 
 ### `step.per-os` {#step-per-os}
 
@@ -110,18 +110,6 @@ The step runs an executor that is not in the closed list.
 The executor does not run on one of the systems of the step.
 
 **Fix:** Restrict the step with `os`, or use an executor that runs there.
-
-### `step.mission-brief` {#step-mission-brief}
-
-A mission step needs written instructions.
-
-**Fix:** Add `"mission": { "agent": "operator", "brief": { "en": "…" } }`.
-
-### `step.mission-kind` {#step-mission-kind}
-
-`mission` only belongs on a step of kind `mission`.
-
-**Fix:** Set `"kind": "mission"`, or remove `mission`.
 
 ### `check.type` {#check-type}
 
@@ -187,7 +175,7 @@ In 0.3 a manual step says why only the owner can do it, so "I did it" never stay
 
 `provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.
 
-**Fix:** Name a step of the same list that has a `check` (or a `mission`), and remove the step's own `check`.
+**Fix:** Name a step of the same list that has a `check` (or whose kind comes with its proof, a kind an app registers), and remove the step's own `check`.
 
 ### `step.words` {#step-words}
 
