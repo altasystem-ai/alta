@@ -19,7 +19,7 @@ const START: Item[] = [
       { text: t("All guides", "Tous les guides"), link: "/guides/" },
     ],
   },
-  { text: t("Help", "Aide"), items: [{ text: t("Troubleshooting", "Dépannage"), link: "/troubleshooting" }] },
+  { text: t("Help", "Aide"), items: [{ text: t("Troubleshooting", "Dépannage"), link: "/troubleshooting" }, { text: t("Changelog", "Journal des changements"), link: "/changelog" }] },
 ];
 
 // ---------------------------------------------------------------- Quests
@@ -164,7 +164,7 @@ const REFERENCE: Item[] = [
 export const EN_ONLY = /^\/reference\/(specs|core-api)\//;
 
 export const SECTIONS: Section[] = [
-  { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|troubleshooting|guides/$|guides/index)", prefixes: ["/quickstart", "/troubleshooting", "/guides/index"], groups: START },
+  { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|troubleshooting|changelog|guides/$|guides/index)", prefixes: ["/quickstart", "/troubleshooting", "/changelog", "/guides/index"], groups: START },
   { id: "quests", text: t("Quests", "Quêtes"), link: "/guides/quests/create-pack", match: "^/(fr/)?guides/(quests/|quest-pack|catalog|tools/)", prefixes: ["/guides/quests/", "/guides/quest-pack", "/guides/catalog", "/guides/tools/"], groups: QUESTS },
   { id: "worlds", text: t("Worlds", "Mondes"), link: "/guides/universes/create", match: "^/(fr/)?guides/(universes|onboarding|cinematics|missions)/", prefixes: ["/guides/universes/", "/guides/onboarding/", "/guides/cinematics/", "/guides/missions/"], groups: WORLDS },
   { id: "concepts", text: t("Concepts", "Concepts"), link: "/concepts/", match: "^/(fr/)?concepts/", prefixes: ["/concepts/"], groups: CONCEPTS },

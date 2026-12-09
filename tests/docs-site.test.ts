@@ -23,6 +23,8 @@ import { pack } from "../packages/sdk/src/pack";
 // @ts-ignore
 import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
 // @ts-ignore
+import { unresolved } from "../docs-site/scripts/links.mjs";
+// @ts-ignore
 import { DOCS_URL, MOVED, EN_ONLY_MOVED, SPACES, WORLD_PATH, repointMoved, spaceOfPath } from "../docs-site/scripts/sites.mjs";
 
 const ROOT = join(__dirname, "..");
@@ -229,11 +231,12 @@ describe("the built site", () => {
     expect(Object.keys(html).filter(f => !seen.has(f) && f !== "404.html" && !f.startsWith("_"))).toEqual([]);
   });
 
-  it("a link to another space is a path of the site that leads to one of its pages; none is a full address of the site", () => {
+  it("a link to another space is a path of the site that leads to one of its pages and its anchor; none is a full address of the site", () => {
     const bad: string[] = [];
     let n = 0;
     for (const [file, page] of Object.entries(html)) {
-      for (const l of links(file).filter(l => other(l.abs))) { n++; if (!sourceOf(redirected(l.abs))) bad.push(`${file} -> ${l.href}`); }
+      // The page from its source, and its #anchor among the ids that page publishes (links.mjs).
+      for (const l of links(file).filter(l => other(l.abs))) { n++; const why = unresolved(redirected(l.abs) + (l.hash ? `#${l.hash}` : "")); if (why) bad.push(`${file} -> ${l.href} (${why})`); }
       for (const [, href] of page.matchAll(/<a\b[^>]*\shref="(https:\/\/(?:docs|world)\.altasystem\.ai[^"]*)"/g)) bad.push(`${file} -> ${href} (a path, not an address)`);
     }
     expect(bad).toEqual([]);

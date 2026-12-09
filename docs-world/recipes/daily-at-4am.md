@@ -30,7 +30,7 @@ ok   early-round (chart)
 
 ## How it works
 
-`reset.at` is a local time, hours and minutes: at 04:00 on the player's clock the quest opens again, whatever time zone they are in (04:00 is also the default when you leave `at` out). A daily quest must be proven by the machine (here, a [world check](https://docs.altasystem.ai/reference/standards/checks#world) that at least one automation runs), because nobody wants to click "I did it" every morning. Its reward counts towards a cap: the daily quests of one branch give at most 60 xp a day together.
+`reset.at` is a local time, hours and minutes: at 04:00 on the player's clock the quest opens again, whatever time zone they are in (04:00 is also the default when you leave `at` out). A daily quest must be proven by the machine (here, a [world check](/reference/standards/checks#world) that at least one automation runs), because nobody wants to click "I did it" every morning. Its reward counts towards a cap: the daily quests of one branch give at most 60 xp a day together.
 
 That cap is why this quest lives in its own branch, carried by a [chart](/guides/quest-pack): the game's own daily quests already use the 60 xp of the `core` branch, so a daily quest added to `core` is refused with <ErrorRef id="branch.daily-xp-cap" />.
 

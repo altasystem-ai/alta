@@ -1,7 +1,8 @@
 # Changelog
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. Each entry is
-**Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files.
+**Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of an app
+built on the engine are under the app's name in each version: the docs show them in that app's space.
 
 ## 0.3.0 (not yet released)
 
@@ -26,9 +27,6 @@ find it and roll it back. Nothing is published yet.
 - **Added** release history: every install, upgrade and rollback is a revision; a release can be pinned.
 - **Changed** a value that looks like a key only counts when `sk-` starts a word: `disk-cleanup` is no longer a
   `chart.privacy-secret` finding.
-- **Added** `alta.onboarding/0.3`: `only` on a quest beat shows some steps of its quest, and a step's `title` and
-  `hint` give the guide's own words for it (rules `onboarding.v3-field`, `beat.only`, `beat.step-title`; RFC 0002).
-  A 0.2 file reads the same. See [Onboarding](https://docs.altasystem.ai/world/reference/standards/onboarding).
 
 ### CLI
 
@@ -40,9 +38,6 @@ find it and roll it back. Nothing is published yet.
 
 ### UI components
 
-- **Added** the journey: `journey()`, `createJourneyStore()`, `journeyClient()` and `proveFromGame()` in
-  `@altasystem/ui-core`, the element `<alta-journey>` in `@altasystem/ui`. An interface that is not the game plays a
-  guide's steps (plan, sign-in, choice, values, proof) over the same quests, with no film and no map.
 - **Added** French "vous" (`register: "formal"`) and neutral words (`words: "neutral"`), set by `configure()` or on
   `<alta-provider>`. French "tu" stays the default.
 
@@ -55,6 +50,15 @@ find it and roll it back. Nothing is published yet.
 
 - **Added** the Marketplace and Contribute sections, the locality concept and guide, the Catalogue window guide;
   every new page's output comes from a real run.
+
+### Alta World
+
+- **Added** `alta.onboarding/0.3`: `only` on a quest beat shows some steps of its quest, and a step's `title` and
+  `hint` give the guide's own words for it (rules `onboarding.v3-field`, `beat.only`, `beat.step-title`; RFC 0002).
+  A 0.2 file reads the same. See [Onboarding](https://docs.altasystem.ai/world/reference/standards/onboarding).
+- **Added** the journey: `journey()`, `createJourneyStore()`, `journeyClient()` and `proveFromGame()` in
+  `@altasystem/ui-core`, the element `<alta-journey>` in `@altasystem/ui`. An interface that is not the game plays a
+  guide's steps (plan, sign-in, choice, values, proof) over the same quests, with no film and no map.
 
 ## 0.2.0 (not yet released)
 
@@ -78,7 +82,7 @@ Agent Charts: one package format for everything Alta OS installs. See
 
 ### CLI
 
-- **Added** `alta chart new`, `alta lint`, `alta package`, `alta template` (with `--renderer game`), `alta install`,
+- **Added** `alta chart new`, `alta lint`, `alta package`, `alta template`, `alta install`,
   `alta upgrade`, `alta uninstall`, `alta status`, `alta repo list|search` and `alta repairs`. `alta install`,
   `alta upgrade` and `alta uninstall` print the plan; `--yes` runs it.
 - **Changed** `alta check` is now `alta lint` and `alta pack` is now `alta package`; the old names still work.
@@ -90,14 +94,20 @@ Agent Charts: one package format for everything Alta OS installs. See
   five-minute quickstart, concepts, guides (an agent, a module, repairs, publishing, coming from Helm) and a reference.
   The home page and the quickstart start with charts.
 - **Added** the [UI components](https://docs.altasystem.ai/ui/) section, in English and French: what the
-  components are, a plan card on a page in five minutes, theming, secrets, the quest panel, and a generated page per
-  component and for the tokens.
+  components are, a plan card on a page in five minutes, theming, secrets, and a generated page per component and
+  for the tokens.
 
 ### UI components
 
 - **Added** `@altasystem/ui-core` (the flows without DOM, the client of the owner's server, the words in English and
   French, a fake client for tests) and `@altasystem/ui` (the elements, two themes, a Tailwind preset). Private for
-  now. The game's quest panel is built with them.
+  now.
+
+### Alta World
+
+- **Added** `alta world template`: a chart's install plan as the game shows it (it was `alta template --renderer
+  game`).
+- **Added** the quest panel of the game, built with `@altasystem/ui`, and its page in the docs.
 
 ## 0.1.0 (not yet released)
 
@@ -106,27 +116,14 @@ The first version of the tools. Nothing is on npm yet: install `alta` from the r
 
 ### Standards
 
-- **Added** `alta.game/0.3` and `alta.quests/0.3`, steps that do it: a step asks for what it needs (`inputs`, seven
-  kinds, `secret` among them), runs an executor of the closed list after the player agrees (`run`, with arguments
-  from an input or an earlier answer), and is completed by a read-only check. A manual step says why only the player
-  can do it (`human`), and may be proven by another step (`provenBy`). See
-  [Make a step that does it](https://docs.altasystem.ai/world/guides/quests/do-it-step).
-- **Added** executors to change the machine with the player's agreement: connect a chat channel and approve its
+- **Added** executors to change the machine with the owner's agreement: connect a chat channel and approve its
   pairing, change an OpenClaw setting, install a program, sign in to a mind's own tool, name the main agent, open a
   System Settings pane. See [Executors](https://docs.altasystem.ai/reference/standards/executors).
 - **Added** check types `bin`, `permission`, `channel`, `account`, `backup` and `host`, and `signin`, `model` and
   `seen` for sign-in steps. See [Check types](https://docs.altasystem.ai/reference/standards/checks).
-- **Added** `alta.onboarding/0.2`: a guide that plays the player's setup (on a Mac or hosted), a setup plan and a
-  scene on a step, beats proven by the app being open or by running hosted. 0.1 guides are still read.
-- **Added** `alta.cinematics/0.1` (scenes: trailer, recap, quest intro), `alta.universe/0.1` (universe packs, with
-  their art), `alta.item/0.1`, `alta.catalog/0.1` and `alta.license/0.1` (store items, the catalog, a right of use).
-- **Added** quest types to `alta.game/0.2`: `daily` (with `reset`), `repeatable` (with `repeat`), `instant`,
-  `repair`, `system` and `personal`, each with its reward rules.
+- **Added** `alta.item/0.1`, `alta.catalog/0.1` and `alta.license/0.1` (store items, the catalog, a right of use).
 - **Breaking** A check whose `type` is not in the closed list is refused (`check.type`); it used to pass, and the
   step could never be completed. Use a type of [Check types](https://docs.altasystem.ai/reference/standards/checks).
-- **Breaking** In `alta.quests/0.3`, every `manual` step needs `human` (`step.manual-reason`). Files that say
-  `alta.quests/0.2` are read as before; when you move one to 0.3, add the reason or give the step a `run` and a
-  `check`.
 
 ### SDK
 
@@ -146,15 +143,34 @@ The first version of the tools. Nothing is on npm yet: install `alta` from the r
 - **Added** `alta check` prints, under each problem, the fix and the link to the rule; for a step that does
   something, also `in`, `detail` and `hint`.
 - **Added** `alta help --json`: every command, its arguments, options, examples and page.
-- **Changed** `alta new quest-pack` and `alta new mission` write `alta.quests/0.3`, with a step that does it.
 
 ### MCP
 
 - **Added** the author MCP server, `alta mcp --author --root <dir>`: an agent scaffolds, reads, writes and checks
   content inside one folder, and nothing else. Its tools `executors`, `checks` and `step` cover steps that do it.
-  See [Let an agent write a pack](https://docs.altasystem.ai/world/recipes/agent-writes-pack).
 
 ### Docs
 
 - **Added** the documentation site, in English and French: a five-minute quickstart, guides, concepts, the reference
   of every standard, the [errors page](https://docs.altasystem.ai/reference/errors), recipes and troubleshooting.
+
+### Alta World
+
+- **Added** `alta.game/0.3` and `alta.quests/0.3`, steps that do it: a step asks for what it needs (`inputs`, seven
+  kinds, `secret` among them), runs an executor of the closed list after the player agrees (`run`, with arguments
+  from an input or an earlier answer), and is completed by a read-only check. A manual step says why only the player
+  can do it (`human`), and may be proven by another step (`provenBy`). See
+  [Make a step that does it](https://docs.altasystem.ai/world/guides/quests/do-it-step).
+- **Added** `alta.onboarding/0.2`: a guide that plays the player's setup (on a Mac or hosted), a setup plan and a
+  scene on a step, beats proven by the app being open or by running hosted. 0.1 guides are still read.
+- **Added** `alta.cinematics/0.1` (scenes: trailer, recap, quest intro) and `alta.universe/0.1` (universe packs,
+  with their art).
+- **Added** quest types to `alta.game/0.2`: `daily` (with `reset`), `repeatable` (with `repeat`), `instant`,
+  `repair`, `system` and `personal`, each with its reward rules.
+- **Breaking** In `alta.quests/0.3`, every `manual` step needs `human` (`step.manual-reason`). Files that say
+  `alta.quests/0.2` are read as before; when you move one to 0.3, add the reason or give the step a `run` and a
+  `check`.
+- **Changed** `alta world new quest-pack` and `alta world new mission` write `alta.quests/0.3`, with a step that
+  does it.
+- **Added** [Let an agent write a pack](https://docs.altasystem.ai/world/recipes/agent-writes-pack): the author MCP
+  server writes a quest pack.

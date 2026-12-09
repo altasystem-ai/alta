@@ -80,7 +80,7 @@ A whole branch, in a game file or a store item.
 
 ## Rules and errors
 
-Each rule `alta lint` applies to quests, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-quests).
+Each rule `alta lint` applies to quests, with its section on the [errors page](/reference/errors#standard-quests).
 
 <StandardRules standard="quests,steps" />
 

@@ -20,7 +20,7 @@ export const LLMS_SITES = {
   world: {
     title: "Alta World docs", enOnly: /reference\/(specs|core-api)\//,
     summary: "Write quest packs and worlds for Alta World: check them with `alta lint`, play them with `alta world dev`. Every page below is also served as Markdown: add `.md` to its address.",
-    sections: [["Get started", /^(index|quickstart|troubleshooting|guides\/index)/], ["Quests", /^guides\/(quests\/|quest-pack|catalog|tools\/)/], ["Worlds", /^guides\/(universes|onboarding|cinematics|missions)\//], ["Concepts", /^concepts\//], ["Recipes", /^recipes\//], ["UI", /^ui\//], ["Reference", /^reference\/(?!specs\/|core-api\/)/]],
+    sections: [["Get started", /^(index|quickstart|troubleshooting|changelog|guides\/index)/], ["Quests", /^guides\/(quests\/|quest-pack|catalog|tools\/)/], ["Worlds", /^guides\/(universes|onboarding|cinematics|missions)\//], ["Concepts", /^concepts\//], ["Recipes", /^recipes\//], ["UI", /^ui\//], ["Reference", /^reference\/(?!specs\/|core-api\/)/]],
     optional: ["Specifications and core API", `${WORLD_URL}/reference/`, "the formats of the game and the reference of its code, generated from the repository, in English."],
   },
 };

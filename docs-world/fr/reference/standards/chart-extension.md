@@ -38,7 +38,7 @@ Les quêtes suivent le [standard des quêtes](/fr/reference/standards/quests), l
 
 ## Règles et erreurs
 
-Chaque règle qu'`alta lint` applique à l'extension, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-world).
+Chaque règle qu'`alta lint` applique à l'extension, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-world).
 
 <StandardRules standard="world" />
 

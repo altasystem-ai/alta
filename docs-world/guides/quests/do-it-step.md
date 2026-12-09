@@ -162,7 +162,7 @@ An executor runs only if the owner started the game with its capability (for exa
 
 - [The game does it, the player agrees](/concepts/do-it): why steps are written this way.
 - [Executors](https://docs.altasystem.ai/reference/standards/executors) and [check types](https://docs.altasystem.ai/reference/standards/checks): every action and every proof.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-quests): every rule of `alta lint`.
+- [Errors](/reference/errors#standard-quests): every rule of `alta lint`.
 
 <NextSteps :items="[
   { title: 'Executors', text: 'What each one runs, its arguments, its card.', link: 'https://docs.altasystem.ai/reference/standards/executors', kind: 'reference' },

@@ -58,7 +58,7 @@ The guide of a universe follows the [onboarding standard](/reference/standards/o
 
 ## Rules and errors
 
-Each rule `alta lint` applies to a universe, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-universe). The most frequent: a word of its own that is also a word of the game (<ErrorRef id="universe.purity" />), and an address in a text (<ErrorRef id="universe.no-address" />).
+Each rule `alta lint` applies to a universe, with its section on the [errors page](/reference/errors#standard-universe). The most frequent: a word of its own that is also a word of the game (<ErrorRef id="universe.purity" />), and an address in a text (<ErrorRef id="universe.no-address" />).
 
 <StandardRules standard="universe" />
 

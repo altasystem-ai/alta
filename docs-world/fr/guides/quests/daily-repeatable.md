@@ -140,8 +140,8 @@ Trois autres types sont écrits par le jeu ou par les outils du joueur, rarement
 ## Aller plus loin
 
 - [Quêtes](/fr/reference/standards/quests) : `type`, `reset` et `repeat`, champ par champ.
-- [Listes fermées](https://docs.altasystem.ai/fr/reference/standards/closed-lists#quest-types) : chaque type de quête.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-quests) : chaque règle des quêtes.
+- [Types de vérification du jeu](/fr/reference/standards/checks#quest-types) : chaque type de quête.
+- [Erreurs](/fr/reference/errors#standard-quests) : chaque règle des quêtes.
 
 <NextSteps :items="[
   { title: 'Empaqueter un pack de quêtes', text: 'Livrer ta propre branche.', link: '/fr/guides/quest-pack', kind: 'guide' },

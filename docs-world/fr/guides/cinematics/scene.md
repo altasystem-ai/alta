@@ -135,7 +135,7 @@ Limites connues, dites simplement : un `pan` vers une chose qui n'existe pas sur
 
 - [Cinématiques](/fr/reference/standards/cinematics) : chaque champ d'une scène et d'un plan.
 - [Univers](/fr/concepts/universes) : un univers apporte ses propres scènes.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-cinematics) : chaque règle de `alta lint` pour les scènes.
+- [Erreurs](/fr/reference/errors#standard-cinematics) : chaque règle de `alta lint` pour les scènes.
 
 <NextSteps :items="[
   { title: 'Envoyer un agent en mission', text: 'Une étape qui envoie un agent et prouve sa réponse.', link: '/fr/guides/missions/send-agent', kind: 'guide' },

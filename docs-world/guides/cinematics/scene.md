@@ -135,7 +135,7 @@ Known limits, said plainly: a `pan` towards a thing that does not exist on the m
 
 - [Cinematics](/reference/standards/cinematics): every field of a scene and a shot.
 - [Universes](/concepts/universes): a universe brings its own scenes.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-cinematics): each rule of `alta lint` for scenes.
+- [Errors](/reference/errors#standard-cinematics): each rule of `alta lint` for scenes.
 
 <NextSteps :items="[
   { title: 'Send an agent on a mission', text: 'A step that sends an agent away and proves its answer.', link: '/guides/missions/send-agent', kind: 'guide' },

@@ -30,7 +30,7 @@ ok   early-round (chart)
 
 ## Comment ça marche
 
-`reset.at` est une heure locale, heures et minutes : à 04:00 à l'horloge du joueur, la quête s'ouvre à nouveau, quel que soit son fuseau (04:00 est aussi la valeur par défaut si tu omets `at`). Une quête quotidienne doit être prouvée par la machine (ici, une [vérification world](https://docs.altasystem.ai/fr/reference/standards/checks#world) qu'au moins une automatisation tourne), parce que personne ne veut cliquer « J'ai fait » chaque matin. Sa récompense compte dans un plafond : les quêtes quotidiennes d'une branche donnent au plus 60 xp par jour, ensemble.
+`reset.at` est une heure locale, heures et minutes : à 04:00 à l'horloge du joueur, la quête s'ouvre à nouveau, quel que soit son fuseau (04:00 est aussi la valeur par défaut si tu omets `at`). Une quête quotidienne doit être prouvée par la machine (ici, une [vérification world](/fr/reference/standards/checks#world) qu'au moins une automatisation tourne), parce que personne ne veut cliquer « J'ai fait » chaque matin. Sa récompense compte dans un plafond : les quêtes quotidiennes d'une branche donnent au plus 60 xp par jour, ensemble.
 
 C'est pour ce plafond que cette quête vit dans sa propre branche, portée par un [chart](/fr/guides/quest-pack) : les quêtes quotidiennes du jeu utilisent déjà les 60 xp de la branche `core`, donc une quête quotidienne ajoutée à `core` est refusée avec <ErrorRef id="branch.daily-xp-cap" />.
 

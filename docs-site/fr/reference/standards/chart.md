@@ -80,6 +80,12 @@ Ce dont le chart a besoin, un esprit ou un canal, lié par le propriétaire à u
 
 <FieldTable schema="alta.chart" object="need" />
 
+### Ressources {#resources}
+
+Ce dont le chart a besoin de la machine (processeur, mémoire, disque, GPU, architecture), écrit comme les requêtes de Kubernetes. La machine du propriétaire est mesurée, jamais devinée, et comparée à ces besoins. Vois [resources](/reference/advanced/specs/resources).
+
+<FieldTable schema="alta.chart" object="resources" />
+
 ### Connexion {#signin}
 
 Une connexion dont le chart a besoin, faite par un exécuteur de connexion ; jamais un secret dans le chart.

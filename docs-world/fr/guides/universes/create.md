@@ -158,7 +158,7 @@ Limites connues, dites simplement : `alta world dev` dessine ton univers avec un
 
 - [Univers](/fr/reference/standards/universe) : chaque fichier et chaque champ.
 - [Univers](/fr/concepts/universes) : pourquoi un univers change les mots, jamais les règles.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-universe) : chaque règle de `alta lint` pour un univers.
+- [Erreurs](/fr/reference/errors#standard-universe) : chaque règle de `alta lint` pour un univers.
 
 <NextSteps :items="[
   { title: 'Créer une cinématique', text: 'Une scène pour ton monde, avec un récap en texte.', link: '/fr/guides/cinematics/scene', kind: 'guide' },

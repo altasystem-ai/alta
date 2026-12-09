@@ -4,12 +4,14 @@
 // That one folder is what Cloudflare Pages publishes (docs-site/wrangler.toml) and what `npm run docs:preview` serves.
 // Pages reads _headers and _redirects at the root only: a product space's own lines (written with its base) are added
 // to the root files, with the long cache of its assets. `node docs-site/scripts/build.mjs --assemble-only` assembles
-// the spaces already built. `npm run docs:build` runs it after checking that every generated page is fresh.
+// the spaces already built. `npm run docs:build` runs it after checking that every generated page is fresh. Then it
+// checks every internal link and anchor of the one site, a link to another space included (links.mjs).
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT } from "./lib.mjs";
+import { deadLinks } from "./links.mjs";
 import { PRODUCTS, SPACES } from "./sites.mjs";
 
 const distOf = s => join(ROOT, s.dir, ".vitepress/dist");
@@ -46,4 +48,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   const done = assemble(OUT, Object.fromEntries(PRODUCTS.map(s => [s.id, distOf(s)])));
   console.log(`docs: one site in ${OUT.slice(ROOT.length + 1)}: / and ${done.join(", ")}`);
+  // Every internal link and anchor of the assembled site, across its spaces (links.mjs).
+  const { checked, dead } = deadLinks(OUT);
+  if (dead.length) { console.error(`docs: ${dead.length} dead internal links or anchors:\n  ${dead.join("\n  ")}`); process.exit(1); }
+  console.log(`docs: ${checked} internal links and anchors resolve, across the spaces`);
 }

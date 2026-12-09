@@ -48,7 +48,7 @@ A scene lasts 120 seconds at most. "Skip" always shows its recap, and a scene th
 
 ## Rules and errors
 
-Each rule `alta lint` applies to cinematics, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-cinematics).
+Each rule `alta lint` applies to cinematics, with its section on the [errors page](/reference/errors#standard-cinematics).
 
 <StandardRules standard="cinematics" />
 

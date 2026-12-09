@@ -16,6 +16,8 @@ import { generateWorld } from "../docs-site/scripts/gen-reference.mjs";
 // @ts-ignore
 import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
 // @ts-ignore
+import { anchorsOfMarkdown, deadLinks, slugify, unresolved } from "../docs-site/scripts/links.mjs";
+// @ts-ignore
 import { llmsOf } from "../docs-site/scripts/llms.mjs";
 // @ts-ignore
 import { ORIGIN, PRODUCTS, SPACES, WORLD_SPECS, linkTarget, spaceOfPath, urlOf } from "../docs-site/scripts/sites.mjs";
@@ -206,11 +208,11 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       expect(checked).toBeGreaterThan(space.id === "world" ? 500 : 5);
     });
 
-    it("every link to another space is a path of the site that leads to one of its pages; none is a full address of the site", () => {
+    it("every link to another space is a path of the site that leads to one of its pages and its anchor; none is a full address of the site", () => {
       const bad: string[] = [];
       let n = 0;
       for (const [file, text] of Object.entries(html)) {
-        for (const l of links(file).filter(l => !own(l.abs))) { n++; if (!sourceOf(redirected(l.abs))) bad.push(`${file} -> ${l.href}`); }
+        for (const l of links(file).filter(l => !own(l.abs))) { n++; const why = unresolved(redirected(l.abs) + (l.hash ? `#${l.hash}` : "")); if (why) bad.push(`${file} -> ${l.href} (${why})`); }
         for (const [, href] of text.matchAll(/<a\b[^>]*\shref="(https:\/\/(?:docs|world)\.altasystem\.ai[^"]*)"/g)) bad.push(`${file} -> ${href} (a path, not an address)`);
       }
       expect(bad).toEqual([]);
@@ -278,6 +280,37 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       expect(map).toContain(`<loc>${URL_}/</loc>`);
       expect(map).not.toMatch(/<loc>https:\/\/world\.altasystem\.ai/);
     });
+  });
+});
+
+describe("links across the spaces (docs-site/scripts/links.mjs)", () => {
+  it("reads a page's anchors from its source the way VitePress writes them", () => {
+    const a = anchorsOfMarkdown("# Title\n\n## 15. The install plan, and how a renderer shows it\n\n### `step.kind` {#step-kind}\n\n## Same\n\n## Same\n\n<div id=\"raw\"></div>\n\n```md\n## In code\n```\n");
+    for (const id of ["title", "_15-the-install-plan-and-how-a-renderer-shows-it", "step-kind", "same", "same-1", "raw"]) expect(a.has(id), id).toBe(true);
+    expect(a.has("in-code")).toBe(false);
+    expect(slugify("Les types de vérification du jeu")).toBe("les-types-de-verification-du-jeu");
+  });
+
+  it("a link to another space resolves to its page and its anchor, or says what is missing", () => {
+    expect(unresolved("/world/reference/errors#standard-quests")).toBeUndefined();
+    expect(unresolved("/reference/errors#standard-chart")).toBeUndefined();
+    expect(unresolved("/reference/errors#standard-quests")).toBe("no anchor");
+    expect(unresolved("/reference/advanced/specs/alta-chart-0.1#15-the-install-plan-and-how-a-renderer-shows-it")).toBe("no anchor");
+    expect(unresolved("/world/no-such-page")).toBe("no page");
+  });
+
+  it("finds every dead link and anchor of an assembled site, across its spaces", () => {
+    const dir = mkdtempSync(join(tmpdir(), "docs-links-"));
+    const put = (f: string, s: string) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), s); };
+    put("index.html", `<a href="/world/a#x">ok</a><a href="/world/a#y">bad anchor</a><a href="/nope">bad page</a><a href="/old#z">moved</a><a href="https://example.com/x">out</a>`);
+    put("world/a.html", `<h2 id="x">X</h2><a href="/#top">bad</a><a href="./a#x">ok</a>`);
+    put("new.html", `<p id="z"></p>`);
+    put("_redirects", "/old  /new  301\n");
+    try {
+      const { checked, dead } = deadLinks(dir);
+      expect(checked).toBe(6);
+      expect(dead).toEqual(["/index.html -> /world/a#y (no anchor)", "/index.html -> /nope", "/world/a.html -> /#top (no anchor)"]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
