@@ -46,6 +46,49 @@
    ]
   },
   {
+   "id": "practice-page-code",
+   "uid": "core.practice-page-code",
+   "act": 1,
+   "giver": "daemon",
+   "title": {
+    "en": "Practice sign-in: a code from their page",
+    "fr": "Connexion d'essai : un code de leur page"
+   },
+   "summary": {
+    "en": "Open their page in your browser, sign in, then paste the code it shows here.",
+    "fr": "Ouvre leur page dans ton navigateur, connecte-toi, puis colle ici le code qu'elle affiche."
+   },
+   "reward": {
+    "xp": 10
+   },
+   "steps": [
+    {
+     "id": "sign-in",
+     "kind": "action",
+     "title": {
+      "en": "Sign in to Alta Practice",
+      "fr": "Connecte-toi à Alta Practice"
+     },
+     "hint": {
+      "en": "In your own browser: paste here the code the page gives you",
+      "fr": "Dans ton propre navigateur : colle ici le code que la page te donne"
+     },
+     "run": {
+      "do": "signin.cli",
+      "args": {
+       "tool": "practice",
+       "flow": "page-code",
+       "hosts": "signin.example.com"
+      }
+     },
+     "check": {
+      "type": "signin",
+      "tool": "practice"
+     }
+    }
+   ]
+  },
+  {
    "id": "practice-device-code",
    "uid": "core.practice-device-code",
    "act": 1,

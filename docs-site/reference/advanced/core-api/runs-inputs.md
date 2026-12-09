@@ -26,6 +26,28 @@ const INPUT_KINDS = ["text", "choice", "email", "path", "number", "boolean", "se
 type InputKind = (typeof INPUT_KINDS)[number];
 ```
 
+### `InputSource` <Badge type="info" text="interface" />
+
+A page outside the app where a value is made: `https://`, no user, no port, 300 characters at most.
+
+```ts
+interface InputSource { url: string; how: Text }
+```
+
+### `SOURCE_URL_MAX` <Badge type="info" text="const" />
+
+```ts
+const SOURCE_URL_MAX = 300
+```
+
+### `sourceProblem` <Badge type="info" text="function" />
+
+Why `get` is not a valid source, or null.
+
+```ts
+function sourceProblem(g: unknown): string | null
+```
+
 ### `PlainInput` <Badge type="info" text="interface" />
 
 A field the player fills in; its value may be prefilled (`from`) and kept (`saves`).

@@ -154,6 +154,17 @@ describe("short names kept for Alta System (not)", () => {
     expect(probs({ kind: "email", not: { values: ["a@b.cd"], why: L("no") } }).join()).toMatch(/not only on a text input/);
     expect(probs({ kind: "secret", not: { values: ["x"], why: L("no") } }).join()).toMatch(/a secret has no not/);
   });
+  it("checkGame takes where a value is made (get), on any kind, secrets included; refuses a page that is not plain https", () => {
+    const game = (input: object) => ({ schema: "alta.game/0.3", branches: [{ id: "b", title: L("B"), quests: [{ id: "q", uid: "b.q", act: 1, title: L("Q"), reward: { xp: 1 },
+      steps: [{ id: "s", kind: "action", title: L("S"), human: null, inputs: [{ id: "n", label: L("n"), ...input }], run: { do: "agent.render-main", args: { name: { input: "n" } } } }] }] }] }) as unknown as Game;
+    const probs = (input: object) => checkGame(game(input)).filter(p => / get/.test(p));
+    const how = L("Send /newbot to BotFather, then copy the token.");
+    expect(probs({ kind: "text", get: { url: "https://t.me/BotFather", how } })).toEqual([]);
+    for (const url of ["http://t.me/BotFather", "https://user@t.me/x", "https://t.me:8443/x", "javascript:alert(1)", "https://localhost/x", `https://t.me/${"a".repeat(300)}`])
+      expect(probs({ kind: "text", get: { url, how } }).join(), url).toMatch(/get\.url is an https:\/\/ address/);
+    expect(probs({ kind: "text", get: { url: "https://t.me/BotFather" } }).join()).toMatch(/get\.how needs en/);
+    expect(probs({ kind: "text", get: "https://t.me/BotFather" }).join()).toMatch(/get is \{ url, how \}/);
+  });
 });
 
 describe("arguments: paramProblems and resolveArgs", () => {

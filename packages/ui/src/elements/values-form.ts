@@ -83,15 +83,16 @@ export class AltaValuesForm extends AltaElement {
     const keep = new Set<string>();
     const rows = fields.map(f => {
       const id = f.id, k = `f:${id}`;
-      for (const s of ["", "l", "h", "e", "o", "p"]) keep.add(k + s);
+      for (const s of ["", "l", "h", "e", "o", "p", "g", "gh", "ga", "gn"]) keep.add(k + s);
       keep.add(`ctl:${id}`);
       const field = this.node(k, "div", "field");
       field.dataset.kind = f.kind;
       this.data("required", f.required !== false ? true : null, field);
+      const get = this.source(f, k);
       if (f.kind === "secret") {
         const sf = this.secretField(f);
         field.dataset.state = (sf as HTMLElement & { filled?: boolean }).filled ? "filled" : "empty";
-        this.kids(field, [sf]);
+        this.kids(field, [get, sf]);
         return field;
       }
       const value = vals[id];
@@ -116,7 +117,7 @@ export class AltaValuesForm extends AltaElement {
       this.attr(ctl, "aria-describedby", [hint?.id, problem ? err.id : null].filter(Boolean).join(" ") || null);
       this.attr(ctl, "aria-invalid", problem ? "true" : null);
       if (label.id) this.attr(ctl, "aria-labelledby", label.id);
-      this.kids(field, [label, hint, ctl, pre, err]);
+      this.kids(field, [get, label, hint, ctl, pre, err]);
       return field;
     });
     this.forget("f:", keep);
@@ -197,6 +198,35 @@ export class AltaValuesForm extends AltaElement {
     const shown = value === undefined ? "" : String(value);
     if (document.activeElement !== input && input.value !== shown) input.value = shown;
     return input;
+  }
+
+  /**
+   * Where the value is made, when another site makes it (`get`): how to get it, then the page as a button that opens in
+   * a new tab, above the field. Only an https address whose host it names; anything else draws nothing.
+   */
+  private source(f: FieldSpec, k: string): HTMLElement | null {
+    const g = (f as { get?: { url?: unknown; how?: { en?: string; fr?: string } } }).get;
+    let u: URL | null = null;
+    try { u = g && typeof g.url === "string" ? new URL(g.url) : null; } catch { u = null; }
+    if (!g || !u || u.protocol !== "https:" || u.username || u.password || u.port) return null;
+    const wrap = this.node(`${k}g`, "div", "source");
+    const how = this.node(`${k}gh`, "p", "source-how");
+    this.text(how, textOf(g.how ?? {}, this.langOf));
+    const fresh = !this.nodes.has(`${k}ga`);
+    const a = this.node(`${k}ga`, "a", "source-link");
+    if (fresh) a.addEventListener("click", e => { if (!this.emit("alta-open-link", { host: a.dataset.host ?? "" }, true)) e.preventDefault(); });
+    this.attr(a, "href", u.href);
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.dataset.host = u.hostname;
+    this.data("variant", "quiet", a);
+    // The host and a short path ("t.me/BotFather"): the button says where it goes.
+    const path = u.pathname.replace(/\/+$/, "");
+    const where = path && (u.hostname + path).length <= 40 ? u.hostname + path : u.hostname;
+    this.text(a, this.t("signin.link.open", { host: where }));
+    const note = this.node(`${k}gn`, "span", "source-note");
+    this.text(note, this.t("signin.opensIn"));
+    this.kids(wrap, [how, a, note]);
+    return wrap;
   }
 
   private secretField(f: FieldSpec): HTMLElement {

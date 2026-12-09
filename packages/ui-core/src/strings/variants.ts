@@ -18,6 +18,12 @@ type Table = Partial<Record<StringKey, string>>;
 
 /** English that addresses nobody: every sentence of the shipped table with "you", "your" or "I". */
 export const enImpersonal: Table = {
+  "signin.ready.link-code": "A button opens the sign-in page of {who}. Sign in there, then paste here the code it shows.",
+  "signin.ready.page-code": "A button opens {host}. Sign in there with the {who} account, then copy the one-time code it shows and paste it here.",
+  "signin.ready.device-code": "A button opens the page of {who} and a short code shows here. Type that code on the page; this step ticks by itself.",
+  "signin.ready.email-link": "{tool} sends an e-mail. Open it and click its link; this step ticks by itself.",
+  "signin.ready.secret": "Paste the {who} key below. It goes only to this Mac, then to {tool}.",
+  "signin.ready.tool-browser": "A Terminal window opens and {tool} opens the browser to sign in to {who}.",
   "plan.stale": "Something changed since this was prepared. Look at it again before agreeing.",
   "plan.undo": "To go back",
   "agree.declined": "Not now. It waits here.",
@@ -48,6 +54,12 @@ export const enImpersonal: Table = {
 
 /** French that addresses nobody: no tu, vous or imperative (instructions in the infinitive), no "je". */
 export const frImpersonal: Table = {
+  "signin.ready.link-code": "Un bouton ouvre la page de connexion de {who}. Se connecter, puis coller ici le code qu'elle affiche.",
+  "signin.ready.page-code": "Un bouton ouvre {host}. Se connecter avec le compte {who}, puis copier le code à usage unique affiché et le coller ici.",
+  "signin.ready.device-code": "Un bouton ouvre la page de {who} et un code court s'affiche ici. Taper ce code sur la page ; l'étape se coche toute seule.",
+  "signin.ready.email-link": "{tool} envoie un e-mail. L'ouvrir et cliquer sur son lien ; l'étape se coche toute seule.",
+  "signin.ready.secret": "Coller la clé {who} ci-dessous. Elle va seulement à ce Mac, puis à {tool}.",
+  "signin.ready.tool-browser": "Une fenêtre Terminal s'ouvre et {tool} ouvre le navigateur pour se connecter à {who}.",
   "plan.planning": "Préparation de cette étape : lecture de ce qui est déjà là…",
   "plan.stale": "Quelque chose a changé depuis. À relire avant d'accepter.",
   "plan.error": "Cette étape n'a pas pu être préparée. Nouvel essai possible dans un instant.",

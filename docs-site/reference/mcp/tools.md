@@ -161,8 +161,8 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 | `dir` | string | no | Folder of the root to write in (default: the id). Path relative to the root ("/" between folders). Absolute paths, "..", hidden names and symbolic links are refused. |
 | `branch` | string | no | Branch a quest pack, mission or item joins (default core). |
 | `axis` | string | no | Onboarding only: the axis of the variant (play, agent, fleet, open, store, cockpit, or your own). |
-| `template` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no | signin only: the sign-in template (default link-code). |
-| `tool` | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice` | no | signin only: the tool (default: the template's own); it must offer the template. |
+| `template` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no | signin only: the sign-in template (default link-code). |
+| `tool` | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice` | no | signin only: the tool (default: the template's own); it must offer the template. |
 | `overwrite` | boolean | no | Replace files that are already there (default false). |
 
 ### Example

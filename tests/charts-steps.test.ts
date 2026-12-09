@@ -284,6 +284,10 @@ describe("a chart's own sign-ins: what they connect, asked at their step", () =>
       inputs: [{ id: "email", kind: "email" }], run: { do: "connector.connect", args: { id: "google", email: { input: "email" } } }, check: { type: "account", service: "google" } });
     const r = json("modules/remarkable/chart.json") as Chart;
     expect(ids(r, o)).toEqual(["consent", "signin-remarkable", "part-install", "ready-1"]);
-    expect(step(r, "signin-remarkable", o)).toMatchObject({ title: { en: "Pair the reMarkable", fr: "Appairer la reMarkable" }, inputs: [{ id: "code", kind: "secret", required: false }] });
+    // The sign-in's own flow (page-code): the page shows reMarkable's page and asks the code there, nothing before.
+    const rs = step(r, "signin-remarkable", o);
+    expect(rs).toMatchObject({ title: { en: "Connect reMarkable", fr: "Brancher reMarkable" },
+      run: { do: "signin.cli", args: { tool: "rmapi", flow: "page-code", hosts: "my.remarkable.com" } }, check: { type: "signin", tool: "rmapi" } });
+    expect(rs.inputs ?? []).toEqual([]);
   });
 });

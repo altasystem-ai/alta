@@ -39,9 +39,9 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/quests/standard.ts`](./quests-standard) | 88 | Quests in the Alta Quest Standard (schema alta.game/0.3, reads 0.1 and 0.2): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 26 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
-| [`core/runs/inputs.ts`](./runs-inputs) | 27 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |
+| [`core/runs/inputs.ts`](./runs-inputs) | 30 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 11 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
-| [`core/runs/signin.ts`](./runs-signin) | 19 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
+| [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
 | [`core/runtimes/capabilities.ts`](./runtimes-capabilities) | 9 | What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the bound runtime lacks some of it (§5.3). |
 | [`core/runtimes/locality.ts`](./runtimes-locality) | 1 | Locality crossed with the runtime (alta-runtime §5.4): |
 | [`core/runtimes/observe.ts`](./runtimes-observe) | 14 | The verb `observe` and the owner label (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md §3.2): |

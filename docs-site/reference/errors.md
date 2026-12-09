@@ -342,7 +342,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 ### `signin.flow` {#signin-flow}
 
-The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`).
+The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`).
 
 **Fix:** Pick a flow the tool offers: the message lists them, and the reference page has the table.
 
@@ -423,6 +423,12 @@ An input has an unknown kind, a field its kind does not take, a default of anoth
 A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved.
 
 **Fix:** Write `{ "input": "<id of an input of this step>" }` or `{ "answer": "answers.<key>" }`, and feed every input to an argument (or `saves` it).
+
+### `step.input-get` {#step-input-get}
+
+`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there.
+
+**Fix:** Write `"get": { "url": "https://t.me/BotFather", "how": { "en": "Send /newbot to BotFather, then copy the token it gives.", "fr": "…" } }`.
 
 ### `step.input-not` {#step-input-not}
 

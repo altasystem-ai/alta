@@ -5,6 +5,7 @@
 //
 //   kind (`flow`)  what waits                      what the page sends
 //   link-code      a link, then a code to paste    the code, as a secret field (POST /api/runs/input)
+//   page-code      the provider's page, then its code   the same; the page is known before the run
 //   device-code    a short code typed elsewhere    nothing
 //   email-link     a link in an e-mail             nothing
 //   secret         a key                           the key, with the agreement (POST /api/runs/run)
@@ -105,7 +106,7 @@ export function hostCan(flow: SigninFlow, host: Host | undefined): boolean {
 /** The kinds of a tool, in the table's order with link kinds first, that this host can offer. */
 export function kindsOf(tool: string, host?: Host, offered?: SigninFlow[]): SigninFlow[] {
   const t = signinTool(tool);
-  const all = (["link-code", "device-code", "email-link", "secret", "tool-browser"] as SigninFlow[]).filter(f => t?.ways[f]);
+  const all = (["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"] as SigninFlow[]).filter(f => t?.ways[f]);
   const list = offered?.length ? offered.filter(f => all.includes(f)) : all;
   return list.filter(f => hostCan(f, host));
 }

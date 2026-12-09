@@ -151,6 +151,7 @@ const QUEST_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): (cta|lead) /, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3]), rule: "step.words" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step only runs a helper/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "run.do"), rule: "step.run-card", guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): (inputs must be a list|inputs need a run)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "inputs"), rule: "step.inputs" })],
+  [/^([^\s/:]+)\/([^\s:]+): input (\S+): get(\.url|\.how)? /, (m, c) => ({ field: join(inputPath(c, m[1], m[2], m[3]), "get" + (m[4] ?? "")), rule: "step.input-get" })],
   [/^([^\s/:]+)\/([^\s:]+): input (\S+): not(\.values|\.why)? /, (m, c) => ({ field: join(inputPath(c, m[1], m[2], m[3]), "not" + (m[4] ?? "")), rule: "step.input-not" })],
   [/^([^\s/:]+)\/([^\s:]+): input (\S+): a secret has no/, (m, c) => ({ field: inputPath(c, m[1], m[2], m[3]), rule: "step.input-secret" })],
   [/^([^\s/:]+)\/([^\s:]+): input (\S+): (id malformed|id repeated|label needs)/, (m, c) => ({ field: inputPath(c, m[1], m[2], m[3]), rule: "step.inputs" })],

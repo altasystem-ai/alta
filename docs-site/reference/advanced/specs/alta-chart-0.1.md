@@ -573,13 +573,14 @@ With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `practice`) |
-| `flow` | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
-| `hosts` | required for the three link flows: a comma list of hosts, each one a host of the tool's own row |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice`) |
+| `flow` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
+| `hosts` | required for the four link flows: a comma list of hosts, each one a host of the tool's own row |
 
 | Flow | What the owner does | Where the secret goes | Works without a screen |
 |---|---|---|---|
 | `link-code` | opens the link in their own browser, pastes the code in the page | page → the owner's server → the program's stdin | yes |
+| `page-code` | opens the provider's page (a button: its address is the tool's own), signs in there, pastes the one-time code it shows in the page (reMarkable) | page → the owner's server → the program's stdin | yes |
 | `device-code` | types a short code on the provider's page | nothing passes through the game | yes |
 | `email-link` | clicks the link they receive | nothing passes through the game | yes |
 | `secret` | pastes a key in a password field | page → the owner's server → the program's stdin | yes |

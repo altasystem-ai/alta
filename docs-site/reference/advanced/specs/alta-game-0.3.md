@@ -44,7 +44,7 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 
 ### Inputs
 
-`Input { id, kind, label, hint?, required? (default true), default?, from?, saves?, choices?, max?, min?, pattern?, not?, must? }`
+`Input { id, kind, label, hint?, required? (default true), default?, from?, saves?, choices?, max?, min?, pattern?, not?, must?, get? }`
 
 | Kind | Field | Accepted value (core first, then the server again) |
 |---|---|---|
@@ -56,6 +56,10 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 | `boolean` | box | true or false |
 | `secret` | password field | not empty, 4096 characters at most; nothing else is read |
 
+- `get: { url, how }`: where the value is made when another site or app makes it (a bot token from BotFather, a group
+  id from Telegram Web, a key from a provider's console). `url` is an `https://` address with no user or port (300
+  characters at most), `how` a `Text` that says what to do there and what to bring back. The page draws `how` above the
+  field and the page as a button that opens in a new tab; the screen alone is enough (rule `step.input-get`).
 - `from: "answers.<key>"` prefills from an answer; `saves: "answers.<key>"` keeps the value in `Save.answers`.
 - `not: { values, why }` (text only): values the field refuses although they fit, such as names kept for something
   else (1 to 64 texts, compared without case), and the sentence the field says then (`why`, a `Text`: why, and what to

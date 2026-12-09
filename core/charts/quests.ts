@@ -20,6 +20,7 @@ import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check, Choice, Input, QuestDef, QuestFragment, QuestFrom, Step } from "../quests/standard";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
+import { signinTool } from "../runs/signin";
 import { type Chart, type ChartPart, partOrder } from "./chart";
 import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
@@ -89,6 +90,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
 }
 
 /** A step title for a chart's own sign-in, from what its executor connects; its `why` goes under it. */
+const signinToolLabel = (tool: unknown) => signinTool(tool)?.label;
 export function signinTitle(use: string, args: Record<string, unknown>, id: string): T2 {
   const name = (x: unknown) => { const w = String(x ?? id); return w === "remarkable" ? "reMarkable" : w === "ipad" ? "iPad" : w.charAt(0).toUpperCase() + w.slice(1); };
   switch (use) {
@@ -96,7 +98,12 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
     case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
-    case "signin.cli": return t(`Sign in to ${name(args.tool)}`, `Se connecter à ${name(args.tool)}`);
+    case "signin.cli": {
+      // The tool's own words ("reMarkable" for rmapi), the program's name otherwise.
+      const label = signinToolLabel(args.tool);
+      return args.flow === "page-code" ? t(`Connect ${label?.en ?? name(args.tool)}`, `Brancher ${label?.fr ?? name(args.tool)}`)
+        : t(`Sign in to ${label?.en ?? name(args.tool)}`, `Se connecter à ${label?.fr ?? name(args.tool)}`);
+    }
     default: return t(`Sign in: ${id}`, `Connexion : ${id}`);
   }
 }

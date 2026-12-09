@@ -20,6 +20,25 @@ interface InputBase {
   hint?: Text;
   /** Default true. */
   required?: boolean;
+  /**
+   * Where the value comes from when it is made on another site or app (a bot token from BotFather, a key from a
+   * provider's console): the page to open, shown as a button, and how to get the value there, shown above the field.
+   * The screen alone says where to go and what to bring back.
+   */
+  get?: InputSource;
+}
+/** A page outside the app where a value is made: `https://`, no user, no port, 300 characters at most. */
+export interface InputSource { url: string; how: Text }
+export const SOURCE_URL_MAX = 300;
+/** Why `get` is not a valid source, or null. */
+export function sourceProblem(g: unknown): string | null {
+  if (!g || typeof g !== "object") return "get is { url, how }";
+  const { url, how } = g as { url?: unknown; how?: { en?: unknown } };
+  let u: URL | null = null;
+  try { u = typeof url === "string" && url.length <= SOURCE_URL_MAX ? new URL(url) : null; } catch { u = null; }
+  if (!u || u.protocol !== "https:" || u.username || u.password || u.port || !u.hostname.includes(".")) return `get.url is an https:// address with no user or port, ${SOURCE_URL_MAX} characters at most`;
+  if (!how || typeof how !== "object" || typeof how.en !== "string" || !how.en) return "get.how needs en";
+  return null;
 }
 /** A field the player fills in; its value may be prefilled (`from`) and kept (`saves`). */
 export interface PlainInput extends InputBase {

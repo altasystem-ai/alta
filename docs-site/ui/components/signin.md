@@ -35,7 +35,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 
 | Attribute | On | Values |
 |---|---|---|
-| `data-kind` | the element | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` |
+| `data-kind` | the element | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` |
 | `data-wait` | the element | `link`, `code`, `device`, `email`, `tool` |
 | `data-problem` | the element | `refused`, `incomplete`, `local`, `address`, `verification` |
 | `data-block` | the element | `screen`, `missing`, `first`, `card`, `off` |

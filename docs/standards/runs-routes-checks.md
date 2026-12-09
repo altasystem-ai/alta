@@ -242,6 +242,7 @@ host.
 | Flow | The program | The page shows | Back from the page |
 |---|---|---|---|
 | `link-code` | prints a link, then waits for a code on stdin (Claude Code: "Paste code here if prompted >") | the link as a button (new tab, `rel="noopener noreferrer"`) and a password field | the code, through `POST /api/runs/input` |
+| `page-code` | waits for a code on stdin; the page that gives it is the table's own `page` (rmapi: `https://my.remarkable.com/device/desktop/connect`, then `rmapi ls /` asks the code) | that page as a button from the start, with the words to sign in there and paste the code, and a password field | the code, through `POST /api/runs/input` |
 | `device-code` | prints a link and a short code, then polls by itself (`codex login --device-auth`, `gh auth login --web`) | the link and the code (with Copy) | nothing |
 | `email-link` | sends an e-mail and waits; may print a page to open | the words, and the page as a button when there is one | nothing |
 | `secret` | reads a token on stdin (`codex login --with-api-key`, `gh auth login --with-token`, `alta-memory-key set openai`) | a secret input of the step, in the plan card | the token, with the agreement (see Secrets) |
@@ -264,7 +265,7 @@ The run, for a flow in the page (`server/exec/signin-cli.mjs`):
 3. The run's live view (`ctx.live`, `live` in `GET /api/runs/:id` while it runs, never journaled) gives
    `{ phase: starting|link|code|device|email|checking, url?, host?, code? (device code only), problem? }`. The page
    re-checks the link against the card's `signin.hosts` before it draws it.
-4. For `link-code`, `POST /api/runs/input { id, code }` hands the code to the run: the same token and exact
+4. For `link-code` and `page-code`, `POST /api/runs/input { id, code }` hands the code to the run: the same token and exact
    Host/Origin checks as every route, a body of at most 8 KB, one line without control characters of at most 4096
    bytes, HTTPS in a hosted world; 404 unknown run, 409 "this action asks nothing" or "not waiting for a code". The
    code goes into the run's secret holder (scrubbed from every log line and zeroed at the end), then to the program's
@@ -628,7 +629,7 @@ the core when it knows the host.
 
 | Check | Passes when (read only) | Fails with |
 |---|---|---|
-| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read); `wacli --read-only --json auth status` says `data.authenticated: true` (only that field) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
+| `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read); `wacli --read-only --json auth status` says `data.authenticated: true` (only that field); `rmapi`: `read: "file"`, its pairing file exists (`~/Library/Application Support/rmapi/rmapi.conf` or `~/.config/rmapi/rmapi.conf`; never read, nothing run) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
 | `signin { mind }` | the same as `tool` (`claude` or `codex`), for packs written before `tool`; a check names exactly one | as above |
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |

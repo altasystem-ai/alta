@@ -205,7 +205,7 @@
  },
  {
   "id": "signin.flow",
-  "summary": "The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`)."
+  "summary": "The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`)."
  },
  {
   "id": "signin.hosts",
@@ -258,6 +258,10 @@
  {
   "id": "step.input-ref",
   "summary": "A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved."
+ },
+ {
+  "id": "step.input-get",
+  "summary": "`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there."
  },
  {
   "id": "step.input-not",

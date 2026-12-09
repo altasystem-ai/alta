@@ -6,6 +6,7 @@
 //   login --link      prints https://signin.example.com/authorize?session=practice, then "Paste the code > ", and reads
 //                     lines: PRACTICE-OK signs in; a line without "-" is "not a whole code" (it waits again); any
 //                     other code is refused (exit 1)
+//   login --page-code asks "Enter the one-time code: " (no link: the page is the table's) and reads lines like --link
 //   login --device    prints https://signin.example.com/device and the code WXYZ-1234, waits, signs in
 //   login --email     "We sent you an e-mail" and https://signin.example.com/check-your-email, waits, signs in
 //   login --token     reads a token on stdin: practice-token signs in, else exit 1
@@ -24,10 +25,19 @@ const wait = () => sleep(Number(process.env.FAKE_PRACTICE_WAIT_MS ?? 1500));
 
 if (argv[0] === "status") process.exit(file && existsSync(file) ? 0 : 1);
 if (argv[0] === "refresh") { if (file && existsSync(file)) { writeFileSync(file, "signed in\n"); process.stdout.write("Session renewed.\n"); process.exit(0); } process.stderr.write("Not signed in.\n"); process.exit(1); }
-if (argv[0] !== "login") { process.stderr.write("usage: alta-signin-practice status | login --link|--device|--email|--token|--browser\n"); process.exit(2); }
+if (argv[0] !== "login") { process.stderr.write("usage: alta-signin-practice status | login --link|--page-code|--device|--email|--token|--browser\n"); process.exit(2); }
 const how = argv[1];
 if (how === "--link") {
   process.stdout.write("Open this link to sign in: https://signin.example.com/authorize?session=practice\nPaste the code > ");
+  for await (const line of createInterface({ input: process.stdin })) {
+    const t = line.trim();
+    if (!t.includes("-")) { process.stderr.write("That is not a whole code. Paste all of it.\n"); continue; }
+    if (t === "PRACTICE-OK") done();
+    process.stderr.write("Error: this code was refused\n"); process.exit(1);
+  }
+  process.exit(1);
+} else if (how === "--page-code") {
+  process.stdout.write("Enter the one-time code: ");
   for await (const line of createInterface({ input: process.stdin })) {
     const t = line.trim();
     if (!t.includes("-")) { process.stderr.write("That is not a whole code. Paste all of it.\n"); continue; }

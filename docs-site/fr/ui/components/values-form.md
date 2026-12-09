@@ -44,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`form` · `field` · `label` · `control` · `hint` · `error` · `optional` · `prefilled-note` · `submit`
+`form` · `field` · `source` · `source-how` · `source-link` · `source-note` · `label` · `control` · `hint` · `error` · `optional` · `prefilled-note` · `submit`
 
 ## Emplacements
 
@@ -66,7 +66,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`values.` · `ui.optional`
+`values.` · `ui.optional` · `signin.link.open` · `signin.opensIn`
 
 ## Fichiers
 

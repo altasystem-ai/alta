@@ -61,19 +61,19 @@ export function signinCells(p: Params) {
   ];
 }
 
-/** A sign-in played live by the fake client: `?c=signin-live&scenario=signin-link|signin-device|…`. */
+/** A sign-in played live by the fake client: `?c=signin-live&scenario=signin-link|signin-page|signin-device|…` (`&manual`: waits for the button). */
 export function signinLive(p: Params): HTMLElement {
   const scenario = p.q.get("scenario") ?? "signin-link";
   const client = createFakeClient(scenario, { executor: "signin.cli" });
   // `&slow=<ms>`: the plan answers late (a busy machine), so the wait before the button turns on is seen.
   const slow = Number(p.q.get("slow") ?? 0);
   if (slow > 0) { const plan = client.plan.bind(client); client.plan = t => new Promise(r => setTimeout(r, slow)).then(() => plan(t)); }
-  const flow = (p.q.get("flow") ?? { "signin-device": "device-code", "signin-email": "email-link", "signin-secret": "secret", "signin-tool": "tool-browser" }[scenario] ?? "link-code") as SigninFlow;
-  const tool = p.q.get("tool") ?? (flow === "device-code" || flow === "secret" ? "codex" : flow === "email-link" ? "practice" : "claude");
+  const flow = (p.q.get("flow") ?? { "signin-page": "page-code", "signin-device": "device-code", "signin-email": "email-link", "signin-secret": "secret", "signin-tool": "tool-browser" }[scenario] ?? "link-code") as SigninFlow;
+  const tool = p.q.get("tool") ?? (flow === "page-code" ? "rmapi" : flow === "device-code" || flow === "secret" ? "codex" : flow === "email-link" ? "practice" : "claude");
   // `&expire`: the clock jumps 16 minutes at each reading, so the link expires at the second.
   let clock = 0;
   const stores = createSigninStore({
-    client, tool, flow, host: REF_HOSTS.local, auto: true,
+    client, tool, flow, host: REF_HOSTS.local, auto: !p.q.has("manual"),
     ...(p.q.has("expire") ? { now: () => (clock += 16 * 60_000), setTimeout: (fn: () => void, ms: number) => setTimeout(fn, Math.min(ms, 200)) } : {}),
   });
   const e = h("alta-signin", { tool, why: p.lang === "fr" ? "Pour penser, j'ai besoin de ton compte." : "To think, I need your account." }) as HTMLElement & { stores?: unknown };
