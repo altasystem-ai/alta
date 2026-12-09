@@ -17,6 +17,8 @@ const STANDARDS = {
   cinematics: { en: "Cinematics", fr: "Cinématiques", page: "/reference/standards/cinematics" },
   universe: { en: "Universe", fr: "Univers", page: "/reference/standards/universe" },
   chart: { en: "Agent Charts", fr: "Agent Charts", page: "/reference/standards/chart" },
+  // An app's extension of a chart: its page is in the app's space (`/world` + the language + the path).
+  world: { en: "The extension `alta.world`", fr: "L'extension `alta.world`", page: "/world/reference/standards/chart-extension" },
   system: { en: "The state of a machine", fr: "L'état d'une machine", page: "/reference/advanced/specs/alta-system-1" },
   flow: { en: "Flows", fr: "Flows", page: "/reference/advanced/specs/alta-flow-0.1" },
 };
@@ -37,7 +39,8 @@ function page(lang) {
     if (!rules.length) continue;
     out.push(`## ${s[lang]} {#standard-${std}}\n`);
     // The specifications are in English only: their link has no language prefix.
-    if (s.page) out.push(`${t.std} : [${s[lang]}](${s.page.startsWith("/reference/advanced/") ? "" : p}${s.page})\n`.replace(" :", lang === "fr" ? " :" : ":"));
+    const href = s.page?.startsWith("/world/") ? `/world${p}${s.page.slice("/world".length)}` : `${s.page?.startsWith("/reference/advanced/") ? "" : p}${s.page}`;
+    if (s.page) out.push(`${t.std} : [${s[lang]}](${href})\n`.replace(" :", lang === "fr" ? " :" : ":"));
     for (const r of rules) out.push(`### \`${r.id}\` {#${ruleAnchor(r.id)}}\n`, `${r.summary}\n`, `**${t.fix}${lang === "fr" ? " :" : ":"}** ${r.fix}\n`);
   }
   return out.join("\n");

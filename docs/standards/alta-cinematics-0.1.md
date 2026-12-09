@@ -1,7 +1,9 @@
 # alta.cinematics/0.1: trailers and scenes
 
 Code: `core/cinematics/cinematics.ts`. Tests: `tests/contracts.test.ts`. Files: `universes/<id>/cinematics.json`,
-fallback `content/cinematics.json` (both loaded by `client/app/universes.ts`; absent files are fine).
+fallback `content/cinematics.json` (both loaded by `client/app/universes.ts`; absent files are fine). A chart carries the
+scene played once it is installed in its World extension (`extensions["alta.world"].scene`,
+[alta-world-extension-0.1](alta-world-extension-0.1.md)).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

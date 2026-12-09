@@ -188,7 +188,7 @@ export function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[] {
     case "chart": {
       const kind = (opts.kind ?? "agent") as ChartScaffoldKind;
       if (!(CHART_SCAFFOLD_KINDS as readonly string[]).includes(kind)) throw new Error(`unknown chart kind ${kind}: ${CHART_SCAFFOLD_KINDS.join(", ")}`);
-      return chartScaffold(opts.id, kind);
+      return chartScaffold(opts.id, kind, kind === "universe" ? { universe: universe(opts.id) } : {});
     }
     // A quest pack whose one step signs the player in with a tool's own command line (packages/sdk/src/signin.ts).
     case "signin": {

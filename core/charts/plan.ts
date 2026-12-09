@@ -22,7 +22,7 @@ import type { Text } from "../steps/text";
 import { checkStep, type Input, type Step } from "../steps/step";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { signinTool } from "../runs/signin";
-import { type Chart, type ChartPart, partOrder } from "./chart";
+import { type Chart, type ChartPart, isContentChart, partOrder } from "./chart";
 import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type ExternalService, type Locality } from "./external";
@@ -144,10 +144,10 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
 
 /**
  * What the chart needs of the network, as the consent step says it (and `alta template`): one line for the level, then
- * one row per online service that applies to these values. Empty for a data chart.
+ * one row per online service that applies to these values. Empty for a content chart.
  */
 export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: string[]; fr: string[] } {
-  if (c.kind === "quest-pack" || c.kind === "universe" || c.kind === "cosmetic") return { en: [], fr: [] };
+  if (isContentChart(c)) return { en: [], fr: [] };
   const declared = LOCALITIES.includes(c.locality as Locality) ? (c.locality as Locality) : undefined;
   // With needs, the level is computed from the providers they are bound to (never more local than declared).
   const computed = Object.keys(needsOf(c)).length ? localityOf(c as never, chosen) : undefined;

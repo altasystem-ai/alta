@@ -54,7 +54,7 @@ const SERVICE_ACCOUNTS: readonly ServiceAccount[]
 
 ### `EXTERNAL_DATA_KINDS` <Badge type="info" text="const" />
 
-What leaves the machine at run time (closed). Named apart from the data chart kinds of chart.ts.
+What leaves the machine at run time (closed). Named apart from the chart kinds of chart.ts.
 
 ```ts
 const EXTERNAL_DATA_KINDS = ["none", "prompts", "files", "messages", "contacts", "calendar", "audio", "images", "location", "identifiers", "usage", "browsing"] as const
@@ -287,7 +287,7 @@ const httpsUrlProblem = (u: unknown): string | undefined => …
 
 ### `externalProblems` <Badge type="info" text="function" />
 
-The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a data chart
+The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
 (computed by the caller, which owns the list of kinds).
 
 ```ts

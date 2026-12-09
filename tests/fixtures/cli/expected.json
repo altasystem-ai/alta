@@ -17,7 +17,7 @@
     "universe-address.json": { "field": "copy.en.tagline", "rule": "universe.no-address", "shape": false },
     "reading-log/chart.json": { "field": "source", "rule": "chart.community-source", "shape": true },
     "video-editor/chart.json": { "field": "parts[0].undo", "rule": "chart.part-undo", "shape": false },
-    "evening-pack/chart.json": { "field": "parts[1].do", "rule": "chart.data-only", "shape": false },
+    "evening-pack/chart.json": { "field": "parts[0].do", "rule": "chart.data-only", "shape": false },
     "game-repeat-on-campaign.json": { "field": "branches[0].quests[0].repeat", "rule": "quest.repeat", "shape": true },
     "not-json.json": { "field": "", "rule": "file.json", "shape": true },
     "unknown-schema.json": { "field": "schema", "rule": "file.schema", "shape": true },

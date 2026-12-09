@@ -23,7 +23,7 @@ const CHART_SCHEMA = "alta.chart/0.1"
 ### `ChartKind` <Badge type="info" text="type" />
 
 ```ts
-type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "quest-pack" | "universe" | "cosmetic";
+type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
 ```
 
 ### `CHART_KINDS` <Badge type="info" text="const" />
@@ -32,12 +32,13 @@ type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | 
 const CHART_KINDS: readonly ChartKind[]
 ```
 
-### `DATA_KINDS` <Badge type="info" text="const" />
+### `isContentChart` <Badge type="info" text="const" />
 
-Data charts: their only parts run `item.data`, they need no capability and show no plan card that writes.
+A content chart (kind `content`) is data for an app and nothing else: its extensions (§3a). It has no part, agent,
+sign-in or need, asks for no capability, writes nothing on the machine, and is local by construction.
 
 ```ts
-const DATA_KINDS: readonly ChartKind[]
+const isContentChart = (c: { kind?: unknown } | null | undefined): boolean => …
 ```
 
 ### `RESERVED_IDS` <Badge type="info" text="const" />
@@ -263,7 +264,7 @@ interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
 ### `Requires` <Badge type="info" text="interface" />
 
 ```ts
-interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
+interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[] }
 ```
 
 ### `ChartPrivacy` <Badge type="info" text="type" />
@@ -299,7 +300,7 @@ function privacyFindings(text: string, keywords: readonly RegExp[] = []): string
 Categories a chart may be listed under (closed, at most 3 per chart).
 
 ```ts
-const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system", "game"] as const
+const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system"] as const
 ```
 
 ### `ChartCategory` <Badge type="info" text="type" />
@@ -378,10 +379,8 @@ interface Chart {
   runtime?: string;
   /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
   main?: MainAgent;
-  spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
-  branch?: QuestFragment | Branch;
-  universe?: unknown;
-  scene?: Cutscene;
+  /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
+  extensions?: Record<string, Record<string, unknown>>;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 ```
@@ -400,10 +399,10 @@ interface ChartFile { size: number; text?: string; escapes?: boolean }
 interface ChartEnv {
   /** Executors this build knows (default: the closed list). */
   executors?: readonly ExecutorInfo[];
-  /** Quest uids of the game (a chart's quests must not collide). */
-  questUids?: Set<string>;
-  /** When given, the chart's quest fragment must merge into it. */
-  game?: Game;
+  /** The validators of the extensions this reader knows (default: those registered, core/charts/extensions.ts). */
+  extensions?: readonly ExtensionValidator[];
+  /** What the caller gives each app's validator, by app id (opaque to the protocol: an app's own environment). */
+  apps?: Record<string, unknown>;
   /** The files of the chart folder, by relative path ("chart.json", "agents/brief/SOUL.md"…). Absent: files are not checked. */
   files?: Record<string, ChartFile>;
   /** The name of the folder that holds chart.json (must equal the id). */
@@ -439,7 +438,7 @@ const chartRuleOf = (line: string) => …
 
 ### `chartTexts` <Badge type="info" text="function" />
 
-Every Text of a chart (any `{ en, fr }` object outside its pieces), with its field, in the order of the file.
+Every Text of a chart (any `{ en, fr }` object outside its extensions), with its field, in the order of the file.
 
 ```ts
 function chartTexts(c: unknown): [string, { en: string; fr: string }][]

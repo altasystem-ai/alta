@@ -84,11 +84,11 @@ describe("chart.texts-address", () => {
       expect(at, f).toContain(f);
     expect(chartTexts(c).length).toBeGreaterThanOrEqual(at.length);
   });
-  it("leaves out the pieces of other standards a chart carries: its quests, its universe, its scene", () => {
+  it("leaves out what a chart carries for apps (its extensions: the game's quests, universe and scene)", () => {
     const c = load("examples/chart-agent/video-editor");
-    expect(JSON.stringify(c.branch)).toMatch(/Ton premier montage/);
+    expect(JSON.stringify(c.extensions["alta.world"].quests)).toMatch(/Ton premier montage/);
     expect(address(c)).toEqual([]);
-    expect(chartTexts(c).some(([at]) => /^(branch|scene|universe)\b/.test(at))).toBe(false);
+    expect(chartTexts(c).some(([at]) => /^extensions\b/.test(at))).toBe(false);
   });
   it("has its rule, its fix and its anchor", () => {
     const r = RULES.find(x => x.id === "chart.texts-address");

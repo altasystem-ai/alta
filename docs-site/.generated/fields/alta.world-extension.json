@@ -1,0 +1,529 @@
+{
+ "schema": "alta.world-extension",
+ "title": "Alta World's extension of a chart (extensions[\"alta.world\"] of a chart.json, alta-world-extension 0.1)",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "worldExtension",
+   "anchor": "worldextension",
+   "description": "Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): data the game reads, never run.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "worldextension-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "spawn",
+     "anchor": "worldextension-spawn",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The entity it adds to the map once installed."
+    },
+    {
+     "name": "spawn.$comment",
+     "anchor": "worldextension-spawn-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "spawn.entity",
+     "anchor": "worldextension-spawn-entity",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "The entity."
+    },
+    {
+     "name": "spawn.entity.$comment",
+     "anchor": "worldextension-spawn-entity-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "spawn.entity.id",
+     "anchor": "worldextension-spawn-entity-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Its id: never a core entity (`core`, `agent:…`)."
+    },
+    {
+     "name": "spawn.entity.kind",
+     "anchor": "worldextension-spawn-entity-kind",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "A neutral kind other than core and agent.",
+     "values": [
+      "module",
+      "proposed",
+      "automation",
+      "automation-orphan",
+      "device",
+      "account",
+      "interface",
+      "market",
+      "peer"
+     ]
+    },
+    {
+     "name": "spawn.entity.name",
+     "anchor": "worldextension-spawn-entity-name",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Its name on the machine."
+    },
+    {
+     "name": "spawn.entity.role",
+     "anchor": "worldextension-spawn-entity-role",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "The agent it belongs to.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ]
+    },
+    {
+     "name": "quests",
+     "anchor": "worldextension-quests",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The quests it adds: an alta.quests/0.2 or 0.3 fragment, or a branch of alta.game."
+    },
+    {
+     "name": "universe",
+     "anchor": "worldextension-universe",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A universe pack (alta.universe/0.1)."
+    },
+    {
+     "name": "scene",
+     "anchor": "worldextension-scene",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The cutscene played once it is installed (alta.cinematics/0.1)."
+    },
+    {
+     "name": "requires",
+     "anchor": "worldextension-requires",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What the player must have earned in the game first."
+    },
+    {
+     "name": "requires.$comment",
+     "anchor": "worldextension-requires-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "requires.skills",
+     "anchor": "worldextension-requires-skills",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "Quest skills.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "words",
+     "anchor": "worldextension-words",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "The game's words for the generated steps of its install plan, by step id (consent, need-<id>, value-<id>, signin-<id>, part-<id>, ready-<n>)."
+    },
+    {
+     "name": "words.<id>.$comment",
+     "anchor": "worldextension-words-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "words.<id>.title",
+     "anchor": "worldextension-words-title",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Its title."
+    },
+    {
+     "name": "words.<id>.title.en",
+     "anchor": "worldextension-words-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.title.fr",
+     "anchor": "worldextension-words-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.hint",
+     "anchor": "worldextension-words-hint",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Its hint (never the consent's)."
+    },
+    {
+     "name": "words.<id>.hint.en",
+     "anchor": "worldextension-words-hint-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.hint.fr",
+     "anchor": "worldextension-words-hint-fr",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.ask",
+     "anchor": "worldextension-words-ask",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Its question."
+    },
+    {
+     "name": "words.<id>.ask.en",
+     "anchor": "worldextension-words-ask-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.ask.fr",
+     "anchor": "worldextension-words-ask-fr",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.choices",
+     "anchor": "worldextension-words-choices",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The words of its choices, by id."
+    },
+    {
+     "name": "words.<id>.choices.$comment",
+     "anchor": "worldextension-words-choices-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "words.<id>.choices.id",
+     "anchor": "worldextension-words-choices-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The id of the choice or the input."
+    },
+    {
+     "name": "words.<id>.choices.label",
+     "anchor": "worldextension-words-choices-label",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Its label."
+    },
+    {
+     "name": "words.<id>.choices.label.en",
+     "anchor": "worldextension-words-choices-label-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.choices.label.fr",
+     "anchor": "worldextension-words-choices-label-fr",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.choices.hint",
+     "anchor": "worldextension-words-choices-hint",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Its hint."
+    },
+    {
+     "name": "words.<id>.choices.hint.en",
+     "anchor": "worldextension-words-choices-hint-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.choices.hint.fr",
+     "anchor": "worldextension-words-choices-hint-fr",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.inputs",
+     "anchor": "worldextension-words-inputs",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The words of its inputs, by id."
+    },
+    {
+     "name": "words.<id>.inputs.$comment",
+     "anchor": "worldextension-words-inputs-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "words.<id>.inputs.id",
+     "anchor": "worldextension-words-inputs-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The id of the choice or the input."
+    },
+    {
+     "name": "words.<id>.inputs.label",
+     "anchor": "worldextension-words-inputs-label",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Its label."
+    },
+    {
+     "name": "words.<id>.inputs.label.en",
+     "anchor": "worldextension-words-inputs-label-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.inputs.label.fr",
+     "anchor": "worldextension-words-inputs-label-fr",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    },
+    {
+     "name": "words.<id>.inputs.hint",
+     "anchor": "worldextension-words-inputs-hint",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Its hint."
+    },
+    {
+     "name": "words.<id>.inputs.hint.en",
+     "anchor": "worldextension-words-inputs-hint-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The English text."
+    },
+    {
+     "name": "words.<id>.inputs.hint.fr",
+     "anchor": "worldextension-words-inputs-hint-fr",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The French text."
+    }
+   ]
+  }
+ ]
+}

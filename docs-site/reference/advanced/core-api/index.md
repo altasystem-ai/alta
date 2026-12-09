@@ -14,6 +14,7 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog the game reads (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 54 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
+| [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/needs.ts`](./charts-needs) | 48 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
@@ -32,10 +33,12 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/layout/layout.ts`](./layout-layout) | 5 | Places the neutral entities in a 2D world, deterministically: |
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |
 | [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 29 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
+| [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
 | [`core/platform/platform.ts`](./platform-platform) | 28 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
-| [`core/quests/from-chart.ts`](./quests-from-chart) | 10 |  |
+| [`core/quests/from-chart.ts`](./quests-from-chart) | 11 |  |
 | [`core/quests/from.ts`](./quests-from) | 6 |  |
+| [`core/quests/renderable.ts`](./quests-renderable) | 1 | The generated steps of a chart's install plan a quest may give words to (RFC 0003 §4): |
 | [`core/quests/sources/common.ts`](./quests-sources-common) | 8 | Shared by the quest sources (lot Q2): |
 | [`core/quests/sources/index.ts`](./quests-sources-index) | 6 | Generated quests (lot Q2): |
 | [`core/quests/sources/personal.ts`](./quests-sources-personal) | 8 | Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). |
@@ -65,5 +68,6 @@ Every exported type, constant and function of `core/**`, with its comment. The c
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
 | [`core/universe/contract.ts`](./universe-contract) | 12 | The universe contract: |
 | [`core/universe/pack.ts`](./universe-pack) | 15 | The universe pack (alta.universe/0.1, PLAN-V2 §2.4): |
+| [`core/world/extension.ts`](./world-extension) | 9 | Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): |
 | [`core/worldmodel/normalize.ts`](./worldmodel-normalize) | 2 | Reads a system map (schema alta.map/1, written by alta-map) into the neutral WorldState. |
-| [`core/worldmodel/types.ts`](./worldmodel-types) | 11 | The neutral world model: |
+| [`core/worldmodel/types.ts`](./worldmodel-types) | 8 | The neutral world model: |

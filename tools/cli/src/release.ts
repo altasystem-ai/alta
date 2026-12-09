@@ -138,11 +138,11 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   const can = installability(chart, REF_HOSTS[host], world);
   const plan = installPlan(chart, { values, bindings });
   // The runtime it installs on (alta-runtime §5): the one picked with --runtime, else the one the rules choose. The
-  // runtime chart itself installs its own runtime: no runtime block.
-  const rt = chart.kind === "runtime" || chart.kind === "quest-pack" || chart.kind === "universe" ? undefined
+  // runtime chart itself installs its own runtime, and a content chart runs on none: no runtime block.
+  const rt = chart.kind === "runtime" || chart.kind === "content" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: gameJson(plan) } : {}) }, null, 2)); return 0; }
-  const lines = o.renderer === "game" ? gameLines(plan) : planLines(chart, values, sectionOf(plan), can, host, bindings);
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: gameJson(plan, chart) } : {}) }, null, 2)); return 0; }
+  const lines = o.renderer === "game" ? gameLines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
   if (rt && o.renderer !== "game") lines.splice(1, 0, ...runtimeLines(chart as never, rt));
   io.out(lines.join("\n").replace(/\n+$/, ""));
   return 0;

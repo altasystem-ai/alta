@@ -3,16 +3,16 @@ title: "A paid business agent, end to end"
 type: guide
 split: true
 aside: false
-description: "The video editor example: a paid agent chart that adds an agent and its automation, proves each part, and ends its first quest on a real result."
+description: "The video editor example: a paid agent chart that adds an agent and its automation, proves each part, and carries data for the apps that show it."
 ---
 
 # A paid business agent, end to end
 
-You follow a complete paid chart, the video editor: the player drops rushes in a folder and gets a cut teaser back. The chart adds an agent, turns on an automation that watches the folder, proves each part by reading the machine, and its first quest ends on a file the machine can see. Every part is a field of the standard, so your own agent can be written the same way.
+You follow a complete paid chart, the video editor: a person drops rushes in a folder and gets a cut teaser back. The chart adds an agent, turns on an automation that watches the folder, proves each part by reading the machine, and carries data for the apps that show it. Every part is a field of the standard, so your own agent can be written the same way.
 
 <Prereqs time="25 minutes">
 
-- [Package a quest pack](/world/guides/quest-pack): the card, `support` and `branch` work the same way.
+- [Package a quest pack](/world/guides/quest-pack): the card, `support` and `extensions` work the same way.
 - The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -71,32 +71,13 @@ This agent works on recent Macs with Apple chips and on Linux. In a hosted world
 </template>
 </Step>
 
-<Step title="End the first quest on a real result" id="quest">
+<Step title="Carry data for an app" id="extensions">
 
-The first quest adds to the game's main branch. The player drops a clip (a `file` check on the folder), sends an agent to cut a teaser, then watches it: a `file` check on the teaser ends the quest. Folders differ between macOS and Linux, so each proof is written twice, one step per system with `os`.
-
-<template #code>
-
-<!-- example: examples/chart-agent/video-editor/chart.json#/branch/quests/0/steps/2 -->
-```json [video-editor/chart.json]
-(drawn from the example)
-```
-
-<!-- example: examples/chart-agent/video-editor/chart.json#/branch/quests/0/steps/3 -->
-```json [video-editor/chart.json]
-(drawn from the example)
-```
-
-</template>
-</Step>
-
-<Step title="Make it appear" id="scene">
-
-`spawn` puts a new thing on the map, and `scene` plays when the chart arrives: the camera goes to the edge, the editor appears, the operator speaks. Each universe names the new thing with its own words.
+`extensions` holds data for the apps that read it, under each app's id: here, what an app shows of the editor once the chart is installed, and the steps that lead a person to a first teaser. The protocol checks only its envelope; the app that reads it says what it holds and checks it ([an example of such a page](/world/reference/specs/alta-world-extension-0.1)). It is data: nothing in it is run, and it never changes what the chart does on the machine.
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/scene -->
+<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/spawn -->
 ```json [video-editor/chart.json]
 (drawn from the example)
 ```
@@ -106,7 +87,7 @@ The first quest adds to the game's main branch. The player drops a clip (a `file
 
 <Step title="Check it" id="verify">
 
-Run the check from the repository folder. It checks the folder's files, the parts against the closed list, the proofs and the quests against the game.
+Run the check from the repository folder. It checks the folder's files, the parts against the closed list, the proofs, and each extension against the checks of the app that reads it.
 
 <template #code>
 

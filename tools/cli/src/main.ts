@@ -253,7 +253,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     args: [{ name: "words", required: false, description: "Words found in the id, the title, the summary or the keywords." }],
     options: [
       { name: "locality", type: "string", description: "local: works with the network off (also a chart that can be local, shown as \"local possible\"); local-first; cloud. A chart that does not say is never listed by this filter." },
-      { name: "kind", type: "string", description: "One kind of chart (agent, team, module, package, skill, quest-pack…)." },
+      { name: "kind", type: "string", description: "One kind of chart (agent, team, module, package, skill, content…)." },
       { name: "tier", type: "string", description: "official, verified or community: the publisher's." },
       { name: "free", type: "flag", description: "Free charts only." },
       { name: "fits", type: "flag", description: "Charts that support this machine only." },

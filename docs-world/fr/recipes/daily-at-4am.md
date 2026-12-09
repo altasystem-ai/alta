@@ -12,7 +12,7 @@ Tu veux une petite quête qui revient chaque jour, une fois la nuit passée plut
 
 Donne à la quête `"type": "daily"` et un `reset`, et prouve-la par une vérification :
 
-<!-- example: examples/recipes/daily/early-round/chart.json#/branch/quests/0 -->
+<!-- example: examples/recipes/daily/early-round/chart.json#/extensions/alta.world/quests/quests/0 -->
 ```json [early-round/chart.json]
 (tiré de l'exemple)
 ```

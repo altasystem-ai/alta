@@ -25,7 +25,7 @@
   "charts": {
     "night-reading": {
       "publisher": "someone",
-      "kind": "quest-pack",
+      "kind": "content",
       "title": {
         "en": "Night reading",
         "fr": "Lecture du soir"
@@ -38,7 +38,7 @@
         {
           "version": "1.0.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "fed38a31d93945ec285794bb4d346a70015f8dc5204cb9213829e58ee0be45f2",
+          "digest": "d42fec06e4795b12c3317ca7e15d10cec292e9689816a8cf5b3caf17842523bb",
           "source": {
             "git": "https://git.example.org/alta/charts",
             "commit": "3333333333333333333333333333333333333333",

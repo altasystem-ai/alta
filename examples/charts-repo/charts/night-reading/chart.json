@@ -2,7 +2,7 @@
   "schema": "alta.chart/0.1",
   "id": "night-reading",
   "version": "1.0.0",
-  "kind": "quest-pack",
+  "kind": "content",
   "title": {
     "en": "Night reading",
     "fr": "Lecture du soir"
@@ -30,16 +30,7 @@
     "hosted": "ok"
   },
   "capabilities": [],
-  "package": {
-    "type": "data"
-  },
-  "parts": [
-    {
-      "id": "add",
-      "do": "item.data",
-      "proof": []
-    }
-  ],
+  "parts": [],
   "proofs": {
     "ready": [
       {
@@ -48,44 +39,48 @@
       }
     ]
   },
-  "branch": {
-    "schema": "alta.quests/0.3",
-    "branch": "core",
-    "quests": [
-      {
-        "id": "night-reading-tonight",
-        "uid": "core.night-reading.tonight",
-        "act": 1,
-        "giver": "daemon",
-        "main": false,
-        "title": {
-          "en": "Night reading: tonight",
-          "fr": "Lecture du soir : ce soir"
-        },
-        "summary": {
-          "en": "Read ten pages, then say it is done.",
-          "fr": "Lis dix pages, puis dis que c'est fait."
-        },
-        "reward": {
-          "xp": 30
-        },
-        "steps": [
-          {
-            "id": "read",
-            "kind": "manual",
-            "human": "judge",
-            "title": {
-              "en": "Read ten pages",
-              "fr": "Lire dix pages"
-            }
-          }
-        ]
-      }
-    ]
-  },
   "source": {
     "git": "https://git.example.org/alta/charts",
     "commit": "3333333333333333333333333333333333333333",
     "sha256": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"
+  },
+  "extensions": {
+    "alta.world": {
+      "quests": {
+        "schema": "alta.quests/0.3",
+        "branch": "core",
+        "quests": [
+          {
+            "id": "night-reading-tonight",
+            "uid": "core.night-reading.tonight",
+            "act": 1,
+            "giver": "daemon",
+            "main": false,
+            "title": {
+              "en": "Night reading: tonight",
+              "fr": "Lecture du soir : ce soir"
+            },
+            "summary": {
+              "en": "Read ten pages, then say it is done.",
+              "fr": "Lis dix pages, puis dis que c'est fait."
+            },
+            "reward": {
+              "xp": 30
+            },
+            "steps": [
+              {
+                "id": "read",
+                "kind": "manual",
+                "human": "judge",
+                "title": {
+                  "en": "Read ten pages",
+                  "fr": "Lire dix pages"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
   }
 }

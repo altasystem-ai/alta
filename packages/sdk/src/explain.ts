@@ -32,7 +32,11 @@ const GUIDES: Record<string, string> = {
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
   flow: "docs/standards/alta-flow-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", missions: "docs/standards/missions.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md",
+  world: "docs/standards/alta-world-extension-0.1.md",
 };
+/** Where Alta World's extension sits in a chart, and its document. */
+const WORLD_AT = 'extensions["alta.world"]';
+const worldDoc = (c: Ctx): Doc => c.doc?.extensions?.["alta.world"];
 
 type Doc = any;
 interface Ctx { doc: Doc; base: string; kind: string }
@@ -228,7 +232,7 @@ const SHOT_FIELD: [RegExp, string][] = [[/unknown kind/, "kind"], [/dur must be/
 const SCENE_FIELD: [RegExp, string][] = [[/title needed/, "title"], [/recap needed/, "recap"], [/video must be/, "video"], [/page must be/, "page"], [/shots must be/, "shots"], [/longer than/, "shots"], [/not an object/, ""]];
 const pick = (table: [RegExp, string][], s: string) => table.find(([re]) => re.test(s))?.[1] ?? "";
 
-/** Scenes: `scenes.<id>` in a cinematics file, `scene` in a chart (its single scene). */
+/** Scenes: `scenes.<id>` in a cinematics file, `scene` in a chart's World extension (its single scene). */
 function scenePath(c: Ctx, id: string) { return c.kind === "chart" ? at(c, "scene") : join(at(c, "scenes"), key(id)); }
 const CINEMATICS_RULES: Rule[] = [
   [/^schema must be alta\.cinematics/, (_, c) => ({ field: at(c, "schema"), rule: "cinematics.schema" })],
@@ -319,9 +323,9 @@ const REPOS_RULES: Rule[] = [
 ];
 /** A chart's problems end with their rule: "<field>: <message> (<rule>)" (core/charts/chart.ts). */
 const CHART_RULES: Rule[] = [
-  [/^(\S*): .* \(((?:chart|repair|service|support|resources|signin|choice|check|grants|condition|external)\.[a-z0-9-]+)\)$/s, (m, c) => ({
+  [/^(\S*): .* \(((?:chart|repair|service|support|resources|signin|choice|check|grants|condition|external|world)\.[a-z0-9-]+)\)$/s, (m, c) => ({
     field: m[1] === "chart" ? c.base : at(c, m[1]), rule: m[2],
-    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : GUIDES.chart,
+    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : m[2].startsWith("world.") ? GUIDES.world : GUIDES.chart,
   })],
 ];
 /** A state document's problems end with their rule: "<field>: <message> (system.<rule>)", "document" for the whole (core/system/document.ts). */
@@ -360,33 +364,33 @@ const TABLES: Record<string, Rule[]> = {
 };
 
 function locate(kind: string, message: string, c: Ctx): Hit & { guide: string } {
-  // Nested documents: the guide and scenes of a universe pack, the pack of a universe chart.
-  const nested = /^(onboarding|cinematics|universe): (.*)$/s.exec(message);
-  if (nested && (kind === "universe" || kind === "chart")) {
-    const sub = nested[1] === "universe" ? "universe" : nested[1];
-    return locate(sub, nested[2], { doc: c.doc?.[nested[1]], base: at(c, nested[1]), kind: sub });
-  }
-  // A problem of a chart's quests: located in the branch, with the quest rule, when the quest tables know it.
-  const inBranch = kind === "chart" ? /^branch: (.*) \(chart\.quest-override\)$/s.exec(message) : null;
-  if (inBranch) {
-    for (const [re, f] of QUEST_RULES) {
-      const m = inBranch[1].match(re);
-      if (m) { const hit = f(m, { doc: c.doc?.branch, base: at(c, "branch"), kind: "quests" }); if (hit.rule !== "core") return { ...hit, guide: hit.guide ?? GUIDES.game }; }
+  // Nested documents: the guide and scenes of a universe pack.
+  const nested = /^(onboarding|cinematics): (.*)$/s.exec(message);
+  if (nested && kind === "universe") return locate(nested[1], nested[2], { doc: c.doc?.[nested[1]], base: at(c, nested[1]), kind: nested[1] });
+  // What a chart carries for the game (its World extension): its universe pack, its quests and its scene, located inside
+  // with their own standard's rule when its tables know it.
+  const inWorld = kind === "chart" ? /^extensions\["alta\.world"\]\.(universe|quests|scene): (.*) \(world\.(?:universe|quests|scene)\)$/s.exec(message) : null;
+  if (inWorld) {
+    const [, piece, inner] = inWorld;
+    if (piece === "universe") return locate("universe", inner, { doc: worldDoc(c)?.universe, base: at(c, `${WORLD_AT}.universe`), kind: "universe" });
+    const sub: Ctx = piece === "quests" ? { doc: worldDoc(c)?.quests, base: at(c, `${WORLD_AT}.quests`), kind: "quests" } : { doc: worldDoc(c), base: at(c, WORLD_AT), kind: "chart" };
+    for (const [re, f] of piece === "quests" ? QUEST_RULES : CINEMATICS_RULES) {
+      const m = inner.match(re);
+      if (m) { const hit = f(m, sub); if (hit.rule !== "core") return { ...hit, guide: hit.guide ?? (piece === "quests" ? GUIDES.game : GUIDES.cinematics) }; }
     }
   }
   const tables = [...(TABLES[kind] ?? [])];
-  // A chart holds a branch (quests) and a scene.
-  if (kind === "chart") tables.push(...CINEMATICS_RULES.filter(([re]) => /scene/.test(re.source)));
   for (const [re, f] of tables) {
     const m = message.match(re);
     if (!m) continue;
     const hit = f(m, c);
     return { ...hit, guide: hit.guide ?? GUIDES[kind] ?? GUIDES.unknown };
   }
+  // The SDK's own rules on the quests of a chart's World extension (step kinds, mission briefs).
   if (kind === "chart") {
     for (const [re, f] of QUEST_RULES) {
       const m = message.match(re);
-      if (m) { const hit = f(m, { doc: c.doc?.branch, base: at(c, "branch"), kind: "quests" }); return { ...hit, guide: hit.guide ?? GUIDES.game }; }
+      if (m) { const hit = f(m, { doc: worldDoc(c)?.quests, base: at(c, `${WORLD_AT}.quests`), kind: "quests" }); return { ...hit, guide: hit.guide ?? GUIDES.game }; }
     }
   }
   for (const [re, f] of COMMON_RULES) {

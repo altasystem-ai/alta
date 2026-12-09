@@ -42,7 +42,7 @@ Aucun argument.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 13) | non |  |
+| `name` | string (one of 14) | non |  |
 
 ## `docs` {#docs}
 
@@ -50,7 +50,7 @@ Aucun argument.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 312) | non |  |
+| `name` | string (one of 315) | non |  |
 
 ## `executors` {#executors}
 

@@ -26,7 +26,7 @@ export type ServicePhase = "install" | "run";
 export const SERVICE_PHASES: readonly ServicePhase[] = ["install", "run"];
 export type ServiceAccount = "none" | "free" | "paid";
 export const SERVICE_ACCOUNTS: readonly ServiceAccount[] = ["none", "free", "paid"];
-/** What leaves the machine at run time (closed). Named apart from the data chart kinds of chart.ts. */
+/** What leaves the machine at run time (closed). Named apart from the chart kinds of chart.ts. */
 export const EXTERNAL_DATA_KINDS = ["none", "prompts", "files", "messages", "contacts", "calendar", "audio", "images", "location", "identifiers", "usage", "browsing"] as const;
 export type ExternalDataKind = (typeof EXTERNAL_DATA_KINDS)[number];
 
@@ -406,7 +406,7 @@ export const httpsUrlProblem = (u: unknown): string | undefined => {
 };
 
 /**
- * The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a data chart
+ * The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
  * (computed by the caller, which owns the list of kinds).
  */
 export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
@@ -417,8 +417,8 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
   const signins = isObj(c.signins) ? c.signins : {};
 
   if (o.dataKind) {
-    if (c.locality !== undefined) say("chart.locality", "locality", "a data chart is local by construction and does not say it");
-    if (c.external !== undefined) say("chart.locality", "external", "a data chart talks to no online service");
+    if (c.locality !== undefined) say("chart.locality", "locality", "a content chart is local by construction and does not say it");
+    if (c.external !== undefined) say("chart.locality", "external", "a content chart talks to no online service");
     return out;
   }
 

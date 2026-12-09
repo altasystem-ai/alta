@@ -40,7 +40,7 @@ next: edit the texts, then `alta lint my-chart`, then `alta template my-chart`
 
 <Step title="Say what it is" id="card">
 
-The card is what the marketplace and the game show: `id` (lower case, the folder's name), `version`, `kind` (`agent`, `team`, `module`, `skill`, `quest-pack`, `universe`), a `title` and a `summary` in each language, and `why`, the reason a player would want it. Then `author`, `license` and `price`: `free` or `paid`. The amount is never in the chart; the catalog holds it.
+The card is what the marketplace and the game show: `id` (lower case, the folder's name), `version`, `kind` (`agent`, `team`, `module`, `skill`, `content`: a quest pack is `content`), a `title` and a `summary` in each language, and `why`, the reason a player would want it. Then `author`, `license` and `price`: `free` or `paid`. The amount is never in the chart; the catalog holds it.
 
 <template #code>
 
@@ -73,11 +73,11 @@ The card is what the marketplace and the game show: `id` (lower case, the folder
 
 <Step title="Add the quests" id="quests">
 
-`branch` holds the quests. It is either a whole branch, named like the chart, or a fragment that adds quests to a branch of the game. Either way, the `uid` of each quest carries the chart's id, so two charts never collide. Write the first quest so that it gives a first result the machine can prove. The example comes from a complete chart, `evening-pack`, whose quests make a whole branch (`evening-pack.…`); in the chart `alta new` wrote, a fragment that adds to `core`, a quest's `uid` is `core.my-chart.<name>`, as in its first quest.
+`extensions["alta.world"].quests` holds the quests: what Alta World reads of the chart sits in its World extension. It is either a whole branch, named like the chart, or a fragment that adds quests to a branch of the game. Either way, the `uid` of each quest carries the chart's id, so two charts never collide. Write the first quest so that it gives a first result the machine can prove. The example comes from a complete chart, `evening-pack`, whose quests make a whole branch (`evening-pack.…`); in the chart `alta new` wrote, a fragment that adds to `core`, a quest's `uid` is `core.my-chart.<name>`, as in its first quest.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/branch/quests/0 -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/alta.world/quests/quests/0 -->
 ```json [my-chart/chart.json]
 (drawn from the example)
 ```
@@ -87,16 +87,11 @@ The card is what the marketplace and the game show: `id` (lower case, the folder
 
 <Step title="Say how it arrives, and the proof" id="install">
 
-`package` says what is installed: `data` for quests or a universe, nothing to download. `parts` lists the steps of the plan, each an executor from a closed list (`item.data` adds the quests), run by the game after the player agrees, with how it is undone (`undo`) and the read-only checks that prove it holds (`proof`). `spawn` is the thing that appears on the map.
+A content chart runs nothing on the machine: no `package` to download, no capability, and `parts` stays empty. The game reads its World extension, so it asks for no permission. `spawn`, in the same extension, is the thing that appears on the map.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/parts -->
-```json [my-chart/chart.json]
-(drawn from the example)
-```
-
-<!-- example: examples/chart-data/evening-pack/chart.json#/spawn -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/alta.world/spawn -->
 ```json [my-chart/chart.json]
 (drawn from the example)
 ```
@@ -137,7 +132,7 @@ Open the address it prints: the chart's quests are in the journal, as if the pla
 
 | Do | Avoid |
 |---|---|
-| `package: data` and parts of `item.data` for quests or a universe | Any other executor in a data chart: refused |
+| Kind `content`, the quests in `extensions["alta.world"]` | A part, a package or a capability in a content chart: refused |
 | Parts from the closed list, each with its plan card and its proof | Any command of your own: a chart never runs code |
 | A folder named after the chart's `id` | A folder with another name: refused |
 | `undo` that the executor can really do | An undo that promises more than the executor can undo: refused |

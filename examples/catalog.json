@@ -2,11 +2,11 @@
   "schema": "alta.catalog/0.2",
   "generatedAt": "2026-12-05T10:00:00Z",
   "charts": [
-    { "id": "evening-pack", "version": "1.0.0", "kind": "quest-pack", "price": "free", "sha256": "2dbf993c3dda19c462dd82445b53bb8750433506f4957a830727a61960ca4cc5", "path": "chart-data/evening-pack", "default": true, "origin": "alta" },
+    { "id": "evening-pack", "version": "1.0.0", "kind": "content", "price": "free", "sha256": "1d5c10d12e093f0d7f88b4355b208f8d70701272f92a2cac75b5fa5d69bc5412", "path": "chart-data/evening-pack", "default": true, "origin": "alta" },
     {
-      "id": "reading-log", "version": "0.2.0", "kind": "quest-pack", "price": "free", "sha256": "da673bb1a6c8666a22ebcab118a56c4e4b255d5f57976c6b889facf791f0df60", "path": "chart-community/reading-log", "origin": "community",
+      "id": "reading-log", "version": "0.2.0", "kind": "content", "price": "free", "sha256": "5ee3400683b8fa0c510e1fabb27ed4d9d27c9f0742ddcc463600b400878a4577", "path": "chart-community/reading-log", "origin": "community",
       "source": { "git": "https://git.example.org/someone/alta-reading-log", "ref": "v0.2.0", "commit": "3f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39", "sha256": "9c1e2a7f0b3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdd0" }
     },
-    { "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "f0581d6d04006f7333f9f56fa63f3c345dae81fbbbf584260e3c38f411721b6d", "path": "chart-agent/video-editor", "origin": "alta" }
+    { "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "f018b122aed03a8a2f9f33e20b3d314a2138de1f1ca2a29a02cb3dac9afbb484", "path": "chart-agent/video-editor", "origin": "alta" }
   ]
 }

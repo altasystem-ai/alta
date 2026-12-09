@@ -1608,7 +1608,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "What it installs: agent, team, module, package, skill, system, runtime, quest-pack, universe, cosmetic.",
+     "description": "What it installs: agent, team, module, package, skill, system, runtime, content.",
      "values": [
       "agent",
       "team",
@@ -1617,9 +1617,7 @@
       "skill",
       "system",
       "runtime",
-      "quest-pack",
-      "universe",
-      "cosmetic"
+      "content"
      ]
     },
     {
@@ -1736,7 +1734,7 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a data chart.",
+     "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart.",
      "values": [
       "local",
       "local-first",
@@ -1962,7 +1960,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system, game.",
+     "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system.",
      "values": [
       "assistant",
       "writing",
@@ -1971,8 +1969,7 @@
       "home",
       "work",
       "developer",
-      "system",
-      "game"
+      "system"
      ],
      "bounds": "1 to 3 items"
     },
@@ -2084,14 +2081,6 @@
      "type": "boolean",
      "required": false,
      "description": "True: installed only when the owner wants it."
-    },
-    {
-     "name": "requires.skills",
-     "anchor": "chart-requires-skills",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "Quest skills of the game the player must have."
     },
     {
      "name": "capabilities",
@@ -2384,36 +2373,12 @@
      "description": "How some failures can be fixed; each may be allowed by the owner."
     },
     {
-     "name": "spawn",
-     "anchor": "chart-spawn",
+     "name": "extensions",
+     "anchor": "chart-extensions",
      "depth": 0,
-     "type": "object",
+     "type": "map of object",
      "required": false,
-     "description": "What appears on the map once it is installed."
-    },
-    {
-     "name": "branch",
-     "anchor": "chart-branch",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "Quests it brings (a quest-pack chart)."
-    },
-    {
-     "name": "universe",
-     "anchor": "chart-universe",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "The universe pack it carries (a universe chart)."
-    },
-    {
-     "name": "scene",
-     "anchor": "chart-scene",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "The scene played when it is installed."
+     "description": "Data for apps, by app id (dotted lower-case words such as `example.notes`), 8 at most, each a JSON object of 128 KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out."
     },
     {
      "name": "review",

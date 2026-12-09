@@ -78,11 +78,13 @@ export const WORLD_BASE = spaceById("world").base;
 export const WORLD_PATH = pathOf("world");
 
 /** The specifications of the game's formats (docs/standards/<slug>.md), generated into the World space. */
-export const WORLD_SPECS = ["alta-game-0.3", "alta-game-0.2", "alta-onboarding-0.3", "alta-onboarding-0.2", "alta-cinematics-0.1", "alta-universe-0.1", "missions", "client-extension-points"];
+export const WORLD_SPECS = ["alta-game-0.3", "alta-game-0.2", "alta-onboarding-0.3", "alta-onboarding-0.2", "alta-cinematics-0.1", "alta-universe-0.1", "missions", "client-extension-points", "alta-world-extension-0.1"];
+/** The specifications that left the global space for the World space (WORLD_SPECS added since were born there). */
+const MOVED_SPECS = WORLD_SPECS.filter(s => s !== "alta-world-extension-0.1");
 /** The UI components of the game (packages/ui manifest names), whose reference is generated into the World space. */
 export const WORLD_COMPONENTS = ["narrator-line", "unlock-tags", "achievement-toast", "quest-rail", "journey"];
 /** The JSON Schemas of the game's formats: their field anchors are published by the World space. */
-export const WORLD_SCHEMAS = ["alta.game", "alta.quests", "alta.onboarding", "alta.cinematics", "alta.universe"];
+export const WORLD_SCHEMAS = ["alta.game", "alta.quests", "alta.onboarding", "alta.cinematics", "alta.universe", "alta.world-extension"];
 
 /** Where a spec page is, from the space that links to it. `site` is "docs" or "world". */
 export function specHref(slug, site, hash = "") {
@@ -111,7 +113,7 @@ export const MOVED = [
   ...["quests", "onboarding", "cinematics", "universe", "mission"].map(s => [`/reference/standards/${s}`, `/reference/standards/${s}`]),
   ["/ui/rail", "/ui/rail"],
   ...WORLD_COMPONENTS.map(c => [`/ui/components/${c}`, `/ui/components/${c}`]),
-  ...WORLD_SPECS.map(s => [`/reference/advanced/specs/${s}`, `/reference/specs/${s}`]),
+  ...MOVED_SPECS.map(s => [`/reference/advanced/specs/${s}`, `/reference/specs/${s}`]),
 ];
 /** Pages that exist in English only (no French twin moved). */
 export const EN_ONLY_MOVED = /^\/reference\/advanced\/specs\//;

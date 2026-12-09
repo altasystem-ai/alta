@@ -65,13 +65,13 @@ jouée quand la chart arrive.
 
 ### 5. Les quêtes de la chart
 
-`branch` : soit une branche entière (`examples/chart-data/evening-pack/`, branche `evening-pack`), soit un fragment
+`extensions["alta.world"].quests` (l'extension Alta World de la chart) : soit une branche entière (`examples/chart-data/evening-pack/`, branche `evening-pack`), soit un fragment
 `alta.quests/0.2` qui ajoute des quêtes à une branche existante (le monteur vidéo ajoute à `core`). Dans les deux cas
 **l'`uid` de chaque quête porte l'id de la chart** : `evening-pack.review`, `core.video-editor.first-cut`.
 
 La première quête doit produire un **premier résultat métier**, prouvé par la machine :
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/branch/quests/0/steps/2 -->
+<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/quests/quests/0/steps/2 -->
 ```json
 {
   "id": "cut",
@@ -94,7 +94,7 @@ Le jeu lit un catalogue, pas les charts une par une. Une entrée donne l'emprein
 
 <!-- example: examples/catalog.json#/charts/2 -->
 ```json
-{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "f0581d6d04006f7333f9f56fa63f3c345dae81fbbbf584260e3c38f411721b6d", "path": "chart-agent/video-editor", "origin": "alta" }
+{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "f018b122aed03a8a2f9f33e20b3d314a2138de1f1ca2a29a02cb3dac9afbb484", "path": "chart-agent/video-editor", "origin": "alta" }
 ```
 
 Le montant de l'exemple est un **substitut** : les prix sont une décision du propriétaire. Un catalogue distant doit
@@ -105,4 +105,4 @@ Le montant de l'exemple est un **substitut** : les prix sont une décision du pr
 1. `node tools/cli/bin/alta.mjs lint examples/chart-agent/video-editor` : la chart, ses fichiers et ses quêtes contre
    le jeu réel ; `npx vitest run tests/examples.test.ts` vérifie aussi le catalogue (`checkCatalog`).
 2. Chaque problème nomme son champ, sa règle et la page de l'erreur (`chart.part-executor`, `chart.data-only`,
-   `chart.quest-uid`, `support.hosted`…).
+   `world.quest-uid`, `support.hosted`…).

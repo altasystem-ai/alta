@@ -17,7 +17,7 @@ import { chartEntryOf, checkIndex, PUBLISHER_ID, REPO_ID, versionOf, type Index,
 import { compare } from "../../../core/charts/semver";
 import { riskOf } from "../../../core/charts/risk";
 import { LOCALITIES, localityOf, localityRange, type Locality } from "../../../core/charts/external";
-import { DATA_KINDS } from "../../../core/charts/chart";
+import { isContentChart } from "../../../core/charts/chart";
 import { check, formatCheck } from "./check";
 import { remoteRules } from "./net";
 import type { RepoIO } from "./repos";
@@ -38,10 +38,10 @@ export function publisherOf(chart: Json): string {
  * services that apply, core/charts/external.ts), never copied from the author. The chart passed `alta lint`, so its
  * declared level is not more local than its floor; when the recomputed level is less local, that one is listed. A
  * chart with needs is listed at the worst case of its providers, its range telling whether it can run 100% local.
- * A data chart is local by construction. A chart that declares nothing stays "not declared".
+ * A content chart is local by construction. A chart that declares nothing stays "not declared".
  */
 export function localityFields(chart: Json): { locality?: Locality; localityRange?: { best: Locality; worst: Locality }; localityCheck: "declared" | "linted" } {
-  if ((DATA_KINDS as readonly string[]).includes(chart.kind)) return { locality: "local", localityCheck: "linted" };
+  if (isContentChart(chart)) return { locality: "local", localityCheck: "linted" };
   if (!(LOCALITIES as readonly string[]).includes(chart.locality)) return { localityCheck: "declared" };
   const rank = (l: Locality) => LOCALITIES.indexOf(l);
   const range = localityRange(chart as never);

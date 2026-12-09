@@ -40,7 +40,7 @@ next: edit the texts, then `alta lint my-chart`, then `alta template my-chart`
 
 <Step title="Dis ce qu'il est" id="card">
 
-La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le nom du dossier), `version`, `kind` (`agent`, `team`, `module`, `skill`, `quest-pack`, `universe`), un `title` et un `summary` dans chaque langue, et `why`, la raison pour laquelle un joueur le voudrait. Puis `author`, `license` et `price` : `free` ou `paid`. Le montant n'est jamais dans le chart ; c'est le catalogue qui le porte.
+La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le nom du dossier), `version`, `kind` (`agent`, `team`, `module`, `skill`, `content` : un pack de quêtes est `content`), un `title` et un `summary` dans chaque langue, et `why`, la raison pour laquelle un joueur le voudrait. Puis `author`, `license` et `price` : `free` ou `paid`. Le montant n'est jamais dans le chart ; c'est le catalogue qui le porte.
 
 <template #code>
 
@@ -73,11 +73,11 @@ La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le 
 
 <Step title="Ajoute les quêtes" id="quests">
 
-`branch` contient les quêtes. C'est soit une branche entière, au nom du chart, soit un fragment qui ajoute des quêtes à une branche du jeu. Dans les deux cas, l'`uid` de chaque quête porte l'id du chart : deux charts ne se marchent jamais dessus. Écris la première quête pour qu'elle donne un premier résultat que la machine peut prouver. L'exemple vient d'un chart complet, `evening-pack`, dont les quêtes forment une branche entière (`evening-pack.…`) ; dans le chart écrit par `alta new`, un fragment qui ajoute à `core`, l'`uid` d'une quête est `core.my-chart.<nom>`, comme dans sa première quête.
+`extensions["alta.world"].quests` contient les quêtes : ce qu'Alta World lit du chart est dans son extension World. C'est soit une branche entière, au nom du chart, soit un fragment qui ajoute des quêtes à une branche du jeu. Dans les deux cas, l'`uid` de chaque quête porte l'id du chart : deux charts ne se marchent jamais dessus. Écris la première quête pour qu'elle donne un premier résultat que la machine peut prouver. L'exemple vient d'un chart complet, `evening-pack`, dont les quêtes forment une branche entière (`evening-pack.…`) ; dans le chart écrit par `alta new`, un fragment qui ajoute à `core`, l'`uid` d'une quête est `core.my-chart.<nom>`, comme dans sa première quête.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/branch/quests/0 -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/alta.world/quests/quests/0 -->
 ```json [my-chart/chart.json]
 (tiré de l'exemple)
 ```
@@ -87,16 +87,11 @@ La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le 
 
 <Step title="Dis comment il arrive, et la preuve" id="install">
 
-`package` dit ce qui s'installe : `data` pour des quêtes ou un univers, rien à télécharger. `parts` liste les étapes du plan, chacune un exécuteur d'une liste fermée (`item.data` ajoute les quêtes), lancé par le jeu après l'accord du joueur, avec ce qui la défait (`undo`) et les vérifications en lecture seule qui prouvent qu'elle tient (`proof`). `spawn` est la chose qui apparaît sur la carte.
+Un chart de contenu ne lance rien sur la machine : pas de `package` à télécharger, aucune capacité, et `parts` reste vide. Le jeu lit son extension World, donc il ne demande aucune permission. `spawn`, dans la même extension, est la chose qui apparaît sur la carte.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/parts -->
-```json [my-chart/chart.json]
-(tiré de l'exemple)
-```
-
-<!-- example: examples/chart-data/evening-pack/chart.json#/spawn -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/alta.world/spawn -->
 ```json [my-chart/chart.json]
 (tiré de l'exemple)
 ```
@@ -137,7 +132,7 @@ Ouvre l'adresse affichée : les quêtes du chart sont dans le journal, comme si 
 
 | À faire | À éviter |
 |---|---|
-| `package: data` et des parts `item.data` pour des quêtes ou un univers | Un autre exécuteur dans un chart de données : refusé |
+| Le kind `content`, les quêtes dans `extensions["alta.world"]` | Une partie, un package ou une capacité dans un chart de contenu : refusé |
 | Des parts de la liste fermée, chacune avec sa carte de plan et sa preuve | Une commande à toi : un chart n'exécute jamais de code |
 | Un dossier qui porte l'`id` du chart | Un dossier d'un autre nom : refusé |
 | Un `undo` que l'exécuteur sait vraiment faire | Un retour en arrière qui promet plus que l'exécuteur ne sait défaire : refusé |

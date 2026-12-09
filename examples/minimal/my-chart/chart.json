@@ -2,7 +2,7 @@
   "schema": "alta.chart/0.1",
   "id": "my-chart",
   "version": "0.1.0",
-  "kind": "quest-pack",
+  "kind": "content",
   "title": {
     "en": "My first chart",
     "fr": "Ma première chart"
@@ -30,16 +30,7 @@
     "hosted": "ok"
   },
   "capabilities": [],
-  "package": {
-    "type": "data"
-  },
-  "parts": [
-    {
-      "id": "add",
-      "do": "item.data",
-      "proof": []
-    }
-  ],
+  "parts": [],
   "proofs": {
     "ready": [
       {
@@ -48,39 +39,43 @@
       }
     ]
   },
-  "branch": {
-    "schema": "alta.quests/0.3",
-    "branch": "core",
-    "quests": [
-      {
-        "id": "my-chart-welcome",
-        "uid": "core.my-chart.welcome",
-        "act": 1,
-        "giver": "daemon",
-        "main": false,
-        "title": {
-          "en": "My first chart: first steps",
-          "fr": "Ma première chart : premiers pas"
-        },
-        "summary": {
-          "en": "Read what this chart adds, then say it is done.",
-          "fr": "Lis ce que cette chart ajoute, puis dis que c'est fait."
-        },
-        "reward": {
-          "xp": 30
-        },
-        "steps": [
+  "extensions": {
+    "alta.world": {
+      "quests": {
+        "schema": "alta.quests/0.3",
+        "branch": "core",
+        "quests": [
           {
-            "id": "read",
-            "kind": "manual",
-            "human": "judge",
+            "id": "my-chart-welcome",
+            "uid": "core.my-chart.welcome",
+            "act": 1,
+            "giver": "daemon",
+            "main": false,
             "title": {
-              "en": "Read what this pack is about",
-              "fr": "Lire de quoi parle ce pack"
-            }
+              "en": "My first chart: first steps",
+              "fr": "Ma première chart : premiers pas"
+            },
+            "summary": {
+              "en": "Read what this chart adds, then say it is done.",
+              "fr": "Lis ce que cette chart ajoute, puis dis que c'est fait."
+            },
+            "reward": {
+              "xp": 30
+            },
+            "steps": [
+              {
+                "id": "read",
+                "kind": "manual",
+                "human": "judge",
+                "title": {
+                  "en": "Read what this pack is about",
+                  "fr": "Lire de quoi parle ce pack"
+                }
+              }
+            ]
           }
         ]
       }
-    ]
+    }
   }
 }

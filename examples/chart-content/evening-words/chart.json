@@ -1,0 +1,84 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "evening-words",
+  "version": "1.0.0",
+  "kind": "content",
+  "title": {
+    "en": "Evening words",
+    "fr": "Mots du soir"
+  },
+  "summary": {
+    "en": "One quest to wind down, and the game's own words for its install.",
+    "fr": "Une quête pour décompresser, et les mots du jeu pour son installation."
+  },
+  "why": {
+    "en": "A content chart carries data for one app and runs nothing.",
+    "fr": "Un chart de contenu porte des données pour une app et ne lance rien."
+  },
+  "author": "Alta",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "verified": true,
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "capabilities": [],
+  "parts": [],
+  "proofs": {
+    "ready": []
+  },
+  "extensions": {
+    "alta.world": {
+      "$comment": "Read by Alta World only (docs/standards/alta-world-extension-0.1.md). Another app installs this chart without it.",
+      "quests": {
+        "schema": "alta.quests/0.3",
+        "branch": "core",
+        "quests": [
+          {
+            "id": "wind-down",
+            "uid": "core.evening-words.wind-down",
+            "act": 2,
+            "giver": "operator",
+            "title": {
+              "en": "Wind down",
+              "fr": "Décompresse"
+            },
+            "reward": {
+              "xp": 10
+            },
+            "steps": [
+              {
+                "id": "shell",
+                "kind": "check",
+                "title": {
+                  "en": "Your shell is there",
+                  "fr": "Ton shell est là"
+                },
+                "check": {
+                  "type": "bin",
+                  "name": "sh"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "words": {
+        "consent": {
+          "title": {
+            "en": "Ready for the evening?",
+            "fr": "Prêt pour la soirée ?"
+          }
+        }
+      }
+    }
+  }
+}

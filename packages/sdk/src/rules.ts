@@ -2,7 +2,7 @@
 // it means and how to fix it. The docs generate the errors page from this table (one anchor per id, never renamed),
 // and the CLI prints the fix and the page under each problem. Additive: explain() and Problem are unchanged.
 
-export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "system" | "mission" | "support" | "file" | "flow";
+export type RuleStandard = "quests" | "onboarding" | "cinematics" | "universe" | "chart" | "world" | "system" | "mission" | "support" | "file" | "flow";
 export interface RuleInfo {
   /** The id printed in brackets by `alta lint`, e.g. `step.kind`. */
   id: string;
@@ -233,7 +233,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.unknown-key", "A key the object does not have (a typo is never ignored).", "Check the spelling against the list the message gives, or move a note to `\"$comment\"`."],
     ["chart.id", "The chart id is malformed, reserved, or differs from the folder name.", "Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts."],
     ["chart.version", "The version is not semver.", "Write a version such as `\"0.1.0\"`."],
-    ["chart.kind", "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).", "Use agent, team, module, package, skill, system, quest-pack, universe or cosmetic, with the sections the message names."],
+    ["chart.kind", "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).", "Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least)."],
     ["chart.status", "`status` is not ready or draft.", "Write `\"status\": \"draft\"` while you work on it, or leave it out."],
     ["chart.texts", "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).", "Write `{ \"en\": \"…\", \"fr\": \"…\" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`)."],
     ["chart.texts-address", "A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.", "Write it for nobody: \"Un agent qui écrit chaque matin\", not \"qui t'écrit\"; \"An agent that writes every morning\", not \"that writes to you\". The journey (`alta.onboarding`) says tu or vous in its own words."],
@@ -251,7 +251,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.privacy-home-path", "A shareable chart holds an absolute path in someone's home folder (`/Users/<name>`, `/home/<name>`).", "Write `~/…` instead: it is the home of whoever installs it."],
     ["chart.privacy-email", "A shareable chart holds an e-mail address.", "Remove it, or use an address at example.com (or a .invalid domain) in an example."],
     ["chart.privacy-keyword", "A shareable chart holds a word of your private keyword list (`~/.config/alta/privacy-keywords.txt`).", "Remove what is personal from the field or file named, or keep the chart personal. The word itself is never printed."],
-    ["chart.locality", "`locality` is not `local`, `local-first` or `cloud`, or a data chart says it (or lists online services).", "Write one of the three words; on a quest pack, a universe or a cosmetic chart, remove `locality` and `external`: they are local by construction."],
+    ["chart.locality", "`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services).", "Write one of the three words; on a content chart, remove `locality` and `external`: it is local by construction."],
     ["chart.locality-required", "The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise).", "Add `\"locality\": \"local\"`, `\"local-first\"` or `\"cloud\"`, and list in `external.services` every online service it talks to."],
     ["chart.locality-floor", "The chart says it is more local than what it names allows: an executor, a sign-in, a model or a channel reaches the network.", "Say the level the message names, or remove what reaches the network (the message lists each field)."],
     ["chart.locality-local", "`local`, but a service is used at run time.", "Say `local-first` (when that service is an optional extra, `\"required\": false`) or `cloud`; or, when it is only a download, write `\"phase\": [\"install\"]`."],
@@ -267,7 +267,7 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.publisher", "`publisher` is malformed, or holds an e-mail address.", "Write `{ \"id\": \"your-name\", \"name\": \"Your Name\", \"url\": \"https://…\" }`; never an e-mail."],
     ["chart.homepage", "`homepage` is not an https address, or carries credentials.", "Write `https://…` with no user name or password in it."],
     ["chart.keywords", "`keywords` has more than 8 words, a malformed word, or a word twice.", "Write up to 8 lower-case words with dashes, such as `\"video\"`, `\"morning-brief\"`."],
-    ["chart.categories", "`categories` is empty, has more than 3, a duplicate, or a word outside the list.", "Pick 1 to 3 of assistant, writing, research, media, home, work, developer, system, game."],
+    ["chart.categories", "`categories` is empty, has more than 3, a duplicate, or a word outside the list.", "Pick 1 to 3 of assistant, writing, research, media, home, work, developer, system."],
     ["chart.icon", "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB.", "Put a small .png or .webp in the chart folder and name its path; never SVG (it can carry script)."],
     ["chart.changes", "`changes` is missing its English or its French.", "Write what changed in this version as `{ \"en\": \"…\", \"fr\": \"…\" }`."],
     ["chart.license-spdx", "`license` is not an SPDX identifier or expression (a warning).", "Write an SPDX identifier such as `MIT` or `Apache-2.0`, an expression such as `MIT OR Apache-2.0`, or `LicenseRef-<name>` for your own terms."],
@@ -309,7 +309,9 @@ export const RULES: readonly RuleInfo[] = [
     ["service.owner", "A service, label or port is owned twice, or `uses` names a service nothing owns.", "One chart owns a service; another writes `\"uses\": [\"service:<id>\"]`."],
     ["chart.hook", "A hook point has an unknown kind, or no doc.", "Give `kind` (value, section, record, addendum, extend), `contract: 1` and `doc`."],
     ["chart.scripts-alta", "Scripts that are run, outside Alta's own charts.", "Compose executors over data (agent files, skills, automations); a community chart ships no script."],
-    ["chart.data-only", "A data chart runs something other than `item.data`, or asks for a capability.", "Use `\"package\": { \"type\": \"data\" }`, parts of `item.data` only, and `\"capabilities\": []`."],
+    ["chart.data-only", "A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.", "Keep its data in `extensions`, with `\"capabilities\": []` and `\"parts\": []`; leave `package` out, or write `{ \"type\": \"data\" }`."],
+    ["chart.extension", "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries.", "Write `\"extensions\": { \"<app id>\": { … } }` with an id such as `alta.world`; keep an extension's files in `extensions/<app id>/`."],
+    ["chart.extension-unknown", "No app this reader knows reads one of the chart's extensions (a warning): it is left out, and the chart installs without it.", "Nothing to do if the extension is for an app this machine does not run; else check the app id's spelling."],
     ["chart.part-id", "A part id is missing or used twice.", "Give each part a unique lower-case id."],
     ["chart.part-executor", "A part runs an executor that is not in the closed list.", "Use an executor of the closed list in `do`."],
     ["chart.part-os", "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.", "Restrict `support`, give the part `\"host\": \"local\"`, or use an executor that runs there."],
@@ -329,9 +331,6 @@ export const RULES: readonly RuleInfo[] = [
     ["chart.alive-every", "An alive period under 5 minutes, a bad duration, or a bad grace.", "Write `\"every\": \"15m\"` (5m at least) and a grace from 1 to 20."],
     ["chart.alive-part", "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).", "Name the part the proof watches: `\"part\": \"<part id>\"`."],
     ["chart.alive-cost", "An alive check of a type that is not cheap.", "Use a check that costs nothing: no model call, no network beyond 127.0.0.1."],
-    ["chart.quest-uid", "A quest of the chart does not carry the chart id in its uid, or is already in the game.", "Write uids such as `core.<chart id>.<name>`."],
-    ["chart.quest-override", "The chart's quests do not fit the game, or a fragment removes or adds a step.", "Only replace texts, with the same step ids."],
-    ["chart.spawn", "The entity the chart adds to the world is malformed.", "Give `spawn.entity` an id, a neutral kind (not core or agent) and a name."],
     ["chart.resources-unreachable", "No reference machine the chart supports can meet its resources.", "Lower `resources`, or support another system."],
     ["repair.kind", "Unknown repair kind, or a malformed repair.", "Use a kind of the closed list: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."],
     ["repair.target", "The repair's target is not declared by this chart.", "Name a service, model, automation, tool, channel, sign-in or part this chart declares."],
@@ -339,6 +338,17 @@ export const RULES: readonly RuleInfo[] = [
     ["repair.args", "A repair holds a value reference, a secret, or an argument its kind does not take.", "Write literals only, the arguments of the kind."],
     ["repair.proof", "An alive proof names a repair the chart does not have.", "Declare the repair in `repairs`, or fix the id."],
     ["repair.class", "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.", "Give the kind the class `person`."],
+  ]),
+  // Alta World's extension of a chart (core/world/extension.ts, docs/standards/alta-world-extension-0.1.md).
+  ...rows("world", [
+    ["world.extension", "`extensions[\"alta.world\"]` has a key it does not take.", "Keep spawn, quests, universe, scene, requires and words."],
+    ["world.spawn", "The entity the chart adds to the world is malformed.", "Give `spawn.entity` an id, a neutral kind (not core or agent) and a name."],
+    ["world.quest-uid", "A quest of the chart does not carry the chart id in its uid, or is already in the game.", "Write uids such as `core.<chart id>.<name>`."],
+    ["world.quests", "The chart's quests do not fit the game: the quest standard refuses them.", "Fix the quest the message names, as in a quest pack."],
+    ["world.universe", "The chart's universe pack does not pass the universe standard.", "Fix the pack the message names, as `alta lint` reports it on a universe folder."],
+    ["world.scene", "The chart's cutscene does not pass the cinematics standard.", "Give the scene a title, a recap and valid shots."],
+    ["world.requires", "`requires.skills` is not a list of quest skills.", "Write `\"requires\": { \"skills\": [\"core.mind\"] }`."],
+    ["world.words", "A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).", "Name a generated step id (`consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`) and give it texts with English only."],
   ]),
   // The catalog the game reads and the right of use of a paid chart (core/charts/catalog.ts).
   ...rows("chart", [

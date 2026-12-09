@@ -12,7 +12,7 @@ You want a small quest that comes back each day, after the night is over rather 
 
 Give the quest `"type": "daily"` and a `reset`, and prove it with a check:
 
-<!-- example: examples/recipes/daily/early-round/chart.json#/branch/quests/0 -->
+<!-- example: examples/recipes/daily/early-round/chart.json#/extensions/alta.world/quests/quests/0 -->
 ```json [early-round/chart.json]
 (drawn from the example)
 ```

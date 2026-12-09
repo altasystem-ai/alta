@@ -92,8 +92,8 @@ describe("riskOf: one rule at a time", () => {
     expect(r.reasons[0].en).toContain("computer");
   });
 
-  it("a data chart is always low, whatever it says", () => {
-    expect(riskOf({ ...(base({ capabilities: ["install", "setup"] }) as object), kind: "quest-pack" } as never)).toEqual({ level: "low", reasons: [] });
+  it("a content chart is always low, whatever it says", () => {
+    expect(riskOf({ ...(base({ capabilities: ["install", "setup"] }) as object), kind: "content" } as never)).toEqual({ level: "low", reasons: [] });
   });
 
   it("tables can be given (a test or a future build)", () => {

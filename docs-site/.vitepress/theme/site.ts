@@ -10,7 +10,7 @@ export interface Space {
 }
 export const spaces = SPACES as Space[];
 /** The standard pages the World space holds (the others are in the global space). */
-export const WORLD_STANDARD_PAGES = ["quests", "onboarding", "cinematics", "universe", "mission"];
+export const WORLD_STANDARD_PAGES = ["quests", "onboarding", "cinematics", "universe", "mission", "chart-extension"];
 
 /** The id of the space a site is, from its base ("/" is the global space, "/world/" the World space). */
 export const spaceOfBase = (base: string): string => (spaceOfPath(base) as Space).id;

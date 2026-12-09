@@ -15,6 +15,7 @@ import { checkPack, universeFromPack, words, type UniversePack } from "../core/u
 import { checkUniverse } from "../core/universe/contract";
 import { checkCatalog } from "../core/charts/catalog";
 import { checkChart, type Chart } from "../core/charts/chart";
+import { worldOf, WORLD_EXTENSION_ID } from "../core/world/extension";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { checkMissionRequest, missionsByKey, type Mission } from "../core/missions/missions";
 import { EXECUTOR_IDS } from "../core/runs/executors";
@@ -40,10 +41,12 @@ const missionFragment = ex("mission/quest.fragment.json") as QuestFragment;
 const evening = ex("chart-data/evening-pack/chart.json") as Chart;
 const community = ex("chart-community/reading-log/chart.json") as Chart;
 const videoEditor = ex("chart-agent/video-editor/chart.json") as Chart;
+/** The quests a chart carries for the game (its World extension). */
+const questsOf = (c: unknown) => (worldOf(c as Chart) as { quests?: unknown } | undefined)?.quests as any;
 /** The real game, plus every example: a new branch, two fragments, the charts' quests. */
 const merged: Game = mergeFragments(
-  { ...base, branches: [...base.branches, ...focus.branches, evening.branch as Branch] },
-  [coreFragment, missionFragment, community.branch as QuestFragment, videoEditor.branch as QuestFragment],
+  { ...base, branches: [...base.branches, ...focus.branches, questsOf(evening) as Branch] },
+  [coreFragment, missionFragment, questsOf(community) as QuestFragment, questsOf(videoEditor) as QuestFragment],
 );
 const uids = new Set(allQuests(merged).map(x => x.q.uid));
 
@@ -74,7 +77,8 @@ const KEYS = {
 type Kind = keyof typeof KEYS | "chart";
 function unknownKeys(o: any, kind: Kind, at: string, out: string[] = []): string[] {
   if (!o || typeof o !== "object") return out;
-  // A chart's own keys are checked by checkChart (chart.unknown-key); here only the quests and the scene it carries.
+  // A chart's own keys are checked by checkChart (chart.unknown-key); here only the quests and the scene it carries for
+  // the game (its World extension).
   if (kind !== "chart") for (const k of Object.keys(o)) if (!KEYS[kind as keyof typeof KEYS].has(k)) out.push(`${at}.${k}: unknown key (a ${kind} has: ${[...KEYS[kind as keyof typeof KEYS]].join(", ")})`);
   const each = (v: any, k: Kind, p: string) => Array.isArray(v) && v.forEach((x, i) => unknownKeys(x, k, `${p}[${i}]`, out));
   if (kind === "onboarding") each(o.beats, "beat", `${at}.beats`);
@@ -89,8 +93,9 @@ function unknownKeys(o: any, kind: Kind, at: string, out: string[] = []): string
   if (kind === "branch" || kind === "fragment") { each(o.acts, "act", `${at}.acts`); each(o.skills, "skill", `${at}.skills`); each(o.quests, "quest", `${at}.quests`); }
   if (kind === "quest") each(o.steps, "step", `${at}.steps`);
   if (kind === "step" && o.mission) unknownKeys(o.mission, "mission", `${at}.mission`, out);
-  if (kind === "chart" && o.branch) unknownKeys(o.branch, o.branch.schema ? "fragment" : "branch", `${at}.branch`, out);
-  if (kind === "chart" && o.scene) unknownKeys(o.scene, "scene", `${at}.scene`, out);
+  const w = kind === "chart" ? worldOf(o) as any : undefined;
+  if (w?.quests) unknownKeys(w.quests, w.quests.schema ? "fragment" : "branch", `${at}.extensions.alta.world.quests`, out);
+  if (w?.scene) unknownKeys(w.scene, "scene", `${at}.extensions.alta.world.scene`, out);
   if (kind === "cinematics") for (const [id, s] of Object.entries(o.scenes ?? {})) unknownKeys(s, "scene", `${at}.scenes.${id}`, out);
   return out;
 }
@@ -221,7 +226,7 @@ describe("examples/chart-* the store shows (alta.chart/0.1, alta.catalog/0.2)", 
     for (const e of cat.charts) expect(existsSync(join(EX, e.path, "chart.json")), e.path).toBe(true);
   });
   it("video-editor passes checkChart against the game", () =>
-    expect(checkChart(videoEditor, { questUids: baseUids, game: base, files: readChartFolder(join(EX, "chart-agent/video-editor")), folder: "video-editor" } as never)).toEqual([]));
+    expect(checkChart(videoEditor, { apps: { [WORLD_EXTENSION_ID]: { questUids: baseUids, game: base } }, files: readChartFolder(join(EX, "chart-agent/video-editor")), folder: "video-editor" })).toEqual([]));
 });
 
 // ---------------------------------------------------------------- the six axes (PLAN-V4 §2.3)
@@ -337,9 +342,9 @@ const packDirs = found.filter(f => f.endsWith("/art.json")).map(f => f.slice(0, 
 const inPack = (f: string) => packDirs.some(d => f.startsWith(d + "/"));
 const games = found.filter(f => f.endsWith(".game.json")), frags = found.filter(f => f.endsWith(".fragment.json")), items = found.filter(f => /(^|\/)chart\.json$/.test(f));
 const all: Game = mergeFragments(
-  { ...base, branches: [...base.branches, ...games.flatMap(f => (json(f) as Game).branches), ...items.map(f => json(f).branch).filter((b: any) => b && !b.schema)] },
+  { ...base, branches: [...base.branches, ...games.flatMap(f => (json(f) as Game).branches), ...items.map(f => questsOf(json(f))).filter((b: any) => b && !b.schema)] },
   // A 0.3 fragment joins only a game that reads 0.3 (checked on its own above); the game's content moves to 0.3 later.
-  [...frags.map(f => json(f)).filter((f: any) => f.schema !== "alta.quests/0.3" || base.schema === "alta.game/0.3"), ...items.map(f => json(f).branch).filter((b: any) => b?.schema)],
+  [...frags.map(f => json(f)).filter((f: any) => f.schema !== "alta.quests/0.3" || base.schema === "alta.game/0.3"), ...items.map(f => questsOf(json(f))).filter((b: any) => b?.schema)],
 );
 const allUids = new Set(allQuests(all).map(x => x.q.uid));
 

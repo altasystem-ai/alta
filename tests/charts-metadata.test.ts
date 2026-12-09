@@ -40,7 +40,8 @@ describe("marketplace metadata", () => {
     expect(rules({ ...brief(), keywords: ["video", "morning-brief"] })).toEqual([]);
   });
   it("chart.categories: 1 to 3 of the closed list", () => {
-    expect(CHART_CATEGORIES).toEqual(["assistant", "writing", "research", "media", "home", "work", "developer", "system", "game"]);
+    expect(CHART_CATEGORIES).toEqual(["assistant", "writing", "research", "media", "home", "work", "developer", "system"]);
+    expect(rules({ ...brief(), categories: ["game"] })).toContain("chart.categories");
     expect(rules({ ...brief(), categories: [] })).toContain("chart.categories");
     expect(rules({ ...brief(), categories: ["assistant", "work", "home", "media"] })).toContain("chart.categories");
     expect(rules({ ...brief(), categories: ["fun"] })).toContain("chart.categories");

@@ -9,6 +9,8 @@
  *   <branch>.<chart>.rollback  its `rollback` section, after `alta rollback`
  *
  * And a quest with `from` (RFC 0003 §4): its own steps, then the plan's steps of what it names, with its words.
+ * A chart may give the game's words for its generated steps in its World extension (`extensions["alta.world"].words`,
+ * docs/standards/alta-world-extension-0.1.md): the same replacement, under a quest's own.
  */
 
 import type { Chart } from "../charts/chart";
@@ -17,6 +19,7 @@ import { installability, installPlan, type InstallPlan, type PlanOptions, type P
 import { isGeneratedStepId } from "../charts/plan-ids";
 import type { Choice, Input, Step } from "../steps/step";
 import type { QuestDef, QuestFragment, QuestFrom } from "./standard";
+import { worldOf, type StepWords } from "../world/extension";
 
 type T2 = { en: string; fr: string };
 
@@ -57,22 +60,29 @@ export function installQuestChart(uid: unknown): string | undefined {
 
 /** The install and remove quests of a chart (and its rollback quest after `alta rollback`), as an alta.quests/0.3 fragment. */
 export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
-  return planToQuests(installPlan(chart, o), o);
+  return planToQuests(installPlan(chart, o), o, chartWords(chart));
 }
 
-/** An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked. */
-export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}): QuestFragment {
+/** The game's words for the generated steps of a chart (its World extension's `words`), by step id. */
+export const chartWords = (chart: Chart | undefined): Readonly<Record<string, StepWords>> => (chart ? worldOf(chart)?.words ?? {} : {});
+
+/**
+ * An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked. `words`:
+ * the game's words for its generated steps, by id (chartWords).
+ */
+export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment {
   const branch = o.branch ?? "core";
   const uid = (what: string) => `${branch}.${plan.chart}.${what}`;
+  const worded = (steps: Step[]) => steps.map(s => withWords(s, words[s.id] as Words | undefined));
 
   const install: QuestDef = {
     id: `${plan.chart}-install`, uid: uid("install"), act: o.act ?? 2, giver: "operator",
-    title: plan.install.title, summary: plan.install.summary, reward: { xp: 40 }, steps: plan.install.steps,
+    title: plan.install.title, summary: plan.install.summary, reward: { xp: 40 }, steps: worded(plan.install.steps),
   } as QuestDef;
   const quests = [install];
   if (plan.rollback) quests.push({
     id: `${plan.chart}-rollback`, uid: uid("rollback"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
-    title: plan.rollback.title, summary: plan.rollback.summary, reward: { xp: 0 }, steps: plan.rollback.steps,
+    title: plan.rollback.title, summary: plan.rollback.summary, reward: { xp: 0 }, steps: worded(plan.rollback.steps),
   } as QuestDef);
   if (o.removing && plan.remove.steps.length) quests.push({
     id: `${plan.chart}-remove`, uid: uid("remove"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
@@ -143,6 +153,7 @@ export function renderFrom(q: QuestDef, chart: Chart, o: PlanOptions & { consent
   if (blocked) return { ...rest, from: f, steps: own, fromBlocked: blocked } as QuestDef;
   const plan = installPlan(chart, { ...o, bindings });
   const want = fromSelectors(f, !!o.consent);
-  const generated = plan.install.steps.filter(s => want.has(s.selector as PlanSelector)).map(s => withWords(s, words.get(s.id)));
+  const given = chartWords(chart);
+  const generated = plan.install.steps.filter(s => want.has(s.selector as PlanSelector)).map(s => withWords(withWords(s, given[s.id] as Words | undefined), words.get(s.id)));
   return { ...rest, from: f, steps: [...own, ...generated] } as QuestDef;
 }

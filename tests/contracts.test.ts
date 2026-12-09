@@ -144,7 +144,7 @@ describe("alta.catalog/0.2, a chart's source and its right of use", () => {
   });
   const catalog = { schema: "alta.catalog/0.2", generatedAt: "2026-12-05T10:00:00Z", charts: [
     { id: "sunrise", version: "1.0.0", kind: "module", price: "free", sha256: SHA, path: "charts/sunrise", default: true, origin: "alta" },
-    { id: "pro-pack", version: "1.0.0", kind: "quest-pack", price: "paid", amount: 4.99, currency: "EUR", sha256: SHA, path: "charts/pro-pack" }] };
+    { id: "pro-pack", version: "1.0.0", kind: "content", price: "paid", amount: 4.99, currency: "EUR", sha256: SHA, path: "charts/pro-pack" }] };
   it("accepts a catalog and refuses a broken one", () => {
     expect(checkCatalog(catalog)).toEqual([]);
     expect(checkCatalog(catalog, { remote: true })).toEqual(["a remote catalog must be signed"]);

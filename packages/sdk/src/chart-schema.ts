@@ -10,7 +10,8 @@ import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
-import { AGENT_ROLES } from "../../../core/worldmodel/types";
+import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
+import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
 
 type Schema = { [k: string]: unknown };
@@ -191,7 +192,7 @@ export const CHART_ROOT: Schema = {
     verified: d("Set by Alta's review only; never on a community chart.", { type: "boolean" }),
     privacy: d("`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only.", { enum: ["personal", "shareable"] }),
     source: d("Where a community chart comes from. Required on a community chart.", ref("chartSource")),
-    locality: d(`What it needs of the network at run time: ${LOCALITIES.join(", ")}. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a data chart.`, { enum: [...LOCALITIES] }),
+    locality: d(`What it needs of the network at run time: ${LOCALITIES.join(", ")}. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart.`, { enum: [...LOCALITIES] }),
     external: d("The online services it talks to, each with its hosts, phase, account and the data that leaves the machine.", obj({
       services: d(`The services, ${MAX_SERVICES} at most.`, arr(EXTERNAL_SERVICE, { maxItems: MAX_SERVICES })),
     }, ["services"])),
@@ -207,7 +208,6 @@ export const CHART_ROOT: Schema = {
       alta: d("The Alta OS version range.", str()),
       runtime: d("The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`).", { type: "object", propertyNames: { pattern: RUNTIME_ID.source }, additionalProperties: str() }),
       charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
-      skills: d("Quest skills of the game the player must have.", arr(str())),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
     needs: d("What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the world's runtime is reused).", obj({
@@ -238,15 +238,14 @@ export const CHART_ROOT: Schema = {
       alive: d("The checks that say it still works, read by the guard loop.", arr(ref("alive"))),
     }, ["ready"])),
     repairs: d("How some failures can be fixed; each may be allowed by the owner.", arr(ref("repair"))),
-    spawn: d("What appears on the map once it is installed.", { type: "object" }),
-    branch: d("Quests it brings (a quest-pack chart).", { type: "object" }),
-    universe: d("The universe pack it carries (a universe chart).", { type: "object" }),
-    scene: d("The scene played when it is installed.", { type: "object" }),
+    extensions: d(`Data for apps, by app id (dotted lower-case words such as \`example.notes\`), ${MAX_EXTENSIONS} at most, each a JSON object of ${EXTENSION_MAX_BYTES / 1024} KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out.`, {
+      type: "object", propertyNames: { pattern: EXTENSION_ID.source }, maxProperties: MAX_EXTENSIONS, additionalProperties: { type: "object" },
+    }),
     review: d("Alta's review notes.", { type: "object" }),
   }, ["schema", "id", "version", "kind", "title", "summary", "author", "license", "price", "origin", "support", "capabilities", "parts", "proofs"]),
   allOf: [
     { if: { properties: { origin: { const: "community" } }, required: ["origin"] }, then: { required: ["source"] } },
-    { if: { properties: { kind: { enum: ["quest-pack", "universe", "cosmetic"] } }, required: ["kind"] }, then: { required: ["package"] } },
+    { if: { properties: { kind: { const: "content" } }, required: ["kind"] }, then: { required: ["extensions"] } },
     { if: { required: ["main"] }, then: { properties: { kind: { const: "system" } } } },
   ],
 };

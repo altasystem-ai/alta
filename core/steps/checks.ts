@@ -2,7 +2,7 @@
 // (`checkProblems`, rule `check.*`), the result the server returns for one, and the stable key a check is run once by.
 // A check is read-only: it never runs anything and its result never carries a value read from the machine.
 
-import { ENTITY_KINDS } from "../worldmodel/types";
+import { ENTITY_KINDS } from "../platform/entities";
 import { SIGNIN_TOOL_IDS } from "../runs/signin";
 import { isRange } from "../charts/semver";
 import { ALERT_PROVIDERS } from "../charts/needs";
