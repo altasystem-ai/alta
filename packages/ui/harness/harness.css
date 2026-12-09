@@ -98,3 +98,45 @@ html[data-harness-theme="galaxy"] .hStage {
 .hSys > .hSub { margin: 12px 0 28px; max-width: 62ch; }
 .hSysTitle { margin: 0; font-family: var(--aui-font-display); font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.02em; color: var(--aui-color-ink); }
 .hSysSaid { margin: 24px 0 0; font: 12px/1.4 var(--aui-font-mono); color: var(--aui-color-muted); min-height: 1em; }
+
+/* ?page=flows: the Flows console as a page composes it (the mock-ups' measures). The graph is the harness's own
+   drawing of flowGraph(): an app draws it with its graph library. */
+.hFlows { padding: 28px 40px 64px; }
+.hFlowsMain { display: flex; flex-direction: column; gap: 20px; min-width: 0; max-width: 1160px; }
+.hFlowsMain.hNarrow { max-width: 680px; }
+.hFlowsSplit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0; margin: -28px -40px -64px 0; min-height: 100vh; }
+.hFlowsSplit > .hFlowsMain { padding: 28px 32px 64px 0; }
+.hFlowsSplit > alta-flow-step { border-inline-start: 1px solid var(--aui-color-line); }
+.hFlowsSaid { margin: 16px 0 0; font: 12px/1.4 var(--aui-font-mono); color: var(--aui-color-muted); min-height: 1em; }
+.hTabs { display: flex; gap: 28px; border-bottom: 1px solid var(--aui-color-line); margin-top: -4px; }
+.hTab { padding: 8px 0 10px; font-size: 14px; color: var(--aui-color-ink-soft); }
+.hTab[aria-selected="true"] { color: var(--aui-color-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--aui-color-ink); }
+.hTabN { color: var(--aui-color-muted); font-weight: 400; }
+.hSwitch { display: inline-flex; align-self: flex-start; border: 1px solid var(--aui-color-ink); font-size: 13px; }
+.hSwitch > span { padding: 6px 14px; }
+.hSwitch > [aria-pressed="true"] { background: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.hGraph { overflow: auto; border-top: 1px solid var(--aui-color-line); padding-top: 12px;
+  background-image: radial-gradient(color-mix(in srgb, var(--aui-color-ink) 14%, transparent) 1px, transparent 1px); background-size: 16px 16px; }
+.hGraphInner { position: relative; margin: 0 auto; }
+.hGraphLines { position: absolute; inset: 0; color: var(--aui-color-line-strong); overflow: visible; }
+.hEdge { stroke: currentColor; stroke-width: 1; }
+.hEdgeIdle { opacity: .45; }
+.hGraphLabel { font: 11px var(--aui-font-body); fill: var(--aui-color-muted); }
+.hNode { position: absolute; display: flex; align-items: stretch; padding: 0; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface);
+  color: var(--aui-color-ink); font: inherit; text-align: start; cursor: pointer; }
+.hNode[data-selected] { background: var(--aui-color-surface-2); outline: 2px solid var(--aui-color-ink); outline-offset: 0; }
+.hNode[data-idle] { border-style: dashed; border-color: var(--aui-color-line-strong); color: var(--aui-color-muted); }
+.hNode[data-state="skipped"] { border-color: var(--aui-color-line-strong); color: var(--aui-color-muted); }
+.hNodeIcon { flex: none; display: grid; place-items: center; width: 40px; border-inline-end: 1px solid currentColor; }
+.hNode[data-idle] .hNodeIcon { border-inline-end-style: dashed; }
+.hNodeWords { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 10px; min-width: 0; }
+.hNodeTitle { font-size: 13px; font-weight: 600; line-height: 16px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hNodeSub { font-size: 11px; color: var(--aui-color-muted); line-height: 14px; }
+.hNodeItems { position: absolute; inset-inline-end: 6px; bottom: -7px; display: flex; gap: 3px; }
+.hChip { font-size: 9px; line-height: 12px; padding: 0 3px; border: 1px solid var(--aui-color-line-strong); color: var(--aui-color-ink-soft); background: var(--aui-color-surface); }
+.hChip[data-state="done"] { background: var(--aui-color-ink); border-color: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.hChip[data-state="failed"] { background: var(--aui-color-bad); border-color: var(--aui-color-bad); color: var(--aui-color-canvas); }
+.hChip[data-state="asking"], .hChip[data-state="running"] { border-color: var(--aui-color-ink); color: var(--aui-color-ink); }
+.hNodeMark { position: absolute; top: -8px; inset-inline-end: -8px; background: var(--aui-color-canvas); border-radius: 50%; line-height: 0; color: var(--aui-color-ink); }
+.hNodeMark[data-state="failed"] { color: var(--aui-color-bad); }
+.hNodeMark[data-state="waiting"], .hNodeMark[data-state="skipped"] { color: var(--aui-color-line-strong); }

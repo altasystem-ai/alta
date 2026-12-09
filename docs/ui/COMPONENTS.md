@@ -705,6 +705,64 @@ the close button close it and the focus goes back to the row. Every state is a w
 
 ---
 
+## 20. Flows `alta-flow-list`, `alta-run-list`, `alta-flow-header`, `alta-run-header`, `alta-flow-step`, `alta-flow-start`
+
+**Purpose.** The Flows console: the flows installed on a machine (each a sequence of steps done by an agent, a script
+or a person), their runs, and what waits for a person. The library gives the pieces; the page composes them: a header,
+its tabs (a flow: Runs / Schema) or its switch (a run: the engine's page / Schema), the graph drawn with React Flow
+from `flowGraph()`, the step panel on the right, and an iframe of `RunDetail.dashboard` when the run's engine has one.
+
+**Reads.** The routes of /api/flows through a `FlowsSource` (`packages/ui-core/src/flows/flows.ts`): `index()`,
+`flow(id)`, `file(...)`, `runs(flow?)`, `run(id)`, `start`, `answer`, `cancel`, `upload`, `digests`, `approve`.
+`flowsSource({ token })` reads the server; `flowsLiveOrDemo(live, flowsDemo(), said)` shows the demo while the server
+answers a bare 404 on the index. `flowsDemo()` (in `@altasystem/ui-core/testing`) plays the two example flows with the
+core's own run rules (`core/flows/run.ts`) on a fake clock. A run step shows what alta.run/0.1 has: its state, round,
+tries against the step's retry, note, error, verdict, comments, and when it began and ended. No timeline, no log, no
+attempt history here: each attempt and its log are on the engine's page (`RunDetail.dashboard`).
+
+**The graph model.** `flowGraph(flow, run?)` gives `{ nodes, edges, width, height, layers }`, top to bottom: a start
+node (`@start`, what the person gives), then one row per layer (the longest path over `after`), the flow's order inside
+a row, at most three per row when an earlier row has room, rows centred. Forward edges go down; a loop back (a review's
+`back`) is `kind: "back"` with its `max` and a `lane` on the left. With a run, each node carries the state of its
+instances (`aggregateState`), their `items` and states. `GRAPH` gives the sizes. The page draws it; the library has no
+graph element.
+
+**Elements.**
+- `alta-flow-list`: what waits for an answer (a row per instance asking, with "Answer"), then the flows (name and
+  summary, steps by kind, the last run's state and when, the runs going, "Start"). Attributes `heading`, `noheading`;
+  props `source`, `index`, `now`. States `loading | ready | empty | error`; `data-readonly` when writes are off.
+  Events `alta-flow-open { flow }`, `alta-run-open { run, key, flow }`, `alta-flow-start { flow }`.
+- `alta-run-list`: a flow's runs, a row each: state, title and id, started, duration, steps done (a bar), waiting for
+  someone, engine. Attributes `flow`, `selected`; props `source`, `runs`, `now`; reads again every 10 s while a run
+  moves. States `loading | ready | empty | error`. Event `alta-run-open { run, flow }`.
+- `alta-flow-header`: the way back (Flows / the flow), the title and version, the summary, "Start a run"; the flow's
+  problems and its scripts not approved yet ("Read and approve"). Attribute `flow`; props `source`, `detail`,
+  `canWrite`. States `loading | ready | error`. Events `alta-flows-home`, `alta-flow-start { flow, approve? }`.
+- `alta-run-header`: the way back, the run's title and state, one line of facts (started, duration, items, engine,
+  id), "Open in <engine>" and "Cancel the run", the steps done and how many wait for someone, the error that stopped
+  it. Attribute `run`; props `source`, `detail`, `dashboard` (read-only: the engine's page, for the iframe),
+  `canWrite`, `now`; reads again while the run moves. States `loading | ready | error`; `data-run-state`,
+  `data-readonly`. Events `alta-run-update { run }` on each read, `alta-flow-open { flow }`, `alta-flows-home`.
+- `alta-flow-step`: the panel of one step. Without a run: who does it, repeated for each item, after, reads, writes,
+  on failure, time limit, service and cost, then its code or brief with line numbers and whether it is approved. With a
+  run: a tab per item with its state, the facts above, the comments, the files read and written (a click shows one),
+  and the answer form when it asks (yes/no with a note, a text, or files). Attributes `flow`, `step` (`@start` for what
+  the person gives), `run`, `item`; props `source`, `detail`, `runDetail`, `canWrite`, `close()`; Escape closes.
+  States `closed | loading | ready | error`. Events `alta-flow-step-close`, `alta-flow-step-item { item }`,
+  `alta-flow-answer { run, key, summary }`.
+- `alta-flow-start`: the start form from the flow's `inputs` (files, text, choices), a title, the engine; the scripts to
+  approve first, each readable; a 409 reads the flow again. Attribute `flow`; prop `source`. States `loading | ready |
+  starting | blocked | readonly | error`. Events `alta-run-open { run, flow }`, `alta-flow-start-cancel`.
+
+**Parts and data.** As listed in `packages/ui/src/manifest.ts`; marks carry `data-state` (`waiting | running | asking |
+done | skipped | failed | cancelled`), a shape per state, ink for all but a failure.
+
+**Accessibility.** Rows are buttons; marks are `aria-hidden` beside their word; the step panel is a labelled region
+whose heading takes the focus; the item tabs use `role="tab"`; the answer and start forms label every field and say
+their errors with `role="alert"`.
+
+---
+
 ## How the pieces sit in the rail
 
 ```
