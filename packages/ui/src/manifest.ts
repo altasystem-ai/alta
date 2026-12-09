@@ -349,8 +349,8 @@ export const MANIFEST: ComponentEntry[] = [
     name: "flow-step", tag: "alta-flow-step", mvp: false,
     states: ["closed", "loading", "ready", "error"],
     data: {
-      "facts:facts": [], "fact-value:fact": [], "tab:selected": [""], "tab:state": ["waiting", "running", "asking", "done", "skipped", "failed"],
-      "instance:key": [], "instance:state": ["waiting", "running", "asking", "done", "skipped", "failed"], "mark:state": ["waiting", "running", "asking", "done", "skipped", "failed"],
+      "facts:facts": [], "fact-value:fact": [], "tab:selected": [""], "tab:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
+      "instance:key": [], "instance:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"], "mark:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
       "answer:ask": ["review", "text", "files"], "file-chosen:empty": [""], "files:files": ["read", "written"], "answer:key": [], "decide:value": ["yes", "no"], "decide:selected": [""], "approval:approved": [""],
     },
     events: ["alta-flow-answer", "alta-flow-step-close", "alta-flow-step-item"],

@@ -505,6 +505,7 @@ export const fr: Record<StringKey, string> = {
   "flows.step.done": "Fait",
   "flows.step.skipped": "Sautée",
   "flows.step.failed": "Échoué",
+  "flows.step.stopped": "Arrêtée",
   "flows.version": "v{version}",
   "flows.problems": "Il ne peut pas démarrer :",
   "flows.unapproved": "{n} fichiers à approuver avant le prochain run : les scripts du flow tournent sur cette machine.",

@@ -728,7 +728,8 @@ panel only when the run has one. The harness shows them over a real server with 
 node (`@start`, what the person gives), then one row per layer (the longest path over `after`), the flow's order inside
 a row, at most three per row when an earlier row has room, rows centred. Forward edges go down; a loop back (a review's
 `back`) is `kind: "back"` with its `max` and a `lane` on the left. With a run, each node carries the state of its
-instances (`aggregateState`), their `items` and states. `GRAPH` gives the sizes. The page draws it; the library has no
+instances (`aggregateState`), their `items` and states; an instance running or asking in a run that ended is
+`stopped` (`shownState`, alta-flow-0.1.md §6). `GRAPH` gives the sizes. The page draws it; the library has no
 graph element.
 
 **Elements.**
@@ -761,7 +762,8 @@ graph element.
   starting | blocked | readonly | error`. Events `alta-run-open { run, flow }`, `alta-flow-start-cancel`.
 
 **Parts and data.** As listed in `packages/ui/src/manifest.ts`; marks carry `data-state` (`waiting | running | asking |
-done | skipped | failed | cancelled`), a shape per state, ink for all but a failure.
+done | skipped | failed | cancelled | stopped`), a shape per state, ink for all but a failure (`stopped`, a step whose run
+ended while it ran or asked, muted; never the answer form).
 
 **Accessibility.** Rows are buttons; marks are `aria-hidden` beside their word; the step panel is a labelled region
 whose heading takes the focus; the item tabs use `role="tab"`; the answer and start forms label every field and say

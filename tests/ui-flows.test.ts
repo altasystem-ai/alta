@@ -4,7 +4,7 @@
 // demo, the words, and the demo itself (runs made by the core's own run rules, actions simulated in memory).
 import { describe, expect, it } from "vitest";
 import {
-  GRAPH, START_NODE, aggregateState, durationWords, flowGraph, flowsLiveOrDemo, flowsSourceOver, instancesOf, isFolderChanged, itemLabel, pollEvery,
+  GRAPH, START_NODE, aggregateState, durationWords, shownState, flowGraph, flowsLiveOrDemo, flowsSourceOver, instancesOf, isFolderChanged, itemLabel, pollEvery,
   stateWord, stepsWords, whenWords, whoWords, type FlowGraph, type GraphNode,
 } from "../packages/ui-core/src/index";
 import { DEMO_FLOWS, flowsDemo } from "../packages/ui-core/src/testing/fake-client";
@@ -92,6 +92,23 @@ describe("flowGraph(): the flow top to bottom", () => {
     expect(aggregateState(["done", "skipped"])).toBe("done");
     expect(aggregateState(["skipped", "skipped"])).toBe("skipped");
     expect(aggregateState(["done", "waiting"])).toBe("waiting");
+    expect(aggregateState(["done", "stopped", "waiting"])).toBe("stopped");
+    expect(aggregateState(["failed", "stopped"])).toBe("failed");
+  });
+  it("a run that ended: an instance still running or asking is shown stopped, the document unchanged (§6)", async () => {
+    expect([shownState("running", "cancelled"), shownState("asking", "failed"), shownState("asking", "asking"), shownState("running", "running"), shownState("waiting", "cancelled"), shownState("done", "cancelled")])
+      .toEqual(["stopped", "stopped", "asking", "running", "waiting", "done"]);
+    const d = await flowsDemo({ now: NOW }).run("20261203-secinfo");
+    expect(d.run.state).toBe("cancelled");
+    expect(Object.values(d.run.steps).filter(r => r.state === "running" || r.state === "asking").length).toBeGreaterThan(0);
+    const g = flowGraph(d.flow, d.run);
+    const shown = g.nodes.flatMap(n => [n.state, ...(n.items ?? []).map(i => i.state)]);
+    expect(shown).toContain("stopped");
+    expect(shown.filter(s => s === "running" || s === "asking")).toEqual([]);
+    // Nobody is waited for in it: neither its summary nor the index's people asked count it.
+    const demo = flowsDemo({ now: NOW });
+    expect((await demo.runs("course-localization")).find(r => r.id === "20261203-secinfo")!.asking).toBe(0);
+    expect((await demo.index()).asking.filter(a => a.run === "20261203-secinfo")).toEqual([]);
   });
 });
 
@@ -203,9 +220,9 @@ describe("the words", () => {
   it("durations, states, steps, who, items, when; every state has words in both languages", () => {
     expect([durationWords(45_000, "en"), durationWords(12 * 60_000, "fr"), durationWords((7 * 60 + 38) * 60_000, "fr"), durationWords(28 * 3_600_000, "fr"), durationWords(28 * 3_600_000, "en"), durationWords(2 * 3_600_000, "en")])
       .toEqual(["45 s", "12 min", "7 h 38", "1 j 4 h", "1 d 4 h", "2 h"]);
-    expect([stateWord("asking", "fr", "run"), stateWord("done", "fr"), stateWord("done", "fr", "run"), stateWord("waiting", "en")]).toEqual(["Attend quelqu'un", "Fait", "Terminé", "Not yet"]);
+    expect([stateWord("asking", "fr", "run"), stateWord("done", "fr"), stateWord("done", "fr", "run"), stateWord("waiting", "en"), stateWord("stopped", "fr"), stateWord("stopped", "en")]).toEqual(["Attend quelqu'un", "Fait", "Terminé", "Not yet", "Arrêtée", "Stopped"]);
     for (const st of ["running", "asking", "done", "failed", "cancelled"]) { expect(en).toHaveProperty([`flows.run.${st}`]); expect(fr).toHaveProperty([`flows.run.${st}`]); }
-    for (const st of ["waiting", "running", "asking", "done", "skipped", "failed"]) { expect(en).toHaveProperty([`flows.step.${st}`]); expect(fr).toHaveProperty([`flows.step.${st}`]); }
+    for (const st of ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"]) { expect(en).toHaveProperty([`flows.step.${st}`]); expect(fr).toHaveProperty([`flows.step.${st}`]); }
     expect(stepsWords({ steps: 16, by: { agent: 7, script: 5, human: 4 } }, "fr")).toBe("16 étapes · 7 agents, 5 scripts, 4 personnes");
     expect(stepsWords({ steps: 5, by: { agent: 2, script: 0, human: 1 } }, "en")).toBe("5 steps · 2 agents, 1 person");
     const review = course.steps.find(s => s.id === "client-review")!;

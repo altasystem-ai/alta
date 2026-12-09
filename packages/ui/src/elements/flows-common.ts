@@ -2,19 +2,20 @@
 // state of alta.run/0.1, monochrome but a failure, which takes the theme's one red: the word beside it says the state,
 // the mark is aria-hidden), the icon of who does a step, whether the server allows the actions, and a read-only code
 // view with line numbers. Not an element: nothing here is registered.
-import type { FlowsSource, FlowRunState, FlowStepState, StepBy } from "../../../ui-core/src/index";
+import type { FlowsSource, FlowRunState, FlowShownStepState, StepBy } from "../../../ui-core/src/index";
 
 const S = (body: string) => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${body}</svg>`;
 const ON_INK = 'style="stroke:var(--aui-color-canvas)"';
 /** One drawing per state: filled = done, a turning arc = running, "?" = waits for a person, a cross = failed, a bar =
- *  cancelled, dashed = not started, a slash = skipped. */
-export const MARKS: Record<FlowRunState | FlowStepState, string> = {
+ *  cancelled, dashed = not started, a slash = skipped, a small square = stopped (running or asking when its run ended). */
+export const MARKS: Record<FlowRunState | FlowShownStepState, string> = {
   done: S(`<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3l2.1 2.1 4.3-4.6" fill="none" stroke-width="1.7" ${ON_INK}/>`),
   running: S('<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".25"/><path data-spin d="M8 1.8a6.2 6.2 0 0 1 6.2 6.2" fill="none" stroke="currentColor" stroke-width="1.5"/>'),
   asking: S('<circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.5 1.6c-.6.3-.8.7-.8 1.3v.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="11.4" r=".85" fill="currentColor"/>'),
   failed: S(`<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke-width="1.7" ${ON_INK}/>`),
   cancelled: S('<circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.5"/>'),
   waiting: S('<circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 2"/>'),
+  stopped: S('<circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5.6" y="5.6" width="4.8" height="4.8" fill="currentColor"/>'),
   skipped: S('<circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.6 11.4l6.8-6.8" stroke="currentColor" stroke-width="1.3"/>'),
 };
 /** Who does a step: an agent (a spark), a script (code), a person; the start (what is given). */

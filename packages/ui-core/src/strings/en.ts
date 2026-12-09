@@ -521,6 +521,7 @@ export const en = {
   "flows.step.done": "Done",
   "flows.step.skipped": "Skipped",
   "flows.step.failed": "Failed",
+  "flows.step.stopped": "Stopped",
   "flows.version": "v{version}",
   "flows.problems": "It cannot start:",
   "flows.unapproved": "{n} files to approve before the next run: the flow's scripts run on this machine.",

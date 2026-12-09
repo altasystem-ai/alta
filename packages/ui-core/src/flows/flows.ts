@@ -25,6 +25,17 @@ export type FlowStepView = FlowStep;
 
 export const RUN_STATES = ["running", "asking", "done", "failed", "cancelled"] as const;
 export const STEP_STATES = ["waiting", "running", "asking", "done", "skipped", "failed"] as const;
+/** The states a page shows for an instance: the run's own, and `stopped` (see shownState). */
+export const SHOWN_STEP_STATES = [...STEP_STATES, "stopped"] as const;
+export type ShownStepState = StepState | "stopped";
+const ENDED: readonly RunState[] = ["done", "failed", "cancelled"];
+/**
+ * An instance's state as a page shows it (alta-flow-0.1.md §6): an instance still `running` or `asking` in a run that
+ * ended (cancelled, or failed by another instance) is `stopped`: nothing moves it any more and nobody is waited for.
+ * The run document keeps its own state; only the views say it.
+ */
+export const shownState = (state: StepState, run: RunState): ShownStepState =>
+  (state === "running" || state === "asking") && ENDED.includes(run) ? "stopped" : state;
 
 // ------------------------------------------------------------------ the API's shapes (GET /api/flows…)
 
@@ -224,7 +235,7 @@ export const START_NODE = "@start";
 /** A row holds at most this many steps when a step of it can be drawn lower (see flowGraph). */
 export const ROW_MAX = 3;
 
-export interface GraphItem { item: string; key: string; state: StepState }
+export interface GraphItem { item: string; key: string; state: ShownStepState }
 export interface GraphNode {
   id: string;
   /** The start node: what a person gives at start (the flow's inputs). */
@@ -240,8 +251,9 @@ export interface GraphNode {
   layer: number; index: number;
   /** Top-left corner and size suggested, top to bottom, each row centred. */
   x: number; y: number; w: number; h: number;
-  /** With a run: the node's state (for `each`, the items' together) and the instance key when it has one instance. */
-  state?: StepState;
+  /** With a run: the node's state as shown (for `each`, the items' together; `stopped` in a run that ended, see
+   *  shownState) and the instance key when it has one instance. */
+  state?: ShownStepState;
   key?: string;
   items?: GraphItem[];
   /** With a run, not started yet: drawn grey and dashed. */
@@ -259,11 +271,11 @@ export interface GraphEdge {
 }
 export interface FlowGraph { nodes: GraphNode[]; edges: GraphEdge[]; width: number; height: number; layers: number }
 
-/** The state of a step with several items, together: failed, then asking, running, waiting; done when every item is
- *  done or skipped, skipped when every one is skipped. */
-export function aggregateState(states: readonly StepState[]): StepState {
+/** The state of a step with several items, together: failed, then asking, running, stopped, waiting; done when every
+ *  item is done or skipped, skipped when every one is skipped. */
+export function aggregateState(states: readonly ShownStepState[]): ShownStepState {
   if (!states.length) return "skipped";
-  for (const s of ["failed", "asking", "running"] as const) if (states.includes(s)) return s;
+  for (const s of ["failed", "asking", "running", "stopped"] as const) if (states.includes(s)) return s;
   if (states.every(s => s === "skipped")) return "skipped";
   if (states.every(s => s === "done" || s === "skipped")) return "done";
   return "waiting";
@@ -325,9 +337,9 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
       const n: GraphNode = { id, step: s, title: s.title as FlowsText, by: s.by, ...(who ? { who } : {}), ...(s.each ? { each: s.each } : {}), ...at };
       if (run) {
         const mine = Object.entries(run.steps).filter(([, r]) => r.step === id);
-        if (s.each) n.items = mine.map(([key, r]) => ({ item: r.item ?? "", key, state: r.state }));
+        if (s.each) n.items = mine.map(([key, r]) => ({ item: r.item ?? "", key, state: shownState(r.state, run.state) }));
         else if (mine[0]) n.key = mine[0][0];
-        n.state = aggregateState(mine.map(([, r]) => r.state));
+        n.state = aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
         n.idle = mine.every(([, r]) => r.state === "waiting" && !r.attempt);
       }
       nodes.push(n);
@@ -385,8 +397,8 @@ const L = (lang: string) => (baseLang(lang) === "fr" ? "fr" : "en");
 export const textIn = (x: FlowsText | { en: string; fr?: string; [k: string]: string | undefined } | undefined, lang: string): string =>
   (x ? (x as Record<string, string | undefined>)[baseLang(lang)] ?? x.en : "") ?? "";
 
-/** The word of a run's or an instance's state, in a language ("Waiting for someone", "Done"). */
-export function stateWord(state: RunState | StepState, lang: string, of: "run" | "step" = "step"): string {
+/** The word of a run's or an instance's state, in a language ("Waiting for someone", "Done", "Stopped"). */
+export function stateWord(state: RunState | ShownStepState, lang: string, of: "run" | "step" = "step"): string {
   return t(`flows.${of}.${state}`, undefined, lang);
 }
 

@@ -82,6 +82,21 @@ test("run header: a failed run says why it stopped, in red", async ({ page }) =>
   await expect(header.locator('[data-part="cancel"]')).toHaveCount(0);
 });
 
+test("a cancelled run: a step that ran or asked is shown stopped, quiet, with no answer form", async ({ page }) => {
+  await open(page, "view=run&run=20261203-secinfo&step=excerpts&item=de&lang=en");
+  await expect(page.locator("alta-run-header")).toHaveAttribute("data-run-state", "cancelled");
+  const step = page.locator("alta-flow-step");
+  await expect(step.locator('[data-part="instance"]')).toHaveAttribute("data-state", "stopped");
+  await expect(step.locator('[data-part="instance-state"]')).toContainText("Stopped");
+  await expect(step.locator('[data-part="answer"]')).toHaveCount(0);
+  const mark = step.locator('[data-part="instance"] [data-part="mark"]');
+  const [ink, bad] = await mark.evaluate(m => [getComputedStyle(m).color, getComputedStyle(document.documentElement).getPropertyValue("--aui-color-bad")]);
+  expect(ink).not.toBe(bad.trim());
+  // The graph beside it: nothing drawn as moving or waiting for someone.
+  await expect(page.locator('.hNode[data-state="running"], .hNode[data-state="asking"]')).toHaveCount(0);
+  await expect(page.locator('.hNode[data-state="stopped"]').first()).toBeVisible();
+});
+
 test("flow start: the files to approve first; Cancel says so", async ({ page }) => {
   await open(page, "view=start&flow=translate-review");
   const start = page.locator("alta-flow-start");

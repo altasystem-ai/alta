@@ -19,12 +19,14 @@
     min-height: 40px; font-size: var(--aui-text-sm);
   }
 
-  /* The marks: the shape says the state, ink for every state but a failure (the theme's one red); not started in grey. */
+  /* The marks: the shape says the state, ink for every state but a failure (the theme's one red); not started in grey,
+     stopped (its run ended while it ran or asked) muted. */
   :where([data-aui="flow-list"], [data-aui="run-list"], [data-aui="run-header"], [data-aui="flow-step"]) :where([data-part="mark"], [data-part="asking-mark"], [data-part="waiting-mark"]) {
     display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--aui-color-ink); line-height: 0;
   }
   :where([data-aui="flow-list"], [data-aui="run-list"], [data-aui="run-header"], [data-aui="flow-step"]) :where([data-part="mark"][data-state="failed"]) { color: var(--aui-color-bad); }
   :where([data-aui="flow-list"], [data-aui="run-list"], [data-aui="run-header"], [data-aui="flow-step"]) :where([data-part="mark"]):where([data-state="waiting"], [data-state="skipped"]) { color: var(--aui-color-line-strong); }
+  :where([data-aui="flow-step"]) :where([data-part="mark"][data-state="stopped"]) { color: var(--aui-color-muted); }
   :where([data-aui="flow-list"], [data-aui="run-list"], [data-aui="run-header"], [data-aui="flow-step"]) :where([data-part="mark"][data-state="running"]) :where([data-spin]) {
     transform-origin: 8px 8px; animation: aui-flows-spin var(--aui-dur-sweep) linear infinite;
   }

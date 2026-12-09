@@ -172,7 +172,14 @@ describe("/api/flows: a run, from the start to the end", () => {
     await until(() => get(`/api/flows/runs/${r.body.run.id}`), v => v.body?.run?.state === "asking");
     const c = await call("POST", `/api/flows/runs/${r.body.run.id}/cancel`);
     expect(c.body.run.state).toBe("cancelled");
-    expect((await get("/api/flows")).body.flows[0].runs).toMatchObject({ total: 2, done: 1, cancelled: 1 });
+    expect(c.body.run.asking).toBe(0);
+    const idx = (await get("/api/flows")).body;
+    expect(idx.flows[0].runs).toMatchObject({ total: 2, done: 1, cancelled: 1, asking: 0 });
+    // The run document stays as it was (§6): the person's step still says asking; the views never count it as waiting.
+    const one = (await get(`/api/flows/runs/${r.body.run.id}`)).body;
+    expect(Object.values(one.run.steps).some((x: any) => x.state === "asking")).toBe(true);
+    expect(one.summary.asking).toBe(0);
+    expect(idx.asking.filter((a: any) => a.run === r.body.run.id)).toEqual([]);
   });
 
   it("refuses Inngest when it does not answer", async () => {

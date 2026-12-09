@@ -11,8 +11,8 @@
 //   el.source = …; run="rn-cours-incendie-0412"; step="avatar"; item="en"            (in a run)
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
-  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, pollEvery, stateWord, textIn, triesAllowed, whoWords,
-  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun,
+  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
+  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
 import { durationMs } from "../../../../core/flows/flow";
@@ -164,16 +164,16 @@ export class AltaFlowStep extends AltaElement {
     const list = instancesOf(run.run, step);
     const want = this.getAttribute("item");
     const inst = list.find(i => i.item === want) ?? list.find(i => i.run.state === "asking" || i.run.state === "running" || i.run.state === "failed") ?? list[0];
-    const tabs = step.each && list.length ? this.tabs(flow, step, list.map(i => ({ item: i.item ?? "", r: i.run })), inst?.item, lang) : null;
+    const tabs = step.each && list.length ? this.tabs(flow, step, list.map(i => ({ item: i.item ?? "", r: i.run })), inst?.item, run.run.state, lang) : null;
     const toggle = this.button("step-toggle", "step-toggle", () => { this.showStep = !this.showStep; this.requestRender(); });
     this.data("variant", "link", toggle);
     this.attr(toggle, "aria-expanded", this.showStep ? "true" : "false");
     this.text(toggle, this.t("flows.stepAndCode"));
     this.root([
       head, tabs,
-      inst ? this.instance(flow, step, inst.key, inst.run, lang) : null,
+      inst ? this.instance(flow, step, inst.key, inst.run, run.run.state, lang) : null,
       inst ? this.comments(inst.run, flow, lang) : null,
-      inst && inst.run.state === "asking" && this.canWrite ? this.form(step, inst.key, run, lang) : this.answer.sent ? this.sentLine() : null,
+      inst && shownState(inst.run.state, run.run.state) === "asking" && this.canWrite ? this.form(step, inst.key, run, lang) : this.answer.sent ? this.sentLine() : null,
       inst ? this.filesOf("read", step.reads ?? [], step, inst.item, run, lang) : null,
       inst ? this.filesOf("written", step.writes ?? [], step, inst.item, run, lang) : null,
       this.engineNote(run),
@@ -292,7 +292,7 @@ export class AltaFlowStep extends AltaElement {
 
   // ------------------------------------------------------------------ in a run
 
-  private tabs(flow: Flow, step: FlowStepView, list: { item: string; r: FlowStepRun }[], current: string | undefined, lang: string): HTMLElement {
+  private tabs(flow: Flow, step: FlowStepView, list: { item: string; r: FlowStepRun }[], current: string | undefined, runState: FlowRunState, lang: string): HTMLElement {
     const bar = this.node("tabs", "div", "tabs", { role: "tablist" });
     const keep = new Set<string>();
     this.kids(bar, list.map(({ item, r }) => {
@@ -301,11 +301,12 @@ export class AltaFlowStep extends AltaElement {
       this.attr(b, "role", "tab");
       this.attr(b, "aria-selected", item === current ? "true" : "false");
       this.data("selected", item === current, b);
-      this.data("state", r.state, b);
+      const shown = shownState(r.state, runState);
+      this.data("state", shown, b);
       const w = this.node(`tab-w:${item}`, "span", "tab-word");
       this.text(w, itemLabel(flow, step, item, lang));
       const s = this.node(`tab-s:${item}`, "span", "tab-state");
-      this.text(s, stateWord(r.state, lang));
+      this.text(s, stateWord(shown, lang));
       this.kids(b, [w, s]);
       return b;
     }));
@@ -313,16 +314,18 @@ export class AltaFlowStep extends AltaElement {
     return bar;
   }
 
-  private instance(flow: Flow, step: FlowStepView, key: string, r: FlowStepRun, lang: string): HTMLElement {
+  private instance(flow: Flow, step: FlowStepView, key: string, r: FlowStepRun, runState: FlowRunState, lang: string): HTMLElement {
+    // An instance still running or asking in a run that ended is shown stopped (alta-flow-0.1.md §6).
+    const shown = shownState(r.state, runState);
     const sec = this.node("instance", "section", "instance");
     this.data("key", key, sec);
-    this.data("state", r.state, sec);
+    this.data("state", shown, sec);
     const state = this.node("i-state", "span", "instance-state");
     const mark = this.node("i-mark", "span", "mark", { "aria-hidden": "true" });
-    this.data("state", r.state, mark);
-    paint(mark, MARKS[r.state], r.state);
+    this.data("state", shown, mark);
+    paint(mark, MARKS[shown], shown);
     const word = this.node("i-word", "span", null);
-    this.text(word, stateWord(r.state, lang));
+    this.text(word, stateWord(shown, lang));
     this.kids(state, [mark, word]);
     const ended = r.state === "done" || r.state === "failed" ? r.endedAt : undefined;
     const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
