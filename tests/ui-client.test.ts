@@ -42,7 +42,7 @@ describe("AltaClient: routes", () => {
       "POST /api/runs/cancel", "POST /api/runs/undo", "GET /api/runs/waiting", "POST /api/runs/waiting/show",
       "GET /api/game", "GET /api/game?fresh=1", "GET /api/save", "POST /api/save", "GET /api/world",
     ]);
-    for (const x of calls) { expect(x.headers["X-World-Token"]).toBe("tok"); expect(x.headers["Content-Type"]).toBe("application/json"); }
+    for (const x of calls) { expect(x.headers["X-Alta-Token"]).toBe("tok"); expect(x.headers["Content-Type"]).toBe("application/json"); }
     expect(calls[1].body).toEqual({ quest: "core.wake", step: "base", values: { name: "Ada" } });
     expect(calls[2].body).toEqual({ planId: "p1", agree: true, executor: "setup.base", way: "terminal" });
     expect(calls[5].body).toEqual({ id: "r1" });
@@ -50,7 +50,7 @@ describe("AltaClient: routes", () => {
   it("a hosted world needs no token: no header is sent", async () => {
     const { f, calls } = fakeFetch();
     await createAltaClient({ fetch: f, pageUrl: PAGE }).game();
-    expect(calls[0].headers["X-World-Token"]).toBeUndefined();
+    expect(calls[0].headers["X-Alta-Token"]).toBeUndefined();
   });
   it("an error is the status and the server's word, never the request", async () => {
     const { f } = fakeFetch(() => ({ status: 400, json: { error: "bad values", problems: ["name is required", 3] } }));

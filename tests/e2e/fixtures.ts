@@ -14,7 +14,7 @@ export const SERVERS = {
 } as const;
 export type ServerName = keyof typeof SERVERS;
 
-export const headers = (s: ServerName) => ({ "X-World-Token": SERVERS[s].token, Origin: SERVERS[s].base, "Content-Type": "application/json" });
+export const headers = (s: ServerName) => ({ "X-Alta-Token": SERVERS[s].token, Origin: SERVERS[s].base, "Content-Type": "application/json" });
 
 /** Opens the game with the token; collects page errors and console errors. */
 export async function openGame(page: Page, s: ServerName = "demo", query = "nointro") {

@@ -210,7 +210,7 @@ describe("from: the server plays the chart's steps (sandbox, demo)", () => {
   afterAll(() => s?.stop());
 
   it("GET /api/game: the from quests carry the generated steps, the first one the consent", async () => {
-    const r = await fetch(`${s.base}/api/game`, { headers: { "X-World-Token": "test-token", Origin: s.base } });
+    const r = await fetch(`${s.base}/api/game`, { headers: { "X-Alta-Token": "test-token", Origin: s.base } });
     expect(r.status).toBe(200);
     const g = (await r.json()).game as Game;
     const q = (uid: string) => g.branches.flatMap(b => b.quests).find(x => x.uid === uid)!;

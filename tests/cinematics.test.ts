@@ -101,7 +101,7 @@ describe("when a scene plays by itself", () => {
 
 describe("GET /api/media", () => {
   let s: Running; let dir: string;
-  const get = (p: string, token = "test-token") => fetch(s.base + p, { headers: { "X-World-Token": token } });
+  const get = (p: string, token = "test-token") => fetch(s.base + p, { headers: { "X-Alta-Token": token } });
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "world-media-"));
     mkdirSync(join(dir, "space"));

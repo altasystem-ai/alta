@@ -44,7 +44,7 @@ and `alta-proof`.
 ## 4. Against the owner's server
 
 On a page served by the owner's own server, the client is `createAltaClient({ token })`: the server's run routes
-(`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), the token in the `X-World-Token` header. Open the example
+(`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), the token in the `X-Alta-Token` header. Open the example
 with `?server=1&t=<token>` from a page of that server. The target is an executor with its arguments, as here.
 
 Nothing changes in the page: the same elements, the same events.

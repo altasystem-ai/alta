@@ -124,7 +124,7 @@ describe("the SDK's templates: `alta world new signin --template <flow>`", () =>
   });
 });
 
-const H = (s: Running) => ({ "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
 const get = async (s: Running, path: string) => (await fetch(`${s.base}${path}`, { headers: H(s) })).json();
 const post = async (s: Running, path: string, body: unknown) => { const r = await fetch(`${s.base}${path}`, { method: "POST", headers: H(s), body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
 const until = async (fn: () => Promise<boolean>, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise(r => setTimeout(r, 100)); } return false; };

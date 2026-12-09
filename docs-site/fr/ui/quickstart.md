@@ -46,7 +46,7 @@ la progression arrive à **Done.** ; le badge dit **Proven by the machine**. La 
 ## 4. Avec le serveur de la personne
 
 Sur une page servie par le serveur de la personne, le client est `createAltaClient({ token })` : les routes de run du
-serveur (`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), le jeton dans l'en-tête `X-World-Token`. Ouvre l'exemple
+serveur (`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), le jeton dans l'en-tête `X-Alta-Token`. Ouvre l'exemple
 avec `?server=1&t=<jeton>` depuis une page de ce serveur. La cible est un exécuteur avec ses arguments, comme ici.
 
 Rien ne change dans la page : les mêmes éléments, les mêmes événements.

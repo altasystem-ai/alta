@@ -186,7 +186,7 @@ describe("the run engine tags a part step's run: through the server, with the fa
   beforeAll(async () => {
     srv = await launchServer(["--allow-install", "--allow-setup"], { env: senv });
     base = srv.base;
-    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => srv?.stop());
 

@@ -28,10 +28,10 @@ describe("--ui <dir>", () => {
   });
   it("keeps the token, Host and Origin checks and the routes", async () => {
     expect((await fetch(`${s.base}/api/game`)).status).toBe(403);
-    const g = await fetch(`${s.base}/api/game`, { headers: { "X-World-Token": "test-token" } });
+    const g = await fetch(`${s.base}/api/game`, { headers: { "X-Alta-Token": "test-token" } });
     expect(g.status).toBe(200);
     expect(await g.json()).toHaveProperty("checks");
-    const bad = await fetch(`${s.base}/api/save`, { method: "POST", headers: { "X-World-Token": "test-token", "Content-Type": "application/json", Origin: "http://evil.example" }, body: "{}" });
+    const bad = await fetch(`${s.base}/api/save`, { method: "POST", headers: { "X-Alta-Token": "test-token", "Content-Type": "application/json", Origin: "http://evil.example" }, body: "{}" });
     expect(bad.status).toBe(403);
   });
 });

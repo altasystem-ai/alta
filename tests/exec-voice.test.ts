@@ -330,8 +330,8 @@ describe("voice.make", () => {
 describe("the capture route, over HTTP", () => {
   let s: Running;
   afterAll(() => s?.stop());
-  const post = (path: string, body: unknown) => fetch(`${s.base}${path}`, { method: "POST", headers: { "X-World-Token": "test-token", Origin: s.base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const get = (path: string) => fetch(`${s.base}${path}`, { headers: { "X-World-Token": "test-token" } });
+  const post = (path: string, body: unknown) => fetch(`${s.base}${path}`, { method: "POST", headers: { "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const get = (path: string) => fetch(`${s.base}${path}`, { headers: { "X-Alta-Token": "test-token" } });
 
   it("plan, record, agree: the file is checked, used once, deleted; what was heard is in the first poll only", async () => {
     s = await startServer(["--allow-ask"], { FAKE_INFER_HEARD: "Bonjour, c'est moi." });
@@ -366,7 +366,7 @@ describe("the capture route, over HTTP", () => {
   it("a machine without sound takes no recording (409 before the body is read)", async () => {
     const hosted = await startServer(["--allow-ask"], { ALTA_HOST_HAS: "" });
     try {
-      const r = await fetch(`${hosted.base}/api/capture/abc`, { method: "POST", headers: { "X-World-Token": "test-token", Origin: hosted.base, "Content-Type": "application/json" }, body: "{}" });
+      const r = await fetch(`${hosted.base}/api/capture/abc`, { method: "POST", headers: { "X-Alta-Token": "test-token", Origin: hosted.base, "Content-Type": "application/json" }, body: "{}" });
       expect(r.status).toBe(409);
       expect(await r.json()).toMatchObject({ error: "unsupported", reason: "needs" });
     } finally { hosted.stop(); }

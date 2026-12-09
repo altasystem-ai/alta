@@ -318,7 +318,7 @@ describe("the owner's task file, read only", () => {
 describe("the server: /api/tasks and /api/game sources (demo)", () => {
   let s: Running;
   afterAll(() => s?.stop());
-  const H2 = (r: Running) => ({ "X-World-Token": "test-token", Origin: r.base });
+  const H2 = (r: Running) => ({ "X-Alta-Token": "test-token", Origin: r.base });
 
   it("GET /api/tasks lists the demo tasks read only; there is no way to write them", async () => {
     s = await startServer();

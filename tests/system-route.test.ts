@@ -12,7 +12,7 @@ import { launchServer, sandboxEnv, startServer, ROOT, type Running } from "./hel
 import { checkSystem } from "../core/system/document";
 
 const FIXTURE = join(ROOT, "examples", "charts-repo", "charts", "night-reading");
-const H = { "X-World-Token": "test-token" };
+const H = { "X-Alta-Token": "test-token" };
 let srv: Running;
 let home = "";
 const docPath = () => join(home, ".local/state/alta/system.json");

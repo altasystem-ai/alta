@@ -6,7 +6,7 @@ import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startServer, type Running } from "./helpers/server";
 
-const H = { "X-World-Token": "test-token" };
+const H = { "X-Alta-Token": "test-token" };
 let demo: Running;
 beforeAll(async () => { demo = await startServer([], { ALTA_CHARTS: "" }); }, 20000);
 afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });

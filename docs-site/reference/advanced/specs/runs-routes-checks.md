@@ -196,7 +196,7 @@ The path of a secret typed in the page (`page`), in a local world and in a hoste
 2. The value travels in the **body** of `POST /api/runs/run`, field `secrets: { <input id>: <value> }`, with the
    agreement. Never in `/api/runs/plan` (a plan lives 5 minutes), never in a URL, never in `args` (`resolveArgs` keeps
    it out and only names the argument it feeds).
-3. The server is the owner's own. The route's checks stay mandatory: `X-World-Token` locally, `X-World-Auth` in a
+3. The server is the owner's own. The route's checks stay mandatory: `X-Alta-Token` locally, `X-Alta-Auth` in a
    hosted world, exact `Host`, exact `Origin`, `Content-Type: application/json`. In a hosted world HTTPS ends on the
    owner's own machine (their VM): no gateway of Alta sees the value in clear, and a request that did not arrive
    over HTTPS is refused.
@@ -581,7 +581,7 @@ the context returning it); `:name` segments are parameters.
 ### Another interface: `--ui <dir>`
 
 `node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built app
-(`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-World-Token` header), the exact
+(`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-Alta-Token` header), the exact
 Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `world-ready` are the same. The
 folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
 code 2 (`uiDirProblem`, [`server/lib/paths.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/paths.mjs)). An interface that is not the built app reads the same routes

@@ -71,7 +71,7 @@ describe("the server installs a chart", () => {
   beforeAll(async () => {
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     base = srv.base;
-    H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => srv?.stop());
 

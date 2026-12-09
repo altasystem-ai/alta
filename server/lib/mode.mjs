@@ -6,7 +6,7 @@
 // request carries a header signed by the gateway with a secret of this VM (ALTA_HOST_SECRET), and Origin must be the
 // public origin of the world (ALTA_PUBLIC_ORIGIN, e.g. https://w-abc.example-worlds.net).
 //
-// Signed header: `X-World-Auth: v1.<unix seconds>.<hex hmac-sha256(secret, "<seconds>\n<METHOD>\n<path with query>")>`,
+// Signed header: `X-Alta-Auth: v1.<unix seconds>.<hex hmac-sha256(secret, "<seconds>\n<METHOD>\n<path with query>")>`,
 // valid 60 s either way. The host's gateway signs (alta.hosted contract, docs/standards/hosted-mode.md); sign() below
 // is the reference.
 
@@ -41,7 +41,7 @@ export function sign(secret, seconds, method, path) {
 
 /** Is this request signed by the gateway? `now` in ms (injected by tests). */
 export function signedOk(req, now = Date.now(), secret = SECRET) {
-  const m = /^v1\.(\d{1,12})\.([0-9a-f]{64})$/.exec(String(req.headers["x-world-auth"] ?? ""));
+  const m = /^v1\.(\d{1,12})\.([0-9a-f]{64})$/.exec(String(req.headers["x-alta-auth"] ?? ""));
   if (!m || !secret) return false;
   if (Math.abs(now / 1000 - Number(m[1])) > SKEW_S) return false;
   const want = Buffer.from(sign(secret, m[1], req.method, req.url));
