@@ -82,7 +82,9 @@ export class AltaFlowHeader extends AltaElement {
     const summary = this.node("summary", "p", "summary");
     this.text(summary, d ? textIn(d.flow.summary, lang) : "");
     this.kids(words, [title, d?.flow.summary ? summary : null]);
-    const start = this.button("start", "action", () => this.emit("alta-flow-start", { flow: flowId }));
+    // The clicks read the flow when clicked: a button is wired once, at its first render (maybe before the flow is read).
+    const flowNow = () => this._detail?.flow.id ?? this.getAttribute("flow") ?? "";
+    const start = this.button("start", "action", () => this.emit("alta-flow-start", { flow: flowNow() }));
     this.text(start, this.t("flows.startRun"));
     this.attr(start, "disabled", !d || d.problems.length > 0);
     this.kids(top, [words, this.canWrite ? start : null]);
@@ -102,7 +104,7 @@ export class AltaFlowHeader extends AltaElement {
       notice = this.node("unapproved", "div", "unapproved", { role: "note" });
       const lead = this.node("unapproved-lead", "p", "notice-lead");
       this.text(lead, d.unapproved.length === 1 ? this.t("flows.unapproved.one") : this.t("flows.unapproved", { n: d.unapproved.length }));
-      const read = this.button("approve", "approve", () => this.emit("alta-flow-start", { flow: flowId, approve: true }));
+      const read = this.button("approve", "approve", () => this.emit("alta-flow-start", { flow: flowNow(), approve: true }));
       this.data("variant", "link", read);
       this.text(read, this.t("flows.approveRead"));
       this.kids(notice, [lead, this.canWrite ? read : null]);

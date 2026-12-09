@@ -715,10 +715,14 @@ from `flowGraph()`, the step panel on the right, and an iframe of `RunDetail.das
 **Reads.** The routes of /api/flows through a `FlowsSource` (`packages/ui-core/src/flows/flows.ts`): `index()`,
 `flow(id)`, `file(...)`, `runs(flow?)`, `run(id)`, `start`, `answer`, `cancel`, `upload`, `digests`, `approve`.
 `flowsSource({ token })` reads the server; `flowsLiveOrDemo(live, flowsDemo(), said)` shows the demo while the server
-answers a bare 404 on the index. `flowsDemo()` (in `@altasystem/ui-core/testing`) plays the two example flows with the
-core's own run rules (`core/flows/run.ts`) on a fake clock. A run step shows what alta.run/0.1 has: its state, round,
+answers a bare 404 on the index. `flowsDemo()` (in `@altasystem/ui-core/testing`) serves `content/demo/flows.demo.json`
+as it is (the document `alta --demo` serves, built by `scripts/flows-demo.mjs` with the core's own run rules) and plays
+the actions in memory with the same rules and the same refusals as the server. A refusal keeps what the server gave
+beside its `error` (`FlowsRefusal`: `unapproved`, `engine`, `files`, `problems`). A run step shows what alta.run/0.1 has: its state, round,
 tries against the step's retry, note, error, verdict, comments, and when it began and ended. No timeline, no log, no
-attempt history here: each attempt and its log are on the engine's page (`RunDetail.dashboard`).
+attempt history here: each attempt and its log are on the engine's page (`RunDetail.dashboard`), named in the step
+panel only when the run has one. The harness shows them over a real server with `?page=flows&live&token=<token>`
+(the harness built and given to the server with `--ui`): `tests/flows-live/` drives a run from the list to done.
 
 **The graph model.** `flowGraph(flow, run?)` gives `{ nodes, edges, width, height, layers }`, top to bottom: a start
 node (`@start`, what the person gives), then one row per layer (the longest path over `after`), the flow's order inside
@@ -750,8 +754,10 @@ graph element.
   the person gives), `run`, `item`; props `source`, `detail`, `runDetail`, `canWrite`, `close()`; Escape closes.
   States `closed | loading | ready | error`. Events `alta-flow-step-close`, `alta-flow-step-item { item }`,
   `alta-flow-answer { run, key, summary }`.
-- `alta-flow-start`: the start form from the flow's `inputs` (files, text, choices), a title, the engine; the scripts to
-  approve first, each readable; a 409 reads the flow again. Attribute `flow`; prop `source`. States `loading | ready |
+- `alta-flow-start`: the start form from the flow's `inputs` (files, text, choices), a title, the engine; the files to
+  approve first, each readable. Files are sent first (`upload`: their paths are the inputs). A 409 is said in words and
+  reads the flow again: not approved yet, the folder changed since it was shown (the new list, to read and approve
+  again), the engine not available; a 400 lists the server's problems. Attribute `flow`; prop `source`. States `loading | ready |
   starting | blocked | readonly | error`. Events `alta-run-open { run, flow }`, `alta-flow-start-cancel`.
 
 **Parts and data.** As listed in `packages/ui/src/manifest.ts`; marks carry `data-state` (`waiting | running | asking |

@@ -541,17 +541,16 @@ export class AltaFlowStep extends AltaElement {
     return sec;
   }
 
-  /** Where each attempt and its log are: the engine's page. */
-  private engineNote(run: RunDetail): HTMLElement {
+  /** Where each attempt and its log are: the engine's page, when it has one for this run (the local engine has none:
+   *  then nothing is said, rather than point to a page that does not exist). */
+  private engineNote(run: RunDetail): HTMLElement | null {
+    if (!run.dashboard) return null;
     const p = this.node("engine-note", "p", "engine-note");
     const w = this.node("engine-words", "span", null);
     this.text(w, `${this.t("flows.engineNote")} `);
-    let a: HTMLAnchorElement | null = null;
-    if (run.dashboard) {
-      a = this.node("engine-link", "a", "engine-link");
-      this.attr(a, "href", run.dashboard); this.attr(a, "target", "_blank"); this.attr(a, "rel", "noopener noreferrer");
-      this.text(a, this.t("flows.openEngine", { engine: run.run.engine ? run.run.engine[0].toUpperCase() + run.run.engine.slice(1) : "" }));
-    }
+    const a = this.node("engine-link", "a", "engine-link");
+    this.attr(a, "href", run.dashboard); this.attr(a, "target", "_blank"); this.attr(a, "rel", "noopener noreferrer");
+    this.text(a, this.t("flows.openEngine", { engine: run.run.engine ? run.run.engine[0].toUpperCase() + run.run.engine.slice(1) : "" }));
     this.kids(p, [w, a]);
     return p;
   }

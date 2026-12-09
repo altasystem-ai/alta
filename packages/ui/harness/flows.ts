@@ -1,12 +1,16 @@
-// ?page=flows: the Flows console, composed as a page would compose it, over the demo source of ui-core (the two
-// example flows, runs made by the core's rules). Nothing talks to a server. Words that address nobody, neutral words.
+// ?page=flows: the Flows console, composed as a page would compose it, over the demo source of ui-core
+// (content/demo/flows.demo.json, the actions simulated in memory). Words that address nobody, neutral words.
 //   &view=list | flow | graph | run | start      the screen (default list)
 //   &flow=<id>  &run=<id>  &step=<id>  &item=<id>  what is open
 //   &readonly | &empty | &fail | &slow           the server without --allow-flows; no flow; no answer; loading 1.5 s
+//   &live[=<origin>]&token=<token>              the owner's server instead of the demo (flowsSource): its routes at
+//                                                <origin> (default the page's own: the harness built and given to the
+//                                                server with --ui, so its Host and Origin checks accept the requests).
+//                                                Live, the events move between the screens as a page would.
 //
 // The graph here is the harness's own drawing of flowGraph() (boxes at the suggested places, edges as lines): the
 // library ships the model, an app draws it with its graph library (React Flow). It shows that the model reads well.
-import { flowGraph, byWord, stateWord, textIn, type FlowGraph, type FlowsSource, type GraphNode, type Flow, type FlowRun } from "../../ui-core/src/index";
+import { flowGraph, flowsSource, byWord, stateWord, textIn, type FlowGraph, type FlowsSource, type GraphNode, type Flow, type FlowRun } from "../../ui-core/src/index";
 import { flowsDemo } from "../../ui-core/src/testing/fake-client";
 import { BY_ICONS, MARKS } from "../src/elements/flows-common";
 import type { Params } from "./fixtures";
@@ -17,12 +21,29 @@ type El = HTMLElement & { source?: FlowsSource; [k: string]: unknown };
 export function flowsPage(provider: HTMLElement, p: Params) {
   provider.setAttribute("register", p.q.get("register") ?? "impersonal");
   provider.setAttribute("words", p.q.get("words") ?? "neutral");
-  const src = flowsDemo({ readonly: p.q.has("readonly"), empty: p.q.has("empty"), fail: p.q.has("fail"), delay: p.q.has("slow") ? 1500 : 0 });
+  const live = p.q.get("live");
+  const src = live !== null ? flowsSource({ baseUrl: live, token: p.q.get("token") ?? "" })
+    : flowsDemo({ readonly: p.q.has("readonly"), empty: p.q.has("empty"), fail: p.q.has("fail"), delay: p.q.has("slow") ? 1500 : 0 });
   const stage = h("div", { class: "hStage hFlows" });
   provider.append(stage);
   const said = h("p", { class: "hFlowsSaid", role: "status", "data-test": "said" });
   const say = (e: Event) => { said.textContent = `${e.type} ${JSON.stringify((e as CustomEvent).detail)}`; };
   for (const ev of ["alta-flow-open", "alta-run-open", "alta-flow-start", "alta-flows-home", "alta-flow-answer", "alta-flow-step-close", "alta-flow-start-cancel", "alta-run-update"]) stage.addEventListener(ev, say);
+  if (live !== null) {
+    // Live: the events open the screens, the server's address and token kept.
+    const go = (q: Record<string, string>) => {
+      const next = new URLSearchParams();
+      for (const k of ["page", "lang", "theme", "fonts", "live", "token"]) { const v = p.q.get(k); if (v !== null) next.set(k, v); }
+      for (const [k, v] of Object.entries(q)) next.set(k, v);
+      location.search = next.toString();
+    };
+    const d = (e: Event) => (e as CustomEvent).detail as Record<string, string>;
+    stage.addEventListener("alta-flows-home", () => go({ view: "list" }));
+    stage.addEventListener("alta-flow-open", e => go({ view: "flow", flow: d(e).flow }));
+    stage.addEventListener("alta-flow-start", e => go({ view: "start", flow: d(e).flow }));
+    stage.addEventListener("alta-flow-start-cancel", e => go({ view: "flow", flow: d(e).flow }));
+    stage.addEventListener("alta-run-open", e => go({ view: "run", run: d(e).run, ...(d(e).flow ? { flow: d(e).flow } : {}), ...(d(e).key ? { step: d(e).key.split("@")[0], ...(d(e).key.includes("@") ? { item: d(e).key.split("@")[1] } : {}) } : {}) }));
+  }
   const view = p.q.get("view") ?? "list";
   const flow = p.q.get("flow") ?? "course-localization";
   const fr = p.lang === "fr";
@@ -36,7 +57,7 @@ export function flowsPage(provider: HTMLElement, p: Params) {
     return;
   }
   if (view === "flow") {
-    stage.append(h("div", { class: "hFlowsMain" }, mk("alta-flow-header", { flow }), tabs("runs", 5), mk("alta-run-list", { flow })), said);
+    stage.append(h("div", { class: "hFlowsMain" }, mk("alta-flow-header", { flow }), tabs("runs", live !== null ? undefined : 5), mk("alta-run-list", { flow })), said);
     return;
   }
   if (view === "start") {
@@ -51,9 +72,9 @@ export function flowsPage(provider: HTMLElement, p: Params) {
     return;
   }
   // view=run: the header, the page's switch, the graph with the run, the step panel on an instance.
-  const run = p.q.get("run") ?? "rn-cours-incendie-0412";
+  const run = p.q.get("run") ?? "20261208-incend";
   const header = mk("alta-run-header", { run });
-  const step = mk("alta-flow-step", { run, step: p.q.get("step") ?? "avatar", ...(p.q.get("item") ? { item: p.q.get("item")! } : {}) });
+  const step = mk("alta-flow-step", { run, step: p.q.get("step") ?? (live !== null ? "@start" : "avatar"), ...(p.q.get("item") ? { item: p.q.get("item")! } : {}) });
   const canvas = h("div", { class: "hGraph" });
   const sw = h("div", { class: "hSwitch" }, h("span", { "aria-pressed": "false" }, fr ? "Essais (moteur)" : "Attempts (engine)"), h("span", { "aria-pressed": "true" }, fr ? "Schéma" : "Graph"));
   header.addEventListener("alta-run-update", () => {

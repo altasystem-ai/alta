@@ -50,11 +50,11 @@ export type {
 // The Flows console, over the routes of /api/flows (the flows, their runs, a flow laid out as a graph, a step's words).
 export {
   GRAPH, RUN_POLL, RUN_STATES as FLOW_RUN_STATES, START_NODE, STEP_STATES as FLOW_STEP_STATES, aggregateState, byWord, durationWords, flowGraph,
-  flowsLiveOrDemo, flowsSource, flowsSourceOver, fullDate, instancesOf, itemLabel, pollEvery, runDuration, stateWord, stepsWords, textIn,
+  flowsLiveOrDemo, flowsSource, flowsSourceOver, fullDate, instancesOf, isFolderChanged, itemLabel, pollEvery, runDuration, stateWord, stepsWords, textIn,
   triesAllowed, whenWords, whoWords,
 } from "./flows/flows";
 export type {
-  AnswerBody, AskingRow, FileView, Flow, FlowDetail, FlowGraph, FlowStep, FlowStepView, FlowSummary, FlowsEngine, FlowsIndex, FlowsSource,
+  AnswerBody, AskingRow, FileView, Flow, FlowDetail, FlowGraph, FlowStep, FlowStepView, FlowSummary, FlowsEngine, FlowsIndex, FlowsRefusal, FlowsSource,
   FlowsText, GraphEdge, GraphItem, GraphNode, InstanceView, Run as FlowRun, RunDetail, RunsIndex, RunSummary, StartBody, StepBy,
   RunState as FlowRunState, StepRun as FlowStepRun, StepState as FlowStepState,
 } from "./flows/flows";

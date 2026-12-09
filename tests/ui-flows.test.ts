@@ -4,7 +4,7 @@
 // demo, the words, and the demo itself (runs made by the core's own run rules, actions simulated in memory).
 import { describe, expect, it } from "vitest";
 import {
-  GRAPH, START_NODE, aggregateState, durationWords, flowGraph, flowsLiveOrDemo, flowsSourceOver, instancesOf, itemLabel, pollEvery,
+  GRAPH, START_NODE, aggregateState, durationWords, flowGraph, flowsLiveOrDemo, flowsSourceOver, instancesOf, isFolderChanged, itemLabel, pollEvery,
   stateWord, stepsWords, whenWords, whoWords, type FlowGraph, type GraphNode,
 } from "../packages/ui-core/src/index";
 import { DEMO_FLOWS, flowsDemo } from "../packages/ui-core/src/testing/fake-client";
@@ -72,17 +72,18 @@ describe("flowGraph(): the flow top to bottom", () => {
     expect(node(g, "measure")).toMatchObject({ by: "script", who: "scripts/measure.mjs" });
   });
   it("with a run: the state of each node, one per item for `each`, the idle ones, the edges passed", async () => {
-    const d = await flowsDemo({ now: NOW }).run("rn-cours-incendie-0412");
+    const d = await flowsDemo({ now: NOW }).run("20261208-incend");
     const g = flowGraph(d.flow, d.run);
     expect(node(g, START_NODE).state).toBe("done");
-    expect(node(g, "transcribe")).toMatchObject({ state: "done", key: "transcribe", idle: false });
+    expect(node(g, "motion")).toMatchObject({ state: "done", key: "motion", idle: false });
+    expect(node(g, "transcribe").state).toBe("skipped");
     expect(node(g, "profile").state).toBe("skipped");
-    expect(node(g, "avatar").items).toEqual([{ item: "en", key: "avatar@en", state: "running" }, { item: "nl-be", key: "avatar@nl-be", state: "waiting" }]);
+    expect(node(g, "avatar").items).toEqual([{ item: "en", key: "avatar@en", state: "running" }, { item: "de", key: "avatar@de", state: "waiting" }]);
     expect(node(g, "avatar").state).toBe("running");
     expect(node(g, "text-review").state).toBe("asking");
     expect(node(g, "excerpts").items!.map(i => i.state)).toEqual(["asking", "asking"]);
     expect(node(g, "edit")).toMatchObject({ state: "waiting", idle: true });
-    expect(g.edges.find(e => e.id === "transcribe->translate-a")!.passed).toBe(true);
+    expect(g.edges.find(e => e.id === "pick->text-review")!.passed).toBe(true);
     expect(g.edges.find(e => e.id === "edit->check-language")!.passed).toBe(false);
   });
   it("the state of a step's items together", () => {
@@ -94,41 +95,45 @@ describe("flowGraph(): the flow top to bottom", () => {
   });
 });
 
-describe("the demo: runs made by the core's rules", () => {
-  it("the two example flows, valid (the person's `to` is the API work's addition: TODO(merge) drop the filter)", () => {
-    for (const f of DEMO_FLOWS) expect(checkFlow(f).filter(p => !/\.to: unknown key/.test(p))).toEqual([]);
+describe("the demo: content/demo/flows.demo.json, the actions in memory", () => {
+  it("the two example flows, valid", () => {
+    for (const f of DEMO_FLOWS) expect(checkFlow(f)).toEqual([]);
   });
-  it("every case: running with a failed try and its retry and two people asked, failed after 3 rounds, done, cancelled", async () => {
+  it("the document as the server serves it in demo: moving, waiting for people, failed after 3 rounds, cancelled, done", async () => {
     const d = flowsDemo({ now: NOW });
     const runs = await d.runs("course-localization");
-    expect(runs.map(r => r.state)).toEqual(["running", "failed", "done", "cancelled", "done"]);
-    expect(runs[0]).toMatchObject({ id: "rn-cours-incendie-0412", title: "Cours incendie", asking: 3, progress: { done: 14, total: 30 }, engine: "inngest" });
-    expect(runs[1].error).toBe("check-video@de: 3 rounds without a yes");
-    const r = (await d.run("rn-cours-incendie-0412")).run;
-    expect(r.steps["translate-b@nl-be"]).toMatchObject({ state: "done", attempt: 2 });
-    expect(r.steps["avatar@en"]).toMatchObject({ state: "running", attempt: 2, tries: 1, error: undefined });
-    expect(r.steps["pick@nl-be"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@nl-be" })] });
+    expect(runs.map(r => r.state)).toEqual(["running", "asking", "failed", "cancelled", "done"]);
+    expect(runs[0]).toMatchObject({ id: "20261208-incend", title: "Cours incendie", asking: 3, progress: { done: 14, total: 30 }, engine: "local" });
+    expect(runs[2].error).toBe("check-video@nl-nl: 3 rounds without a yes");
+    const r = (await d.run("20261208-incend")).run;
+    expect(r.steps["avatar@en"]).toMatchObject({ state: "running", attempt: 2, tries: 1 });
+    expect(r.steps["pick@de"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@de" })] });
     const idx = await d.index();
-    expect(idx.asking.map(a => a.key)).toEqual(["excerpts@en", "excerpts@nl-be", "text-review@nl-be"]);
-    expect(idx.flows.map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 1]]);
-    expect(idx.flows[1].unapproved).toEqual(["scripts/bundle.mjs", "scripts/measure.mjs"]);
+    expect(idx.asking.map(a => a.key)).toEqual(["client-review@en", "client-review@nl-be", "excerpts@de", "excerpts@en", "text-review@de"]);
+    expect(idx.flows.map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 0]]);
+    expect(idx.flows[1].unapproved).toEqual(["briefs/check.md", "briefs/translate.md", "flow.json", "scripts/bundle.mjs", "scripts/measure.mjs"]);
     expect((await d.flowFile("course-localization", "scripts/avatar.mjs")).text).toContain("HeyGen");
-    expect(instancesOf(r, course.steps.find(s => s.id === "avatar")!).map(i => i.key)).toEqual(["avatar@en", "avatar@nl-be"]);
+    expect((await d.runFile("20261208-incend", "work/course-text@en/text.md")).path).toBe("work/course-text@en/text.md");
+    expect(instancesOf(r, course.steps.find(s => s.id === "avatar")!).map(i => i.key)).toEqual(["avatar@en", "avatar@de"]);
   });
-  it("the actions, in memory: answer, cancel, start (refused, not approved, then approved), turned off", async () => {
+  it("the actions, in memory: answer, cancel, approve (refused when the digests differ), start (refused, not approved, then approved), turned off", async () => {
     const d = flowsDemo({ now: NOW });
-    await expect(d.answer("rn-cours-incendie-0412", { key: "text-review@nl-be", decision: "no" })).rejects.toMatchObject({ status: 400 });
-    const a = await d.answer("rn-cours-incendie-0412", { key: "text-review@nl-be", decision: "yes" });
+    await expect(d.answer("20261208-incend", { key: "text-review@de", decision: "no" })).rejects.toMatchObject({ status: 400, problems: ["comment: required with a no"] });
+    const a = await d.answer("20261208-incend", { key: "text-review@de", decision: "yes" });
     expect(a.asking).toBe(2);
-    expect((await d.run("rn-cours-incendie-0412")).run.steps["avatar@nl-be"].state).toBe("running");
-    expect((await d.cancel("rn-cours-incendie-0412")).state).toBe("cancelled");
-    await expect(d.start("translate-review", { inputs: {} })).rejects.toMatchObject({ status: 409, code: "not approved" });
-    await d.approve("translate-review", await d.digests("translate-review"));
+    expect((await d.run("20261208-incend")).run.steps["avatar@de"].state).toBe("running");
+    expect((await d.cancel("20261208-incend")).state).toBe("cancelled");
+    await expect(d.cancel("20261208-incend")).rejects.toMatchObject({ status: 409 });
+    await expect(d.start("translate-review", { inputs: {} })).rejects.toMatchObject({ status: 409, code: "not approved", unapproved: expect.arrayContaining(["scripts/measure.mjs"]) });
+    const digests = await d.digests("translate-review");
+    await expect(d.approve("translate-review", { ...digests, "scripts/measure.mjs": "0".repeat(64) })).rejects.toMatchObject({ status: 409, files: digests });
+    await d.approve("translate-review", digests);
+    await expect(d.start("translate-review", { inputs: { source: "/tmp/a.md", languages: ["en"] }, engine: "inngest" })).rejects.toMatchObject({ status: 409, code: "engine not available", engine: "inngest" });
     await expect(d.start("translate-review", { inputs: {} })).rejects.toMatchObject({ status: 400, problems: expect.arrayContaining(["source: required"]) });
     const s = await d.start("translate-review", { inputs: { source: "/tmp/a.md", languages: ["en"] }, title: "Essai" });
     expect(s).toMatchObject({ title: "Essai", state: "running", flow: { id: "translate-review" } });
     expect((await d.runs("translate-review"))[0].id).toBe(s.id);
-    await expect(flowsDemo({ readonly: true }).cancel("rn-test-0366")).rejects.toMatchObject({ status: 403, code: "turned off" });
+    await expect(flowsDemo({ readonly: true }).cancel("20261208-incend")).rejects.toMatchObject({ status: 403, code: "turned off" });
     expect((await flowsDemo({ readonly: true }).index()).can.write).toBe(false);
     expect((await flowsDemo({ empty: true }).index()).flows).toEqual([]);
     await expect(flowsDemo({ fail: true }).index()).rejects.toMatchObject({ code: "network" });
@@ -162,12 +167,26 @@ describe("the sources", () => {
       "POST /api/flows/runs/r1/cancel tk {}", "GET /api/flows/f/digests tk", 'POST /api/flows/f/approve tk {"files":{"a.mjs":"x"}}', "GET /api/flows/nope tk",
     ]);
   });
+  it("a refusal keeps what the server gave beside its error: unapproved, engine, the new digests, problems", async () => {
+    const answers: Record<string, { status: number; json: unknown }> = {
+      "POST /api/flows/a/runs": { status: 409, json: { error: "not approved", unapproved: ["scripts/x.mjs", 3] } },
+      "POST /api/flows/b/runs": { status: 409, json: { error: "engine not available", engine: "inngest" } },
+      "POST /api/flows/c/runs": { status: 400, json: { error: "bad input", problems: ["source: required"] } },
+      "POST /api/flows/a/approve": { status: 409, json: { error: "the folder changed since it was shown: read it again", files: { "scripts/x.mjs": "ab" } } },
+    };
+    const s = flowsSourceOver(async (path, init) => answers[`${init.method} ${path}`] ?? { status: 200, json: {} });
+    await expect(s.start("a", { inputs: {} })).rejects.toMatchObject({ status: 409, code: "not approved", unapproved: ["scripts/x.mjs"] });
+    await expect(s.start("b", { inputs: {} })).rejects.toMatchObject({ status: 409, code: "engine not available", engine: "inngest" });
+    await expect(s.start("c", { inputs: {} })).rejects.toMatchObject({ status: 400, problems: ["source: required"] });
+    const e = await s.approve("a", {}).catch(x => x);
+    expect([e.files, isFolderChanged(e)]).toEqual([{ "scripts/x.mjs": "ab" }, true]);
+  });
   it("the demo while the server has no /api/flows (a bare 404), the server as soon as it answers; another failure stays", async () => {
     const said: string[] = [];
     const off = flowsSourceOver(async () => ({ status: 404, json: {} }));
     const s = flowsLiveOrDemo(off, flowsDemo({ now: NOW }), m => said.push(m));
     expect((await s.index()).demo).toBe(true);
-    expect((await s.runs()).length).toBe(6);
+    expect((await s.runs()).length).toBe(5);
     expect([said, s.mode?.()]).toEqual([["demo"], "demo"]);
     const live = flowsLiveOrDemo(flowsSourceOver(async () => ({ status: 200, json: { flows: [], engines: [], asking: [], can: { write: true } } })), flowsDemo(), m => said.push(m));
     expect((await live.index()).demo).toBeUndefined();

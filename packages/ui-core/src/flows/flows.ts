@@ -7,21 +7,21 @@
 // what alta.run/0.1 has: its state, round, tries, note, error, verdict, comments, when it started and ended; the
 // attempts and logs are the engine's own page (RunDetail.dashboard).
 //
-// TODO(merge): the response shapes below are declared here as the console's API writes them; at the merge with the
-// API work they are imported from core/flows (flow.ts, run.ts and the route's types) instead.
+// The flow and the run are the core's own shapes (core/flows/flow.ts, alta.flow/0.1; core/flows/run.ts, alta.run/0.1,
+// with its title and the person's `to`). The routes' answers are written by server/flows/views.mjs (plain JS, a layer
+// this package may not import): their shapes are declared below as the standard's §12 gives them, and
+// tests/flows-api.test.ts holds the server to them.
 import type { Flow, FlowStep, StepBy } from "../../../../core/flows/flow";
-import type { Run as CoreRun, RunState, StepRun, StepState } from "../../../../core/flows/run";
+import type { Run, RunState, StepRun, StepState } from "../../../../core/flows/run";
 import { t, baseLang } from "../strings/index";
 import { callerOver, fetchTransport, AltaError, type ClientOptions, type Transport } from "../client";
 
-export type { Flow, FlowStep, StepBy, RunState, StepRun, StepState };
+export type { Flow, FlowStep, StepBy, Run, RunState, StepRun, StepState };
 
 /** A text in English and maybe French (alta.flow/0.1 `FlowText`). */
 export type FlowsText = { en: string; fr?: string };
-/** A run as the server keeps it: alta.run/0.1, with the title given at start. */
-export interface Run extends CoreRun { title?: string }
-/** A step of a flow, with who is asked at a person's step (display only). */
-export type FlowStepView = FlowStep & { to?: FlowsText };
+/** A step of a flow as the console shows it: the core's FlowStep (who is asked at a person's step is its `to`). */
+export type FlowStepView = FlowStep;
 
 export const RUN_STATES = ["running", "asking", "done", "failed", "cancelled"] as const;
 export const STEP_STATES = ["waiting", "running", "asking", "done", "skipped", "failed"] as const;
@@ -82,6 +82,15 @@ export interface RunDetail {
 export interface StartBody { inputs: Record<string, string | string[]>; title?: string; engine?: string }
 export interface AnswerBody { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[] }
 
+/**
+ * A refusal of the server, with what it gave beside its `error` (§12): `unapproved` (409 "not approved": the files to
+ * approve first), `engine` (409 "engine not available"), `files` (409 of an approval: the folder's digests now, to show
+ * and approve again), `problems` (400 "bad input").
+ */
+export type FlowsRefusal = AltaError & { unapproved?: string[]; engine?: string; files?: Record<string, string> };
+/** The server's words of a refusal of approve: the folder changed since it was shown. */
+export const isFolderChanged = (e: unknown): boolean => (e as FlowsRefusal)?.status === 409 && !!(e as FlowsRefusal).files;
+
 /** Where the console reads from and acts: the owner's server, or the demo. */
 export interface FlowsSource {
   index(): Promise<FlowsIndex>;
@@ -128,7 +137,13 @@ export function flowsSource(o: ClientOptions = {}): FlowsSource {
 
 /** The same over any transport (the tests give theirs); `upload` sends a file (the transport carries JSON only). */
 export function flowsSourceOver(transport: Transport, o: { token?: () => string } = {}, upload?: (file: File) => Promise<string>): FlowsSource {
-  const call = callerOver(transport, o);
+  // The client's caller, which keeps what a refusal gives beside its `error` (FlowsRefusal).
+  const call = async <T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> => {
+    let said: unknown;
+    const seen: Transport = async (p, init) => { const r = await transport(p, init); said = r.json; return r; };
+    try { return await callerOver(seen, o)<T>(method, path, body); }
+    catch (e) { throw refusalOf(e, said); }
+  };
   return {
     index: () => call<FlowsIndex>("GET", "/api/flows"),
     flow: id => call<FlowDetail>("GET", `/api/flows/${enc(id)}`),
@@ -143,6 +158,18 @@ export function flowsSourceOver(transport: Transport, o: { token?: () => string 
     digests: id => call<{ files: Record<string, string> }>("GET", `/api/flows/${enc(id)}/digests`).then(r => r.files ?? {}),
     approve: (id, files) => call<unknown>("POST", `/api/flows/${enc(id)}/approve`, { files }).then(() => undefined),
   };
+}
+
+/** The fields of a refusal (FlowsRefusal) from the server's answer, checked. */
+function refusalOf(e: unknown, said: unknown): unknown {
+  if (!(e instanceof AltaError) || !said || typeof said !== "object") return e;
+  const j = said as Record<string, unknown>;
+  const more: { unapproved?: string[]; engine?: string; files?: Record<string, string> } = {};
+  if (Array.isArray(j.unapproved)) more.unapproved = j.unapproved.filter((x): x is string => typeof x === "string").slice(0, 200);
+  if (typeof j.engine === "string" && /^[a-z][a-z0-9-]{0,40}$/.test(j.engine)) more.engine = j.engine;
+  if (j.files && typeof j.files === "object" && !Array.isArray(j.files))
+    more.files = Object.fromEntries(Object.entries(j.files as Record<string, unknown>).filter((x): x is [string, string] => typeof x[1] === "string").slice(0, 500));
+  return Object.assign(e, more);
 }
 
 /**

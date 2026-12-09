@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, type Flow } from "../core/flows/flow";
-import { startRun, ready, begin, settle, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
+import { startRun, ready, begin, settle, cancel, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -161,6 +161,14 @@ describe("a run", () => {
     expect(ready(f, run)).toEqual(["use"]);
     expect(ioOf(f, run, "use").reads).toEqual({ script: "/s.md" });
     expect(settle(f, run, "use", { ok: true }, T)).toBe(run);
+  });
+
+  it("ignores an outcome once the run ended: a step stopped by a cancel leaves the run cancelled", () => {
+    const f = flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] });
+    const running = begin(f, startRun(f, "20261209-cccccc", {}, T), "a", T);
+    const stopped = cancel(running, T);
+    expect(settle(f, stopped, "a", { ok: false, error: "The operation was aborted" }, T)).toBe(stopped);
+    expect(stopped.state).toBe("cancelled");
   });
 
   it("parses an answer's last line", () => {

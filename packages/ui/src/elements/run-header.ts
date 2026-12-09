@@ -98,7 +98,8 @@ export class AltaRunHeader extends AltaElement {
     const sep1 = this.node("sep1", "span", "crumb-sep", { "aria-hidden": "true" });
     const sep2 = this.node("sep2", "span", "crumb-sep", { "aria-hidden": "true" });
     this.text(sep1, "/"); this.text(sep2, "/");
-    const flow = this.button("flow", "crumb", () => d && this.emit("alta-flow-open", { flow: d.flow.id }));
+    // A button's click is wired once, at its first render (maybe before the run is read): it reads the run when clicked.
+    const flow = this.button("flow", "crumb", () => { const now = this._detail; if (now) this.emit("alta-flow-open", { flow: now.flow.id }); });
     this.data("variant", "link", flow);
     this.text(flow, d ? textIn(d.flow.title, lang) : "");
     const here = this.node("here", "span", "crumb-here", { "aria-current": "page" });

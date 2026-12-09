@@ -193,7 +193,8 @@ StepRun {
 ```
 
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
-`begin`, `settle` (an outcome: done, retried, failed, or sent back), `retryAfter`, `cancel`, `ioOf` and `scriptInput`
+`begin`, `settle` (an outcome: done, retried, failed, or sent back; ignored once the run ended, so a step stopped by a
+cancel leaves the run cancelled), `retryAfter`, `cancel`, `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
@@ -307,10 +308,12 @@ GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newes
 GET  /api/flows/runs/<run>               RunDetail { run, flow, summary, files, dashboard? }
 GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
 POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { run: RunSummary }; 409 { error: "not approved", unapproved }
+                                         or { error: "engine not available", engine }
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
 POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
-POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 when the folder changed since
+POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
+                                         changed since: `files` are its digests now
 ```
 
 ```
@@ -339,3 +342,4 @@ Engine      { id, title, available, dashboard? }   dashboard: the engine's own i
 - **Demo.** With `--demo`, every read comes from `content/demo/flows.demo.json`
   (`{ index, flows, files, runs, runFiles, digests }`, keyed by flow id, `"<id>:<path>"`, run id, `"<run>:<path>"`),
   built by `scripts/flows-demo.mjs` with the functions of §6 on a fake clock; every action answers 403 `turned off`.
+  The UI library's `flowsDemo()` serves the same document and plays the actions in memory with the same refusals.

@@ -3,14 +3,14 @@
 // files: a file picker with the extensions it accepts), a title for the run, the engine when more than one is
 // available. When the flow's scripts are not approved yet, the files are listed, each one can be read here, and the
 // button says "Approve and start": it approves the folder as it is shown, then starts. The server's refusal is shown
-// as it gives it (its problems). Files are sent to the machine first; their paths are the inputs. On success:
+// as it gives it (its problems), a 409 in words: not approved yet, the folder changed since it was shown (the new list
+// shows, to read and approve again), the engine not available. Files are sent to the machine first; their paths are the inputs. On success:
 // `alta-run-open` { run, flow }. "Cancel": `alta-flow-start-cancel`.
 //
 //   el.source = flowsDemo(); flow="course-localization"
 import {
-  textIn, type FileView, type FlowDetail, type FlowsEngine, type FlowsSource,
+  isFolderChanged, textIn, type FileView, type FlowDetail, type FlowsEngine, type FlowsRefusal, type FlowsSource,
 } from "../../../ui-core/src/index";
-import type { AltaError } from "../../../ui-core/src/client";
 import type { FlowInput } from "../../../../core/flows/flow";
 import { AltaElement } from "../base";
 import { engineTitle, fillCode, forgetCan } from "./flows-common";
@@ -24,6 +24,7 @@ export class AltaFlowStart extends AltaElement {
   private _source?: FlowsSource;
   private detail?: FlowDetail;
   private engines: FlowsEngine[] = [];
+  private allEngines: FlowsEngine[] = [];
   private write = true;
   private failed = false;
   private busy?: string;
@@ -49,7 +50,7 @@ export class AltaFlowStart extends AltaElement {
     try {
       const [d, i] = await Promise.all([this._source.flow(id), this._source.index()]);
       if (n !== this.loads) return;
-      this.detail = d; this.engines = i.engines.filter(e => e.available); this.write = i.can.write;
+      this.detail = d; this.allEngines = i.engines; this.engines = i.engines.filter(e => e.available); this.write = i.can.write;
     } catch {
       if (n !== this.loads) return;
       this.failed = true;
@@ -169,7 +170,7 @@ export class AltaFlowStart extends AltaElement {
     if (this.refusal || this.problems.length) {
       refused = this.node("refused", "div", "refused", { role: "alert" });
       const lead = this.node("refused-lead", "p", "notice-lead");
-      this.text(lead, this.problems.length ? this.t("flows.start.refused") : this.t("flows.start.failed", { why: this.refusal ?? "" }));
+      this.text(lead, this.problems.length ? this.t("flows.start.refused") : this.refusalWords());
       const ul = this.node("refused-list", "ul", "problem-list");
       const keep = new Set<string>();
       this.kids(ul, this.problems.map((p, n) => { const k = `rp:${n}`; keep.add(k); const li = this.node(k, "li", "problem"); this.text(li, p); return li; }));
@@ -183,7 +184,7 @@ export class AltaFlowStart extends AltaElement {
     this.text(submit, this.busy ?? (d.unapproved.length ? this.t("flows.start.approveSubmit") : this.t("flows.start.submit")));
     this.attr(submit, "disabled", st !== "ready");
     this.attr(submit, "aria-busy", this.busy ? "true" : null);
-    const cancel = this.button("cancel", "cancel", () => this.emit("alta-flow-start-cancel", { flow: d.flow.id }));
+    const cancel = this.button("cancel", "cancel", () => this.emit("alta-flow-start-cancel", { flow: this.detail?.flow.id ?? this.getAttribute("flow") ?? "" }));
     this.data("variant", "quiet", cancel);
     this.text(cancel, this.t("flows.start.cancel"));
     this.kids(acts, [st === "readonly" ? null : submit, cancel]);
@@ -256,6 +257,15 @@ export class AltaFlowStart extends AltaElement {
     return box;
   }
 
+  /** The words of a refusal without problems. */
+  private refusalWords(): string {
+    const r = this.refusal ?? "";
+    if (r === "folder-changed") return this.t("flows.start.folderChanged");
+    if (r === "not-approved") return this.t("flows.start.notApproved");
+    if (r.startsWith("engine-off:")) return this.t("flows.start.engineOff", { engine: engineTitle(r.slice(11) || undefined, this.allEngines, this.langOf) });
+    return this.t("flows.start.failed", { why: r });
+  }
+
   private toggleRead(path: string) {
     const d = this.detail;
     if (!d || !this._source) return;
@@ -288,7 +298,11 @@ export class AltaFlowStart extends AltaElement {
         }
       }
       this.busy = this.t("flows.start.starting"); this.requestRender();
-      if (d.unapproved.length) { await src.approve(d.flow.id, await src.digests(d.flow.id)); forgetCan(src); }
+      if (d.unapproved.length) {
+        await src.approve(d.flow.id, await src.digests(d.flow.id));
+        forgetCan(src);
+        this.detail = { ...d, unapproved: [] };
+      }
       const title = (this.nodes.get("run-title") as HTMLInputElement | undefined)?.value.trim();
       const engine = this.querySelector<HTMLInputElement>(`input[name="${this.uid}-engine"]:checked`)?.value;
       const run = await src.start(d.flow.id, { inputs, ...(title ? { title } : {}), ...(engine ? { engine } : {}) });
@@ -298,11 +312,14 @@ export class AltaFlowStart extends AltaElement {
       this.emit("alta-run-open", { run: run.id, flow: d.flow.id });
       return;
     } catch (e) {
-      const err = e as AltaError;
+      const err = e as FlowsRefusal;
       this.problems = err.problems ?? [];
-      this.refusal = err.code ?? "error";
-      // Not approved (the folder changed since it was read): read it again, the list shows what is left.
-      if (err.status === 409) void this.refresh();
+      // A 409 is said in words: not approved, the folder changed since it was shown, the engine not available.
+      this.refusal = isFolderChanged(err) ? "folder-changed" : err.status === 409 && err.code === "not approved" ? "not-approved"
+        : err.status === 409 && err.code === "engine not available" ? `engine-off:${err.engine ?? ""}` : err.code ?? "error";
+      // Read the flow again: the list of files to approve (and what was opened of them) is the folder's as it is now,
+      // the engines the ones available now.
+      if (err.status === 409) { this.reading.clear(); void this.refresh(); }
     }
     this.busy = undefined;
     this.requestRender();

@@ -1,5 +1,6 @@
-// The Flows console's elements in the harness (docs/ui/COMPONENTS.md §20), over the demo source: each renders the
-// demo's flows and runs, and one interaction each says its event.
+// The Flows console's elements in the harness (docs/ui/COMPONENTS.md §20), over the demo source (content/demo/flows.demo.json,
+// the document the server serves in demo): each renders the demo's flows and runs, and one interaction each says its
+// event. tests/flows-live/ drives the same elements over the real server.
 import { expect, test, type Page } from "@playwright/test";
 
 const open = async (page: Page, q: string) => {
@@ -12,7 +13,7 @@ test("flow list: what waits for an answer, then the flows; a row opens its flow"
   await open(page, "view=list");
   const list = page.locator("alta-flow-list");
   await expect(list).toHaveAttribute("data-state", "ready");
-  await expect(list.locator('[data-part="asking-row"]')).toHaveCount(3);
+  await expect(list.locator('[data-part="asking-row"]')).toHaveCount(5);
   await expect(list.locator('[data-part="row"]')).toHaveCount(2);
   await expect(list.locator('[data-part="note"]')).toHaveAttribute("data-note", "demo");
   await list.locator('[data-part="row"]').first().click();
@@ -37,8 +38,8 @@ test("flow header and run list: the runs of a flow; a row opens its run, Start s
   const runs = page.locator("alta-run-list");
   await expect(runs.locator('[data-part="row"]')).toHaveCount(5);
   await expect(runs.locator('[data-part="row"][data-state="failed"]')).toHaveCount(1);
-  await runs.locator('[data-part="row"][data-run="rn-onboarding-rh-0398"]').click();
-  await expect(said(page)).toContainText('alta-run-open {"run":"rn-onboarding-rh-0398"');
+  await runs.locator('[data-part="row"][data-run="20261205-gestes"]').click();
+  await expect(said(page)).toContainText('alta-run-open {"run":"20261205-gestes"');
   await header.locator('[data-part="action"]').click();
   await expect(said(page)).toContainText("alta-flow-start");
   await header.locator('[data-part="crumb"]').first().click();
@@ -56,11 +57,13 @@ test("flow step without a run: its facts and its code with line numbers; Escape 
 });
 
 test("run header and step: the facts, the item tabs, the answer form", async ({ page }) => {
-  await open(page, "view=run&step=text-review&item=nl-be");
+  await open(page, "view=run&step=text-review&item=de");
   const header = page.locator("alta-run-header");
   await expect(header).toHaveAttribute("data-run-state", "running");
-  await expect(header.locator('[data-part="open-engine"]')).toHaveAttribute("href", /.+/);
-  expect(await header.evaluate(h => (h as unknown as { dashboard?: string }).dashboard)).toBeTruthy();
+  // The local engine has no page of its own: no link to it, nothing said about it in the step.
+  await expect(header.locator('[data-part="open-engine"]')).toHaveCount(0);
+  expect(await header.evaluate(h => (h as unknown as { dashboard?: string }).dashboard)).toBeUndefined();
+  await expect(page.locator('alta-flow-step [data-part="engine-note"]')).toHaveCount(0);
   const step = page.locator("alta-flow-step");
   await expect(step.locator('[data-part="tab"]')).toHaveCount(2);
   const form = step.locator('[data-part="answer"]');
@@ -72,18 +75,18 @@ test("run header and step: the facts, the item tabs, the answer form", async ({ 
 });
 
 test("run header: a failed run says why it stopped, in red", async ({ page }) => {
-  await open(page, "view=run&run=rn-onboarding-rh-0398&step=check-video");
+  await open(page, "view=run&run=20261205-gestes&step=check-video");
   const header = page.locator("alta-run-header");
   await expect(header).toHaveAttribute("data-run-state", "failed");
   await expect(header.locator('[data-part="run-error"]')).toContainText("3 rounds without a yes");
   await expect(header.locator('[data-part="cancel"]')).toHaveCount(0);
 });
 
-test("flow start: the scripts to approve first; Cancel says so", async ({ page }) => {
+test("flow start: the files to approve first; Cancel says so", async ({ page }) => {
   await open(page, "view=start&flow=translate-review");
   const start = page.locator("alta-flow-start");
   await expect(start).toHaveAttribute("data-state", "ready");
-  await expect(start.locator('[data-part="unapproved-file"]')).toHaveCount(2);
+  await expect(start.locator('[data-part="unapproved-file"]')).toHaveCount(5);
   await start.locator('[data-part="cancel"]').click();
   await expect(said(page)).toContainText("alta-flow-start-cancel");
 });
