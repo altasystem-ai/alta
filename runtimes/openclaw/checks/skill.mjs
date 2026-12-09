@@ -1,4 +1,5 @@
-// A skill is installed (`openclaw skills list --json`, read only, cached one minute).
+// A skill is installed (`openclaw skills list --agent main --json`, read only, cached one minute). The main agent is
+// named: with several agents (the team), OpenClaw refuses the list without an owner.
 
 import { run } from "../../../server/checks/run.mjs";
 
@@ -13,7 +14,7 @@ export function skillLister(openclaw) {
   let cache = null, at = 0;
   return async () => {
     if (cache && Date.now() - at < 60000) return cache;
-    const r = await run(typeof openclaw === "function" ? openclaw() : openclaw, ["skills", "list", "--json"], 15000);
+    const r = await run(typeof openclaw === "function" ? openclaw() : openclaw, ["skills", "list", "--agent", "main", "--json"], 15000);
     if (!r.ok) return null;
     try {
       const j = JSON.parse(r.out);

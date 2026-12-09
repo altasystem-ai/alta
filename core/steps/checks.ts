@@ -15,7 +15,7 @@ import { EXTENSION_ID } from "../charts/extensions";
 export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
 // 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind}.
-// 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
+// 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
@@ -195,6 +195,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
+    // live: the service answers a real read now (one read-only call per scope), not only a saved connection.
+    if ((c as { live?: unknown }).live !== undefined && (c as { live?: unknown }).live !== true) p.push(`${at}: account check takes live: true or nothing`);
   }
   if (c.type === "backup" && ((c.maxAgeHours !== undefined && !(typeof c.maxAgeHours === "number" && c.maxAgeHours > 0 && c.maxAgeHours <= 24 * 366))
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);

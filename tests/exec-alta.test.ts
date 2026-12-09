@@ -271,6 +271,10 @@ describe("Google: connector.connect and the account check", () => {
     expect(account.verdict({ service: "google" }, { connected: false, state: "revoked" })).toEqual({ status: "fail", detail: "no Google account connected (revoked)" });
     expect(account.verdict({ service: "google", scope: "calendar" }, { connected: true, services: { gmail: true, calendar: false } }).status).toBe("fail");
     expect(account.verdict({ service: "google" }, { connected: true, email: "a@b.c", services: {} }).detail).not.toContain("a@b.c");
+    // live: a service that did not answer is not allowed (the package says false); Google out of reach proves nothing.
+    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: true } })).toEqual({ status: "pass", detail: "Google is connected, gmail answers" });
+    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: false } }).status).toBe("fail");
+    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "offline", services: { gmail: true } }).status).toBe("unverifiable");
   });
 });
 

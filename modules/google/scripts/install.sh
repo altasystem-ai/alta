@@ -19,6 +19,8 @@ while (( $# )); do
 done
 run() { if (( DRY )); then print "  would run: $*"; else "$@"; fi }
 s=mail-calendar src=$ROOT/skills/mail-calendar dst=$SKILLDIR/mail-calendar
+# OpenClaw's agent is there but has no workshop skills yet (no other module added one): the folder is made, never skipped.
+[[ ! -d $SKILLDIR && -d ${SKILLDIR:h} ]] && { print "MKDIR $SKILLDIR"; run mkdir -p $SKILLDIR; }
 if [[ ! -d $SKILLDIR ]]; then print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent yet): skill not installed"
 elif [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"
 else

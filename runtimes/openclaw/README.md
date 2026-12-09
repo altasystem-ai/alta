@@ -37,7 +37,7 @@ label away. A labels file that cannot be read makes the three lists of `observe`
 writes it again.
 
 **`observe {}`** reads three commands of OpenClaw, read only, in parallel: `openclaw agents list --json`,
-`openclaw cron list --all --json` (the Gateway on 127.0.0.1) and `openclaw skills list --json`. No model call, no
+`openclaw cron list --all --json` (the Gateway on 127.0.0.1) and `openclaw skills list --agent main --json`. No model call, no
 network beyond the loopback. It returns:
 
 - `agents`: every agent OpenClaw lists (its id), with its label when a chart created it, `present: true`; then each
