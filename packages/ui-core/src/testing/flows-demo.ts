@@ -158,7 +158,7 @@ export function runSummary(run: Run): RunSummary {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: run.flow, state: run.state,
     ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}), startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
-    asking: all.filter(x => x.state === "asking").length,
+    asking: run.state === "running" || run.state === "asking" ? all.filter(x => x.state === "asking").length : 0,
   };
 }
 

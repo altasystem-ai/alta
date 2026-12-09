@@ -20,6 +20,12 @@ import { AltaJourney } from "./elements/journey";
 import { AltaTerminal } from "./elements/terminal";
 import { AltaSystemList } from "./elements/system-list";
 import { AltaSystemDrawer } from "./elements/system-drawer";
+import { AltaFlowList } from "./elements/flow-list";
+import { AltaRunList } from "./elements/run-list";
+import { AltaFlowHeader } from "./elements/flow-header";
+import { AltaRunHeader } from "./elements/run-header";
+import { AltaFlowStep } from "./elements/flow-step";
+import { AltaFlowStart } from "./elements/flow-start";
 
 export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-provider", AltaProvider],
@@ -42,6 +48,12 @@ export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-terminal", AltaTerminal],
   ["alta-system-list", AltaSystemList],
   ["alta-system-drawer", AltaSystemDrawer],
+  ["alta-flow-list", AltaFlowList],
+  ["alta-run-list", AltaRunList],
+  ["alta-flow-header", AltaFlowHeader],
+  ["alta-run-header", AltaRunHeader],
+  ["alta-flow-step", AltaFlowStep],
+  ["alta-flow-start", AltaFlowStart],
 ];
 
 export function registerAll() { for (const [tag, cls] of ELEMENTS) define(tag, cls); }

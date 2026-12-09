@@ -191,7 +191,7 @@ export const pollEvery = (state: RunState): number | null => (state === "running
 // ------------------------------------------------------------------ the graph
 
 /** The sizes the layout suggests (CSS pixels): a graph library may draw nodes of this size at these places. */
-export const GRAPH = { nodeW: 184, nodeH: 52, gapX: 40, gapY: 44 } as const;
+export const GRAPH = { nodeW: 200, nodeH: 56, gapX: 40, gapY: 44 } as const;
 /** The id of the node of what is given at start (never a step id: they have no "@"). */
 export const START_NODE = "@start";
 /** A row holds at most this many steps when a step of it can be drawn lower (see flowGraph). */

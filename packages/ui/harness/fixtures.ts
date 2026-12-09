@@ -13,6 +13,7 @@ import { railPage } from "./rail";
 import { panelPage } from "./panel";
 import { WAKE_DONE, journeyEl } from "./journey";
 import { systemPage } from "./system";
+import { flowsPage } from "./flows";
 export { h };
 
 /** The stage the components sit on: the theme's page colour, generous padding. */
@@ -92,6 +93,8 @@ export const PAGES: Record<string, Mount> = {
   panel: panelPage,
   /** The System view (provisional): tabs, groups, the one drawer. &tab, &open=<key>, &fail, &empty, &slow, &register. */
   system: systemPage,
+  /** The Flows console: &view=list|flow|graph|run|start, &flow, &run, &step, &item, &readonly, &empty, &fail, &slow. */
+  flows: flowsPage,
   /** Swatches, the type scale, radii and the motion patterns, played on demand. */
   tokens(provider, p) {
     const s = stage(provider);
