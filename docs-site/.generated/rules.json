@@ -260,6 +260,10 @@
   "summary": "A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved."
  },
  {
+  "id": "step.input-get",
+  "summary": "`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there."
+ },
+ {
   "id": "step.input-not",
   "summary": "`not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only."
  },

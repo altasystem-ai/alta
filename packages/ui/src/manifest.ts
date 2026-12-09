@@ -123,10 +123,10 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["pristine", "editing", "invalid", "valid", "submitting", "submitted"],
     data: { "field:kind": ["text", "choice", "email", "path", "number", "boolean", "secret"], "field:state": ["empty", "filled", "invalid", "prefilled"], "field:required": [""] },
     events: ["alta-values-change", "alta-values-valid", "alta-values-submit"],
-    parts: ["form", "field", "label", "control", "hint", "error", "optional", "prefilled-note", "submit"],
+    parts: ["form", "field", "source", "source-how", "source-link", "source-note", "label", "control", "hint", "error", "optional", "prefilled-note", "submit"],
     slots: ["field:<id>"],
     nests: ["choice-group", "secret-field"],
-    strings: ["values.", "ui.optional"],
+    strings: ["values.", "ui.optional", "signin.link.open", "signin.opensIn"],
     files: ["src/elements/values-form.ts", "styles/components/forms.css"],
   },
   {

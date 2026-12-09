@@ -283,6 +283,10 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-size-button", '& [data-part="size-button"]');
   addVariant("aui-part-sizes", '& [data-part="sizes"]');
   addVariant("aui-part-skeleton", '& [data-part="skeleton"]');
+  addVariant("aui-part-source", '& [data-part="source"]');
+  addVariant("aui-part-source-how", '& [data-part="source-how"]');
+  addVariant("aui-part-source-link", '& [data-part="source-link"]');
+  addVariant("aui-part-source-note", '& [data-part="source-note"]');
   addVariant("aui-part-speaker", '& [data-part="speaker"]');
   addVariant("aui-part-stale", '& [data-part="stale"]');
   addVariant("aui-part-status", '& [data-part="status"]');

@@ -44,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`form` · `field` · `label` · `control` · `hint` · `error` · `optional` · `prefilled-note` · `submit`
+`form` · `field` · `source` · `source-how` · `source-link` · `source-note` · `label` · `control` · `hint` · `error` · `optional` · `prefilled-note` · `submit`
 
 ## Slots
 
@@ -66,7 +66,7 @@ Children with `slot="…"` replace or add to these places.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`values.` · `ui.optional`
+`values.` · `ui.optional` · `signin.link.open` · `signin.opensIn`
 
 ## Files
 

@@ -205,7 +205,10 @@ export const NEEDS = {
   default_model: { arg: "default_model", input: { id: "default-model", kind: "text", max: 120, pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$", label: t("Model of the agents (provider/model)", "Modèle des agents (fournisseur/modèle)") } },
   telegram: { arg: "telegram", input: { id: "telegram", kind: "text", max: 24, pattern: "^(-100[0-9]{5,20}|skip)$",
     label: t("Telegram group id (-100…), or skip", "Identifiant du groupe Telegram (-100…), ou skip"),
-    hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram.") } },
+    hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram."),
+    get: { url: "https://web.telegram.org/a/", how: t(
+      "In Telegram, create a group, turn on Topics in its settings and add the bot as an admin. Then open the group in Telegram Web: the end of the address, after #, is its id (it starts with -100).",
+      "Dans Telegram, crée un groupe, active les Sujets dans ses réglages et ajoute le bot comme admin. Ouvre ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
@@ -213,7 +216,10 @@ export const NEEDS = {
   // Secrets: a `secret` field of the card; the value goes with the agreement, then to the engine on its standard input.
   telegram_bot_token: { arg: "telegram_token", secret: true, input: { id: "telegram-token", kind: "secret",
     label: t("Telegram bot token (from BotFather)", "Le jeton du bot Telegram (donné par BotFather)"),
-    hint: t("Used once to create the agents' topics, then forgotten. Without it, no Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets des agents, puis oublié. Sans lui, pas de sujets Telegram (canal : aucun).") } },
+    hint: t("Used once to create the agents' topics, then forgotten. Without it, no Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets des agents, puis oublié. Sans lui, pas de sujets Telegram (canal : aucun)."),
+    get: { url: "https://t.me/BotFather", how: t(
+      "In Telegram, open BotFather, send /newbot, choose a name and a username ending in bot. BotFather answers with the token (like 123456789:AA…): copy it and paste it here.",
+      "Dans Telegram, ouvre BotFather, envoie /newbot, choisis un nom et un identifiant qui finit par bot. BotFather répond avec le jeton (comme 123456789:AA…) : copie-le et colle-le ici.") } } },
   gitlab_login: { human: "external", text: t("Hosting the system online needs a GitLab sign-in: this install keeps everything on this machine for now.", "Héberger le système en ligne demande une connexion GitLab : cette installation garde tout sur cette machine pour l'instant.") },
   group_created: { human: "external", text: t("Needs the group created on GitLab in the browser first.", "Demande d'abord le groupe créé sur GitLab dans le navigateur.") },
   // The key of a cloud embeddings provider: its sign-in (the provider's row, flow `secret`), the key typed in its card.

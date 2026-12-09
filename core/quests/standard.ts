@@ -19,7 +19,7 @@ import { EXECUTOR_IDS, executorAccepts, executorInfo, paramKind, paramValues, ty
 import { SIGNIN_TOOL_IDS, defaultFlow, signinArgsProblems, type SigninFlow } from "../runs/signin";
 import { isRange } from "../charts/semver";
 import { ALERT_PROVIDERS } from "../charts/needs";
-import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP, isAnswerRef, isInputRef, paramProblems, safePattern, type ArgValue, type Input } from "../runs/inputs";
+import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP, isAnswerRef, isInputRef, paramProblems, safePattern, sourceProblem, type ArgValue, type Input } from "../runs/inputs";
 
 export type { ArgValue, Input, InputKind } from "../runs/inputs";
 
@@ -956,6 +956,7 @@ function checkV3(q: QuestDef, s: Step, v: number, p: string[], generated = false
     if (!(INPUT_KINDS as readonly unknown[]).includes(i.kind)) { p.push(`${at}: input ${id}: unknown kind ${String(i.kind)}`); continue; }
     if (i.required !== undefined && typeof i.required !== "boolean") p.push(`${at}: input ${id}: required must be true or false`);
     const o = i as unknown as Record<string, unknown>;
+    if (o.get !== undefined) { const gp = sourceProblem(o.get); if (gp) p.push(`${at}: input ${id}: ${gp}`); }
     if (i.kind === "secret") {
       const extra = ["default", "from", "saves", "pattern", "choices", "must", "max", "min", "not"].filter(k => o[k] !== undefined);
       if (extra.length) p.push(`${at}: input ${id}: a secret has no ${extra.join(", ")} (it is never prefilled, kept or shown)`);

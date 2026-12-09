@@ -426,6 +426,12 @@ A reference in `run.args` names an input the step does not have, an answer is no
 
 **Réparer :** Write `{ "input": "<id of an input of this step>" }` or `{ "answer": "answers.<key>" }`, and feed every input to an argument (or `saves` it).
 
+### `step.input-get` {#step-input-get}
+
+`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there.
+
+**Réparer :** Write `"get": { "url": "https://t.me/BotFather", "how": { "en": "Send /newbot to BotFather, then copy the token it gives.", "fr": "…" } }`.
+
 ### `step.input-not` {#step-input-not}
 
 `not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only.

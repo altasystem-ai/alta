@@ -211,7 +211,8 @@ function form(p: Params, values?: Record<string, unknown>, answers: Record<strin
     { id: "folder", kind: "path", label: { en: "Where its memory lives", fr: "Là où vit sa mémoire" }, default: "~/Daemon" },
     { id: "port", kind: "number", label: { en: "Port", fr: "Port" }, min: 1024, max: 65535, default: 18789 },
     { id: "start", kind: "boolean", label: { en: "Start it with the Mac", fr: "Le lancer avec le Mac" }, default: true },
-    { id: "token", kind: "secret", label: { en: "Telegram bot token", fr: "Jeton du bot Telegram" }, hint: { en: "From @BotFather. Goes only to your own server.", fr: "Donné par @BotFather. Va seulement à ton propre serveur." } },
+    { id: "token", kind: "secret", label: { en: "Telegram bot token", fr: "Jeton du bot Telegram" }, hint: { en: "From @BotFather. Goes only to your own server.", fr: "Donné par @BotFather. Va seulement à ton propre serveur." },
+      get: { url: "https://t.me/BotFather", how: { en: "In Telegram, open BotFather, send /newbot, then copy the token it answers.", fr: "Dans Telegram, ouvre BotFather, envoie /newbot, puis copie le jeton qu'il répond." } } },
   ];
   if (values) f.values = values;
   return f;
